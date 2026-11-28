@@ -330,10 +330,10 @@ export type ScanHost = {
   describeAsk: () => DescribeAsk | null;
   describeSkipped: () => boolean;
   runView?: () => RunInput;
-  answerDescribe: (describe: boolean) => void;
-  run: (modules: string[] | null, planned?: PlannedRun) => void;
-  stop: () => void;
-  refresh: () => void;
+  answerDescribe: (describe: boolean) => Promise<void>;
+  run: (modules: string[] | null, planned?: PlannedRun) => Promise<void>;
+  stop: () => Promise<void>;
+  refresh: () => Promise<void>;
 };
 
 export const inertScanHost: ScanHost = {
@@ -364,10 +364,10 @@ export const inertScanHost: ScanHost = {
   describeStop: () => null,
   describeAsk: () => null,
   describeSkipped: () => false,
-  answerDescribe: () => {},
-  run: () => {},
-  stop: () => {},
-  refresh: () => {},
+  answerDescribe: async () => {},
+  run: async () => {},
+  stop: async () => {},
+  refresh: async () => {},
 };
 
 export type Explorer = {

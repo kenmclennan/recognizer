@@ -206,10 +206,10 @@ export function composeApp(view: AppView): App {
     describeAsk: () => rescanner.progress().describeAsk,
     describeSkipped: () => rescanner.progress().describeSkipped,
     runView: () => rescanner.runView(),
-    answerDescribe: (describe) => void rescanner.answerDescribe(describe),
-    run: (modules, planned) => void rescanner.run(modules, planned),
-    stop: () => void rescanner.stop(),
-    refresh: () => void rescanner.refresh(),
+    answerDescribe: (describe) => rescanner.answerDescribe(describe),
+    run: (modules, planned) => rescanner.run(modules, planned),
+    stop: () => rescanner.stop(),
+    refresh: () => rescanner.refresh(),
   };
 
   const comparisons = createViewComparisons();
