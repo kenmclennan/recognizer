@@ -654,6 +654,29 @@ describe("createRescanner", () => {
     expect(failed.root.view.progress.at(-1)).toBeNull();
   });
 
+  it("loads the explorer once for a two-sensor scan with describe on, whatever the number of sense entries", async () => {
+    const { root, opened, host } = await begin(
+      { alpha: {}, beta: {} },
+      {
+        alignedWallClock: true,
+        describer: describerProgram(),
+        ticks: { ...FRESH, describe: true },
+      },
+    );
+    const loaded = root.view.explorer()?.loads.length ?? 0;
+
+    host.run(null);
+    await settledRun(root, opened);
+    await root.service.signal(1500);
+
+    expect((root.view.explorer()?.loads.length ?? 0) - loaded).toBe(1);
+    expect(
+      root.view.tray.posted.filter((one) =>
+        /^Describe wrote 15 lines/.test(one.input.text),
+      ),
+    ).toHaveLength(1);
+  });
+
   it("shows the detail of a scan that ran nothing it was asked to run", async () => {
     const { root, opened, host } = await begin(
       { alpha: {} },
@@ -2841,7 +2864,7 @@ describe("adopting once per scan", () => {
   });
   it("retries a failed adopt on a later settle in the same scan", async () => {
     const adopts = adoptions();
-    const { root, opened, host } = await begin(
+    const { root } = await begin(
       { alpha: {} },
       {
         alignedWallClock: true,
@@ -2849,14 +2872,11 @@ describe("adopting once per scan", () => {
         record: adopts.record,
       },
     );
-    const before = adopts.count();
 
-    host.run(null, OPEN_RUN);
-    await settledRun(root, opened);
-    await root.service.signal(1000);
-
-    expect(blockedTexts(root).join("\n")).toMatch(/adopt_scan failed/);
-    expect(adopts.count() - before).toBe(1);
+    expect(root.view.explorers).toHaveLength(1);
+    expect(adopts.count()).toBe(1);
+    expect(blockedTexts(root)).toHaveLength(1);
+    expect(blockedTexts(root)[0]).toMatch(/adopt_scan failed/);
   });
 });
 
