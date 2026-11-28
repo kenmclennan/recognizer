@@ -282,13 +282,15 @@ export function recordingView(): RecordingView {
 
 export const cleanups: (() => void)[] = [];
 
-afterEach(() => {
+export function disposeRoots() {
   for (const cleanup of cleanups.splice(0)) {
     cleanup();
   }
 
   hoisted.listeners.clear();
-});
+}
+
+afterEach(disposeRoots);
 
 export type TimedResult<T> = { value: T; elapsedMs: number; limitMs: number };
 
