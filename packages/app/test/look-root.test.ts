@@ -3,7 +3,7 @@ import REASONS from "../../../fixtures/sensor-reasons/states.json";
 import { scaledTimeout } from "../../../tools/scripts/pool-scale.mjs";
 import { sensorProgram } from "../../cli/test/support/index";
 import { collectFacts, FAKE_WORKER, here, webkit } from "../src/look-page";
-import { untilHolds } from "./app-harness";
+import { bridge, untilHolds } from "./app-harness";
 import { answerFor, reviveLoaded } from "./look-recording";
 import {
   failingProgram,
@@ -317,6 +317,152 @@ describe("the look root", () => {
       expect(ended.length).toBeGreaterThan(0);
       expect(ended[ended.length - 1]?.state).toBe("failed");
       expect(ended[ended.length - 1]?.failure?.reason).not.toBe("");
+    },
+    scaledTimeout(180000),
+  );
+
+  const failedScan = async () => {
+    const state = {
+      failing: false,
+      began: false,
+      before: [] as string[],
+      after: [] as string[],
+    };
+    const scanner = scanProgram(documentOf(["app/one.py"]));
+    const recording = await lookRoot({
+      hostEvents: [
+        {
+          event: "changes-changed",
+          payload: {
+            files: [{ path: "changed.ts", kind: "modified" }],
+            moved: null,
+          },
+        },
+      ],
+      programs: {
+        "recognizer-scan-typescript": (call) => {
+          if (call.args[0] === "run" && state.failing) {
+            state.began = true;
+
+            return {
+              started: true,
+              status: 1,
+              stdout: "",
+              stderr: "toolchain removed",
+            };
+          }
+
+          return scanner(call);
+        },
+      },
+      stages: [
+        {
+          name: "failed",
+          run: async (root) => {
+            const host = await untilHolds(
+              root.service,
+              () => root.view.explorer()?.host,
+            );
+
+            const changed = () =>
+              host.scan().changes.files.map(({ path }) => path);
+
+            state.failing = true;
+            root.io.files.writeFile(
+              `${root.repository}/changed.ts`,
+              "export const changed = 1;\n",
+            );
+
+            for (const handler of bridge.listeners.get("changes-changed") ??
+              []) {
+              handler({
+                payload: {
+                  files: [{ path: "changed.ts", kind: "modified" }],
+                  moved: null,
+                },
+              });
+            }
+
+            await root.service.signal(50);
+            state.before = changed();
+            host.run(null);
+
+            await untilHolds(root.service, () =>
+              host.running() ? true : undefined,
+            );
+
+            while (host.running()) {
+              await root.service.signal(50);
+            }
+
+            state.after = changed();
+          },
+        },
+      ],
+    });
+
+    return { recording, state };
+  };
+
+  const runsOf = (events: unknown[]) =>
+    events.flatMap((one) => {
+      const run = (
+        one as {
+          state?: { run?: { failure?: { sensor: string } | null } | null };
+        }
+      ).state?.run;
+
+      return run === undefined || run === null ? [] : [run];
+    });
+
+  it(
+    "a failed structural scan is labelled as a scan failure",
+    async () => {
+      const { recording, state } = await failedScan();
+      const runs = runsOf(recording.events);
+      const failures = runs.flatMap(({ failure }) =>
+        failure === undefined || failure === null ? [] : [failure.sensor],
+      );
+
+      expect(state.began).toBe(true);
+      expect(runs.length).toBeGreaterThan(0);
+      expect(failures.length).toBeGreaterThan(0);
+      expect(failures[failures.length - 1]).toBe("scan");
+    },
+    scaledTimeout(180000),
+  );
+
+  it(
+    "a failed structural scan leaves the changed file out of date",
+    async () => {
+      const { state } = await failedScan();
+
+      expect(state.began).toBe(true);
+      expect(state.before).toEqual(["changed.ts"]);
+      expect(state.after).toEqual(["changed.ts"]);
+    },
+    scaledTimeout(180000),
+  );
+
+  it(
+    "a failed structural scan draws an update button and an out of date row",
+    async () => {
+      const { recording } = await failedScan();
+      const { produced: _held, ...plain } = recording;
+      const drawn = (await collectFacts(
+        pageHarness(
+          plain,
+          `await drawRecording(host, recording);
+  click(host.querySelector(".rail-scan"));
+  for (let i = 0; i < 8; i += 1) await tick();
+  facts.button = host.querySelector(".scan-run")?.textContent ?? null;
+  facts.rows = [...host.querySelectorAll(".scan-row")].map((row) => row.textContent);`,
+        ),
+        "look-root-failed-scan",
+      )) as { button: string | null; rows: string[] };
+
+      expect(drawn.button).toBe("Update 1 file");
+      expect(drawn.rows.join(" ")).toContain("1 file out of date");
     },
     scaledTimeout(180000),
   );

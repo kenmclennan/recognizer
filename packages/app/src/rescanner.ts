@@ -186,6 +186,7 @@ export function createRescanner<Carried>(
   let adoptedAtOpen: string | null = null;
   let seenFirst = false;
   let adoptedThisScan = false;
+  let keepStructure = false;
   const wallNow = ports.now ?? Date.now;
   let externalQueue: Promise<void> = Promise.resolve();
 
@@ -279,6 +280,10 @@ export function createRescanner<Carried>(
       }
 
       const scanned = ports.load(await ports.port.readCache());
+
+      if (keepStructure && scanned.scans.length === 0 && ports.hasExplorer()) {
+        return false;
+      }
 
       const loaded = await ports.sense(scanned);
       const origin = await ports.adopt();
@@ -674,6 +679,8 @@ export function createRescanner<Carried>(
       ports.post(message);
     }
 
+    keepStructure = scan.phase === "failed" && scan.failure?.sensor === "scan";
+
     if (!progressNow().extractSettled) {
       overlay = { ...overlay, extractSettled: true };
       await settle();
@@ -985,6 +992,7 @@ export function createRescanner<Carried>(
     resetProgress();
     startedFrom = record?.run_id ?? null;
     ownRunId = null;
+    keepStructure = false;
     ownEnd = null;
     lateEnd = null;
     scanStartedWall = wallNow();
@@ -1075,6 +1083,8 @@ export function createRescanner<Carried>(
     }
 
     const adoptNow = ports.hasExplorer() && !adoptedThisScan;
+
+    keepStructure = result.status === "finished" && result.exitCode !== 0;
 
     if (adoptNow) {
       await settle();

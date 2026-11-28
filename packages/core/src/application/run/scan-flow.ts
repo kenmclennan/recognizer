@@ -368,7 +368,9 @@ export function* scanFlow(
       exit === 0
         ? null
         : {
-            sensor: firstFailed?.name ?? "scan",
+            sensor: recorder.firstFailedIsExtract()
+              ? "scan"
+              : (firstFailed?.name ?? "scan"),
             suite: firstFailed?.diagnosis?.suite ?? null,
             code: firstFailed?.diagnosis?.code ?? null,
             reason: firstFailed?.reason ?? `recognizer scan exited ${exit}`,
