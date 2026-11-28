@@ -85,6 +85,8 @@ function panel(over: Partial<PanelInput> = {}) {
       scanning: null,
     },
     config: configOf(CONFIG),
+    registeredSensors: [],
+    describerRegistered: true,
     sensors: [],
     lines: {
       modules: ["a.py"],
@@ -272,15 +274,10 @@ describe("result rows from the findings suites array", () => {
     ).toEqual(["never", "never", "never"]);
   });
 
-  it("has no row for an unregistered sensor", () => {
-    expect(row(panel(), "duplication")).toMatchObject({
-      unregistered: true,
-      tickable: false,
-    });
-    expect(row(panel({ config: null }), "crap")).toMatchObject({
-      unregistered: true,
-      tickable: false,
-    });
+  it("has no row for a sensor the installed list lacks", () => {
+    expect(
+      row(panel({ installed: { status: "ok", sensors: [] } }), "crap"),
+    ).toBeUndefined();
   });
 
   it("reads the fold closed by default and the sensor row still ticked after a scan", () => {

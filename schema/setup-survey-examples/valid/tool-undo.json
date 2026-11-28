@@ -66,7 +66,7 @@
       "display": "C.R.A.P.",
       "description": "Runs the tests under coverage and flags functions that are complex and poorly covered, where a change is most likely to break something.",
       "always_on": false,
-      "enabled": false,
+      "enabled": true,
       "runs_tests": true,
       "kind": "sensor",
       "limits": [],
@@ -77,7 +77,7 @@
       "display": "Mutation",
       "description": "Mutates covered functions, reruns the tests, and warns where a mutated copy still passes, naming each surviving mutation.",
       "always_on": false,
-      "enabled": false,
+      "enabled": true,
       "runs_tests": true,
       "kind": "sensor",
       "limits": [],
@@ -89,7 +89,9 @@
       "name": "server",
       "language": "typescript",
       "runner": "vitest",
-      "settings": { "runner": "vitest" },
+      "settings": {
+        "runner": "vitest"
+      },
       "directory": "server",
       "from": "server/package.json",
       "command": "npx vitest run --coverage --coverage.reporter=lcov --coverage.reportsDirectory=../.recognizer/cache/coverage/server",
@@ -106,7 +108,9 @@
       "name": "web",
       "language": "typescript",
       "runner": "vitest",
-      "settings": { "runner": "vitest" },
+      "settings": {
+        "runner": "vitest"
+      },
       "directory": "web",
       "from": "web/package.json",
       "command": "npx vitest run --coverage --coverage.reporter=lcov --coverage.reportsDirectory=../.recognizer/cache/coverage/web",

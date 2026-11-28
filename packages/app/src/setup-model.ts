@@ -98,7 +98,6 @@ export type WizardState = {
   at: number;
   analysis: boolean;
   limits: Record<string, number>;
-  plugins: Record<string, boolean>;
   runners: Record<string, RunnerState>;
   tools: Record<string, boolean>;
   tried: TryState;
@@ -131,13 +130,6 @@ export function fixChoicesOf(
   survey: Survey,
   problem: SetupProblem,
 ): SetupChoices | null {
-  if (
-    problem.code === "unregistered-plugin" &&
-    survey.checks.some((check) => check.id === problem.subject)
-  ) {
-    return { plugins: [problem.subject] };
-  }
-
   const command = problem.fix.command;
 
   if (command !== null && survey.fixes.some((one) => one.command === command)) {
@@ -192,9 +184,7 @@ export function testRunnerNames(survey: Survey): string {
 }
 
 export function testsWanted(state: WizardState): boolean {
-  return pluginChecks(state.survey).some(
-    (check) => state.plugins[check.id] === true && check.runs_tests,
-  );
+  return pluginChecks(state.survey).some((check) => check.runs_tests);
 }
 
 export function isSkipped(state: WizardState, key: StepKey): boolean {
@@ -233,14 +223,6 @@ export function choicesOf(state: WizardState): SetupChoices {
     ...(analysis === undefined
       ? {}
       : { analysis: { on: state.analysis, limits: { ...state.limits } } }),
-    plugins: pluginChecks(state.survey)
-      .filter((check) => state.plugins[check.id] === true)
-      .map((check) => check.id),
-    plugins_off: pluginChecks(state.survey)
-      .filter(
-        (check) => check.mark === "set-up" && state.plugins[check.id] !== true,
-      )
-      .map((check) => check.id),
     fixes: state.survey.fixes
       .filter((one, at) => state.fixes[at] === true && one.command !== null)
       .map((one) => one.command as string),
@@ -317,7 +299,6 @@ export type SetupController = {
   goto(index: number): void;
   setAnalysis(on: boolean): void;
   setLimit(label: string, value: number): void;
-  setPlugin(id: string, on: boolean): void;
   setRunner(name: string, on: boolean): void;
   setCommand(name: string, command: string): void;
   addEnv(name: string, variable: string, value: string): boolean;
@@ -358,12 +339,6 @@ function initial(survey: Survey, doctor: DoctorRead): WizardState {
       (analysis?.limits ?? []).map((limit) => [
         limit.label,
         limit.current ?? limit.default,
-      ]),
-    ),
-    plugins: Object.fromEntries(
-      pluginChecks(survey).map((check) => [
-        check.id,
-        check.mark === null ? !check.enabled : check.mark === "set-up",
       ]),
     ),
     runners: Object.fromEntries(
@@ -509,8 +484,6 @@ export function createSetupController(deps: SetupDeps): SetupController {
           [label]: Number.isFinite(value) && value >= 1 ? Math.floor(value) : 1,
         },
       })),
-    setPlugin: (id, on) =>
-      edit((wizard) => ({ plugins: { ...wizard.plugins, [id]: on } })),
     setRunner: (name, on) =>
       edit((wizard) => ({
         runners: {
@@ -662,10 +635,7 @@ export function createSetupController(deps: SetupDeps): SetupController {
       const choices = choicesOf(state);
       const planned = buildChanges(state.survey, choices).changes.filter(
         (change) =>
-          change.id.startsWith("tool-") ||
-          change.id.startsWith("tests-") ||
-          (change.id.startsWith("plugin-") &&
-            !change.id.startsWith("plugin-off-")),
+          change.id.startsWith("tool-") || change.id.startsWith("tests-"),
       );
       const runners: RunnerResult[] = [];
       let rows = rowsOf(planned);

@@ -81,7 +81,7 @@ describe("the app over the in-process service", () => {
   );
 
   it(
-    "a_registration_change_removes_the_row_and_refreshes_the_panel_within_10_s",
+    "a_config_change_refreshes_the_panel_and_leaves_the_rows_to_the_registry",
     async () => {
       const root = await inProcessAppRoot();
       const first = await untilRows(root, (one) => one.length === 2);
@@ -93,20 +93,13 @@ describe("the app over the in-process service", () => {
         "sensors:\n  crap:\n    manifest: [recognizer-sense-crap, manifest]\n",
       );
 
-      const rows = await untilRows(
-        root,
-        (one) =>
-          one.find(({ name }) => name === "mutation")?.registered !== true,
-      );
-
-      expect(rows.find(({ name }) => name === "mutation")?.registered).not.toBe(
-        true,
-      );
-      expect(rows.find(({ name }) => name === "crap")?.registered).toBe(true);
-
       await untilHolds(root.service, () =>
         (root.view.explorer()?.reloads ?? 0) > 0 ? true : undefined,
       );
+
+      const rows = await untilRows(root, (one) => one.length === 2);
+
+      expect(rows.filter(({ registered }) => registered)).toHaveLength(2);
     },
     TEST_TIMEOUT,
   );

@@ -130,11 +130,27 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
   const stamped = options.stamped ?? false;
   const hashOf = (path: string): string =>
     sha256(root.io.files.readBytes(`${REPOSITORY}/${path}`));
+  const configText = options.config ?? DEFAULT_CONFIG;
+  const registers = (name: string) =>
+    new RegExp(`^\\s+${name}:`, "m").test(configText);
   const root = serveRoot({
     programs: {
       "recognizer-scan-typescript": typescriptScanner(),
-      "recognizer-sense-crap": appSensor("crap", false, stamped, hashOf),
-      "recognizer-sense-mutation": appSensor("mutation", true, stamped, hashOf),
+      ...(registers("crap")
+        ? {
+            "recognizer-sense-crap": appSensor("crap", false, stamped, hashOf),
+          }
+        : {}),
+      ...(registers("mutation")
+        ? {
+            "recognizer-sense-mutation": appSensor(
+              "mutation",
+              true,
+              stamped,
+              hashOf,
+            ),
+          }
+        : {}),
       ...options.programs,
     },
   });
@@ -150,10 +166,7 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
     `${REPOSITORY}/api/package.json`,
     JSON.stringify({ name: "@sample/api", type: "module" }),
   );
-  files.writeFile(
-    `${REPOSITORY}/.recognizer/config.yaml`,
-    options.config ?? DEFAULT_CONFIG,
-  );
+  files.writeFile(`${REPOSITORY}/.recognizer/config.yaml`, configText);
   files.writeFile(
     `${REPOSITORY}/.gitignore`,
     ".recognizer/cache/\nnode_modules/\n",

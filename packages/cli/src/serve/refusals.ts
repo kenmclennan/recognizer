@@ -68,6 +68,14 @@ export function registeredNames(io: Io, _root: string): string[] {
   }
 }
 
+export function describerRegistered(io: Io): boolean {
+  try {
+    return manifestPorts(io).registrations.entries().describer !== null;
+  } catch {
+    return false;
+  }
+}
+
 export function refusalsOf(
   records: RunRecord[],
   registered: string[],

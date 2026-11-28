@@ -124,6 +124,8 @@ function plannedInput(
   const input: PanelInput = {
     scan: scanState(),
     config: configOf("describer:\n  command: [describer]\n  version: v1\n"),
+    registeredSensors: [],
+    describerRegistered: true,
     sensors: [ran("crap", ids), ran("mutation", ids)],
     lines: { modules: ids, of: () => ({ kind: "current", line: "x" }) },
     describedAt: NOW - 16 * MINUTE,
