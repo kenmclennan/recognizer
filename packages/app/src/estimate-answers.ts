@@ -17,6 +17,7 @@ export function createEstimateAnswers(
 ): EstimateAnswers {
   const answers = new Map<string, EstimateAnswer>();
   const asked = new Set<string>();
+  const failed = new Set<string>();
   let last: EstimateAnswer | null = null;
 
   return {
@@ -44,7 +45,14 @@ export function createEstimateAnswers(
           changed();
         })
         .catch(() => {
-          asked.delete(key);
+          failed.add(key);
+
+          if (failed.size > KEPT) {
+            const oldest = failed.values().next().value as string;
+
+            failed.delete(oldest);
+            asked.delete(oldest);
+          }
         });
     },
     answerFor(request, stamp = "") {

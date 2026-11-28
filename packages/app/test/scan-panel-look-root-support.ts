@@ -936,7 +936,7 @@ async function draw(name, options = {}) {
   if (options.fake) { const stamps = (JSON.stringify(recording.events).match(/20\\d\\d-\\d\\d-\\d\\dT[\\d:.]+Z/g) || []).map((s) => Date.parse(s)).filter((n) => !Number.isNaN(n) && n < 1800000000000); if (stamps.length > 0) clock.offset = Math.max(...stamps) + 2000 - realNow(); }
   ageTicks.length = 0;
   const drawn = await drawRecording(host, recording, {
-    answer: pageAnswers(recording, options.page ?? {}),
+    answer: (() => { const base = pageAnswers(recording, options.page ?? {}); return options.fail === undefined ? base : (command, args) => command === "core_call" && options.fail.includes(args?.op) ? { error: "estimate failed" } : base(command, args); })(),
     ...(options.until === undefined ? {} : { until: options.until }),
     ...(options.hold === undefined ? {} : { hold: options.hold }),
     ...(options.hostEvents === undefined ? {} : { hostEvents: options.hostEvents }),
@@ -1581,6 +1581,25 @@ await group(["rapidTicks"], async () => {
 `;
 
 export const GROUPS4 = `
+await group(["estimateFailing"], async () => {
+  const work = gated("sensor.work");
+  const failing = await draw("timed", { until: "idle", hold: work.hold, fail: ["scan.estimate"] });
+  await failing.openScan();
+  work.held = true;
+  await failing.setTick("mutation", true);
+  await tick(); await tick();
+  const estimates = () => failing.drawn.sent().filter((x) => x.args?.op === "scan.estimate").length;
+  const before = estimates();
+  for (let i = 0; i < 3; i++) { for (const run of ageTicks) run(); await tick(); }
+  const after = estimates();
+  const node = failing.q(".scan-estimate");
+  const shown = node === null ? null : { exists: true, hidden: node.hidden, text: node.textContent };
+  work.held = false;
+  work.release();
+  await tick(); await tick(); await tick();
+  facts.estimateFailing = { before, after, shown, afterChange: estimates() };
+});
+
 await group(["estimatePending","estimateTicked","estimateUnticked"], async () => {
   const work = gated("sensor.work");
   const timed = await draw("timed", { until: "idle", hold: work.hold });
