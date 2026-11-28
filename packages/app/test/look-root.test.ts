@@ -103,6 +103,7 @@ const gapsDraw = (
   op: string,
 ) => `const GAP = { id: "crap", line: "crap needs coverage", needs: ["coverage"] };
   const drawn = await drawRecording(host, recording, {
+    claimed: recording.events.map((e) => e.stream).filter(Boolean),
     answer: (command, args) =>
       command === "core_call" && args.op === ${JSON.stringify(op)} && (args.op !== "scan.plan" || args.args.mode === "rescan")
         ? { unavailable: { kind: "gaps", gaps: [GAP] } }
@@ -133,6 +134,28 @@ const encode = (value) => btoa(unescape(encodeURIComponent(JSON.stringify(value)
 })().catch((e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + e.stack); });
 `;
 }
+
+function replayHarness(recording: unknown, body: string): string {
+  return `${SHAPE}
+const recording = ${JSON.stringify(recording)};
+const encode = (value) => btoa(unescape(encodeURIComponent(JSON.stringify(value))));
+const wait = async (ready, what) => { for (let waited = 0; !ready(); waited += 5) { if (waited >= 20000) throw new Error("timed out waiting for " + what); await new Promise((resolve) => setTimeout(resolve, 5)); } };
+const dbg = () => JSON.parse(window.__lookDbg());
+
+(async () => {
+  const facts = {};
+  ${body}
+  document.getElementById("out").textContent = encode(facts);
+})().catch((e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + e.stack); });
+`;
+}
+
+const REPLAY = (events: unknown[], commands: unknown[] = []) => ({
+  loaded: {},
+  commands,
+  events,
+  answers: { "other.op": { ok: 1 } },
+});
 
 describe("the look root", () => {
   it(
@@ -418,8 +441,117 @@ describe("the look root", () => {
     let planGaps = null as unknown as GapFacts;
     let startGaps = null as unknown as GapFacts;
     let noScanner = null as unknown as { sent: boolean; text: string };
+    let report = null as unknown as {
+      first: { served: number; next: string };
+      last: { served: number; total: number; next: string };
+    };
+    let claim = null as unknown as {
+      before: { served: number; claimed: string[] };
+      after: { served: number; claimed: string[] };
+      received: number;
+    };
+    let heldClaim = null as unknown as {
+      during: { served: number; claimed: string[] };
+      after: { served: number; claimed: string[] };
+      received: number;
+    };
+    let counted = null as unknown as {
+      plain: number;
+      held: number;
+      settled: number;
+    };
 
     beforeAll(async () => {
+      report = await collectFacts(
+        replayHarness(
+          REPLAY([{ n: 1 }]),
+          `installRecording(recording);
+  const internals = window.__TAURI_INTERNALS__;
+  const handler = internals.transformCallback(() => {});
+  await internals.invoke("plugin:event|listen", { event: "core-event", handler });
+  facts.first = dbg();
+  await internals.invoke("core_call", { op: "other.op", args: {} });
+  await wait(() => dbg().served === dbg().total, "every event served");
+  facts.last = dbg();`,
+        ),
+        "look-root-report",
+      );
+      claim = await collectFacts(
+        replayHarness(
+          REPLAY(
+            [{ stream: "s1", n: 1 }],
+            [
+              {
+                command: "core_call",
+                args: { op: "scan.start", args: {} },
+                reply: { ok: "s1" },
+              },
+            ],
+          ),
+          `installRecording(recording);
+  const internals = window.__TAURI_INTERNALS__;
+  let received = 0;
+  const handler = internals.transformCallback(() => { received += 1; });
+  await internals.invoke("plugin:event|listen", { event: "core-event", handler });
+  await internals.invoke("core_call", { op: "other.op", args: {} });
+  facts.before = dbg();
+  await internals.invoke("core_call", { op: "scan.start", args: {} });
+  await wait(() => dbg().served === 1, "the claimed event");
+  facts.after = dbg();
+  facts.received = received;`,
+        ),
+        "look-root-claim",
+      );
+      heldClaim = await collectFacts(
+        replayHarness(
+          REPLAY(
+            [{ stream: "s1", n: 1 }],
+            [
+              {
+                command: "core_call",
+                args: { op: "scan.start", args: {} },
+                reply: { ok: "s1" },
+              },
+            ],
+          ),
+          `let release = () => {};
+  const gate = new Promise((resolve) => { release = resolve; });
+  installRecording(recording, {
+    hold: (command, args) => (command === "core_call" && args.op === "scan.start" ? gate : undefined),
+  });
+  const internals = window.__TAURI_INTERNALS__;
+  let received = 0;
+  const handler = internals.transformCallback(() => { received += 1; });
+  await internals.invoke("plugin:event|listen", { event: "core-event", handler });
+  const reply = internals.invoke("core_call", { op: "scan.start", args: {} });
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  facts.during = dbg();
+  release();
+  await reply;
+  await wait(() => dbg().served === 1, "the claimed event");
+  facts.after = dbg();
+  facts.received = received;`,
+        ),
+        "look-root-held-claim",
+      );
+      counted = await collectFacts(
+        replayHarness(
+          REPLAY([]),
+          `let release = () => {};
+  const gate = new Promise((resolve) => { release = resolve; });
+  const served = installRecording(recording, {
+    hold: (command, args) => (command === "core_call" && args.op === "other.op" ? gate : undefined),
+  });
+  await window.__TAURI_INTERNALS__.invoke("plugin:event|listen", { event: "x", handler: 0 });
+  facts.plain = served.pending();
+  const reply = window.__TAURI_INTERNALS__.invoke("core_call", { op: "other.op", args: {} });
+  facts.held = served.pending();
+  release();
+  await reply;
+  facts.settled = served.pending();`,
+        ),
+        "look-root-pending",
+      );
       const { produced: _held, ...marked } = await lookRoot(unregisteredAfter);
       disposed = await collectFacts(
         pageHarness(
@@ -596,6 +728,7 @@ describe("the look root", () => {
           noScannerRecording,
           `const refusedStart = recording.commands.filter((one) => one.command === "core_call" && one.args.op === "scan.start").at(-1).reply;
   const drawn = await drawRecording(host, recording, {
+    claimed: recording.events.map((e) => e.stream).filter(Boolean),
     answer: (command, args) => command === "core_call" && args.op === "scan.start" ? refusedStart : undefined,
   });
   click(host.querySelector(".rail-scan"));
@@ -613,6 +746,35 @@ describe("the look root", () => {
 
       facts = await collectFacts(harness(recording), "look-root");
     }, scaledTimeout(540000));
+
+    it("the debug report names no next event once every event is served", () => {
+      expect(report.first.served).toBe(0);
+      expect(report.first.next).not.toBe("null");
+      expect(report.last.served).toBe(report.last.total);
+      expect(report.last.next).toBe("null");
+    });
+
+    it("an event of an unclaimed stream is served only after its start reply claims it", () => {
+      expect(claim.before.served).toBe(0);
+      expect(claim.before.claimed).toEqual([]);
+      expect(claim.after.served).toBe(1);
+      expect(claim.after.claimed).toEqual(["s1"]);
+      expect(claim.received).toBe(1);
+    });
+
+    it("a held start reply claims its stream only when it is released", () => {
+      expect(heldClaim.during.served).toBe(0);
+      expect(heldClaim.during.claimed).toEqual([]);
+      expect(heldClaim.after.served).toBe(1);
+      expect(heldClaim.after.claimed).toEqual(["s1"]);
+      expect(heldClaim.received).toBe(1);
+    });
+
+    it("pending counts a held reply until it is released", () => {
+      expect(counted.plain).toBe(0);
+      expect(counted.held).toBe(1);
+      expect(counted.settled).toBe(0);
+    });
 
     it("a draw released only up to a mark serves no later event", () => {
       expect(held.before).toBe(0);
