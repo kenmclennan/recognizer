@@ -177,9 +177,15 @@ function isTicked(input: PanelInput, sensors: RowSensor[], key: string) {
 }
 
 export function scopeModules(input: PanelInput): string[] {
-  return input.ticks.onlyView && input.view
-    ? input.view.modules
-    : input.lines.modules;
+  if (input.ticks.onlyView && input.view) {
+    return input.view.modules;
+  }
+
+  if (input.lines.modules.length === 0 && input.scan.changes.moved === null) {
+    return input.scan.changes.files.map(({ path }) => path);
+  }
+
+  return input.lines.modules;
 }
 
 function inScopeOrder(modules: string[], ids: Set<string>): string[] {

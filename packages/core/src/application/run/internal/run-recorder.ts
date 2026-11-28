@@ -127,6 +127,15 @@ export class RunRecorder implements PhaseRecorder {
     });
   }
 
+  firstFailedIsExtract(): boolean {
+    const failed = this.firstFailed();
+
+    return (
+      failed !== undefined &&
+      (this.summary.get("extract") ?? []).includes(failed)
+    );
+  }
+
   firstFailed(): EventEntry | undefined {
     return this.phases
       .flatMap((one) => this.summary.get(one.phase) ?? [])
