@@ -1,7 +1,7 @@
+import { CORE_FINDING_GROUPS } from "@recognizer/core";
 import { beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { sensorProgram } from "../../../cli/test/support/index";
-import groupFile from "../../src/finding-groups.json";
 import { collectFacts, FAKE_WORKER, here, webkit } from "../../src/look-page";
 import {
   digestOf,
@@ -693,8 +693,8 @@ describe.skipIf(webkit === undefined)("the Findings panel", () => {
     expect(f.info.hiddenAtRest).toBe(true);
     expect(f.info.focused.shown).toBe(true);
     expect(f.info.focused.lines).toEqual([
-      `What it means${groupFile.groups[0]?.means}`,
-      `What to do${groupFile.groups[0]?.todo}`,
+      `What it means${CORE_FINDING_GROUPS[0]?.means}`,
+      `What to do${CORE_FINDING_GROUPS[0]?.todo}`,
     ]);
     expect(f.info.focused.focusColor).toBe(f.info.focused.sel);
     expect(f.info.blurred).toBe(true);
