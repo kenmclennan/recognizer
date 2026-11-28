@@ -475,7 +475,7 @@ describe("the look root", () => {
       const drawn = (await collectFacts(
         pageHarness(
           plain,
-          `await drawRecording(host, recording);
+          `await drawRecording(host, recording, { claimed: recording.events.map((e) => e.stream).filter(Boolean) });
   click(host.querySelector(".rail-scan"));
   for (let i = 0; i < 8; i += 1) await tick();
   facts.button = host.querySelector(".scan-run")?.textContent ?? null;
