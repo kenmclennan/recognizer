@@ -397,7 +397,10 @@ describe("createRescanner", () => {
     const { config, programs } = sensorsOf({ alpha: {} });
     const root = await inProcessAppRoot({
       config: DESCRIBER_CONFIG + config,
-      programs: { ...programs, describer: describerProgram(hold) },
+      programs: {
+        ...programs,
+        "recognizer-describe-fake": describerProgram(hold),
+      },
       describing: { model: "m", batchSize: 3, confirmAboveUsd: 0 },
       files: sampleFiles(),
       ticks: { ...FRESH, describe: true },
