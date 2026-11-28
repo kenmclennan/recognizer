@@ -1,16 +1,17 @@
 import { joinPath } from "../../domain/path.js";
-import {
-  EVENT_PREFIX,
-  type PluginEvent,
-  parseEventLine,
-} from "../../domain/plugin-event.js";
+import { EVENT_PREFIX } from "../../domain/plugin-event.js";
 import {
   MANIFEST_TIMEOUT_MS,
   type Manifest,
   type ManifestRun,
-  publishedModel,
+  OPEN_RUN_LIMIT_MS,
 } from "../../domain/plugins/manifest.js";
-import { PluginManifest } from "../../domain/plugins/plugin-manifest.js";
+import { PluginEvents } from "../../domain/plugins/plugin-events.js";
+import {
+  type LeftDocument,
+  PluginManifest,
+} from "../../domain/plugins/plugin-manifest.js";
+import type { RunVerdict } from "../../domain/plugins/run-verdict.js";
 import type { PluginPorts } from "./internal/plugin-ports.js";
 import type { ProgramRun } from "./ports/programs.js";
 import { runManifest } from "./read-manifest.js";
@@ -47,6 +48,10 @@ function result(
   reason?: string,
 ): PluginCheckResult {
   return reason === undefined ? { name, status } : { name, status, reason };
+}
+
+function verdictResult(name: string, verdict: RunVerdict): PluginCheckResult {
+  return result(name, verdict.status, verdict.reason);
 }
 
 function fail(name: string, reason: string): PluginCheckResult {
@@ -233,7 +238,14 @@ async function verbResults(
       checkVerb(ports, command, manifest, workspace),
       guideVerb(ports, command, workspace),
       verb.checked,
-      eventsResult(verb.facts, (value) => ports.validators.event(value)),
+      verb.facts.result === null
+        ? ok("events")
+        : verdictResult(
+            "events",
+            new PluginEvents(verb.facts.result.stderr, (value) =>
+              ports.validators.event(value),
+            ).verdict(),
+          ),
       await stopResult(ports, command, manifest, workspace, options),
     ];
   } finally {
@@ -254,8 +266,6 @@ export interface PluginCheckOptions {
   request?: string;
   graceMs?: number;
 }
-
-const OPEN_RUN_LIMIT_MS = 600_000;
 
 const STOP_WAIT_FIRST_EVENT_MS = 2000;
 
@@ -354,52 +364,6 @@ function makeWorkspace(
   return { repository, commit: head.stdout.trim(), output, cleanup };
 }
 
-const NO_MODEL_REASON = "the manifest publishes no model default to check with";
-
-function lacksModel(manifest: Manifest, request: string | undefined): boolean {
-  return (
-    manifest.kind === "describer" &&
-    request !== undefined &&
-    publishedModel(manifest.settings) === null
-  );
-}
-
-function runArguments(
-  manifest: Manifest,
-  workspace: Workspace,
-  outputFile: string,
-  request: string | undefined,
-): string[] | null {
-  if (manifest.kind === "scanner") {
-    return [
-      "run",
-      workspace.repository,
-      "--output",
-      outputFile,
-      "--commit",
-      workspace.commit,
-    ];
-  }
-
-  if (manifest.kind === "sensor") {
-    return [
-      "run",
-      "--repository",
-      workspace.repository,
-      "--commit",
-      workspace.commit,
-      "--output",
-      outputFile,
-    ];
-  }
-
-  const model = publishedModel(manifest.settings);
-
-  return request === undefined || model === null
-    ? null
-    : ["run", "--model", model, request];
-}
-
 function validateDocument(
   ports: CheckPorts,
   manifest: Manifest,
@@ -425,10 +389,6 @@ function validateDocument(
   } catch (error) {
     return `the document is invalid: ${(error as Error).message}`;
   }
-}
-
-function eventLines(stderr: string): string[] {
-  return stderr.split("\n").filter((line) => line.startsWith(EVENT_PREFIX));
 }
 
 export function checkVerb(
@@ -491,12 +451,6 @@ export function guideVerb(
     : fail("guide-verb", "guide wrote to stderr");
 }
 
-function limitFor(manifest: Manifest): number {
-  return manifest.long_running || manifest.time_limit_seconds === undefined
-    ? OPEN_RUN_LIMIT_MS
-    : manifest.time_limit_seconds * 1000;
-}
-
 export function runVerb(
   ports: CheckPorts,
   command: string,
@@ -505,12 +459,14 @@ export function runVerb(
   options: PluginCheckOptions,
 ): { facts: RunFacts; checked: PluginCheckResult } {
   const outputFile = joinPath(workspace.output, "document.json");
-  const args = runArguments(manifest, workspace, outputFile, options.request);
+  const entity = new PluginManifest(manifest);
+  const args = entity.runArguments(workspace, outputFile, options.request);
+  const noModel = entity.noModelProblem(options.request);
 
-  if (lacksModel(manifest, options.request)) {
+  if (noModel !== null) {
     return {
       facts: { ran: false, result: null, output: outputFile },
-      checked: fail("run-verb", NO_MODEL_REASON),
+      checked: fail("run-verb", noModel),
     };
   }
 
@@ -523,7 +479,7 @@ export function runVerb(
 
   const run = ports.programs.run(command, args, {
     cwd: workspace.repository,
-    timeoutMs: limitFor(manifest),
+    timeoutMs: entity.runLimitMs(),
   });
   const facts: RunFacts = { ran: true, result: run, output: outputFile };
 
@@ -539,11 +495,7 @@ export function runVerb(
   }
 
   const valid = (value: unknown) => ports.validators.event(value);
-  const diagnosed = eventLines(run.stderr).some((line) => {
-    const parsed = parseEventLine(line, valid);
-
-    return parsed.kind === "event" && parsed.event.event === "diagnosis";
-  });
+  const diagnosed = new PluginEvents(run.stderr, valid).hasDiagnosis();
 
   if (run.status !== 0) {
     return {
@@ -575,98 +527,6 @@ export function runVerb(
   };
 }
 
-function stageTotalProblem(line: string): string | null {
-  try {
-    const value = JSON.parse(line.slice(EVENT_PREFIX.length)) as {
-      event?: unknown;
-      index?: unknown;
-      of?: unknown;
-    };
-
-    return value.event === "stage" &&
-      typeof value.index === "number" &&
-      typeof value.of === "number" &&
-      value.index > value.of
-      ? `a stage reports index ${value.index} of ${value.of}`
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-export function eventsResult(
-  facts: RunFacts,
-  valid: (value: unknown) => boolean,
-): PluginCheckResult {
-  if (!facts.ran || facts.result === null) {
-    return ok("events");
-  }
-
-  const lines = eventLines(facts.result.stderr);
-
-  if (lines.length === 0) {
-    return result("events", "warn", "the run reported nothing");
-  }
-
-  let unit: string | null = null;
-  let started = false;
-
-  for (const line of lines) {
-    const parsed = parseEventLine(line, valid);
-
-    if (parsed.kind !== "event") {
-      const past = stageTotalProblem(line);
-
-      return fail(
-        "events",
-        past ?? `an event line is not a valid event: ${line}`,
-      );
-    }
-
-    const event: PluginEvent = parsed.event;
-
-    if (
-      (event.event === "stage" ||
-        event.event === "estimate" ||
-        event.event === "result" ||
-        event.event === "settled") &&
-      !started
-    ) {
-      return fail(
-        "events",
-        `a ${event.event} event came before any start event`,
-      );
-    }
-
-    if (event.event === "start") {
-      started = true;
-      unit = event.unit;
-    }
-
-    if (event.event === "progress") {
-      if (!started) {
-        return fail("events", "a progress event came before any start event");
-      }
-
-      if (event.done > event.total) {
-        return fail(
-          "events",
-          `progress reports ${event.done} done of ${event.total}`,
-        );
-      }
-
-      if (event.unit !== unit) {
-        return fail(
-          "events",
-          `progress counts ${event.unit}, but the last start counted ${unit}`,
-        );
-      }
-    }
-  }
-
-  return ok("events");
-}
-
 export async function stopResult(
   ports: CheckPorts,
   command: string,
@@ -675,10 +535,12 @@ export async function stopResult(
   options: PluginCheckOptions,
 ): Promise<PluginCheckResult> {
   const outputFile = joinPath(workspace.output, "stop.json");
-  const args = runArguments(manifest, workspace, outputFile, options.request);
+  const entity = new PluginManifest(manifest);
+  const args = entity.runArguments(workspace, outputFile, options.request);
+  const noModel = entity.noModelProblem(options.request);
 
-  if (lacksModel(manifest, options.request)) {
-    return fail("stop", NO_MODEL_REASON);
+  if (noModel !== null) {
+    return fail("stop", noModel);
   }
 
   if (args === null) {
@@ -722,8 +584,19 @@ export async function stopResult(
 
   cancelFirstEvent();
 
+  const verdict = (run: ProgramRun, wasSent: boolean) =>
+    verdictResult(
+      "stop",
+      entity.stopVerdict(
+        run,
+        wasSent,
+        () => leftDocument(ports, manifest, outputFile),
+        new PluginEvents(run.stderr, (value) => ports.validators.event(value)),
+      ),
+    );
+
   if (early !== null) {
-    return afterStop(ports, manifest, outputFile, early, false);
+    return verdict(early, false);
   }
 
   let cancelGrace: () => void = () => {};
@@ -746,49 +619,16 @@ export async function stopResult(
     );
   }
 
-  return afterStop(ports, manifest, outputFile, waited, true);
+  return verdict(waited, true);
 }
 
-function reachedStartTotal(
-  stderr: string,
-  valid: (value: unknown) => boolean,
-): boolean {
-  let total: number | null = null;
-  let done: number | null = null;
-
-  for (const line of eventLines(stderr)) {
-    const parsed = parseEventLine(line, valid);
-
-    if (parsed.kind !== "event") {
-      continue;
-    }
-
-    if (parsed.event.event === "start") {
-      total = parsed.event.total;
-      done = null;
-    }
-
-    if (parsed.event.event === "progress") {
-      done = parsed.event.done;
-    }
-  }
-
-  return total !== null && done !== null && done >= total;
-}
-
-function afterStop(
+function leftDocument(
   ports: CheckPorts,
   manifest: Manifest,
   file: string,
-  run: ProgramRun,
-  sent: boolean,
-): PluginCheckResult {
-  if (!sent || run.status === 0) {
-    return result("stop", "warn", "finished before it could be stopped");
-  }
-
-  if (!ports.sandbox.exists(file) || manifest.kind === "describer") {
-    return ok("stop");
+): LeftDocument {
+  if (!ports.sandbox.exists(file)) {
+    return { state: "absent" };
   }
 
   try {
@@ -806,29 +646,9 @@ function afterStop(
       throw new Error(invalid);
     }
 
-    if (manifest.kind !== "scanner") {
-      if (document.stopped === undefined && document.partial === undefined) {
-        if (
-          reachedStartTotal(run.stderr, (value) =>
-            ports.validators.event(value),
-          )
-        ) {
-          return result("stop", "warn", "finished before it could be stopped");
-        }
-
-        return fail(
-          "stop",
-          "the document left after SIGTERM is complete, but the run had not reported all its work",
-        );
-      }
-    }
-
-    return ok("stop");
+    return { state: "valid", document };
   } catch (error) {
-    return fail(
-      "stop",
-      `the document left after SIGTERM is invalid: ${(error as Error).message}`,
-    );
+    return { state: "invalid", message: (error as Error).message };
   }
 }
 
