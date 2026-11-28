@@ -1,12 +1,8 @@
-import {
-  type AssistantText,
-  assistantTextOf,
-  DEFAULT_ASSISTANT_TEXT,
-} from "../../domain/assistant-text.js";
 import { Repository } from "../../domain/repository.js";
 import type { ConfigurationPorts } from "./internal/configuration-ports.js";
 import { recommendCards } from "./internal/recommend-cards.js";
 import type { AssistantAllow, AssistantResult } from "./ports/assistant.js";
+import { SETUP_ASSISTANT_TEXT } from "./setup-assistant-text.js";
 import { NO_STOP, type SetupStop } from "./setup-stop.js";
 
 const STDERR_CHARS = 2000;
@@ -56,10 +52,8 @@ function tail(text: string): string {
   return Array.from(text).slice(-STDERR_CHARS).join("");
 }
 
-export function outcomeOf(
-  result: AssistantResult,
-  words: AssistantText,
-): RecommendOutcome {
+export function outcomeOf(result: AssistantResult): RecommendOutcome {
+  const words = SETUP_ASSISTANT_TEXT;
   const facts = result.answer;
 
   if (facts !== null) {
@@ -121,9 +115,6 @@ export async function recommendPolicy(
     };
   }
 
-  const words =
-    assistantTextOf(ports.reads.describers()) ?? DEFAULT_ASSISTANT_TEXT;
-
   const running = ports.assistant.ask({
     root: input.root,
     model: input.model,
@@ -145,7 +136,7 @@ export async function recommendPolicy(
       status: "unavailable",
       reason:
         result.stderr.trim() === ""
-          ? `${words.program} could not start`
+          ? `${SETUP_ASSISTANT_TEXT.program} could not start`
           : result.stderr.trim(),
     };
   }
@@ -154,7 +145,7 @@ export async function recommendPolicy(
     return { status: "cancelled" };
   }
 
-  const outcome = outcomeOf(result, words);
+  const outcome = outcomeOf(result);
 
   if (outcome.status !== "proposal") {
     return outcome;

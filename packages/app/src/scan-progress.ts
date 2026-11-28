@@ -286,7 +286,7 @@ export function describeStopText(stop: DescribeHalt): string {
 
   const reason = stop.reason === "" ? "" : `: ${stop.reason}`;
 
-  return `Stopped: Claude usage limit reached${reason}. ${counts}`;
+  return `Stopped: usage limit reached${reason}. ${counts}`;
 }
 
 export type RunRow = { key: string; display: string };

@@ -190,7 +190,7 @@ const MACHINE: Setting[] = [
     scope: "machine",
     label: "Model",
     description:
-      "the model Check with Claude runs in the Setup modal; applying the changes it proposes runs no model",
+      "the model the setup assistant runs in the Setup modal; applying the changes it proposes runs no model",
     example: "setup.model sonnet",
     order: 1,
   },
