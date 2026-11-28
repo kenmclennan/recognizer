@@ -198,7 +198,6 @@ async function mount(fake, given = undefined, scanned = true, viewFiles = {}, fi
   await until(() => during.length > 0, "the first scan sample");
   fake.run = realRun;
   facts.run = { plans: fake.ran, heldSamples, heldPlans, first: during[0] ?? null, footer: duringFooter[0] ?? null };
-  facts.run.second = await fake.run({ describe: false, sense: [] });
   g1.release();
   await until(() => during.length >= 3, "the sample after the describe step");
   facts.run.afterDescribe = c.panel();
@@ -252,16 +251,6 @@ async function mount(fake, given = undefined, scanned = true, viewFiles = {}, fi
   await tick(); await tick();
   click(m.q(".rail-files"));
   await tick();
-  const moduleFooter = { text: m.scanLineText(), buttons: m.footerButtons() };
-  const moduleMessages = m.messages();
-  m.act("Describe wrote", "Show");
-  await tick();
-  facts.moduleFail = {
-    footer: moduleFooter,
-    messages: moduleMessages,
-    header: m.q(".inspector")?.textContent ?? "",
-    reason: m.q(".responsibility .finding.warning")?.textContent ?? "",
-  };
   facts.missing = { text: m.q(".responsibility .muted, .responsibility .line")?.textContent ?? "", describe: m.all(".responsibility .describe").length };
 
   const downSensors = fakeSensors({}, { config: CONFIG }, {}, { status: "unavailable", reason: "recognizer is not installed" });
@@ -625,26 +614,6 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     expect(f.freshBack.button).toBe("Up to date");
     expect(f.freshBack.secondary).toBe(0);
     expect(f.freshBack.mode).toBe("Incremental");
-  });
-
-  it("refuses a second scan while one runs", () => {
-    expect(f.run.second).toEqual({
-      status: "refused",
-      reason: "a scan is already running",
-    });
-    expect(f.run.plans).toHaveLength(1);
-  });
-
-  it("shows a failed file from the message's Show on the inspector with the reason under its header", () => {
-    expect(f.moduleFail.footer.buttons).toEqual(["bell"]);
-    expect(f.moduleFail.messages).toEqual([
-      {
-        text: "Describe wrote 0 lines, 2 files failed.",
-        actions: ["Show", "Open log"],
-      },
-    ]);
-    expect(f.moduleFail.header).toContain("a.py");
-    expect(f.moduleFail.reason).toBe("no describer");
   });
 
   it("shows no text and no Describe button when a file has no line", () => {

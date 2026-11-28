@@ -1,12 +1,14 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { webkit } from "../../src/look-page";
+import { lookRoot } from "../look-root";
 import {
   ACCENT,
   eachGroup,
   type Facts,
   GREEN,
   GROUPS3A,
+  SCENARIOS,
   scanPanelFacts,
 } from "../scan-panel-look-root-support";
 
@@ -108,4 +110,18 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     expect(f.ticksAfterStop.length).toBeGreaterThan(0);
     expect(f.ticksAfterStop.filter(Boolean)).toHaveLength(0);
   });
+
+  it(
+    "refuses a second scan while one runs",
+    async () => {
+      const recording = await lookRoot(SCENARIOS().running);
+
+      expect(recording.answers["scan.second"]).toEqual({
+        outcome: { status: "refused", reason: "lock" },
+        otherLines: 0,
+      });
+      expect(f.run.plans).toHaveLength(1);
+    },
+    scaledTimeout(300000),
+  );
 });
