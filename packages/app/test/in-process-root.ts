@@ -22,6 +22,7 @@ export const REPOSITORY = "/app-root-repository";
 
 export type InProcessRootOptions = {
   stamped?: boolean;
+  alignedWallClock?: boolean;
   config?: string;
   folderKnown?: boolean;
   files?: Record<string, string | ((commit: string) => string)>;
@@ -180,7 +181,20 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
   let forwarded = 0;
   let delivered = 0;
 
+  const syncWallClock = () => {
+    if (options.alignedWallClock === true) {
+      vi.setSystemTime(root.io.timers.now());
+    }
+  };
+
+  if (options.alignedWallClock === true) {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    syncWallClock();
+  }
+
   const flush = () => {
+    syncWallClock();
+
     const before = delivered;
 
     for (; forwarded < root.lines.length; forwarded += 1) {
@@ -222,6 +236,9 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
 
   cleanups.push(() => {
     void root.close();
+    if (options.alignedWallClock === true) {
+      vi.useRealTimers();
+    }
   });
 
   const folder = { known: options.folderKnown ?? true };
