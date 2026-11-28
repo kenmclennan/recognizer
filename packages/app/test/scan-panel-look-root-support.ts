@@ -1371,13 +1371,27 @@ await group(["run"], async () => {
   box.focus();
   facts.run.focus = { before: { key: target.key, focused: document.activeElement === box } };
   facts.run.aged = { ticks: ageTicks.length, before: { header: c.panel().header, crap: crapAge() }, sentBefore: c.drawn.sent().filter((x) => x.args?.op !== "scan.estimate").length, startsBefore: c.starts().length };
+  click(q(".bell"));
+  await tick();
+  const whenNodes = all(".message-list .msg .msg-when");
+  facts.run.tray = { before: { whens: whenNodes.map((n) => n.textContent) } };
   clock.offset += 3 * 60000;
   for (const run of ageTicks) run();
   await tick();
+  facts.run.tray.after = { whens: all(".message-list .msg .msg-when").map((n) => n.textContent), sameNodes: whenNodes.length > 0 && all(".message-list .msg .msg-when").every((n, i) => n === whenNodes[i]) };
   facts.run.aged.after = { header: c.panel().header, crap: crapAge() };
   facts.run.aged.sentAfter = c.drawn.sent().filter((x) => x.args?.op !== "scan.estimate").length;
   facts.run.aged.startsAfter = c.starts().length;
   facts.run.focus.after = { replaced: box.isConnected === false, key: document.activeElement?.closest("[data-sensor]")?.dataset.sensor ?? null, isCheckbox: document.activeElement?.classList.contains("scan-tick") === true, connected: document.activeElement?.isConnected === true };
+  const clear = q(".message-clear");
+  clear.focus();
+  clock.offset += 60000;
+  for (const run of ageTicks) run();
+  await tick();
+  facts.run.tray.focusKept = document.activeElement === clear && clear.isConnected;
+  facts.run.tray.afterFocus = all(".message-list .msg .msg-when").map((n) => n.textContent);
+  click(q(".bell"));
+  await tick();
 });
 
 await group(["stopWhileRunning","modeWhileRunning","ticksWhileRunning","ticksAfterStop","stop"], async () => {

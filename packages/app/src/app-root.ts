@@ -193,6 +193,7 @@ export function composeApp(view: AppView): App {
     external: () => rescanner.external(),
     progressText: () => runningLine,
     footer: (text) => footerView.setScan(text),
+    refreshTrayAges: () => footerView.refreshAges(),
     sensorProgress: () => rescanner.progress().sensorProgress,
     extracting: () => rescanner.progress().extract === "run",
     describeProgress: () => {
