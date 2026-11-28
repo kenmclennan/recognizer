@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -48,6 +48,19 @@ describe("the committed registration", () => {
 
   it("reports the prompt version with the seeded model from the CLI", () => {
     const settings = makeTempDir("registration-settings-");
+    const registry = makeTempDir("registration-registry-");
+    const bin = join(REPO, "packages/describers/claude/dist/bin.js");
+
+    writeFileSync(
+      join(registry, "describer-claude.json"),
+      `${JSON.stringify({
+        registration_version: 1,
+        kind: "describer",
+        name: "claude",
+        command: [process.execPath, bin],
+        manifest: [process.execPath, bin, "manifest"],
+      })}\n`,
+    );
     const result = spawnSync(
       process.execPath,
       [
@@ -60,7 +73,11 @@ describe("the committed registration", () => {
       ],
       {
         encoding: "utf8",
-        env: { ...process.env, RECOGNIZER_APP_CONFIG_DIR: settings },
+        env: {
+          ...process.env,
+          RECOGNIZER_APP_CONFIG_DIR: settings,
+          RECOGNIZER_PLUGIN_DIRS: registry,
+        },
       },
     );
 
