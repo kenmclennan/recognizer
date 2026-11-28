@@ -519,7 +519,7 @@ describe("createRescanner", () => {
     ).toHaveLength(1);
   });
 
-  it("attaches Open log once to a mixed run's only failure, and posts an extract failure", async () => {
+  it("attaches Open log once to each failure of a mixed run, the Scan failed message included, and posts an extract failure", async () => {
     const { root, opened, host } = await begin(
       { alpha: {}, beta: { fails: true } },
       {
@@ -556,9 +556,37 @@ describe("createRescanner", () => {
     expect(extract?.input.action).toBeUndefined();
     expect(sensor?.input.action?.label).toBe("Show");
     expect(attached.map((one) => one.id).sort()).toEqual(
-      [extract?.id, sensor?.id].sort(),
+      [extract?.id, sensor?.id, ended?.id].sort(),
     );
-    expect(attached.map((one) => one.id)).not.toContain(ended?.id);
+  });
+
+  it("attaches Open log to the Scan failed message when the whole scan fails in the scanner", async () => {
+    const { root, opened, host } = await begin(
+      { alpha: {} },
+      {
+        alignedWallClock: true,
+        override: {
+          "recognizer-scan-typescript": failingWith(
+            typescriptScanner(),
+            "boom\n",
+          ),
+        },
+      },
+    );
+
+    host.run(null);
+    await settledRun(root, opened);
+    await reaches(root, postedText(root, /^Scan failed/));
+    await root.service.signal(500);
+
+    const ended = root.view.tray.posted.find((one) =>
+      /^Scan failed/.test(one.input.text),
+    );
+    const attached = root.view.tray.attached.filter(
+      (one) => one.extra.label === "Open log",
+    );
+
+    expect(attached.map((one) => one.id)).toContain(ended?.id);
   });
 
   it("attaches nothing to a failure posted before a stopped run ends", async () => {
@@ -724,8 +752,15 @@ describe("createRescanner", () => {
       (one) => one.extra.label === "Open log",
     );
 
+    const ended = root.view.tray.posted.find((one) =>
+      /^Scan failed/.test(one.input.text),
+    );
+
     expect(described?.input.action?.label).toBe("Show");
-    expect(attached.map((one) => one.id)).toEqual([described?.id]);
+    expect(ended).toBeDefined();
+    expect(attached.map((one) => one.id).sort()).toEqual(
+      [ended?.id, described?.id].sort(),
+    );
   });
 
   it("posts no error message for a sensor entry that ended because the user pressed Stop", async () => {
