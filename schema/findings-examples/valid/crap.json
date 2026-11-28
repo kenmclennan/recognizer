@@ -12,7 +12,7 @@
     {
       "id": "crap:app/risk.py::classify",
       "kind": "crap",
-      "severity": "warning",
+      "severity": "violation",
       "principle": "change-risk-anti-patterns",
       "citation": {"author": "Alberto Savoia and Bob Evans", "work": "This code is CRAP, Google Testing Blog", "year": 2011, "locator": "CRAP1(m) > 30"},
       "fix_pattern": "simplify-or-test",
