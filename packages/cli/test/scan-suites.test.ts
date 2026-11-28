@@ -1,6 +1,8 @@
+import { registrationFileName, serializeRegistration } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { run } from "../src/cli.js";
 import { exampleManifest } from "./installed-read.js";
+import { REGISTRY_FOLDER } from "./registered-plugins.js";
 import {
   type FakeOptions,
   fakeIo,
@@ -203,31 +205,26 @@ describe("recognizer scan --suites", () => {
 });
 
 describe("recognizer scan --suites with a sensor that does not resolve", () => {
-  it("is exit 2 and names the missing program for a bare settings entry", async () => {
+  it("refuses and names the program of a registered sensor whose manifest does not start", async () => {
     const fake = fakeIo({
       commit: COMMIT,
       files: {
         [`${ROOT}/a.py`]: "",
-        [CONFIG]: [
-          ...CONFIG_TEXT.split("\n").slice(0, 6),
-          "sensors:",
-          "  crap: {}",
-          "",
-        ].join("\n"),
+        [CONFIG]: CONFIG_TEXT.split("\n").slice(0, 6).join("\n"),
         [FILE]: JSON.stringify({ crap: ["unit"] }),
       },
       scanners: { [PYTHON]: { output: scanJson(1, 0) } },
+      onPath: ["recognizer-sense-crap"],
     });
     const code = await run(
       ["scan", ROOT, "--sense", "crap", "--suites", FILE],
       fake.io,
     );
 
-    expect(fake.err()).not.toBe("");
-    expect(code).toBe(2);
-    expect(fake.err()).toContain("--suites names crap, which cannot be read");
-    expect(fake.err()).toContain("is not installed");
-    expect(fake.err()).not.toContain("runs no tests");
+    expect(code).toBe(1);
+    expect(fake.err()).toContain(
+      "crap: /fakebin/recognizer-sense-crap manifest could not be started",
+    );
   });
 });
 
@@ -239,12 +236,14 @@ describe("recognizer scan --suites with a sensor registered by full path", () =>
       commit: COMMIT,
       files: {
         [`${ROOT}/a.py`]: "",
-        [CONFIG]: [
-          ...CONFIG_TEXT.split("\n").slice(0, 6),
-          "sensors:",
-          `  crap: { command: [${path}, run, --output, "{output}"], manifest: [${path}, manifest] }`,
-          "",
-        ].join("\n"),
+        [CONFIG]: CONFIG_TEXT.split("\n").slice(0, 6).join("\n"),
+        [`${REGISTRY_FOLDER}/${registrationFileName("sensor", "crap")}`]:
+          serializeRegistration({
+            kind: "sensor",
+            name: "crap",
+            command: [path],
+            manifest: [path, "manifest"],
+          }),
         [FILE]: JSON.stringify({ crap: ["unit"] }),
       },
       scanners: { [PYTHON]: { output: scanJson(1, 0) } },
