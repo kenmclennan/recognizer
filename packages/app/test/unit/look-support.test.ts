@@ -20,7 +20,6 @@ describe("look-support", () => {
     expect(Object.keys(loadedOf()).sort()).toEqual(
       [
         "baseline",
-        "blocking",
         "findings",
         "freshness",
         "measured",
@@ -36,11 +35,10 @@ describe("look-support", () => {
   });
 
   it("loadedOf lets an override win over the base", () => {
-    const loaded = loadedOf({ modules: ["a.py"], blocking: "stop" });
+    const loaded = loadedOf({ modules: ["a.py"], notices: ["stop"] });
 
     expect(loaded.modules).toEqual(["a.py"]);
-    expect(loaded.blocking).toBe("stop");
-    expect(loaded.notices).toEqual([]);
+    expect(loaded.notices).toEqual(["stop"]);
   });
 
   it("scanHostOf equals the inert scan host shape", () => {

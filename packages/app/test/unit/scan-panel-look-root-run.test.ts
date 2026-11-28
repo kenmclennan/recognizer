@@ -73,7 +73,7 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     expect(row(f.run.afterDuplication, "crap").state).toBe("now");
     expect(row(f.run.afterDuplication, "crap").color).toBe(GREEN);
     expect(row(f.run.afterDuplication, "tally").state).toBe("running");
-    expect(row(f.run.after, "tally").state).toBe("current");
+    expect(row(f.run.after, "tally").state).toBe("now");
     expect(row(f.run.after, "crap").state).toBe("now");
     expect(f.run.after.header).toBe("Ran just now");
     expect(f.run.after.rowBars).toBe(0);

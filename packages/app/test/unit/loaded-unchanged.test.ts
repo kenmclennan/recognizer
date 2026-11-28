@@ -11,7 +11,6 @@ const BASE: Loaded = {
   policy: [],
   baseline: ["b"],
   notices: [],
-  blocking: null,
   findings: [],
   split: {},
   measured: {},

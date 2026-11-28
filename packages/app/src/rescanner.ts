@@ -280,12 +280,6 @@ export function createRescanner<Carried>(
 
       const scanned = ports.load(await ports.port.readCache());
 
-      if (scanned.blocking !== null) {
-        ports.blocked(scanned.blocking);
-
-        return false;
-      }
-
       const loaded = await ports.sense(scanned);
       const origin = await ports.adopt();
 
@@ -311,7 +305,7 @@ export function createRescanner<Carried>(
     try {
       const cached = ports.load(await ports.port.readCache());
 
-      if (cached.blocking !== null || cached.scans.length === 0) {
+      if (cached.scans.length === 0) {
         return false;
       }
 
@@ -498,7 +492,9 @@ export function createRescanner<Carried>(
   async function drain() {
     const after = queueSeen;
 
-    if (liveRunId === null || after === null || after.id !== liveRunId) {
+    const draining = liveRunId ?? begunRunId;
+
+    if (after === null || draining === null || after.id !== draining) {
       return;
     }
 

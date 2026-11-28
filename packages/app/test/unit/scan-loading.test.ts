@@ -47,7 +47,6 @@ describe("loadScans", () => {
     expect(loaded.modules).toEqual(["a.py", "b.py"]);
     expect(loaded.scans.map((scan) => scan.file)).toEqual(["scan.python.json"]);
     expect(loaded.notices).toEqual([]);
-    expect(loaded.blocking).toBeNull();
   });
 
   it("unions disjoint scans and keeps a repeated id once", () => {
