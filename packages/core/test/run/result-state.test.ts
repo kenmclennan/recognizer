@@ -165,4 +165,39 @@ describe("result state", () => {
       modules: ["a"],
     });
   });
+
+  const matching = (files: { path: string }[]) =>
+    input({
+      scan: { scannedAt: 5, changes: { files, moved: null } },
+      sensors: [
+        { name: "structure", status: "ran", commit: "c", modified: false },
+      ],
+      plan: { view: { gaps: {}, never: [] } },
+      scansCommit: { commit: "c", modified: false },
+    });
+
+  it("structural analysis with pending changes is out of date though the commit matches", () => {
+    expect(analysisState(matching([{ path: "a" }]), ["a"])).toEqual({
+      kind: "out-of-date",
+      modules: ["a"],
+    });
+  });
+
+  it("structural analysis with no pending changes and a matching commit is current", () => {
+    const state = analysisState(matching([]), ["a"]);
+
+    expect(state.kind).toBe("current");
+  });
+
+  it("pending changes outside the scoped modules leave structural analysis current", () => {
+    const state = analysisState(matching([{ path: "a" }]), ["b"]);
+
+    expect(state.kind).toBe("current");
+  });
+
+  it("structural analysis names only the pending files in scope", () => {
+    expect(
+      analysisState(matching([{ path: "a" }, { path: "x" }]), ["a", "b"]),
+    ).toEqual({ kind: "out-of-date", modules: ["a"] });
+  });
 });

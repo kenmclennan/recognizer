@@ -556,6 +556,38 @@ describe("the look root", () => {
   );
 
   it(
+    "a failed structural scan draws the Structural analysis row out of date",
+    async () => {
+      const { recording } = await failedScan();
+      const { produced: _held, ...plain } = recording;
+      const drawn = (await collectFacts(
+        pageHarness(
+          plain,
+          `await drawRecording(host, recording, { claimed: recording.events.map((e) => e.stream).filter(Boolean) });
+  click(host.querySelector(".rail-scan"));
+  for (let i = 0; i < 8; i += 1) await tick();
+  const row = host.querySelector('.scan-row[data-sensor="structure"]');
+  facts.row = row === null ? null : {
+    state: row.dataset.state,
+    text: row.querySelector(".scan-state-text")?.textContent ?? null,
+    tone: row.querySelector(".scan-state")?.className ?? null,
+  };`,
+        ),
+        "look-root-failed-scan-analysis-row",
+      )) as {
+        row: { state: string; text: string | null; tone: string | null } | null;
+      };
+
+      expect(drawn.row).not.toBeNull();
+      expect(drawn.row?.state).not.toBe("never-run");
+      expect(drawn.row?.state).toBe("out-of-date");
+      expect(drawn.row?.text).toBe("1 file out of date");
+      expect(drawn.row?.tone).not.toContain("ok");
+    },
+    scaledTimeout(180000),
+  );
+
+  it(
     "ticks and armed reach the root",
     async () => {
       const set = await lookRoot({ ticks: { ticked: [] }, armed: ["tally"] });
