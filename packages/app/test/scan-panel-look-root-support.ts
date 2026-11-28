@@ -892,7 +892,8 @@ Date.now = () => realNow() + clock.offset;
 const ageTicks = [];
 const realSetInterval = window.setInterval.bind(window);
 window.setInterval = (fn, ms, ...rest) => (ms === 60000 && ageTicks.push(fn), realSetInterval(fn, ms, ...rest));
-const tick = () => new Promise((resolve) => setTimeout(resolve, 60));
+const gates = [];
+const heldCount = () => gates.reduce((n, g) => n + g.waiting, 0);
 const until = async (ready, what) => { for (let waited = 0; !ready(); waited += 5) { if (waited >= 20000) throw new Error("timed out waiting for " + what + " :: " + (window.__lookDbg ? window.__lookDbg() : "") + " :: " + (document.querySelector(".scan-panel")?.textContent || "").slice(0, 400) + " :: " + (document.querySelector(".footer")?.textContent || "").slice(0, 200)); await new Promise((resolve) => setTimeout(resolve, 5)); } };
 const started = (m) => until(() => m.starts().length > 0, "the start request");
 const idle = (m) => until(() => m.q(".scan-run") !== null && m.q(".scan-stop") === null, "the Scan button after the run");
@@ -900,6 +901,7 @@ const runnable = (m) => until(() => m.q(".scan-run") !== null, "the Scan button"
 const startsReach = (m, n) => until(() => m.starts().length >= n, "start request " + n);
 const heldReaches = (gate) => until(() => gate.seen >= 1, "the held request");
 const quiet = async (m) => { await new Promise((resolve) => setTimeout(resolve, 0)); await until(() => m.pending() === 0, "the app to go quiet"); };
+const tick = async () => { await new Promise((resolve) => setTimeout(resolve, 0)); await until(() => live === null || live.pending() - heldCount() <= 0, "the app to go quiet"); };
 let lastQ = "";
 const click = (node) => { if (!node) throw new Error("click on nothing after " + lastQ + " EMPTY=" + (document.querySelector(".view-empty")?.textContent) + " LIST=" + (document.querySelector(".view-list")?.textContent)); return node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); };
 const host = document.getElementById("content");
@@ -949,7 +951,7 @@ async function draw(name, options = {}) {
   const writes = () => sentOf("write_scan_ticks").map((one) => one.args);
   const opened = () => sentOf("open_in_editor").map((one) => one.args.relative);
   const pending = () => drawn.pending();
-  const go = async (mark) => { drawn.release(mark); await new Promise((r) => setTimeout(r, 30)); await drawn.drained(); await tick(); };
+  const go = async (mark) => { drawn.release(mark); await drawn.drained(); await tick(); };
   return { go, pending, drawn, q, all, visible, rows, text, scanLineText, footerButtons, messages, message, act, setTick, panel, starts, writes, opened, sentOf, openScan };
 }
 
@@ -960,7 +962,7 @@ async function group(keys, body) {
 const SHARED = `
 const viewJson = (commit, steps) => JSON.stringify({ schema_version: 4, description: "Shows a.", commit, steps }, null, 2) + "\\n";
 const commitOf = (name) => recordings[name].loaded.scans[0].document.commit;
-const gated = (op) => { const gate = { held: false, seen: 0, release: () => {}, promise: null }; gate.promise = new Promise((resolve) => { gate.release = resolve; }); gate.hold = (command, args) => { if (gate.held && command === "core_call" && args.op === op) { gate.seen += 1; return gate.promise; } return undefined; }; return gate; };
+const gated = (op) => { const gate = { held: false, seen: 0, waiting: 0, release: () => {}, promise: null }; gate.promise = new Promise((resolve) => { gate.release = () => { gate.waiting = 0; resolve(); }; }); gate.hold = (command, args) => { if (gate.held && command === "core_call" && args.op === op) { gate.seen += 1; gate.waiting += 1; return gate.promise; } return undefined; }; gates.push(gate); return gate; };
 
 const whyFacts = (m, key) => {
   const row = m.q('.scan-row[data-sensor="' + key + '"]');
@@ -1545,9 +1547,11 @@ await group(["memoryAcrossFirstScan"], async () => {
 
 await group(["rapidTicks"], async () => {
   let releaseFirst = () => {};
-  const firstReply = new Promise((resolve) => { releaseFirst = resolve; });
+  let firstHeld = 0;
+  const firstReply = new Promise((resolve) => { releaseFirst = () => { firstHeld = 0; resolve(); }; });
+  gates.push({ get waiting() { return firstHeld; } });
   let requests = 0;
-  const rapid = await draw("suites", { hold: (command, args) => { if (command === "core_call" && args.op === "scan.ticks") { requests += 1; return requests === 1 ? firstReply : undefined; } return undefined; } });
+  const rapid = await draw("suites", { hold: (command, args) => { if (command === "core_call" && args.op === "scan.ticks") { requests += 1; if (requests === 1) { firstHeld += 1; return firstReply; } return undefined; } return undefined; } });
   await rapid.openScan();
   click(rapid.q('.scan-row[data-sensor="crap"] .scan-fold'));
   await tick();
