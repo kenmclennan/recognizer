@@ -2566,7 +2566,7 @@ describe("the outcome comes from the run record", () => {
     await root.service.signal(500);
 
     expect(failures(root)).toEqual([
-      "Scan failed - typescript: scanner-failed - exit 2: bad flag",
+      "Scan failed - scan: scanner-failed - exit 2: bad flag",
     ]);
     expect(root.view.messages).toEqual([]);
     expect(blockedPosts(root)).toEqual([]);
@@ -2625,7 +2625,7 @@ describe("the outcome comes from the run record", () => {
     await root.service.signal(500);
 
     expect(failures(root)).toHaveLength(1);
-    expect(failures(root)[0]).toMatch(/^Scan failed - typescript: /);
+    expect(failures(root)[0]).toMatch(/^Scan failed - scan: /);
     expect(failures(root)[0]).toContain("ignored noise");
   });
 });
