@@ -82,6 +82,8 @@ export interface RunOptions {
   onStderrLine?: (line: string) => boolean | void;
 }
 
+export type RunSyncOptions = Omit<RunOptions, "input">;
+
 export interface Running {
   result: Promise<RunResult>;
   kill(signal?: "SIGTERM" | "SIGKILL"): void;
@@ -116,7 +118,7 @@ export interface Io {
   remove(path: string): void;
   makeTempDir(): string;
   removeDir(path: string): void;
-  run(command: string, args: string[], options?: RunOptions): RunResult;
+  run(command: string, args: string[], options?: RunSyncOptions): RunResult;
   runAsync(command: string, args: string[], options?: RunOptions): Running;
   launch(command: string, args: string[]): LaunchResult;
   request(socket: string, text: string): RequestResult;
