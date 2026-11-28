@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import REASONS from "../../../fixtures/sensor-reasons/states.json";
 import { scaledTimeout } from "../../../tools/scripts/pool-scale.mjs";
 import { REGISTRY_FOLDER } from "../../cli/test/registered-plugins";
-import { sensorProgram } from "../../cli/test/support/index";
+import { committedScan, sensorProgram } from "../../cli/test/support/index";
 import { collectFacts, FAKE_WORKER, here, webkit } from "../src/look-page";
 import { bridge, untilHolds } from "./app-harness";
 import { answerFor, reviveLoaded } from "./look-recording";
@@ -362,7 +362,7 @@ describe("the look root", () => {
         {
           event: "changes-changed",
           payload: {
-            files: [{ path: "changed.ts", kind: "modified" }],
+            files: [{ path: "app/one.py", kind: "modified" }],
             moved: null,
           },
         },
@@ -397,7 +397,7 @@ describe("the look root", () => {
 
             state.failing = true;
             root.io.files.writeFile(
-              `${root.repository}/changed.ts`,
+              `${root.repository}/app/one.py`,
               "export const changed = 1;\n",
             );
 
@@ -405,7 +405,7 @@ describe("the look root", () => {
               []) {
               handler({
                 payload: {
-                  files: [{ path: "changed.ts", kind: "modified" }],
+                  files: [{ path: "app/one.py", kind: "modified" }],
                   moved: null,
                 },
               });
@@ -461,19 +461,79 @@ describe("the look root", () => {
   );
 
   it(
-    "a failed structural scan leaves the changed file out of date",
+    "a failed scan on open leaves the cached scan on screen",
     async () => {
-      const { state } = await failedScan();
+      const cached: Record<string, unknown> = {
+        ...committedScan(),
+        commit: "f".repeat(40),
+        modified: false,
+      };
+      const cachePath = ".recognizer/cache/scan.typescript.json";
+      const state = { existed: false, began: false, failed: false };
+      const scanner = scanProgram(documentOf(["app/one.py"]));
+      const recording = await lookRoot({
+        files: { [cachePath]: JSON.stringify(cached) },
+        ticks: {
+          describe: false,
+          analysis: true,
+          sensors: true,
+          ticked: null,
+          remembered: false,
+        },
+        programs: {
+          "recognizer-scan-typescript": (call) => {
+            if (call.args[0] === "run") {
+              state.began = true;
+            }
+
+            return failingProgram(scanner, undefined, "scanner broke")(call);
+          },
+        },
+        stages: [
+          {
+            name: "after-open",
+            run: async (root) => {
+              state.existed = root.io.files.exists(
+                `${root.repository}/${cachePath}`,
+              );
+              state.failed = (root.lines as Record<string, unknown>[]).some(
+                (line) =>
+                  (line.outcome as { status?: string } | undefined)?.status ===
+                  "failed",
+              );
+            },
+          },
+        ],
+      });
+      const cachedIds = (cached.modules as { id: string }[]).map(
+        ({ id }) => id,
+      );
 
       expect(state.began).toBe(true);
-      expect(state.before).toEqual(["changed.ts"]);
-      expect(state.after).toEqual(["changed.ts"]);
+      expect(state.failed).toBe(true);
+      expect(state.existed).toBe(true);
+      expect(recording.produced.modules.length).toBeGreaterThan(0);
+      expect([...recording.produced.modules].sort()).toEqual(
+        [...cachedIds].sort(),
+      );
     },
     scaledTimeout(180000),
   );
 
   it(
-    "a failed structural scan draws an update button and an out of date row",
+    "a failed structural scan leaves the changed file out of date",
+    async () => {
+      const { state } = await failedScan();
+
+      expect(state.began).toBe(true);
+      expect(state.before).toEqual(["app/one.py"]);
+      expect(state.after).toEqual(["app/one.py"]);
+    },
+    scaledTimeout(180000),
+  );
+
+  it(
+    "a failed structural scan draws an update button and the failure",
     async () => {
       const { recording } = await failedScan();
       const { produced: _held, ...plain } = recording;
@@ -484,13 +544,13 @@ describe("the look root", () => {
   click(host.querySelector(".rail-scan"));
   for (let i = 0; i < 8; i += 1) await tick();
   facts.button = host.querySelector(".scan-run")?.textContent ?? null;
-  facts.rows = [...host.querySelectorAll(".scan-row")].map((row) => row.textContent);`,
+  facts.window = document.querySelector(".window").textContent;`,
         ),
         "look-root-failed-scan",
-      )) as { button: string | null; rows: string[] };
+      )) as { button: string | null; window: string };
 
       expect(drawn.button).toBe("Update 1 file");
-      expect(drawn.rows.join(" ")).toContain("1 file out of date");
+      expect(drawn.window).toContain("Scan failed");
     },
     scaledTimeout(180000),
   );
