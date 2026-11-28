@@ -889,6 +889,9 @@ const extra = ${JSON.stringify(extra)};
 const clock = { offset: 0 };
 const realNow = Date.now.bind(Date);
 Date.now = () => realNow() + clock.offset;
+const ageTicks = [];
+const realSetInterval = window.setInterval.bind(window);
+window.setInterval = (fn, ms, ...rest) => (ms === 60000 && ageTicks.push(fn), realSetInterval(fn, ms, ...rest));
 const tick = () => new Promise((resolve) => setTimeout(resolve, 60));
 const until = async (ready, what) => { for (let waited = 0; !ready(); waited += 5) { if (waited >= 20000) throw new Error("timed out waiting for " + what + " :: " + (window.__lookDbg ? window.__lookDbg() : "") + " :: " + (document.querySelector(".scan-panel")?.textContent || "").slice(0, 400) + " :: " + (document.querySelector(".footer")?.textContent || "").slice(0, 200)); await new Promise((resolve) => setTimeout(resolve, 5)); } };
 const started = (m) => until(() => m.starts().length > 0, "the start request");
@@ -925,6 +928,7 @@ async function draw(name, options = {}) {
   if (window.__dbg) {} const dbgInfo = JSON.stringify({ marks: recording.marks, events: recording.events.length, cmds: recording.commands.map((c) => c.command + ':' + (c.args.op || '')).join(',') });
   clock.offset = 0;
   if (options.fake) { const stamps = (JSON.stringify(recording.events).match(/20\\d\\d-\\d\\d-\\d\\dT[\\d:.]+Z/g) || []).map((s) => Date.parse(s)).filter((n) => !Number.isNaN(n) && n < 1800000000000); if (stamps.length > 0) clock.offset = Math.max(...stamps) + 2000 - realNow(); }
+  ageTicks.length = 0;
   const drawn = await drawRecording(host, recording, {
     answer: pageAnswers(recording, options.page ?? {}),
     ...(options.until === undefined ? {} : { until: options.until }),
@@ -1361,6 +1365,19 @@ await group(["run"], async () => {
   facts.run.footerAfter = { text: c.scanLineText(), buttons: c.footerButtons() };
   facts.run.written = c.writes().map((w) => w.ticked);
   facts.run.crapTickAfter = c.rows().find((r) => r.key === "crap").ticked;
+  const crapAge = () => c.rows().find((r) => r.key === "crap").state;
+  const target = c.rows().find((r) => !r.disabled);
+  const box = c.q('.scan-row[data-sensor="' + target.key + '"] .scan-tick');
+  box.focus();
+  facts.run.focus = { before: { key: target.key, focused: document.activeElement === box } };
+  facts.run.aged = { ticks: ageTicks.length, before: { header: c.panel().header, crap: crapAge() }, sentBefore: c.drawn.sent().filter((x) => x.args?.op !== "scan.estimate").length, startsBefore: c.starts().length };
+  clock.offset += 3 * 60000;
+  for (const run of ageTicks) run();
+  await tick();
+  facts.run.aged.after = { header: c.panel().header, crap: crapAge() };
+  facts.run.aged.sentAfter = c.drawn.sent().filter((x) => x.args?.op !== "scan.estimate").length;
+  facts.run.aged.startsAfter = c.starts().length;
+  facts.run.focus.after = { replaced: box.isConnected === false, key: document.activeElement?.closest("[data-sensor]")?.dataset.sensor ?? null, isCheckbox: document.activeElement?.classList.contains("scan-tick") === true, connected: document.activeElement?.isConnected === true };
 });
 
 await group(["stopWhileRunning","modeWhileRunning","ticksWhileRunning","ticksAfterStop","stop"], async () => {

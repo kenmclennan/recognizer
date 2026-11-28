@@ -423,7 +423,7 @@ function loadedMembers(members: ChangeMembers): LoadedMembers | null {
 const LOSS_WARNING =
   "Your changes since it was saved will be lost unless you save them.";
 const CLEAR_BODY = `Clearing closes the view. ${LOSS_WARNING}`;
-const METRIC_AGE_TICK_MS = 60_000;
+const AGE_TICK_MS = 60_000;
 
 export function showExplorer(
   container: HTMLElement,
@@ -5348,6 +5348,17 @@ export function showExplorer(
     lastKeys = keys;
   }
 
+  function refreshScanAges() {
+    freshnessCache = null;
+    overlaysCache = null;
+
+    const scanModelNow = scanModel();
+
+    freshnessCache = scanModelNow.freshness;
+    scanHost.footer?.(scanModelNow.freshness.footer);
+    scanView.refreshAges(scanModelNow);
+  }
+
   function renderDescribed() {
     if (lastKeys === null || scrollTarget !== null) {
       render();
@@ -5503,10 +5514,10 @@ export function showExplorer(
   resizeObserver?.observe(body);
 
   const stopUpdating = comparisons.onUpdate((name) => void update(name));
-  const ageTick = setInterval(
-    () => canvas.refreshMetricAges(canvasMetrics()),
-    METRIC_AGE_TICK_MS,
-  );
+  const ageTick = setInterval(() => {
+    canvas.refreshMetricAges(canvasMetrics());
+    refreshScanAges();
+  }, AGE_TICK_MS);
   const stopDriving = windowPort.onDrive(drive);
   const stopWatching = views.onChanged(() => void onViewsChanged());
   const stopWatchingResponsibilities = responsibilities.onChanged(
