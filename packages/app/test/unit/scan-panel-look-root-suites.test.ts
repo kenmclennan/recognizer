@@ -15,7 +15,12 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     f = (
       await scanPanelFacts([
         GROUPS3B,
-        ...chunksWith(["ticked", "reopened", "secondScanWaitsForRun"]),
+        ...chunksWith([
+          "ticked",
+          "reopened",
+          "secondScanWaitsForRun",
+          "suiteAddedAfterTick",
+        ]),
       ])
     ).facts;
   }, scaledTimeout(900000));
@@ -125,5 +130,16 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     expect(f.suiteAfterScan.sensor.ticked).toBe(true);
     expect(f.suiteAfterScan.sensor.indeterminate).toBe(false);
     expect(f.suiteAfterScan.fold.open).toBe(false);
+  });
+
+  it("keeps a ticked sensor ticked, with its new suite ticked, when a config change adds the suite", () => {
+    const r = f.suiteAddedAfterTick;
+
+    expect(r.before).toMatchObject({ ticked: true, indeterminate: false });
+    expect(r.fold.suites.map((s: Facts) => s.name)).toEqual(["unit"]);
+    expect(r.fold.suites[0].ticked).toBe(true);
+    expect(r.sensor).toMatchObject({ ticked: true, indeterminate: false });
+    expect(r.sensor.state).not.toBe("none");
+    expect(r.sensor.state).toBe(r.fold.suites[0].state);
   });
 });
