@@ -18,7 +18,7 @@ async function translated(lines: string[]): Promise<unknown[]> {
 
   return received
     .map((line) => JSON.parse(line) as { event: string })
-    .filter(({ event }) => event !== "step");
+    .filter(({ event }) => event !== "step" && event !== "language-display");
 }
 
 describe("readSetup scan line translation", () => {

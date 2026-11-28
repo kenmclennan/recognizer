@@ -25,6 +25,7 @@ export type LoadingState = {
   held: Array<"run" | "done">;
   languages: LanguageProgress[];
   languagesKnown: boolean;
+  languageDisplay: Record<string, string>;
   duplication: DuplicationProgress | null;
   fill: number;
 };
@@ -40,6 +41,7 @@ export function startLoading(now: number): LoadingState {
     held: [],
     languages: [],
     languagesKnown: false,
+    languageDisplay: {},
     duplication: null,
     fill: 0,
   };
@@ -139,6 +141,7 @@ function withLanguage(
 export type SetupEvent =
   | { event: "languages"; names: string[] | null }
   | { event: "extract-current" }
+  | { event: "language-display"; names: Record<string, string> }
   | {
       event: "language";
       name: string;
@@ -163,6 +166,8 @@ function feedOf(
   switch (event.event) {
     case "extract-current":
       return scanEnded(state, now);
+    case "language-display":
+      return { ...state, languageDisplay: event.names };
     case "languages":
       return {
         ...state,

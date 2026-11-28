@@ -237,7 +237,7 @@ describe("limit stop", () => {
 
     expect(
       text.endsWith(
-        `stopped: claude usage limit reached (claude usage limit: Claude usage limit reached); described 0, failed 1, not described ${IDS.length - 1}, already current 0\n`,
+        `stopped: usage limit reached (claude usage limit: Claude usage limit reached); described 0, failed 1, not described ${IDS.length - 1}, already current 0\n`,
       ),
     ).toBe(true);
   });

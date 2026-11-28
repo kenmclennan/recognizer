@@ -34,6 +34,6 @@ export function stopCauseText(stop: {
   threshold: number;
 }): string {
   return stop.cause === "limit"
-    ? `claude usage limit reached (${stop.reason})`
+    ? `usage limit reached (${stop.reason})`
     : `${stop.threshold} describer calls failed in a row (last: ${stop.reason})`;
 }

@@ -94,6 +94,7 @@ export interface SurveyPolicy {
 export interface Survey {
   survey_version: 1;
   version: string;
+  language_display: Record<string, string>;
   repository: string;
   configured: boolean;
   files: SurveyLanguage[] | null;

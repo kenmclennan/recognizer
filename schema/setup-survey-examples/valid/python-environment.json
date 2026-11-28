@@ -1,6 +1,7 @@
 {
   "survey_version": 1,
   "version": "0.1.0",
+  "language_display": { "typescript": "TypeScript", "python": "Python" },
   "repository": "/Users/example/saga",
   "configured": false,
   "files": [

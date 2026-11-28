@@ -76,6 +76,7 @@ describe("serve setup", () => {
         const steps = streamOf(serve, id)
           .filter((line) => line.event !== undefined)
           .map((line) => JSON.parse(line.event as string))
+          .filter((event) => event.event === "step")
           .map((event) => `${event.step}:${event.state}`);
 
         expect(steps).toEqual([

@@ -8,6 +8,7 @@ import {
   type PublishedValues,
 } from "../../domain/configuration/survey-answer.js";
 import { InvalidRequest } from "../../domain/invalid-request.js";
+import type { LanguageRule } from "../../domain/language-rule.js";
 import { joinPath } from "../../domain/path.js";
 import type { PolicyRule } from "../../domain/policy-rule.js";
 import type { Repository } from "../../domain/repository.js";
@@ -56,6 +57,24 @@ function publishedValues(
   return ports.keyOwners.schemas(root).schema.keys;
 }
 
+function languageDisplayOf(
+  rules: readonly LanguageRule[],
+): Record<string, string> {
+  const names: Record<string, string> = {};
+
+  for (const rule of rules) {
+    if (
+      rule.display !== undefined &&
+      rule.display !== "" &&
+      !(rule.name in names)
+    ) {
+      names[rule.name] = rule.display;
+    }
+  }
+
+  return names;
+}
+
 export async function surveySetup(
   ports: ConfigurationPorts,
   { root, scan }: SurveyRequestInput,
@@ -96,6 +115,7 @@ export async function surveySetup(
   return {
     survey_version: SURVEY_VERSION,
     version: ports.version,
+    language_display: languageDisplayOf(ports.reads.languageRules()),
     repository: root,
     configured,
     files:

@@ -43,6 +43,49 @@ describe("the installed manifests equal the sources they transcribe", () => {
     );
   });
 
+  it("every shipped scanner manifest publishes a language display", () => {
+    const run = [
+      "recognizer-scan-python",
+      "recognizer-scan-typescript",
+    ].flatMap((name) => manifest(name).languages ?? []) as {
+      name: string;
+      display?: string;
+    }[];
+    const sources: [string, string][] = [
+      [
+        "packages/scanners/kotlin/src/recognizer_scan_kotlin/manifest.py",
+        "kotlin",
+      ],
+      [
+        "packages/scanners/csharp/src/recognizer_scan_csharp/manifest.py",
+        "csharp",
+      ],
+      ["packages/scanners/rust/src/manifest.rs", "rust"],
+    ];
+    const read = sources.map(([path, name]) => {
+      const text = readFileSync(join(REPO, path), "utf8");
+      const found = text.match(
+        new RegExp(`"name":\\s*"${name}",\\s*"display":\\s*"([^"]+)"`),
+      );
+
+      return { name, display: found?.[1] };
+    });
+    const languages = [...run, ...read];
+
+    expect(languages.map((one) => one.name).sort()).toEqual([
+      "csharp",
+      "kotlin",
+      "python",
+      "rust",
+      "typescript",
+    ]);
+
+    for (const language of languages) {
+      expect(language.display, language.name).toEqual(expect.any(String));
+      expect(language.display, language.name).not.toBe("");
+    }
+  });
+
   it.each([
     ["recognizer-scan-python", "python"],
     ["recognizer-scan-typescript", "typescript"],

@@ -51,14 +51,6 @@ export type SetupModal = {
   close(): void;
 };
 
-const LANGUAGES: Record<string, string> = {
-  typescript: "TypeScript",
-  rust: "Rust",
-  python: "Python",
-  kotlin: "Kotlin",
-  csharp: "C#",
-};
-
 const LIMIT_SENTENCES: Record<string, [string, string]> = {
   long_function: ["functions with more than ", " lines"],
   complexity: [
@@ -123,8 +115,8 @@ const GLYPH: Record<string, string> = {
   undone: "↺",
 };
 
-function languageName(name: string): string {
-  return LANGUAGES[name] ?? name;
+function languageName(names: Record<string, string>, id: string): string {
+  return names[id] ?? id;
 }
 
 function folderText(folders: { path: string; files: number }[]): string {
@@ -161,7 +153,7 @@ function changedSince(survey: Survey): string[] {
 
   if (fresh.length > 0) {
     lines.push(
-      `New languages: ${named(fresh.map((one) => languageName(one.language)))}.`,
+      `New languages: ${named(fresh.map((one) => languageName(survey.language_display, one.language)))}.`,
     );
   }
 
@@ -171,7 +163,7 @@ function changedSince(survey: Survey): string[] {
 
   if (gone.length > 0) {
     lines.push(
-      `Languages with no files now: ${named(gone.map((one) => languageName(one.language)))}.`,
+      `Languages with no files now: ${named(gone.map((one) => languageName(survey.language_display, one.language)))}.`,
     );
   }
 
@@ -448,7 +440,7 @@ export function openSetupModal(deps: SetupModalDeps): SetupModal {
             el(
               "div",
               "sw-what",
-              `${language.files} ${languageName(language.language)} files`,
+              `${language.files} ${languageName(state.survey.language_display, language.language)} files`,
             ),
             el("div", "sw-why", folderText(language.folders)),
           ],
@@ -634,7 +626,7 @@ export function openSetupModal(deps: SetupModalDeps): SetupModal {
       el(
         "div",
         "sw-what",
-        `${runner.name} - ${languageName(runner.language)}, ${runner.runner}, found in ${runner.from}`,
+        `${runner.name} - ${languageName(state.survey.language_display, runner.language)}, ${runner.runner}, found in ${runner.from}`,
       ),
     ];
 
@@ -1502,8 +1494,8 @@ export function openSetupModal(deps: SetupModalDeps): SetupModal {
       .filter((one) => one.state !== "waiting")
       .map((one) =>
         one.state === "done"
-          ? `${languageName(one.name)}: ${one.files ?? 0} files`
-          : `${languageName(one.name)}: reading...`,
+          ? `${languageName(progress.languageDisplay, one.name)}: ${one.files ?? 0} files`
+          : `${languageName(progress.languageDisplay, one.name)}: reading...`,
       );
 
     if (progress.duplication !== null) {

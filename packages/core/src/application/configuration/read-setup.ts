@@ -153,6 +153,9 @@ export async function readSetup(
   }
 
   onLine(stepLine("survey", "done"));
+  onLine(
+    JSON.stringify({ event: "language-display", names: read.language_display }),
+  );
 
   const scanned = extract && read.files === null;
 

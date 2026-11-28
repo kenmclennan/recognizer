@@ -7,6 +7,7 @@
   "required": [
     "survey_version",
     "version",
+    "language_display",
     "repository",
     "configured",
     "files",
@@ -20,6 +21,10 @@
   "properties": {
     "survey_version": { "const": 1 },
     "version": { "type": "string", "minLength": 1 },
+    "language_display": {
+      "type": "object",
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
     "repository": { "type": "string", "minLength": 1 },
     "configured": { "type": "boolean" },
     "files": {
