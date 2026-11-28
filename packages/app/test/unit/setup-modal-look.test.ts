@@ -112,7 +112,7 @@ function snap(modal, name) {
   await settle();
   snap(modal, "policy-choice");
   fake.gate = new Promise((resolve) => { release = resolve; });
-  qa("button").find((b) => b.textContent === "Ask Claude").click();
+  qa("button").find((b) => b.textContent === "Get recommendations").click();
   await settle();
   snap(modal, "policy-running");
   facts.rowClicks.askButtonKeptRow = modal.controller.state().policyMode === "ask";
@@ -410,10 +410,10 @@ function snap(modal, name) {
   stepping.close();
 
 
-  async function policyFor(name, assistant) {
+  async function policyFor(name, withDescriber) {
     const base = fakeSetup().surveyRead.survey;
-    const { assistant: _published, ...rest } = base;
-    const survey = assistant === undefined ? rest : { ...rest, assistant };
+    const describer = { id: "claude", display: "Claude", description: "", always_on: false, enabled: true, runs_tests: false, kind: "describer", limits: [], mark: null };
+    const survey = withDescriber ? { ...base, checks: [...base.checks, describer] } : base;
     const other = fakeSetup({ surveyRead: { status: "ok", survey, doctor: CLEAN_DOCTOR } });
     const modal = openSetupModal({ port: other });
     await modal.ready;
@@ -423,13 +423,13 @@ function snap(modal, name) {
     await settle();
     snap(modal, name + "-choice");
     other.gate = new Promise(() => {});
-    [...modal.element.querySelectorAll("button")].find((b) => b.textContent.startsWith("Ask ")).click();
+    [...modal.element.querySelectorAll("button")].find((b) => b.textContent === "Get recommendations").click();
     await settle();
     snap(modal, name + "-running");
     modal.close();
   }
-  await policyFor("policy-mira", { name: "Mira", program: "mira", account_note: "Billed to your Mira plan.", signed_out_reason: "Sign in to Mira.", signed_out_markers: [], limit_markers: [] });
-  await policyFor("policy-bare", undefined);
+  await policyFor("policy-with-describer", true);
+  await policyFor("policy-no-describer", false);
 
   facts.done = {};
   const handProblem = { code: "config-duplicate-suite", subject: "unit", title: "Two test suites share a name", line: "tests: unit appears twice", fix: { text: "Rename one of the suites", command: null }, severity: "problem" };
@@ -866,7 +866,7 @@ describe.skipIf(webkit === undefined)(
       expect(f.rowClicks.policySkipByText).toBe(true);
     });
 
-    it("a click on a limit input or the Ask Claude button leaves the row's control unchanged", () => {
+    it("a click on a limit input or the Get recommendations button leaves the row's control unchanged", () => {
       expect(f.rowClicks.limitKeptRow).toBe(true);
       expect(f.rowClicks.askButtonKeptRow).toBe(true);
     });
@@ -980,33 +980,35 @@ describe.skipIf(webkit === undefined)(
     it("shows the policy choice, the running state and the two groups of cards", () => {
       expect(f.screens["policy-choice"]?.foot).toContain("Next (disabled)");
       expect(f.screens["policy-running"]?.text).toContain(
-        "Claude is reading the imports",
+        "Reading the imports",
       );
       expect(f.screens["policy-cards"]?.groups).toEqual(["Left out", "Rules"]);
       expect(f.screens["policy-cards"]?.cards).toHaveLength(4);
     });
 
-    it("the policy step names the published assistant and its account note, and no vendor", () => {
-      const choice = f.screens["policy-mira-choice"]?.text ?? "";
+    it("the policy step shows the same neutral wording with and without a describer registered", () => {
+      for (const suffix of ["choice", "running"]) {
+        const withDescriber =
+          f.screens[`policy-with-describer-${suffix}`]?.text ?? "";
+        const without = f.screens[`policy-no-describer-${suffix}`]?.text ?? "";
 
-      expect(choice).toContain("Ask Mira for recommendations");
-      expect(choice).toContain("Billed to your Mira plan.");
-      expect(choice).toContain("Mira reads the imports and recommends parts");
-      expect(f.screens["policy-mira-running"]?.text).toContain(
-        "Mira is reading the imports",
-      );
-
-      for (const key of ["policy-mira-choice", "policy-mira-running"]) {
-        expect(f.screens[key]?.text).not.toContain("Claude");
-        expect(f.screens[key]?.text).not.toContain("Your Claude account");
+        expect(withDescriber).toBe(without);
+        expect(withDescriber).not.toContain("Claude");
+        expect(withDescriber).not.toContain("Assistant");
       }
-    });
 
-    it("the policy step shows the neutral name when no assistant text is published", () => {
-      expect(f.screens["policy-bare-running"]?.text).toContain(
-        "Assistant is reading the imports",
+      const choice = f.screens["policy-no-describer-choice"]?.text ?? "";
+
+      expect(choice).toContain(
+        "A policy names the parts of your code and which may import which. Structural analysis then reports every import that breaks it as a violation, and recognizer check fails CI when a new one appears. Every codebase is shaped differently, so the recommendations come from this one's imports. You accept or reject each one; only what you accept is saved.",
       );
-      expect(f.screens["policy-bare-choice"]?.text).not.toContain("Claude");
+      expect(choice).toContain("Get recommendations");
+      expect(choice).toContain(
+        "Recommends parts and rules from this repository's imports, each with the imports behind it. Nothing is saved until you accept it and apply.",
+      );
+      expect(f.screens["policy-no-describer-running"]?.text).toContain(
+        "Reading the imports",
+      );
     });
 
     it("files note names what changed", () => {
@@ -1042,7 +1044,7 @@ describe.skipIf(webkit === undefined)(
       const policy = f.screens["rerun-policy"] as Screen;
 
       expect(policy.text).toContain("Keep it as it is");
-      expect(policy.text).toContain("Ask Claude to recommend changes");
+      expect(policy.text).toContain("Get recommended changes");
       expect(policy.text).toContain("Not covered by the policy: web, tools.");
       expect((f.screens["calm-policy"] as Screen).text).not.toContain(
         "Not covered by the policy",

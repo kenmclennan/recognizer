@@ -1,42 +1,23 @@
 import { describe, expect, it } from "vitest";
 import {
   type AssistantResult,
-  type AssistantText,
-  DEFAULT_ASSISTANT_TEXT,
   outcomeOf as outcomeWith,
   recommendPolicy,
+  SETUP_ASSISTANT_TEXT,
 } from "../../src/index.js";
 import { PROPOSAL } from "../fakes/fake-assistant.js";
 import { ManualStop } from "./setup-run-world.js";
 import { ROOT, worldOf } from "./world.js";
 
-const CLAUDE_TEXT: AssistantText = {
-  name: "Claude",
-  program: "claude",
-  account_note: "Uses your Claude account.",
-  signed_out_reason:
-    "Claude Code is not signed in. Open a terminal, run claude and sign in, then try again.",
-  signed_out_markers: ["not logged in"],
-  limit_markers: ["usage limit", "rate limit"],
-};
-
-function outcomeOf(facts: AssistantResult, text: AssistantText = CLAUDE_TEXT) {
-  return outcomeWith(facts, text);
+function outcomeOf(facts: AssistantResult) {
+  return outcomeWith(facts);
 }
 
-function describingWith(
-  world: ReturnType<typeof worldOf>,
-  assistant: AssistantText | undefined,
-) {
+function describing(world: ReturnType<typeof worldOf>) {
   world.ports.reads = {
     ...world.ports.reads,
     describers: () => [
-      {
-        name: "claude",
-        display: "Claude",
-        runs_tests: false,
-        ...(assistant === undefined ? {} : { assistant }),
-      },
+      { name: "claude", display: "Claude", runs_tests: false },
     ],
   };
 }
@@ -89,7 +70,7 @@ describe("recommendPolicy", () => {
     const signalled = outcomeOf(result({ exit: null, stderr: "killed" }));
 
     expect(signalled.status === "failed" && signalled.reason).toBe(
-      "claude exited by signal without an answer: killed",
+      "the assistant exited by signal without an answer: killed",
     );
   });
 
@@ -109,8 +90,7 @@ describe("recommendPolicy", () => {
 
     expect(signedOut).toMatchObject({
       status: "failed",
-      reason:
-        "Claude Code is not signed in. Open a terminal, run claude and sign in, then try again.",
+      reason: SETUP_ASSISTANT_TEXT.signed_out_reason,
     });
 
     const limited = outcomeOf(
@@ -130,52 +110,19 @@ describe("recommendPolicy", () => {
     });
   });
 
-  it("with no published text no sign-out or limit is recognised and the program is neutral", () => {
-    const limited = outcomeWith(
-      result({ exit: 1, stderr: "Claude usage limit reached" }),
-      DEFAULT_ASSISTANT_TEXT,
+  it("matches limit wording in any case and anything else is an exit", () => {
+    const limited = outcomeOf(
+      result({ exit: 1, stderr: "Usage limit reached" }),
     );
 
     expect(limited.status === "failed" && limited.reason).toBe(
-      "the assistant exited 1 without an answer: Claude usage limit reached",
+      "the assistant hit a usage or rate limit: Usage limit reached",
     );
 
-    const signedOut = outcomeWith(
-      result({
-        exit: 1,
-        answer: answer({
-          structured: null,
-          isError: true,
-          text: "Not logged in",
-        }),
-      }),
-      DEFAULT_ASSISTANT_TEXT,
-    );
+    const other = outcomeOf(result({ exit: 1, stderr: "boom" }));
 
-    expect(signedOut.status === "failed" && signedOut.reason).toBe(
-      "Not logged in",
-    );
-  });
-
-  it("reads the sign-out markers and reason it is given", () => {
-    const outcome = outcomeWith(
-      result({
-        exit: 1,
-        answer: answer({
-          structured: null,
-          isError: true,
-          text: "Please sign in",
-        }),
-      }),
-      {
-        ...DEFAULT_ASSISTANT_TEXT,
-        signed_out_markers: ["please sign in"],
-        signed_out_reason: "Sign in first.",
-      },
-    );
-
-    expect(outcome.status === "failed" && outcome.reason).toBe(
-      "Sign in first.",
+    expect(other.status === "failed" && other.reason).toBe(
+      "the assistant exited 1 without an answer: boom",
     );
   });
 
@@ -185,7 +132,7 @@ describe("recommendPolicy", () => {
     );
 
     expect(outcome.status === "failed" && outcome.reason).toBe(
-      `claude exited 2 without an answer: ${"a".repeat(1997)}END`,
+      `the assistant exited 2 without an answer: ${"a".repeat(1997)}END`,
     );
   });
 
@@ -262,30 +209,27 @@ describe("recommendPolicy", () => {
     expect(world.fakes.assistant.asked).toEqual([]);
   });
 
-  it("the failure wording comes from the published text and falls back to the neutral default", async () => {
-    const published = worldOf();
+  it("the failure wording is the same with and without a describer registered", async () => {
+    const withDescriber = worldOf();
 
-    describingWith(published, CLAUDE_TEXT);
-    published.fakes.assistant.next = result({ exit: 2, stderr: "boom" });
+    describing(withDescriber);
+    withDescriber.fakes.assistant.next = result({ exit: 2, stderr: "boom" });
 
-    expect(await recommendPolicy(published.ports, ask)).toMatchObject({
-      reason: "claude exited 2 without an answer: boom",
+    expect(await recommendPolicy(withDescriber.ports, ask)).toMatchObject({
+      reason: "the assistant exited 2 without an answer: boom",
     });
 
-    const bare = worldOf();
+    const without = worldOf();
 
-    describingWith(bare, undefined);
-    bare.fakes.assistant.next = result({ exit: 2, stderr: "boom" });
+    without.fakes.assistant.next = result({ exit: 2, stderr: "boom" });
 
-    expect(await recommendPolicy(bare.ports, ask)).toMatchObject({
+    expect(await recommendPolicy(without.ports, ask)).toMatchObject({
       reason: "the assistant exited 2 without an answer: boom",
     });
   });
 
   it("is unavailable when the assistant does not start", async () => {
     const world = worldOf();
-
-    describingWith(world, CLAUDE_TEXT);
 
     world.fakes.assistant.next = result({
       started: false,
@@ -301,7 +245,7 @@ describe("recommendPolicy", () => {
 
     expect(await recommendPolicy(world.ports, ask)).toEqual({
       status: "unavailable",
-      reason: "claude could not start",
+      reason: "the assistant could not start",
     });
   });
 

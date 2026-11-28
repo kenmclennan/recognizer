@@ -61,38 +61,24 @@ const CONFIG_PATH = `${ROOT}/.recognizer/config.yaml`;
 const POLICY_PATH = `${ROOT}/.recognizer/policy.yaml`;
 
 describe("surveySetup", () => {
-  it("carries the assistant text a describer publishes and omits it otherwise", async () => {
-    const text = {
-      name: "Mira",
-      program: "mira",
-      account_note: "Billed to your Mira plan.",
-      signed_out_reason: "Sign in to Mira.",
-      signed_out_markers: ["signed out"],
-      limit_markers: ["quota"],
-    };
-    const published = worldOf();
+  it("the survey has no assistant key whether or not a describer is registered", async () => {
+    const withDescriber = worldOf();
 
-    published.ports.reads = {
-      ...published.ports.reads,
-      describers: () => [
-        { name: "mira", display: "Mira", runs_tests: false, assistant: text },
-      ],
-    };
-
-    expect(
-      (await surveySetup(published.ports, { root: ROOT })).assistant,
-    ).toEqual(text);
-
-    const bare = worldOf();
-
-    bare.ports.reads = {
-      ...bare.ports.reads,
+    withDescriber.ports.reads = {
+      ...withDescriber.ports.reads,
       describers: () => [{ name: "mira", display: "Mira", runs_tests: false }],
     };
 
-    expect("assistant" in (await surveySetup(bare.ports, { root: ROOT }))).toBe(
-      false,
-    );
+    const surveyWith = await surveySetup(withDescriber.ports, { root: ROOT });
+
+    expect(surveyWith.checks.map((check) => check.id)).toContain("mira");
+    expect("assistant" in surveyWith).toBe(false);
+
+    const without = worldOf();
+
+    expect(
+      "assistant" in (await surveySetup(without.ports, { root: ROOT })),
+    ).toBe(false);
   });
 
   it("the survey is identical on two runs and lists the runners tools and checks", async () => {

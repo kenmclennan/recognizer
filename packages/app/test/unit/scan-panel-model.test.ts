@@ -764,7 +764,7 @@ describe("scanPanel row states", () => {
   it.each([
     [
       "limit",
-      "Stopped: Claude usage limit reached: out of quota. 412 described, 1,628 not described. The next scan describes the rest.",
+      "Stopped: usage limit reached: out of quota. 412 described, 1,628 not described. The next scan describes the rest.",
     ],
     [
       "failures",

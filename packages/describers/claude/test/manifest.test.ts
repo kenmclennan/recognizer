@@ -52,18 +52,10 @@ describe("the manifest verb", () => {
     );
   });
 
-  it("publishes the assistant text the setup wording needs", () => {
+  it("publishes no assistant block and still validates", () => {
     const printed = JSON.parse(manifest(makeTempDir("manifest-")).stdout);
 
-    expect(printed.assistant).toEqual({
-      name: "Claude",
-      program: "claude",
-      account_note: "Uses your Claude account.",
-      signed_out_reason:
-        "Claude Code is not signed in. Open a terminal, run claude and sign in, then try again.",
-      signed_out_markers: ["not logged in"],
-      limit_markers: ["usage limit", "rate limit"],
-    });
+    expect("assistant" in printed).toBe(false);
     expect(validate(printed)).toBe(true);
   });
 

@@ -1,4 +1,3 @@
-import { assistantTextOf } from "../../domain/assistant-text.js";
 import {
   SURVEY_VERSION,
   type Survey,
@@ -90,7 +89,6 @@ export async function surveySetup(
     describers,
     keys: ports.keys.entries(),
   });
-  const assistant = assistantTextOf(describers);
   const policyPresent = ports.files.exists(
     joinPath(root, ".recognizer", "policy.yaml"),
   );
@@ -120,6 +118,5 @@ export async function surveySetup(
     fixes: fixesOf(ports.reads.diagnose(root), checks),
     suites,
     policy: policyOf(policyPresent, readPolicy(ports, root), scans),
-    ...(assistant === null ? {} : { assistant }),
   };
 }
