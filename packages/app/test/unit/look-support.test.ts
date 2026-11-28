@@ -48,7 +48,7 @@ describe("look-support", () => {
   });
 
   it("scanHostOf lets an override win", () => {
-    const run = () => {};
+    const run = async () => {};
 
     expect(scanHostOf({ run }).run).toBe(run);
     expect(scanHostOf({ run }).stop).toBe(inertScanHost.stop);
