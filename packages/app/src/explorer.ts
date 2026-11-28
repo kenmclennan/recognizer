@@ -508,6 +508,8 @@ export function showExplorer(
   let scanConfig: Config | null = null;
   let scanConfigBroken = false;
   let scanConfigProblem: string | null = null;
+  let scanRegisteredSensors: string[] = [];
+  let scanDescriberRegistered = false;
   let installedSensors: InstalledSensors | null = null;
   let catalog: FindingCatalog = buildCatalog(null);
   let describedAt: number | null = null;
@@ -1074,7 +1076,11 @@ export function showExplorer(
       return;
     }
 
-    const rows = rowSensors(scanConfig, installedSensors);
+    const rows = rowSensors(
+      scanConfig,
+      installedSensors,
+      scanRegisteredSensors,
+    );
     const testing = rows.find(
       ({ name, runsTests }) => name === key && runsTests,
     );
@@ -1099,9 +1105,11 @@ export function showExplorer(
   }
 
   function applySuiteTick(sensor: string, suite: string, ticked: boolean) {
-    const row = rowSensors(scanConfig, installedSensors).find(
-      ({ name }) => name === sensor,
-    );
+    const row = rowSensors(
+      scanConfig,
+      installedSensors,
+      scanRegisteredSensors,
+    ).find(({ name }) => name === sensor);
 
     tickChanges.change({
       kind: "suite",
@@ -3025,10 +3033,14 @@ export function showExplorer(
           : registeredDespiteError(read.registeredSensors));
       scanConfigBroken = read.configProblem !== null;
       scanConfigProblem = read.configProblem;
+      scanRegisteredSensors = read.registeredSensors;
+      scanDescriberRegistered = read.describerRegistered;
     } catch {
       scanConfig = null;
       scanConfigBroken = false;
       scanConfigProblem = null;
+      scanRegisteredSensors = [];
+      scanDescriberRegistered = false;
     }
 
     try {
@@ -3088,6 +3100,8 @@ export function showExplorer(
       scan: scanHost.scan(),
       config: scanConfig,
       configProblem: scanConfigProblem,
+      registeredSensors: scanRegisteredSensors,
+      describerRegistered: scanDescriberRegistered,
       sensors: loaded.sensors,
       lines: { modules: loaded.modules, of: responsibilityOf },
       describedAt,

@@ -12,7 +12,6 @@ import type { ScanState } from "../../src/footer-scan";
 import { NO_CHANGES } from "../../src/footer-scan";
 import type { ResponsibilityState } from "../../src/responsibility-model";
 import {
-  describerRegistered,
   effectiveTicks,
   functionCount,
   keepLastGoodSensors,
@@ -98,6 +97,8 @@ function input(over: Partial<PanelInput> = {}): PanelInput {
   return withAnalysis({
     scan: SCAN,
     config: configOf(CONFIG),
+    registeredSensors: ["crap", "mutation", "alpha", "beta"],
+    describerRegistered: true,
     sensors: [],
     lines: {
       modules: Object.keys(CURRENT),
@@ -205,18 +206,22 @@ describe("scanPanel rows", () => {
   });
 
   it("titles a row with its expansion and description, its description alone, or its display name", () => {
-    const rows = rowSensors(null, {
-      status: "ok",
-      sensors: [
-        plainSensor("one", {
-          display: "One",
-          description: "Does one.",
-          expansion: "One: Over Nothing Ever.",
-        }),
-        plainSensor("two", { display: "Two", description: "Does two." }),
-        plainSensor("three", { display: "Three" }),
-      ],
-    });
+    const rows = rowSensors(
+      null,
+      {
+        status: "ok",
+        sensors: [
+          plainSensor("one", {
+            display: "One",
+            description: "Does one.",
+            expansion: "One: Over Nothing Ever.",
+          }),
+          plainSensor("two", { display: "Two", description: "Does two." }),
+          plainSensor("three", { display: "Three" }),
+        ],
+      },
+      [],
+    );
 
     expect(rows.map((row) => row.title)).toEqual([
       "One: Over Nothing Ever. Does one.",
@@ -235,7 +240,7 @@ describe("scanPanel rows", () => {
       ],
     };
 
-    expect(rowSensors(null, list).map((row) => row.display)).toEqual([
+    expect(rowSensors(null, list, []).map((row) => row.display)).toEqual([
       "alpha",
       "Mid",
       "Zeta",
@@ -243,10 +248,7 @@ describe("scanPanel rows", () => {
   });
 
   it("carries scoped from the entry and gives a third-party row scoped false", () => {
-    const rows = rowSensors(
-      configOf("sensors:\n  alpha:\n    command: [a]\n"),
-      LIST,
-    );
+    const rows = rowSensors(null, LIST, ["alpha"]);
 
     expect(rows.find((row) => row.name === "mutation")?.scoped).toBe(true);
     expect(rows.find((row) => row.name === "crap")?.scoped).toBe(false);
@@ -255,7 +257,10 @@ describe("scanPanel rows", () => {
 
   it("shows Structural analysis, Descriptions and third-party rows only when the installed list is unavailable", () => {
     const model = scanPanel(
-      input({ installed: { status: "unavailable", reason: "old" } }),
+      input({
+        installed: { status: "unavailable", reason: "old" },
+        registeredSensors: ["crap", "mutation", "alpha", "beta"],
+      }),
     );
 
     expect(model.rows.map((row) => row.name)).toEqual([
@@ -286,15 +291,18 @@ describe("scanPanel rows", () => {
     );
     const scan = { ...SCAN, scannedAt: NOW };
 
+    const registeredSensors = ["crap", "mutation", "tally", "alpha", "beta"];
     const pending = scanPanel(
-      input({ config: withTally, installed: null, scan }),
+      input({ config: withTally, registeredSensors, installed: null, scan }),
     );
 
     expect(pending.header.text).toBe("Ran just now");
     expect(pending.pending).toBe(true);
     expect(pending.rows).toEqual([]);
 
-    const loaded = scanPanel(input({ config: withTally, scan }));
+    const loaded = scanPanel(
+      input({ config: withTally, registeredSensors, scan }),
+    );
 
     expect(loaded.pending).toBe(false);
     expect(loaded.rows.map((r) => r.name)).toEqual([
@@ -339,72 +347,78 @@ describe("scanPanel rows", () => {
     expect(keepLastGoodSensors(bad, good)).toBe(good);
   });
 
-  it("lists an installed sensor once", () => {
-    const coverage = plainSensor("coverage", { display: "Coverage" });
-    const list: InstalledSensors = { status: "ok", sensors: [coverage] };
-
-    expect(rowSensors(null, list).map((row) => row.display)).toEqual([
-      "Coverage",
-    ]);
-
-    const registered = rowSensors(
-      configOf(
-        "sensors:\n  coverage:\n    command: [recognizer-sense-coverage]\n",
-      ),
+  it("lists every installed sensor as registered whatever the config holds", () => {
+    const list: InstalledSensors = {
+      status: "ok",
+      sensors: [plainSensor("coverage", { display: "Coverage" })],
+    };
+    const none = rowSensors(null, list, []);
+    const other = rowSensors(
+      configOf("sensors:\n  bespoke:\n    command: [b]\n"),
       list,
+      [],
     );
 
-    expect(registered).toHaveLength(1);
-    expect(registered[0]?.registered).toBe(true);
+    expect(none).toHaveLength(1);
+    expect(none[0]?.registered).toBe(true);
+    expect(other).toEqual(none);
+  });
+
+  it("lists an installed sensor once whether or not the config names it", () => {
+    const coverage = plainSensor("coverage", { display: "Coverage" });
+    const list: InstalledSensors = { status: "ok", sensors: [coverage] };
+    const named = configOf(
+      "sensors:\n  coverage:\n    command: [recognizer-sense-coverage]\n",
+    );
+
+    expect(rowSensors(null, list, ["coverage"])).toHaveLength(1);
+    expect(rowSensors(named, list, ["coverage"])).toHaveLength(1);
     expect(
-      rowSensors(
-        configOf("sensors:\n  bespoke:\n    command: [b]\n"),
-        list,
-      ).map((row) => `${row.name}:${row.display}`),
-    ).toEqual(["coverage:Coverage", "bespoke:bespoke"]);
+      rowSensors(configOf("sensors:\n  mutation: {}\n"), LIST, [
+        "crap",
+        "mutation",
+      ]).filter((one) => one.name === "mutation"),
+    ).toHaveLength(1);
+  });
+
+  it("lists a sensor the registry holds with no readable manifest as one registered row", () => {
+    const list: InstalledSensors = {
+      status: "ok",
+      sensors: [
+        plainSensor("coverage", { display: "Coverage" }),
+        plainSensor("crap", { display: "C.R.A.P." }),
+      ],
+    };
+
     expect(
-      rowSensors(
-        configOf(
-          "sensors:\n  coverage:\n    command: [c]\n  bespoke:\n    command: [b]\n",
-        ),
-        {
-          status: "unavailable",
-          reason: "x",
-        },
-      ).map((row) => row.name),
+      rowSensors(null, list, ["coverage", "bespoke", "crap"]).map(
+        (row) => `${row.name}:${row.display}:${row.registered}`,
+      ),
+    ).toEqual([
+      "coverage:Coverage:true",
+      "crap:C.R.A.P.:true",
+      "bespoke:bespoke:true",
+    ]);
+    expect(
+      rowSensors(null, { status: "unavailable", reason: "x" }, [
+        "coverage",
+        "bespoke",
+      ]).map((row) => row.name),
     ).toEqual(["coverage", "bespoke"]);
   });
 
-  it("shows an installed unregistered sensor as one row flagged unregistered that cannot be ticked", () => {
-    const coverage = plainSensor("coverage", { display: "Coverage" });
-    const model = scanPanel(
-      input({
-        config: configOf("sensors:\n  alpha:\n    command: [a]\n"),
-        installed: { status: "ok", sensors: [coverage] },
-      }),
-    );
-    const rows = model.rows.filter((row) => row.key === "coverage");
-
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({
-      name: "Coverage",
-      unregistered: true,
-      tickable: false,
-      ticked: false,
-      disabled: true,
-    });
-    expect(rows[0]?.text.text).toBe("not registered");
-    expect(model.rows.find((row) => row.key === "alpha")?.unregistered).toBe(
-      undefined,
-    );
-  });
-
-  it("does not list an installed sensor a repository also registers as third-party", () => {
-    expect(
-      rowSensors(configOf("sensors:\n  mutation: {}\n"), LIST).filter(
-        (one) => one.name === "mutation",
+  it("keeps the suites a test-running row shows from the config", () => {
+    const rows = rowSensors(
+      configOf(
+        "tests:\n  - name: unit\n    language: python\n    directory: .\n    command: pytest\n    coverage:\n      path: coverage/lcov.info\n      format: lcov\n",
       ),
-    ).toHaveLength(1);
+      LIST,
+      [],
+    );
+
+    expect(rows.find((row) => row.name === "crap")?.suites).toEqual([
+      { name: "unit", language: "python" },
+    ]);
   });
 });
 
@@ -2165,18 +2179,19 @@ describe("scanPanel estimate line", () => {
     expect(model.estimate).toBeNull();
   });
 
-  it("hides the estimate for Nothing to run and Checking", () => {
+  it("hides the estimate for an up-to-date panel and for Checking", () => {
     const base = inputOf({
       history,
       config: configOf(""),
-      installed: { status: "ok", sensors: [plainSensor("alpha")] },
+      registeredSensors: [],
+      installed: { status: "ok", sensors: [] },
     });
     const checking = scanPanelAsked({ ...base, plan: null });
     const nothing = panel(base);
 
     expect(checking.button.label).toBe("Checking");
     expect(checking.estimate).toBeNull();
-    expect(nothing.button.label).toBe("Nothing to run");
+    expect(nothing.button.label).toBe("Ticked checks are up to date");
     expect(nothing.estimate).toBeNull();
   });
 
@@ -2261,53 +2276,13 @@ describe("unregistered plugins", () => {
     ...over,
   });
 
-  it("gives an unregistered installed sensor one untickable not-registered row and keeps it out of the plan, even when the stored ticks list it", () => {
-    const stored = ticks({
-      describe: true,
-      analysis: true,
-      ticked: ["mutation", "crap"],
-      armed: ["mutation", "crap"],
-    });
-
-    expect(stored.armed).toContain("mutation");
-
-    const model = scanPanel(
-      input({ config: configOf(ONLY_CRAP), ticks: stored }),
-    );
-    const crap = model.rows.find((row) => row.key === "crap");
-    const mutation = model.rows.find((row) => row.key === "mutation");
-
-    expect(crap).toMatchObject({ tickable: true });
-    expect(mutation).toMatchObject({ unregistered: true, tickable: false });
-    expect(model.rows.map((row) => row.key)).toEqual([
-      "structure",
-      "crap",
-      "mutation",
-    ]);
-    expect(model.planned?.plan.sense).toEqual(["crap"]);
-    expect(model.planned?.plan.describe).toBe(false);
-  });
-
-  it("shows an unregistered installed sensor as a not-registered row but leaves it out of the summary", () => {
-    const model = scanPanel(input({ config: configOf(ONLY_CRAP) }));
-    const text = `${model.summary.head} ${model.summary.line}`;
-
-    expect(text).not.toMatch(/Mutation/);
-    expect(model.rows.find((row) => row.key === "mutation")).toMatchObject({
-      unregistered: true,
-    });
-
-    const bare = scanPanel(input({ config: null }));
-
-    expect(`${bare.summary.head} ${bare.summary.line}`).not.toMatch(
-      /Mutation|C\.R\.A\.P\./,
-    );
-  });
-
   it("shows Structural analysis alone for a null config, and plans nothing by default", () => {
     const model = scanPanel(
       input({
         config: null,
+        registeredSensors: [],
+        describerRegistered: false,
+        installed: { status: "unavailable", reason: "none" },
         ticks: ticks({ describe: true, ticked: null, armed: [] }),
       }),
     );
@@ -2316,7 +2291,7 @@ describe("unregistered plugins", () => {
       model.rows.filter((row) => !row.unregistered).map((row) => row.key),
     ).toEqual(["structure"]);
 
-    const rows = rowSensors(null, LIST);
+    const rows = rowSensors(null, LIST, []);
     const { plan } = phasesFor(ticks({ describe: false, ticked: null }), rows);
 
     expect(plan.sense).toEqual([]);
@@ -2333,11 +2308,23 @@ describe("unregistered plugins", () => {
     expect(model.planned?.plan.describe).toBe(true);
   });
 
-  it("reads describerRegistered from the parsed config", () => {
-    expect(describerRegistered(configOf(CONFIG))).toBe(true);
-    expect(describerRegistered(configOf(ONLY_CRAP))).toBe(false);
-    expect(describerRegistered(null)).toBe(false);
-    expect(describerRegistered(configOf("sensors: [unclosed"))).toBe(false);
+  it("reads describerRegistered from the registry reply", () => {
+    const withRow = (registered: boolean, config: string | null) =>
+      scanPanel(
+        input({
+          config: config === null ? null : configOf(config),
+          describerRegistered: registered,
+          ticks: ticks({ describe: true }),
+        }),
+      );
+
+    expect(
+      withRow(true, ONLY_CRAP).rows.some((row) => row.key === "describe"),
+    ).toBe(true);
+    expect(
+      withRow(false, CONFIG).rows.some((row) => row.key === "describe"),
+    ).toBe(false);
+    expect(withRow(false, CONFIG).planned?.plan.describe ?? false).toBe(false);
   });
 
   it("drops only the unregistered names from ticked, armed and suites and leaves the rest", () => {

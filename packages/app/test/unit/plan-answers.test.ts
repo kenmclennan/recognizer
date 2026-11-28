@@ -57,6 +57,8 @@ function panelInput(plan: PanelInput["plan"]): PanelInput {
       scanning: null,
     },
     config: configOf("sensors:\n  crap: {}\n"),
+    registeredSensors: ["crap"],
+    describerRegistered: false,
     sensors: [],
     lines: { modules: ["a.py"], of: () => ({ kind: "current", line: "x" }) },
     describedAt: null,

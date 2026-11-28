@@ -45,7 +45,6 @@ const CONFIG =
 
 const choices: SetupChoices = {
   analysis: { on: true, limits: { pair_min_lines: 12 } },
-  plugins: ["crap"],
   runners: [{ name: "tauri" }, { name: "engine" }],
   tools: ["@vitest/coverage-v8", "cargo-llvm-cov"],
   policy: [{ kind: "ignore", globs: ["scripts/*"], why: "w", based_on: "b" }],
@@ -459,20 +458,6 @@ describe("setup try", () => {
         ? readdirSync(join(root, ".recognizer/cache")).includes("log")
         : false,
     ).toBe(false);
-  });
-
-  it("a try registers the chosen check for the check and restores the config", async () => {
-    const before = readFileSync(join(root, ".recognizer/config.yaml"), "utf8");
-    const fake = fakeIo(root, READY);
-
-    expect(before).not.toContain("crap");
-
-    await tryChanges(fake.io, root, kept(), () => {});
-
-    expect(fake.configAtCheck[0]).toContain("crap");
-    expect(readFileSync(join(root, ".recognizer/config.yaml"), "utf8")).toBe(
-      before,
-    );
   });
 
   it("the setup help entry names the try verb", async () => {

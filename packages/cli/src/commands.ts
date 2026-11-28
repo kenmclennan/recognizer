@@ -1668,7 +1668,7 @@ export const COMMANDS: Command[] = [
       {
         flag: "--choices <file>",
         description:
-          "a JSON file of the choices made: analysis, plugins, runners, tools, policy, fixes, plugins_off and remove_suites",
+          "a JSON file of the choices made: analysis, runners, tools, policy, fixes and remove_suites",
       },
       {
         flag: "--input <file>",

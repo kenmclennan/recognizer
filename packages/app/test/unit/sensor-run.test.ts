@@ -545,6 +545,8 @@ function lintRoot(config: string) {
 async function panelOf(root: Root, sensors: SensorStatus[]) {
   const host = await untilHolds(root.service, () => root.view.explorer()?.host);
   const modules = ["a.py"];
+  const inputs = await host.port.inputs();
+  const config = inputs.config;
   const input: PanelInput = {
     scan: {
       origin: { branch: "main", commit: "abc1234" },
@@ -552,7 +554,14 @@ async function panelOf(root: Root, sensors: SensorStatus[]) {
       changes: NO_CHANGES,
       scanning: null,
     },
-    config: (await host.port.inputs()).config,
+    config,
+    registeredSensors: [
+      ...new Set([
+        ...inputs.registeredSensors,
+        ...Object.keys(config?.sensors ?? {}),
+      ]),
+    ],
+    describerRegistered: inputs.describerRegistered,
     sensors,
     lines: {
       modules,

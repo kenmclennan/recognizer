@@ -42,7 +42,6 @@ const CONFIG =
 
 const choices: SetupChoices = {
   analysis: { on: true, limits: { long_function: 30, pair_min_lines: 12 } },
-  plugins: ["crap", "mutation"],
   runners: [{ name: "engine" }, { name: "tauri" }],
   tools: ["@vitest/coverage-v8", "cargo-llvm-cov"],
   policy: [{ kind: "ignore", globs: ["scripts/*"], why: "w", based_on: "b" }],
@@ -452,33 +451,6 @@ describe("setup apply", { timeout: scaledTimeout(30_000) }, () => {
 
     expect(second.calls.some((argv) => argv[0] === "cargo")).toBe(false);
     expect(second.uninstalled).toEqual([]);
-  });
-
-  it("choosing the installed describer registers it and doctor reports no unregistered plugin", async () => {
-    useShims(shimDirectory(false, true), true);
-
-    const fresh = makeTempDir("recognizer-setup-describer-");
-    const survey = await surveyThrough(fresh);
-    const changes = buildChanges(survey, { plugins: ["claude"] }).changes;
-
-    expect(changes.map((change) => change.title)).toEqual(["Turn on Claude"]);
-    expect(changes[0]?.steps.map((one) => one.argv)).toEqual([
-      ["recognizer", "plugin", "add", "claude"],
-    ]);
-
-    const { ok, events } = await applyThrough(fakeIo(fresh, null), fresh, {
-      plugins: ["claude"],
-    });
-    const result = events[events.length - 1];
-    const problems =
-      result?.event === "result"
-        ? (result.doctor?.areas.flatMap((area) => area.problems) ?? [])
-        : [];
-
-    expect(ok).toBe(true);
-    expect(problems.map((problem) => problem.code)).not.toContain(
-      "unregistered-plugin",
-    );
   });
 
   it("declining every offered sensor leaves a clean doctor", async () => {

@@ -521,19 +521,12 @@ export function openSetupModal(deps: SetupModalDeps): SetupModal {
     }
 
     for (const check of pluginChecks(state.survey)) {
-      const on = state.plugins[check.id] === true;
-
       body.append(
         row(
-          checkbox(on, `plugin-${check.id}`, (value) =>
-            controller.setPlugin(check.id, value),
-          ),
+          "✓",
           [
             el("div", "sw-what", check.display),
             el("div", "sw-why", check.description),
-            ...(check.mark === "set-up" && !on
-              ? [el("div", "sw-why", "Unticked, so Apply turns it off.")]
-              : []),
             ...(check.runs_tests
               ? [
                   el(
@@ -544,8 +537,8 @@ export function openSetupModal(deps: SetupModalDeps): SetupModal {
                 ]
               : []),
           ],
-          markTag(check.mark),
-          on ? "" : "off",
+          [],
+          "found",
         ),
       );
     }
@@ -553,7 +546,7 @@ export function openSetupModal(deps: SetupModalDeps): SetupModal {
     if (!testsWanted(state)) {
       body.append(
         callout("", [
-          "No chosen check runs your tests, so the Tests step is skipped.",
+          "No installed check runs your tests, so the Tests step is skipped.",
         ]),
       );
     }
@@ -856,7 +849,7 @@ export function openSetupModal(deps: SetupModalDeps): SetupModal {
 
   function testsStep(state: WizardState) {
     const who = pluginChecks(state.survey)
-      .filter((check) => check.runs_tests && state.plugins[check.id] === true)
+      .filter((check) => check.runs_tests)
       .map((check) => check.display);
 
     body.append(

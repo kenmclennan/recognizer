@@ -102,6 +102,8 @@ const panel = (sensors: PanelInput["sensors"]) =>
       scanning: null,
     },
     config: configOf(REGISTERED),
+    registeredSensors: ["crap", "mutation"],
+    describerRegistered: false,
     sensors,
     lines: {
       modules: ["a.py", "b.py"],
@@ -1137,6 +1139,8 @@ describe("freshnessNote against the Scan panel model", () => {
           scanning: null,
         },
         config: configOf(REGISTERED),
+        registeredSensors: ["crap", "mutation"],
+        describerRegistered: false,
         sensors: [ranWith("crap", partly)],
         lines: {
           modules: ["a.py"],

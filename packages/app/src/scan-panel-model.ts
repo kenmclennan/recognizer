@@ -14,7 +14,6 @@ import {
 import type { PlanRequest, ScanPlanView } from "recognizer";
 import {
   type Config,
-  registeredSensors,
   type ScanIntent,
   type ScanTicks,
   type SuiteRef,
@@ -107,6 +106,8 @@ export type PanelInput = {
   scan: ScanState;
   config: Config | null;
   configProblem?: string | null;
+  registeredSensors: string[];
+  describerRegistered: boolean;
   sensors: SensorStatus[];
   lines: { modules: string[]; of: (id: string) => ResponsibilityState };
   describedAt: number | null;
@@ -162,17 +163,17 @@ function pendingIntent(input: PanelInput): ScanPlanView["intent"] {
 function effectiveInput(given: PanelInput, sensors: RowSensor[]): PanelInput {
   return {
     ...given,
-    ticks: effectiveTicks(
-      given.ticks,
-      sensors,
-      describerRegistered(given.config),
-    ),
+    ticks: effectiveTicks(given.ticks, sensors, given.describerRegistered),
   };
 }
 
 export function planRequestOf(
   given: PanelInput,
-  sensors: RowSensor[] = rowSensors(given.config, given.installed),
+  sensors: RowSensor[] = rowSensors(
+    given.config,
+    given.installed,
+    given.registeredSensors,
+  ),
 ): PlanRequest {
   const input = effectiveInput(given, sensors);
 
@@ -187,7 +188,11 @@ export function planRequestOf(
 
 export function planFactsOf(
   given: PanelInput,
-  sensors: RowSensor[] = rowSensors(given.config, given.installed),
+  sensors: RowSensor[] = rowSensors(
+    given.config,
+    given.installed,
+    given.registeredSensors,
+  ),
 ): LoadedPlanData {
   return {
     scans: given.scans ?? Repository.empty,
@@ -198,7 +203,7 @@ export function planFactsOf(
       ]),
     ),
     tests: given.tests ?? null,
-    describerRegistered: describerRegistered(given.config),
+    describerRegistered: given.describerRegistered,
     lineKinds: (id) => given.lines.of(id).kind,
     sensors: sensors.map(
       ({ name, display, runsTests, scoped, registered, suites }) => ({
@@ -319,12 +324,10 @@ export function keepLastGoodSensors(
 export function rowSensors(
   parsed: Config | null,
   installed: InstalledSensors | null,
+  registered: string[],
 ): RowSensor[] {
   const rows: RowSensor[] = [];
   const suites = suitesOf(parsed);
-  const registeredNames = new Set(
-    parsed === null ? [] : registeredSensors(parsed).map(({ name }) => name),
-  );
 
   if (installed?.status === "ok") {
     const listed = installed.sensors.filter(({ listed }) => listed);
@@ -337,7 +340,7 @@ export function rowSensors(
         runsTests: one.runsTests,
         scoped: one.scoped,
         workVerb: one.plannedWork?.verb ?? null,
-        registered: registeredNames.has(one.name),
+        registered: true,
         ...(one.runsTests && suites.length > 0 ? { suites } : {}),
       });
     }
@@ -347,27 +350,21 @@ export function rowSensors(
     installed?.status === "ok" ? installed.sensors.map(({ name }) => name) : [],
   );
 
-  if (parsed !== null) {
-    for (const { name } of registeredSensors(parsed)) {
-      if (!known.has(name)) {
-        rows.push({
-          name,
-          display: name,
-          title: name,
-          runsTests: false,
-          scoped: false,
-          workVerb: null,
-          registered: true,
-        });
-      }
+  for (const name of registered) {
+    if (!known.has(name)) {
+      rows.push({
+        name,
+        display: name,
+        title: name,
+        runsTests: false,
+        scoped: false,
+        workVerb: null,
+        registered: true,
+      });
     }
   }
 
   return rows;
-}
-
-export function describerRegistered(config: Config | null): boolean {
-  return config?.describer !== undefined;
 }
 
 export function effectiveTicks(
@@ -551,14 +548,14 @@ export function plannedMsOf(
 }
 
 export function scanPanel(given: PanelInput): ScanPanelModel {
-  const sensors = rowSensors(given.config, given.installed);
+  const sensors = rowSensors(
+    given.config,
+    given.installed,
+    given.registeredSensors,
+  );
   const input: PanelInput = {
     ...given,
-    ticks: effectiveTicks(
-      given.ticks,
-      sensors,
-      describerRegistered(given.config),
-    ),
+    ticks: effectiveTicks(given.ticks, sensors, given.describerRegistered),
   };
   const statuses =
     input.freshness === undefined
