@@ -323,6 +323,7 @@ export type ScanHost = {
   external?: () => boolean;
   progressText: () => string | null;
   footer?: (text: string | null) => void;
+  refreshTrayAges?: () => void;
   sensorProgress?: () => PluginProgress | null;
   extracting?: () => boolean;
   describeProgress: () => { entries: number; total: number } | null;
@@ -5517,6 +5518,7 @@ export function showExplorer(
   const ageTick = setInterval(() => {
     canvas.refreshMetricAges(canvasMetrics());
     refreshScanAges();
+    scanHost.refreshTrayAges?.();
   }, AGE_TICK_MS);
   const stopDriving = windowPort.onDrive(drive);
   const stopWatching = views.onChanged(() => void onViewsChanged());

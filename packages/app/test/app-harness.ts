@@ -129,6 +129,7 @@ export function recordingView(): RecordingView {
     reconcile: () => {},
     setCount: (text) => counts.push(text),
     setScan: (text) => scanLines.push(text),
+    refreshAges: () => {},
   };
 
   const explorer = () => explorers[explorers.length - 1] ?? null;

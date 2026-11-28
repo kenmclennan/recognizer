@@ -17,6 +17,7 @@ export type FooterView = {
   reconcile: (foundKeys: readonly string[]) => void;
   setCount: (text: string) => void;
   setScan: (text: string | null) => void;
+  refreshAges: () => void;
 };
 
 export function buildFooter(container: HTMLElement): FooterView {
@@ -63,5 +64,6 @@ export function buildFooter(container: HTMLElement): FooterView {
     setScan(text) {
       renderScan(text);
     },
+    refreshAges: () => trayView.refreshAges(),
   };
 }

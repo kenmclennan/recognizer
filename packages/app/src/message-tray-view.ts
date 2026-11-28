@@ -18,6 +18,7 @@ export type TrayElements = {
   bell: HTMLElement;
   tray: HTMLElement;
   toast: HTMLElement;
+  refreshAges: () => void;
 };
 
 function card(row: MessageRow, tray: MessageTray, withWhen: boolean) {
@@ -138,5 +139,25 @@ export function buildTrayView(tray: MessageTray): TrayElements {
   tray.subscribe(() => draw(tray.snapshot()));
   draw(tray.snapshot());
 
-  return { bell, tray: panel, toast };
+  function refreshAges() {
+    const { rows } = tray.snapshot();
+
+    if (list.children.length !== rows.length) {
+      return;
+    }
+
+    rows.forEach((row, index) => {
+      const when = list.children[index]?.querySelector(".msg-when");
+
+      if (
+        when !== null &&
+        when !== undefined &&
+        when.textContent !== row.when
+      ) {
+        when.textContent = row.when;
+      }
+    });
+  }
+
+  return { bell, tray: panel, toast, refreshAges };
 }

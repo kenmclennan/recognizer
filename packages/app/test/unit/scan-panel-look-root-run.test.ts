@@ -38,6 +38,21 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     expect(f.run.focus.after.connected).toBe(true);
   });
 
+  it("advances an open tray's message ages on the minute tick without dropping focus", () => {
+    expect(f.run.tray.before.whens.length).toBeGreaterThanOrEqual(1);
+    expect(f.run.tray.before.whens.every((w: string) => w === "just now")).toBe(
+      true,
+    );
+    expect(f.run.tray.after.whens.every((w: string) => w === "3 min ago")).toBe(
+      true,
+    );
+    expect(f.run.tray.after.sameNodes).toBe(true);
+    expect(f.run.tray.focusKept).toBe(true);
+    expect(f.run.tray.afterFocus.every((w: string) => w === "4 min ago")).toBe(
+      true,
+    );
+  });
+
   it("matches the run card while running: A scan is running., every planned row running, the Scanning card with a row bar and a single Stop", () => {
     expect(f.run.first).not.toBeNull();
     expect(f.run.heldSamples).toBe(4);
