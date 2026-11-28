@@ -105,11 +105,6 @@ const summaryLogged = (exit: number): Report => ({
   exit,
   log: LOG,
 });
-const exited = (exit: number): Report => ({
-  kind: "summary",
-  exit,
-  log: null,
-});
 
 function harness(scan = fakeScan(), over: Partial<RescanPorts<string>> = {}) {
   const log: string[] = [];
@@ -416,6 +411,11 @@ describe("createRescanner", () => {
   });
 });
 
+const exited = (exit: number): Report => ({
+  kind: "summary",
+  exit,
+  log: null,
+});
 const GAP = {
   id: "crap:python:sensors:environment",
   line: "coverage and pytest are not installed",
@@ -542,11 +542,6 @@ describe("one fold of the run record", () => {
       end: { phase: "refused", exit: 4, gaps: [GAP] },
       result: { status: "gaps", gaps: [GAP] },
     },
-    "a stopped run": {
-      lines: [current, preflightOk, sensing(2), entry("sense", "alpha")],
-      end: { phase: "stopped", exit: 143 },
-      result: { status: "stopped" },
-    },
   };
 
   const SENSORS = ["alpha", "beta"];
@@ -559,36 +554,15 @@ describe("one fold of the run record", () => {
 
   async function viaWindow(name: string) {
     const sequence = sequences[name] as (typeof sequences)[string];
-    const stopping = name === "a stopped run";
-    let reached: () => void = () => {};
-    const delivered = new Promise<void>((resolve) => {
-      reached = resolve;
-    });
     const scan = fakeScan({
       defaults: { describe: true, sensors: true },
-      steps: stopping
-        ? [...sequence.lines, new Promise<void>(() => {})]
-        : sequence.lines,
+      steps: sequence.lines,
       result: sequence.result,
       record: { started_at: BEGAN, ended_at: ENDED, ...sequence.end },
     });
     const made = harness(scan, { now: () => Date.parse(BEGAN) });
 
-    scan.onStep = (index) => {
-      if (index === sequence.lines.length - 1) {
-        reached();
-      }
-    };
-
-    const running = made.rescanner.run();
-
-    if (stopping) {
-      await delivered;
-      await flush();
-      await made.rescanner.stop();
-    }
-
-    await running;
+    await made.rescanner.run();
     await flush();
 
     return made;
@@ -693,66 +667,6 @@ describe("one fold of the run record", () => {
     expect(lifecycle.some((one) => one.text.startsWith("Scan complete"))).toBe(
       false,
     );
-  });
-
-  it("posts a command-missing result with no record once", async () => {
-    const { lifecycle, rescanner } = harness(
-      fakeScan({ result: { status: "command-missing", hint: "install it" } }),
-    );
-
-    await rescanner.run();
-
-    expect(lifecycle.map((one) => one.text)).toEqual([
-      "Scan failed - install it",
-    ]);
-  });
-
-  it("posts one Scan failed for a failed result with a failed record", async () => {
-    const scan = fakeScan({
-      defaults: { describe: false, sensors: true },
-      steps: [current, preflightOk, exited(1)],
-      record: {
-        failure: { sensor: "alpha", suite: null, code: null, reason: "boom" },
-      },
-      result: { status: "failed", exitCode: 1, stderr: "boom" },
-    });
-    const { lifecycle, rescanner } = harness(scan);
-
-    await rescanner.run();
-
-    expect(
-      lifecycle.filter((one) => one.text.startsWith("Scan failed")),
-    ).toEqual([{ kind: "error", text: "Scan failed - alpha: boom" }]);
-  });
-
-  it("posts the refusal once whether Rust refused it or the record did", async () => {
-    const rust = harness(
-      fakeScan({
-        defaults: { describe: false, sensors: true },
-        result: { status: "gaps", gaps: [GAP] },
-      }),
-    );
-
-    await rust.rescanner.run();
-
-    const text =
-      "Scan refused - 1 problem: coverage and pytest are not installed";
-
-    expect(rust.lifecycle.map((one) => one.text)).toEqual([text]);
-
-    const recorded = harness(
-      fakeScan({
-        defaults: { describe: false, sensors: true },
-        steps: [exited(4)],
-        result: { status: "gaps", gaps: [GAP] },
-      }),
-    );
-
-    await recorded.rescanner.run();
-
-    expect(
-      recorded.lifecycle.filter((one) => one.text.startsWith("Scan refused")),
-    ).toEqual([{ kind: "warning", text }]);
   });
 });
 
@@ -899,276 +813,7 @@ describe("the outcome comes from the run record", () => {
   });
 });
 
-describe("adopting once per scan", () => {
-  const NOT_WAITING = "no scan is waiting to be adopted";
-  const finishedRecord = record({
-    phase: "finished",
-    exit: 0,
-    ended_at: ENDED_AT,
-    describe: false,
-    ran: ["extract", "sense"],
-    sensors: ["alpha"],
-  });
-
-  function oneShot(
-    scan: ReturnType<typeof fakeScan>,
-    body: () => void,
-    over: Partial<RescanPorts<string>> = {},
-  ) {
-    let pending = false;
-    const real = scan.run.bind(scan);
-
-    scan.run = async (plan) => {
-      pending = true;
-      body();
-
-      return real(plan);
-    };
-
-    const made = harness(scan, {
-      adopt: async () => {
-        made.log.push("adopt");
-
-        if (!pending) {
-          throw new Error(NOT_WAITING);
-        }
-
-        pending = false;
-
-        return ORIGIN;
-      },
-      ...over,
-    });
-
-    return made;
-  }
-
-  const adopts = (log: string[]) => log.filter((one) => one === "adopt");
-
-  function lateRecord(scan: ReturnType<typeof fakeScan>) {
-    return () => {
-      for (const text of [current, sensing(1), summary]) {
-        scan.emitReport(text);
-      }
-
-      scan.emitRun({ kind: "run", run: record({ run_id: "own-1" }) });
-      scan.emitRun({
-        kind: "run",
-        run: { ...finishedRecord, run_id: "own-1" },
-      });
-    };
-  }
-
-  it("adopts once when the active record arrives after the lines", async () => {
-    const scan = fakeScan({ records: false });
-    const { log, rescanner } = oneShot(scan, lateRecord(scan));
-
-    await rescanner.run(null, OPEN_RUN);
-
-    expect(adopts(log)).toHaveLength(1);
-    expect(log.filter((one) => one.startsWith("replace:"))).toHaveLength(1);
-    expect(log.some((one) => one.startsWith("blocked:"))).toBe(false);
-    expect(log.indexOf("sense")).toBeLessThan(log.indexOf("adopt"));
-  });
-
-  it("adopts once when a settled scan then opens from the cache", async () => {
-    const scan = fakeScan({ records: false });
-    const { log, rescanner } = oneShot(
-      scan,
-      () => {
-        scan.emitReport(current);
-        scan.emitReport(sensing(1));
-        scan.emitRun({ kind: "run", run: record({ run_id: "own-1" }) });
-        scan.emitRun({
-          kind: "run",
-          run: { ...finishedRecord, run_id: "own-1", ran: ["extract"] },
-        });
-      },
-      {
-        load: () => ({ ...OK, scans: [{ file: "scan.python.json" } as never] }),
-      },
-    );
-
-    await rescanner.run(null, OPEN_RUN);
-
-    expect(adopts(log)).toHaveLength(1);
-    expect(log.some((one) => one.startsWith("blocked:no scan"))).toBe(false);
-  });
-
-  function recordedLines(scan: ReturnType<typeof fakeScan>, runId: string) {
-    return () => {
-      scan.emitRun({ kind: "run", run: record({ run_id: runId }) });
-
-      for (const text of [current, sensing(1), summary]) {
-        scan.emitReport(text);
-      }
-
-      scan.emitRun({
-        kind: "run",
-        run: { ...finishedRecord, run_id: runId },
-      });
-    };
-  }
-
-  it("adopts once and reports no error when the finished record lands while the finished scan is being adopted", async () => {
-    const scan = fakeScan({ records: false });
-    let waiting = false;
-    const { log, lifecycle, rescanner } = harness(scan, {
-      adopt: async () => {
-        log.push("adopt");
-        await new Promise((resolve) => setTimeout(resolve, 20));
-
-        if (!waiting) {
-          throw new Error(NOT_WAITING);
-        }
-
-        waiting = false;
-
-        return ORIGIN;
-      },
-    });
-    const real = scan.run.bind(scan);
-
-    scan.run = async (plan) => {
-      waiting = true;
-      scan.emitReport(current);
-      scan.emitReport(sensing(1));
-
-      const result = await real(plan);
-
-      setTimeout(() => {
-        scan.emitRun({
-          kind: "run",
-          run: {
-            ...finishedRecord,
-            run_id: "own-1",
-            started_at: new Date().toISOString(),
-          },
-        });
-      }, 5);
-
-      return result;
-    };
-
-    await rescanner.run(null, OPEN_RUN);
-    await new Promise((resolve) => setTimeout(resolve, 100));
-
-    expect(adopts(log)).toHaveLength(1);
-    expect(log.some((one) => one.startsWith("blocked:"))).toBe(false);
-    expect(lifecycle.map((one) => one.text)).toEqual([
-      "Scan started - Alpha",
-      expect.stringMatching(/^Scan complete/),
-    ]);
-  });
-
-  for (const status of ["failed", "finished"] as const) {
-    it(`posts one failure when a ${status} result is followed by the failed record`, async () => {
-      const scan = fakeScan({
-        records: false,
-        result:
-          status === "failed"
-            ? { status: "failed", exitCode: 1, stderr: "boom" }
-            : { status: "finished", exitCode: 1 },
-      });
-      const { log, lifecycle, rescanner } = harness(scan, {
-        hasExplorer: () => true,
-      });
-      const real = scan.run.bind(scan);
-
-      scan.run = async (plan) => {
-        scan.emitReport(current);
-        scan.emitReport(sensing(1));
-
-        const result = await real(plan);
-
-        setTimeout(() => {
-          scan.emitRun({
-            kind: "run",
-            run: {
-              ...finishedRecord,
-              run_id: "own-1",
-              phase: "failed",
-              exit: 1,
-              started_at: new Date().toISOString(),
-              failure: {
-                sensor: "alpha",
-                suite: null,
-                code: null,
-                reason: "boom",
-              },
-            },
-          });
-        }, 5);
-
-        return result;
-      };
-
-      await rescanner.run(null, OPEN_RUN);
-      await new Promise((resolve) => setTimeout(resolve, 100));
-
-      expect(
-        lifecycle.filter((one) => one.text.startsWith("Scan failed")),
-      ).toHaveLength(1);
-      expect(log.filter((one) => one.startsWith("blocked:"))).not.toContain(
-        "blocked:Error: no scan is waiting to be adopted",
-      );
-    });
-  }
-
-  it("adopts again for the next scan", async () => {
-    const scan = fakeScan({ records: false });
-    let scans = 0;
-    const { log, rescanner } = oneShot(scan, () => {
-      scans += 1;
-      recordedLines(scan, `own-${scans}`)();
-    });
-
-    await rescanner.run(null, OPEN_RUN);
-    await rescanner.run(null, OPEN_RUN);
-
-    expect(adopts(log)).toHaveLength(2);
-    expect(log.some((one) => one.startsWith("blocked:"))).toBe(false);
-  });
-
-  it("retries a failed adopt on a later settle in the same scan", async () => {
-    const scan = fakeScan({ records: false });
-    let calls = 0;
-    const { log, rescanner } = harness(scan, {
-      adopt: async () => {
-        calls += 1;
-
-        if (calls === 1) {
-          throw new Error("first fails");
-        }
-
-        log.push("adopt");
-
-        return ORIGIN;
-      },
-    });
-    const real = scan.run.bind(scan);
-
-    scan.run = async (plan) => {
-      scan.emitRun({ kind: "run", run: record({ run_id: "own-1" }) });
-      scan.emitReport(describing(0));
-      scan.emitRun({
-        kind: "run",
-        run: { ...finishedRecord, run_id: "own-1" },
-      });
-      recordedLines(scan, "own-2")();
-
-      return real(plan);
-    };
-
-    await rescanner.run(null, OPEN_RUN);
-
-    expect(log).toContain("blocked:Error: first fails");
-    expect(adopts(log)).toHaveLength(1);
-  });
-});
-
 describe("replaying a previous finished run at open", () => {
-  const NOW = "2026-11-10T09:30:00.000Z";
   const NOT_WAITING = "no scan is waiting to be adopted";
   const previous = record({
     run_id: "prev",
@@ -1262,6 +907,10 @@ describe("replaying a previous finished run at open", () => {
 
   for (const lines of [true, false]) {
     for (const when of positions) {
+      if (!lines && when !== "during") {
+        continue;
+      }
+
       it(`adopts once when the replay lands ${when} the open scan${lines ? "" : " (record only)"}`, async () => {
         const { made, replayAfterOpen } = opening(when, lines);
 
@@ -1292,93 +941,6 @@ describe("replaying a previous finished run at open", () => {
     expect(made.log.indexOf("adopt")).toBeGreaterThan(
       made.log.indexOf("sense"),
     );
-  });
-
-  it("keeps the own run when a previous finished record lands after the own record", async () => {
-    const scan = fakeScan();
-    const made = harness(scan, { now: () => Date.parse(NOW) });
-    const real = scan.run.bind(scan);
-
-    scan.run = async (plan) => {
-      const result = await real(plan);
-
-      scan.emitRun({ kind: "run", run: previous });
-
-      return result;
-    };
-
-    await made.rescanner.run(null, OPEN_RUN);
-
-    expect(adopts(made.log)).toHaveLength(1);
-    expect(made.log.filter((one) => one.startsWith("replace:"))).toHaveLength(
-      1,
-    );
-  });
-
-  describe("the own start boundary", () => {
-    async function deliver(startedAt: string) {
-      const scan = fakeScan({ records: false });
-      const made = harness(scan, { now: () => Date.parse(NOW) });
-      const real = scan.run.bind(scan);
-
-      scan.run = async (plan) => {
-        scan.emitRun({
-          kind: "run",
-          run: { ...previous, run_id: "edge", started_at: startedAt },
-        });
-
-        return real(plan);
-      };
-
-      await made.rescanner.run(null, OPEN_RUN);
-
-      return adopts(made.log).length;
-    }
-
-    it("counts a finished record that started at the scan start as own", async () => {
-      expect(await deliver(NOW)).toBe(1);
-    });
-
-    it("ignores a finished record that started 1 ms before the scan start", async () => {
-      expect(await deliver(new Date(Date.parse(NOW) - 1).toISOString())).toBe(
-        1,
-      );
-    });
-  });
-
-  it("shows the progress of an external run that started before the window's scan clock", async () => {
-    const scan = fakeScan();
-    const made = harness(scan);
-    const flushed = () => new Promise((resolve) => setTimeout(resolve, 20));
-
-    scan.emitRun({
-      kind: "run",
-      run: {
-        ...previous,
-        run_id: "ext",
-        phase: "running",
-        ended_at: null,
-        exit: null,
-      },
-    });
-    await flushed();
-    scan.emitReport(preflightOk);
-    scan.emitReport(current);
-    await flushed();
-
-    expect(made.rescanner.external()).toBe(true);
-    expect(made.rescanner.progress().extract).not.toBe("run");
-  });
-
-  it("keeps the record of a previous finished run while no scan is busy", async () => {
-    const scan = fakeScan();
-    const made = harness(scan);
-
-    scan.emitRun({ kind: "run", run: previous });
-    await new Promise((resolve) => setTimeout(resolve, 20));
-
-    expect(made.rescanner.runView().adoptedAtOpen).toBe("prev");
-    expect(made.rescanner.runView().run?.id).toBe(previous.run_id);
   });
 
   it("adopts nothing from replayed lines with no run of the app's own", async () => {

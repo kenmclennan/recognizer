@@ -20,6 +20,7 @@ import {
   isSkipped,
   lineCount,
   linesLabel,
+  pluginChecks,
   SETUP_STEPS,
   type SetupController,
   type StepKey,
@@ -134,22 +135,15 @@ describe("the setup wizard model", () => {
     expect(sent?.env).toEqual({});
   });
 
-  it("skips Tests when no chosen check runs tests", async () => {
+  it("shows the Tests step when an installed check runs tests, and skips it when none does", async () => {
     const { controller } = await opened();
 
     expect(testsWanted(wizard(controller))).toBe(true);
     expect(isSkipped(wizard(controller), "tests")).toBe(false);
 
-    controller.setPlugin("crap", false);
-    controller.setPlugin("mutation", false);
+    advanceTo(controller, "tests");
 
-    expect(isSkipped(wizard(controller), "tests")).toBe(true);
-
-    advanceTo(controller, "policy");
-
-    expect(currentKey(wizard(controller))).toBe("policy");
-    controller.back();
-    expect(currentKey(wizard(controller))).toBe("checks");
+    expect(currentKey(wizard(controller))).toBe("tests");
 
     const plain: Survey = {
       ...LOOM_SURVEY,
@@ -277,7 +271,7 @@ describe("the setup wizard model", () => {
     expect(choicesOf(wizard(controller)).fixes).toEqual([]);
   });
 
-  it("starts set-up checks and gone suites ticked and new checks unticked", async () => {
+  it("starts gone suites ticked and lists every installed check without a tick", async () => {
     const survey: Survey = {
       ...LOOM_SURVEY,
       configured: true,
@@ -303,23 +297,39 @@ describe("the setup wizard model", () => {
     );
     const state = wizard(controller);
 
-    expect(state.plugins.crap).toBe(true);
-    expect(state.plugins.mutation).toBe(false);
+    expect("plugins" in state).toBe(false);
+    expect("plugins" in choicesOf(state)).toBe(false);
+    expect("plugins_off" in choicesOf(state)).toBe(false);
     expect(state.removals).toEqual({ legacy: true });
     expect(choicesOf(state).remove_suites).toEqual(["legacy"]);
-    expect(choicesOf(state).plugins_off).toEqual([]);
 
     controller.setRemoval("legacy", false);
-    controller.setPlugin("crap", false);
 
     expect(choicesOf(wizard(controller)).remove_suites).toEqual([]);
-    expect(choicesOf(wizard(controller)).plugins_off).toEqual(["crap"]);
+  });
+
+  it("lists every installed check without a tick", async () => {
+    const { controller } = await opened();
+    const state = wizard(controller);
+
+    expect(pluginChecks(state.survey).length).toBeGreaterThan(0);
+    expect("plugins" in state).toBe(false);
+    expect("setPlugin" in controller).toBe(false);
+  });
+
+  it("keeps the structural analysis limits editable", async () => {
+    const { controller } = await opened();
+
+    controller.setLimit("long_function", 30);
+
+    expect(choicesOf(wizard(controller)).analysis?.limits?.long_function).toBe(
+      30,
+    );
   });
 
   it("applies exactly the chosen changes and shows doctor's result", async () => {
     const { controller, fake } = await opened();
 
-    controller.setPlugin("mutation", false);
     controller.setLimit("long_function", 30);
     advanceTo(controller, "review");
 
@@ -340,9 +350,6 @@ describe("the setup wizard model", () => {
     );
     expect(state.apply?.rows.every((row) => row.state === "done")).toBe(true);
     expect(state.apply?.doctor?.status).toBe("ok");
-    expect(before.some((change) => change.id === "plugin-mutation")).toBe(
-      false,
-    );
     expect(
       before.some((change) => change.id === "analysis-long_function"),
     ).toBe(true);
@@ -727,7 +734,7 @@ describe("the setup wizard model", () => {
             "recognizer plugin add claude",
           ),
         ),
-      ).toEqual({ plugins: ["claude"] });
+      ).toBeNull();
       expect(fixChoicesOf(survey, fixable)).toEqual({
         fixes: ["recognizer config --unset k1"],
       });
@@ -828,11 +835,12 @@ describe("a rerun of Setup on a configured repository", () => {
     },
   } as unknown as ConfigurationPorts;
 
-  it("turns no plugin on when every default is accepted for a check the survey offers unticked", async () => {
+  it("lists the installed describer enabled with no mark and plans no change for it", async () => {
     const survey = await surveySetup(ports, { root: "/repo" });
     const offered = survey.checks.find((check) => check.id === "claude");
 
-    expect(offered?.mark).toBe("new");
+    expect(offered?.mark).toBeNull();
+    expect(offered?.enabled).toBe(true);
 
     const fake = fakeSetup({
       surveyRead: {
@@ -843,8 +851,6 @@ describe("a rerun of Setup on a configured repository", () => {
     });
     const { controller } = await opened(fake);
 
-    expect(wizard(controller).plugins.claude).toBe(false);
-
     advanceTo(controller, "review");
 
     const reviewed = wizard(controller);
@@ -852,7 +858,6 @@ describe("a rerun of Setup on a configured repository", () => {
 
     expect(reviewed.survey.fixes).toEqual([]);
     expect(choicesOf(reviewed).fixes).toEqual([]);
-    expect(choicesOf(reviewed).plugins).not.toContain("claude");
     expect(planned.filter((change) => change.title.includes("claude"))).toEqual(
       [],
     );

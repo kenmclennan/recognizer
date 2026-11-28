@@ -1,6 +1,8 @@
+import { registrationFileName } from "@recognizer/core";
 import { beforeAll, describe, expect, it } from "vitest";
 import REASONS from "../../../fixtures/sensor-reasons/states.json";
 import { scaledTimeout } from "../../../tools/scripts/pool-scale.mjs";
+import { REGISTRY_FOLDER } from "../../cli/test/registered-plugins";
 import { sensorProgram } from "../../cli/test/support/index";
 import { collectFacts, FAKE_WORKER, here, webkit } from "../src/look-page";
 import { bridge, untilHolds } from "./app-harness";
@@ -84,6 +86,9 @@ const unregisteredAfter = {
           root.lines.filter((line) => typeof line.id !== "number").length;
         const before = events();
 
+        root.io.files.remove(
+          `${REGISTRY_FOLDER}/${registrationFileName("sensor", "mutation")}`,
+        );
         root.io.files.writeFile(
           `${root.repository}/.recognizer/config.yaml`,
           CRAP_ONLY,
@@ -124,7 +129,7 @@ const recording = ${JSON.stringify(recording)};
 const tick = () => new Promise((resolve) => setTimeout(resolve, 60));
 const host = document.getElementById("content");
 const click = (node) => node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-const unregistered = () => host.querySelectorAll('.scan-row[data-registered="false"]').length;
+const unregistered = () => 1 - host.querySelectorAll('.scan-row[data-sensor="mutation"]').length;
 const encode = (value) => btoa(unescape(encodeURIComponent(JSON.stringify(value))));
 
 (async () => {
@@ -805,11 +810,16 @@ describe("the look root", () => {
           `const drawn = await drawRecording(host, recording, { hostEvents: "later" });
   click(host.querySelector(".rail-scan"));
   await tick();
-  facts.before = drawn.sent().length;
+  let mutations = 0;
+  const watcher = new MutationObserver((records) => { mutations += records.length; });
+  watcher.observe(host, { childList: true, subtree: true, characterData: true, attributes: true });
+  await tick();
+  facts.before = mutations;
   drawn.deliverHostEvents();
   await tick();
   await tick();
-  facts.after = drawn.sent().length;
+  facts.after = mutations;
+  watcher.disconnect();
   drawn.dispose();`,
         ),
         "look-root-later",

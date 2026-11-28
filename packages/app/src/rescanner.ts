@@ -676,7 +676,11 @@ export function createRescanner<Carried>(
     const message = endText(scan);
 
     if (message !== null) {
-      ports.post(message);
+      const id = ports.post(message);
+
+      if (scan.phase === "failed") {
+        remember(id);
+      }
     }
 
     keepStructure = scan.phase === "failed" && scan.failure?.sensor === "scan";

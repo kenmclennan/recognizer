@@ -15,11 +15,7 @@ import {
 import { sensorArmed, unregisteredMessage } from "recognizer";
 import type { IconName } from "./icons";
 import type { ResultsMode } from "./scan-freshness";
-import {
-  describerRegistered,
-  type PanelInput,
-  type RowSensor,
-} from "./scan-panel-model";
+import type { PanelInput, RowSensor } from "./scan-panel-model";
 import { isActive } from "./scan-run-model";
 import { scansCommit } from "./scans-commit";
 
@@ -689,7 +685,7 @@ export function wordFreshness(
       tickable: true,
       scoped: false,
     },
-    ...(describerRegistered(input.config)
+    ...(input.describerRegistered
       ? [
           {
             key: DESCRIBE_KEY,

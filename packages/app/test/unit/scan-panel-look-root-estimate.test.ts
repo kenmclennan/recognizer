@@ -15,12 +15,6 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     f = (await scanPanelFacts([GROUPS4])).facts;
   }, scaledTimeout(900000));
 
-  it("shows the unregistered summary and its fix lines after a run when nothing is registered", () => {
-    expect(f.afterRunUnregistered.shape).toBe("unregistered");
-    expect(f.afterRunUnregistered.button).toBe("Nothing to run");
-    expect(f.afterRunUnregistered.fixLines).toBeGreaterThan(0);
-  });
-
   it("reads Checking on the rows and the headline until the first plan answer arrives, then reads the real state", () => {
     for (const panel of [f.beforePlan, f.beforePlanAfterRun]) {
       expect(panel.summary.shape).toBe("checking");
@@ -56,5 +50,13 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     );
     expect(f.estimatePending.title).toContain("Mutation: no estimate yet");
     expect(f.estimateTicked.text).toBe("About 3 min");
+  });
+
+  it("asks for the estimate once across renders while it keeps failing", () => {
+    expect(f.estimateFailing.before).toBeGreaterThan(0);
+    expect(f.estimateFailing.after).toBe(f.estimateFailing.before);
+    expect(f.estimateFailing.shown.exists).toBe(true);
+    expect(f.estimateFailing.shown.hidden).toBe(false);
+    expect(f.estimateFailing.afterChange).toBe(f.estimateFailing.before + 1);
   });
 });

@@ -21,6 +21,10 @@ export type TrayElements = {
   refreshAges: () => void;
 };
 
+function ageNode(when: string) {
+  return el("div", "msg-when", when);
+}
+
 function card(row: MessageRow, tray: MessageTray, withWhen: boolean) {
   const node = el("div", `msg ${row.kind}${row.unread ? " unread" : ""}`);
   const body = el("div", "msg-body");
@@ -51,7 +55,7 @@ function card(row: MessageRow, tray: MessageTray, withWhen: boolean) {
   }
 
   if (withWhen) {
-    body.append(el("div", "msg-when", row.when));
+    body.append(ageNode(row.when));
   }
 
   node.append(icon(KIND_ICONS[row.kind], "msg-icon"), body);
@@ -154,7 +158,7 @@ export function buildTrayView(tray: MessageTray): TrayElements {
         when !== undefined &&
         when.textContent !== row.when
       ) {
-        when.textContent = row.when;
+        when.replaceWith(ageNode(row.when));
       }
     });
   }

@@ -31,6 +31,7 @@ export type InProcessRootOptions = {
   programs?: Record<string, Program>;
   origin?: { branch: string; commit: string };
   failing?: string[];
+  failFirst?: string[];
   rejects?: Record<string, string>;
   replies?: Record<string, unknown>;
   holds?: Record<string, Gate>;
@@ -130,11 +131,27 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
   const stamped = options.stamped ?? false;
   const hashOf = (path: string): string =>
     sha256(root.io.files.readBytes(`${REPOSITORY}/${path}`));
+  const configText = options.config ?? DEFAULT_CONFIG;
+  const registers = (name: string) =>
+    new RegExp(`^\\s+${name}:`, "m").test(configText);
   const root = serveRoot({
     programs: {
       "recognizer-scan-typescript": typescriptScanner(),
-      "recognizer-sense-crap": appSensor("crap", false, stamped, hashOf),
-      "recognizer-sense-mutation": appSensor("mutation", true, stamped, hashOf),
+      ...(registers("crap")
+        ? {
+            "recognizer-sense-crap": appSensor("crap", false, stamped, hashOf),
+          }
+        : {}),
+      ...(registers("mutation")
+        ? {
+            "recognizer-sense-mutation": appSensor(
+              "mutation",
+              true,
+              stamped,
+              hashOf,
+            ),
+          }
+        : {}),
       ...options.programs,
     },
   });
@@ -150,10 +167,7 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
     `${REPOSITORY}/api/package.json`,
     JSON.stringify({ name: "@sample/api", type: "module" }),
   );
-  files.writeFile(
-    `${REPOSITORY}/.recognizer/config.yaml`,
-    options.config ?? DEFAULT_CONFIG,
-  );
+  files.writeFile(`${REPOSITORY}/.recognizer/config.yaml`, configText);
   files.writeFile(
     `${REPOSITORY}/.gitignore`,
     ".recognizer/cache/\nnode_modules/\n",
@@ -291,6 +305,18 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
   let stored: StoredTicks = { ...FIXED_TICKS, ...options.ticks };
   const ticksWritten: Record<string, unknown>[] = [];
 
+  const failedOnce = new Set<string>();
+
+  const failsOnce = (name: string) => {
+    if (options.failFirst?.includes(name) !== true || failedOnce.has(name)) {
+      return false;
+    }
+
+    failedOnce.add(name);
+
+    return true;
+  };
+
   const answer = async (command: string, args: Record<string, unknown>) => {
     const held = options.holds?.[command];
 
@@ -302,9 +328,17 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
       throw new Error(`${command} failed`);
     }
 
+    if (command !== "core_call" && failsOnce(command)) {
+      throw new Error(`${command} failed`);
+    }
+
     switch (command) {
       case "core_call": {
         if (options.failing?.includes(String(args.op))) {
+          throw new Error(`${String(args.op)} failed`);
+        }
+
+        if (failsOnce(String(args.op))) {
           throw new Error(`${String(args.op)} failed`);
         }
 
