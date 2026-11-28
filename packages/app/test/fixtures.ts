@@ -214,7 +214,11 @@ export function planSync(
 
 export function withPlan(
   input: PanelInput,
-  sensors: RowSensor[] = rowSensors(input.config, input.installed),
+  sensors: RowSensor[] = rowSensors(
+    input.config,
+    input.installed,
+    input.registeredSensors,
+  ),
 ): PanelInput {
   const tests =
     input.tests ??

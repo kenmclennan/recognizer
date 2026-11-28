@@ -71,16 +71,8 @@ function snap(modal, name) {
   facts.openCalls = fake.calls.slice();
   await next();
   snap(modal, "checks");
-  const plugin = q('[data-control^="plugin-"]');
-  const pluginBefore = plugin.checked;
-  plugin.closest(".sw-row").querySelector(".sw-why").click();
-  await settle();
-  facts.rowClicks.checkToggled = plugin.checked !== pluginBefore;
-  facts.rowClicks.pointer = getComputedStyle(q('[data-control^="plugin-"]').closest(".sw-row")).cursor;
-  plugin.closest(".sw-row").querySelector(".sw-why").click();
-  await settle();
-  facts.rowClicks.checkToggledBack = plugin.checked === pluginBefore;
   const analysis = q('[data-control="analysis"]');
+  facts.rowClicks.noPluginControl = q('[data-control^="plugin-"]') === null && analysis !== null && qa(".sw-row.found").length > 0;
   const limit = analysis.closest(".sw-row").querySelector(".sw-num");
   const analysisBefore = analysis.checked;
   limit.click();
@@ -441,7 +433,6 @@ function snap(modal, name) {
 
   facts.done = {};
   const handProblem = { code: "config-duplicate-suite", subject: "unit", title: "Two test suites share a name", line: "tests: unit appears twice", fix: { text: "Rename one of the suites", command: null }, severity: "problem" };
-  const pluginProblem = { code: "unregistered-plugin", subject: "claude", title: "Claude is not registered", line: "claude is installed but not registered", fix: { text: "Register the plugin", command: "recognizer plugin add claude" }, severity: "problem" };
   const reportWith = (list) => ({ repository: "/repo", ok: list.length === 0, problems: list.length, warnings: 0, areas: list.length === 0 ? [] : [{ name: "config", skipped: null, problems: list }] });
   const claudeCheck = { id: "claude", display: "Claude", description: "describes", always_on: false, enabled: false, runs_tests: false, kind: "describer" as const, limits: [], mark: null };
   const doneSurvey = { ...base, fixes: [fixOf(1), fixOf(2)], checks: [...base.checks, claudeCheck] };
@@ -509,15 +500,6 @@ function snap(modal, name) {
   await pressFix(stuck.m, 0);
   facts.done.stuck = doneOf(stuck.m);
   stuck.m.close();
-
-  const registered = await finishWith(reportWith([pluginProblem]));
-  await pressFix(registered.m, 0);
-  facts.done.pluginApplied = registered.port.applied[registered.port.applied.length - 1];
-  facts.done.pluginButton = null;
-  registered.m.close();
-  const pluginAgain = await finishWith(reportWith([pluginProblem]));
-  facts.done.pluginButton = doneOf(pluginAgain.m).blocks[0].button;
-  pluginAgain.m.close();
 
   const sameText = await finishWith(reportWith([{ ...problemOf(1), fix: { text: "recognizer config --unset k1", command: "recognizer config --unset k1" } }]));
   facts.done.sameText = { ...doneOf(sameText.m), mentions: sameText.m.element.querySelector(".sw-problem").textContent.split("recognizer config --unset k1").length - 1 };
@@ -659,8 +641,6 @@ type Facts = {
     sameText: DoneFact & { mentions: number };
     appliedByFix: unknown[];
     fixedCalls: number;
-    pluginApplied: unknown;
-    pluginButton: string | null;
     panels: CardFact[];
     opened: string;
     failed: {
@@ -675,9 +655,7 @@ type Facts = {
   namedPairs: string[][];
   progress: Record<string, Shot>;
   rowClicks: {
-    checkToggled: boolean;
-    checkToggledBack: boolean;
-    pointer: string;
+    noPluginControl: boolean;
     limitKeptRow: boolean;
     policyAskByText: boolean;
     policySkipByText: boolean;
@@ -866,10 +844,8 @@ describe.skipIf(webkit === undefined)(
       expect(f.lifecycle.scrimClosed).toBe(true);
     });
 
-    it("clicking an option row's text selects or toggles its control and shows a pointer", () => {
-      expect(f.rowClicks.checkToggled).toBe(true);
-      expect(f.rowClicks.checkToggledBack).toBe(true);
-      expect(f.rowClicks.pointer).toBe("pointer");
+    it("lists every installed check without a tick, and clicking an option row's text selects its control", () => {
+      expect(f.rowClicks.noPluginControl).toBe(true);
       expect(f.rowClicks.policyAskByText).toBe(true);
       expect(f.rowClicks.policySkipByText).toBe(true);
     });
@@ -1039,12 +1015,8 @@ describe.skipIf(webkit === undefined)(
       );
     });
 
-    it("marks the checks and the tests of a configured repository", () => {
-      expect((f.screens["rerun-checks"] as Screen).marks).toEqual([
-        "Set up",
-        "Set up",
-        "New",
-      ]);
+    it("marks the analysis check and the tests of a configured repository", () => {
+      expect((f.screens["rerun-checks"] as Screen).marks).toEqual(["Set up"]);
 
       const tests = f.screens["rerun-tests"] as Screen;
 
@@ -1239,11 +1211,6 @@ describe.skipIf(webkit === undefined)(
         expect(stuck.blocks[0]?.text).toContain("Could not fix this");
         expect(stuck.blocks[0]?.button).toBe("Fix it");
         expect(stuck.lead).toBe("1 thing still to fix");
-      });
-
-      it("the unregistered-plugin fix registers the plugin through the plugins choice", () => {
-        expect(f.done.pluginApplied).toEqual({ plugins: ["claude"] });
-        expect(f.done.pluginButton).toBe("Register it");
       });
 
       it("an all-clear apply shows the green callout", () => {

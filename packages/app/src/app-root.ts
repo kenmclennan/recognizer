@@ -18,7 +18,7 @@ import { OPEN_RUN } from "./scan-freshness";
 import { type Loaded, loadScans } from "./scan-loading";
 import { openProgressModel, STOPPED_MODEL } from "./scan-open-model";
 import type { OpenActions, OpenView } from "./scan-open-view";
-import { describerRegistered, rowSensors } from "./scan-panel-model";
+import { rowSensors } from "./scan-panel-model";
 import { scanSource, setScanRepository } from "./scan-source";
 import { withSensors } from "./sensor-run";
 import { createSensorsSource } from "./sensors-source";
@@ -261,14 +261,14 @@ export function composeApp(view: AppView): App {
         repositoryState.onRevision((state) => handler(state.run)),
     },
     registered: async () => {
-      const { config } = await sensorsSource.inputs();
+      const inputs = await sensorsSource.inputs();
       const installed = await sensorsSource
         .sensorList()
         .catch(() => ({ status: "unavailable" as const, reason: "" }));
 
       return {
-        sensors: rowSensors(config, installed),
-        describerRegistered: describerRegistered(config),
+        sensors: rowSensors(inputs.config, installed, inputs.registeredSensors),
+        describerRegistered: inputs.describerRegistered,
       };
     },
     load: loadScans,

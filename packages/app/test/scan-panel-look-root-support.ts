@@ -886,9 +886,9 @@ ${FAKE_WORKER}
 
 const recordings = ${JSON.stringify(recordings)};
 const extra = ${JSON.stringify(extra)};
-const clock = { offset: 0 };
+const clock = { offset: 0, pin: null };
 const realNow = Date.now.bind(Date);
-Date.now = () => realNow() + clock.offset;
+Date.now = () => (clock.pin === null ? realNow() : clock.pin) + clock.offset;
 const ageTicks = [];
 const realSetInterval = window.setInterval.bind(window);
 window.setInterval = (fn, ms, ...rest) => (ms === 60000 && ageTicks.push(fn), realSetInterval(fn, ms, ...rest));
@@ -903,7 +903,18 @@ const heldReaches = (gate) => until(() => gate.seen >= 1, "the held request");
 const quiet = async (m) => { await new Promise((resolve) => setTimeout(resolve, 0)); await until(() => m.pending() === 0, "the app to go quiet"); };
 const tick = async () => { await new Promise((resolve) => setTimeout(resolve, 0)); await until(() => live === null || live.pending() - heldCount() <= 0, "the app to go quiet"); };
 let lastQ = "";
-const click = (node) => { if (!node) throw new Error("click on nothing after " + lastQ + " EMPTY=" + (document.querySelector(".view-empty")?.textContent) + " LIST=" + (document.querySelector(".view-list")?.textContent)); return node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); };
+let current = null;
+let alignedRun = false;
+const alignToRecording = () => {
+  if (alignedRun || current === null) return;
+  alignedRun = true;
+  const begun = current.events
+    .filter((e) => e.run && e.run.phase === "running")
+    .map((e) => Date.parse(e.run.started_at))
+    .filter((n) => !Number.isNaN(n));
+  if (begun.length > 0) { clock.pin = Math.min(...begun) - 1000; clock.offset = 0; }
+};
+const click = (node) => { if (node && node.classList && node.classList.contains("scan-run")) alignToRecording(); if (!node) throw new Error("click on nothing after " + lastQ + " EMPTY=" + (document.querySelector(".view-empty")?.textContent) + " LIST=" + (document.querySelector(".view-list")?.textContent)); return node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); };
 const host = document.getElementById("content");
 const footerElement = document.getElementById("footer");
 const facts = {};
@@ -932,15 +943,18 @@ async function draw(name, options = {}) {
   const recording = recordings[name];
   if (recording === undefined) throw new Error("no recording " + name);
   if (window.__dbg) {} const dbgInfo = JSON.stringify({ marks: recording.marks, events: recording.events.length, cmds: recording.commands.map((c) => c.command + ':' + (c.args.op || '')).join(',') });
+  clock.pin = null;
   clock.offset = 0;
-  if (options.fake) { const stamps = (JSON.stringify(recording.events).match(/20\\d\\d-\\d\\d-\\d\\dT[\\d:.]+Z/g) || []).map((s) => Date.parse(s)).filter((n) => !Number.isNaN(n) && n < 1800000000000); if (stamps.length > 0) clock.offset = Math.max(...stamps) + 2000 - realNow(); }
   ageTicks.length = 0;
+  current = recording;
+  alignedRun = false;
   const drawn = await drawRecording(host, recording, {
     answer: (() => { const base = pageAnswers(recording, options.page ?? {}); return options.fail === undefined ? base : (command, args) => command === "core_call" && options.fail.includes(args?.op) ? { error: "estimate failed" } : base(command, args); })(),
     ...(options.until === undefined ? {} : { until: options.until }),
     ...(options.hold === undefined ? {} : { hold: options.hold }),
     ...(options.hostEvents === undefined ? {} : { hostEvents: options.hostEvents }),
     ...(options.carried === undefined ? {} : { carried: options.carried }),
+    ...(options.gap === undefined ? {} : { gap: options.gap }),
   }).catch((e) => { throw new Error(String(e.message).slice(-100) + " REJ " + window.__rej + " DBG " + dbgInfo.slice(0, 80) + " opt " + JSON.stringify(Object.keys(options))); });
   live = drawn;
   await tick();
@@ -1121,7 +1135,7 @@ await group(["settingsError"], async () => {
 export const GROUPS2A = `
 await group(["scopeNone","scopeUntitled","scopeUntitledOn","scopeOff","scopeOn","scopeRunning","scopeRan","scopeOffRan"], async () => {
   const start = gated("scan.start");
-  const sc = await draw("scope", { until: "idle", hold: start.hold, page: { views: [{ name: "demo", text: viewJson(commitOf("scope"), [{ kind: "pick", module: "app/a.py" }]) }] } });
+  const sc = await draw("scope", { until: "idle", gap: 0, hold: start.hold, page: { views: [{ name: "demo", text: viewJson(commitOf("scope"), [{ kind: "pick", module: "app/a.py" }]) }] } });
   await sc.openScan();
   const scopeOf = () => ({ switches: sc.all(".scan-scope").length, caption: sc.q(".scan-scope-canvas")?.textContent ?? null, on: sc.q(".scan-scope-canvas")?.getAttribute("aria-pressed") ?? null, all: sc.q(".scan-scope-all")?.textContent ?? null, disabled: sc.q(".scan-scope-canvas")?.disabled ?? null });
   const stateOf = (key) => sc.rows().find((r) => r.key === key)?.state;
@@ -1264,7 +1278,7 @@ await group(["restart"], async () => {
 });
 
 await group(["failed"], async () => {
-  const t = await draw("failed", { until: "idle", fake: true });
+  const t = await draw("failed", { until: "idle" });
   await t.openScan();
   await runnable(t);
   click(t.q(".scan-run"));
@@ -1275,7 +1289,7 @@ await group(["failed"], async () => {
 });
 
 await group(["sensorFail"], async () => {
-  const t = await draw("failed", { until: "idle", fake: true });
+  const t = await draw("failed", { until: "idle" });
   await t.openScan();
   await runnable(t);
   click(t.q(".scan-run"));
@@ -1306,12 +1320,6 @@ await group(["sensorFail"], async () => {
 await group(["moduleFail","missing"], async () => {
   const m = await draw("moduleFail", { until: "idle" });
   await m.openScan();
-  const recordedStart = Math.min(
-    ...recordings.moduleFail.events
-      .filter((e) => e.run && e.run.phase === "running")
-      .map((e) => Date.parse(e.run.started_at)),
-  );
-  clock.offset = recordedStart - 1000 - realNow();
   await runnable(m);
   click(m.q(".scan-run"));
   await started(m);
@@ -1320,7 +1328,7 @@ await group(["moduleFail","missing"], async () => {
   click(m.q(".rail-files"));
   await tick();
   const moduleFooter = { text: m.scanLineText(), buttons: m.footerButtons() };
-  const moduleMessages = m.messages().filter((one) => !/^Scan (started|complete|failed|refused)/.test(one.text));
+  const moduleMessages = m.messages();
   m.act("Describe wrote", "Show");
   await tick();
   facts.moduleFail = {
@@ -1379,6 +1387,9 @@ await group(["run"], async () => {
   facts.run.footerAfter = { text: c.scanLineText(), buttons: c.footerButtons() };
   facts.run.written = c.writes().map((w) => w.ticked);
   facts.run.crapTickAfter = c.rows().find((r) => r.key === "crap").ticked;
+  facts.run.messages = c.messages();
+  const endedAt = current.events.map((e) => e.run && Date.parse(e.run.ended_at)).filter((n) => Number.isFinite(n));
+  if (endedAt.length > 0) { clock.pin = null; clock.offset = Math.max(...endedAt) + 1000 - realNow(); }
   const crapAge = () => c.rows().find((r) => r.key === "crap").state;
   const target = c.rows().find((r) => !r.disabled);
   const box = c.q('.scan-row[data-sensor="' + target.key + '"] .scan-tick');
@@ -1440,6 +1451,7 @@ await group(["stopWhileRunning","modeWhileRunning","ticksWhileRunning","ticksAft
   await s.go("stopped");
   await tick(); await tick(); await tick();
   facts.ticksAfterStop = s.rows().map((r) => r.disabled);
+  facts.stopMessages = s.messages();
   facts.stop = { footer: s.scanLineText(), footerButtons: s.footerButtons(), stopAfter: s.all(".scan-stop").length, button: s.q(".scan-run")?.textContent ?? "", disabled: s.q(".scan-run")?.disabled, stops: s.sentOf("core_call").filter((one) => one.args.op === "scan.stop").length };
 });
 
@@ -1614,15 +1626,6 @@ await group(["estimatePending","estimateTicked","estimateUnticked"], async () =>
   facts.estimateTicked = estimateOf();
   await timed.setTick("mutation", false);
   facts.estimateUnticked = estimateOf();
-});
-
-await group(["afterRunUnregistered"], async () => {
-  const bare = await draw("bare");
-  await bare.openScan();
-  await runnable(bare);
-  click(bare.q(".scan-run"));
-  await quiet(bare);
-  facts.afterRunUnregistered = { shape: bare.q(".summary")?.dataset.shape ?? null, card: bare.all(".scan-run-card, .scan-card").length, text: bare.q(".scan-panel").textContent, button: bare.q(".scan-run")?.textContent ?? null, fixLines: bare.q(".scan-panel").textContent.split("recognizer plugin add").length - 1 };
 });
 
 await group(["beforePlan","beforePlanAfterRun","afterPlan"], async () => {

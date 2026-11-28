@@ -350,6 +350,48 @@ const everyPick = ["app/a.py", "app/b.py", "lib/c.py"];
     info.blur();
     await tick();
     facts.info.blurred = tipStyle().display === "none";
+    {
+      const secondInfo = m.all(".finding-group-line")[1].querySelector(".finding-info");
+      const bubbled = [];
+      const spy = (event) => { if (event.key === "Escape") bubbled.push(event.key); };
+      document.addEventListener("keydown", spy);
+      const enter = (node) => node.dispatchEvent(new PointerEvent("pointerenter"));
+      const leave = (node) => node.dispatchEvent(new PointerEvent("pointerleave"));
+      const hoverBase = { focusElsewhere: document.activeElement !== info };
+      enter(info);
+      press("Escape");
+      const hoverEscaped = {
+        ...hoverBase,
+        dismissed: info.hasAttribute("data-dismissed"),
+        consumed: bubbled.length === 0,
+        secondDismissed: secondInfo ? secondInfo.hasAttribute("data-dismissed") : null,
+      };
+      leave(info);
+      const afterLeave = { dismissed: info.hasAttribute("data-dismissed"), hovered: info.hasAttribute("data-hovered") };
+      bubbled.length = 0;
+      enter(info);
+      press("Escape");
+      press("Escape");
+      const secondReached = bubbled.length === 1;
+      leave(info);
+      enter(info);
+      const afterReenter = { dismissed: info.hasAttribute("data-dismissed") };
+      leave(info);
+      bubbled.length = 0;
+      press("Escape");
+      const unhoveredPassed = bubbled.length === 1;
+      const policyInfo = document.querySelector(".findings-policy .finding-info");
+      const policyFacts = policyInfo ? (() => {
+        bubbled.length = 0;
+        enter(policyInfo);
+        press("Escape");
+        const result = { dismissed: policyInfo.hasAttribute("data-dismissed"), consumed: bubbled.length === 0 };
+        leave(policyInfo);
+        return result;
+      })() : null;
+      document.removeEventListener("keydown", spy);
+      facts.info.hover = { secondReached, hoverEscaped, afterLeave, afterReenter, unhoveredPassed, policyFacts };
+    }
     const open = () => m.all(".finding-group.open").length;
     const before = { open: open(), expanded: withIcon.querySelector(".finding-group-head").getAttribute("aria-expanded") };
     click(info);
@@ -703,6 +745,36 @@ describe.skipIf(webkit === undefined)("the Findings panel", () => {
   it("hides the tip on Escape while focus stays, and shows it again on the next focus", () => {
     expect(f.info.escaped).toEqual({ hidden: true, focused: true });
     expect(f.info.refocused).toBe(true);
+  });
+
+  it("hides the tip on Escape while the pointer is over the icon and focus is elsewhere", () => {
+    expect(f.info.hover.hoverEscaped.focusElsewhere).toBe(true);
+    expect(f.info.hover.hoverEscaped.dismissed).toBe(true);
+    expect(f.info.hover.hoverEscaped.consumed).toBe(true);
+  });
+
+  it("a second Escape with the pointer still on the icon reaches the canvas after the first closed the tip", () => {
+    expect(f.info.hover.secondReached).toBe(true);
+  });
+
+  it("Escape leaves an icon the pointer is not over alone", () => {
+    expect(f.info.hover.hoverEscaped.secondDismissed).not.toBe(true);
+    expect(f.info.hover.unhoveredPassed).toBe(true);
+  });
+
+  it("a dismissed tip shows again after the pointer leaves and re-enters", () => {
+    expect(f.info.hover.afterLeave).toEqual({
+      dismissed: false,
+      hovered: false,
+    });
+    expect(f.info.hover.afterReenter.dismissed).toBe(false);
+  });
+
+  it("hides the no-policy tip on Escape while the pointer is over the icon", () => {
+    expect(f.info.hover.policyFacts).toEqual({
+      dismissed: true,
+      consumed: true,
+    });
   });
 
   it("clicking the icon leaves the group alone while the name and count still toggle it", () => {

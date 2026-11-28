@@ -1559,7 +1559,7 @@ describe("createRescanner", () => {
       {
         describe: true,
         analysis: true,
-        ticked: ["alpha", "beta", "crap"],
+        ticked: ["alpha", "beta"],
         onlyView: false,
         suites: {},
         folds: [],

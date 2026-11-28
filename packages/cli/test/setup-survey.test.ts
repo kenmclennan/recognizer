@@ -129,7 +129,7 @@ describe("recognizer setup survey", () => {
     ]);
   });
 
-  it("lists an installed describer as a check that is on once the config has a describer", async () => {
+  it("lists an installed describer as a check that is on whether or not the config has a describer", async () => {
     useShims(shimDirectory(true, true));
 
     const directory = copyLoom();
@@ -141,7 +141,7 @@ describe("recognizer setup survey", () => {
       display: "Claude",
       description: "",
       always_on: false,
-      enabled: false,
+      enabled: true,
       runs_tests: false,
       kind: "describer",
       limits: [],
@@ -271,12 +271,10 @@ describe("setup survey marks", () => {
     ]);
     expect(survey.runners.map((one) => one.name)).toEqual(["web"]);
     expect(survey.configured).toBe(true);
-    expect(survey.checks.find((check) => check.id === "crap")?.mark).toBe(
-      "set-up",
-    );
-    expect(survey.checks.find((check) => check.id === "mutation")?.mark).toBe(
-      "new",
-    );
+    expect(survey.checks.find((check) => check.id === "crap")?.mark).toBeNull();
+    expect(
+      survey.checks.find((check) => check.id === "mutation")?.mark,
+    ).toBeNull();
     expect(validate(survey), JSON.stringify(validate.errors)).toBe(true);
   });
 

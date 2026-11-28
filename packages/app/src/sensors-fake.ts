@@ -33,6 +33,8 @@ export type FakeInputs = {
   config: string | null;
   baseline: string | null;
   refused: string[];
+  registeredSensors?: string[];
+  describerRegistered?: boolean;
 };
 
 export type FakeSensors = SensorsPort & {
@@ -94,7 +96,11 @@ export function typedInputs(given: Partial<FakeInputs>): SensorInputs {
     config: config.value,
     configProblem: config.problem,
     registeredSensors:
-      texts.config === null ? [] : registeredSensorNamesIn(texts.config),
+      texts.registeredSensors ??
+      (texts.config === null ? [] : registeredSensorNamesIn(texts.config)),
+    describerRegistered:
+      texts.describerRegistered ??
+      describerOfConfigText(texts.config) !== undefined,
     policy: policy.value,
     policyProblem: policy.problem,
     baseline: baseline.value,

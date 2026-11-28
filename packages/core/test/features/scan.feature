@@ -23,7 +23,7 @@ Feature: Scanning a repository
     And the Alpha scanner fails
     When a full scan runs
     Then the Alpha entry is reported as failed
-    And the old Alpha scan is removed
+    And the old Alpha scan is kept
     And the Beta scan is written to the cache
     And the summary lists Alpha as failed and Beta as ok
     And the scan fails

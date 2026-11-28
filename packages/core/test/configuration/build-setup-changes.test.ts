@@ -30,7 +30,6 @@ function buildChanges(from: Survey, choices: SetupChoices) {
 
 const all: SetupChoices = {
   analysis: { on: true, limits: { pair_min_lines: 12, long_function: 30 } },
-  plugins: ["crap", "mutation"],
   runners: [
     { name: "engine" },
     { name: "app", env: { NODE_ENV: "test" } },
@@ -75,8 +74,6 @@ describe("buildChanges", () => {
     expect(titles(all)).toEqual([
       "analysis-long_function",
       "analysis-pair_min_lines",
-      "plugin-crap",
-      "plugin-mutation",
       "tool-@vitest/coverage-v8",
       "tool-cargo-llvm-cov",
       "tests-engine",
@@ -121,11 +118,16 @@ describe("buildChanges", () => {
     );
   });
 
-  it("no tests changes without a plugin that runs tests", () => {
-    const ids = titles({ ...all, plugins: [] });
+  it("plans runners and tools without a plugin choice when an installed check runs tests", () => {
+    const ids = titles(all);
 
-    expect(ids.some((id) => id.startsWith("tests-"))).toBe(false);
-    expect(ids.some((id) => id.startsWith("tool-"))).toBe(false);
+    expect(survey.checks.some((check) => check.runs_tests)).toBe(true);
+    expect(ids.some((id) => id.startsWith("tests-"))).toBe(true);
+    expect(ids.some((id) => id.startsWith("tool-"))).toBe(true);
+  });
+
+  it("no tests changes when no installed check runs tests", () => {
+    expect(survey.runners.length).toBeGreaterThan(0);
 
     const quiet: Survey = {
       ...survey,
@@ -423,7 +425,6 @@ describe("rerun changes", () => {
   it("set-up suites are never written and gone ones are removed on request", () => {
     const from = configured();
     const built = buildChanges(from, {
-      plugins: ["crap"],
       runners: [{ name: "app" }],
       tools: ["@vitest/coverage-v8"],
       remove_suites: ["legacy", "engine", "nothing"],
@@ -446,20 +447,51 @@ describe("rerun changes", () => {
     expect(argvs.some((line) => line.includes("tests.app."))).toBe(true);
   });
 
-  it("plugins_off turns a set-up check off", () => {
-    const from = configured();
-    const built = buildChanges(from, {
-      plugins_off: ["crap", "mutation"],
-    });
+  it("builds no change to turn a check on or off", () => {
+    const from: Survey = {
+      ...configured(),
+      checks: [
+        ...configured().checks,
+        {
+          id: "claude",
+          display: "Claude",
+          description: "",
+          always_on: false,
+          enabled: true,
+          runs_tests: false,
+          kind: "describer",
+          limits: [],
+          mark: null,
+        },
+      ],
+    };
+    const choices = {
+      plugins: ["crap", "mutation", "claude"],
+      plugins_off: ["crap", "mutation", "claude"],
+      analysis: { on: true, limits: { long_function: 30 } },
+      remove_suites: ["legacy"],
+    } as SetupChoices;
+    const built = buildChanges(from, choices);
+    const argvs = built.changes.flatMap((change) =>
+      change.steps.map((one) => one.argv.join(" ")),
+    );
 
+    expect(from.checks.map((check) => check.id)).toEqual(
+      expect.arrayContaining(["crap", "mutation", "claude"]),
+    );
+    expect(
+      built.changes.some((change) => /^Turn (on|off) /.test(change.title)),
+    ).toBe(false);
+    expect(argvs.some((line) => line.includes("plugin add"))).toBe(false);
+    expect(
+      argvs.some((line) => line.includes("--remove-section sensors.")),
+    ).toBe(false);
+    expect(argvs.some((line) => line.includes("describer.command"))).toBe(
+      false,
+    );
     expect(built.changes.map((change) => change.id)).toEqual([
-      "plugin-off-crap",
-    ]);
-    expect(built.changes[0]?.steps[0]?.argv).toEqual([
-      "recognizer",
-      "config",
-      "--remove-section",
-      "sensors.crap",
+      "analysis-long_function",
+      "suite-remove-legacy",
     ]);
   });
 });
