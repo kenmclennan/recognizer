@@ -1821,7 +1821,15 @@ describe("createRescanner", () => {
       await untilTogether(root, other, postedText(root, /^Scan started/));
       await other.advance(seconds * 1000 - 500);
       gate.open();
-      await untilTogether(root, other, postedText(root, /^Scan complete/));
+
+      const complete = postedText(root, /^Scan complete/);
+
+      for (let turn = 0; turn < 200 && complete() === undefined; turn += 1) {
+        await other.advance(0);
+        await root.service.signal(0);
+      }
+
+      await untilTogether(root, other, complete);
 
       return root;
     };
