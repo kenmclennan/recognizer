@@ -7,6 +7,7 @@ import type {
   Running,
   RunOptions,
   RunResult,
+  RunSyncOptions,
 } from "../../../src/cli.js";
 import { type StopScope, wasStopped } from "../../../src/stop-scope.js";
 import type { FakeFiles } from "./files.js";
@@ -60,7 +61,11 @@ export class FakeProcesses {
     return this.programs.get(basename(command));
   }
 
-  run = (command: string, args: string[], options?: RunOptions): RunResult => {
+  run = (
+    command: string,
+    args: string[],
+    options?: RunSyncOptions,
+  ): RunResult => {
     this.calls.push({ command, args });
 
     const program = this.find(command);
@@ -80,7 +85,7 @@ export class FakeProcesses {
       command,
       args,
       options,
-      stdin: options?.input ?? "",
+      stdin: "",
       files: this.files,
       killed: false,
       survivesKill: false,
