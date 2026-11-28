@@ -468,6 +468,7 @@ def test_the_fixture_gives_the_pinned_findings_and_overlay(sample, tmp_path, cap
 
     [classify] = document["findings"]
 
+    assert classify["severity"] == "violation"
     assert classify["summary"] == (
         "classify in app/risk.py has complexity 8 and 18% coverage, CRAP 43.1, over the limit of 30"
     )

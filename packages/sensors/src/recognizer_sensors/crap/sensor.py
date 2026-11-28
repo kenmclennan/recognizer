@@ -194,7 +194,7 @@ def finding_for(identity: str, m: Measured, threshold: float) -> dict | None:
     return {
         "id": f"crap:{identity}",
         "kind": "crap",
-        "severity": "warning",
+        "severity": "violation",
         **principle_for(threshold),
         "fix_pattern": FIX_PATTERN,
         "summary": summary,
