@@ -501,6 +501,7 @@ const heldRun = () => {
   const describing = held();
   const crap = held();
   const tally = held();
+  const answers: Record<string, unknown> = {};
 
   return made({
     ticks: { describe: true, analysis: true, ticked: ["tally", "crap"] },
@@ -515,6 +516,7 @@ const heldRun = () => {
       ),
     },
     rest: {
+      answers,
       plans: [
         {
           ticks: {
@@ -531,6 +533,30 @@ const heldRun = () => {
           run: async (root) => {
             (await hostOf(root)).run(null);
             await untilPlugin(root, "describe", "running");
+          },
+        },
+        {
+          name: "second",
+          run: async (root) => {
+            const second = await root.second();
+            const id = second.send("scan.start", {
+              repository: root.repository,
+              describe: false,
+              analysis: false,
+              sense: [],
+              modules: null,
+              suites: {},
+              plannedMs: {},
+            });
+            const line = await second.until(() =>
+              second.lines.find((one) => "outcome" in one),
+            );
+            answers["scan.second"] = {
+              outcome: line.outcome,
+              otherLines: second.lines.filter(
+                (one) => !("outcome" in one) && one.id !== id,
+              ).length,
+            };
           },
         },
         {
@@ -1271,6 +1297,12 @@ await group(["sensorFail"], async () => {
 await group(["moduleFail","missing"], async () => {
   const m = await draw("moduleFail", { until: "idle" });
   await m.openScan();
+  const recordedStart = Math.min(
+    ...recordings.moduleFail.events
+      .filter((e) => e.run && e.run.phase === "running")
+      .map((e) => Date.parse(e.run.started_at)),
+  );
+  clock.offset = recordedStart - 1000 - realNow();
   click(m.q(".scan-run"));
   await tick();
   await m.go("ran");
@@ -1278,7 +1310,7 @@ await group(["moduleFail","missing"], async () => {
   click(m.q(".rail-files"));
   await tick();
   const moduleFooter = { text: m.scanLineText(), buttons: m.footerButtons() };
-  const moduleMessages = m.messages();
+  const moduleMessages = m.messages().filter((one) => !/^Scan (started|complete|failed|refused)/.test(one.text));
   m.act("Describe wrote", "Show");
   await tick();
   facts.moduleFail = {
@@ -1288,6 +1320,7 @@ await group(["moduleFail","missing"], async () => {
     reason: m.q(".responsibility .finding.warning")?.textContent ?? "",
   };
   facts.missing = { text: m.q(".responsibility .muted, .responsibility .line")?.textContent ?? "", describe: m.all(".responsibility .describe").length };
+  clock.offset = 0;
 });
 
 await group(["changedBefore","changed"], async () => {

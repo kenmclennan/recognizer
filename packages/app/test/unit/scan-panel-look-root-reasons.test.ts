@@ -137,4 +137,16 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     expect(f.reasons.plain.state).toMatch(/^failed/);
     expect(f.reasons.plain.why).toBeNull();
   });
+
+  it("shows a failed file from the message's Show on the inspector with the reason under its header", () => {
+    expect(f.moduleFail.footer.buttons).toEqual(["bell"]);
+    expect(f.moduleFail.messages).toEqual([
+      {
+        text: "Describe wrote 0 lines, 2 files failed.",
+        actions: ["Show", "Open log"],
+      },
+    ]);
+    expect(f.moduleFail.header).toContain("a.py");
+    expect(f.moduleFail.reason).toBe("no describer");
+  });
 });
