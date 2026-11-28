@@ -20,7 +20,6 @@ export type Loaded = {
   baseline: string[] | null;
   baselineProblem?: string | null;
   notices: string[];
-  blocking: string | null;
   findings: SensorFindingsHeader[];
   sensors: SensorStatus[];
   overlays?: OverlayFileInput[];
@@ -78,7 +77,6 @@ export function loadScans(report: ScanReport): Loaded {
     policy: null,
     baseline: null,
     notices,
-    blocking: null,
     findings: [],
     split: {},
     measured: {},
