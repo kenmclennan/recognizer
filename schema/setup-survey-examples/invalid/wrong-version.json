@@ -1,6 +1,7 @@
 {
   "survey_version": 2,
   "version": "0.1.0",
+  "language_display": {},
   "repository": "/Users/example/loom",
   "configured": false,
   "files": [

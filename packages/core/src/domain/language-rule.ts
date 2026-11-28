@@ -10,6 +10,7 @@ export interface TestFileRule {
 
 export interface LanguageRule {
   name: string;
+  display?: string;
   extensions: string[];
   files: string[];
   test_files?: TestFileRule[];

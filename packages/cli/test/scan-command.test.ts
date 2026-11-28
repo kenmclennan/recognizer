@@ -1382,9 +1382,9 @@ describe("recognizer scan: phases", () => {
 
     expect(code).toBe(1);
     expect(err).toMatch(
-      /stopped: claude usage limit reached \(claude usage limit: out of quota\); \d+ files not described/,
+      /stopped: usage limit reached \(claude usage limit: out of quota\); \d+ files not described/,
     );
-    expect(out).toContain("stopped: claude usage limit reached");
+    expect(out).toContain("stopped: usage limit reached");
   });
 
   it("fails the run after the remaining entries when a sensor entry fails", async () => {

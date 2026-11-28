@@ -5,7 +5,59 @@ import { ROOT, scanOfFiles, worldOf } from "./world.js";
 const step = (name: string, state: string) =>
   JSON.stringify({ event: "step", step: name, state });
 
+const languageDisplayLine = JSON.stringify({
+  event: "language-display",
+  names: {},
+});
+
 describe("readSetup", () => {
+  it("emits the language display names once, after the survey step and before the scan", async () => {
+    const world = worldOf();
+    const lines: string[] = [];
+
+    world.ports.reads = {
+      ...world.ports.reads,
+      languageRules: () => [
+        {
+          name: "typescript",
+          display: "TypeScript",
+          extensions: [".ts"],
+          files: [],
+          skip: {
+            directory_names: [],
+            directory_prefixes: [],
+            directory_suffixes: [],
+            directory_markers: [],
+            file_globs: [],
+          },
+        },
+      ],
+    };
+
+    const read = await readSetup(world.ports, {
+      root: ROOT,
+      extract: true,
+      onLine: (line) => lines.push(line),
+    });
+
+    const named = lines.filter((line) => line.includes("language-display"));
+
+    expect(read.status).toBe("ok");
+    expect(named).toHaveLength(1);
+    expect(JSON.parse(named[0] ?? "").names).toEqual(
+      read.status === "ok" ? read.survey.language_display : null,
+    );
+    expect(JSON.parse(named[0] ?? "").names).toEqual({
+      typescript: "TypeScript",
+    });
+    expect(lines.indexOf(named[0] ?? "")).toBe(
+      lines.indexOf(step("survey", "done")) + 1,
+    );
+    expect(lines.indexOf(named[0] ?? "")).toBeLessThan(
+      lines.indexOf(step("scan", "run")),
+    );
+  });
+
   it("the step lines arrive survey, scan, reading on an unscanned folder", async () => {
     const world = worldOf();
     const lines: string[] = [];
@@ -24,6 +76,7 @@ describe("readSetup", () => {
     expect(lines).toEqual([
       step("survey", "run"),
       step("survey", "done"),
+      languageDisplayLine,
       step("scan", "run"),
       JSON.stringify({
         event: "language",
@@ -54,6 +107,7 @@ describe("readSetup", () => {
     expect(lines).toEqual([
       step("survey", "run"),
       step("survey", "done"),
+      languageDisplayLine,
       step("reading", "run"),
       step("reading", "done"),
     ]);

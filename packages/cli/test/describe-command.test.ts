@@ -405,7 +405,7 @@ describe("describe stops on a usage limit", () => {
     const result = await exec(root, "describe", PLACE, ORDER, STORE);
 
     expect(result.out).toContain(
-      "stopped: claude usage limit reached (claude usage limit: Claude usage limit reached); described 1, failed 1, not described 1, already current 0\n",
+      "stopped: usage limit reached (claude usage limit: Claude usage limit reached); described 1, failed 1, not described 1, already current 0\n",
     );
   });
 });

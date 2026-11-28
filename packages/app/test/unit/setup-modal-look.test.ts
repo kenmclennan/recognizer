@@ -220,6 +220,7 @@ function snap(modal, name) {
   const rerunSurvey = {
     ...base,
     configured: true,
+    language_display: { ...base.language_display, python: "Python" },
     files: [...base.files.map((l) => ({ ...l, mark: "set-up" })), { language: "python", files: 0, folders: [], mark: "gone" }],
     checks: base.checks.map((c) => { const enabled = c.id === "crap" ? true : c.enabled; return { ...c, enabled, mark: enabled ? "set-up" : "new" }; }),
     suites: [suiteOf("legacy", "gone"), suiteOf("server", "set-up")],
@@ -251,6 +252,12 @@ function snap(modal, name) {
   await rerun.ready;
   await settle();
   snap(rerun, "rerun-files");
+
+  const unnamed = openSetupModal({ port: fakeSetup({ surveyRead: { status: "ok", survey: { ...base, language_display: {} }, doctor: { status: "ok", report: reportOf(0) } } }) });
+  await unnamed.ready;
+  await settle();
+  snap(unnamed, "files-unnamed");
+  unnamed.close();
   rerun.controller.next();
   await settle();
   snap(rerun, "rerun-checks");
@@ -349,6 +356,7 @@ function snap(modal, name) {
   const unscanned = openSetupModal({ port: fakeSetup({ surveyLines: [
     feed({ event: "step", step: "survey", state: "run" }),
     feed({ event: "step", step: "survey", state: "done" }),
+    feed({ event: "language-display", names: { typescript: "TypeScript" } }),
     feed({ event: "step", step: "scan", state: "run" }),
     feed({ event: "languages", names: ["typescript"] }),
     feed({ event: "language", name: "typescript", state: "reading", files: 125 }),
@@ -1009,6 +1017,10 @@ describe.skipIf(webkit === undefined)(
       expect(f.screens["policy-no-describer-running"]?.text).toContain(
         "Reading the imports",
       );
+    });
+
+    it("shows the raw id for a language with no published display", () => {
+      expect(f.screens["files-unnamed"]?.rows).toEqual(["3 typescript files"]);
     });
 
     it("files note names what changed", () => {

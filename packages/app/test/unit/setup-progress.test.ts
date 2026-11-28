@@ -47,6 +47,16 @@ const UNSCANNED: SetupLine[] = [
   step("reading", "done"),
 ];
 
+describe("language display", () => {
+  it("a language-display event sets the names the loading state shows", () => {
+    expect(startLoading(0).languageDisplay).toEqual({});
+    expect(
+      run([{ event: "language-display", names: { typescript: "TypeScript" } }])
+        .languageDisplay,
+    ).toEqual({ typescript: "TypeScript" });
+  });
+});
+
 describe("the loading reducer", () => {
   it("keeps the third row waiting until the scan row has finished", () => {
     const early = run([

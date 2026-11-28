@@ -61,6 +61,49 @@ const CONFIG_PATH = `${ROOT}/.recognizer/config.yaml`;
 const POLICY_PATH = `${ROOT}/.recognizer/policy.yaml`;
 
 describe("surveySetup", () => {
+  it("publishes each claimed language's display name", async () => {
+    const world = worldOf();
+
+    claiming(world, [
+      { ...TYPESCRIPT, display: "TypeScript" },
+      { ...PYTHON, display: "Python" },
+    ]);
+
+    const survey = await surveySetup(world.ports, { root: ROOT });
+
+    expect(survey.language_display).toEqual({
+      typescript: "TypeScript",
+      python: "Python",
+    });
+  });
+
+  it("leaves out a language with no display", async () => {
+    const world = worldOf();
+
+    claiming(world, [{ ...TYPESCRIPT, display: "TypeScript" }, PYTHON]);
+
+    const survey = await surveySetup(world.ports, {
+      root: ROOT,
+      scan: scanOfFiles(["a.ts"], "python"),
+    });
+
+    expect(survey.language_display).toEqual({ typescript: "TypeScript" });
+    expect(survey.files?.map((one) => one.language)).toEqual(["python"]);
+  });
+
+  it("the first rule for a name wins", async () => {
+    const world = worldOf();
+
+    claiming(world, [
+      { ...PYTHON, display: "Python" },
+      { ...PYTHON, display: "Py" },
+    ]);
+
+    const survey = await surveySetup(world.ports, { root: ROOT });
+
+    expect(survey.language_display).toEqual({ python: "Python" });
+  });
+
   it("the survey has no assistant key whether or not a describer is registered", async () => {
     const withDescriber = worldOf();
 
