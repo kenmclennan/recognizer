@@ -46,11 +46,25 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     expect(f.run.tray.after.whens.every((w: string) => w === "3 min ago")).toBe(
       true,
     );
-    expect(f.run.tray.after.sameNodes).toBe(true);
+    expect(f.run.tray.after.sameCards).toBe(true);
+    expect(f.run.tray.after.freshWhens).toBe(true);
     expect(f.run.tray.focusKept).toBe(true);
     expect(f.run.tray.afterFocus.every((w: string) => w === "4 min ago")).toBe(
       true,
     );
+  });
+
+  it("renders an updated tray age exactly like a fresh one", () => {
+    const { updatedMarkup, freshMarkup, updatedChildren, styleMatch } =
+      f.run.tray.compare;
+
+    expect(updatedMarkup.length).toBeGreaterThanOrEqual(1);
+    expect(updatedMarkup.every((m: string) => m.includes("3 min ago"))).toBe(
+      true,
+    );
+    expect(updatedMarkup).toEqual(freshMarkup);
+    expect(updatedChildren.every((n: number) => n === 1)).toBe(true);
+    expect(styleMatch).toBe(true);
   });
 
   it("matches the run card while running: A scan is running., every planned row running, the Scanning card with a row bar and a single Stop", () => {
@@ -113,6 +127,20 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     expect(f.run.after.rowBars).toBe(0);
     expect(f.run.after.summary.bar).toBe(0);
     expect(f.run.after.summary.shape).not.toBe("running");
+  });
+
+  it("posts the describe result, the completion and the start to the tray in order for a finished run", () => {
+    expect(f.run.messages.map((m: Facts) => m.text)).toEqual([
+      "Describe wrote 2 lines, 0 files failed.",
+      "Scan complete - 4s",
+      "Scan started - C.R.A.P., tally, describe",
+    ]);
+  });
+
+  it("posts only the start to the tray for a stopped run", () => {
+    expect(f.stopMessages.map((m: Facts) => m.text)).toEqual([
+      "Scan started - describe",
+    ]);
   });
 
   it("keeps a tests-running tick after the scan it ran in and writes it", () => {

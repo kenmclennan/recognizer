@@ -1,7 +1,9 @@
+import { registrationFileName } from "@recognizer/core";
 import { beforeAll, describe, expect, it } from "vitest";
 import REASONS from "../../../fixtures/sensor-reasons/states.json";
 import { scaledTimeout } from "../../../tools/scripts/pool-scale.mjs";
-import { sensorProgram } from "../../cli/test/support/index";
+import { REGISTRY_FOLDER } from "../../cli/test/registered-plugins";
+import { committedScan, sensorProgram } from "../../cli/test/support/index";
 import { collectFacts, FAKE_WORKER, here, webkit } from "../src/look-page";
 import { bridge, untilHolds } from "./app-harness";
 import { answerFor, reviveLoaded } from "./look-recording";
@@ -84,6 +86,9 @@ const unregisteredAfter = {
           root.lines.filter((line) => typeof line.id !== "number").length;
         const before = events();
 
+        root.io.files.remove(
+          `${REGISTRY_FOLDER}/${registrationFileName("sensor", "mutation")}`,
+        );
         root.io.files.writeFile(
           `${root.repository}/.recognizer/config.yaml`,
           CRAP_ONLY,
@@ -124,7 +129,7 @@ const recording = ${JSON.stringify(recording)};
 const tick = () => new Promise((resolve) => setTimeout(resolve, 60));
 const host = document.getElementById("content");
 const click = (node) => node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-const unregistered = () => host.querySelectorAll('.scan-row[data-registered="false"]').length;
+const unregistered = () => 1 - host.querySelectorAll('.scan-row[data-sensor="mutation"]').length;
 const encode = (value) => btoa(unescape(encodeURIComponent(JSON.stringify(value))));
 
 (async () => {
@@ -357,7 +362,7 @@ describe("the look root", () => {
         {
           event: "changes-changed",
           payload: {
-            files: [{ path: "changed.ts", kind: "modified" }],
+            files: [{ path: "app/one.py", kind: "modified" }],
             moved: null,
           },
         },
@@ -392,7 +397,7 @@ describe("the look root", () => {
 
             state.failing = true;
             root.io.files.writeFile(
-              `${root.repository}/changed.ts`,
+              `${root.repository}/app/one.py`,
               "export const changed = 1;\n",
             );
 
@@ -400,7 +405,7 @@ describe("the look root", () => {
               []) {
               handler({
                 payload: {
-                  files: [{ path: "changed.ts", kind: "modified" }],
+                  files: [{ path: "app/one.py", kind: "modified" }],
                   moved: null,
                 },
               });
@@ -456,19 +461,79 @@ describe("the look root", () => {
   );
 
   it(
-    "a failed structural scan leaves the changed file out of date",
+    "a failed scan on open leaves the cached scan on screen",
     async () => {
-      const { state } = await failedScan();
+      const cached: Record<string, unknown> = {
+        ...committedScan(),
+        commit: "f".repeat(40),
+        modified: false,
+      };
+      const cachePath = ".recognizer/cache/scan.typescript.json";
+      const state = { existed: false, began: false, failed: false };
+      const scanner = scanProgram(documentOf(["app/one.py"]));
+      const recording = await lookRoot({
+        files: { [cachePath]: JSON.stringify(cached) },
+        ticks: {
+          describe: false,
+          analysis: true,
+          sensors: true,
+          ticked: null,
+          remembered: false,
+        },
+        programs: {
+          "recognizer-scan-typescript": (call) => {
+            if (call.args[0] === "run") {
+              state.began = true;
+            }
+
+            return failingProgram(scanner, undefined, "scanner broke")(call);
+          },
+        },
+        stages: [
+          {
+            name: "after-open",
+            run: async (root) => {
+              state.existed = root.io.files.exists(
+                `${root.repository}/${cachePath}`,
+              );
+              state.failed = (root.lines as Record<string, unknown>[]).some(
+                (line) =>
+                  (line.outcome as { status?: string } | undefined)?.status ===
+                  "failed",
+              );
+            },
+          },
+        ],
+      });
+      const cachedIds = (cached.modules as { id: string }[]).map(
+        ({ id }) => id,
+      );
 
       expect(state.began).toBe(true);
-      expect(state.before).toEqual(["changed.ts"]);
-      expect(state.after).toEqual(["changed.ts"]);
+      expect(state.failed).toBe(true);
+      expect(state.existed).toBe(true);
+      expect(recording.produced.modules.length).toBeGreaterThan(0);
+      expect([...recording.produced.modules].sort()).toEqual(
+        [...cachedIds].sort(),
+      );
     },
     scaledTimeout(180000),
   );
 
   it(
-    "a failed structural scan draws an update button and an out of date row",
+    "a failed structural scan leaves the changed file out of date",
+    async () => {
+      const { state } = await failedScan();
+
+      expect(state.began).toBe(true);
+      expect(state.before).toEqual(["app/one.py"]);
+      expect(state.after).toEqual(["app/one.py"]);
+    },
+    scaledTimeout(180000),
+  );
+
+  it(
+    "a failed structural scan draws an update button and the failure",
     async () => {
       const { recording } = await failedScan();
       const { produced: _held, ...plain } = recording;
@@ -479,13 +544,13 @@ describe("the look root", () => {
   click(host.querySelector(".rail-scan"));
   for (let i = 0; i < 8; i += 1) await tick();
   facts.button = host.querySelector(".scan-run")?.textContent ?? null;
-  facts.rows = [...host.querySelectorAll(".scan-row")].map((row) => row.textContent);`,
+  facts.window = document.querySelector(".window").textContent;`,
         ),
         "look-root-failed-scan",
-      )) as { button: string | null; rows: string[] };
+      )) as { button: string | null; window: string };
 
       expect(drawn.button).toBe("Update 1 file");
-      expect(drawn.rows.join(" ")).toContain("1 file out of date");
+      expect(drawn.window).toContain("Scan failed");
     },
     scaledTimeout(180000),
   );
@@ -601,6 +666,15 @@ describe("the look root", () => {
       after: { served: number; claimed: string[] };
       received: number;
     };
+    let deferral = null as unknown as {
+      during: { served: number; settling: number; deferred: number };
+      after: { served: number };
+      received: number;
+    };
+    let heldNoDefer = null as unknown as {
+      during: { served: number; settling: number; deferred: number };
+    };
+    let zeroGap = null as unknown as { served: number; received: number };
     let counted = null as unknown as {
       plain: number;
       held: number;
@@ -679,6 +753,63 @@ describe("the look root", () => {
   facts.received = received;`,
         ),
         "look-root-held-claim",
+      );
+      deferral = await collectFacts(
+        replayHarness(
+          REPLAY([{ n: 1 }]),
+          `let release = () => {};
+  const gate = new Promise((resolve) => { release = resolve; });
+  installRecording(recording, {
+    answer: (command, args) => (command === "core_call" && args.op === "other.op" ? gate : undefined),
+  });
+  const internals = window.__TAURI_INTERNALS__;
+  let received = 0;
+  const handler = internals.transformCallback(() => { received += 1; });
+  await internals.invoke("plugin:event|listen", { event: "core-event", handler });
+  const reply = internals.invoke("core_call", { op: "other.op", args: {} });
+  await wait(() => dbg().deferred >= 1, "the event deferred");
+  facts.during = dbg();
+  release();
+  await reply;
+  await wait(() => dbg().served === 1, "the deferred event");
+  facts.after = dbg();
+  facts.received = received;`,
+        ),
+        "look-root-deferred",
+      );
+      heldNoDefer = await collectFacts(
+        replayHarness(
+          REPLAY([{ n: 1 }]),
+          `let release = () => {};
+  const gate = new Promise((resolve) => { release = resolve; });
+  installRecording(recording, {
+    hold: (command, args) => (command === "core_call" && args.op === "other.op" ? gate : undefined),
+  });
+  const internals = window.__TAURI_INTERNALS__;
+  const handler = internals.transformCallback(() => {});
+  await internals.invoke("plugin:event|listen", { event: "core-event", handler });
+  const reply = internals.invoke("core_call", { op: "other.op", args: {} });
+  await wait(() => dbg().served === 1, "the event served while the reply is held");
+  facts.during = dbg();
+  release();
+  await reply;`,
+        ),
+        "look-root-held-no-defer",
+      );
+      zeroGap = await collectFacts(
+        replayHarness(
+          REPLAY([{ n: 1 }, { n: 2 }]),
+          `installRecording(recording, { gap: 0 });
+  const internals = window.__TAURI_INTERNALS__;
+  let received = 0;
+  const handler = internals.transformCallback(() => { received += 1; });
+  await internals.invoke("plugin:event|listen", { event: "core-event", handler });
+  await internals.invoke("core_call", { op: "other.op", args: {} });
+  await wait(() => dbg().served === 2, "both events served");
+  facts.served = dbg().served;
+  facts.received = received;`,
+        ),
+        "look-root-zero-gap",
       );
       counted = await collectFacts(
         replayHarness(
@@ -805,11 +936,16 @@ describe("the look root", () => {
           `const drawn = await drawRecording(host, recording, { hostEvents: "later" });
   click(host.querySelector(".rail-scan"));
   await tick();
-  facts.before = drawn.sent().length;
+  let mutations = 0;
+  const watcher = new MutationObserver((records) => { mutations += records.length; });
+  watcher.observe(host, { childList: true, subtree: true, characterData: true, attributes: true });
+  await tick();
+  facts.before = mutations;
   drawn.deliverHostEvents();
   await tick();
   await tick();
-  facts.after = drawn.sent().length;
+  facts.after = mutations;
+  watcher.disconnect();
   drawn.dispose();`,
         ),
         "look-root-later",
@@ -914,6 +1050,24 @@ describe("the look root", () => {
       expect(heldClaim.after.served).toBe(1);
       expect(heldClaim.after.claimed).toEqual(["s1"]);
       expect(heldClaim.received).toBe(1);
+    });
+
+    it("an event is deferred while a request is in flight and served after it replies", () => {
+      expect(deferral.during.served).toBe(0);
+      expect(deferral.during.settling).toBe(1);
+      expect(deferral.after.served).toBe(1);
+      expect(deferral.received).toBe(1);
+    });
+
+    it("a held reply does not defer events", () => {
+      expect(heldNoDefer.during.served).toBe(1);
+      expect(heldNoDefer.during.settling).toBe(0);
+      expect(heldNoDefer.during.deferred).toBe(0);
+    });
+
+    it("a zero gap serves two events without the 25 ms spacing", () => {
+      expect(zeroGap.served).toBe(2);
+      expect(zeroGap.received).toBe(2);
     });
 
     it("pending counts a held reply until it is released", () => {

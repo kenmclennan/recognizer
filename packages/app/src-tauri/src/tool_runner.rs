@@ -9,7 +9,7 @@ use crate::repository::{missing_hint, OUTPUT_MARK};
 use crate::scan_run::kill_group;
 
 const ENVIRONMENT_SCRIPT: &str = r#"printf '\n@@recognizer-output@@\n'; env -0"#;
-const RESOLVE_TIMEOUT: Duration = Duration::from_secs(15);
+const RESOLVE_TIMEOUT: Duration = Duration::from_secs(60);
 const RETRY_WINDOW: Duration = Duration::from_secs(30);
 const MAX_BOUND: usize = 4;
 const BUNDLE_FIX: &str = "brew reinstall --cask kenmclennan/tap/recognizer";
@@ -113,8 +113,28 @@ pub enum ToolFault {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+pub enum ReadFailure {
+    TimedOut { seconds: u64 },
+    NotStarted,
+    Unreadable,
+}
+
+impl ReadFailure {
+    fn describe(&self) -> String {
+        match self {
+            ReadFailure::TimedOut { seconds } => {
+                format!("the shell did not answer within {seconds} seconds")
+            }
+            ReadFailure::NotStarted => "the shell could not be started".to_string(),
+            ReadFailure::Unreadable => "the shell printed no PATH".to_string(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub enum Unrunnable {
     Interpreter { name: String },
+    LoginPathUnread { name: String, reason: ReadFailure },
     Status { code: Option<i32>, stderr: String },
     NoAnswer { seconds: u64 },
     NotStarted { error: String },
@@ -174,6 +194,10 @@ fn unrunnable_message(expected: &str, tool: &str, path: &Path, reason: &Unrunnab
     match reason {
         Unrunnable::Interpreter { name } => format!(
             "{head}: it needs {name} on your login shell's PATH, and {name} was not found. Add Homebrew to your shell's startup file with {SHELLENV_FIX}, then reopen Recognizer."
+        ),
+        Unrunnable::LoginPathUnread { name, reason } => format!(
+            "{head}: it needs {name} on your login shell's PATH, and Recognizer could not read that PATH ({}). Reopen the repository to try again.",
+            reason.describe()
         ),
         Unrunnable::Status { code, stderr } => {
             let status = match code {
@@ -316,7 +340,10 @@ fn stamp_of(path: &Path) -> Stamp {
     }
 }
 
-fn bounded_output(mut process: Command, timeout: Duration) -> Option<(Option<i32>, Vec<u8>)> {
+fn bounded_output(
+    mut process: Command,
+    timeout: Duration,
+) -> Result<(Option<i32>, Vec<u8>), RunFailure> {
     process
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -329,8 +356,13 @@ fn bounded_output(mut process: Command, timeout: Duration) -> Option<(Option<i32
         process.process_group(0);
     }
 
-    let mut child = process.spawn().ok()?;
-    let mut stdout = child.stdout.take()?;
+    let mut child = process
+        .spawn()
+        .map_err(|error| RunFailure::NotStarted(error.to_string()))?;
+    let mut stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| RunFailure::NotStarted("no output pipe".to_string()))?;
     let reader = std::thread::spawn(move || {
         let mut bytes = Vec::new();
 
@@ -352,12 +384,17 @@ fn bounded_output(mut process: Command, timeout: Duration) -> Option<(Option<i32
                 let _ = child.kill();
                 let _ = child.wait();
 
-                return None;
+                return Err(RunFailure::TimedOut);
             }
         }
     };
 
-    Some((status.code(), reader.join().ok()?))
+    Ok((
+        status.code(),
+        reader
+            .join()
+            .map_err(|_| RunFailure::NotStarted("output reader failed".to_string()))?,
+    ))
 }
 
 fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -512,6 +549,7 @@ impl<V: Clone> Flights<V> {
 pub struct Environment {
     pairs: Vec<(String, String)>,
     path: String,
+    unread: Option<ReadFailure>,
 }
 
 impl Environment {
@@ -530,7 +568,11 @@ impl Environment {
             .map(|(_, value)| value.clone())
             .filter(|value| !value.is_empty())?;
 
-        Some(Environment { pairs, path })
+        Some(Environment {
+            pairs,
+            path,
+            unread: None,
+        })
     }
 
     fn find(&self, command: &str) -> Option<PathBuf> {
@@ -567,7 +609,10 @@ enum EnvironmentState {
         environment: Arc<Environment>,
         at: Instant,
     },
-    Failed(Instant),
+    Failed {
+        failure: ReadFailure,
+        at: Instant,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -640,23 +685,31 @@ impl ToolRunner {
         }
     }
 
-    fn resolve_environment(&self) -> Option<Environment> {
+    fn resolve_environment(&self) -> Result<Environment, ReadFailure> {
         let mut process = Command::new(&self.shell);
 
         process.args(["-ilc", ENVIRONMENT_SCRIPT]);
 
-        let (_, bytes) = bounded_output(process, self.timeout)?;
+        let (_, bytes) =
+            bounded_output(process, self.timeout).map_err(|failure| match failure {
+                RunFailure::TimedOut => ReadFailure::TimedOut {
+                    seconds: self.timeout.as_secs(),
+                },
+                RunFailure::NotStarted(_) => ReadFailure::NotStarted,
+            })?;
 
-        Environment::parse(&String::from_utf8_lossy(&bytes))
+        Environment::parse(&String::from_utf8_lossy(&bytes)).ok_or(ReadFailure::Unreadable)
     }
 
-    fn environment(&self) -> Option<Arc<Environment>> {
+    fn environment(&self) -> Result<Arc<Environment>, ReadFailure> {
         let mut state = locked(&self.state);
 
         loop {
             match &*state {
-                EnvironmentState::Ready { environment, .. } => return Some(environment.clone()),
-                EnvironmentState::Failed(at) if at.elapsed() < self.window => return None,
+                EnvironmentState::Ready { environment, .. } => return Ok(environment.clone()),
+                EnvironmentState::Failed { failure, at } if at.elapsed() < self.window => {
+                    return Err(failure.clone());
+                }
                 EnvironmentState::Resolving => {
                     state = self
                         .resolved
@@ -672,11 +725,15 @@ impl ToolRunner {
                     let mut state = locked(&self.state);
 
                     *state = match &found {
-                        Some(environment) => EnvironmentState::Ready {
+                        Ok(environment) => EnvironmentState::Ready {
                             environment: environment.clone(),
                             at: Instant::now(),
                         },
-                        None => EnvironmentState::Failed(Instant::now()),
+                        Err(failure @ ReadFailure::TimedOut { .. }) => EnvironmentState::Failed {
+                            failure: failure.clone(),
+                            at: Instant::now(),
+                        },
+                        Err(_) => EnvironmentState::Idle,
                     };
                     self.resolved.notify_all();
 
@@ -694,17 +751,32 @@ impl ToolRunner {
         }
     }
 
-    fn environment_for(&self) -> Option<Arc<Environment>> {
-        if let Some(environment) = self.environment() {
-            return Some(environment);
-        }
+    fn forget_environment(&self) {
+        let mut state = locked(&self.state);
 
-        self.toolchain.folder()?;
+        if matches!(&*state, EnvironmentState::Ready { .. }) {
+            *state = EnvironmentState::Idle;
+        }
+    }
+
+    fn environment_for(&self) -> Result<Arc<Environment>, ReadFailure> {
+        let failure = match self.environment() {
+            Ok(environment) => return Ok(environment),
+            Err(failure) => failure,
+        };
+
+        if self.toolchain.folder().is_none() {
+            return Err(failure);
+        }
 
         let pairs: Vec<(String, String)> = std::env::vars().collect();
         let path = std::env::var("PATH").unwrap_or_default();
 
-        Some(Arc::new(Environment { pairs, path }))
+        Ok(Arc::new(Environment {
+            pairs,
+            path,
+            unread: Some(failure),
+        }))
     }
 
     pub fn environment_pairs(&self) -> Vec<(String, String)> {
@@ -731,6 +803,7 @@ impl ToolRunner {
         name: &str,
         program: &Path,
         pairs: &[(String, String)],
+        unread: Option<&ReadFailure>,
     ) -> Result<(), ToolFault> {
         if self.toolchain.unchecked() {
             return Ok(());
@@ -774,9 +847,13 @@ impl ToolRunner {
                 .filter(|code| *code == 127)
                 .and_then(|_| missing_interpreter(&String::from_utf8_lossy(&run.stderr)));
 
-            return Err(unrunnable(match interpreter {
-                Some(name) => Unrunnable::Interpreter { name },
-                None => Unrunnable::Status {
+            return Err(unrunnable(match (interpreter, unread) {
+                (Some(name), Some(reason)) => Unrunnable::LoginPathUnread {
+                    name,
+                    reason: reason.clone(),
+                },
+                (Some(name), None) => Unrunnable::Interpreter { name },
+                (None, _) => Unrunnable::Status {
                     code: run.code,
                     stderr,
                 },
@@ -798,18 +875,65 @@ impl ToolRunner {
         })
     }
 
-    pub fn command(&self, command: &str) -> Result<Command, ToolFault> {
-        let environment = self.environment_for().ok_or_else(|| ToolFault::Missing {
-            tool: command.to_string(),
-        })?;
+    fn locate(&self, command: &str) -> Result<(PathBuf, Arc<Environment>), ToolFault> {
+        let environment = self
+            .environment_for()
+            .map_err(|reason| ToolFault::Unrunnable {
+                tool: command.to_string(),
+                path: PathBuf::from(command),
+                expected: self.expected.clone(),
+                reason: Unrunnable::LoginPathUnread {
+                    name: command.to_string(),
+                    reason,
+                },
+            })?;
         let program = self.resolve(command, &environment).inspect_err(|fault| {
             if matches!(fault, ToolFault::Missing { .. }) {
                 self.forget_stale_environment();
             }
         })?;
-        let pairs = environment.pairs.clone();
 
-        self.verify(command, &program, &pairs)?;
+        Ok((program, environment))
+    }
+
+    fn verified_location(&self, command: &str) -> Result<(PathBuf, Arc<Environment>), ToolFault> {
+        let (program, environment) = self.locate(command)?;
+        let first = self.verify(
+            command,
+            &program,
+            &environment.pairs,
+            environment.unread.as_ref(),
+        );
+
+        let stale_read = matches!(
+            &first,
+            Err(ToolFault::Unrunnable {
+                reason: Unrunnable::Interpreter { .. },
+                ..
+            })
+        ) && environment.unread.is_none();
+
+        if !stale_read {
+            return first.map(|_| (program, environment));
+        }
+
+        self.forget_environment();
+
+        let (program, environment) = self.locate(command)?;
+
+        self.verify(
+            command,
+            &program,
+            &environment.pairs,
+            environment.unread.as_ref(),
+        )?;
+
+        Ok((program, environment))
+    }
+
+    pub fn command(&self, command: &str) -> Result<Command, ToolFault> {
+        let (program, environment) = self.verified_location(command)?;
+        let pairs = environment.pairs.clone();
 
         let mut process = Command::new(program);
 
@@ -1096,6 +1220,185 @@ pub mod tests {
         std::thread::sleep(Duration::from_millis(1600));
 
         assert!(runner.capture(&command, &[], false).is_err());
+        assert_eq!(lines(&counter), 2);
+    }
+
+    #[test]
+    fn the_login_path_read_waits_sixty_seconds() {
+        assert_eq!(RESOLVE_TIMEOUT, Duration::from_secs(60));
+        assert_eq!(RETRY_WINDOW, Duration::from_secs(30));
+    }
+
+    #[test]
+    fn a_failed_read_that_did_not_time_out_is_retried_on_the_next_call() {
+        let dir = TempDir::new().unwrap();
+        let counter = dir.path().join("shell-count");
+        let shell = script(
+            dir.path(),
+            "silent-shell",
+            &format!("echo x >> '{}'\nexit 0", counter.display()),
+        );
+        let runner = runner_with(&shell, Duration::from_secs(10), Duration::from_secs(30), 4);
+        let tool = script(dir.path(), "tool", "echo ok");
+        let command = tool.display().to_string();
+
+        assert!(runner.capture(&command, &[], false).is_err());
+        assert!(runner.capture(&command, &[], false).is_err());
+        assert_eq!(lines(&counter), 2);
+    }
+
+    fn node_missing_recognizer(folder: &Path, needs_variable: bool) {
+        let guard = if needs_variable {
+            "if [ -z \"$NODE_READY\" ]; then echo \"env: node: No such file or directory\" >&2; exit 127; fi\n"
+        } else {
+            "echo \"env: node: No such file or directory\" >&2\nexit 127\n"
+        };
+
+        script(
+            folder,
+            "recognizer",
+            &format!(
+                "{guard}if [ \"$1\" = \"--version\" ]; then echo 1.2.3; else echo ran-recognizer; fi"
+            ),
+        );
+    }
+
+    fn counting_bundled_runner(
+        dir: &Path,
+        folder: &Path,
+        shell_body: &str,
+    ) -> (ToolRunner, PathBuf) {
+        let counter = dir.join("shell-count");
+        let shell = script(
+            dir,
+            "counting-shell",
+            &format!("echo x >> '{}'\n{shell_body}", counter.display()),
+        );
+        let runner = ToolRunner::new(
+            shell.display().to_string(),
+            Duration::from_secs(10),
+            Duration::from_secs(30),
+            4,
+            Toolchain::Bundled {
+                folder: folder.to_path_buf(),
+            },
+            "1.2.3",
+        );
+
+        (runner, counter)
+    }
+
+    #[test]
+    fn a_missing_interpreter_after_an_unread_login_path_says_the_path_was_unread() {
+        let dir = TempDir::new().unwrap();
+        let folder = fake_commands(dir.path(), "1.2.3");
+
+        node_missing_recognizer(&folder, false);
+
+        let shell = script(dir.path(), "slow-shell", "sleep 30");
+        let runner = ToolRunner::new(
+            shell.display().to_string(),
+            Duration::from_secs(1),
+            Duration::from_secs(30),
+            4,
+            Toolchain::Bundled { folder },
+            "1.2.3",
+        );
+        let fault = runner.capture("recognizer", &[], false).unwrap_err();
+        let message = fault.message();
+
+        assert!(matches!(
+            fault,
+            ToolFault::Unrunnable {
+                reason: Unrunnable::LoginPathUnread {
+                    reason: ReadFailure::TimedOut { seconds: 1 },
+                    ..
+                },
+                ..
+            }
+        ));
+        assert!(message.contains("could not read that PATH"), "{message}");
+        assert!(
+            message.contains("did not answer within 1 seconds"),
+            "{message}"
+        );
+        assert!(!message.contains("was not found"), "{message}");
+        assert!(!message.contains("brew shellenv"), "{message}");
+    }
+
+    #[test]
+    fn a_development_run_whose_login_path_read_fails_says_the_path_was_unread_not_that_the_tool_is_missing(
+    ) {
+        let dir = TempDir::new().unwrap();
+        let shell = script(dir.path(), "slow-shell", "sleep 30");
+        let runner = ToolRunner::new(
+            shell.display().to_string(),
+            Duration::from_secs(1),
+            Duration::from_secs(30),
+            4,
+            Toolchain::Path,
+            "1.2.3",
+        );
+        let fault = runner.capture("recognizer", &[], false).unwrap_err();
+        let message = fault.message();
+
+        assert!(matches!(
+            fault,
+            ToolFault::Unrunnable {
+                reason: Unrunnable::LoginPathUnread {
+                    reason: ReadFailure::TimedOut { seconds: 1 },
+                    ..
+                },
+                ..
+            }
+        ));
+        assert!(message.contains("could not read that PATH"), "{message}");
+        assert!(!message.contains("was not found"), "{message}");
+    }
+
+    #[test]
+    fn an_interpreter_missing_from_a_stale_login_read_is_fixed_by_one_re_read() {
+        let dir = TempDir::new().unwrap();
+        let folder = fake_commands(dir.path(), "1.2.3");
+
+        node_missing_recognizer(&folder, true);
+
+        let counter = dir.path().join("shell-count");
+        let (runner, counter) = counting_bundled_runner(
+            dir.path(),
+            &folder,
+            &format!(
+                "if [ \"$(wc -l < '{}')\" -ge 2 ]; then\nprintf '\\n@@recognizer-output@@\\nPATH=/usr/bin\\0NODE_READY=1\\0'\nelse\nprintf '\\n@@recognizer-output@@\\nPATH=/usr/bin\\0'\nfi",
+                counter.display()
+            ),
+        );
+        let captured = runner.capture("recognizer", &[], false).unwrap();
+
+        assert_eq!(captured.stdout.trim(), "ran-recognizer");
+        assert_eq!(lines(&counter), 2);
+    }
+
+    #[test]
+    fn a_node_that_is_really_missing_is_re_read_once_and_then_reported() {
+        let dir = TempDir::new().unwrap();
+        let folder = fake_commands(dir.path(), "1.2.3");
+
+        node_missing_recognizer(&folder, true);
+
+        let (runner, counter) = counting_bundled_runner(
+            dir.path(),
+            &folder,
+            "printf '\\n@@recognizer-output@@\\nPATH=/usr/bin\\0'",
+        );
+        let fault = runner.capture("recognizer", &[], false).unwrap_err();
+
+        assert!(matches!(
+            fault,
+            ToolFault::Unrunnable {
+                reason: Unrunnable::Interpreter { ref name },
+                ..
+            } if name == "node"
+        ));
         assert_eq!(lines(&counter), 2);
     }
 

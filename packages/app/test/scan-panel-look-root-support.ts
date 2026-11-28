@@ -652,6 +652,14 @@ const suites = (ticks: Record<string, unknown> = {}, ran = false): Made => ({
   ...(ran ? { rest: { stages: RAN } } : {}),
 });
 
+const ONE_SUITE_CONFIG = `${CONFIG}tests:
+  - name: unit
+    language: python
+    directory: tests/unit
+    command: pytest
+    coverage: { path: coverage.xml, format: lcov }
+`;
+
 const STALE_CONFIG = `${CONFIG}tests:
   - name: app-suite
     language: python
@@ -769,6 +777,14 @@ const SCENARIOS3 = (): Record<string, LookScenario> => ({
     },
   }),
   suitesRan: made(suites({}, true)),
+  suiteAdded: made({
+    rest: {
+      stages: [
+        { name: "idle", run: async () => {} },
+        rewriteConfig("suiteAdded", ONE_SUITE_CONFIG),
+      ],
+    },
+  }),
   suitesStale: made({
     config: STALE_CONFIG,
     files: { [resultFile("crap")]: staleDoc },
@@ -886,13 +902,14 @@ ${FAKE_WORKER}
 
 const recordings = ${JSON.stringify(recordings)};
 const extra = ${JSON.stringify(extra)};
-const clock = { offset: 0 };
+const clock = { offset: 0, pin: null };
 const realNow = Date.now.bind(Date);
-Date.now = () => realNow() + clock.offset;
+Date.now = () => (clock.pin === null ? realNow() : clock.pin) + clock.offset;
 const ageTicks = [];
 const realSetInterval = window.setInterval.bind(window);
 window.setInterval = (fn, ms, ...rest) => (ms === 60000 && ageTicks.push(fn), realSetInterval(fn, ms, ...rest));
-const tick = () => new Promise((resolve) => setTimeout(resolve, 60));
+const gates = [];
+const heldCount = () => gates.reduce((n, g) => n + g.waiting, 0);
 const until = async (ready, what) => { for (let waited = 0; !ready(); waited += 5) { if (waited >= 20000) throw new Error("timed out waiting for " + what + " :: " + (window.__lookDbg ? window.__lookDbg() : "") + " :: " + (document.querySelector(".scan-panel")?.textContent || "").slice(0, 400) + " :: " + (document.querySelector(".footer")?.textContent || "").slice(0, 200)); await new Promise((resolve) => setTimeout(resolve, 5)); } };
 const started = (m) => until(() => m.starts().length > 0, "the start request");
 const idle = (m) => until(() => m.q(".scan-run") !== null && m.q(".scan-stop") === null, "the Scan button after the run");
@@ -900,8 +917,20 @@ const runnable = (m) => until(() => m.q(".scan-run") !== null, "the Scan button"
 const startsReach = (m, n) => until(() => m.starts().length >= n, "start request " + n);
 const heldReaches = (gate) => until(() => gate.seen >= 1, "the held request");
 const quiet = async (m) => { await new Promise((resolve) => setTimeout(resolve, 0)); await until(() => m.pending() === 0, "the app to go quiet"); };
+const tick = async () => { await new Promise((resolve) => setTimeout(resolve, 0)); await until(() => live === null || live.pending() - heldCount() <= 0, "the app to go quiet"); };
 let lastQ = "";
-const click = (node) => { if (!node) throw new Error("click on nothing after " + lastQ + " EMPTY=" + (document.querySelector(".view-empty")?.textContent) + " LIST=" + (document.querySelector(".view-list")?.textContent)); return node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); };
+let current = null;
+let alignedRun = false;
+const alignToRecording = () => {
+  if (alignedRun || current === null) return;
+  alignedRun = true;
+  const begun = current.events
+    .filter((e) => e.run && e.run.phase === "running")
+    .map((e) => Date.parse(e.run.started_at))
+    .filter((n) => !Number.isNaN(n));
+  if (begun.length > 0) { clock.pin = Math.min(...begun) - 1000; clock.offset = 0; }
+};
+const click = (node) => { if (node && node.classList && node.classList.contains("scan-run")) alignToRecording(); if (!node) throw new Error("click on nothing after " + lastQ + " EMPTY=" + (document.querySelector(".view-empty")?.textContent) + " LIST=" + (document.querySelector(".view-list")?.textContent)); return node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); };
 const host = document.getElementById("content");
 const footerElement = document.getElementById("footer");
 const facts = {};
@@ -930,15 +959,18 @@ async function draw(name, options = {}) {
   const recording = recordings[name];
   if (recording === undefined) throw new Error("no recording " + name);
   if (window.__dbg) {} const dbgInfo = JSON.stringify({ marks: recording.marks, events: recording.events.length, cmds: recording.commands.map((c) => c.command + ':' + (c.args.op || '')).join(',') });
+  clock.pin = null;
   clock.offset = 0;
-  if (options.fake) { const stamps = (JSON.stringify(recording.events).match(/20\\d\\d-\\d\\d-\\d\\dT[\\d:.]+Z/g) || []).map((s) => Date.parse(s)).filter((n) => !Number.isNaN(n) && n < 1800000000000); if (stamps.length > 0) clock.offset = Math.max(...stamps) + 2000 - realNow(); }
   ageTicks.length = 0;
+  current = recording;
+  alignedRun = false;
   const drawn = await drawRecording(host, recording, {
-    answer: pageAnswers(recording, options.page ?? {}),
+    answer: (() => { const base = pageAnswers(recording, options.page ?? {}); return options.fail === undefined ? base : (command, args) => command === "core_call" && options.fail.includes(args?.op) ? { error: "estimate failed" } : base(command, args); })(),
     ...(options.until === undefined ? {} : { until: options.until }),
     ...(options.hold === undefined ? {} : { hold: options.hold }),
     ...(options.hostEvents === undefined ? {} : { hostEvents: options.hostEvents }),
     ...(options.carried === undefined ? {} : { carried: options.carried }),
+    ...(options.gap === undefined ? {} : { gap: options.gap }),
   }).catch((e) => { throw new Error(String(e.message).slice(-100) + " REJ " + window.__rej + " DBG " + dbgInfo.slice(0, 80) + " opt " + JSON.stringify(Object.keys(options))); });
   live = drawn;
   await tick();
@@ -949,7 +981,7 @@ async function draw(name, options = {}) {
   const writes = () => sentOf("write_scan_ticks").map((one) => one.args);
   const opened = () => sentOf("open_in_editor").map((one) => one.args.relative);
   const pending = () => drawn.pending();
-  const go = async (mark) => { drawn.release(mark); await new Promise((r) => setTimeout(r, 30)); await drawn.drained(); await tick(); };
+  const go = async (mark) => { drawn.release(mark); await drawn.drained(); await tick(); };
   return { go, pending, drawn, q, all, visible, rows, text, scanLineText, footerButtons, messages, message, act, setTick, panel, starts, writes, opened, sentOf, openScan };
 }
 
@@ -960,7 +992,7 @@ async function group(keys, body) {
 const SHARED = `
 const viewJson = (commit, steps) => JSON.stringify({ schema_version: 4, description: "Shows a.", commit, steps }, null, 2) + "\\n";
 const commitOf = (name) => recordings[name].loaded.scans[0].document.commit;
-const gated = (op) => { const gate = { held: false, seen: 0, release: () => {}, promise: null }; gate.promise = new Promise((resolve) => { gate.release = resolve; }); gate.hold = (command, args) => { if (gate.held && command === "core_call" && args.op === op) { gate.seen += 1; return gate.promise; } return undefined; }; return gate; };
+const gated = (op) => { const gate = { held: false, seen: 0, waiting: 0, release: () => {}, promise: null }; gate.promise = new Promise((resolve) => { gate.release = () => { gate.waiting = 0; resolve(); }; }); gate.hold = (command, args) => { if (gate.held && command === "core_call" && args.op === op) { gate.seen += 1; gate.waiting += 1; return gate.promise; } return undefined; }; gates.push(gate); return gate; };
 
 const whyFacts = (m, key) => {
   const row = m.q('.scan-row[data-sensor="' + key + '"]');
@@ -1119,7 +1151,7 @@ await group(["settingsError"], async () => {
 export const GROUPS2A = `
 await group(["scopeNone","scopeUntitled","scopeUntitledOn","scopeOff","scopeOn","scopeRunning","scopeRan","scopeOffRan"], async () => {
   const start = gated("scan.start");
-  const sc = await draw("scope", { until: "idle", hold: start.hold, page: { views: [{ name: "demo", text: viewJson(commitOf("scope"), [{ kind: "pick", module: "app/a.py" }]) }] } });
+  const sc = await draw("scope", { until: "idle", gap: 0, hold: start.hold, page: { views: [{ name: "demo", text: viewJson(commitOf("scope"), [{ kind: "pick", module: "app/a.py" }]) }] } });
   await sc.openScan();
   const scopeOf = () => ({ switches: sc.all(".scan-scope").length, caption: sc.q(".scan-scope-canvas")?.textContent ?? null, on: sc.q(".scan-scope-canvas")?.getAttribute("aria-pressed") ?? null, all: sc.q(".scan-scope-all")?.textContent ?? null, disabled: sc.q(".scan-scope-canvas")?.disabled ?? null });
   const stateOf = (key) => sc.rows().find((r) => r.key === key)?.state;
@@ -1262,7 +1294,7 @@ await group(["restart"], async () => {
 });
 
 await group(["failed"], async () => {
-  const t = await draw("failed", { until: "idle", fake: true });
+  const t = await draw("failed", { until: "idle" });
   await t.openScan();
   await runnable(t);
   click(t.q(".scan-run"));
@@ -1273,7 +1305,7 @@ await group(["failed"], async () => {
 });
 
 await group(["sensorFail"], async () => {
-  const t = await draw("failed", { until: "idle", fake: true });
+  const t = await draw("failed", { until: "idle" });
   await t.openScan();
   await runnable(t);
   click(t.q(".scan-run"));
@@ -1304,12 +1336,6 @@ await group(["sensorFail"], async () => {
 await group(["moduleFail","missing"], async () => {
   const m = await draw("moduleFail", { until: "idle" });
   await m.openScan();
-  const recordedStart = Math.min(
-    ...recordings.moduleFail.events
-      .filter((e) => e.run && e.run.phase === "running")
-      .map((e) => Date.parse(e.run.started_at)),
-  );
-  clock.offset = recordedStart - 1000 - realNow();
   await runnable(m);
   click(m.q(".scan-run"));
   await started(m);
@@ -1318,7 +1344,7 @@ await group(["moduleFail","missing"], async () => {
   click(m.q(".rail-files"));
   await tick();
   const moduleFooter = { text: m.scanLineText(), buttons: m.footerButtons() };
-  const moduleMessages = m.messages().filter((one) => !/^Scan (started|complete|failed|refused)/.test(one.text));
+  const moduleMessages = m.messages();
   m.act("Describe wrote", "Show");
   await tick();
   facts.moduleFail = {
@@ -1377,6 +1403,9 @@ await group(["run"], async () => {
   facts.run.footerAfter = { text: c.scanLineText(), buttons: c.footerButtons() };
   facts.run.written = c.writes().map((w) => w.ticked);
   facts.run.crapTickAfter = c.rows().find((r) => r.key === "crap").ticked;
+  facts.run.messages = c.messages();
+  const endedAt = current.events.map((e) => e.run && Date.parse(e.run.ended_at)).filter((n) => Number.isFinite(n));
+  if (endedAt.length > 0) { clock.pin = null; clock.offset = Math.max(...endedAt) + 1000 - realNow(); }
   const crapAge = () => c.rows().find((r) => r.key === "crap").state;
   const target = c.rows().find((r) => !r.disabled);
   const box = c.q('.scan-row[data-sensor="' + target.key + '"] .scan-tick');
@@ -1386,11 +1415,23 @@ await group(["run"], async () => {
   click(q(".bell"));
   await tick();
   const whenNodes = all(".message-list .msg .msg-when");
+  const cardNodes = all(".message-list .msg");
   facts.run.tray = { before: { whens: whenNodes.map((n) => n.textContent) } };
   clock.offset += 3 * 60000;
   for (const run of ageTicks) run();
   await tick();
-  facts.run.tray.after = { whens: all(".message-list .msg .msg-when").map((n) => n.textContent), sameNodes: whenNodes.length > 0 && all(".message-list .msg .msg-when").every((n, i) => n === whenNodes[i]) };
+  facts.run.tray.after = { whens: all(".message-list .msg .msg-when").map((n) => n.textContent), sameCards: cardNodes.length > 0 && all(".message-list .msg").length === cardNodes.length && all(".message-list .msg").every((n, i) => n === cardNodes[i]), freshWhens: all(".message-list .msg .msg-when").length > 0 && all(".message-list .msg .msg-when").every((n) => !whenNodes.includes(n)) };
+  const styleOf = (n) => { const s = getComputedStyle(n); return [s.color, s.fontSize, s.marginTop, s.lineHeight, s.display, s.textDecoration, s.outline].join("|"); };
+  const updatedWhens = all(".message-list .msg .msg-when");
+  const updatedMarkup = updatedWhens.map((n) => n.outerHTML);
+  const updatedStyles = updatedWhens.map(styleOf);
+  const updatedChildren = updatedWhens.map((n) => n.childNodes.length);
+  click(q(".bell"));
+  await tick();
+  click(q(".bell"));
+  await tick();
+  const reopenedWhens = all(".message-list .msg .msg-when");
+  facts.run.tray.compare = { updatedMarkup, freshMarkup: reopenedWhens.map((n) => n.outerHTML), updatedChildren, styleMatch: updatedStyles.length > 0 && updatedStyles.every((v, i) => v === styleOf(reopenedWhens[i])) };
   facts.run.aged.after = { header: c.panel().header, crap: crapAge() };
   facts.run.aged.sentAfter = c.drawn.sent().filter((x) => x.args?.op !== "scan.estimate").length;
   facts.run.aged.startsAfter = c.starts().length;
@@ -1426,6 +1467,7 @@ await group(["stopWhileRunning","modeWhileRunning","ticksWhileRunning","ticksAft
   await s.go("stopped");
   await tick(); await tick(); await tick();
   facts.ticksAfterStop = s.rows().map((r) => r.disabled);
+  facts.stopMessages = s.messages();
   facts.stop = { footer: s.scanLineText(), footerButtons: s.footerButtons(), stopAfter: s.all(".scan-stop").length, button: s.q(".scan-run")?.textContent ?? "", disabled: s.q(".scan-run")?.disabled, stops: s.sentOf("core_call").filter((one) => one.args.op === "scan.stop").length };
 });
 
@@ -1453,6 +1495,18 @@ await group(["suiteStart","suiteOpened","suiteFoldWritten","suiteAfterTick"], as
   facts.suiteFoldWritten = sm.writes().at(-1).folds;
   await suiteTick(sm, "crap", "unit");
   facts.suiteAfterTick = { sensor: sensorRow(sm, "crap"), written: sm.writes().at(-1) };
+});
+
+  await group(["suiteAddedAfterTick"], async () => {
+  const added = await draw("suiteAdded", { until: "idle" });
+  await added.openScan();
+  await added.setTick("crap", true);
+  const before = sensorRow(added, "crap");
+  await added.go("suiteAdded");
+  await tick(); await tick();
+  click(added.q('.scan-row[data-sensor="crap"] .scan-fold'));
+  await tick();
+  facts.suiteAddedAfterTick = { before, sensor: sensorRow(added, "crap"), fold: foldOf(added, "crap") };
 });
 
   await group(["suiteReopened","suiteArmed","suiteAfterScan","suiteWidths"], async () => {
@@ -1545,9 +1599,11 @@ await group(["memoryAcrossFirstScan"], async () => {
 
 await group(["rapidTicks"], async () => {
   let releaseFirst = () => {};
-  const firstReply = new Promise((resolve) => { releaseFirst = resolve; });
+  let firstHeld = 0;
+  const firstReply = new Promise((resolve) => { releaseFirst = () => { firstHeld = 0; resolve(); }; });
+  gates.push({ get waiting() { return firstHeld; } });
   let requests = 0;
-  const rapid = await draw("suites", { hold: (command, args) => { if (command === "core_call" && args.op === "scan.ticks") { requests += 1; return requests === 1 ? firstReply : undefined; } return undefined; } });
+  const rapid = await draw("suites", { hold: (command, args) => { if (command === "core_call" && args.op === "scan.ticks") { requests += 1; if (requests === 1) { firstHeld += 1; return firstReply; } return undefined; } return undefined; } });
   await rapid.openScan();
   click(rapid.q('.scan-row[data-sensor="crap"] .scan-fold'));
   await tick();
@@ -1565,6 +1621,25 @@ await group(["rapidTicks"], async () => {
 `;
 
 export const GROUPS4 = `
+await group(["estimateFailing"], async () => {
+  const work = gated("sensor.work");
+  const failing = await draw("timed", { until: "idle", hold: work.hold, fail: ["scan.estimate"] });
+  await failing.openScan();
+  work.held = true;
+  await failing.setTick("mutation", true);
+  await tick(); await tick();
+  const estimates = () => failing.drawn.sent().filter((x) => x.args?.op === "scan.estimate").length;
+  const before = estimates();
+  for (let i = 0; i < 3; i++) { for (const run of ageTicks) run(); await tick(); }
+  const after = estimates();
+  const node = failing.q(".scan-estimate");
+  const shown = node === null ? null : { exists: true, hidden: node.hidden, text: node.textContent };
+  work.held = false;
+  work.release();
+  await tick(); await tick(); await tick();
+  facts.estimateFailing = { before, after, shown, afterChange: estimates() };
+});
+
 await group(["estimatePending","estimateTicked","estimateUnticked"], async () => {
   const work = gated("sensor.work");
   const timed = await draw("timed", { until: "idle", hold: work.hold });
@@ -1579,15 +1654,6 @@ await group(["estimatePending","estimateTicked","estimateUnticked"], async () =>
   facts.estimateTicked = estimateOf();
   await timed.setTick("mutation", false);
   facts.estimateUnticked = estimateOf();
-});
-
-await group(["afterRunUnregistered"], async () => {
-  const bare = await draw("bare");
-  await bare.openScan();
-  await runnable(bare);
-  click(bare.q(".scan-run"));
-  await quiet(bare);
-  facts.afterRunUnregistered = { shape: bare.q(".summary")?.dataset.shape ?? null, card: bare.all(".scan-run-card, .scan-card").length, text: bare.q(".scan-panel").textContent, button: bare.q(".scan-run")?.textContent ?? null, fixLines: bare.q(".scan-panel").textContent.split("recognizer plugin add").length - 1 };
 });
 
 await group(["beforePlan","beforePlanAfterRun","afterPlan"], async () => {

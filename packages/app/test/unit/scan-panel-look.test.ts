@@ -18,7 +18,7 @@ import { scansCommit } from ${JSON.stringify(here("scans-commit.ts"))};
 import { withSensors } from ${JSON.stringify(here("sensor-run.ts"))};
 import { NO_CHANGES } from ${JSON.stringify(here("footer-scan.ts"))};
 import { createChangesHandler } from ${JSON.stringify(here("scan-changes.ts"))};
-import { describerRegistered, rowSensors } from ${JSON.stringify(here("scan-panel-model.ts"))};
+import { rowSensors } from ${JSON.stringify(here("scan-panel-model.ts"))};
 import { PANEL_LIMITS } from ${JSON.stringify(here("panel-widths.ts"))};
 ${FAKE_WORKER}
 
@@ -98,7 +98,7 @@ async function mount(fake, given = undefined, scanned = true, viewFiles = {}, fi
   wired.rescanner = createRescanner({
     port: fake,
     snapshot: fakeRunSnapshot(fake),
-    registered: async () => { const { config } = await sensors.inputs(); return registeredOf(rowSensors(config, await sensors.sensorList()), describerRegistered(config)); },
+    registered: async () => { const inputs = await sensors.inputs(); return registeredOf(rowSensors(inputs.config, await sensors.sensorList(), inputs.registeredSensors), inputs.describerRegistered); },
     load: () => base,
     sense: (loaded) => sensed(loaded),
     resense: async () => sensed(wired.current),

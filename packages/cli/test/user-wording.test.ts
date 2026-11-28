@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { CORE_FINDING_GROUPS } from "@recognizer/core";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { REPO } from "./helpers.js";
@@ -257,12 +258,8 @@ function collectHits(): Hit[] {
     }
   }
 
-  const groups = join(REPO, "packages/app/src/finding-groups.json");
-
-  for (const token of moduleWordInValues(
-    JSON.parse(readFileSync(groups, "utf8")),
-  )) {
-    hits.push({ path: relative(REPO, groups), token });
+  for (const token of moduleWordInValues(CORE_FINDING_GROUPS)) {
+    hits.push({ path: "packages/core/src/domain/finding-groups.ts", token });
   }
 
   for (const path of markdownFiles()) {

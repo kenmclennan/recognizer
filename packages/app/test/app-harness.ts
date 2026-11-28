@@ -167,9 +167,12 @@ export function recordingView(): RecordingView {
         throw new Error("the panel was never handed a model");
       }
 
+      const inputs = await host.port.inputs();
+
       return rowSensors(
-        (await host.port.inputs()).config,
+        inputs.config,
         await host.port.sensorList(),
+        inputs.registeredSensors,
       );
     },
     clear: () => {

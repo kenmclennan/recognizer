@@ -1,9 +1,12 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { Finding, type SensorFindings } from "@recognizer/core";
+import {
+  CORE_FINDING_GROUPS,
+  Finding,
+  type SensorFindings,
+} from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { buildCatalog, EMPTY_CATALOG } from "../../src/finding-catalog";
-import groupFile from "../../src/finding-groups.json";
 import { sentenceOf } from "../../src/finding-sentence";
 import { groupsOf, withEmptyGroups } from "../../src/findings-groups";
 import { findingRows } from "../../src/findings-order";
@@ -350,44 +353,8 @@ describe("withEmptyGroups with an empty catalog", () => {
   });
 });
 
-describe("finding-groups.json", () => {
-  const entries = groupFile.groups as {
-    key: string;
-    name: string;
-    means: string;
-    todo: string;
-  }[];
-
-  it("has the structure sensor's eight unique keys and names with plain help sentences", () => {
-    expect(entries.map((one) => one.key)).toEqual([
-      "kind:rule-violation",
-      "kind:cycle",
-      "kind:orphan",
-      "kind:unused_exports",
-      "kind:private_imports",
-      "kind:long_function",
-      "kind:complexity",
-      "kind:duplication",
-    ]);
-    expect(new Set(entries.map((one) => one.name)).size).toBe(8);
-
-    for (const one of entries) {
-      expect(one.name).not.toBe("");
-      expect(one.means).toMatch(/^[A-Z].*\.$/);
-      expect(one.todo).toMatch(/^[A-Z].*\.$/);
-      expect(`${one.means}${one.todo}`).not.toMatch(/[<>]/);
-    }
-  });
-
-  it("names the principle's source once in the long-function and private-imports popovers", () => {
-    const means = (key: string) =>
-      entries.find((one) => one.key === key)?.means ?? "";
-    const count = (text: string, part: string) => text.split(part).length - 1;
-
-    expect(count(means("kind:long_function"), "Clean Code")).toBe(1);
-    expect(count(means("kind:complexity"), "McCabe")).toBe(1);
-    expect(count(means("kind:private_imports"), "Parnas")).toBe(1);
-  });
+describe("core finding groups", () => {
+  const entries = CORE_FINDING_GROUPS;
 
   it("is what groupsOf names, orders and explains", () => {
     const all = entries.map((one, index) =>

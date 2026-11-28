@@ -38,7 +38,7 @@ describe.skipIf(webkit === undefined)(
 
     beforeAll(async () => {
       const { produced: _produced, ...recording } = await lookRoot({
-        config: "sensors:\n  crap: {}\n",
+        config: "sensors:\n  crap: {}\n  mutation: {}\n",
         warm: async (root) => {
           for (;;) {
             const rows = await root.view.rows();
@@ -56,17 +56,20 @@ describe.skipIf(webkit === undefined)(
       facts = await collectFacts<Facts>(harness(recording), "panel-from-root");
     }, scaledTimeout(180000));
 
-    it("the unregistered-sensors line renders from a model the root recorded", () => {
-      const unregistered = recordedRows
-        .filter(({ registered }) => registered !== true)
-        .map(({ name }) => name);
-
-      expect(unregistered).toEqual(["mutation"]);
+    it("every installed sensor row renders registered from a model the root recorded", () => {
+      expect(recordedRows.map(({ name }) => name).sort()).toEqual([
+        "crap",
+        "mutation",
+      ]);
+      expect(recordedRows.filter(({ registered }) => !registered)).toEqual([]);
+      expect(facts.rows.map(({ sensor }) => sensor).sort()).toEqual([
+        "crap",
+        "mutation",
+        "structure",
+      ]);
       expect(
-        facts.rows
-          .filter(({ registered }) => registered === "false")
-          .map(({ sensor }) => sensor),
-      ).toEqual(unregistered);
+        facts.rows.filter(({ registered }) => registered === "false"),
+      ).toEqual([]);
     });
   },
 );
