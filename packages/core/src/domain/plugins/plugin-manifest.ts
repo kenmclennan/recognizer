@@ -16,6 +16,11 @@ interface LimitSetting {
   limit?: { metric: string; severity?: string };
 }
 
+interface ChoicesBy {
+  key: string;
+  choices: Record<string, string[]>;
+}
+
 export interface ProtocolProblem {
   severity: "warn" | "fail";
   reason: string;
@@ -210,6 +215,50 @@ export class PluginManifest {
     }
 
     return problems;
+  }
+
+  choicesByProblems(): string[] {
+    const { manifest } = this;
+    const keys = new Set(this.keys());
+    const suite = manifest.suite_keys;
+    const settings = [
+      ...(manifest.settings as Record<string, unknown>[]),
+      ...(suite === undefined ? [] : (suite.keys as Record<string, unknown>[])),
+    ];
+
+    return settings.flatMap((setting) => {
+      const choicesBy = setting.choices_by as ChoicesBy | undefined;
+
+      if (choicesBy === undefined) {
+        return [];
+      }
+
+      const name = String(setting.key);
+      const found: string[] = [];
+      const values = (setting.values as string[] | undefined) ?? [];
+
+      if (setting.type !== "enum") {
+        found.push(`${name}: choices_by is allowed only on an enum setting`);
+      }
+
+      if (!keys.has(choicesBy.key)) {
+        found.push(
+          `${name}: choices_by key ${choicesBy.key} is not a key of ${manifest.name}`,
+        );
+      }
+
+      for (const [value, options] of Object.entries(choicesBy.choices)) {
+        for (const option of options) {
+          if (!values.includes(option)) {
+            found.push(
+              `${name}: choices_by option ${option} for ${value} is not among its values`,
+            );
+          }
+        }
+      }
+
+      return found;
+    });
   }
 
   private limitSettings(): LimitSetting[] {
