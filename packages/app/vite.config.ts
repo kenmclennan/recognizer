@@ -7,6 +7,8 @@ const layout = [
   "test/unit/lightcycle-shaped-graph.test.ts",
 ];
 
+const real = ["test/real/**"];
+
 const endToEndService = [
   "test/end-to-end/app-root-timing.test.ts",
   "test/end-to-end/packaged-service-run.test.ts",
@@ -51,7 +53,7 @@ export default defineConfig({
             "../../tools/scripts/vitest-sigterm-snapshot.mjs",
           ],
           include: unitInclude,
-          exclude: [...configDefaults.exclude, ...layout, ...endToEnd],
+          exclude: [...configDefaults.exclude, ...layout, ...endToEnd, ...real],
         },
       },
       {

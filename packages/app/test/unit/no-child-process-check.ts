@@ -11,7 +11,7 @@ export type SpawnReport = {
   stale: string[];
 };
 
-const FOLDERS = ["adapter-contract", "end-to-end"];
+const FOLDERS = ["adapter-contract", "end-to-end", "real"];
 const SPAWNING =
   /node:(?:child_process|worker_threads)|\bnew Serve\(|\bspawnSync\(/;
 const IMPORT_PATH = /(?:from|import\()\s*["'](\.[^"']*)["']/g;

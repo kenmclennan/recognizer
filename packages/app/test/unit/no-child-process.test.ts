@@ -78,6 +78,12 @@ describe("a test outside the adapter-contract and end-to-end folders starts no c
     expect(check(root, []).unlisted).toEqual([]);
   });
 
+  it("the same file inside real passes", () => {
+    const root = tree({ "test/real/new.test.ts": SPAWNS });
+
+    expect(check(root, []).unlisted).toEqual([]);
+  });
+
   it("a file that reaches the spawn only through a local helper fails", () => {
     const root = tree({
       "test/helper.ts": SPAWNS,

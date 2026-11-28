@@ -18,9 +18,11 @@
     "test:e2e": "node ../../tools/scripts/assert-clean-tmpdir.mjs vitest run --project e2e --project e2e-service",
     "pretest:layout": "npm run build -w recognizer",
     "test:layout": "node ../../tools/scripts/assert-clean-tmpdir.mjs vitest run --config vitest.layout.config.ts",
-    "lint": "biome check --error-on-warnings src/ test/ scripts/ ../../tools/scripts/ ../../tools/validation/corpus/ vite.config.ts vitest.layout.config.ts",
-    "lint:fix": "biome check --write src/ test/ scripts/ ../../tools/scripts/ ../../tools/validation/corpus/ vite.config.ts vitest.layout.config.ts",
-    "format:check": "biome format src/ test/ scripts/ ../../tools/scripts/ ../../tools/validation/corpus/ vite.config.ts vitest.layout.config.ts",
+    "pretest:real": "npm run build -w recognizer",
+    "test:real": "node ../../tools/scripts/assert-clean-tmpdir.mjs vitest run --config vitest.real.config.ts",
+    "lint": "biome check --error-on-warnings src/ test/ scripts/ ../../tools/scripts/ ../../tools/validation/corpus/ vite.config.ts vitest.layout.config.ts vitest.real.config.ts",
+    "lint:fix": "biome check --write src/ test/ scripts/ ../../tools/scripts/ ../../tools/validation/corpus/ vite.config.ts vitest.layout.config.ts vitest.real.config.ts",
+    "format:check": "biome format src/ test/ scripts/ ../../tools/scripts/ ../../tools/validation/corpus/ vite.config.ts vitest.layout.config.ts vitest.real.config.ts",
     "tauri": "tauri"
   },
   "dependencies": {
