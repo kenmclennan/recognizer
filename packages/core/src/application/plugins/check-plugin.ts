@@ -169,7 +169,11 @@ export function checkPlaceholders(context: Context): PluginCheckResult {
     return needsManifest("placeholders");
   }
 
-  const problems = new PluginManifest(manifest).placeholderProblems();
+  const entity = new PluginManifest(manifest);
+  const problems = [
+    ...entity.placeholderProblems(),
+    ...entity.choicesByProblems(),
+  ];
 
   return problems.length === 0
     ? ok("placeholders")
