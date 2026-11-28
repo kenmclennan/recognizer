@@ -5,6 +5,7 @@ import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
 import {
   headerOf,
   installLineOf,
+  type ResolvedSource,
   requiredCommands,
   resolveRealPlugins,
   type UnitsFile,
@@ -53,15 +54,24 @@ export default function setup(): void {
 
   const override = process.env.RECOGNIZER_REAL_PLUGIN_DIR ?? null;
 
-  const { sources } = resolveRealPlugins({
-    required: requiredCommands(units),
-    which,
-    override,
-    exists: existsSync,
-    manifest: manifestOf,
-    current,
-    installLine: (command) => installLineOf(units, command),
-  });
+  let sources: ResolvedSource[];
+
+  try {
+    ({ sources } = resolveRealPlugins({
+      required: requiredCommands(units),
+      which,
+      override,
+      exists: existsSync,
+      manifest: manifestOf,
+      current,
+      installLine: (command) => installLineOf(units, command),
+    }));
+  } catch (error) {
+    process.stderr.write(
+      `${error instanceof Error ? error.message : String(error)}\n`,
+    );
+    process.exit(1);
+  }
 
   const folder = makeTempDir("recognizer-real-plugins-");
 
