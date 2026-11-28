@@ -87,6 +87,19 @@ export function installRecording(
   const sent: Sent[] = [];
   const calls = new Map<string, number>();
 
+  (window as unknown as { __lookDbg: () => string }).__lookDbg = () =>
+    JSON.stringify({
+      served,
+      limit,
+      stopped,
+      dripping,
+      started,
+      claimed: [...claimed],
+      abandoned: [...abandoned],
+      total: recording.events.length,
+      next: JSON.stringify(recording.events[served]).slice(0, 200),
+    });
+
   const drip = () => {
     dripping = false;
 

@@ -13,7 +13,10 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
 
   beforeAll(async () => {
     f = (
-      await scanPanelFacts([GROUPS3B, ...chunksWith(["ticked", "reopened"])])
+      await scanPanelFacts([
+        GROUPS3B,
+        ...chunksWith(["ticked", "reopened", "secondScanWaitsForRun"]),
+      ])
     ).facts;
   }, scaledTimeout(900000));
 
@@ -50,6 +53,17 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
 
   it("keeps the fold open on a second Scan that updates the explorer in place (non-gating)", () => {
     expect(f.foldSecondScan.chevron).toBe("true");
+  });
+
+  it("holds the Scan button absent while a run is active and back once it ends, so a second Scan waits on idle", () => {
+    expect(f.secondScanWaitsForRun.duringRun).toEqual({
+      run: false,
+      stop: true,
+    });
+    expect(f.secondScanWaitsForRun.afterRun).toEqual({
+      run: true,
+      stop: false,
+    });
   });
 
   it("remembers a tick, a tests-running sensor's tick and a suite tick through the port, and a reopened window reads them back", () => {
