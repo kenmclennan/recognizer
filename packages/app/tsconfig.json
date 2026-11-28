@@ -12,5 +12,6 @@
     "types": ["vite/client", "node"],
     "baseUrl": "."
   },
-  "include": ["src", "test"]
+  "include": ["src", "test"],
+  "exclude": ["test/real/repositories"]
 }

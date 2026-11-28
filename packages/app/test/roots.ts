@@ -3,12 +3,13 @@ import {
   chmodSync,
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { onTestFinished, vi } from "vitest";
 import { scaledTimeout } from "../../../tools/scripts/pool-scale.mjs";
@@ -410,6 +411,11 @@ export type AppRootOptions = {
   own?: boolean;
   launchers?: Record<string, string>;
   folderKnown?: boolean;
+  plugins?: string;
+  repositoryFiles?: Record<string, string>;
+  ticked?: string[];
+  analysis?: boolean;
+  sensors?: boolean;
 };
 
 export async function appRoot(options: AppRootOptions = {}) {
@@ -419,52 +425,64 @@ export async function appRoot(options: AppRootOptions = {}) {
 
   chmodSync(unreadable, 0o000);
   mkdirSync(join(repository, ".recognizer"), { recursive: true });
-  mkdirSync(join(repository, "api", "src"), { recursive: true });
-  writeFileSync(
-    join(repository, "api", "src", "a.ts"),
-    "export const a = 1;\n",
-  );
-  mkdirSync(join(repository, "api", "tests"), { recursive: true });
-  writeFileSync(
-    join(repository, "api", "tests", "a.test.ts"),
-    "export const t = 1;\n",
-  );
-  writeFileSync(
-    join(repository, "package.json"),
-    JSON.stringify({ private: true, workspaces: ["api"] }),
-  );
-  writeFileSync(
-    join(repository, "api", "package.json"),
-    JSON.stringify({ name: "@sample/api", type: "module" }),
-  );
-  writeFileSync(
-    join(repository, "api", "tsconfig.json"),
-    JSON.stringify({
-      compilerOptions: { module: "Node16", moduleResolution: "Node16" },
-      include: ["src"],
-    }),
-  );
-  writeFileSync(
-    join(repository, ".recognizer", "config.yaml"),
-    options.config ??
-      "sensors:\n  crap:\n    manifest: [recognizer-sense-crap, manifest]\n  mutation:\n    manifest: [recognizer-sense-mutation, manifest]\n",
-  );
+  if (options.repositoryFiles === undefined) {
+    mkdirSync(join(repository, "api", "src"), { recursive: true });
+    writeFileSync(
+      join(repository, "api", "src", "a.ts"),
+      "export const a = 1;\n",
+    );
+    mkdirSync(join(repository, "api", "tests"), { recursive: true });
+    writeFileSync(
+      join(repository, "api", "tests", "a.test.ts"),
+      "export const t = 1;\n",
+    );
+    writeFileSync(
+      join(repository, "package.json"),
+      JSON.stringify({ private: true, workspaces: ["api"] }),
+    );
+    writeFileSync(
+      join(repository, "api", "package.json"),
+      JSON.stringify({ name: "@sample/api", type: "module" }),
+    );
+    writeFileSync(
+      join(repository, "api", "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { module: "Node16", moduleResolution: "Node16" },
+        include: ["src"],
+      }),
+    );
+    writeFileSync(
+      join(repository, ".recognizer", "config.yaml"),
+      options.config ??
+        "sensors:\n  crap:\n    manifest: [recognizer-sense-crap, manifest]\n  mutation:\n    manifest: [recognizer-sense-mutation, manifest]\n",
+    );
+  }
+
   writeFileSync(
     join(repository, ".gitignore"),
     ".recognizer/cache/\nnode_modules/\n",
   );
+  for (const [path, text] of Object.entries(options.repositoryFiles ?? {})) {
+    mkdirSync(dirname(join(repository, path)), { recursive: true });
+    writeFileSync(join(repository, path), text);
+  }
+
   git(repository, "init", "-q");
   git(repository, "add", ".");
   git(repository, "commit", "-q", "-m", "initial");
 
   const name = basename(repository);
-  const own = options.own ?? false;
-  const plugins = own
-    ? makeTempDir("app-root-plugins-")
-    : join(sharedSetup().launchers);
+  const own = (options.own ?? false) || options.plugins !== undefined;
+  const plugins =
+    options.plugins ??
+    (own ? makeTempDir("app-root-plugins-") : join(sharedSetup().launchers));
   const gates = own ? makeTempDir("app-root-gates-") : sharedGates();
 
-  if (own) {
+  if (options.plugins !== undefined) {
+    for (const entry of readdirSync(plugins)) {
+      registerShim(join(plugins, entry));
+    }
+  } else if (own) {
     writeLaunchers(plugins, gates);
 
     for (const [launcherName, body] of Object.entries(
@@ -530,9 +548,9 @@ export async function appRoot(options: AppRootOptions = {}) {
       case "read_scan_ticks":
         return {
           describe: false,
-          analysis: false,
-          sensors: false,
-          ticked: ["crap", "mutation"],
+          analysis: options.analysis ?? false,
+          sensors: options.sensors ?? false,
+          ticked: options.ticked ?? ["crap", "mutation"],
           remembered: true,
           suites: {},
           folds: [],

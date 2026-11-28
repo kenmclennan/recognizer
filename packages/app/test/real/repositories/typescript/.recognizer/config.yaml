@@ -1,0 +1,12 @@
+tests:
+  - name: tiny
+    language: typescript
+    runner: vitest
+    directory: .
+    command: __VITEST__ run --globals --coverage.enabled --coverage.provider=v8 --coverage.reporter=lcov --coverage.reportsDirectory=.recognizer/cache/coverage/tiny
+    coverage:
+      path: .recognizer/cache/coverage/tiny/lcov.info
+      format: lcov
+sensors:
+  crap:
+    manifest: [recognizer-sense-crap, manifest]
