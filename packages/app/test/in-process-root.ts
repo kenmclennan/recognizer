@@ -42,6 +42,7 @@ export type InProcessRootOptions = {
   };
   uncommitted?: boolean;
   held?: DeliveryKind[];
+  polls?: NonNullable<Parameters<typeof serveRoot>[0]>["polls"];
   record?: (
     command: string,
     args: Record<string, unknown>,
@@ -131,6 +132,7 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
   const hashOf = (path: string): string =>
     sha256(root.io.files.readBytes(`${REPOSITORY}/${path}`));
   const root = serveRoot({
+    polls: options.polls,
     programs: {
       "recognizer-scan-typescript": typescriptScanner(),
       "recognizer-sense-crap": appSensor("crap", false, stamped, hashOf),
