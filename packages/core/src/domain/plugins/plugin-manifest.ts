@@ -3,9 +3,17 @@ import {
   grammarsWithoutFields,
   grammarsWithoutVocabulary,
 } from "./grammar-vocabulary.js";
-import { judgeProtocol, type Manifest } from "./manifest.js";
+import {
+  judgeProtocol,
+  type Manifest,
+  type ManifestRun,
+  OPEN_RUN_LIMIT_MS,
+  publishedModel,
+} from "./manifest.js";
 import { PlaceholderKey } from "./placeholder-key.js";
 import { PlaceholderSet } from "./placeholder-set.js";
+import type { PluginEvents } from "./plugin-events.js";
+import type { RunVerdict } from "./run-verdict.js";
 import { sentenceProblems } from "./sentence.js";
 
 interface LimitSetting {
@@ -20,6 +28,11 @@ interface ChoicesBy {
   key: string;
   choices: Record<string, string[]>;
 }
+
+export type LeftDocument =
+  | { state: "absent" }
+  | { state: "invalid"; message: string }
+  | { state: "valid"; document: Record<string, unknown> };
 
 export interface ProtocolProblem {
   severity: "warn" | "fail";
@@ -259,6 +272,108 @@ export class PluginManifest {
 
       return found;
     });
+  }
+
+  runArguments(
+    target: { repository: string; commit: string },
+    outputFile: string,
+    request: string | undefined,
+  ): string[] | null {
+    const { kind, settings } = this.manifest;
+
+    if (kind === "scanner") {
+      return [
+        "run",
+        target.repository,
+        "--output",
+        outputFile,
+        "--commit",
+        target.commit,
+      ];
+    }
+
+    if (kind === "sensor") {
+      return [
+        "run",
+        "--repository",
+        target.repository,
+        "--commit",
+        target.commit,
+        "--output",
+        outputFile,
+      ];
+    }
+
+    const model = publishedModel(settings);
+
+    return request === undefined || model === null
+      ? null
+      : ["run", "--model", model, request];
+  }
+
+  noModelProblem(request: string | undefined): string | null {
+    return this.manifest.kind === "describer" &&
+      request !== undefined &&
+      publishedModel(this.manifest.settings) === null
+      ? "the manifest publishes no model default to check with"
+      : null;
+  }
+
+  runLimitMs(): number {
+    const { long_running, time_limit_seconds } = this.manifest;
+
+    return long_running || time_limit_seconds === undefined
+      ? OPEN_RUN_LIMIT_MS
+      : time_limit_seconds * 1000;
+  }
+
+  stopVerdict(
+    run: ManifestRun,
+    sent: boolean,
+    left: () => LeftDocument,
+    events: PluginEvents,
+  ): RunVerdict {
+    const finishedEarly: RunVerdict = {
+      status: "warn",
+      reason: "finished before it could be stopped",
+    };
+
+    if (!sent || run.status === 0) {
+      return finishedEarly;
+    }
+
+    if (this.manifest.kind === "describer") {
+      return { status: "ok" };
+    }
+
+    const document = left();
+
+    if (document.state === "absent") {
+      return { status: "ok" };
+    }
+
+    if (document.state === "invalid") {
+      return {
+        status: "fail",
+        reason: `the document left after SIGTERM is invalid: ${document.message}`,
+      };
+    }
+
+    if (
+      this.manifest.kind !== "scanner" &&
+      document.document.stopped === undefined &&
+      document.document.partial === undefined
+    ) {
+      return events.reachedStartTotal()
+        ? finishedEarly
+        : {
+            status: "fail",
+            reason:
+              "the document left after SIGTERM is complete, but the run had not reported all its work",
+          };
+    }
+
+    return { status: "ok" };
   }
 
   private limitSettings(): LimitSetting[] {

@@ -25,6 +25,8 @@ export type PluginKind = "scanner" | "sensor" | "describer";
 
 export const MANIFEST_TIMEOUT_MS = 10_000;
 
+export const OPEN_RUN_LIMIT_MS = 600_000;
+
 export interface Manifest {
   kind: PluginKind;
   name: string;

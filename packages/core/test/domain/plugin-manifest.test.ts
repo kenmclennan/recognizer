@@ -1,7 +1,12 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { type Manifest, PluginManifest } from "../../src/index.js";
+import {
+  type LeftDocument,
+  type Manifest,
+  PluginEvents,
+  PluginManifest,
+} from "../../src/index.js";
 
 const REPO = resolve(__dirname, "../../../..");
 
@@ -222,5 +227,230 @@ describe("PluginManifest", () => {
     expect(manifest.limitProblems()).toEqual([]);
     expect(manifest.placeholderProblems()).toEqual([]);
     expect(manifest.namingProblem(SENSE)).toBeNull();
+  });
+
+  describe("run", () => {
+    const target = { repository: "/repo", commit: "abc" };
+    const describer = () => example("describer.json");
+    const noModel = () => ({ ...describer(), settings: [] }) as Manifest;
+    const events = (...values: object[]) =>
+      new PluginEvents(
+        values
+          .map((value) => `recognizer-event ${JSON.stringify(value)}`)
+          .join("\n"),
+        () => true,
+      );
+    const start = { event: "start", unit: "files", total: 2 };
+    const progress = (done: number) => ({
+      event: "progress",
+      unit: "files",
+      done,
+      total: 2,
+    });
+    const killed = { started: true, status: 143, stdout: "", stderr: "" };
+    const valid = (document: Record<string, unknown>): LeftDocument => ({
+      state: "valid",
+      document,
+    });
+    const never = (): LeftDocument => {
+      throw new Error("the document was read");
+    };
+
+    it("builds_the_scanner_run_arguments", () => {
+      expect(
+        new PluginManifest(scanner()).runArguments(target, "/out", undefined),
+      ).toEqual(["run", "/repo", "--output", "/out", "--commit", "abc"]);
+    });
+
+    it("builds_the_sensor_run_arguments", () => {
+      expect(
+        new PluginManifest(sensor()).runArguments(target, "/out", undefined),
+      ).toEqual([
+        "run",
+        "--repository",
+        "/repo",
+        "--commit",
+        "abc",
+        "--output",
+        "/out",
+      ]);
+    });
+
+    it("builds_the_describer_run_arguments_from_the_published_model", () => {
+      const args = new PluginManifest(describer()).runArguments(
+        target,
+        "/out",
+        "req.json",
+      );
+
+      expect(args?.slice(0, 2)).toEqual(["run", "--model"]);
+      expect(args?.[3]).toBe("req.json");
+    });
+
+    it("has_no_run_arguments_for_a_describer_without_a_request_or_a_model", () => {
+      expect(
+        new PluginManifest(describer()).runArguments(target, "/out", undefined),
+      ).toBeNull();
+      expect(
+        new PluginManifest(noModel()).runArguments(target, "/out", "req.json"),
+      ).toBeNull();
+    });
+
+    it("refuses_a_describer_with_a_request_and_no_published_model", () => {
+      expect(new PluginManifest(noModel()).noModelProblem("req.json")).toBe(
+        "the manifest publishes no model default to check with",
+      );
+    });
+
+    it("does_not_refuse_the_other_describer_and_non_describer_cases", () => {
+      expect(
+        new PluginManifest(noModel()).noModelProblem(undefined),
+      ).toBeNull();
+      expect(
+        new PluginManifest(describer()).noModelProblem("req.json"),
+      ).toBeNull();
+      expect(
+        new PluginManifest(sensor()).noModelProblem("req.json"),
+      ).toBeNull();
+    });
+
+    it("limits_a_run_by_its_time_limit_unless_it_is_long_running", () => {
+      const base = sensor();
+
+      expect(
+        new PluginManifest({
+          ...base,
+          long_running: false,
+          time_limit_seconds: 30,
+        }).runLimitMs(),
+      ).toBe(30_000);
+      expect(
+        new PluginManifest({
+          ...base,
+          long_running: true,
+          time_limit_seconds: 30,
+        }).runLimitMs(),
+      ).toBe(600_000);
+      expect(
+        new PluginManifest({
+          ...base,
+          long_running: false,
+          time_limit_seconds: undefined,
+        }).runLimitMs(),
+      ).toBe(600_000);
+    });
+
+    it("warns_that_a_run_finished_before_it_could_be_stopped", () => {
+      const early = {
+        status: "warn",
+        reason: "finished before it could be stopped",
+      };
+      const manifest = new PluginManifest(sensor());
+
+      expect(manifest.stopVerdict(killed, false, never, events())).toEqual(
+        early,
+      );
+      expect(
+        manifest.stopVerdict({ ...killed, status: 0 }, true, never, events()),
+      ).toEqual(early);
+    });
+
+    it("passes_a_describer_stop_without_reading_the_document", () => {
+      expect(
+        new PluginManifest(describer()).stopVerdict(
+          killed,
+          true,
+          never,
+          events(),
+        ),
+      ).toEqual({ status: "ok" });
+    });
+
+    it("passes_a_stop_with_no_document_left", () => {
+      expect(
+        new PluginManifest(sensor()).stopVerdict(
+          killed,
+          true,
+          () => ({ state: "absent" }),
+          events(),
+        ),
+      ).toEqual({ status: "ok" });
+    });
+
+    it("fails_a_stop_whose_document_is_invalid", () => {
+      expect(
+        new PluginManifest(sensor()).stopVerdict(
+          killed,
+          true,
+          () => ({ state: "invalid", message: "bad" }),
+          events(),
+        ),
+      ).toEqual({
+        status: "fail",
+        reason: "the document left after SIGTERM is invalid: bad",
+      });
+    });
+
+    it("passes_a_stopped_or_partial_sensor_document", () => {
+      const manifest = new PluginManifest(sensor());
+
+      for (const document of [{ stopped: true }, { partial: true }]) {
+        expect(
+          manifest.stopVerdict(killed, true, () => valid(document), events()),
+        ).toEqual({ status: "ok" });
+      }
+    });
+
+    it("passes_a_scanner_document_without_stopped_or_partial", () => {
+      expect(
+        new PluginManifest(scanner()).stopVerdict(
+          killed,
+          true,
+          () => valid({}),
+          events(),
+        ),
+      ).toEqual({ status: "ok" });
+    });
+
+    it("warns_on_a_complete_sensor_document_that_reached_the_start_total", () => {
+      expect(
+        new PluginManifest(sensor()).stopVerdict(
+          killed,
+          true,
+          () => valid({}),
+          events(start, progress(2)),
+        ),
+      ).toEqual({
+        status: "warn",
+        reason: "finished before it could be stopped",
+      });
+    });
+
+    it("fails_on_a_complete_sensor_document_short_of_the_start_total", () => {
+      expect(
+        new PluginManifest(sensor()).stopVerdict(
+          killed,
+          true,
+          () => valid({}),
+          events(start, progress(1)),
+        ),
+      ).toEqual({
+        status: "fail",
+        reason:
+          "the document left after SIGTERM is complete, but the run had not reported all its work",
+      });
+    });
+
+    it("builds_run_arguments_over_the_committed_examples", () => {
+      expect(
+        new PluginManifest(scanner()).runArguments(target, "/o", undefined),
+      ).not.toBeNull();
+      expect(
+        new PluginManifest(sensor()).runArguments(target, "/o", undefined),
+      ).not.toBeNull();
+      expect(
+        new PluginManifest(describer()).runArguments(target, "/o", undefined),
+      ).toBeNull();
+    });
   });
 });
