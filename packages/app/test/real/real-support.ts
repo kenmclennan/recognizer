@@ -4,7 +4,11 @@ import { join } from "node:path";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { OPEN_RUN } from "../../src/scan-freshness";
 import { appRoot, type RecordingView, untilHolds } from "../roots";
-import { type Language, repositoryFiles } from "./real-repositories";
+import {
+  type Language,
+  repositoryFiles,
+  TYPESCRIPT_GITIGNORE,
+} from "./real-repositories";
 
 export const SCAN_CEILING_MS = 120_000;
 const END_MESSAGE_WAIT_MS = 20_000;
@@ -73,7 +77,7 @@ export async function realRoot(
   options: RealRootOptions = {},
 ) {
   const ignore =
-    language === "typescript" ? { ".gitignore": "node_modules\n" } : {};
+    language === "typescript" ? { ".gitignore": TYPESCRIPT_GITIGNORE } : {};
 
   const root = await appRoot({
     plugins: pluginFolder(),
