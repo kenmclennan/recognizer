@@ -49,7 +49,7 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     expect(f.sensorFail.footer.text).toBe("");
     expect(f.sensorFail.footer.buttons).toEqual(["bell"]);
     expect(f.sensorFail.messages).toEqual([
-      { text: "Scan failed - tally: broke", actions: [] },
+      { text: "Scan failed - tally: broke", actions: ["Open log"] },
       { text: "tally failed: broke", actions: ["Show", "Open log"] },
       { text: "Scan started - tally", actions: [] },
     ]);
@@ -147,7 +147,7 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
         text: "Describe wrote 0 lines, 2 files failed.",
         actions: ["Show", "Open log"],
       },
-      { text: "Scan failed - app/a.py: no describer", actions: [] },
+      { text: "Scan failed - app/a.py: no describer", actions: ["Open log"] },
       { text: "Scan started - describe", actions: [] },
     ]);
     expect(f.moduleFail.header).toContain("a.py");
