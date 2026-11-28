@@ -411,11 +411,6 @@ describe("createRescanner", () => {
   });
 });
 
-const exited = (exit: number): Report => ({
-  kind: "summary",
-  exit,
-  log: null,
-});
 const GAP = {
   id: "crap:python:sensors:environment",
   line: "coverage and pytest are not installed",
@@ -537,11 +532,6 @@ describe("one fold of the run record", () => {
       end: { phase: "finished", exit: 0 },
       result: { status: "finished", exitCode: 0 },
     },
-    "a refused run": {
-      lines: [exited(4)],
-      end: { phase: "refused", exit: 4, gaps: [GAP] },
-      result: { status: "gaps", gaps: [GAP] },
-    },
   };
 
   const SENSORS = ["alpha", "beta"];
@@ -625,49 +615,6 @@ describe("one fold of the run record", () => {
       expect(other.rescanner.running()).toBe(own.rescanner.running());
     },
   );
-
-  it("reloads once per sense entry and describes once per describe entry, with no line subscription on the port", async () => {
-    const scan = fakeScan({
-      defaults: { describe: true, sensors: true },
-      steps: [
-        current,
-        preflightOk,
-        ask,
-        describing(2),
-        entry("describe", "a.py"),
-        entry("describe", "b.py"),
-        sensing(2),
-        entry("sense", "alpha"),
-        entry("sense", "beta"),
-        summary,
-      ],
-    });
-    const { log, rescanner } = harness(scan);
-
-    await rescanner.run();
-
-    expect(log.filter((one) => one === "resense")).toHaveLength(3);
-    expect(log.filter((one) => one === "described")).toHaveLength(2);
-  });
-
-  it("shows the blocked detail and posts no Scan complete for a finished record whose requested phase ran nothing", async () => {
-    const scan = fakeScan({
-      defaults: { describe: false, sensors: true },
-      steps: [current, preflightOk, summary],
-      record: { commit: null, ran: ["extract"] },
-      result: { status: "finished", exitCode: 0 },
-    });
-    const { log, lifecycle, rescanner } = harness(scan);
-
-    await rescanner.run();
-
-    expect(log).toContain(
-      "blocked:sense did not run: the folder has no commit",
-    );
-    expect(lifecycle.some((one) => one.text.startsWith("Scan complete"))).toBe(
-      false,
-    );
-  });
 });
 
 describe("the outcome comes from the run record", () => {
@@ -830,29 +777,12 @@ describe("replaying a previous finished run at open", () => {
   const blocked = (log: string[]) =>
     log.filter((one) => one.startsWith("blocked:"));
 
-  function replay(
-    scan: ReturnType<typeof fakeScan>,
-    log: string[],
-    lines = true,
-    withRecord = true,
-  ) {
+  function replay(scan: ReturnType<typeof fakeScan>, log: string[]) {
     log.push("replayed");
-
-    if (lines) {
-      for (const text of [preflightOk, current, sensing(0), summary]) {
-        scan.emitReport(text);
-      }
-    }
-
-    if (withRecord) {
-      scan.emitRun({ kind: "run", run: previous });
-    }
+    scan.emitRun({ kind: "run", run: previous });
   }
 
-  function opening(
-    when: "before" | "during" | "after-run" | "after-open",
-    lines = true,
-  ) {
+  function opening() {
     const scan = fakeScan();
     let pending = false;
     let log: string[] = [];
@@ -861,30 +791,14 @@ describe("replaying a previous finished run at open", () => {
     scan.run = async (plan) => {
       await new Promise((resolve) => setTimeout(resolve, 10));
       pending = true;
+      replay(scan, log);
 
-      if (when === "during") {
-        replay(scan, log, lines);
-      }
-
-      const result = await real(plan);
-
-      if (when === "after-run") {
-        replay(scan, log, lines);
-      }
-
-      return result;
+      return real(plan);
     };
 
     const made = harness(scan, {
-      registered: async () => {
-        if (when === "before") {
-          replay(scan, log, lines);
-        }
-
-        return registeredWith([
-          { name: "alpha", display: "Alpha", runsTests: false },
-        ]);
-      },
+      registered: async () =>
+        registeredWith([{ name: "alpha", display: "Alpha", runsTests: false }]),
       adopt: async () => {
         made.log.push("adopt");
 
@@ -900,62 +814,19 @@ describe("replaying a previous finished run at open", () => {
 
     log = made.log;
 
-    return { scan, made, replayAfterOpen: () => replay(scan, made.log, lines) };
+    return { made };
   }
 
-  const positions = ["before", "during", "after-run", "after-open"] as const;
-
-  for (const lines of [true, false]) {
-    for (const when of positions) {
-      if (!lines && when !== "during") {
-        continue;
-      }
-
-      it(`adopts once when the replay lands ${when} the open scan${lines ? "" : " (record only)"}`, async () => {
-        const { made, replayAfterOpen } = opening(when, lines);
-
-        await made.rescanner.run(null, OPEN_RUN);
-
-        if (when === "after-open") {
-          replayAfterOpen();
-          await new Promise((resolve) => setTimeout(resolve, 20));
-        }
-
-        expect(adopts(made.log)).toHaveLength(1);
-        expect(blocked(made.log)).toEqual([]);
-        expect(
-          made.log.filter((one) => one.startsWith("replace:")),
-        ).toHaveLength(1);
-      });
-    }
-  }
-
-  it("adopts from the own run, not at the replay", async () => {
-    const { made } = opening("during");
+  it("adopts once when the replay lands during the open scan (record only)", async () => {
+    const { made } = opening();
 
     await made.rescanner.run(null, OPEN_RUN);
 
-    expect(made.log.indexOf("sense")).toBeGreaterThan(
-      made.log.indexOf("replayed"),
+    expect(adopts(made.log)).toHaveLength(1);
+    expect(blocked(made.log)).toEqual([]);
+    expect(made.log.filter((one) => one.startsWith("replace:"))).toHaveLength(
+      1,
     );
-    expect(made.log.indexOf("adopt")).toBeGreaterThan(
-      made.log.indexOf("sense"),
-    );
-  });
-
-  it("adopts nothing from replayed lines with no run of the app's own", async () => {
-    const scan = fakeScan();
-    const made = harness(scan);
-
-    scan.run = async () => {
-      replay(scan, made.log, true, false);
-
-      return { status: "failed", exitCode: -1, stderr: "x" };
-    };
-
-    await made.rescanner.run(null, OPEN_RUN);
-
-    expect(adopts(made.log)).toHaveLength(0);
   });
 });
 

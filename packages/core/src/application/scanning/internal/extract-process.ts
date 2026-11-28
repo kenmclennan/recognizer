@@ -74,10 +74,10 @@ export function* extractProcess(
   }
 
   const noted = new Set<string>();
+  const failed = new Set<string>();
 
   for (const language of detected) {
-    const file = scanners.scanFile(root, language);
-    const shown = relativeTo(root, file);
+    const shown = relativeTo(root, scanners.scanFile(root, language));
 
     if (!decision.run) {
       continue;
@@ -120,10 +120,7 @@ export function* extractProcess(
 
     sink.say("stderr", `${language}: ${scanned.reason} - ${scanned.message}\n`);
 
-    if (structure.discard(root, language)) {
-      recorder.removed(file);
-      sink.say("stderr", `${language}: removed stale ${shown}\n`);
-    }
+    failed.add(language);
 
     recorder.entry(extract, scanned.entry);
   }
@@ -132,7 +129,9 @@ export function* extractProcess(
   const missing: string[] = [];
 
   for (const language of detected) {
-    const cached = scanners.readCached(root, language);
+    const cached = failed.has(language)
+      ? null
+      : scanners.readCached(root, language);
 
     if (cached === null) {
       missing.push(language);

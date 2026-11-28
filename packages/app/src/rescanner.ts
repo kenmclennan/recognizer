@@ -281,11 +281,16 @@ export function createRescanner<Carried>(
 
       const scanned = ports.load(await ports.port.readCache());
 
-      if (keepStructure && scanned.scans.length === 0 && ports.hasExplorer()) {
+      if (
+        keepStructure &&
+        ports.hasExplorer() &&
+        (scanned.scans.length === 0 || sameStructure(applied, scanned))
+      ) {
         return false;
       }
 
       const loaded = await ports.sense(scanned);
+
       const origin = await ports.adopt();
 
       adoptedThisScan = true;

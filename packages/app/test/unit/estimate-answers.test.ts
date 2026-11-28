@@ -93,6 +93,17 @@ describe("createEstimateAnswers", () => {
     expect(calls.count).toBe(1);
   });
 
+  it("reports a failure for its request and stamp, and tells the panel", async () => {
+    const { changes, answers } = failing();
+
+    answers.ask(REQUEST, "a");
+    await flush();
+
+    expect(answers.hasFailed(REQUEST, "a")).toBe(true);
+    expect(answers.hasFailed(REQUEST, "b")).toBe(false);
+    expect(changes.count).toBe(1);
+  });
+
   it("asks again when the stamp changes after a failure", async () => {
     const { calls, answers } = failing();
 
