@@ -136,6 +136,39 @@ const NO_POLICY_HELP: GroupHelp = {
   todo: "Add .recognizer/policy.yaml naming the layers, inner first. Examples ship in docs/policies/hexagonal.yaml and docs/policies/vertical-slices.yaml.",
 };
 
+const escapeGuarded = new WeakSet<Document>();
+
+function dismissHoveredTips(doc: Document): void {
+  if (escapeGuarded.has(doc)) {
+    return;
+  }
+
+  escapeGuarded.add(doc);
+  doc.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.key !== "Escape") {
+        return;
+      }
+
+      const hovered = doc.querySelectorAll<HTMLElement>(
+        ".finding-info[data-hovered]:not([data-dismissed])",
+      );
+
+      if (hovered.length === 0) {
+        return;
+      }
+
+      for (const info of hovered) {
+        info.dataset.dismissed = "true";
+      }
+
+      event.stopPropagation();
+    },
+    true,
+  );
+}
+
 function infoControl(
   group: { key: string; name: string },
   help: GroupHelp,
@@ -160,9 +193,14 @@ function infoControl(
   info.addEventListener("blur", () => {
     delete info.dataset.dismissed;
   });
+  info.addEventListener("pointerenter", () => {
+    info.dataset.hovered = "true";
+  });
   info.addEventListener("pointerleave", () => {
+    delete info.dataset.hovered;
     delete info.dataset.dismissed;
   });
+  dismissHoveredTips(info.ownerDocument);
 
   tip.id = tipId;
   tip.setAttribute("role", "tooltip");
