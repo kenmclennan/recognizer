@@ -56,6 +56,7 @@ export type DrawOptions = {
   hold?: Hold;
   answer?: Answer;
   claimed?: string[];
+  gap?: number;
 };
 
 export function installRecording(
@@ -65,6 +66,7 @@ export function installRecording(
     hold?: Hold;
     answer?: Answer;
     claimed?: string[];
+    gap?: number;
   } = {},
 ): Served {
   const recording = { ...given, events: [...given.events] };
@@ -98,7 +100,10 @@ export function installRecording(
       return typeof ok === "string" ? [ok] : [];
     }),
   );
+  const gap = options.gap ?? 25;
   let pending = 0;
+  let parked = 0;
+  let deferred = 0;
   let stopped = false;
   let dripping = false;
   let started = false;
@@ -112,6 +117,8 @@ export function installRecording(
       stopped,
       dripping,
       started,
+      settling: pending - parked,
+      deferred,
       claimed: [...claimed],
       total: recording.events.length,
       next: JSON.stringify(recording.events[served] ?? null).slice(0, 200),
@@ -143,6 +150,14 @@ export function installRecording(
       return;
     }
 
+    if (pending - parked > 0) {
+      deferred += 1;
+      dripping = true;
+      setTimeout(drip, 5);
+
+      return;
+    }
+
     served += 1;
 
     for (const id of listeners) {
@@ -167,7 +182,7 @@ export function installRecording(
 
     dripping = true;
 
-    setTimeout(drip, 25);
+    setTimeout(drip, gap);
   };
 
   (
@@ -248,7 +263,13 @@ export function installRecording(
     }
 
     if (held !== undefined) {
-      await held;
+      parked += 1;
+
+      try {
+        await held;
+      } finally {
+        parked -= 1;
+      }
     }
 
     const claim = (reply as { ok?: unknown } | null)?.ok;
@@ -309,6 +330,7 @@ export async function drawRecording(
     ...(options.hold === undefined ? {} : { hold: options.hold }),
     ...(options.answer === undefined ? {} : { answer: options.answer }),
     ...(options.claimed === undefined ? {} : { claimed: options.claimed }),
+    ...(options.gap === undefined ? {} : { gap: options.gap }),
   });
 
   const footerElement =
