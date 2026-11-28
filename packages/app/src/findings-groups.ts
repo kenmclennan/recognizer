@@ -1,11 +1,8 @@
-import { findingsSeverity } from "@recognizer/core";
+import { CORE_FINDING_GROUPS, findingsSeverity } from "@recognizer/core";
 import { EMPTY_CATALOG, type FindingCatalog } from "./finding-catalog";
-import groupFile from "./finding-groups.json";
 import { type FindingRow, orderFindings } from "./findings-order";
 
 export type GroupHelp = { means: string; todo: string };
-
-type FixedGroup = { key: string; name: string; means?: string; todo?: string };
 
 export type FindingGroupModel = {
   key: string;
@@ -15,7 +12,7 @@ export type FindingGroupModel = {
   rows: FindingRow[];
 };
 
-const FIXED: FixedGroup[] = groupFile.groups;
+const FIXED = CORE_FINDING_GROUPS;
 
 export function kindLabel(kind: string): string {
   const words = kind.replace(/[-_]+/g, " ").trim();
@@ -62,10 +59,7 @@ export function groupOf(
     return {
       key: fixed.key,
       name: fixed.name,
-      help:
-        fixed.means !== undefined && fixed.todo !== undefined
-          ? { means: fixed.means, todo: fixed.todo }
-          : null,
+      help: { means: fixed.means, todo: fixed.todo },
     };
   }
 
@@ -133,13 +127,7 @@ export function withEmptyGroups(
 
     return sensor !== undefined && !present.has(one.key) && noneYet(sensor);
   }).map((one) =>
-    empty(
-      one.key,
-      one.name,
-      one.means !== undefined && one.todo !== undefined
-        ? { means: one.means, todo: one.todo }
-        : null,
-    ),
+    empty(one.key, one.name, { means: one.means, todo: one.todo }),
   );
   const seen = new Set<string>();
   const planned = catalog.groups
