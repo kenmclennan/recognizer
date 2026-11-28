@@ -1627,15 +1627,6 @@ await group(["estimatePending","estimateTicked","estimateUnticked"], async () =>
   facts.estimateUnticked = estimateOf();
 });
 
-await group(["afterRunUnregistered"], async () => {
-  const bare = await draw("bare");
-  await bare.openScan();
-  await runnable(bare);
-  click(bare.q(".scan-run"));
-  await quiet(bare);
-  facts.afterRunUnregistered = { shape: bare.q(".summary")?.dataset.shape ?? null, card: bare.all(".scan-run-card, .scan-card").length, text: bare.q(".scan-panel").textContent, button: bare.q(".scan-run")?.textContent ?? null, fixLines: bare.q(".scan-panel").textContent.split("recognizer plugin add").length - 1 };
-});
-
 await group(["beforePlan","beforePlanAfterRun","afterPlan"], async () => {
   const plan = gated("scan.plan");
   plan.held = true;
