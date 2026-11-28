@@ -115,6 +115,20 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     expect(f.run.after.summary.shape).not.toBe("running");
   });
 
+  it("posts the describe result, the completion and the start to the tray in order for a finished run", () => {
+    expect(f.run.messages.map((m: Facts) => m.text)).toEqual([
+      "Describe wrote 2 lines, 0 files failed.",
+      "Scan complete - 4s",
+      "Scan started - C.R.A.P., tally, describe",
+    ]);
+  });
+
+  it("posts only the start to the tray for a stopped run", () => {
+    expect(f.stopMessages.map((m: Facts) => m.text)).toEqual([
+      "Scan started - describe",
+    ]);
+  });
+
   it("keeps a tests-running tick after the scan it ran in and writes it", () => {
     expect(f.run.crapTickAfter).toBe(true);
     expect(f.run.written.at(-1)).toContain("crap");
