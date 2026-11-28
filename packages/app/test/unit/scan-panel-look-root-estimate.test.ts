@@ -51,4 +51,12 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     expect(f.estimatePending.title).toContain("Mutation: no estimate yet");
     expect(f.estimateTicked.text).toBe("About 3 min");
   });
+
+  it("asks for the estimate once across renders while it keeps failing", () => {
+    expect(f.estimateFailing.before).toBeGreaterThan(0);
+    expect(f.estimateFailing.after).toBe(f.estimateFailing.before);
+    expect(f.estimateFailing.shown.exists).toBe(true);
+    expect(f.estimateFailing.shown.hidden).toBe(false);
+    expect(f.estimateFailing.afterChange).toBe(f.estimateFailing.before + 1);
+  });
 });

@@ -38,6 +38,7 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
 
   it("posts the failure and the scan start to the tray in order for a failed sensor", () => {
     expect(f.sensorFail.messages.map((m: Facts) => m.text)).toEqual([
+      "Scan failed - tally: broke",
       "tally failed: broke",
       "Scan started - tally",
     ]);
@@ -48,6 +49,7 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     expect(f.sensorFail.footer.text).toBe("");
     expect(f.sensorFail.footer.buttons).toEqual(["bell"]);
     expect(f.sensorFail.messages).toEqual([
+      { text: "Scan failed - tally: broke", actions: ["Open log"] },
       { text: "tally failed: broke", actions: ["Show", "Open log"] },
       { text: "Scan started - tally", actions: [] },
     ]);
@@ -145,6 +147,8 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
         text: "Describe wrote 0 lines, 2 files failed.",
         actions: ["Show", "Open log"],
       },
+      { text: "Scan failed - app/a.py: no describer", actions: ["Open log"] },
+      { text: "Scan started - describe", actions: [] },
     ]);
     expect(f.moduleFail.header).toContain("a.py");
     expect(f.moduleFail.reason).toBe("no describer");

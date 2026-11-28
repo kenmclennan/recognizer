@@ -810,11 +810,16 @@ describe("the look root", () => {
           `const drawn = await drawRecording(host, recording, { hostEvents: "later" });
   click(host.querySelector(".rail-scan"));
   await tick();
-  facts.before = drawn.sent().length;
+  let mutations = 0;
+  const watcher = new MutationObserver((records) => { mutations += records.length; });
+  watcher.observe(host, { childList: true, subtree: true, characterData: true, attributes: true });
+  await tick();
+  facts.before = mutations;
   drawn.deliverHostEvents();
   await tick();
   await tick();
-  facts.after = drawn.sent().length;
+  facts.after = mutations;
+  watcher.disconnect();
   drawn.dispose();`,
         ),
         "look-root-later",

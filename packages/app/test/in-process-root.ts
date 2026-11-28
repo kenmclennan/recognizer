@@ -31,6 +31,7 @@ export type InProcessRootOptions = {
   programs?: Record<string, Program>;
   origin?: { branch: string; commit: string };
   failing?: string[];
+  failFirst?: string[];
   rejects?: Record<string, string>;
   replies?: Record<string, unknown>;
   holds?: Record<string, Gate>;
@@ -304,6 +305,18 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
   let stored: StoredTicks = { ...FIXED_TICKS, ...options.ticks };
   const ticksWritten: Record<string, unknown>[] = [];
 
+  const failedOnce = new Set<string>();
+
+  const failsOnce = (name: string) => {
+    if (options.failFirst?.includes(name) !== true || failedOnce.has(name)) {
+      return false;
+    }
+
+    failedOnce.add(name);
+
+    return true;
+  };
+
   const answer = async (command: string, args: Record<string, unknown>) => {
     const held = options.holds?.[command];
 
@@ -315,9 +328,17 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
       throw new Error(`${command} failed`);
     }
 
+    if (command !== "core_call" && failsOnce(command)) {
+      throw new Error(`${command} failed`);
+    }
+
     switch (command) {
       case "core_call": {
         if (options.failing?.includes(String(args.op))) {
+          throw new Error(`${String(args.op)} failed`);
+        }
+
+        if (failsOnce(String(args.op))) {
           throw new Error(`${String(args.op)} failed`);
         }
 
