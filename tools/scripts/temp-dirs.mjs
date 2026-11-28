@@ -6,13 +6,13 @@ const created = [];
 
 let exitHandlerRegistered = false;
 
-export function makeTempDir(prefix) {
+export function makeTempDir(prefix, base = tmpdir()) {
   if (!exitHandlerRegistered) {
     exitHandlerRegistered = true;
     process.once("exit", removeTempDirs);
   }
 
-  const directory = mkdtempSync(join(tmpdir(), prefix));
+  const directory = mkdtempSync(join(base, prefix));
 
   created.push(directory);
 
