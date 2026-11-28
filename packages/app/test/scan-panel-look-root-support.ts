@@ -652,6 +652,14 @@ const suites = (ticks: Record<string, unknown> = {}, ran = false): Made => ({
   ...(ran ? { rest: { stages: RAN } } : {}),
 });
 
+const ONE_SUITE_CONFIG = `${CONFIG}tests:
+  - name: unit
+    language: python
+    directory: tests/unit
+    command: pytest
+    coverage: { path: coverage.xml, format: lcov }
+`;
+
 const STALE_CONFIG = `${CONFIG}tests:
   - name: app-suite
     language: python
@@ -769,6 +777,14 @@ const SCENARIOS3 = (): Record<string, LookScenario> => ({
     },
   }),
   suitesRan: made(suites({}, true)),
+  suiteAdded: made({
+    rest: {
+      stages: [
+        { name: "idle", run: async () => {} },
+        rewriteConfig("suiteAdded", ONE_SUITE_CONFIG),
+      ],
+    },
+  }),
   suitesStale: made({
     config: STALE_CONFIG,
     files: { [resultFile("crap")]: staleDoc },
@@ -1479,6 +1495,18 @@ await group(["suiteStart","suiteOpened","suiteFoldWritten","suiteAfterTick"], as
   facts.suiteFoldWritten = sm.writes().at(-1).folds;
   await suiteTick(sm, "crap", "unit");
   facts.suiteAfterTick = { sensor: sensorRow(sm, "crap"), written: sm.writes().at(-1) };
+});
+
+  await group(["suiteAddedAfterTick"], async () => {
+  const added = await draw("suiteAdded", { until: "idle" });
+  await added.openScan();
+  await added.setTick("crap", true);
+  const before = sensorRow(added, "crap");
+  await added.go("suiteAdded");
+  await tick(); await tick();
+  click(added.q('.scan-row[data-sensor="crap"] .scan-fold'));
+  await tick();
+  facts.suiteAddedAfterTick = { before, sensor: sensorRow(added, "crap"), fold: foldOf(added, "crap") };
 });
 
   await group(["suiteReopened","suiteArmed","suiteAfterScan","suiteWidths"], async () => {
