@@ -666,6 +666,15 @@ describe("the look root", () => {
       after: { served: number; claimed: string[] };
       received: number;
     };
+    let deferral = null as unknown as {
+      during: { served: number; settling: number; deferred: number };
+      after: { served: number };
+      received: number;
+    };
+    let heldNoDefer = null as unknown as {
+      during: { served: number; settling: number; deferred: number };
+    };
+    let zeroGap = null as unknown as { served: number; received: number };
     let counted = null as unknown as {
       plain: number;
       held: number;
@@ -744,6 +753,63 @@ describe("the look root", () => {
   facts.received = received;`,
         ),
         "look-root-held-claim",
+      );
+      deferral = await collectFacts(
+        replayHarness(
+          REPLAY([{ n: 1 }]),
+          `let release = () => {};
+  const gate = new Promise((resolve) => { release = resolve; });
+  installRecording(recording, {
+    answer: (command, args) => (command === "core_call" && args.op === "other.op" ? gate : undefined),
+  });
+  const internals = window.__TAURI_INTERNALS__;
+  let received = 0;
+  const handler = internals.transformCallback(() => { received += 1; });
+  await internals.invoke("plugin:event|listen", { event: "core-event", handler });
+  const reply = internals.invoke("core_call", { op: "other.op", args: {} });
+  await wait(() => dbg().deferred >= 1, "the event deferred");
+  facts.during = dbg();
+  release();
+  await reply;
+  await wait(() => dbg().served === 1, "the deferred event");
+  facts.after = dbg();
+  facts.received = received;`,
+        ),
+        "look-root-deferred",
+      );
+      heldNoDefer = await collectFacts(
+        replayHarness(
+          REPLAY([{ n: 1 }]),
+          `let release = () => {};
+  const gate = new Promise((resolve) => { release = resolve; });
+  installRecording(recording, {
+    hold: (command, args) => (command === "core_call" && args.op === "other.op" ? gate : undefined),
+  });
+  const internals = window.__TAURI_INTERNALS__;
+  const handler = internals.transformCallback(() => {});
+  await internals.invoke("plugin:event|listen", { event: "core-event", handler });
+  const reply = internals.invoke("core_call", { op: "other.op", args: {} });
+  await wait(() => dbg().served === 1, "the event served while the reply is held");
+  facts.during = dbg();
+  release();
+  await reply;`,
+        ),
+        "look-root-held-no-defer",
+      );
+      zeroGap = await collectFacts(
+        replayHarness(
+          REPLAY([{ n: 1 }, { n: 2 }]),
+          `installRecording(recording, { gap: 0 });
+  const internals = window.__TAURI_INTERNALS__;
+  let received = 0;
+  const handler = internals.transformCallback(() => { received += 1; });
+  await internals.invoke("plugin:event|listen", { event: "core-event", handler });
+  await internals.invoke("core_call", { op: "other.op", args: {} });
+  await wait(() => dbg().served === 2, "both events served");
+  facts.served = dbg().served;
+  facts.received = received;`,
+        ),
+        "look-root-zero-gap",
       );
       counted = await collectFacts(
         replayHarness(
@@ -984,6 +1050,24 @@ describe("the look root", () => {
       expect(heldClaim.after.served).toBe(1);
       expect(heldClaim.after.claimed).toEqual(["s1"]);
       expect(heldClaim.received).toBe(1);
+    });
+
+    it("an event is deferred while a request is in flight and served after it replies", () => {
+      expect(deferral.during.served).toBe(0);
+      expect(deferral.during.settling).toBe(1);
+      expect(deferral.after.served).toBe(1);
+      expect(deferral.received).toBe(1);
+    });
+
+    it("a held reply does not defer events", () => {
+      expect(heldNoDefer.during.served).toBe(1);
+      expect(heldNoDefer.during.settling).toBe(0);
+      expect(heldNoDefer.during.deferred).toBe(0);
+    });
+
+    it("a zero gap serves two events without the 25 ms spacing", () => {
+      expect(zeroGap.served).toBe(2);
+      expect(zeroGap.received).toBe(2);
     });
 
     it("pending counts a held reply until it is released", () => {
