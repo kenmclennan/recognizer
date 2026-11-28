@@ -36,6 +36,7 @@ export type Served = {
   deliverHostEvents: () => void;
   stop: () => void;
   sent: () => Sent[];
+  pending: () => number;
 };
 
 export type Drawn = {
@@ -45,6 +46,7 @@ export type Drawn = {
   deliverHostEvents: () => void;
   sent: () => Sent[];
   drained: () => Promise<void>;
+  pending: () => number;
 };
 
 export type DrawOptions = {
@@ -53,11 +55,17 @@ export type DrawOptions = {
   hostEvents?: "later";
   hold?: Hold;
   answer?: Answer;
+  claimed?: string[];
 };
 
 export function installRecording(
   given: Recording,
-  options: { until?: string; hold?: Hold; answer?: Answer } = {},
+  options: {
+    until?: string;
+    hold?: Hold;
+    answer?: Answer;
+    claimed?: string[];
+  } = {},
 ): Served {
   const recording = { ...given, events: [...given.events] };
   const marks = given.marks ?? {};
@@ -78,12 +86,22 @@ export function installRecording(
 
   const shared = host.__lookBridge;
   const { callbacks, listening } = shared;
-  const claimed = new Set<string>();
-  const abandoned = new Set<string>();
+  const claimed = new Set<string>(options.claimed ?? []);
+  const claimable = new Set(
+    recording.commands.flatMap(({ args, reply }) => {
+      if (args.op !== "scan.start") {
+        return [];
+      }
+
+      const ok = (reply as { ok?: unknown } | null)?.ok;
+
+      return typeof ok === "string" ? [ok] : [];
+    }),
+  );
+  let pending = 0;
   let stopped = false;
   let dripping = false;
   let started = false;
-  let waits = 0;
   const sent: Sent[] = [];
   const calls = new Map<string, number>();
 
@@ -95,9 +113,8 @@ export function installRecording(
       dripping,
       started,
       claimed: [...claimed],
-      abandoned: [...abandoned],
       total: recording.events.length,
-      next: String(JSON.stringify(recording.events[served])).slice(0, 200),
+      next: JSON.stringify(recording.events[served] ?? null).slice(0, 200),
     });
 
   const drip = () => {
@@ -119,25 +136,13 @@ export function installRecording(
     const payload = recording.events[served];
     const stream = (payload as { stream?: string }).stream;
 
-    if (
-      stream !== undefined &&
-      !abandoned.has(stream) &&
-      !claimed.has(stream)
-    ) {
-      waits += 1;
-
-      if (waits >= 8) {
-        abandoned.add(stream);
-        waits = 0;
-      }
-
+    if (stream !== undefined && claimable.has(stream) && !claimed.has(stream)) {
       dripping = true;
       setTimeout(drip, 25);
 
       return;
     }
 
-    waits = 0;
     served += 1;
 
     for (const id of listeners) {
@@ -162,12 +167,6 @@ export function installRecording(
 
     dripping = true;
 
-    if (stream !== undefined && abandoned.has(stream)) {
-      drip();
-
-      return;
-    }
-
     setTimeout(drip, 25);
   };
 
@@ -177,61 +176,13 @@ export function installRecording(
 
   target.__TAURI_INTERNALS__ = {
     invoke: async (command, args) => {
-      if (command === "plugin:event|listen") {
-        const event = String(args?.event);
+      pending += 1;
 
-        listening.set(event, [
-          ...(listening.get(event) ?? []),
-          Number(args?.handler),
-        ]);
-
-        return 0;
+      try {
+        return await answerInvoke(command, args);
+      } finally {
+        pending -= 1;
       }
-
-      if (command.startsWith("plugin:event|")) {
-        return 0;
-      }
-
-      if (!command.startsWith("plugin:")) {
-        sent.push({ command, args: args ?? {} });
-      }
-
-      const key = `${command} ${JSON.stringify(args ?? {})}`;
-      const call = (calls.get(key) ?? 0) + 1;
-
-      calls.set(key, call);
-
-      const held = options.hold?.(command, args ?? {}, call);
-      const declared = options.answer?.(command, args ?? {});
-      const reply =
-        declared !== undefined
-          ? declared
-          : answerFor(
-              recording,
-              command,
-              args,
-              options.until === undefined ? undefined : limit,
-              call,
-              commandLimit,
-            );
-
-      const claim = (reply as { ok?: unknown } | null)?.ok;
-
-      if (command === "core_call" && typeof claim === "string") {
-        claimed.add(claim);
-      }
-
-      if (!started && command === "core_call") {
-        started = true;
-        dripping = true;
-        setTimeout(drip, 50);
-      }
-
-      if (held !== undefined) {
-        await held;
-      }
-
-      return reply;
     },
     transformCallback: (callback) => {
       const id = shared.next;
@@ -247,6 +198,67 @@ export function installRecording(
       currentWebview: { label: "w-1", windowLabel: "w-1" },
     },
   };
+
+  async function answerInvoke(
+    command: string,
+    args?: Record<string, unknown>,
+  ): Promise<unknown> {
+    if (command === "plugin:event|listen") {
+      const event = String(args?.event);
+
+      listening.set(event, [
+        ...(listening.get(event) ?? []),
+        Number(args?.handler),
+      ]);
+
+      return 0;
+    }
+
+    if (command.startsWith("plugin:event|")) {
+      return 0;
+    }
+
+    if (!command.startsWith("plugin:")) {
+      sent.push({ command, args: args ?? {} });
+    }
+
+    const key = `${command} ${JSON.stringify(args ?? {})}`;
+    const call = (calls.get(key) ?? 0) + 1;
+
+    calls.set(key, call);
+
+    const held = options.hold?.(command, args ?? {}, call);
+    const declared = options.answer?.(command, args ?? {});
+    const reply =
+      declared !== undefined
+        ? declared
+        : answerFor(
+            recording,
+            command,
+            args,
+            options.until === undefined ? undefined : limit,
+            call,
+            commandLimit,
+          );
+
+    if (!started && command === "core_call") {
+      started = true;
+      dripping = true;
+      setTimeout(drip, 50);
+    }
+
+    if (held !== undefined) {
+      await held;
+    }
+
+    const claim = (reply as { ok?: unknown } | null)?.ok;
+
+    if (command === "core_call" && typeof claim === "string") {
+      claimed.add(claim);
+    }
+
+    return reply;
+  }
 
   return {
     drained: async () => {
@@ -278,6 +290,7 @@ export function installRecording(
       stopped = true;
     },
     sent: () => [...sent],
+    pending: () => pending,
   };
 }
 
@@ -295,6 +308,7 @@ export async function drawRecording(
     ...(options.until === undefined ? {} : { until: options.until }),
     ...(options.hold === undefined ? {} : { hold: options.hold }),
     ...(options.answer === undefined ? {} : { answer: options.answer }),
+    ...(options.claimed === undefined ? {} : { claimed: options.claimed }),
   });
 
   const footerElement =
@@ -339,6 +353,7 @@ export async function drawRecording(
         deliverHostEvents: () => served.deliverHostEvents(),
         sent: () => served.sent(),
         drained: () => served.drained(),
+        pending: () => served.pending(),
       };
 
       live = drawn;

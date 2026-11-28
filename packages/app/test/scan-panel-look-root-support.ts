@@ -896,6 +896,10 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 60));
 const until = async (ready, what) => { for (let waited = 0; !ready(); waited += 5) { if (waited >= 20000) throw new Error("timed out waiting for " + what + " :: " + (window.__lookDbg ? window.__lookDbg() : "") + " :: " + (document.querySelector(".scan-panel")?.textContent || "").slice(0, 400) + " :: " + (document.querySelector(".footer")?.textContent || "").slice(0, 200)); await new Promise((resolve) => setTimeout(resolve, 5)); } };
 const started = (m) => until(() => m.starts().length > 0, "the start request");
 const idle = (m) => until(() => m.q(".scan-run") !== null && m.q(".scan-stop") === null, "the Scan button after the run");
+const runnable = (m) => until(() => m.q(".scan-run") !== null, "the Scan button");
+const startsReach = (m, n) => until(() => m.starts().length >= n, "start request " + n);
+const heldReaches = (gate) => until(() => gate.seen >= 1, "the held request");
+const quiet = async (m) => { await new Promise((resolve) => setTimeout(resolve, 0)); await until(() => m.pending() === 0, "the app to go quiet"); };
 let lastQ = "";
 const click = (node) => { if (!node) throw new Error("click on nothing after " + lastQ + " EMPTY=" + (document.querySelector(".view-empty")?.textContent) + " LIST=" + (document.querySelector(".view-list")?.textContent)); return node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); };
 const host = document.getElementById("content");
@@ -944,8 +948,9 @@ async function draw(name, options = {}) {
   const starts = () => allStarts().slice(boot);
   const writes = () => sentOf("write_scan_ticks").map((one) => one.args);
   const opened = () => sentOf("open_in_editor").map((one) => one.args.relative);
+  const pending = () => drawn.pending();
   const go = async (mark) => { drawn.release(mark); await new Promise((r) => setTimeout(r, 30)); await drawn.drained(); await tick(); };
-  return { go, drawn, q, all, visible, rows, text, scanLineText, footerButtons, messages, message, act, setTick, panel, starts, writes, opened, sentOf, openScan };
+  return { go, pending, drawn, q, all, visible, rows, text, scanLineText, footerButtons, messages, message, act, setTick, panel, starts, writes, opened, sentOf, openScan };
 }
 
 async function group(keys, body) {
@@ -955,7 +960,7 @@ async function group(keys, body) {
 const SHARED = `
 const viewJson = (commit, steps) => JSON.stringify({ schema_version: 4, description: "Shows a.", commit, steps }, null, 2) + "\\n";
 const commitOf = (name) => recordings[name].loaded.scans[0].document.commit;
-const gated = (op) => { const gate = { held: false, release: () => {}, promise: null }; gate.promise = new Promise((resolve) => { gate.release = resolve; }); gate.hold = (command, args) => (gate.held && command === "core_call" && args.op === op ? gate.promise : undefined); return gate; };
+const gated = (op) => { const gate = { held: false, seen: 0, release: () => {}, promise: null }; gate.promise = new Promise((resolve) => { gate.release = resolve; }); gate.hold = (command, args) => { if (gate.held && command === "core_call" && args.op === op) { gate.seen += 1; return gate.promise; } return undefined; }; return gate; };
 
 const whyFacts = (m, key) => {
   const row = m.q('.scan-row[data-sensor="' + key + '"]');
@@ -980,8 +985,9 @@ const reasonScan = async (name, sensor) => {
   const m = await draw(name, { until: "idle" });
   await m.openScan();
   await m.setTick(sensor, true);
+  await runnable(m);
   click(m.q(".scan-run"));
-  await tick();
+  await started(m);
   await m.go("ran");
   await tick(); await tick(); await tick();
   return m;
@@ -1144,8 +1150,9 @@ await group(["scopeNone","scopeUntitled","scopeUntitledOn","scopeOff","scopeOn",
   await tick();
   facts.scopeOn = { scope: scopeOf(), describe: stateOf("describe"), mutation: stateOf("mutation"), mutationNote: noteOf("mutation"), crap: stateOf("crap"), duplication: stateOf("tally"), written: sc.writes().at(-1) };
   start.held = true;
+  await runnable(sc);
   click(sc.q(".scan-run"));
-  await tick();
+  await heldReaches(start);
   facts.scopeRunning = scopeOf();
   start.held = false;
   start.release();
@@ -1158,7 +1165,7 @@ await group(["scopeNone","scopeUntitled","scopeUntitledOn","scopeOff","scopeOn",
   await tick();
   await idle(sc);
   click(sc.q(".scan-run"));
-  await tick(); await tick();
+  await startsReach(sc, 2);
   facts.scopeOffRan = sc.starts().map((plan) => plan.modules);
   facts.dbgRec = recordings.scope.commands.filter((c) => c.args.op === "scan.plan").map((c) => JSON.stringify(c.args));
   facts.dbgPlans = sc.sentOf("core_call").filter((o) => o.args.op === "scan.plan" || o.args.op === "scan.start").map((o) => JSON.stringify(o.args).slice(0, 700));
@@ -1184,12 +1191,13 @@ await group(["emptyCanvas","emptyCanvasClick","idleButton","idleClick","emptyCan
   const beforeIdle = { ran: em.starts().length, written: em.writes().length };
   facts.idleButton = { label: em.q(".scan-run").textContent, disabled: em.q(".scan-run").disabled, text: em.q(".scan-panel").textContent };
   em.q(".scan-run").click();
-  await tick(); await tick();
+  await quiet(em);
   facts.idleClick = { ran: em.starts().length - beforeIdle.ran, written: em.writes().length - beforeIdle.written };
   click(em.q(".scan-run-mode-full"));
   await tick();
+  await runnable(em);
   click(em.q(".scan-run"));
-  await tick(); await tick();
+  await startsReach(em, 1);
   facts.emptyCanvasRun = { modules: em.starts().map((plan) => plan.modules), onlyView: em.writes().every((write) => write.onlyView === true) };
 });
 
@@ -1256,8 +1264,9 @@ await group(["restart"], async () => {
 await group(["failed"], async () => {
   const t = await draw("failed", { until: "idle", fake: true });
   await t.openScan();
+  await runnable(t);
   click(t.q(".scan-run"));
-  await tick();
+  await started(t);
   await t.go("ran");
   await tick(); await tick();
   facts.failed = t.panel();
@@ -1266,8 +1275,9 @@ await group(["failed"], async () => {
 await group(["sensorFail"], async () => {
   const t = await draw("failed", { until: "idle", fake: true });
   await t.openScan();
+  await runnable(t);
   click(t.q(".scan-run"));
-  await tick();
+  await started(t);
   await t.go("ran");
   await tick(); await tick();
   click(t.q(".rail-files"));
@@ -1300,8 +1310,9 @@ await group(["moduleFail","missing"], async () => {
       .map((e) => Date.parse(e.run.started_at)),
   );
   clock.offset = recordedStart - 1000 - realNow();
+  await runnable(m);
   click(m.q(".scan-run"));
-  await tick();
+  await started(m);
   await m.go("ran");
   await tick(); await tick();
   click(m.q(".rail-files"));
@@ -1340,8 +1351,9 @@ await group(["run"], async () => {
   await c.setTick("describe", true);
   await c.setTick("crap", true);
   hold.held = true;
+  await runnable(c);
   click(c.q(".scan-run"));
-  await tick();
+  await heldReaches(hold);
   const heldSamples = c.rows().filter((r) => r.spinner > 0).length;
   const heldPlans = c.starts().length;
   hold.held = false;
@@ -1398,8 +1410,9 @@ await group(["stopWhileRunning","modeWhileRunning","ticksWhileRunning","ticksAft
   const s = await draw("stopping", { until: "idle" });
   await s.openScan();
   await s.setTick("describe", true);
+  await runnable(s);
   click(s.q(".scan-run"));
-  await tick();
+  await started(s);
   await s.go("describing");
   await tick(); await tick(); await tick();
   facts.stopWhileRunning = { count: s.all(".scan-buttons .scan-stop").length, buttons: s.panel().buttons, order: s.all(".scan-buttons button").map((b) => b.className.split(" ")[0]) };
@@ -1451,8 +1464,9 @@ await group(["suiteStart","suiteOpened","suiteFoldWritten","suiteAfterTick"], as
   facts.suiteArmed = sensorRow(reopened, "crap");
   click(reopened.q(".scan-run-mode-full"));
   await tick();
+  await runnable(reopened);
   click(reopened.q(".scan-run"));
-  await tick();
+  await startsReach(reopened, 1);
   await reopened.go("ran");
   await tick(); await tick(); await tick();
   facts.suiteAfterScan = { sensor: sensorRow(reopened, "crap"), fold: foldOf(reopened, "crap"), plan: reopened.starts().at(-1) };
@@ -1485,8 +1499,8 @@ await group(["foldAcrossRebuild","foldReopened","foldSecondScan"], async () => {
   const foldBefore = { instance: foldRun.drawn.explorer(), chevron: foldRun.q('.scan-row[data-sensor="crap"] .scan-fold').getAttribute("aria-expanded"), suites: foldOf(foldRun, "crap").suites.length, folds: [...foldRun.writes().at(-1).folds] };
   click(foldRun.q(".scan-run-mode-full"));
   await tick();
+  await runnable(foldRun);
   click(foldRun.q(".scan-run"));
-  await tick();
   await started(foldRun);
   await foldRun.go("ran");
   await tick(); await tick(); await tick();
@@ -1500,7 +1514,7 @@ await group(["foldAcrossRebuild","foldReopened","foldSecondScan"], async () => {
   await tick();
   await idle(foldRun);
   click(foldRun.q(".scan-run"));
-  await tick(); await tick(); await tick();
+  await startsReach(foldRun, 2);
   facts.foldSecondScan = { chevron: foldRun.q('.scan-row[data-sensor="crap"] .scan-fold').getAttribute("aria-expanded") };
 });
 
@@ -1521,8 +1535,9 @@ await group(["memoryAcrossFirstScan"], async () => {
   await tick();
   click(memoryRun.q(".scan-run-mode-full"));
   await tick();
+  await runnable(memoryRun);
   click(memoryRun.q(".scan-run"));
-  await tick();
+  await startsReach(memoryRun, 1);
   await memoryRun.go("ran");
   await tick(); await tick(); await tick();
   facts.memoryAcrossFirstScan = { before: { rows: memoryBefore.rows, opened: memoryBefore.opened }, rebuilt: memoryRun.drawn.explorer() !== memoryBefore.instance, rows: memoryRows(), inspector: memoryRun.q(".inspector-open") !== null };
@@ -1569,8 +1584,9 @@ await group(["estimatePending","estimateTicked","estimateUnticked"], async () =>
 await group(["afterRunUnregistered"], async () => {
   const bare = await draw("bare");
   await bare.openScan();
+  await runnable(bare);
   click(bare.q(".scan-run"));
-  await tick(); await tick(); await tick();
+  await quiet(bare);
   facts.afterRunUnregistered = { shape: bare.q(".summary")?.dataset.shape ?? null, card: bare.all(".scan-run-card, .scan-card").length, text: bare.q(".scan-panel").textContent, button: bare.q(".scan-run")?.textContent ?? null, fixLines: bare.q(".scan-panel").textContent.split("recognizer plugin add").length - 1 };
 });
 
@@ -1580,8 +1596,9 @@ await group(["beforePlan","beforePlanAfterRun","afterPlan"], async () => {
   const pending = await draw("plain", { hold: plan.hold });
   await pending.openScan();
   facts.beforePlan = pending.panel();
+  await runnable(pending);
   click(pending.q(".scan-run"));
-  await tick(); await tick();
+  await heldReaches(plan);
   facts.beforePlanAfterRun = pending.panel();
   plan.held = false;
   plan.release();
@@ -1594,8 +1611,8 @@ await group(["secondScanWaitsForRun"], async () => {
   await waits.openScan();
   click(waits.q(".scan-run-mode-full"));
   await tick();
+  await runnable(waits);
   click(waits.q(".scan-run"));
-  await tick();
   await started(waits);
   const duringRun = { run: waits.q(".scan-run") !== null, stop: waits.q(".scan-stop") !== null };
   await waits.go("ran");
