@@ -30,8 +30,64 @@ export type ScanPanelActions = {
 export type ScanPanelView = {
   element: HTMLElement;
   render: (model: ScanPanelModel) => void;
+  refreshAges: (model: ScanPanelModel) => void;
   reveal: (key: string) => void;
 };
+
+type FocusDescriptor = {
+  path: number[];
+  tagName: string;
+  className: string;
+  label: string | null;
+};
+
+function focusOf(root: HTMLElement): FocusDescriptor | null {
+  const active = document.activeElement;
+
+  if (active === null || active === root || !root.contains(active)) {
+    return null;
+  }
+
+  const path: number[] = [];
+  let node: Element = active;
+
+  while (node !== root) {
+    const parent: Element | null = node.parentElement;
+
+    if (parent === null) {
+      return null;
+    }
+
+    path.unshift(Array.prototype.indexOf.call(parent.children, node));
+    node = parent;
+  }
+
+  return {
+    path,
+    tagName: active.tagName,
+    className: active.className,
+    label: active.getAttribute("aria-label"),
+  };
+}
+
+function restoreFocus(root: HTMLElement, focus: FocusDescriptor): void {
+  let node: Element | undefined = root;
+
+  for (const index of focus.path) {
+    node = node?.children[index];
+  }
+
+  if (
+    node instanceof HTMLElement &&
+    node !== root &&
+    node.tagName === focus.tagName &&
+    node.className === focus.className &&
+    node.getAttribute("aria-label") === focus.label &&
+    !(node as HTMLInputElement | HTMLButtonElement).disabled
+  ) {
+    node.focus();
+  }
+}
 
 function stateTone(state: ResultState): string {
   switch (state.kind) {
@@ -400,7 +456,7 @@ export function buildScanPanelView(actions: ScanPanelActions): ScanPanelView {
 
   element.append(header, sub, list, controls, buttons, estimate);
 
-  return {
+  const view: ScanPanelView = {
     element,
     reveal(key) {
       element
@@ -484,5 +540,16 @@ export function buildScanPanelView(actions: ScanPanelActions): ScanPanelView {
 
       buttons.replaceChildren(run);
     },
+    refreshAges(model) {
+      const focus = focusOf(element);
+
+      view.render(model);
+
+      if (focus !== null) {
+        restoreFocus(element, focus);
+      }
+    },
   };
+
+  return view;
 }

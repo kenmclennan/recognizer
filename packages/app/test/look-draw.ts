@@ -97,7 +97,7 @@ export function installRecording(
       claimed: [...claimed],
       abandoned: [...abandoned],
       total: recording.events.length,
-      next: JSON.stringify(recording.events[served]).slice(0, 200),
+      next: String(JSON.stringify(recording.events[served])).slice(0, 200),
     });
 
   const drip = () => {

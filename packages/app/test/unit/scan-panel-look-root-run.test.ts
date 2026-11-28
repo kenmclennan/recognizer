@@ -19,6 +19,25 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     f = (await scanPanelFacts([...eachGroup(GROUPS3A)])).facts;
   }, scaledTimeout(900000));
 
+  it("advances the Scan panel header and a finished row's age on the minute tick and sends nothing", () => {
+    expect(f.run.aged.ticks).toBe(1);
+    expect(f.run.aged.before).toEqual({ header: "Ran just now", crap: "now" });
+    expect(f.run.aged.after).toEqual({
+      header: "Ran 3 minutes ago",
+      crap: "3m",
+    });
+    expect(f.run.aged.sentAfter).toBe(f.run.aged.sentBefore);
+    expect(f.run.aged.startsAfter).toBe(f.run.aged.startsBefore);
+  });
+
+  it("keeps keyboard focus on the same Scan panel checkbox across the minute tick", () => {
+    expect(f.run.focus.before.focused).toBe(true);
+    expect(f.run.focus.after.replaced).toBe(true);
+    expect(f.run.focus.after.key).toBe(f.run.focus.before.key);
+    expect(f.run.focus.after.isCheckbox).toBe(true);
+    expect(f.run.focus.after.connected).toBe(true);
+  });
+
   it("matches the run card while running: A scan is running., every planned row running, the Scanning card with a row bar and a single Stop", () => {
     expect(f.run.first).not.toBeNull();
     expect(f.run.heldSamples).toBe(4);
