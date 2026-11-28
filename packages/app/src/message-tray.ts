@@ -52,6 +52,7 @@ export type TraySnapshot = {
 export type MessageTray = {
   post: (input: MessageInput) => number | null;
   withdraw: (id: number) => void;
+  remove: (id: number) => void;
   relabel: (id: number, label: string) => void;
   reconcile: (foundKeys: readonly string[]) => void;
   attach: (id: number, extra: MessageAction) => void;
@@ -186,6 +187,20 @@ export function createMessageTray(
         message.action = null;
         changed();
       }
+    },
+    remove(id) {
+      if (find(id) === undefined) {
+        return;
+      }
+
+      held = held.filter((message) => message.id !== id);
+      drawnUnread.delete(id);
+
+      if (toastId === id) {
+        hideToast();
+      }
+
+      changed();
     },
     relabel(id, label) {
       const message = find(id);

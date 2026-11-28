@@ -70,7 +70,8 @@ export type RescanPorts<Carried> = {
   settled: () => void;
   attached: () => void;
   hasExplorer: () => boolean;
-  blocked: (text: string) => void;
+  blocked: (text: string, posted?: boolean) => void;
+  withdraw: (id: number) => void;
   post: (input: MessageInput) => number | null;
   attach: (id: number, extra: MessageAction) => void;
   openLog: (log: string) => void;
@@ -171,6 +172,7 @@ export function createRescanner<Carried>(
   let heading: string | null = null;
   let headingNames = false;
   let failureIds: number[] = [];
+  let extractIds = new Map<string, { id: number; reason: string }>();
   let splitting: Promise<void> = Promise.resolve();
   let lastUpdate: ProgressUpdate = { scanning: null };
   let record: ScanRunRecord | null = null;
@@ -487,12 +489,16 @@ export function createRescanner<Carried>(
         return () => reload();
       case "extract-ended":
         if (change.outcome === "failed") {
-          remember(
-            ports.post({
-              kind: "error",
-              text: `${change.name} failed: ${change.reason}`,
-            }),
-          );
+          const id = ports.post({
+            kind: "error",
+            text: `${change.name} failed: ${change.reason}`,
+          });
+
+          remember(id);
+
+          if (id !== null) {
+            extractIds.set(change.name, { id, reason: change.reason });
+          }
         }
 
         return null;
@@ -568,6 +574,7 @@ export function createRescanner<Carried>(
     liveRunId = scan.run_id;
     adoptedThisScan = own !== null || keepAdopted ? adoptedThisScan : false;
     failureIds = [];
+    extractIds = new Map();
     linkedFailures = new Set();
     rows = [
       ...(scan.describe
@@ -590,6 +597,33 @@ export function createRescanner<Carried>(
     });
     publish();
     await drain();
+  }
+
+  function mergedExtract(
+    scan: ScanRunRecord,
+  ): { name: string; id: number } | null {
+    if (scan.phase !== "failed" || scan.failure === null) {
+      return null;
+    }
+
+    const { sensor, reason } = scan.failure;
+    const own = extractIds.get(sensor);
+
+    if (own !== undefined) {
+      return { name: sensor, id: own.id };
+    }
+
+    if (sensor !== "scan") {
+      return null;
+    }
+
+    for (const [name, held] of extractIds) {
+      if (held.reason === reason) {
+        return { name, id: held.id };
+      }
+    }
+
+    return null;
   }
 
   function endText(scan: ScanRunRecord): MessageInput | null {
@@ -671,14 +705,20 @@ export function createRescanner<Carried>(
       resetProgress();
       emit({ scanning: null });
       ports.post({ kind: "error", text: `Scan failed - ${text}` });
-      await openFromCache();
-      ports.blocked(text);
+      ports.blocked(text, true);
       ports.settled();
 
       return;
     }
 
     const message = endText(scan);
+    const merged = mergedExtract(scan);
+
+    if (merged !== null) {
+      ports.withdraw(merged.id);
+      failureIds = failureIds.filter((id) => id !== merged.id);
+      extractIds.delete(merged.name);
+    }
 
     if (message !== null) {
       const id = ports.post(message);
@@ -902,7 +942,7 @@ export function createRescanner<Carried>(
       text: `Scan ${result.status === "refused" ? "refused" : "failed"} - ${text}`,
     });
     await openFromCache();
-    ports.blocked(text);
+    ports.blocked(text, true);
     ports.settled();
 
     return true;
@@ -971,6 +1011,7 @@ export function createRescanner<Carried>(
     }
 
     failureIds = [];
+    extractIds = new Map();
     adoptedThisScan = false;
     rows = [
       ...(plan.analysis

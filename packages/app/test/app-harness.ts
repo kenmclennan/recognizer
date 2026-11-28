@@ -67,6 +67,7 @@ export type Tray = {
   posted: { id: number; input: MessageInput }[];
   attached: { id: number; extra: MessageAction }[];
   withdrawn: number[];
+  removed: number[];
   relabelled: { id: number; label: string }[];
 };
 
@@ -97,6 +98,7 @@ export function recordingView(): RecordingView {
     posted: [],
     attached: [],
     withdrawn: [],
+    removed: [],
     relabelled: [],
   };
 
@@ -122,6 +124,9 @@ export function recordingView(): RecordingView {
     },
     withdraw: (id) => {
       tray.withdrawn.push(id);
+    },
+    remove: (id) => {
+      tray.removed.push(id);
     },
     relabel: (id, label) => {
       tray.relabelled.push({ id, label });

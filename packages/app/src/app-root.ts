@@ -320,10 +320,10 @@ export function composeApp(view: AppView): App {
       refreshDoctor();
     },
     hasExplorer: () => explorer !== null,
-    blocked: (text) => {
+    blocked: (text, posted) => {
       if (explorer === null) {
         view.showMessage(text, true);
-      } else {
+      } else if (posted !== true) {
         footerView.post({
           kind: "error",
           text: `The recognizer scan exited non-zero: ${text}`,
@@ -331,6 +331,7 @@ export function composeApp(view: AppView): App {
       }
     },
     post: (input) => footerView.post(input),
+    withdraw: (id) => footerView.remove(id),
     attach: (id, extra) => footerView.attach(id, extra),
     show: (target) => explorer?.show(target),
     openLog: openLogFile,

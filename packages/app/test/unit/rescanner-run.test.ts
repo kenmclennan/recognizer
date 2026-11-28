@@ -519,7 +519,7 @@ describe("createRescanner", () => {
     ).toHaveLength(1);
   });
 
-  it("attaches Open log once to each failure of a mixed run, the Scan failed message included, and posts an extract failure", async () => {
+  it("attaches Open log to the end message and the sensor failure when the scan fails as a whole", async () => {
     const { root, opened, host } = await begin(
       { alpha: {}, beta: { fails: true } },
       {
@@ -550,13 +550,13 @@ describe("createRescanner", () => {
       (one) => one.extra.label === "Open log",
     );
 
-    expect(extract?.input.text).toBe(
-      "typescript failed: scanner-failed - exit 1: boom",
+    expect(root.view.tray.removed).toEqual([extract?.id]);
+    expect(ended?.input.text).toBe(
+      "Scan failed - scan: scanner-failed - exit 1: boom",
     );
-    expect(extract?.input.action).toBeUndefined();
     expect(sensor?.input.action?.label).toBe("Show");
     expect(attached.map((one) => one.id).sort()).toEqual(
-      [extract?.id, sensor?.id, ended?.id].sort(),
+      [ended?.id, sensor?.id].sort(),
     );
   });
 
@@ -610,7 +610,7 @@ describe("createRescanner", () => {
     expect(root.view.tray.attached).toEqual([]);
   });
 
-  it("reports a command that is missing or failed as blocked and clears the footer", async () => {
+  it("reports a missing or failed command as one Scan failed message and clears the footer", async () => {
     const replies: Record<string, unknown> = {};
     const missing = await begin({ alpha: {} }, { replies });
 
@@ -627,10 +627,10 @@ describe("createRescanner", () => {
       (one) => one.input.text,
     );
 
-    expect(missingTexts).toContain("Scan failed - install it");
-    expect(missingTexts).toContain(
-      "The recognizer scan exited non-zero: install it",
-    );
+    expect(
+      missingTexts.filter((one) => one === "Scan failed - install it"),
+    ).toHaveLength(1);
+    expect(missingTexts.some((one) => /exited non-zero/.test(one))).toBe(false);
     expect(missing.root.view.progress.at(-1)).toBeNull();
 
     const rejects: Record<string, string> = {};
@@ -647,10 +647,10 @@ describe("createRescanner", () => {
       (one) => one.input.text,
     );
 
-    expect(failedTexts).toContain("Scan failed - bad flag");
-    expect(failedTexts).toContain(
-      "The recognizer scan exited non-zero: bad flag",
-    );
+    expect(
+      failedTexts.filter((one) => one === "Scan failed - bad flag"),
+    ).toHaveLength(1);
+    expect(failedTexts.some((one) => /exited non-zero/.test(one))).toBe(false);
     expect(failed.root.view.progress.at(-1)).toBeNull();
   });
 
@@ -695,16 +695,20 @@ describe("createRescanner", () => {
 
     host.run(null);
     await settledRun(root, second);
-    await reaches(root, postedText(root, /^The recognizer scan exited/));
+    await reaches(
+      root,
+      postedText(root, /^Scan failed - describe did not run/),
+    );
 
     const texts = root.view.tray.posted.map((one) => one.input.text);
 
-    expect(texts).toContain(
-      "Scan failed - describe did not run: it ran no entries",
-    );
-    expect(texts).toContain(
-      "The recognizer scan exited non-zero: describe did not run: it ran no entries",
-    );
+    expect(
+      texts.filter(
+        (one) =>
+          one === "Scan failed - describe did not run: it ran no entries",
+      ),
+    ).toHaveLength(1);
+    expect(texts.some((one) => /exited non-zero/.test(one))).toBe(false);
     expect(root.view.progress.at(-1)).toBeNull();
   });
 
@@ -1046,20 +1050,17 @@ describe("createRescanner", () => {
       return { root, order };
     };
 
-    it("builds the explorer from the cache before reporting the failure", async () => {
+    it("builds the explorer from the cache and reports the failure once", async () => {
       const { root, order } = await failingOpen(cachedScan());
 
       expect(root.view.explorer()).not.toBeNull();
-
-      const at = [
-        order.indexOf("explorer"),
-        order.findIndex((one) =>
-          /^post:The recognizer scan exited.*scan\.start failed/.test(one),
+      expect(order).toContain("explorer");
+      expect(
+        order.filter((one) =>
+          /^post:Scan failed.*scan\.start failed/.test(one),
         ),
-      ];
-
-      expect(at.every((index) => index >= 0)).toBe(true);
-      expect(at).toEqual([...at].sort((a, b) => a - b));
+      ).toHaveLength(1);
+      expect(order.some((one) => /exited non-zero/.test(one))).toBe(false);
     });
 
     it("blocks with no explorer when nothing is cached", async () => {
