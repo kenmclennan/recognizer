@@ -39,6 +39,8 @@ export type ScanEstimate = { text: string; title: string };
 export const NO_ESTIMATE_TEXT =
   "No estimate until this repository has been scanned";
 
+export const FAILED_ESTIMATE_TEXT = "The estimate could not be worked out";
+
 export function roundedTime(ms: number): string {
   const seconds = ms / 1000;
 
@@ -85,12 +87,18 @@ function missingText(part: EstimatePart): string {
   return `${part.name}: ${part.basis ?? "no estimate yet"}`;
 }
 
-export function estimateLine(parts: readonly EstimatePart[]): ScanEstimate {
+export function estimateLine(
+  parts: readonly EstimatePart[],
+  failed = false,
+): ScanEstimate {
   const known = parts.filter((one) => one.ms !== null);
   const missing = parts.filter((one) => one.ms === null);
 
   if (known.length === 0) {
-    return { text: NO_ESTIMATE_TEXT, title: "" };
+    return {
+      text: failed ? FAILED_ESTIMATE_TEXT : NO_ESTIMATE_TEXT,
+      title: "",
+    };
   }
 
   const total = known.reduce((sum, one) => sum + (one.ms as number), 0);

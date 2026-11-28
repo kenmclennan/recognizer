@@ -131,6 +131,7 @@ export type PanelInput = {
   freshness?: Record<string, DocumentFreshness>;
   runView?: RunInput | null;
   estimate?: EstimateAnswer | null;
+  estimateFailed?: boolean;
   work?: Record<string, PlannedWork>;
   plan?: PlanAnswer | null;
   tests?: string | null;
@@ -874,7 +875,7 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
       planned.idle ||
       INERT_LABELS.includes(freshness.action.primary.label)
         ? null
-        : estimateLine(answered?.parts ?? []),
+        : estimateLine(answered?.parts ?? [], input.estimateFailed ?? false),
     estimateRequest,
   };
 }

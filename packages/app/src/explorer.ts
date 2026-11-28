@@ -3163,6 +3163,10 @@ export function showExplorer(
     return scanPanel({
       ...worked,
       estimate: estimates.answerFor(second.estimateRequest, estimateStamp),
+      estimateFailed: estimates.hasFailed(
+        second.estimateRequest,
+        estimateStamp,
+      ),
     });
   }
 
