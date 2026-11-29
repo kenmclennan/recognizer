@@ -16,11 +16,6 @@ run-log packages/cli/src/run-log.ts
 run-log packages/cli/src/serve/refusals.ts
 run-log packages/cli/src/serve/setup-run.ts
 run-log packages/cli/src/setup-command.ts
-scan-run-files packages/cli/src/scan-answer.ts
-scan-run-files packages/cli/src/scan-marker.ts
-scan-run-files packages/cli/src/serve/service.ts
-scan-run-files packages/cli/src/serve/stop-by-repository.ts
-scan-run-files packages/cli/src/serve/watch.ts
 serve-scratch packages/cli/src/serve/scan-files.ts
 serve-scratch packages/cli/src/serve/sensor-work.ts
 serve-scratch packages/cli/src/serve/service.ts

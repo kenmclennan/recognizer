@@ -16,7 +16,7 @@ async function opened(root: Awaited<ReturnType<typeof appRoot>>) {
 
 describe("two apps built in one test", () => {
   it(
-    "a_second_app_in_one_test_detaches_the_first_apps_core_event_listeners",
+    "each_app_composed_in_one_test_attaches_its_own_two_core_event_listeners",
     async () => {
       const first = await appRoot({ own: true });
 

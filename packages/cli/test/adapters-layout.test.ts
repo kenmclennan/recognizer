@@ -32,6 +32,8 @@ const expected: Record<string, string[]> = {
     "scan-cache-adapter.ts",
     "scan-document-types.ts",
     "scan-lock-adapter.ts",
+    "scan-run-io.ts",
+    "scan-run-paths.ts",
     "scan-translator.ts",
     "setup-files-adapter.ts",
     "source-files-adapter.ts",

@@ -14,7 +14,6 @@ packages/app/test/unit/look-support.test.ts
 packages/app/test/unit/member-marks-look.test.ts
 packages/app/test/unit/notes-look.test.ts
 packages/app/test/unit/notes-order-look.test.ts
-packages/app/test/unit/plan-views-look.test.ts
 packages/app/test/unit/repository-state-fake.test.ts
 packages/app/test/unit/scan-fake.test.ts
 packages/app/test/unit/scan-panel-look.test.ts
