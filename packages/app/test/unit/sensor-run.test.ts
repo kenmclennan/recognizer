@@ -253,7 +253,7 @@ describe("senseRepository", () => {
   );
 
   it(
-    "shows not run then could not be read for an unreadable structure file",
+    "shows one failed row for an unreadable structure file",
     async () => {
       const root = await inProcessAppRoot({
         uncommitted: true,
@@ -264,7 +264,6 @@ describe("senseRepository", () => {
       );
 
       expect(rows).toEqual([
-        { name: "structure", status: "not run" },
         { name: "structure", status: "failed", reason: "could not be read" },
       ]);
     },

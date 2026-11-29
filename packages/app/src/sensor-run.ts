@@ -236,8 +236,13 @@ export async function senseRepository(
   const { status } = analysis;
   let structure: SensorFindingsHeader | null = null;
 
+  const structureUnreadable = read.refused.includes("structure");
+
   if (status.status === "ran") {
     structure = structureFile?.document ?? null;
+  }
+
+  if (!structureUnreadable && status.status === "ran") {
     statuses.push({
       name: "structure",
       status: "ran",
@@ -251,7 +256,7 @@ export async function senseRepository(
         ? {}
         : { unknownFiles: status.unknownFiles }),
     });
-  } else {
+  } else if (!structureUnreadable) {
     statuses.push({ name: "structure", status: status.status });
   }
 
