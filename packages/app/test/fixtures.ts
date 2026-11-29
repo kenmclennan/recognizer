@@ -409,6 +409,7 @@ export function publishedAnalysisSensor(): InstalledSensor {
     inputsDigest: "d",
     analysis: analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
     rows: {},
+    outcomes: {},
   }) as { status: "ok"; sensors: InstalledSensor[] };
 
   return installed.sensors[0] as InstalledSensor;

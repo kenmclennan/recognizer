@@ -1,4 +1,9 @@
-import type { Diagnosis, PluginRunView, RunView } from "@recognizer/core";
+import {
+  type Diagnosis,
+  type PluginRunView,
+  pluginEndOf,
+  type RunView,
+} from "@recognizer/core";
 import { began } from "./scan-progress";
 
 export type RunChange =
@@ -32,14 +37,6 @@ function ended(plugin: PluginRunView): boolean {
   );
 }
 
-function outcomeOf(plugin: PluginRunView): "ok" | "failed" | "stopped" {
-  return plugin.state === "finished"
-    ? "ok"
-    : plugin.state === "stopped"
-      ? "stopped"
-      : "failed";
-}
-
 function describeChanges(
   before: PluginRunView | undefined,
   after: PluginRunView,
@@ -64,16 +61,9 @@ function describeChanges(
   }
 
   if (ended(after) && !(before !== undefined && ended(before))) {
-    const halted = after.state === "stopped" && run.describeHalt !== null;
-    const everyFileFailed =
-      after.tally !== null &&
-      after.progress !== null &&
-      after.progress.done > 0 &&
-      after.tally.failed === after.progress.done;
-
     changes.push({
       kind: "describe-ended",
-      outcome: halted ? (everyFileFailed ? "failed" : "ok") : outcomeOf(after),
+      outcome: pluginEndOf(after, run),
       reason:
         after.failure?.reason ?? after.tally?.firstFailure?.reason ?? "failed",
     });
@@ -120,7 +110,7 @@ export function runChangesBetween(
         changes.push({
           kind: "sense-ended",
           name: plugin.name,
-          outcome: outcomeOf(plugin),
+          outcome: pluginEndOf(plugin, after),
           reason: plugin.failure?.reason ?? "failed",
           diagnosis: plugin.failure?.diagnosis ?? null,
         });
@@ -133,7 +123,7 @@ export function runChangesBetween(
       changes.push({
         kind: "extract-ended",
         name: plugin.name,
-        outcome: outcomeOf(plugin),
+        outcome: pluginEndOf(plugin, after),
         reason: plugin.failure?.reason ?? "failed",
       });
     }

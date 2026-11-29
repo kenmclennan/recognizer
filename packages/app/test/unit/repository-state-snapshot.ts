@@ -38,6 +38,7 @@ export function snapshotOf(
     inputsDigest: "d",
     analysis: analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
     rows: {},
+    outcomes: {},
     ...extra,
   };
 }

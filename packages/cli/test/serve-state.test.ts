@@ -294,6 +294,9 @@ describe("serve repository state", () => {
 
     expect(plugin.failure.reason).not.toBe("");
     expect(plugin.failure.diagnosis.code).toBe("no-coverage");
+    expect(failed.outcomes.crap.failure.reason).toBe(plugin.failure.reason);
+    expect(failed.outcomes.crap.failure.diagnosis.code).toBe("no-coverage");
+    expect(typeof failed.outcomes.crap.finishedAt).toBe("number");
 
     for (const state of states(root, watch)) {
       const seen = state.run?.plugins.find((one: Line) => one.name === "crap");

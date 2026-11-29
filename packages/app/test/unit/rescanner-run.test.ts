@@ -625,6 +625,72 @@ describe("createRescanner", () => {
     expect(second.host.runState().failures).toEqual({});
   });
 
+  it("keeps a failure across a run that does not include the plugin", async () => {
+    const { root, opened, host } = await begin(
+      { alpha: { fails: true }, beta: {} },
+      { alignedWallClock: true },
+    );
+
+    host.run(null);
+    await settledRun(root, opened);
+    await reaches(root, () =>
+      Object.keys(host.runState().failures).length === 1 ? true : undefined,
+    );
+
+    expect(Object.keys(host.runState().failures)).toEqual(["alpha"]);
+
+    const failedAt = host.runState().ranAt.alpha;
+    const plan = await plannedFor(root, ["beta"], "Run beta", "Beta", true);
+
+    host.run(null, plan);
+    await reaches(root, () =>
+      host.runState().running.length === 0 &&
+      host.runState().ranAt.beta !== undefined
+        ? true
+        : undefined,
+    );
+
+    expect(Object.keys(host.runState().failures)).toEqual(["alpha"]);
+    expect(host.runState().ranAt.alpha).toBe(failedAt);
+  });
+
+  it("shows no failure once the plugin later finishes ok", async () => {
+    const failing = sensorsOf({ alpha: { fails: true } }).programs;
+    const passing = sensorsOf({ alpha: {} }).programs;
+    let failNext = true;
+    const { root, opened, host } = await begin(
+      { alpha: {} },
+      {
+        alignedWallClock: true,
+        override: {
+          "recognizer-sense-alpha": (call) =>
+            (failNext ? failing : passing)["recognizer-sense-alpha"](call),
+        },
+      },
+    );
+
+    host.run(null);
+    await settledRun(root, opened);
+    await reaches(root, () =>
+      Object.keys(host.runState().failures).length === 1 ? true : undefined,
+    );
+
+    const failedAt = host.runState().ranAt.alpha;
+
+    failNext = false;
+    host.run(null);
+    await reaches(root, () =>
+      Object.keys(host.runState().failures).length === 0 &&
+      host.runState().running.length === 0 &&
+      host.runState().ranAt.alpha !== failedAt
+        ? true
+        : undefined,
+    );
+
+    expect(host.runState().failures).toEqual({});
+    expect(host.runState().ranAt.alpha).toBeGreaterThan(failedAt);
+  });
+
   it("re-reads findings and updates the running state as each sensor reports", async () => {
     const alpha = gated();
     const beta = gated();

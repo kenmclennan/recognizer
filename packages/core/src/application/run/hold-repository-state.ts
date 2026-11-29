@@ -15,6 +15,10 @@ import type {
   MarkerFacts,
   ReadCursor,
 } from "../../domain/run/active-run-repository.js";
+import {
+  outcomesAfter,
+  type PluginOutcome,
+} from "../../domain/run/plugin-outcome.js";
 import type { RepositoryState } from "../../domain/run/repository-state.js";
 import { ResultFreshness } from "../../domain/run/result-freshness.js";
 import {
@@ -152,6 +156,8 @@ export class RepositoryStateHolder {
   private freshness = new Map<string, ResultFreshness>();
   private freshnessKey: string | null = null;
   private rows: Record<string, SensorRowState> = {};
+  private outcomes: Record<string, PluginOutcome> = {};
+  private outcomesPrimed = false;
   private storedFacts = new Map<string, StoredFacts>();
   private inputsDigest = "";
   private configHash: string | null = null;
@@ -217,7 +223,21 @@ export class RepositoryStateHolder {
   }
 
   refresh(): void {
+    const viewBefore = this.run?.view() ?? null;
+
     this.readRun();
+
+    if (this.outcomesPrimed) {
+      this.outcomes = outcomesAfter(
+        this.outcomes,
+        viewBefore,
+        this.run?.view() ?? null,
+        this.deps.clock.now(),
+      );
+    }
+
+    this.outcomesPrimed = true;
+
     this.readRegistry();
     this.readResults();
     this.readInputs();
@@ -853,6 +873,7 @@ export class RepositoryStateHolder {
       inputsDigest: this.inputsDigest,
       analysis: this.analysis,
       rows: this.rows,
+      outcomes: this.outcomes,
     };
     const text = JSON.stringify(state);
 
