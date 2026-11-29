@@ -3,6 +3,7 @@ import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import {
   committedScan,
   event,
+  failingScanner,
   Gate,
   type Program,
   sensorProgram,
@@ -3507,5 +3508,944 @@ describe("replaying a previous finished run at open", () => {
     await untilTogether(root, other, () =>
       host.running() === false ? true : undefined,
     );
+  });
+});
+
+describe("createRescanner", () => {
+  describe("a scan another process started", () => {
+    const outside = async (
+      script: SensorsScript = { alpha: { gate: undefined }, mut: {} },
+      options: Begin = {},
+    ) => {
+      const gate = gated();
+      const scripts: SensorsScript = {};
+
+      for (const [name, one] of Object.entries(script)) {
+        scripts[name] = { ...one, gate: one.gate ?? gate };
+      }
+
+      const made = await begin(scripts, options);
+      const other = startExternal(made.root, {
+        describe: false,
+        sense: Object.keys(scripts),
+      });
+
+      await untilTogether(made.root, other, () =>
+        made.host.external?.() === true ? true : undefined,
+      );
+
+      return { ...made, other, gate };
+    };
+
+    const ended = async (
+      made: Awaited<ReturnType<typeof outside>>,
+      finish: () => void,
+    ) => {
+      finish();
+      await untilTogether(made.root, made.other, () =>
+        made.host.running() === false ? true : undefined,
+      );
+    };
+
+    it("shows the scan's rows and progress under the command-line heading", async () => {
+      const made = await outside();
+      const { root, host, other, gate } = made;
+
+      expect(root.service.started.length).toBe(made.opened);
+      expect(host.running()).toBe(true);
+      expect(host.external?.()).toBe(true);
+      expect(host.runState().running.length).toBeGreaterThan(0);
+      expect(host.runState().running).toContain("alpha");
+      expect(host.runView?.().run?.id).toEqual(expect.any(String));
+      expect(host.runView?.().run?.state).toBe("running");
+
+      await ended(made, () => gate.open());
+      await other.close();
+    });
+
+    it("clears the running line and the running state when the snapshot reports the run stopped", async () => {
+      const made = await outside();
+      const { root, host, other } = made;
+
+      expect(host.running()).toBe(true);
+      expect(root.view.progress.at(-1)).not.toBeNull();
+
+      other.send("scan.stop", { repository: root.repository });
+      await untilTogether(root, other, () =>
+        host.running() === false ? true : undefined,
+      );
+
+      expect(root.view.progress.at(-1)).toBeNull();
+      expect(host.running()).toBe(false);
+    });
+
+    const ends = {
+      finished: async (made: Awaited<ReturnType<typeof outside>>) =>
+        ended(made, () => made.gate.open()),
+      stopped: async (made: Awaited<ReturnType<typeof outside>>) =>
+        ended(made, () =>
+          made.other.send("scan.stop", { repository: made.root.repository }),
+        ),
+    };
+
+    for (const ending of ["finished", "stopped"] as const) {
+      it(`clears the running line and the running state when the snapshot reports the run ${ending}`, async () => {
+        const made = await outside();
+
+        expect(made.host.running()).toBe(true);
+        expect(made.root.view.progress.at(-1)).not.toBeNull();
+
+        await ends[ending](made);
+
+        expect(made.root.view.progress.at(-1)).toBeNull();
+        expect(made.host.running()).toBe(false);
+      });
+    }
+
+    it("clears the running line and the running state when the snapshot reports the run failed", async () => {
+      const gate = gated();
+      const { root, host } = await begin({
+        alpha: { gate, fails: true },
+      });
+      const other = startExternal(root, { describe: false, sense: ["alpha"] });
+
+      await untilTogether(root, other, () =>
+        host.external?.() === true ? true : undefined,
+      );
+
+      expect(host.running()).toBe(true);
+      expect(root.view.progress.at(-1)).not.toBeNull();
+
+      gate.open();
+      await untilTogether(root, other, () =>
+        host.running() === false ? true : undefined,
+      );
+
+      expect(root.view.progress.at(-1)).toBeNull();
+      expect(host.running()).toBe(false);
+    });
+
+    it("clears the running line and the running state when the snapshot reports the run refused", async () => {
+      const { root, host } = await begin({
+        alpha: {
+          gaps: [{ code: "x", suite: null, line: "missing" }],
+        },
+      });
+      const other = startExternal(root, { describe: false, sense: ["alpha"] });
+
+      await untilTogether(root, other, () =>
+        host.runView?.().run?.state === "refused" ? true : undefined,
+      );
+
+      expect(host.runView?.().run?.gaps).toHaveLength(1);
+      expect(host.running()).toBe(false);
+      expect(root.view.progress.at(-1)).toBeNull();
+    });
+
+    const failingAlpha = (gate: Gate, before?: string[]) => {
+      const { config, programs } = sensorsOf({ alpha: { before, gate } });
+
+      return {
+        config,
+        programs,
+        override: {
+          "recognizer-sense-alpha": failingWith(
+            programs["recognizer-sense-alpha"] as Program,
+            "boom",
+          ),
+        },
+      };
+    };
+
+    it("takes no side-effecting branch for its lines", async () => {
+      const gate = gated();
+      const { override } = failingAlpha(gate);
+      const { root, host, opened } = await begin({ alpha: {} }, { override });
+      const other = startExternal(root, { describe: false, sense: ["alpha"] });
+
+      await untilTogether(root, other, () =>
+        host.runState().started === "alpha" ? true : undefined,
+      );
+      gate.open();
+      await untilTogether(root, other, postedText(root, /^alpha failed: boom/));
+
+      expect(root.service.started.length).toBe(opened);
+      expect(posts(root).map((one) => one.input.text)).toEqual([
+        "alpha failed: boom",
+      ]);
+      expect(root.view.explorer()?.described).toBe(0);
+      expect(Object.keys(host.runState().failures)).toEqual(["alpha"]);
+      expect(host.runState().failures.alpha).toContain("boom");
+    });
+
+    it("reads_no_scan_stream_line_for_a_sensor", async () => {
+      const diagnosis = event({
+        event: "diagnosis",
+        code: "no-coverage",
+        text: "no report",
+      });
+      const gate = gated();
+      const { override } = failingAlpha(gate, [
+        event({ event: "start", total: 2, unit: "functions" }),
+        diagnosis,
+      ]);
+      const { root, host } = await begin({ alpha: {} }, { override });
+      const other = startExternal(root, { describe: false, sense: ["alpha"] });
+
+      await untilTogether(root, other, () =>
+        host.runState().started === "alpha" ? true : undefined,
+      );
+      gate.open();
+      await untilTogether(root, other, postedText(root, /^alpha failed/));
+
+      expect(posts(root).map((one) => one.input.text)).toEqual([
+        "alpha failed: no report",
+      ]);
+      expect(host.runState().failures).toEqual({ alpha: "no report" });
+      expect(host.runState().diagnoses).toMatchObject({
+        alpha: { code: "no-coverage" },
+      });
+    });
+
+    it("starting_a_run_goes_through_core_and_trusts_the_lock_for_a_refusal", async () => {
+      const starts: unknown[] = [];
+      const gate = gated();
+      const { root, host } = await begin(
+        { alpha: { gate }, beta: {} },
+        {
+          override: {
+            env: () => ({
+              started: true,
+              status: 0,
+              stdout: "Mon Jan  1 00:00:00 2099\n",
+              stderr: "",
+            }),
+          },
+          record: (command, args) => {
+            if (command === "core_call" && args.op === "scan.start") {
+              starts.push(args);
+            }
+          },
+        },
+      );
+      const other = startExternal(root, { describe: false, sense: ["alpha"] });
+
+      await other.advance(300);
+
+      const before = starts.length;
+
+      void host.run(null);
+      await untilTogether(root, other, postedText(root, /^Scan refused/));
+
+      expect(starts.length - before).toBe(1);
+      expect(postedText(root, /^Scan refused/)()?.text).toBe(
+        `Scan refused - a scan is already running on ${root.repository}`,
+      );
+
+      expect(
+        root.view.tray.posted.filter((one) =>
+          /^Scan refused/.test(one.input.text),
+        ),
+      ).toHaveLength(1);
+      expect(blockedPosts(root)).toEqual([]);
+
+      gate.open();
+    });
+
+    it("leaves Running and reloads the results once when the marker goes", async () => {
+      const made = await outside();
+      const { root, host, gate } = made;
+      const loads = root.view.explorer()?.loads.length ?? 0;
+
+      expect(host.running()).toBe(true);
+
+      await ended(made, () => gate.open());
+      await root.service.signal(1500);
+
+      expect(host.running()).toBe(false);
+      expect(host.runState().running).toEqual([]);
+      expect((root.view.explorer()?.loads.length ?? 0) - loads).toBe(1);
+      expect(root.view.progress.at(-1)).toBeNull();
+    });
+
+    it("ignores a repeated announcement of the same scan", async () => {
+      const made = await outside();
+      const { root, host, other, gate } = made;
+
+      await untilTogether(root, other, () =>
+        host.progressText()?.startsWith("Alpha") ? true : undefined,
+      );
+
+      const before = host.progressText();
+
+      expect(before).not.toBeNull();
+
+      await other.advance(1000);
+      await root.service.signal(1000);
+
+      expect(host.progressText()).toEqual(before);
+
+      await ended(made, () => gate.open());
+    });
+
+    it("gives a pre-phase failure none of an earlier run's progress", async () => {
+      const { root, opened, host } = await begin(
+        { alpha: {} },
+        { alignedWallClock: true },
+      );
+
+      host.run(null);
+      await settledRun(root, opened);
+      await root.service.signal(1500);
+
+      expect(host.runView?.().progress.extract).not.toBe("pending");
+
+      const earlier = host.runView?.().run?.id;
+      const other = startExternal(root, { sense: ["nosuch"] });
+
+      await untilTogether(root, other, () =>
+        host.runView?.().run?.id !== earlier &&
+        host.runView?.().run?.state === "failed"
+          ? true
+          : undefined,
+      );
+
+      const view = host.runView?.();
+
+      expect(view?.run?.id).not.toBe(earlier);
+      expect(view?.progress.extract).toBe("pending");
+    });
+
+    it("stops through the port once for a command-line run", async () => {
+      const stops: unknown[] = [];
+      const gate = gated();
+      const { root, host } = await begin(
+        { alpha: { gate } },
+        {
+          record: (command, args) => {
+            if (command === "core_call" && args.op === "scan.stop") {
+              stops.push(args);
+            }
+          },
+        },
+      );
+      const other = startExternal(root, { describe: false, sense: ["alpha"] });
+
+      await untilTogether(root, other, () =>
+        host.external?.() === true ? true : undefined,
+      );
+
+      expect(stops).toEqual([]);
+
+      void host.stop();
+      await root.service.signal(500);
+
+      expect(stops).toHaveLength(1);
+
+      gate.open();
+    });
+  });
+});
+
+describe("createRescanner", () => {
+  describe("the lifecycle messages of a scan", () => {
+    const failed = (root: Root) =>
+      root.view.tray.posted.filter((one) =>
+        one.input.text.startsWith("Scan failed"),
+      );
+
+    it("calls blocked without the posted flag when settling the cache throws", async () => {
+      const rejects: Record<string, string> = {};
+      const { root, opened, host } = await begin({ alpha: {} }, { rejects });
+
+      rejects["structure.read"] = "sense broke";
+      host.run(null);
+      await settledRun(root, opened);
+      await root.service.signal(1500);
+
+      expect(blockedPosts(root).map((one) => one.input.text)).toEqual([
+        expect.stringContaining("sense broke"),
+      ]);
+    });
+
+    it("posts a command-missing result with no record once", async () => {
+      const replies: Record<string, unknown> = {};
+      const { root, host } = await begin({ alpha: {} }, { replies });
+
+      replies["scan.start"] = {
+        unavailable: { kind: "missing", hint: "install it" },
+      };
+      host.run(null);
+
+      for (let turn = 0; turn < 20; turn += 1) {
+        await root.service.signal(500);
+      }
+
+      expect(failed(root).map((one) => one.input.text)).toEqual([
+        "Scan failed - install it",
+      ]);
+      expect(blockedPosts(root)).toEqual([]);
+    });
+
+    it("posts one Scan failed for a failed result with a failed record", async () => {
+      const { programs } = sensorsOf({ alpha: {} });
+      const { root, opened, host } = await begin(
+        { alpha: {} },
+        {
+          alignedWallClock: true,
+          override: {
+            "recognizer-sense-alpha": failingWith(
+              programs["recognizer-sense-alpha"] as Program,
+              "boom",
+            ),
+          },
+        },
+      );
+      const delivery = root.delivery.hold("run");
+
+      try {
+        host.run(null);
+        await reaches(root, () =>
+          root.service.started.length > opened ? true : undefined,
+        );
+        await root.service.signal(1500);
+      } finally {
+        delivery.release();
+      }
+
+      await settledRun(root, opened);
+      await reaches(root, postedText(root, /^Scan failed/));
+      await root.service.signal(500);
+
+      expect(failed(root).map((one) => one.input)).toEqual([
+        { kind: "error", text: "Scan failed - alpha: boom" },
+      ]);
+    });
+
+    it("withdraws the extract message whose reason the whole scan failure carries", async () => {
+      const { root, opened, host } = await begin(
+        { alpha: {} },
+        {
+          alignedWallClock: true,
+          override: {
+            "recognizer-scan-typescript": failingWith(
+              typescriptScanner(),
+              "boom\n",
+            ),
+          },
+        },
+      );
+
+      host.run(null);
+      await settledRun(root, opened);
+      await reaches(root, postedText(root, /^Scan failed/));
+      await root.service.signal(500);
+
+      expect(
+        root.view.tray.posted.filter((one) =>
+          /^typescript failed/.test(one.input.text),
+        ),
+      ).toHaveLength(1);
+      expect(root.view.tray.removed).toHaveLength(1);
+    });
+
+    it("posts the refusal once whether Rust refused it or the record did", async () => {
+      const text = `Scan refused - 1 problem: ${GAP_LINE}`;
+      const refusals = (root: Root) =>
+        root.view.tray.posted
+          .map((one) => one.input)
+          .filter((input) => input.text.startsWith("Scan refused"));
+
+      for (const kind of ["run", "outcome"] as const) {
+        const { root, opened, host } = await begin({
+          alpha: { gaps: [gapOf(GAP_LINE)] },
+        });
+        const delivery = root.delivery.hold(kind);
+
+        try {
+          host.run(null);
+          await reaches(root, () =>
+            root.service.started.length > opened ? true : undefined,
+          );
+          await root.service.signal(1500);
+        } finally {
+          delivery.release();
+        }
+
+        await settledRun(root, opened);
+        await root.service.signal(1500);
+
+        expect(refusals(root)).toEqual([{ kind: "warning", text }]);
+        disposeRoots();
+      }
+    });
+  });
+});
+
+describe("the preflight flow", () => {
+  describe("a refused open", () => {
+    it("posts the warning when the cache is adopted", async () => {
+      const gaps = [
+        gapOf(GAP_LINE),
+        { code: "environment", suite: null, line: "cargo is missing" },
+      ];
+      const { root, host } = await begin(
+        { alpha: { gaps } },
+        {
+          files: {
+            ...sampleFiles(),
+            ".recognizer/cache/scan.typescript.json": JSON.stringify(
+              committedScan(),
+            ),
+          },
+        },
+      );
+
+      expect(root.view.explorers).toHaveLength(1);
+      expect(root.view.explorer()?.loads[0]?.scans.length).toBeGreaterThan(0);
+
+      host.run(null);
+      await reaches(root, postedText(root, /^Scan refused/));
+
+      const refusals = root.view.tray.posted
+        .map((one) => one.input)
+        .filter((input) => lifecycle.test(input.text));
+
+      expect(refusals.at(-1)).toEqual({
+        kind: "warning",
+        text: `Scan refused - 2 problems: ${GAP_LINE}`,
+      });
+    });
+  });
+
+  it("hides an ended record the window opened with and shows a running one", async () => {
+    const gate = gated();
+    const root = await beginOpen(
+      { alpha: { gate } },
+      { folderKnown: false, alignedWallClock: true },
+    );
+    const earlier = startExternal(root, { describe: false, sense: ["alpha"] });
+
+    gate.open();
+
+    for (let turn = 0; turn < 20; turn += 1) {
+      await earlier.advance(300);
+    }
+
+    root.assignFolder();
+    await reaches(root, () => root.view.explorer() ?? undefined);
+    await root.service.signal(1500);
+    await reaches(
+      root,
+      () => root.view.explorer()?.host.runView?.().adoptedAtOpen ?? undefined,
+    );
+
+    const host = root.view.explorer()?.host;
+    const adopted = host?.runView?.().adoptedAtOpen;
+
+    expect(adopted).toEqual(expect.any(String));
+
+    gate.hold();
+
+    const next = startExternal(root, { describe: false, sense: ["alpha"] });
+
+    await untilTogether(root, next, () =>
+      host?.runView?.().run?.state === "running" &&
+      host?.runView?.().run?.id !== adopted
+        ? true
+        : undefined,
+    );
+
+    expect(host?.runView?.().adoptedAtOpen).toBe(adopted);
+    expect(host?.runView?.().run?.id).not.toBe(adopted);
+    gate.open();
+  });
+});
+
+describe("attaching to a scan still running from before", () => {
+  const cachedFiles = {
+    ".recognizer/cache/scan.typescript.json": JSON.stringify(committedScan()),
+  };
+
+  const gatedScanner =
+    (hold: Gate): Program =>
+    (call) => {
+      const real = typescriptScanner();
+
+      if (call.args[0] !== "run") {
+        return real(call);
+      }
+
+      return (async () => {
+        await Promise.race([hold.wait(), call.whenKilled()]);
+
+        return real(call);
+      })();
+    };
+
+  const attaching = async (cache: boolean) => {
+    const gate = gated();
+    const starts: unknown[] = [];
+    const stops: unknown[] = [];
+    const surveys: unknown[] = [];
+    const root = await beginOpen(
+      { alpha: { gate } },
+      {
+        folderKnown: false,
+        alignedWallClock: true,
+        files: { ...sampleFiles(), ...(cache ? cachedFiles : {}) },
+        ...(cache
+          ? {}
+          : { override: { "recognizer-scan-typescript": gatedScanner(gate) } }),
+        record: (command, args) => {
+          if (command === "core_call" && args.op === "scan.start") {
+            starts.push(args);
+          }
+
+          if (command === "core_call" && args.op === "scan.stop") {
+            stops.push(args);
+          }
+
+          if (command === "core_call" && args.op === "setup.start") {
+            surveys.push(args);
+          }
+        },
+      },
+    );
+    const other = startExternal(root, { describe: false, sense: ["alpha"] });
+
+    await other.advance(600);
+    root.assignFolder();
+
+    return { root, other, gate, starts, stops, surveys };
+  };
+
+  const seen = async (cache: boolean) => {
+    const made = await attaching(cache);
+
+    if (cache) {
+      await reaches(made.root, () => made.root.view.explorer() ?? undefined);
+    }
+
+    await untilTogether(made.root, made.other, () =>
+      made.root.view.explorer()?.host.runView?.().run?.state === "running" ||
+      (!cache && made.root.view.opens.length > 0)
+        ? true
+        : undefined,
+    );
+
+    return made;
+  };
+
+  const finished = (made: Awaited<ReturnType<typeof attaching>>) => {
+    made.gate.open();
+
+    return untilTogether(made.root, made.other, () =>
+      made.root.view.explorer()?.host.external?.() === false ||
+      (made.root.view.explorers.length > 0 &&
+        made.root.view.explorer()?.host.running() === false)
+        ? true
+        : undefined,
+    );
+  };
+
+  it("attaches to a live run on open and hands a later start to core, which attaches again", async () => {
+    const made = await seen(true);
+    const { root, starts } = made;
+    const host = root.view.explorer()?.host;
+
+    expect(host?.runView?.().run?.state).toBe("running");
+    expect(host?.external?.()).toBe(true);
+    expect(starts).toHaveLength(1);
+
+    void host?.run(null);
+    await reaches(root, () => (starts.length >= 2 ? true : undefined));
+
+    expect(starts).toHaveLength(2);
+    expect(blockedPosts(root)).toEqual([]);
+    expect(posts(root)).toEqual([]);
+    expect(
+      root.view.tray.posted
+        .map((one) => one.input)
+        .filter((input) => lifecycle.test(input.text))
+        .map((input) => input.kind),
+    ).toEqual(["info"]);
+
+    await finished(made);
+  });
+
+  it("Stop on an attached run calls the port stop and settles when the record ends", async () => {
+    const made = await attaching(true);
+    const { root, other, stops, surveys } = made;
+
+    await reaches(root, () => root.view.explorer() ?? undefined);
+    await untilTogether(root, other, () =>
+      root.view.explorer()?.host.external?.() === true ? true : undefined,
+    );
+
+    const surveysBefore = surveys.length;
+
+    const host = root.view.explorer()?.host;
+    const loads = root.view.explorer()?.loads.length ?? 0;
+
+    expect(host?.external?.()).toBe(true);
+
+    void host?.stop();
+    await root.service.signal(500);
+
+    expect(stops).toHaveLength(1);
+
+    other.send("scan.stop", { repository: root.repository });
+
+    await untilTogether(root, other, () =>
+      host?.external?.() === false ? true : undefined,
+    );
+    await root.service.signal(1500);
+
+    expect(stops).toHaveLength(1);
+    expect(surveys.length - surveysBefore).toBe(1);
+    expect(host?.external?.()).toBe(false);
+    expect(host?.running()).toBe(false);
+    expect(root.view.progress.at(-1)).toBeNull();
+    expect(root.view.explorers).toHaveLength(1);
+    expect(root.view.explorer()?.loads.length).toBe(loads);
+  });
+
+  it("an attached run that ended while the result was in flight is ended once", async () => {
+    const flight = new Gate();
+    const gate = gated();
+    const root = await beginOpen(
+      { alpha: { gate } },
+      {
+        folderKnown: false,
+        alignedWallClock: true,
+        files: { ...sampleFiles(), ...cachedFiles },
+        holds: { "scan.start": flight },
+      },
+    );
+
+    flight.hold();
+
+    const other = startExternal(root, { describe: false, sense: ["alpha"] });
+
+    await other.advance(600);
+    root.assignFolder();
+    await reaches(root, () => root.view.explorer() ?? undefined);
+    await untilTogether(root, other, () =>
+      root.view.explorer()?.host.runView?.().run?.state === "running"
+        ? true
+        : undefined,
+    );
+
+    gate.open();
+    await untilTogether(root, other, () =>
+      root.view.explorer()?.host.external?.() === false ? true : undefined,
+    );
+    flight.open();
+    await root.service.signal(2000);
+
+    expect(root.view.explorer()?.host.external?.()).toBe(false);
+    expect(root.view.explorers).toHaveLength(1);
+    expect(root.view.explorer()?.loads[0]?.scans.length).toBeGreaterThan(0);
+  });
+
+  it("an attached open with no cache holds the gate until the run ends", async () => {
+    const made = await attaching(false);
+    const { root, other } = made;
+
+    await untilTogether(root, other, () =>
+      made.starts.length > 0 ? true : undefined,
+    );
+    await root.service.signal(1000);
+
+    expect(root.view.explorers).toHaveLength(0);
+
+    made.gate.open();
+    await reaches(root, () => root.view.explorer() ?? undefined);
+
+    expect(root.view.explorers).toHaveLength(1);
+  });
+
+  it("an attached open with a cache draws the explorer from it", async () => {
+    const made = await seen(true);
+    const { root } = made;
+
+    expect(root.view.explorers).toHaveLength(1);
+    expect(root.view.explorer()?.loads[0]?.scans.length).toBeGreaterThan(0);
+    expect(root.view.explorer()?.host.external?.()).toBe(true);
+
+    await finished(made);
+  });
+});
+
+describe("the opening scan's timing from the snapshot", () => {
+  const holdingScanner = (holder: { gate: Gate | null }): Program => {
+    const real = typescriptScanner();
+
+    return (call) => {
+      const hold = holder.gate;
+
+      if (call.args[0] !== "run" || hold === null) {
+        return real(call);
+      }
+
+      return (async () => {
+        const result = Promise.resolve(real(call));
+
+        await Promise.race([hold.wait(), call.whenKilled()]);
+
+        return result;
+      })();
+    };
+  };
+
+  const externalExtract = async () => {
+    const holder: { gate: Gate | null } = { gate: null };
+    const { root, host } = await begin(
+      { alpha: {} },
+      { override: { "recognizer-scan-typescript": holdingScanner(holder) } },
+    );
+
+    changeSource(root);
+    holder.gate = gated();
+
+    const other = startExternal(root, { describe: false, sense: ["alpha"] });
+
+    await untilTogether(root, other, () =>
+      host.external?.() === true && host.runView?.().run?.state === "checking"
+        ? true
+        : undefined,
+    );
+
+    return { root, host, other, hold: holder.gate };
+  };
+
+  it("shows a language the registered sensors do not know", async () => {
+    const { root, host, other, hold } = await externalExtract();
+
+    hold.open();
+    await untilTogether(root, other, () =>
+      host.running() === false ? true : undefined,
+    );
+
+    expect(host.runView?.().progress.languages).toEqual(["typescript"]);
+  });
+
+  it("answerDescribe with no ask does nothing and with an ask calls the port once", async () => {
+    const answers: unknown[] = [];
+    const gate = gated();
+    const { root, host } = await begin(
+      { alpha: { gate } },
+      {
+        describer: describerProgram(),
+        ticks: { ...FRESH, describe: true },
+        record: (command, args) => {
+          if (command === "core_call" && args.op === "confirm.answer") {
+            answers.push((args.args as { describe: unknown }).describe);
+          }
+        },
+      },
+    );
+
+    await host.answerDescribe(true);
+    await root.service.signal(500);
+
+    expect(answers).toEqual([]);
+
+    const other = startExternal(root, {
+      describe: "stale",
+      sense: ["alpha"],
+      confirmAbove: 0,
+    });
+
+    await untilTogether(root, other, () =>
+      host.describeAsk() === null ? undefined : true,
+    );
+    void host.answerDescribe(true);
+    await untilTogether(root, other, () =>
+      answers.length > 0 ? true : undefined,
+    );
+
+    expect(answers).toEqual([true]);
+    gate.open();
+  });
+});
+
+describe("the lifecycle messages of a scan", () => {
+  it("withdraws only the extract message the failure names and keeps the other", async () => {
+    const broken = { on: false };
+    const real = typescriptScanner();
+    const failing = failingScanner("typescript", "boom");
+    const { root, opened, host } = await begin(
+      { alpha: {} },
+      {
+        alignedWallClock: true,
+        files: {
+          ...sampleFiles(),
+          "api/src/tool.py": "def tool():\n    return 1\n",
+        },
+        override: {
+          "recognizer-scan-typescript": (call) =>
+            broken.on && call.args[0] === "run" ? failing(call) : real(call),
+          "recognizer-scan-python": failingScanner("python", "bust"),
+        },
+      },
+    );
+
+    root.io.files.writeFile(
+      `${root.repository}/api/src/tool.py`,
+      "def tool():\n    return 1\n",
+    );
+    changeSource(root);
+    broken.on = true;
+
+    host.run(null);
+    await settledRun(root, opened);
+    await reaches(root, postedText(root, /^Scan failed/));
+
+    const posted = root.view.tray.posted;
+    const texts = posted.map((one) => one.input.text);
+    const python = posted.find((one) => /^python failed/.test(one.input.text));
+
+    expect(texts).toContain("python failed: scanner-failed - exit 1: bust");
+    expect(texts).toContain("typescript failed: scanner-failed - exit 1: boom");
+    expect(root.view.tray.removed).toEqual([python?.id]);
+    expect(
+      posted.filter((one) => one.input.text.startsWith("Scan failed")),
+    ).toHaveLength(1);
+    expect(texts).toContain(
+      "Scan failed - scan: scanner-failed - exit 1: bust",
+    );
+  });
+});
+
+describe("the extract total and duration of a run", () => {
+  it("shows a language's total and the awake duration core recorded for its run", async () => {
+    const gate = gated();
+    const { root, opened, host } = await begin(
+      { alpha: { gate } },
+      {
+        alignedWallClock: true,
+        override: {
+          "recognizer-scan-typescript": typescriptScanner({
+            events: [event({ event: "start", total: 40, unit: "files" })],
+          }),
+        },
+      },
+    );
+
+    changeSource(root);
+    host.run(null);
+    await reaches(root, () =>
+      host.runState().started === "alpha" ? true : undefined,
+    );
+
+    const run = host.runView?.().progress.extractRuns.typescript;
+
+    expect(run?.total).toBe(40);
+    expect(typeof run?.durationMs).toBe("number");
+
+    gate.open();
+    await settledRun(root, opened);
   });
 });
