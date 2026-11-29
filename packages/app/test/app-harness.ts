@@ -307,7 +307,14 @@ export async function untilHolds<T>(
   serve: { signal(ms: number): Promise<void> },
   until: () => T | undefined,
   limitMs = 60_000,
+  label = "the condition",
 ): Promise<T> {
-  return (await timeEndToEnd(serve, { limitMs, action: () => {}, until }))
-    .value;
+  try {
+    return (await timeEndToEnd(serve, { limitMs, action: () => {}, until }))
+      .value;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+
+    throw new Error(`waiting for ${label}: ${message}`, { cause: error });
+  }
 }

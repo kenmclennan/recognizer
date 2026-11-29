@@ -43,6 +43,7 @@ export type InProcessRootOptions = {
   };
   uncommitted?: boolean;
   held?: DeliveryKind[];
+  polls?: NonNullable<Parameters<typeof serveRoot>[0]>["polls"];
   record?: (
     command: string,
     args: Record<string, unknown>,
@@ -135,6 +136,7 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
   const registers = (name: string) =>
     new RegExp(`^\\s+${name}:`, "m").test(configText);
   const root = serveRoot({
+    polls: options.polls,
     programs: {
       "recognizer-scan-typescript": typescriptScanner(),
       ...(registers("crap")
