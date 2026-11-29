@@ -1,5 +1,5 @@
 import { availableParallelism } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { resolve } from "node:path";
 import {
   appSettingsProblem,
   createScan,
@@ -32,6 +32,7 @@ import {
 } from "../adapters/filesystem/current-tests-adapter.js";
 import { RepositoryFilesAdapter } from "../adapters/filesystem/repository-files-adapter.js";
 import { ScanCacheAdapter } from "../adapters/filesystem/scan-cache-adapter.js";
+import { ScanLockAdapter } from "../adapters/filesystem/scan-lock-adapter.js";
 import { SourceFilesAdapter } from "../adapters/filesystem/source-files-adapter.js";
 import {
   parseViewFile,
@@ -47,13 +48,6 @@ import { describingFor } from "../describing-container.js";
 import { errorText } from "../errors.js";
 import { installedLanguages } from "../published-languages.js";
 import { scanPorts } from "../scan-container.js";
-import {
-  ANSWER_FILE,
-  answerPath,
-  markerPath,
-  readRun,
-  refusalText,
-} from "../scan-marker.js";
 import { liveScopes, processScope, StopScope } from "../stop-scope.js";
 import { readStructure, typedHistorical } from "../structure-read.js";
 import { configKeys, configWrite } from "./config-run.js";
@@ -524,7 +518,7 @@ export class Service {
 
   private status(args: Record<string, unknown>): unknown {
     const repository = resolve(text(args, "repository"));
-    const run = readRun(this.shared, repository);
+    const run = new ActiveRunAdapter(this.shared).current(repository);
 
     if (run === null || !isActive(run)) {
       return { running: false };
@@ -536,7 +530,7 @@ export class Service {
       sensors: run.sensors,
       describe: run.describe,
       startedBy: run.started_by,
-      refusal: refusalText(run, markerPath(repository)),
+      refusal: new ScanLockAdapter(this.shared).refusal(repository, run),
     };
   }
 
@@ -584,37 +578,7 @@ export class Service {
       throw new ArgsError(["describe must be a boolean"]);
     }
 
-    const run = readRun(this.shared, repository);
-
-    if (run === null || run.phase !== "running") {
-      throw new Error("no scan is waiting for an answer");
-    }
-
-    const path = answerPath(repository);
-
-    if (this.shared.exists(path)) {
-      try {
-        const existing = JSON.parse(this.shared.readFile(path)) as {
-          run_id?: unknown;
-        };
-
-        if (existing.run_id === run.run_id) {
-          throw new Error("this scan was already answered");
-        }
-      } catch (error) {
-        if ((error as Error).message === "this scan was already answered") {
-          throw error;
-        }
-      }
-    }
-
-    const temporary = `${join(dirname(path), ANSWER_FILE)}.${process.pid}.tmp`;
-
-    this.shared.writeFile(
-      temporary,
-      `${JSON.stringify({ version: 1, run_id: run.run_id, describe: args.describe })}\n`,
-    );
-    this.shared.rename(temporary, path);
+    new ScanLockAdapter(this.shared).answer(repository, args.describe);
   }
 
   private watch(args: Record<string, unknown>): string {

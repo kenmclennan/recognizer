@@ -8,15 +8,18 @@ import type {
 import type { Io } from "../../cli.js";
 import { errorText } from "../../errors.js";
 import {
-  endedAtFor,
-  markerPath,
   parseMarker,
   processIsTheScan,
   type ScanRunRecord,
-  settleKilledMarker,
 } from "../../scan-marker.js";
-import { appendedLines } from "../../serve/watch.js";
 import { markerFactsOf, reportOfLine } from "./progress-translator.js";
+import {
+  appendedLines,
+  endedAtFor,
+  readRun,
+  settleKilledMarker,
+} from "./scan-run-io.js";
+import { markerPath } from "./scan-run-paths.js";
 
 export class ActiveRunAdapter implements ActiveRunRepository {
   constructor(private readonly io: Io) {}
@@ -70,6 +73,14 @@ export class ActiveRunAdapter implements ActiveRunRepository {
       reports,
       offset: tail.offset,
     };
+  }
+
+  current(root: string): ScanRunRecord | null {
+    return readRun(this.io, root);
+  }
+
+  appended(root: string, offset: number): { lines: string[]; offset: number } {
+    return appendedLines(this.io, root, offset);
   }
 
   settleKilled(root: string, record: MarkerFacts): void {
