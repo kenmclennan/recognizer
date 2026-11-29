@@ -1,20 +1,47 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { collectFacts, FAKE_WORKER, here, webkit } from "../../src/look-page";
+import { digestOf, lookRoot, scanProgram } from "../look-root";
 
-const HARNESS = `
+const IDS = ["p/a.py", "p/b.py", "p/c.py", "p/d.py"];
+const TEXT = "def f():\n    return 1\n";
+const HASH = digestOf(TEXT);
+
+const SCAN = {
+  files: IDS.map((path) => ({ path, hash: HASH })),
+  modules: IDS.map((id) => ({ id, kind: "module", members: [] })),
+  edges: [
+    { from: "p/a.py", to: "p/b.py", kind: "depends", line: 1, names: ["f"] },
+  ],
+  foreign: [],
+};
+
+const scenario = () => ({
+  config: "sensors:\n  structure: off\n",
+  answers: {
+    watch_views: null,
+    "view.marks": {
+      ok: {
+        ok: true,
+        files: [{ id: "p/a.py", mark: "modified", box: "current" }],
+        unmatched: 0,
+      },
+    },
+  },
+  files: Object.fromEntries(IDS.map((id) => [id, TEXT])),
+  programs: {
+    "recognizer-scan-typescript": scanProgram(SCAN, ["python"]),
+  },
+});
+
+const HARNESS = (recording: unknown) => `
 window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
-import { loadedOf, mountExplorer } from ${JSON.stringify(here("../test/unit/look-support.ts"))};
-import { fakeViews } from ${JSON.stringify(here("../test/unit/views-fake.ts"))};
+import { drawRecording } from ${JSON.stringify(here("../test/look-draw.ts"))};
+import { pageAnswers } from ${JSON.stringify(here("../test/look-answers.ts"))};
 ${FAKE_WORKER}
 Element.prototype.setPointerCapture = () => {};
 Element.prototype.releasePointerCapture = () => {};
-
-const IDS = ["p/a.py", "p/b.py", "p/c.py", "p/d.py"];
-const edge = { from: "p/a.py", to: "p/b.py", kind: "depends", line: 1, names: ["f"] };
-const selection = { extensions: [".py"], skip_directory_names: [], skip_directory_prefixes: [], skip_directory_suffixes: [], skip_directories_containing: [], skip_directory_globs: [], skip_file_globs: [] };
-const scan = { commit: "cur1234", selection, modules: IDS.map((id) => ({ id, kind: "module" })), edges: [edge], foreign: [] };
-const loaded = loadedOf({ modules: IDS, scans: [{ file: "scan.json", scan }] });
+const recording = ${JSON.stringify(recording)};
 
 const PROPOSED = [
   { module: "p/new.py", kind: "new" },
@@ -23,31 +50,34 @@ const PROPOSED = [
   { module: "p/z.py", kind: "moves-and-changes", from: "q/z.py" },
   { module: "p/b.py", kind: "removed" },
 ];
-const make = (extra, steps) => JSON.stringify({ schema_version: 4, description: "d", commit: "cur1234", ...extra, steps: steps || [{ kind: "pick", module: "p/a.py" }, { kind: "pick", module: "p/b.py" }, { kind: "pick", module: "p/c.py" }] }, null, 2) + "\\n";
-const tick = (ms = 40) => new Promise((resolve) => setTimeout(resolve, ms));
+const commit = recording.loaded.scans[0].document.commit;
+const make = (extra, steps) => JSON.stringify({ schema_version: 4, description: "d", commit, ...extra, steps: steps || [{ kind: "pick", module: "p/a.py" }, { kind: "pick", module: "p/b.py" }, { kind: "pick", module: "p/c.py" }] }, null, 2) + "\\n";
+const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+const tick = async () => { for (let i = 0; i < 6; i++) { await frame(); } };
 const click = (node) => node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+const host = document.getElementById("content");
+let live = null;
 
-function mount(files) {
-  const host = document.createElement("div");
-  host.style.cssText = "width:1400px;height:800px;display:flex;flex-direction:column";
-  document.body.append(host);
-  const port = fakeViews(files);
-  mountExplorer({ container: host, loaded, title: "demo", views: port, post: () => null });
+async function mount(label, files) {
+  live?.dispose();
+  host.replaceChildren();
+  const views = Object.entries(files).map(([name, text]) => ({ name, text }));
+  const pages = pageAnswers(recording, { views });
+  const answer = (command, args) => command === "core_call" && args.op === "view.range" ? { ok: { baseCommit: "cur1234", headCommit: commit, merged: false, changes: [{ status: "M", path: "p/a.py" }] } } : pages(command, args);
+  live = await drawRecording(host, recording, { answer });
+  await tick();
   const q = (selector) => host.querySelector(selector);
   const all = (selector) => [...host.querySelectorAll(selector)];
-  return { host, port, q, all };
+  return { host, q, all };
 }
 
-const open = async (m) => { click(m.q(".view-list")); click(m.q(".view-item")); await tick(80); };
+const open = async (m) => { click(m.q(".view-list")); click(m.q(".view-item")); await tick(); };
 const stroke = (node) => getComputedStyle(node).stroke;
 const boxOf = (m, id) => m.q('.box[data-id="' + id + '"]');
 const facts = {};
 
 (async () => {
-  await tick();
-
-  const plan = mount({ plan: make({ plan: true, proposed: PROPOSED, notes: [{ module: "p/new.py", text: "Will exist", by: "Ken" }] }) });
-  await tick();
+  const plan = await mount("plan", { plan: make({ plan: true, proposed: PROPOSED, notes: [{ module: "p/new.py", text: "Will exist", by: "Ken" }] }) });
   await open(plan);
   for (let i = 0; i < 2; i += 1) {
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
@@ -89,9 +119,7 @@ const facts = {};
   facts.takeOffOnReal = (click(boxOf(plan, "p/a.py").querySelector(".box-body")), await tick(), plan.all(".bar-button[title^='Take off']").length);
   facts.plannedInspector = (click(boxOf(plan, "p/new.py").querySelector(".box-body")), await tick(), plan.q(".ih-proposed").textContent);
 
-  const change = mount({ chg: make({ change: { base: "main", head: "feat" } }) });
-  change.port.ranges.set("main..feat", { baseCommit: "cur1234", headCommit: "feed01", merged: false, changes: [{ status: "M", path: "p/a.py" }] });
-  await tick();
+  const change = await mount("change", { chg: make({ change: { base: "main", head: "feat" } }) });
   await open(change);
   click(change.all("button").find((b) => b.textContent === "Legend"));
   facts.change = {
@@ -102,10 +130,10 @@ const facts = {};
     proposedBoxes: change.all('.box[class*="proposed-"]').length,
   };
 
-  const plain = mount({ w: make({}) });
-  await tick();
+  const plain = await mount("plain", { w: make({}) });
   await open(plain);
   facts.plain = { tag: plain.q(".view-plan-tag").hidden, proposedBoxes: plain.all('.box[class*="proposed-"]').length, ghosts: plain.all(".box.ghost").length };
+
 
   document.getElementById("out").textContent = btoa(JSON.stringify(facts));
 })().catch((e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + e.stack); });
@@ -152,7 +180,9 @@ describe.skipIf(webkit === undefined)("plan views in a real browser", () => {
   let f: Facts;
 
   beforeAll(async () => {
-    f = await collectFacts<Facts>(HARNESS, "plan-views-look");
+    const { produced: _produced, ...recording } = await lookRoot(scenario());
+
+    f = await collectFacts<Facts>(HARNESS(recording), "plan-views-look");
   }, scaledTimeout(180000));
 
   it("draws each proposed change on its box, including files the scan does not hold", () => {
