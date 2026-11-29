@@ -341,11 +341,11 @@ export function summaryLine(summary: {
 
 export interface IdlePhase {
   phase: "describe" | "sense";
-  cause: "no-commit" | "no-entries";
+  cause: "no-entries";
 }
 
 export function idlePhases(
-  record: Pick<ScanRunRecord, "ran" | "commit" | "describe" | "sensors">,
+  record: Pick<ScanRunRecord, "ran" | "describe" | "sensors">,
 ): IdlePhase[] {
   const ran = record.ran;
 
@@ -365,20 +365,11 @@ export function idlePhases(
 
   return requested
     .filter((phase) => !ran.includes(phase))
-    .map((phase) => ({
-      phase,
-      cause:
-        phase !== "describe" && record.commit === null
-          ? "no-commit"
-          : "no-entries",
-    }));
+    .map((phase) => ({ phase, cause: "no-entries" }));
 }
 
 export function nothingRanText(idle: IdlePhase[]): string {
   return idle
-    .map(
-      ({ phase, cause }) =>
-        `${phase} did not run: ${cause === "no-commit" ? "the folder has no commit" : "it ran no entries"}`,
-    )
+    .map(({ phase }) => `${phase} did not run: it ran no entries`)
     .join("; ");
 }
