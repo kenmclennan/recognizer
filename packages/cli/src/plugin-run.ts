@@ -186,6 +186,7 @@ export async function runPlugin(
   env?: Record<string, string>,
   reports?: () => boolean,
   manifest?: string[] | null,
+  companion?: string,
 ): Promise<PluginRun> {
   const call = prepareCall(
     io,
@@ -207,6 +208,7 @@ export async function runPlugin(
     call.options,
     call.reader.keep,
     reports,
+    companion,
   );
 
   return {

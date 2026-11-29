@@ -1,5 +1,4 @@
 import type { Io, RunOptions, RunResult } from "./cli.js";
-import { overlayOfFindings } from "./findings-files.js";
 import { registerPending } from "./pending-checkpoints.js";
 
 export interface RegisteredRun {
@@ -161,8 +160,9 @@ export async function runRegisteredAsync(
   options: Omit<RunOptions, "cwd">,
   keepStderr: (stderr: string) => string,
   reports: () => boolean = () => false,
+  companionPath?: string,
 ): Promise<RegisteredRun> {
-  const companion = what === "findings" ? overlayOfFindings(output) : undefined;
+  const companion = what === "findings" ? companionPath : undefined;
   const prepared = prepare(
     io,
     root,

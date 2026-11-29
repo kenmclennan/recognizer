@@ -9,12 +9,12 @@ import {
   type StoredFindings,
   type StoredOverlay,
 } from "@recognizer/core";
+import type { Io } from "../../cli.js";
 import {
   overlayDocumentOf,
   readSensorFindings,
   sensorFindingsDocument,
-} from "./adapters/filesystem/findings-translator.js";
-import type { Io } from "./cli.js";
+} from "./findings-translator.js";
 
 export const COMMIT_RETENTION = 20;
 

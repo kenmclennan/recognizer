@@ -47,6 +47,9 @@ export interface CommitResults {
 }
 
 export interface FindingsRepository {
+  findingsPath(root: string, sensor: string, scope?: RunScope): string;
+  overlayPathOf(findingsPath: string): string;
+  readDocument(root: string, sensor: string): SensorFindings;
   measuredOf(root: string, sensor: string): Measured | null;
   discardAnalysis(root: string, off: boolean): void;
   readAll(root: string): StoredFindings[];
