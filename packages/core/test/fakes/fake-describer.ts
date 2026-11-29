@@ -4,9 +4,7 @@ import type {
   Describer,
   DescriberRef,
   DescribeSession,
-  EntryTiming,
   LocatedDescriber,
-  RunEntry,
   RunningCall,
 } from "../../src/index.js";
 import { describingValues, type Prices } from "../../src/index.js";
@@ -87,15 +85,6 @@ export class FakeDescriber implements Describer {
       readSource: (path) => this.readSource("", path),
       writeRequest: (index) => `/tmp/request-${index}.json`,
       start: (command) => this.call(command),
-      entry: (name: string, timing: EntryTiming): RunEntry => ({
-        name,
-        command: timing.command,
-        status: timing.status,
-        outcome: timing.reason === undefined ? "ok" : "failed",
-        duration_ms: timing.duration_ms,
-        stderr: timing.stderr,
-        ...(timing.reason === undefined ? {} : { reason: timing.reason }),
-      }),
       close: () => {
         this.closed += 1;
       },

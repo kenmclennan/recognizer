@@ -5,14 +5,12 @@ import type {
   Describer,
   DescriberRef,
   DescribeSession,
-  EntryTiming,
   LocatedDescriber,
   Prices,
-  RunEntry,
   RunningCall,
   Say,
 } from "@recognizer/core";
-import { describerInEffect, entryFrom } from "@recognizer/core";
+import { describerInEffect } from "@recognizer/core";
 import { readDescribing } from "../../app-settings.js";
 import type { Io } from "../../cli.js";
 import { manifestPorts } from "../../manifest-ports.js";
@@ -144,10 +142,6 @@ class Session implements DescribeSession {
         }),
       ),
     };
-  }
-
-  entry(name: string, timing: EntryTiming): RunEntry {
-    return entryFrom(name, timing);
   }
 
   close(): void {
