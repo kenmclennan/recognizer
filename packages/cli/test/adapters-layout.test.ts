@@ -29,6 +29,7 @@ const expected: Record<string, string[]> = {
     "repository-text.ts",
     "responsibilities-adapter.ts",
     "run-log-adapter.ts",
+    "run-log-files.ts",
     "run-record-translator.ts",
     "save-repository-text.ts",
     "scan-cache-adapter.ts",

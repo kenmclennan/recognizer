@@ -7,11 +7,6 @@ run-log packages/app/src/app-root.ts
 run-log packages/app/src/rescanner.ts
 run-log packages/app/src/run-log-path.ts
 run-log packages/app/src/scan-run-model.ts
-run-log packages/cli/src/log-command.ts
-run-log packages/cli/src/run-log.ts
-run-log packages/cli/src/serve/refusals.ts
-run-log packages/cli/src/serve/setup-run.ts
-run-log packages/cli/src/setup-command.ts
 serve-scratch packages/cli/src/serve/scan-files.ts
 serve-scratch packages/cli/src/serve/sensor-work.ts
 serve-scratch packages/cli/src/serve/service.ts
