@@ -34,7 +34,6 @@ export interface PlannedSensor {
   runsTests: boolean;
   scoped: boolean;
   manifest?: string[];
-  undeclared?: { line: string; fix: string; suitesWithheld: boolean };
   broken?: { reason: string };
 }
 

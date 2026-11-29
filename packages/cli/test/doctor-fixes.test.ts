@@ -148,9 +148,14 @@ describe("a dirty tree is named, not rescanned", () => {
 
 describe("a retired key's fix leaves no empty section", () => {
   const published = loadKeys(fakeIo().io, ROOT);
+  const WHOLE_SECTIONS: Record<string, string> = {
+    overlays: "overlays:\n  crap:\n    command: [x]\n",
+    describer: 'describer:\n  command: [x]\n  version: "1"\n',
+    install: "install:\n  recognizer-sense-crap: x\n",
+  };
   const sampleFor = (path: string[]) =>
     path.length === 1
-      ? "overlays:\n  crap:\n    command: [x]\n"
+      ? (WHOLE_SECTIONS[path[0] as string] as string)
       : path
           .map(
             (step, index) =>
@@ -169,7 +174,8 @@ describe("a retired key's fix leaves no empty section", () => {
 
   it.each(RETIRED_KEYS.map((retired) => [retired.path.join(".")]))(
     "the printed fix for %s leaves a file of {}",
-    (key) => {
+    (listed) => {
+      const key = listed.replace("*", "crap");
       const fake = setup({ config: sampleFor(key.split(".")) });
       const [problem] = problems(fake, "config") as [Problem];
 

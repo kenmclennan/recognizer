@@ -8,12 +8,7 @@ const read = (name: string) =>
   readFileSync(join(REPO, "fixtures/config-edit", name), "utf8");
 
 describe("the config-edit fixtures", () => {
-  for (const shape of [
-    "describer",
-    "third-party",
-    "empty-flow",
-    "four-space",
-  ]) {
+  for (const shape of ["scanners", "third-party", "empty-flow", "four-space"]) {
     it(`${shape}: the added text parses with the structure duplication check set`, () => {
       const before = parseConfig(read(`${shape}.yaml`));
       const after = parseConfig(read(`${shape}.added.yaml`));

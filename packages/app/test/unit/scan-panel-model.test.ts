@@ -37,10 +37,7 @@ import {
 import { factsFor } from "../freshness-support";
 import { type DocScan, repositoryFrom } from "./repository-from";
 
-const CONFIG = `describer:
-  command: [describer, "{request}"]
-  version: v1
-sensors:
+const CONFIG = `sensors:
   crap: {}
   mutation: {}
   alpha:
@@ -327,7 +324,6 @@ describe("scanPanel rows", () => {
     expect(rows.map((row) => row.key)).toEqual(["crap", "mutation"]);
 
     for (const row of rows) {
-      expect(row.unregistered).toBeUndefined();
       expect(row.tone).toBe("bad");
       expect(row.text.text).not.toBe("not registered");
       expect(row.reason).toBe("tests: unit needs a language");
@@ -347,7 +343,7 @@ describe("scanPanel rows", () => {
     expect(keepLastGoodSensors(bad, good)).toBe(good);
   });
 
-  it("lists every installed sensor as registered whatever the config holds", () => {
+  it("lists every installed sensor whatever the config holds", () => {
     const list: InstalledSensors = {
       status: "ok",
       sensors: [plainSensor("coverage", { display: "Coverage" })],
@@ -360,7 +356,6 @@ describe("scanPanel rows", () => {
     );
 
     expect(none).toHaveLength(1);
-    expect(none[0]?.registered).toBe(true);
     expect(other).toEqual(none);
   });
 
@@ -381,7 +376,7 @@ describe("scanPanel rows", () => {
     ).toHaveLength(1);
   });
 
-  it("lists a sensor the registry holds with no readable manifest as one registered row", () => {
+  it("lists a sensor the registry holds with no readable manifest as one row", () => {
     const list: InstalledSensors = {
       status: "ok",
       sensors: [
@@ -392,13 +387,9 @@ describe("scanPanel rows", () => {
 
     expect(
       rowSensors(null, list, ["coverage", "bespoke", "crap"]).map(
-        (row) => `${row.name}:${row.display}:${row.registered}`,
+        (row) => `${row.name}:${row.display}`,
       ),
-    ).toEqual([
-      "coverage:Coverage:true",
-      "crap:C.R.A.P.:true",
-      "bespoke:bespoke:true",
-    ]);
+    ).toEqual(["coverage:Coverage", "crap:C.R.A.P.", "bespoke:bespoke"]);
     expect(
       rowSensors(null, { status: "unavailable", reason: "x" }, [
         "coverage",
@@ -2287,9 +2278,7 @@ describe("unregistered plugins", () => {
       }),
     );
 
-    expect(
-      model.rows.filter((row) => !row.unregistered).map((row) => row.key),
-    ).toEqual(["structure"]);
+    expect(model.rows.map((row) => row.key)).toEqual(["structure"]);
 
     const rows = rowSensors(null, LIST, []);
     const { plan } = phasesFor(ticks({ describe: false, ticked: null }), rows);
@@ -2327,13 +2316,7 @@ describe("unregistered plugins", () => {
     expect(withRow(false, CONFIG).planned?.plan.describe ?? false).toBe(false);
   });
 
-  it("drops only the unregistered names from ticked, armed and suites and leaves the rest", () => {
-    const rows = [
-      { name: "alpha", runsTests: false, registered: true },
-      { name: "beta", runsTests: false, registered: false },
-      { name: "crap", runsTests: true, registered: true },
-      { name: "mutation", runsTests: true, registered: false },
-    ];
+  it("keeps every tick and drops describe only when no describer is registered", () => {
     const given = ticks({
       describe: true,
       analysis: true,
@@ -2347,13 +2330,8 @@ describe("unregistered plugins", () => {
       },
     });
 
-    expect(effectiveTicks(given, rows, true)).toEqual({
-      ...given,
-      ticked: ["alpha"],
-      armed: ["crap"],
-      suites: { crap: { ticked: ["unit"], known: ["unit"] } },
-    });
-    expect(effectiveTicks(given, rows, false).describe).toBe(false);
+    expect(effectiveTicks(given, true)).toEqual(given);
+    expect(effectiveTicks(given, false)).toEqual({ ...given, describe: false });
   });
 });
 

@@ -29,7 +29,6 @@ import { FakeKeyOwners } from "./fake-key-owners.js";
 import { FakeKeyedText } from "./fake-keyed-text.js";
 import { FakeParsing } from "./fake-parsing.js";
 import { FakePluginRegistrations } from "./fake-plugin-registrations.js";
-import { FakePluginRegistry } from "./fake-plugin-registry.js";
 import { FakePluginTemplates } from "./fake-plugin-templates.js";
 import { FakePolicyRepository } from "./fake-policy-repository.js";
 import { FakeProcess } from "./fake-process.js";
@@ -94,7 +93,6 @@ export interface Fakes {
   programs: FakePrograms;
   documentValidators: FakeDocumentValidators;
   checkSandbox: FakeCheckSandbox;
-  pluginRegistry: FakePluginRegistry;
   pluginRegistrations: FakePluginRegistrations;
   pluginTemplates: FakePluginTemplates;
   repositoryChecks: FakeRepositoryChecks;
@@ -159,7 +157,6 @@ export function createFakes(commit: string | null = "c0ffee"): Fakes {
     programs: new FakePrograms(),
     documentValidators: new FakeDocumentValidators(),
     checkSandbox: new FakeCheckSandbox(),
-    pluginRegistry: new FakePluginRegistry(),
     pluginRegistrations,
     pluginTemplates: new FakePluginTemplates(),
     repositoryChecks: new FakeRepositoryChecks(),
@@ -185,7 +182,6 @@ export function portsOf(fakes: Fakes): ScanPorts {
     programs,
     documentValidators,
     checkSandbox,
-    pluginRegistry,
     pluginRegistrations,
     pluginTemplates,
     repositoryChecks,
@@ -230,7 +226,6 @@ export function pluginPortsOf(fakes: Fakes): PluginPorts {
     programs: fakes.programs,
     validators: fakes.documentValidators,
     sandbox: fakes.checkSandbox,
-    registry: fakes.pluginRegistry,
     registrations: fakes.pluginRegistrations,
     templates: fakes.pluginTemplates,
     repository: fakes.repositoryChecks,

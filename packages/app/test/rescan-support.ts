@@ -73,10 +73,7 @@ export function sensorsOf(scripts: SensorsScript): {
     const { runsTests = false, suites = [], gaps, ...rest } = script;
     const base = sensorProgram(name, rest);
 
-    lines.push(
-      `  ${name}:`,
-      `    manifest: [recognizer-sense-${name}, manifest]`,
-    );
+    lines.push(`  ${name}: {}`);
 
     for (const suite of suites) {
       if (!declared.has(suite.name)) {
@@ -143,9 +140,6 @@ export async function settledRun(root: Root, since: number): Promise<void> {
     root.view.explorer()?.host.running() === false ? true : undefined,
   );
 }
-
-export const DESCRIBER_CONFIG =
-  "describer:\n  command: [describer]\n  version: v1\n";
 
 export function describerProgram(
   hold: { wait(): Promise<void> } | null = null,

@@ -49,17 +49,10 @@ const SCAN = {
   foreign: [],
 };
 
-const DESCRIBER =
-  "describer:\n  command: [describer, run, '--model', '{model}', '{request}']\n  version: v1\n";
 const SENSORS =
-  "sensors:\n  crap:\n    manifest: [recognizer-sense-crap, manifest]\n  mutation:\n    manifest: [recognizer-sense-mutation, manifest]\n" +
-  ["tally", "alpha", "beta"]
-    .map(
-      (name) =>
-        `  ${name}:\n    manifest: [recognizer-sense-${name}, manifest]\n`,
-    )
-    .join("");
-const CONFIG = DESCRIBER + SENSORS;
+  "sensors:\n  crap: {}\n  mutation: {}\n" +
+  ["tally", "alpha", "beta"].map((name) => `  ${name}: {}\n`).join("");
+const CONFIG = SENSORS;
 const SUITE_CONFIG = `${CONFIG}tests:
   - name: unit
     language: python
@@ -301,10 +294,7 @@ const SCENARIOS1 = (): Record<string, LookScenario> => ({
         { name: "idle", run: async () => {} },
         rewriteConfig(
           "broken",
-          CONFIG.replace(
-            "manifest: [recognizer-sense-crap, manifest]",
-            "manifest: [recognizer-sense-crap, manifest]\n    timeout_factor: 2",
-          ),
+          CONFIG.replace("crap: {}", "crap:\n    timeout_factor: 2"),
         ),
       ],
     },

@@ -871,7 +871,7 @@ export const COMMANDS: Command[] = [
       {
         name: "<section>",
         description:
-          "a named entry such as sensors.<name>, which registers a sensor, or a list entry found by its name",
+          "a named entry such as sensors.<name>, or a list entry found by its name",
       },
     ],
     options: [
@@ -938,7 +938,7 @@ export const COMMANDS: Command[] = [
     examples: [
       {
         command: "recognizer config sensors.mine.max_minutes 10",
-        note: "set one value; the sensor is registered by it",
+        note: "set one value of a sensor's settings",
       },
       {
         command: "recognizer config --add sensors.mine.carry .venv",
@@ -1125,10 +1125,9 @@ export const COMMANDS: Command[] = [
   {
     name: "plugin",
     summary:
-      "check that a command is a conforming Recognizer plugin, register an installed sensor or describer in a repository's config, write a registration file for a plugin into the user plugin folder or remove one, write a new plugin from a template, or print a plugin contract schema",
+      "check that a command is a conforming Recognizer plugin, write a registration file for a plugin into the user plugin folder or remove one, write a new plugin from a template, or print a plugin contract schema",
     usage: [
       "recognizer plugin check <command> [--repository <dir>] [--request <file>] [--json]",
-      "recognizer plugin add <name> [--kind sensor|describer] [--repository <dir>]",
       "recognizer plugin register <program|path>",
       "recognizer plugin unregister <name> [--kind scanner|sensor|describer]",
       "recognizer plugin init --kind <scanner|sensor|describer> --language <python|typescript|rust> --name <name> [folder]",
@@ -1242,10 +1241,6 @@ export const COMMANDS: Command[] = [
       {
         command: "recognizer plugin schema manifest",
         note: "print the schema a plugin's manifest must satisfy",
-      },
-      {
-        command: "recognizer plugin add mine",
-        note: "register the installed mine sensor and record its install line",
       },
       {
         command: "recognizer plugin register ./build/mine-plugin",
@@ -1407,7 +1402,7 @@ export const COMMANDS: Command[] = [
   {
     name: "describe",
     summary:
-      "write each file's one-line responsibility with the repository's registered describer (refused with `recognizer plugin add <name>` when none is registered), running up to the batch size of describers at once",
+      "write each file's one-line responsibility with the machine's registered describer (refused with `recognizer plugin register <program|path>` when none is registered), running up to the batch size of describers at once",
     usage: [
       "recognizer describe [<module>... | --all] [--repository <dir>] [--json]",
       "recognizer describe --check [<module>...] [--repository <dir>] [--json]",
@@ -1471,7 +1466,7 @@ export const COMMANDS: Command[] = [
       {
         code: 2,
         meaning:
-          "bad input - no describer registered in .recognizer/config.yaml and no describer installed, an invalid config or responsibilities file, an unknown file, --all with a file or with --check, an unknown flag or a scan that could not be made",
+          "bad input - no describer registered on this machine, an invalid config or responsibilities file, an unknown file, --all with a file or with --check, an unknown flag or a scan that could not be made",
       },
     ],
     examples: [

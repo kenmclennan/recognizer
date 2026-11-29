@@ -303,8 +303,7 @@ describe("show", () => {
         [`${ROOT}/${order}`]: "",
         [`${ROOT}/.recognizer/cache/findings/crap.json`]:
           JSON.stringify(findings),
-        [`${ROOT}/.recognizer/config.yaml`]:
-          "sensors:\n  crap:\n    manifest: [recognizer-sense-crap, manifest]\n",
+        [`${ROOT}/.recognizer/config.yaml`]: "sensors:\n  crap: {}\n",
       },
       {
         onPath: ["recognizer-sense-crap"],

@@ -4,6 +4,8 @@ export interface RetiredKey {
   tolerated?: true;
 }
 
+export const ANY_NAME = "*";
+
 const DELETE =
   "delete the key; recognizer config --unset does that and removes a section it leaves empty";
 
@@ -50,6 +52,21 @@ export const RETIRED_KEYS: RetiredKey[] = [
     message: `config/sensors/structure/warnings/policy_drift was removed: a policy that is out of date is a problem with the policy file, not a finding about the code, so it is always reported and there is nothing to switch; ${DELETE}`,
   },
   {
+    path: ["describer"],
+    message:
+      "config/describer is retired: the describer is the one registered for the machine; remove the describer section with recognizer config --unset describer and register a describer with recognizer plugin register <program|path>",
+  },
+  {
+    path: ["install"],
+    message:
+      "config/install is retired: a missing plugin's install line is the one in its manifest; remove the install section with recognizer config --unset install",
+  },
+  {
+    path: ["sensors", ANY_NAME, "manifest"],
+    message:
+      "config/sensors/<name>/manifest is retired: a sensor's manifest comes from its registration; remove the key with recognizer config --unset sensors.<name>.manifest",
+  },
+  {
     path: ["sensors", "thresholds"],
     tolerated: true,
     message:
@@ -57,12 +74,45 @@ export const RETIRED_KEYS: RetiredKey[] = [
   },
 ];
 
-export function retiredKeyFor(dotted: string): RetiredKey | undefined {
-  return RETIRED_KEYS.find((retired) => {
-    const path = retired.path.join(".");
+export function matchRetiredPath(
+  retired: RetiredKey,
+  segments: readonly string[],
+): RetiredKey | undefined {
+  if (segments.length < retired.path.length) {
+    return undefined;
+  }
 
-    return dotted === path || dotted.startsWith(`${path}.`);
-  });
+  const concrete: string[] = [];
+
+  for (const [index, step] of retired.path.entries()) {
+    const segment = segments[index] as string;
+
+    if (step !== ANY_NAME && step !== segment) {
+      return undefined;
+    }
+
+    concrete.push(segment);
+  }
+
+  return {
+    ...retired,
+    path: concrete,
+    message: retired.message.replaceAll("<name>", concrete[1] ?? "<name>"),
+  };
+}
+
+export function retiredKeyFor(dotted: string): RetiredKey | undefined {
+  const segments = dotted.split(".");
+
+  for (const retired of RETIRED_KEYS) {
+    const matched = matchRetiredPath(retired, segments);
+
+    if (matched !== undefined) {
+      return matched;
+    }
+  }
+
+  return undefined;
 }
 
 export const RETIRED_POLICY_KEYS = [

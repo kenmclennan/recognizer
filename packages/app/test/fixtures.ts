@@ -249,10 +249,7 @@ export function withPlan(
   return {
     ...input,
     plan: {
-      view: planSync(
-        planRequestOf(given, sensors),
-        planFactsOf(given, sensors),
-      ),
+      view: planSync(planRequestOf(given), planFactsOf(given, sensors)),
       settled: true,
     },
   };

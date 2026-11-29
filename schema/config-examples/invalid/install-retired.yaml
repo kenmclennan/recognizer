@@ -1,0 +1,2 @@
+install:
+  recognizer-sense-crap: brew install kenmclennan/tap/recognizer-sense-crap

@@ -28,8 +28,8 @@ const CONFIG_TEXT = [
   "    command: pytest",
   "    coverage: { path: coverage/lcov.info, format: lcov }",
   "sensors:",
-  "  crap: { manifest: [recognizer-sense-crap, manifest] }",
-  "  mutation: { manifest: [recognizer-sense-mutation, manifest] }",
+  "  crap: {}",
+  "  mutation: {}",
   "",
 ].join("\n");
 

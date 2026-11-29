@@ -7,14 +7,12 @@ import {
   suiteStandings,
 } from "@recognizer/core";
 import {
-  describerOfConfigText,
   InputError,
   parseBaseline,
   parseConfig,
   parsePolicy,
   readFindingsText,
   readOverlayText,
-  registeredSensorNamesIn,
 } from "recognizer";
 import type { PlannedWork } from "./estimate-text";
 import {
@@ -35,7 +33,27 @@ export type FakeInputs = {
   refused: string[];
   registeredSensors?: string[];
   describerRegistered?: boolean;
+  describer?: { command: string[]; version: string };
 };
+
+const FAKE_DESCRIBER = {
+  command: [
+    "recognizer-describe-fake",
+    "run",
+    "--model",
+    "{model}",
+    "{request}",
+  ],
+  version: "1",
+};
+
+function describerOf(texts: FakeInputs) {
+  if (texts.describer !== undefined) {
+    return texts.describer;
+  }
+
+  return texts.describerRegistered === true ? FAKE_DESCRIBER : undefined;
+}
 
 export type FakeSensors = SensorsPort & {
   files: Map<string, string>;
@@ -95,12 +113,8 @@ export function typedInputs(given: Partial<FakeInputs>): SensorInputs {
     configText: texts.config,
     config: config.value,
     configProblem: config.problem,
-    registeredSensors:
-      texts.registeredSensors ??
-      (texts.config === null ? [] : registeredSensorNamesIn(texts.config)),
-    describerRegistered:
-      texts.describerRegistered ??
-      describerOfConfigText(texts.config) !== undefined,
+    registeredSensors: texts.registeredSensors ?? [],
+    describerRegistered: describerOf(texts) !== undefined,
     policy: policy.value,
     policyProblem: policy.problem,
     baseline: baseline.value,
@@ -121,7 +135,6 @@ export function fakeSensors(
       ? installed.sensors
       : [];
   const registersEverything = [
-    "describer:\n  command: [describer]\n  version: v1",
     "sensors:",
     ...listed.map(({ name }) => `  ${name}: {}`),
   ].join("\n");
@@ -168,7 +181,7 @@ export function fakeSensors(
       return fake.work.get(request.sensor) ?? null;
     },
     async describer() {
-      const configured = describerOfConfigText(fake.texts.config);
+      const configured = describerOf(fake.texts);
 
       return configured === undefined
         ? { status: "unavailable", reason: "no describer is registered" }

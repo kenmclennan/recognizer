@@ -36,6 +36,15 @@ describe("setup command grammar", () => {
   });
 });
 
+describe("setup command grammar for plugin commands", () => {
+  it.each([
+    ["recognizer", "plugin", "register", "x"],
+    ["recognizer", "plugin", "add", "x"],
+  ])("refuses %s %s %s %s as not a command setup may run", (...argv) => {
+    expect(commandRefusal(argv)).toBe("not a command setup may run");
+  });
+});
+
 describe("quoteCommand", () => {
   it("quotes an argument that needs it", () => {
     expect(quoteCommand(["recognizer", "config", "a b", "it's"])).toBe(

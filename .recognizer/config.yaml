@@ -1,26 +1,3 @@
-describer:
-  command:
-    - node
-    - "{repository}/packages/describers/claude/dist/bin.js"
-    - run
-    - --model
-    - "{model}"
-    - "{request}"
-  version: "prompt-a78718fb99ab"
-  build:
-    command:
-      - npm
-      - run
-      - build
-    directory: packages/describers/claude
-sensors:
-  crap:
-    manifest: [recognizer-sense-crap, manifest]
-  mutation:
-    manifest: [recognizer-sense-mutation, manifest]
-install:
-  recognizer-sense-crap: brew upgrade kenmclennan/tap/recognizer-sense-crap || brew install kenmclennan/tap/recognizer-sense-crap
-  recognizer-sense-mutation: brew upgrade kenmclennan/tap/recognizer-sense-mutation || brew install kenmclennan/tap/recognizer-sense-mutation
 tests:
   - name: core
     language: typescript

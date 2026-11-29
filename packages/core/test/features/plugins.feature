@@ -42,20 +42,6 @@ Feature: Managing plugins
     And the discovery has 2 unreadable entries
     And the unreadable commands are "/first/recognizer-sense-broken" and "/first/recognizer-sense-mismatch"
 
-  Scenario: Registering a sensor writes through the registry once
-    Given the PATH holds /first
-    And /first holds the sensor "alpha" with a valid manifest
-    When the sensor "alpha" is registered twice
-    Then the registry holds one write for "alpha"
-    And the second registration says it is already registered
-
-  Scenario: A second describer is refused while another is registered
-    Given the PATH holds /first
-    And /first holds the describer "beta" with a valid manifest
-    And a different describer "other" is already registered
-    When the describer "beta" is registered
-    Then the registration is refused naming "other"
-
   Scenario: The doctor reports a registered sensor that does not start and how to unregister it
     Given /first holds the sensor "alpha" with a valid manifest
     And the sensor "alpha" at "/first/recognizer-sense-alpha" is registered

@@ -3,8 +3,6 @@ import { parseArgs } from "node:util";
 import {
   type PluginKind,
   pluginCheck,
-  type Registrable,
-  registerPlugin,
   registerWithRegistry,
   scaffoldPlugin,
   unregisterFromRegistry,
@@ -17,7 +15,6 @@ import { pluginPorts } from "./plugins-container.js";
 
 const USAGE = [
   "usage: recognizer plugin check <command> [--repository <dir>] [--request <file>] [--json]",
-  "       recognizer plugin add <name> [--kind sensor|describer] [--repository <dir>]",
   "       recognizer plugin register <program|path>",
   "       recognizer plugin unregister <name> [--kind scanner|sensor|describer]",
   "       recognizer plugin init --kind <scanner|sensor|describer> --language <python|typescript|rust> --name <name> [folder]",
@@ -81,52 +78,6 @@ async function runCheck(argv: string[], io: Io): Promise<number> {
   }
 
   return reportFailed(report) ? 1 : 0;
-}
-
-const ADD_USAGE = [
-  "usage: recognizer plugin add <name> [--kind sensor|describer] [--repository <dir>]",
-];
-
-function runAdd(argv: string[], io: Io): number {
-  const { values, positionals } = parseArgs({
-    args: argv,
-    allowPositionals: true,
-    strict: true,
-    options: { kind: { type: "string" }, repository: { type: "string" } },
-  });
-  const [name] = positionals;
-
-  if (
-    name === undefined ||
-    positionals.length > 1 ||
-    (values.kind !== undefined &&
-      values.kind !== "sensor" &&
-      values.kind !== "describer")
-  ) {
-    throw new InputError(ADD_USAGE);
-  }
-
-  const result = asInputError(() =>
-    registerPlugin(pluginPorts(io), {
-      name,
-      kind: values.kind as Registrable | undefined,
-      root: resolve(values.repository ?? "."),
-    }),
-  );
-
-  if (result.status === "failed") {
-    io.stderr(`recognizer plugin add: ${result.message}\n`);
-
-    return 1;
-  }
-
-  for (const warning of result.warnings) {
-    io.stderr(`recognizer plugin add: ${warning}\n`);
-  }
-
-  io.stdout(`${result.line}\n`);
-
-  return 0;
 }
 
 function runRegister(argv: string[], io: Io): number {
@@ -252,10 +203,6 @@ export function runPlugin(argv: string[], io: Io): number | Promise<number> {
 
   if (subcommand === "check") {
     return runCheck(rest, io);
-  }
-
-  if (subcommand === "add") {
-    return runAdd(rest, io);
   }
 
   if (subcommand === "register") {

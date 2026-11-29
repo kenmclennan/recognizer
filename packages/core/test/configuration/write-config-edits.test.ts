@@ -20,12 +20,12 @@ describe("writeConfigEdits", () => {
       root: ROOT,
       baseHash: hash,
       edits: [
-        { op: "set", key: "describer.version", value: "2" },
+        { op: "set", key: "scanners.python", value: "2" },
         { op: "add-section", key: "sensors.crap" },
       ],
     });
 
-    const text = json({ describer: { version: "2" }, sensors: { crap: {} } });
+    const text = json({ scanners: { python: "2" }, sensors: { crap: {} } });
 
     expect(outcome).toEqual({ status: "written", text });
     expect(world.fakes.config.saves).toEqual([text]);
@@ -38,16 +38,16 @@ describe("writeConfigEdits", () => {
       root: ROOT,
       baseHash: hash,
       edits: [
-        { op: "set", key: "describer.version", value: "2" },
-        { op: "set", key: "describer.command", value: "x" },
-        { op: "set", key: "describer.version", value: "3" },
+        { op: "set", key: "scanners.python", value: "2" },
+        { op: "set", key: "sensors.mine.command", value: "x" },
+        { op: "set", key: "scanners.python", value: "3" },
       ],
     });
 
     expect(outcome).toEqual({
       status: "refused",
-      key: "describer.command",
-      reason: "describer.command holds a list; add an item with --add",
+      key: "sensors.mine.command",
+      reason: "sensors.mine.command holds a list; add an item with --add",
     });
     expect(world.fakes.config.saves).toEqual([]);
     expect(world.fakes.config.held).toBe(json({}));
@@ -59,7 +59,7 @@ describe("writeConfigEdits", () => {
     const outcome = writeConfigEdits(world.ports, {
       root: ROOT,
       baseHash: "stale",
-      edits: [{ op: "set", key: "describer.version", value: "2" }],
+      edits: [{ op: "set", key: "scanners.python", value: "2" }],
     });
 
     expect(outcome).toEqual({
@@ -75,28 +75,28 @@ describe("writeConfigEdits", () => {
     const outcome = writeConfigEdits(world.ports, {
       root: ROOT,
       baseHash: hash,
-      edits: [{ op: "set", key: "describer.version", value: "1" }],
+      edits: [{ op: "set", key: "scanners.python", value: "1" }],
     });
 
     expect(outcome).toEqual({
       status: "written",
-      text: json({ describer: { version: "1" } }),
+      text: json({ scanners: { python: "1" } }),
     });
     expect(world.fakes.config.saves).toHaveLength(1);
   });
 
   it("an unset of an absent key is not a refusal", () => {
-    const { world, hash } = seeded(json({ describer: { version: "1" } }));
+    const { world, hash } = seeded(json({ scanners: { python: "1" } }));
 
     const outcome = writeConfigEdits(world.ports, {
       root: ROOT,
       baseHash: hash,
-      edits: [{ op: "unset", key: "describer.command" }],
+      edits: [{ op: "unset", key: "sensors.mine.command" }],
     });
 
     expect(outcome).toEqual({
       status: "written",
-      text: json({ describer: { version: "1" } }),
+      text: json({ scanners: { python: "1" } }),
     });
   });
 
@@ -127,11 +127,11 @@ describe("writeConfigEdits", () => {
       writeConfigEdits(world.ports, {
         root: ROOT,
         baseHash: hash,
-        edits: [{ op: "set", key: "describer.version" }],
+        edits: [{ op: "set", key: "scanners.python" }],
       }),
     ).toEqual({
       status: "refused",
-      key: "describer.version",
+      key: "scanners.python",
       reason: "a set needs a value",
     });
   });

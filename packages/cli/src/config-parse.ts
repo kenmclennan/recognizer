@@ -6,7 +6,6 @@ import {
   emptySections,
   expandedConfigOf,
   expandShortForms,
-  registeredSensors,
   retiredSensorsIn,
   sensorProgram,
   withMovedDuplicationSensor,
@@ -27,13 +26,11 @@ export {
   duplicateSuites,
   type EmptySection,
   emptySections,
-  registeredSensors,
   withoutEmptySections,
 };
 
 export interface SensorRegistration {
   command: string[];
-  manifest?: string[];
 }
 
 export interface DuplicationInput {
@@ -71,13 +68,7 @@ export interface TestSuite {
 }
 
 export interface Config {
-  describer?: {
-    command: string[];
-    version: string;
-    build?: { command: string[]; directory: string };
-  };
   scanners?: Record<string, string>;
-  install?: Record<string, string>;
   sensors?: Record<string, SensorEntry>;
   tests?: TestSuite[];
 }
@@ -115,38 +106,7 @@ export function sensorSettingsOf(
       : {};
   }
 
-  const { manifest: _manifest, ...settings } = entry;
-
-  return settings;
-}
-
-export function registeredSensorSettings(
-  config: Config | null,
-  name: string,
-): Record<string, unknown> | null {
-  const registered = registeredSensors(config).find(
-    (sensor) => sensor.name === name,
-  );
-  const command = registered?.command;
-
-  if (command === undefined || registered?.manifest === undefined) {
-    return null;
-  }
-
-  const at = command.indexOf("--settings");
-  const text = at === -1 ? undefined : command[at + 1];
-
-  if (text === undefined) {
-    return null;
-  }
-
-  try {
-    const parsed: unknown = JSON.parse(text);
-
-    return isPlainObject(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
+  return entry;
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -245,28 +205,7 @@ export function expandedConfig(document: unknown): Config {
   return expandedConfigOf(document) as Config;
 }
 
-export function registeredSensorNamesIn(text: string): string[] {
-  try {
-    const document = parse(text);
-
-    if (!isPlainObject(document) || !isPlainObject(document.sensors)) {
-      return [];
-    }
-
-    return registeredSensors(expandedConfig({ sensors: document.sensors })).map(
-      ({ name }) => name,
-    );
-  } catch {
-    return [];
-  }
-}
-
-export type ConfigSection =
-  | "describer"
-  | "install"
-  | "scanners"
-  | "sensors"
-  | "tests";
+export type ConfigSection = "scanners" | "sensors" | "tests";
 export type ConfigRead = "all" | readonly ConfigSection[];
 
 export function readsAnyConfig(read: ConfigRead): boolean {

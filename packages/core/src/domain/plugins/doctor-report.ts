@@ -357,7 +357,7 @@ export function pluginProblems(
           line,
           line === NO_RUN_LINE
             ? textFix(
-                "add the run word to the describer command with recognizer config describer.command",
+                "register a describer whose command takes the run word, with recognizer plugin register <program|path>",
               )
             : textFix(`run ${program} check`),
           "problem",

@@ -110,7 +110,7 @@ const findingsFile = (name: string) =>
 
 const STRUCTURE =
   "sensors:\n  structure:\n    duplication: false\n    warnings:\n      orphan: false\n      unused_exports: false\n      private_imports: false\n      long_function: false\n      complexity: false\n";
-const CONFIG = `${STRUCTURE}  alpha:\n    manifest: [recognizer-sense-alpha, manifest]\n`;
+const CONFIG = `${STRUCTURE}  alpha: {}\n`;
 
 const sources = (ids: string[]) =>
   Object.fromEntries(ids.map((id) => [id, TEXTS[id] as string]));
