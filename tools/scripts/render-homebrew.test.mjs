@@ -205,6 +205,55 @@ describe("renderUnit and renderBundle on the committed templates", () => {
     expect(new Set(links).size).toBe(2);
   });
 
+  it("every formula writes its registration file", () => {
+    for (const formula of allFormulae(loadUnits(ROOT))) {
+      const { text } = formulaFor(formula.unit, formula.formula);
+      const written =
+        /\(share\/"recognizer\/plugins\/([^"]+)"\)\.write <<~JSON/.exec(text);
+      const body = /<<~JSON\n([\s\S]*?)\n\s*JSON\n/.exec(text);
+      const opt = `/opt/homebrew/opt/${formula.formula}/bin`;
+      const parsed = JSON.parse(body[1].replaceAll("#{opt_bin}", opt));
+
+      expect(written[1]).toBe(`${formula.kind}-${formula.name}.json`);
+      expect(parsed).toEqual({
+        registration_version: 1,
+        kind: formula.kind,
+        name: formula.name,
+        command: [`${opt}/${formula.command}`],
+        manifest: [`${opt}/${formula.command}`, "manifest"],
+      });
+    }
+  });
+
+  it("the sensors unit writes two different files", () => {
+    const out = makeTempDir("brew-sensors-files-");
+    const names = renderUnit(ROOT, "sensors", "4.5.6", UNIT_SHA, out);
+    const files = names.map(
+      (name) =>
+        /plugins\/([^"]+)"\)\.write/.exec(
+          readFileSync(join(out, "Formula", `${name}.rb`), "utf8"),
+        )[1],
+    );
+
+    expect(files).toEqual(["sensor-crap.json", "sensor-mutation.json"]);
+  });
+
+  it("the bundle and the cask write no registration", () => {
+    const out = makeTempDir("brew-no-registration-");
+
+    renderAll(ROOT, "1.2.3", APP, out);
+
+    for (const file of [
+      "Formula/recognizer-plugins.rb",
+      "Casks/recognizer.rb",
+    ]) {
+      const text = readFileSync(join(out, file), "utf8");
+
+      expect(text).not.toContain("<<~JSON");
+      expect(text).not.toContain("recognizer/plugins");
+    }
+  });
+
   it("renders the bundle depending on the nine formulae and nothing else", () => {
     const out = makeTempDir("brew-bundle-");
 

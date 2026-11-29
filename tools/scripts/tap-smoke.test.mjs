@@ -1,12 +1,16 @@
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
+  expectedRegistrationFiles,
   fencedBlock,
   INSTALL_COMMANDS,
   missingPluginCommands,
+  registrationFiles,
   UNINSTALL_COMMANDS,
 } from "./tap-smoke.mjs";
+import { makeTempDir } from "./temp-dirs.mjs";
 import { allFormulae, loadUnits } from "./units.mjs";
 
 const README = readFileSync(
@@ -83,5 +87,59 @@ describe("missingPluginCommands", () => {
         "recognizer-scan-rust",
       ]),
     ).toEqual(["recognizer-scan", "recognizer-scan-rust"]);
+  });
+});
+
+describe("the registration files the smoke checks", () => {
+  const eight = expectedRegistrationFiles(
+    allFormulae(loadUnits(fileURLToPath(new URL("../..", import.meta.url)))),
+  );
+
+  it("registrationFiles lists the registration files", () => {
+    const folder = makeTempDir("tap-smoke-registrations-");
+
+    mkdirSync(folder, { recursive: true });
+
+    for (const name of [
+      "sensor-mutation.json",
+      "scanner-rust.json",
+      "a.json",
+      "note.txt",
+    ]) {
+      writeFileSync(join(folder, name), "{}");
+    }
+
+    expect(registrationFiles(folder)).toEqual([
+      "a.json",
+      "scanner-rust.json",
+      "sensor-mutation.json",
+    ]);
+    expect(registrationFiles(join(folder, "absent"))).toEqual([]);
+  });
+
+  it("the expected registration files are the eight units.json names", () => {
+    expect(eight).toEqual([
+      "describer-claude.json",
+      "scanner-csharp.json",
+      "scanner-kotlin.json",
+      "scanner-python.json",
+      "scanner-rust.json",
+      "scanner-typescript.json",
+      "sensor-crap.json",
+      "sensor-mutation.json",
+    ]);
+  });
+
+  it("a folder holding seven of the eight differs from the expected eight", () => {
+    const folder = makeTempDir("tap-smoke-seven-");
+
+    mkdirSync(folder, { recursive: true });
+
+    for (const name of eight.slice(1)) {
+      writeFileSync(join(folder, name), "{}");
+    }
+
+    expect(registrationFiles(folder)).toHaveLength(7);
+    expect(registrationFiles(folder)).not.toEqual(eight);
   });
 });

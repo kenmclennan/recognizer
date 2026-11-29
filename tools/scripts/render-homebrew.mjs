@@ -54,6 +54,26 @@ export function formulaDependencies(runtime) {
   ].join("\n");
 }
 
+export function registrationBody(formula) {
+  const command = `#{opt_bin}/${formula.command}`;
+  const body = JSON.stringify(
+    {
+      registration_version: 1,
+      kind: formula.kind,
+      name: formula.name,
+      command: [command],
+      manifest: [command, "manifest"],
+    },
+    null,
+    2,
+  );
+
+  return body
+    .split("\n")
+    .map((line) => `      ${line}`)
+    .join("\n");
+}
+
 export function renderFormula(root, formula, version, sha, outDir) {
   write(
     outDir,
@@ -66,6 +86,8 @@ export function renderFormula(root, formula, version, sha, outDir) {
       sha256: sha,
       dependencies: formulaDependencies(formula.runtime),
       command: formula.command,
+      registration_file: `${formula.kind}-${formula.name}.json`,
+      registration: registrationBody(formula),
     }),
   );
 }
