@@ -1,30 +1,112 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
+import { describerManifestText } from "../../../cli/test/support/manifest-text";
 import { collectFacts, FAKE_WORKER, here, webkit } from "../../src/look-page";
+import {
+  digestOf,
+  type LookScenario,
+  lookRoots,
+  scanProgram,
+} from "../look-root";
 
-const HARNESS = `
-window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
-import { loadedOf, mountExplorer } from ${JSON.stringify(here("../test/unit/look-support.ts"))};
-import { fakeResponsibilities } from ${JSON.stringify(here("responsibilities-fake.ts"))};
-${FAKE_WORKER}
-
-const members = [{ name: "f", kind: "function", exported: true, line: 1, params: [] }];
-const edge = { from: "p/m.py", to: "p/o.py", kind: "depends", line: 1, names: ["f"] };
-const scan = {
-  modules: ["p/m.py", "p/o.py", "p/n.py", "p/q.py"].map((id) => ({ id, kind: "module", members })),
-  edges: [edge],
+const IDS = ["p/m.py", "p/o.py", "p/n.py", "p/q.py"];
+const TEXT = (id: string) => `# ${id}\ndef f():\n    return 1\n`;
+const DESCRIBER = [
+  "/fake-bin/recognizer-describe-fake",
+  "run",
+  "--model",
+  "{model}",
+  "{request}",
+];
+const SCAN = {
+  files: IDS.map((path) => ({ path, hash: digestOf(TEXT(path)) })),
+  modules: IDS.map((id) => ({
+    id,
+    kind: "module",
+    members: [
+      { name: "f", kind: "function", exported: true, line: 1, params: [] },
+    ],
+  })),
+  edges: [{ from: IDS[0], to: IDS[1], kind: "depends", line: 1, names: ["f"] }],
   foreign: [],
 };
-const loaded = loadedOf({ modules: scan.modules.map((m) => m.id), scans: [{ file: "scan.json", scan }] });
 
-const current = (line) => ({ kind: "current", line });
-const stale = (line, reasons) => ({ kind: "out-of-date", line, reasons });
-const readOf = (states) => ({ states, describedAtMs: null });
-const initial = () => readOf({
-  "p/m.py": current("Current line."),
-  "p/o.py": stale("Stale line.", ["version"]),
-  "p/n.py": stale("Other stale.", ["source"]),
+const entry = (id: string, line: string, version = "v1", hash?: string) => [
+  id,
+  {
+    line,
+    source_hash: hash ?? digestOf(TEXT(id)),
+    describer: DESCRIBER,
+    version,
+  },
+];
+const responsibilities = (...entries: (string | object)[][]) =>
+  JSON.stringify({
+    schema_version: 1,
+    modules: Object.fromEntries(entries),
+  });
+const INITIAL = responsibilities(
+  entry("p/m.py", "Current line."),
+  entry("p/o.py", "Stale line.", "v0"),
+  entry("p/n.py", "Other stale.", "v1", "0".repeat(64)),
+);
+const EDITED = responsibilities(
+  entry("p/m.py", "Current line."),
+  entry("p/o.py", "Stale line.", "v0"),
+  entry("p/n.py", "Other stale.", "v1", "0".repeat(64)),
+  entry("p/q.py", "Written elsewhere."),
+);
+const FILE = ".recognizer/responsibilities.json";
+
+const describerProgram: NonNullable<LookScenario["programs"]>[string] = (
+  call,
+) =>
+  call.args[0] === "manifest"
+    ? {
+        started: true,
+        status: 0,
+        stdout: describerManifestText("v1"),
+        stderr: "",
+      }
+    : { started: true, status: 0, stdout: "A line.\n", stderr: "" };
+
+const made = (
+  text: string,
+  stages: LookScenario["stages"] = [],
+): LookScenario => ({
+  config: "sensors:\n  structure: off\n",
+  files: {
+    ...Object.fromEntries(IDS.map((id) => [id, TEXT(id)])),
+    [FILE]: text,
+  },
+  programs: {
+    "recognizer-scan-typescript": scanProgram(SCAN, ["python"]),
+    "recognizer-describe-fake": describerProgram,
+  },
+  stages,
 });
+const writing = (name: string, text: string) => ({
+  name,
+  run: async (root: {
+    io: { files: { writeFile: (path: string, text: string) => void } };
+    repository: string;
+  }) => root.io.files.writeFile(`${root.repository}/${FILE}`, text),
+});
+
+const SCENARIOS = (): Record<string, LookScenario> => ({
+  states: made(INITIAL),
+  edited: made(INITIAL, [
+    { name: "initial", run: async () => {} },
+    writing("edited", EDITED),
+    writing("invalid", "not json"),
+  ]),
+});
+
+const HARNESS = (recordings: unknown) => `
+window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
+import { drawRecording } from ${JSON.stringify(here("../test/look-draw.ts"))};
+${FAKE_WORKER}
+const recordings = ${JSON.stringify(recordings)};
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 40));
 const click = (node) => node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
@@ -33,12 +115,17 @@ const q = (selector) => host.querySelector(selector);
 const qa = (selector) => [...host.querySelectorAll(selector)];
 const cs = (node) => getComputedStyle(node);
 
-async function open(fake) {
+async function open(name, until) {
   host.replaceChildren();
-  const explorer = mountExplorer({ container: host, loaded, title: "demo", post: () => null, responsibilities: fake });
+  const drawn = await drawRecording(host, recordings[name], until === undefined ? {} : { until });
   await tick();
-  return explorer;
+  return drawn;
 }
+
+const changed = () => {
+  const bridge = window.__lookBridge;
+  for (const id of bridge.listening.get("responsibilities-changed") || []) bridge.callbacks.get(id)({ event: "responsibilities-changed", id, payload: null });
+};
 
 async function select(id) {
   if (!q('.tree .row[data-path="' + id + '"]')) {
@@ -77,8 +164,7 @@ function snap(scope) {
 
 (async () => {
   const facts = {};
-  const fake = fakeResponsibilities(initial());
-  let explorer = await open(fake);
+  let drawn = await open("states");
 
   await select("p/m.py");
   facts.current = snap();
@@ -88,27 +174,23 @@ function snap(scope) {
   facts.outOfDate = snap();
   await select("p/n.py");
   facts.other = snap();
-  explorer.dispose();
-
-  const failing = fakeResponsibilities(initial());
-  explorer = await open(failing);
-  await select("p/o.py");
   facts.noControls = qa(".inspector-panel button.describe, .inspector-panel .tag").length;
-  explorer.dispose();
+  drawn.dispose();
 
-  const watched = fakeResponsibilities(initial());
-  explorer = await open(watched);
+  drawn = await open("edited", "initial");
   await select("p/q.py");
   facts.beforeEdit = snap().present;
-  watched.edit(readOf({ "p/q.py": current("Written elsewhere.") }));
+  drawn.release("edited");
+  changed();
   await tick();
   facts.afterEdit = snap();
-  watched.edit(readOf(Object.fromEntries(["p/m.py", "p/o.py", "p/n.py", "p/q.py"].map((id) => [id, { kind: "unknown", reason: "responsibilities.json: not json" }]))));
+  drawn.release("invalid");
+  changed();
   await tick();
   facts.invalid = snap();
-  explorer.dispose();
+  drawn.dispose();
 
-  explorer = await open(fakeResponsibilities(initial()));
+  drawn = await open("states");
   await select("p/m.py");
   click(q('.selection-bar [aria-label^="Dependencies"]'));
   await tick();
@@ -153,7 +235,15 @@ describe.skipIf(webkit === undefined)("the responsibility row", () => {
   let facts: Facts;
 
   beforeAll(async () => {
-    facts = await collectFacts<Facts>(HARNESS, "responsibility");
+    const named = await lookRoots(SCENARIOS());
+    const recordings = Object.fromEntries(
+      Object.entries(named).map(([name, { produced: _, ...one }]) => [
+        name,
+        one,
+      ]),
+    );
+
+    facts = await collectFacts<Facts>(HARNESS(recordings), "responsibility");
   }, scaledTimeout(240000));
 
   it("shows a current line alone under the name and above the tabs", () => {

@@ -523,20 +523,7 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
     ...given,
     ticks: effectiveTicks(given.ticks, given.describerRegistered),
   };
-  const statuses =
-    input.freshness === undefined
-      ? input.sensors
-      : input.sensors.map((one) => {
-          const facts = input.freshness?.[one.name];
-
-          return one.status === "ran" &&
-            one.measured !== undefined &&
-            facts?.stale
-            ? { ...one, status: "stale" as const }
-            : one;
-        });
-  const judged: PanelInput = { ...input, sensors: statuses };
-  const freshness = wordFreshness(judged, sensors);
+  const freshness = wordFreshness(input, sensors);
 
   if (input.installed === null) {
     return {
@@ -652,16 +639,16 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
       const full = stateText(row.state, input.now);
       const note =
         row.key === DESCRIBE_KEY
-          ? judged.describeStop != null
-            ? describeStopText(judged.describeStop)
-            : judged.describeSkipped === true
+          ? input.describeStop != null
+            ? describeStopText(input.describeStop)
+            : input.describeSkipped === true
               ? "skipped this scan"
               : null
           : structure
-            ? analysisNote(judged)
-            : stoppedNote(row.key, judged);
+            ? analysisNote(input)
+            : stoppedNote(row.key, input);
       const why =
-        structure || row.key === DESCRIBE_KEY ? null : whyFor(row.key, judged);
+        structure || row.key === DESCRIBE_KEY ? null : whyFor(row.key, input);
       const titled = [
         full.text,
         ...(why === null
@@ -687,7 +674,9 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
         sensorSettingsError === null
       ) {
         const ticked = sensorTickedSuites(input.ticks, row.key, names);
-        const results = statuses.find((one) => one.name === row.key)?.suites;
+        const results = input.sensors.find(
+          (one) => one.name === row.key,
+        )?.suites;
         const live =
           (input.scanning || run?.active === true) &&
           progress != null &&
@@ -706,7 +695,7 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
         const tick = sensorTickState(input.ticks, row.key, names);
         const facts = input.freshness?.[row.key];
         const suitesOut =
-          statuses.find((one) => one.name === row.key)?.measured ===
+          input.sensors.find((one) => one.name === row.key)?.measured ===
             undefined || facts === undefined
             ? new Map<string, number>()
             : suitesBehind({
@@ -787,7 +776,7 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
     summary: freshness.summary,
     run,
     rows,
-    reports: reportRows(statuses, input.now),
+    reports: reportRows(input.sensors, input.now),
     button: buttonOf(input, run, freshness.action.primary),
     mode: runningMode(input, freshness.action.mode),
     planned,

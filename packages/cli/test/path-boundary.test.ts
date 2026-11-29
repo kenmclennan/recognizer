@@ -185,6 +185,160 @@ describe("production code outside a repository adapter does not touch the run-lo
     expect(Object.values(report).flatMap((one) => one.unlisted)).toEqual([]);
     expect(Object.values(report).flatMap((one) => one.stale)).toEqual([]);
     expect(flagged.length).toBe(baseline.length);
-    expect(baseline.length).toBe(14);
+    expect(baseline.length).toBe(27);
+  });
+});
+
+describe("production code outside a repository adapter does not touch the other .recognizer files", () => {
+  it.each([
+    ["scan-run-files", `import { markerPath } from "./scan-marker.js";\n`],
+    [
+      "scan-run-files",
+      `export const p = join(root, ".recognizer", "cache", "scan-running.json");\n`,
+    ],
+    [
+      "structure-overlay",
+      `export const p = join(root, ".recognizer", "cache", "overlays", "structure.json");\n`,
+    ],
+    [
+      "structure-overlay",
+      `import { writeStructureOverlay } from "./structure-overlay.js";\n`,
+    ],
+    [
+      "config-policy",
+      `export const p = join(root, ".recognizer", "config.yaml");\n`,
+    ],
+    ["config-policy", `export const p = ".recognizer/policy.yaml";\n`],
+    ["config-policy", `import { readConfig } from "./config.js";\n`],
+    ["serve-scratch", `import { writeScopeFiles } from "./scan-files.js";\n`],
+    ["serve-scratch", `export const p = \`serve-\${kind}-\${name}.json\`;\n`],
+    [
+      "responsibilities",
+      `export const p = join(root, ".recognizer", "responsibilities.json");\n`,
+    ],
+  ])(
+    "a spelling or helper import of each kind is flagged (%s)",
+    (rule, source) => {
+      expect(flaggedBy(source)).toEqual([rule]);
+    },
+  );
+
+  it("prose, a type import and a non-helper import are not flagged", () => {
+    expect(
+      flaggedBy(
+        `export const t = "Saved in .recognizer/config.yaml; findings follow on your next scan.";\n`,
+      ),
+    ).toEqual([]);
+    expect(
+      flaggedBy(`import type { ScanRunRecord } from "./scan-marker.js";\n`),
+    ).toEqual([]);
+    expect(
+      flaggedBy(`import { refusalText } from "./scan-marker.js";\n`),
+    ).toEqual([]);
+    expect(
+      flaggedBy(
+        `import { type ScanRunRecord, readRun } from "./scan-marker.js";\n`,
+      ),
+    ).toEqual(["scan-run-files"]);
+  });
+
+  it("a helper is keyed by its module", () => {
+    expect(flaggedBy(`import { readRun } from "./run-log.js";\n`)).toEqual([
+      "run-log",
+    ]);
+    expect(flaggedBy(`import { readRun } from "./scan-marker.js";\n`)).toEqual([
+      "scan-run-files",
+    ]);
+  });
+
+  it("the same flagged text under an adapters directory passes, and adapters-old does not", () => {
+    const source = `export const p = join(root, ".recognizer", "config.yaml");\n`;
+
+    expect(
+      flaggedBy(source, "packages/cli/src/adapters/filesystem/x.ts"),
+    ).toEqual([]);
+    expect(flaggedBy(source, "packages/cli/src/adapters-old/x.ts")).toEqual([
+      "config-policy",
+    ]);
+  });
+
+  it("the mixed case for a new rule", () => {
+    const spelled = `export const p = ".recognizer/config.yaml";\n`;
+    const root = tree({
+      "packages/cli/src/baselined.ts": spelled,
+      "packages/cli/src/unlisted.ts": spelled,
+      "packages/cli/src/excepted.ts": spelled,
+      "packages/cli/src/clean.ts": CLEAN,
+    });
+    const report = check(
+      root,
+      [
+        "config-policy packages/cli/src/baselined.ts",
+        "config-policy packages/cli/src/stale.ts",
+      ],
+      [
+        {
+          rule: "config-policy",
+          path: "packages/cli/src/excepted.ts",
+          reason: "permanent",
+        },
+      ],
+    )["config-policy"];
+
+    expect(report?.unlisted).toEqual(["packages/cli/src/unlisted.ts"]);
+    expect(report?.stale).toEqual(["config-policy packages/cli/src/stale.ts"]);
+    expect(report?.excepted).toEqual(["packages/cli/src/excepted.ts"]);
+    expect(report?.flagged).toEqual([
+      "packages/cli/src/baselined.ts",
+      "packages/cli/src/unlisted.ts",
+    ]);
+  });
+
+  it("the rule ids and the exception", () => {
+    expect(RULES.map((rule) => rule.id)).toEqual([
+      "run-log",
+      "findings",
+      "baselines",
+      "scan-run-files",
+      "structure-overlay",
+      "config-policy",
+      "serve-scratch",
+      "responsibilities",
+    ]);
+    expect(EXCEPTIONS).toHaveLength(1);
+    expect(EXCEPTIONS[0]?.rule).toBe("config-policy");
+    expect(EXCEPTIONS[0]?.path).toBe("packages/cli/src/agents-command.ts");
+    expect(EXCEPTIONS[0]?.reason).not.toBe("");
+  });
+
+  it("the real tree flags the counted files per rule", () => {
+    const report = checkBoundaries({
+      repositoryRoot: REPO,
+      rules: RULES,
+      baseline: readBaseline(BASELINE),
+      exceptions: EXCEPTIONS,
+    });
+    const counts = Object.fromEntries(
+      Object.entries(report).map(([id, one]) => [id, one.flagged.length]),
+    );
+
+    for (const one of Object.values(report)) {
+      expect(one.unlisted).toEqual([]);
+      expect(one.stale).toEqual([]);
+    }
+
+    expect(counts).toEqual({
+      "run-log": 9,
+      findings: 0,
+      baselines: 1,
+      "scan-run-files": 5,
+      "structure-overlay": 1,
+      "config-policy": 7,
+      "serve-scratch": 3,
+      responsibilities: 1,
+    });
+    expect(report["config-policy"]?.excepted).toEqual([
+      "packages/cli/src/agents-command.ts",
+    ]);
   });
 });

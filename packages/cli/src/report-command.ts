@@ -3,7 +3,6 @@ import { parseArgs } from "node:util";
 import { reportFindingsFresh } from "@recognizer/core";
 import type { Io } from "./cli.js";
 import { asInputError, InputError } from "./errors.js";
-import { findingsFile } from "./findings-files.js";
 import { freshPorts } from "./fresh-ports.js";
 import { requestFrom } from "./scan-main.js";
 
@@ -40,8 +39,9 @@ export function runReport(argv: string[], io: Io): number {
   }
 
   const root = resolve(values.repository ?? ".");
+  const ports = freshPorts(io, ["sensors"]);
   const outcome = asInputError(() =>
-    reportFindingsFresh(freshPorts(io, ["sensors"]), {
+    reportFindingsFresh(ports, {
       root,
       as: values.as,
       findingsText: () => readSource(io, positionals[0]),
@@ -61,7 +61,7 @@ export function runReport(argv: string[], io: Io): number {
     io.stdout(
       `${JSON.stringify(
         {
-          path: findingsFile(root, name),
+          path: ports.findings.findingsPath(root, name),
           commit,
           findings: document.findings.length,
         },

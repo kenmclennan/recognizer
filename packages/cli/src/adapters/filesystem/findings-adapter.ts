@@ -18,9 +18,15 @@ import {
 } from "@recognizer/core";
 import { type Io, packageVersion } from "../../cli.js";
 import {
+  buildStructureOverlay,
+  structureOverlayFile,
+  writeStructureOverlay,
+} from "../../structure-overlay.js";
+import {
   findingsFile,
   findingsFolder,
   overlayFile,
+  overlayOfFindings,
   readCommits,
   readStoredFindings,
   readStoredOverlays,
@@ -28,12 +34,7 @@ import {
   settlePair,
   stagePair,
   writeFindings,
-} from "../../findings-files.js";
-import {
-  buildStructureOverlay,
-  structureOverlayFile,
-  writeStructureOverlay,
-} from "../../structure-overlay.js";
+} from "./findings-files.js";
 import {
   readSensorFindings,
   sensorFindingsOfReport,
@@ -45,6 +46,21 @@ export function unitCachePath(root: string): string {
 
 export class FindingsAdapter implements FindingsRepository {
   constructor(private readonly io: Io) {}
+
+  findingsPath(root: string, sensor: string, scope?: RunScope): string {
+    return findingsFile(root, sensor, scope ?? { kind: "working-tree" });
+  }
+
+  overlayPathOf(findingsPath: string): string {
+    return overlayOfFindings(findingsPath);
+  }
+
+  readDocument(root: string, sensor: string): SensorFindings {
+    return readSensorFindings(
+      JSON.parse(this.io.readFile(findingsFile(root, sensor))),
+      { name: sensor },
+    );
+  }
 
   measuredOf(root: string, sensor: string): Measured | null {
     const file = findingsFile(root, sensor);

@@ -4,8 +4,11 @@ import { Repository } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { FindingsAdapter } from "../src/adapters/filesystem/findings-adapter.js";
+import {
+  findingsFile,
+  overlayFile,
+} from "../src/adapters/filesystem/findings-files.js";
 import { nodeIo } from "../src/cli.js";
-import { findingsFile, overlayFile } from "../src/findings-files.js";
 import { createPluginLimits } from "../src/plugin-run.js";
 import { runSensors } from "../src/run-sensors.js";
 

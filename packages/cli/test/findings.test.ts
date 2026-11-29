@@ -8,7 +8,7 @@ import {
   senseStructure as structureSensor,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { findingsFile } from "../src/findings-files.js";
+import { FakeFindingsRepository } from "../../core/test/fakes/fake-findings-repository.js";
 import { parsePolicy } from "../src/index.js";
 import { loadFindings } from "../src/load-findings.js";
 import { REPO } from "./helpers.js";
@@ -194,7 +194,7 @@ describe("loadFindings with a stored structure document", () => {
   const scan = JSON.parse(
     readFileSync(join(REPO, "fixtures/check/scan.json"), "utf8"),
   );
-  const stored = findingsFile(ROOT, "structure");
+  const stored = new FakeFindingsRepository().findingsPath(ROOT, "structure");
 
   function loaded(files: Map<string, string>, publishesPython: boolean) {
     const fake = fakeIo({

@@ -1,4 +1,4 @@
-import { Repository } from "@recognizer/core";
+import { measuredInputs, Repository } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { stopEverything } from "../src/cli.js";
 import { runSensors } from "../src/run-sensors.js";
@@ -52,7 +52,7 @@ process.exit(2);`,
       );
       const [entry] = await runSensors({
         io,
-        findings: stagingOnly(),
+        findings: stagingOnly(io),
         root,
         commit: COMMIT,
         repository: Repository.empty,
@@ -79,7 +79,7 @@ process.exit(2);`,
     );
     const [entry] = await runSensors({
       io,
-      findings: stagingOnly(),
+      findings: stagingOnly(io),
       root,
       commit: COMMIT,
       repository: Repository.empty,
@@ -100,7 +100,7 @@ process.exit(2);`,
     );
     const [entry] = await runSensors({
       io,
-      findings: stagingOnly(),
+      findings: stagingOnly(io),
       root,
       commit: COMMIT,
       repository: Repository.empty,
@@ -126,7 +126,7 @@ process.exit(2);`,
     );
     const running = runSensors({
       io,
-      findings: stagingOnly(),
+      findings: stagingOnly(io),
       root,
       commit: COMMIT,
       repository: Repository.empty,
@@ -151,7 +151,7 @@ process.exit(2);`,
       const writing = pluginFile(root, WRITES_DIAGNOSIS(diagnosis));
       const [entry] = await runSensors({
         io,
-        findings: stagingOnly(),
+        findings: stagingOnly(io),
         root,
         commit: COMMIT,
         repository: Repository.empty,
@@ -178,7 +178,7 @@ process.exit(2);`,
       const writing = pluginFile(root, WRITES_DIAGNOSIS(diagnosis));
       const [entry] = await runSensors({
         io,
-        findings: stagingOnly(),
+        findings: stagingOnly(io),
         root,
         commit: COMMIT,
         repository: Repository.empty,
@@ -212,7 +212,7 @@ process.exit(2);`,
       );
       const [entry] = await runSensors({
         io,
-        findings: stagingOnly(),
+        findings: stagingOnly(io),
         root,
         commit: COMMIT,
         repository: Repository.empty,
@@ -266,6 +266,7 @@ describe("sense entry figures", () => {
     };
     const [entry] = await runSensors({
       io: ticking,
+      findings: stagingOnly(ticking),
       root,
       commit: COMMIT,
       repository: scans,
@@ -458,5 +459,40 @@ ${finishing("")}`,
     const entry = await sensed(finishing(""));
 
     expect(entry).not.toHaveProperty("incomplete");
+  });
+});
+
+describe("runSensors recording inputs", () => {
+  const writing = `
+    const fs = require("fs");
+    fs.mkdirSync(require("path").dirname(output), { recursive: true });
+    fs.writeFileSync(output, JSON.stringify({
+      findings_version: 1,
+      sensor: { name: "quick", version: "1" },
+      commit, modified: false, settings: {}, findings: [],
+    }));
+  `;
+  const run = async (script: string) => {
+    const { root, io } = setup();
+    const file = pluginFile(root, script);
+    const [entry] = await runSensors({
+      io,
+      findings: stagingOnly(io),
+      root,
+      commit: COMMIT,
+      repository: Repository.empty,
+      selected: [{ name: "quick", command: pluginCommand(file) }],
+    });
+
+    return { root, io, entry };
+  };
+
+  it("records the measured inputs into a document the plugin wrote itself", async () => {
+    const { root, io } = await run(writing);
+    const document = JSON.parse(
+      io.readFile(stagingOnly(io).findingsPath(root, "quick")),
+    );
+
+    expect(document.inputs).toEqual(measuredInputs(Repository.empty));
   });
 });
