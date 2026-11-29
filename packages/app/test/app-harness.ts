@@ -62,6 +62,7 @@ export type RecordedExplorer = Explorer & {
   shown: ShowTarget[];
   carries: number;
   described: number;
+  setupNotes: number;
 };
 
 export type Tray = {
@@ -235,6 +236,7 @@ export function recordingView(): RecordingView {
         shown: [],
         carries: 0,
         described: 0,
+        setupNotes: 0,
         toggleTree: () => {},
         carry: () => {
           recorded.carries += 1;
@@ -262,7 +264,9 @@ export function recordingView(): RecordingView {
         refreshPanel: () => {
           progress.push(request.scanHost.progressText());
         },
-        setSetupProblems: () => {},
+        setSetupProblems: () => {
+          recorded.setupNotes += 1;
+        },
         show: (target) => {
           recorded.shown.push(target);
         },
