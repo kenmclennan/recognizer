@@ -1,8 +1,9 @@
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { makeTempDir } from "./temp-dirs.mjs";
+import { makeSocketDir, makeTempDir } from "./temp-dirs.mjs";
 
 const module = fileURLToPath(new URL("./temp-dirs.mjs", import.meta.url));
 
@@ -22,5 +23,31 @@ describe("makeTempDir", () => {
 
     expect(made).toContain("exit-made-");
     expect(existsSync(made)).toBe(false);
+  });
+});
+
+describe("makeSocketDir", () => {
+  it("keeps a socket path under the 100-byte limit when TMPDIR is long", () => {
+    const long = join(makeTempDir("temp-dirs-long-"), "x".repeat(110));
+
+    mkdirSync(long);
+
+    const result = spawnSync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `import { makeSocketDir } from ${JSON.stringify(module)}; console.log(makeSocketDir("sock-"));`,
+      ],
+      { encoding: "utf8", env: { ...process.env, TMPDIR: long } },
+    );
+    const made = result.stdout.trim();
+
+    expect(Buffer.byteLength(join(made, "s.sock"))).toBeLessThanOrEqual(100);
+    expect(existsSync(made)).toBe(false);
+  });
+
+  it("uses the ordinary temp folder when it is short enough", () => {
+    expect(makeSocketDir("sock-")).toContain("sock-");
   });
 });
