@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { registrationFileName } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
+import { OPERATIONS } from "../src/serve/wire.js";
 import {
   event,
   FAKE_REGISTRY,
@@ -405,6 +406,48 @@ describe("serve repository state", () => {
     expect(example.principles.length).toBeGreaterThan(0);
     expect(manifestOf("crap").principles).toEqual(example.principles);
     expect(Object.keys(manifestOf("bare"))).not.toContain("principles");
+    await root.close();
+  });
+
+  it("repository_reread_answers_null_and_shows_a_manifest_changed_after_the_first_read", async () => {
+    let display = "FIRST";
+    const changing: Program = (call) => {
+      const made = sensorProgram("shifty")(call) as { stdout: string };
+
+      if (call.args[0] !== "manifest") {
+        return made;
+      }
+
+      return {
+        ...made,
+        stdout: JSON.stringify({ ...JSON.parse(made.stdout), display }),
+      };
+    };
+    const { root, repository } = typescriptScenario({
+      sensors: ["crap"],
+      programs: { "recognizer-sense-shifty": changing },
+      registered: ["crap", "shifty"],
+    });
+    const manifestOf = (state: { registry: { entries: Line[] } }) =>
+      state.registry.entries.find((one: Line) => one.name === "shifty")
+        ?.manifest;
+    const first = (await root.call("repository.state", { repository })).ok;
+
+    expect(OPERATIONS).toContain("repository.reread");
+    expect(manifestOf(first).display).toBe("FIRST");
+
+    display = "SECOND";
+
+    const stale = (await root.call("repository.state", { repository })).ok;
+
+    expect(manifestOf(stale).display).toBe("FIRST");
+    expect(
+      (await root.call("repository.reread", { repository })).ok,
+    ).toBeNull();
+
+    const fresh = (await root.call("repository.state", { repository })).ok;
+
+    expect(manifestOf(fresh).display).toBe("SECOND");
     await root.close();
   });
 

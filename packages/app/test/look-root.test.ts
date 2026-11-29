@@ -618,6 +618,37 @@ describe("the look root", () => {
   );
 
   it(
+    "opening the Scan panel asks the service to re-read the installed sensors, closing it does not",
+    async () => {
+      const recording = await lookRoot();
+      const { produced: _held, ...plain } = recording;
+      const counted = (await collectFacts(
+        pageHarness(
+          plain,
+          `const drawn = await drawRecording(host, recording, { claimed: recording.events.map((e) => e.stream).filter(Boolean) });
+  const rereads = () => drawn.sent().filter((one) => one.command === "core_call" && one.args.op === "repository.reread").length;
+  await tick();
+  facts.idle = rereads();
+  click(host.querySelector(".rail-scan"));
+  for (let i = 0; i < 4; i += 1) await tick();
+  facts.opened = rereads();
+  click(host.querySelector(".rail-scan"));
+  for (let i = 0; i < 4; i += 1) await tick();
+  facts.closed = rereads();
+  click(host.querySelector(".rail-scan"));
+  for (let i = 0; i < 4; i += 1) await tick();
+  facts.reopened = rereads();
+  drawn.dispose();`,
+        ),
+        "look-root-scan-panel-reread",
+      )) as { idle: number; opened: number; closed: number; reopened: number };
+
+      expect(counted).toEqual({ idle: 0, opened: 1, closed: 1, reopened: 2 });
+    },
+    scaledTimeout(180000),
+  );
+
+  it(
     "ticks and armed reach the root",
     async () => {
       const set = await lookRoot({ ticks: { ticked: [] }, armed: ["tally"] });
