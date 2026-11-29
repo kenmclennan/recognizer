@@ -160,7 +160,7 @@ const STRUCTURE_OVERLAY_HELPERS = {
 };
 
 const CONFIG_POLICY_HELPERS = {
-  config: ["configFile", "policyFile", "readConfig"],
+  "config-files": ["configFile", "policyFile", "readConfig"],
 };
 
 const SERVE_SCRATCH_HELPERS = {

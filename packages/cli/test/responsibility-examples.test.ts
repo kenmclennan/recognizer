@@ -67,3 +67,27 @@ describe("the repository's own examples", () => {
     },
   );
 });
+
+describe("a config that cannot be read", () => {
+  it("reports every module as unknown", () => {
+    const root = makeTempDir("responsibility-unreadable-config-");
+
+    mkdirSync(join(root, ".recognizer"), { recursive: true });
+    writeFileSync(join(root, ".recognizer/config.yaml"), "sensors: {}\n");
+
+    const io = nodeIo({ cwd: root } as never);
+    const failing = {
+      ...io,
+      readFile: (path: string) => {
+        if (path.endsWith("config.yaml")) {
+          throw new Error("boom");
+        }
+
+        return io.readFile(path);
+      },
+    };
+    const { states } = readResponsibilitiesOp(failing, root, ["a.py"]);
+
+    expect(states["a.py"].kind).toBe("unknown");
+  });
+});

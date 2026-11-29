@@ -14,7 +14,6 @@ packages/app/test/unit/explorer-progress-look.test.ts
 packages/app/test/unit/explorer-rebuild-look.test.ts
 packages/app/test/unit/explorer-update-look.test.ts
 packages/app/test/unit/explorer-views-look.test.ts
-packages/app/test/unit/explorer-window-look.test.ts
 packages/app/test/unit/findings-panel-look-root.test.ts
 packages/app/test/unit/folder-compaction-look.test.ts
 packages/app/test/unit/freshness-look.test.ts

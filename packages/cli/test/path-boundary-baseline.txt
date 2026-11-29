@@ -1,8 +1,4 @@
 baselines packages/cli/src/check-command.ts
-config-policy packages/cli/src/config.ts
-config-policy packages/cli/src/plugins-command.ts
-config-policy packages/cli/src/serve/inputs-ops.ts
-config-policy packages/cli/src/serve/responsibilities-ops.ts
 config-policy packages/core/src/application/configuration/survey-setup.ts
 config-policy packages/core/src/application/plugins/read-config-area.ts
 config-policy packages/core/src/application/plugins/read-policy-area.ts

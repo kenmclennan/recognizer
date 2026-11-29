@@ -8,7 +8,6 @@ import {
   suiteStandings,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { policyFile } from "../src/config.js";
 import { readFindingsText } from "../src/document-text.js";
 import { readCachedRepository } from "../src/scan-facts.js";
 import { readPolicy } from "../src/serve/inputs-ops.js";
@@ -247,7 +246,10 @@ describe("results.read answers the files each document measured", () => {
       `${repository}/.recognizer/cache/findings/structure.json`,
       text,
     );
-    root.io.files.writeFile(policyFile(repository), policyText);
+    root.io.files.writeFile(
+      join(repository, ".recognizer", "policy.yaml"),
+      policyText,
+    );
 
     const held = (await root.call("results.read", { repository })).ok.plugins
       .structure;

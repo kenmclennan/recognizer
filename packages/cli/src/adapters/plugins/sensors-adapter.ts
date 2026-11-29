@@ -14,13 +14,13 @@ import {
   type StructureSettings,
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
-import { policyFile } from "../../config.js";
 import type { Config } from "../../config-parse.js";
 import { manifestPorts } from "../../manifest-ports.js";
 import type { createPluginLimits } from "../../plugin-run.js";
 import { warnPolicyProblems } from "../../policy-problems.js";
 import { runSensors } from "../../run-sensors.js";
 import { resolveStructureSettings } from "../../structure-sensor.js";
+import { policyFile } from "../filesystem/config-files.js";
 import { sinkIo } from "./sink-io.js";
 
 type Limits = ReturnType<typeof createPluginLimits>;
