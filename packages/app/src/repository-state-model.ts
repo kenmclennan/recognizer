@@ -83,7 +83,7 @@ export function sensorRows(state: RepositoryState): SensorRow[] {
   return state.registry.entries.map((entry) => {
     const run = plugins.find((plugin) => plugin.name === entry.name) ?? null;
     const unreadable = (state.results[entry.name]?.results ?? []).some(
-      (result) => result.unreadable,
+      (result) => result.findingsUnreadable,
     );
 
     return {
@@ -124,7 +124,8 @@ export function resultsChanged(
         entry.overlay,
         entry.inputsDigest,
         entry.testsDigest,
-        entry.unreadable,
+        entry.findingsUnreadable,
+        entry.overlayUnreadable,
       ]),
     );
 

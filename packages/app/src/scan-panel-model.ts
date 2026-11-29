@@ -674,8 +674,13 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
             : stoppedNote(row.key, input);
       const why =
         structure || row.key === DESCRIBE_KEY ? null : whyFor(row.key, input);
+      const failedReason = input.sensors.find((one) => one.name === row.key);
       const titled = [
         full.text,
+        ...(failedReason?.status === "failed" &&
+        failedReason.reason !== undefined
+          ? [failedReason.reason]
+          : []),
         ...(why === null
           ? []
           : [why.segments.map(({ text }) => text).join("")]),
@@ -696,6 +701,7 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
         foldable &&
         sensor !== undefined &&
         row.state.kind !== "checking" &&
+        row.state.kind !== "failed" &&
         sensorSettingsError === null
       ) {
         const ticked = sensorTickedSuites(input.ticks, row.key, names);
