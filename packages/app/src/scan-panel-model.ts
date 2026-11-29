@@ -18,9 +18,9 @@ import {
   type ScanTicks,
   type SuiteRef,
   sensorArmed,
+  sensorTickedSuites,
   sensorTickState,
   type TickState,
-  tickedSuites,
   unregisteredMessage,
   visibleSuiteTicks,
 } from "recognizer";
@@ -736,7 +736,7 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
         row.state.kind !== "checking" &&
         sensorSettingsError === null
       ) {
-        const ticked = tickedSuites(input.ticks.suites, row.key, names);
+        const ticked = sensorTickedSuites(input.ticks, row.key, names);
         const results = statuses.find((one) => one.name === row.key)?.suites;
         const live =
           (input.scanning || run?.active === true) &&

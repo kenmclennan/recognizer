@@ -152,6 +152,7 @@ export {
   senseStructure as structureSensor,
   sensorArmed,
   sensorFreshness,
+  sensorTickedSuites,
   sensorTickState,
   sentenceProblems,
   settingsPanes,

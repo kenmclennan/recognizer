@@ -4,6 +4,7 @@ import { webkit } from "../../src/look-page";
 import {
   chunksWith,
   type Facts,
+  FINISHED_ONLY_GROUP,
   GROUPS3B,
   scanPanelFacts,
 } from "../scan-panel-look-root-support";
@@ -15,10 +16,20 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     f = (
       await scanPanelFacts([
         GROUPS3B,
-        ...chunksWith(["ticked", "reopened", "secondScanWaitsForRun"]),
+        FINISHED_ONLY_GROUP,
+        ...chunksWith([
+          "ticked",
+          "reopened",
+          "secondScanWaitsForRun",
+          "suiteAddedAfterTick",
+        ]),
       ])
     ).facts;
   }, scaledTimeout(900000));
+
+  it("ends a run whose recording holds no running record and restores the Scan button", () => {
+    expect(f.finishedOnlyRun).toEqual({ run: true, stop: false });
+  });
 
   it("two_quick_tick_clicks_apply_in_order", () => {
     const r = f.rapidTicks;
@@ -125,5 +136,16 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     expect(f.suiteAfterScan.sensor.ticked).toBe(true);
     expect(f.suiteAfterScan.sensor.indeterminate).toBe(false);
     expect(f.suiteAfterScan.fold.open).toBe(false);
+  });
+
+  it("keeps a ticked sensor ticked, with its new suite ticked, when a config change adds the suite", () => {
+    const r = f.suiteAddedAfterTick;
+
+    expect(r.before).toMatchObject({ ticked: true, indeterminate: false });
+    expect(r.fold.suites.map((s: Facts) => s.name)).toEqual(["unit"]);
+    expect(r.fold.suites[0].ticked).toBe(true);
+    expect(r.sensor).toMatchObject({ ticked: true, indeterminate: false });
+    expect(r.sensor.state).not.toBe("none");
+    expect(r.sensor.state).toBe(r.fold.suites[0].state);
   });
 });

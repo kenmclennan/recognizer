@@ -21,6 +21,7 @@ export type Recording = {
   answers: Record<string, unknown>;
   marks?: Record<string, number>;
   commandMarks?: Record<string, number>;
+  holdRunRecords?: boolean;
   hostEvents?: { event: string; payload: unknown }[];
 };
 

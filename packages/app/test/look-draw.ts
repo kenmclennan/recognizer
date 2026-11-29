@@ -100,10 +100,26 @@ export function installRecording(
       return typeof ok === "string" ? [ok] : [];
     }),
   );
+  const firstStartAt = Math.min(
+    ...recording.commands.flatMap(({ args, at }) =>
+      args.op === "scan.start" && at !== undefined ? [at] : [],
+    ),
+  );
+  const startedRecords = recording.events.flatMap((event, index) =>
+    recording.holdRunRecords === true &&
+    (event as { run?: unknown }).run !== undefined &&
+    (event as { run?: unknown }).run !== null &&
+    index >= firstStartAt
+      ? [index]
+      : [],
+  );
   const gap = options.gap ?? 25;
   let pending = 0;
   let parked = 0;
   let deferred = 0;
+  let starts = 0;
+  const runEvents: string[] = [];
+  const runAt: number[] = [];
   let stopped = false;
   let dripping = false;
   let started = false;
@@ -119,10 +135,19 @@ export function installRecording(
       started,
       settling: pending - parked,
       deferred,
+      runEvents,
+      runAt,
+      starts,
       claimed: [...claimed],
       total: recording.events.length,
       next: JSON.stringify(recording.events[served] ?? null).slice(0, 200),
     });
+
+  const awaitingStart = () => {
+    const claimedBy = startedRecords.indexOf(served) + 1;
+
+    return claimedBy > 0 && starts < claimedBy;
+  };
 
   const drip = () => {
     dripping = false;
@@ -150,6 +175,13 @@ export function installRecording(
       return;
     }
 
+    if (awaitingStart()) {
+      dripping = true;
+      setTimeout(drip, 25);
+
+      return;
+    }
+
     if (pending - parked > 0) {
       deferred += 1;
       dripping = true;
@@ -159,6 +191,13 @@ export function installRecording(
     }
 
     served += 1;
+
+    const run = (payload as { run?: { phase?: string } } | null)?.run;
+
+    if (run !== undefined && run !== null) {
+      runEvents.push(`${served - 1}:${run.phase}`);
+      runAt.push(starts);
+    }
 
     for (const id of listeners) {
       callbacks.get(id)?.({ event: "core-event", id, payload });
@@ -274,6 +313,13 @@ export function installRecording(
 
     const claim = (reply as { ok?: unknown } | null)?.ok;
 
+    if (
+      command === "core_call" &&
+      (args as { op?: string } | undefined)?.op === "scan.start"
+    ) {
+      starts += 1;
+    }
+
     if (command === "core_call" && typeof claim === "string") {
       claimed.add(claim);
     }
@@ -283,7 +329,7 @@ export function installRecording(
 
   return {
     drained: async () => {
-      while (!stopped && served < limit) {
+      while (!stopped && served < limit && !awaitingStart()) {
         await new Promise<void>((resolve) => setTimeout(resolve, 25));
       }
     },

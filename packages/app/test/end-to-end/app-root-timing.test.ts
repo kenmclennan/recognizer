@@ -32,20 +32,36 @@ describe("the app root, timed end to end", () => {
         root.service,
         () => root.view.explorer()?.host,
         SCAN_CEILING_MS,
+        "the explorer host",
       );
+
+      const sensingCrap = () =>
+        root.service.started.some(
+          (start) => Array.isArray(start.sense) && start.sense.includes("crap"),
+        );
 
       await untilHolds(
         root.service,
-        () => (host.running() ? undefined : true),
-        SCAN_CEILING_MS,
-      );
+        () => {
+          if (sensingCrap()) {
+            return true;
+          }
 
-      host.run(null);
+          if (!host.running()) {
+            host.run(null);
+          }
+
+          return undefined;
+        },
+        SCAN_CEILING_MS,
+        "a scan that senses crap to start",
+      );
 
       await untilHolds(
         root.service,
         () => (root.view.freshnessOf("crap") === "current" ? true : undefined),
         SCAN_CEILING_MS,
+        "crap to read current",
       );
 
       expect(root.view.freshnessOf("crap")).toBe("current");
