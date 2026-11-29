@@ -325,3 +325,68 @@ describe("results.read answers each plugin's suite standings", () => {
     await root.close();
   });
 });
+
+describe("results.read answers the order of the findings documents", () => {
+  const findingsAt = (repository: string, name: string) =>
+    `${repository}/.recognizer/cache/findings/${name}.json`;
+
+  const sensorText = (name: string) =>
+    JSON.stringify({
+      ...JSON.parse(
+        realText(
+          join(REPO, "schema", "findings-examples", "valid", "crap.json"),
+        ),
+      ),
+      sensor: { name, version: "1" },
+    });
+
+  function seeded(config?: string) {
+    const { root, repository } = typescriptScenario({ sensors: ["crap"] });
+
+    for (const name of ["structure", "crap", "lint"]) {
+      root.io.files.writeFile(findingsAt(repository, name), sensorText(name));
+    }
+
+    if (config !== undefined) {
+      root.io.files.writeFile(`${repository}/.recognizer/config.yaml`, config);
+    }
+
+    return { root, repository };
+  }
+
+  it("lists structure first and then the sensors in read order", async () => {
+    const { root, repository } = seeded();
+    const read = (await root.call("results.read", { repository })).ok;
+    const names = Object.keys(read.plugins);
+
+    expect(names[0]).not.toBe("structure");
+    expect(read.documentOrder[0]).toBe("structure");
+    expect(read.documentOrder.slice(1)).toEqual(
+      names.filter((name) => name !== "structure"),
+    );
+    await root.close();
+  });
+
+  it("leaves structure out when the sensor is off", async () => {
+    const { root, repository } = seeded("sensors:\n  structure: off\n");
+    const read = (await root.call("results.read", { repository })).ok;
+
+    expect(read.plugins.structure.findings).not.toBeNull();
+    expect(read.documentOrder).not.toContain("structure");
+    expect(read.documentOrder).toContain("crap");
+    await root.close();
+  });
+
+  it("lists the valid file, omits the invalid one and still answers its problem", async () => {
+    const { root, repository } = seeded();
+
+    root.io.files.writeFile(findingsAt(repository, "lint"), "not json");
+
+    const read = (await root.call("results.read", { repository })).ok;
+
+    expect(read.documentOrder).toContain("crap");
+    expect(read.documentOrder).not.toContain("lint");
+    expect(read.plugins.lint.findingsProblem).not.toBeNull();
+    await root.close();
+  });
+});

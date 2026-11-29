@@ -1,6 +1,7 @@
 import {
   coreSentenceOf,
   type Finding,
+  findingsDocumentOrderOf,
   type RepositoryState,
 } from "@recognizer/core";
 import type {
@@ -91,14 +92,22 @@ export function fakeRepositoryState(
       };
     },
     async readResults(): Promise<ResultDocuments> {
+      const plugins = Object.fromEntries(
+        [...texts].map(([name, one]) => [
+          name,
+          { ...one, sentences: sentencesOf(one) },
+        ]),
+      );
+
       return {
         revision: latest?.revision ?? 0,
-        plugins: Object.fromEntries(
-          [...texts].map(([name, one]) => [
-            name,
-            { ...one, sentences: sentencesOf(one) },
-          ]),
-        ),
+        plugins,
+        documentOrder: findingsDocumentOrderOf({
+          structureRan: latest?.analysis.status.status === "ran",
+          names: Object.entries(plugins)
+            .filter(([, one]) => one.findings !== null)
+            .map(([name]) => name),
+        }),
         refusals: {},
         lastRun: null,
       };
