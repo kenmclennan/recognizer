@@ -934,6 +934,16 @@ export function createRescanner<Carried>(
       activeSeen = next.id;
     }
 
+    if (
+      next !== null &&
+      next.state === "stopped" &&
+      activeSeen === null &&
+      own !== null &&
+      next.id !== startedFrom
+    ) {
+      activeSeen = next.id;
+    }
+
     const stopped =
       next !== null && next.state === "stopped" && next.id === activeSeen;
 
