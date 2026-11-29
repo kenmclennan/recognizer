@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_STRUCTURE_SETTINGS,
+  type LanguageRule,
   type RepositoryState,
   type RunReport,
+  uncheckedKindsOf,
 } from "../../src/index.js";
 import { createFakes } from "../fakes/container.js";
+import { FIXTURE_LANGUAGES } from "../fakes/fixture-languages.js";
 import {
   fakesWith,
   findingsOf,
@@ -1494,6 +1497,106 @@ describe("repository state holder installed facts", () => {
         spare: "off",
         tally: "ran",
       });
+    });
+  });
+
+  describe("unchecked kinds per language", () => {
+    const expectedTable = () => {
+      const names = [
+        ...new Set(FIXTURE_LANGUAGES.map(({ name }) => name)),
+      ].sort();
+
+      return names
+        .map((language) => {
+          const rules = FIXTURE_LANGUAGES.filter(
+            ({ name }) => name === language,
+          );
+          const supplied = (kind: string) =>
+            rules.some((rule) => !uncheckedKindsOf(rule).includes(kind));
+
+          const display = rules.find(
+            (rule) => rule.display !== undefined && rule.display !== "",
+          )?.display;
+
+          return {
+            language,
+            display: display ?? language,
+            unchecked: ["test-file", "supertype", "private-import"].filter(
+              (kind) => !supplied(kind),
+            ),
+          };
+        })
+        .filter(({ unchecked }) => unchecked.length > 0);
+    };
+
+    it("publishes the real table from the committed language rules", () => {
+      const holder = holderOver(fakesWith());
+
+      expect(holder.current().analysis.uncheckedByLanguage).toEqual(
+        expectedTable(),
+      );
+      expect(holder.current().analysis.uncheckedByLanguage).toHaveLength(5);
+    });
+
+    it("publishes nothing when no scanner publishes a rule", () => {
+      const fakes = fakesWith();
+
+      fakes.languages.given = [];
+
+      expect(holderOver(fakes).current().analysis.uncheckedByLanguage).toEqual(
+        [],
+      );
+    });
+
+    it("reads the rules once and again only after rereadInstalled", () => {
+      const fakes = fakesWith();
+      const holder = holderOver(fakes);
+      const before = holder.current();
+
+      fakes.languages.given = [];
+      holder.refresh();
+
+      expect(holder.current().analysis.uncheckedByLanguage).toEqual(
+        before.analysis.uncheckedByLanguage,
+      );
+
+      holder.rereadInstalled();
+
+      expect(holder.current().analysis.uncheckedByLanguage).toEqual([]);
+      expect(holder.current().revision).toBe(before.revision + 1);
+    });
+
+    it("leaves the revision alone on a quiet refresh", () => {
+      const holder = holderOver(fakesWith());
+      const before = holder.current().revision;
+
+      holder.refresh();
+
+      expect(holder.current().revision).toBe(before);
+    });
+
+    it("publishes nothing on a failed read and retries on the next refresh", () => {
+      const fakes = fakesWith();
+      let failing = true;
+
+      fakes.languages.rules = (): LanguageRule[] => {
+        if (failing) {
+          throw new Error("unreadable");
+        }
+
+        return FIXTURE_LANGUAGES;
+      };
+
+      const holder = holderOver(fakes);
+
+      expect(holder.current().analysis.uncheckedByLanguage).toEqual([]);
+
+      failing = false;
+      holder.refresh();
+
+      expect(holder.current().analysis.uncheckedByLanguage).toEqual(
+        expectedTable(),
+      );
     });
   });
 });
