@@ -80,7 +80,9 @@ One repository, a directory per part:
 
 ## Worktrees
 
-A fresh worktree has no `node_modules`. Run `npm ci` at the repository root before typecheck, tests, markdownlint or any `npm run` script. `npm run check` and `npm run check:app` start with `tools/scripts/require-install.mjs`, which exits 1 with "run npm ci at the repository root" when `node_modules` is missing, stale or lacks a workspace. Run app tools and the Claude describer's tests through their npm scripts, whose `pre*` hooks rebuild the CLI's `dist`; a direct `tsc` or `vitest` call, and any test that spawns the CLI's `dist/bin.js`, needs `npm run build -w recognizer` first.
+A fresh worktree has no `node_modules`. Run `npm ci` at the repository root before typecheck, tests, markdownlint or any `npm run` script. `npm run check` and `npm run check:app` start with `tools/scripts/require-install.mjs`, which exits 1 with "run npm ci at the repository root" when `node_modules` is missing, stale or lacks a workspace. Run app tools and the Claude describer's tests through their npm scripts, whose `pre*` hooks rebuild the CLI's `dist`; a direct `tsc` call needs `npm run build -w recognizer` first.
+
+A direct `vitest` run in `packages/app` fails at once naming the build command when the CLI or TypeScript scanner `dist` is missing.
 
 A direct `vitest` run in `packages/cli` is the exception: its global setup builds a missing core, CLI, scanner or describer `dist` first, and a stale one still needs `npm test`.
 
