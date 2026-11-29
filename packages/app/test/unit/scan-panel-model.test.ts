@@ -158,6 +158,19 @@ describe("scanPanel rows", () => {
     expect(scanPanel(input()).rows[0]?.key).toBe("structure");
   });
 
+  it("an off sensor row changes nothing the panel shows", () => {
+    const spare = {
+      name: "spare",
+      status: "off",
+    } as PanelInput["sensors"][number];
+    const withOff = input({ sensors: [spare] });
+
+    expect(withOff.sensors.some(({ status }) => status === "off")).toBe(true);
+    expect(JSON.stringify(scanPanel(withOff))).toBe(
+      JSON.stringify(scanPanel(input())),
+    );
+  });
+
   it("titles the structure row by the published display", () => {
     const rows = scanPanel({ ...input(), analysisDisplay: "Code shape" }).rows;
 
@@ -853,6 +866,38 @@ describe("scanPanel row states", () => {
 
       expect(row?.text.text).toBe("unit 3/9");
       expect(row?.fold?.suites[0]?.state.text).toBe("3/9");
+    });
+
+    it("shows a sensor whose findings could not be read as failed, not the fold's never", () => {
+      const given = (sensors: PanelInput["sensors"]) =>
+        scanPanel(
+          input({
+            config: configOf(suited),
+            sensors: [{ name: "structure", status: "ran" }, ...sensors],
+          }),
+        );
+
+      expect(rowOf(given([]), "mutation")?.fold).not.toBeNull();
+
+      const model = given([
+        { name: "mutation", status: "failed", reason: "could not be read" },
+        {
+          name: "crap",
+          status: "ran",
+          findings: 0,
+          modifiedMs: null,
+          measured: { inputs: {}, tests: "t" },
+        },
+      ]);
+      const failed = rowOf(model, "mutation");
+      const readable = rowOf(model, "crap");
+
+      expect(failed?.state.kind).toBe("failed");
+      expect(failed?.text).toEqual({ icon: "circle-x", text: "failed" });
+      expect(failed?.fold).toBeNull();
+      expect(failed?.stateTitle).toBe("failed: could not be read");
+      expect(readable?.fold).not.toBeNull();
+      expect(readable?.state.kind).not.toBe("failed");
     });
   });
 

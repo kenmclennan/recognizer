@@ -228,10 +228,16 @@ export function createRescanner<Carried>(
   let runViewWaiters: (() => void)[] = [];
 
   function progressNow(): RunProgress {
-    const shown =
-      progressRunId !== null && seenRun !== null && seenRun.id === progressRunId
-        ? seenRun
-        : null;
+    const beganRun =
+      progressRunId !== null &&
+      seenRun !== null &&
+      seenRun.id === progressRunId;
+    const stoppedBeforeBegin =
+      progressRunId === null &&
+      seenRun !== null &&
+      seenRun.state === "stopped" &&
+      seenRun.id === activeSeen;
+    const shown = beganRun || stoppedBeforeBegin ? seenRun : null;
 
     return progressOfRun(shown, overlay);
   }

@@ -104,7 +104,8 @@ function snapshot(
 function resultFor(name: string, unreadable = false) {
   return {
     [name]: {
-      unreadable: unreadable ? 1 : 0,
+      findingsUnreadable: unreadable ? 1 : 0,
+      overlayUnreadable: 0,
       results: [
         {
           commit: "abc",
@@ -114,7 +115,8 @@ function resultFor(name: string, unreadable = false) {
           inputsDigest: "i",
           testsDigest: "t",
           reportedAt: "2026-11-24T10:00:00Z",
-          unreadable,
+          findingsUnreadable: unreadable,
+          overlayUnreadable: false,
         },
       ],
     },

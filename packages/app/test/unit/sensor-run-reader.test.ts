@@ -135,10 +135,34 @@ describe("senseRepository over the row states core publishes", () => {
     });
   });
 
-  it("shows no row for a published off state", async () => {
+  it("builds an off row from a published off state", async () => {
     const statuses = await statusesFor({}, { spare: "off" });
 
-    expect(statuses.some(({ name }) => name === "spare")).toBe(false);
+    expect(statuses.filter(({ name }) => name === "spare")).toEqual([
+      { name: "spare", status: "off" },
+    ]);
+  });
+
+  it("lets a stored file win over a published off state", async () => {
+    const statuses = await statusesFor(lint, { lint: "off" });
+
+    expect(statuses.filter(({ name }) => name === "lint")).toHaveLength(1);
+    expect(statuses.find(({ name }) => name === "lint")?.status).toBe("ran");
+  });
+
+  it("returns one row per name over a mixed set of published states", async () => {
+    const statuses = await statusesFor(lint, {
+      lint: "ran",
+      b: "not run",
+      c: "off",
+      d: "failed",
+    });
+    const names = statuses
+      .map(({ name }) => name)
+      .filter((name) => name !== "structure");
+
+    expect(names.sort()).toEqual(["b", "c", "d", "lint"]);
+    expect(statuses.find(({ name }) => name === "c")?.status).toBe("off");
   });
 });
 

@@ -6,7 +6,7 @@ import {
   type DocumentFreshness,
   foldSummary,
   type LanguageUnchecked,
-  Repository,
+  type Repository,
   type SuiteRunning,
   suiteRows,
   suitesBehind,
@@ -45,7 +45,6 @@ import {
   structureChanged,
   wordFreshness,
 } from "./freshness-text";
-import type { LoadedPlanData } from "./plan-reads";
 import type { ResponsibilityState } from "./responsibility-model";
 import {
   DESCRIBE_KEY,
@@ -179,36 +178,6 @@ export function planRequestOf(given: PanelInput): PlanRequest {
     ticks: input.ticks,
     scope: scopedIds(input),
     changed: structureChanged(input, scopeModules(input)),
-  };
-}
-
-export function planFactsOf(
-  given: PanelInput,
-  sensors: RowSensor[] = rowSensors(
-    given.config,
-    given.installed,
-    given.registeredSensors,
-  ),
-): LoadedPlanData {
-  return {
-    scans: given.scans ?? Repository.empty,
-    measured: Object.fromEntries(
-      given.sensors.map(({ name, status, measured }) => [
-        name,
-        status === "not run" ? null : (measured ?? {}),
-      ]),
-    ),
-    tests: given.tests ?? null,
-    describerRegistered: given.describerRegistered,
-    lineKinds: (id) => given.lines.of(id).kind,
-    sensors: sensors.map(({ name, display, runsTests, scoped, suites }) => ({
-      name,
-      display,
-      runsTests,
-      scoped,
-      registered: true,
-      ...(suites === undefined ? {} : { suites }),
-    })),
   };
 }
 
@@ -674,8 +643,13 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
             : stoppedNote(row.key, input);
       const why =
         structure || row.key === DESCRIBE_KEY ? null : whyFor(row.key, input);
+      const failedReason = input.sensors.find((one) => one.name === row.key);
       const titled = [
         full.text,
+        ...(failedReason?.status === "failed" &&
+        failedReason.reason !== undefined
+          ? [failedReason.reason]
+          : []),
         ...(why === null
           ? []
           : [why.segments.map(({ text }) => text).join("")]),
@@ -696,6 +670,7 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
         foldable &&
         sensor !== undefined &&
         row.state.kind !== "checking" &&
+        row.state.kind !== "failed" &&
         sensorSettingsError === null
       ) {
         const ticked = sensorTickedSuites(input.ticks, row.key, names);

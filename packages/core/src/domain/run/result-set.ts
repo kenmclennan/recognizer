@@ -16,7 +16,8 @@ export interface ReportedResult {
 }
 
 export interface PluginResult extends ReportedResult {
-  unreadable: boolean;
+  findingsUnreadable: boolean;
+  overlayUnreadable: boolean;
 }
 
 export interface ResultEntry {
@@ -32,11 +33,13 @@ export interface ResultEntryView {
   inputsDigest: string | null;
   testsDigest: string | null;
   reportedAt: string | null;
-  unreadable: boolean;
+  findingsUnreadable: boolean;
+  overlayUnreadable: boolean;
 }
 
 export interface ResultsView {
-  unreadable: number;
+  findingsUnreadable: number;
+  overlayUnreadable: number;
   results: ResultEntryView[];
 }
 
@@ -94,7 +97,14 @@ export class ResultSet {
 
     return this.with(plugin, [
       ...kept,
-      { at, result: { ...result, unreadable: false } },
+      {
+        at,
+        result: {
+          ...result,
+          findingsUnreadable: false,
+          overlayUnreadable: false,
+        },
+      },
     ]);
   }
 
@@ -107,7 +117,20 @@ export class ResultSet {
     );
   }
 
-  flaggedUnreadable(plugin: string): ResultSet {
+  findingsFlaggedUnreadable(plugin: string): ResultSet {
+    return this.flaggedAll(plugin, { findingsUnreadable: true });
+  }
+
+  overlayFlaggedUnreadable(plugin: string): ResultSet {
+    return this.flaggedAll(plugin, { overlayUnreadable: true });
+  }
+
+  private flaggedAll(
+    plugin: string,
+    flag: Partial<
+      Pick<PluginResult, "findingsUnreadable" | "overlayUnreadable">
+    >,
+  ): ResultSet {
     const held = this.of(plugin);
 
     if (held.length === 0) {
@@ -118,12 +141,12 @@ export class ResultSet {
       plugin,
       held.map((entry) => ({
         at: entry.at,
-        result: { ...entry.result, unreadable: true },
+        result: { ...entry.result, ...flag },
       })),
     );
   }
 
-  flaggedUnreadableAt(plugin: string, at: ResultAt): ResultSet {
+  findingsFlaggedUnreadableAt(plugin: string, at: ResultAt): ResultSet {
     const key = keyOf(at);
     const held = this.of(plugin);
     const existing = held.find((entry) => keyOf(entry.at) === key);
@@ -138,10 +161,11 @@ export class ResultSet {
               testsDigest: null,
               reportedAt: null,
               inputs: null,
-              unreadable: true,
+              findingsUnreadable: true,
+              overlayUnreadable: false,
             },
           }
-        : { at, result: { ...existing.result, unreadable: true } };
+        : { at, result: { ...existing.result, findingsUnreadable: true } };
 
     return this.with(plugin, [
       ...held.filter((one) => keyOf(one.at) !== key),
@@ -185,8 +209,12 @@ export class ResultSet {
         return [
           name,
           {
-            unreadable: entries.filter(({ result }) => result.unreadable)
-              .length,
+            findingsUnreadable: entries.filter(
+              ({ result }) => result.findingsUnreadable,
+            ).length,
+            overlayUnreadable: entries.filter(
+              ({ result }) => result.overlayUnreadable,
+            ).length,
             results: entries.map(({ at, result }) => ({
               commit: at.commit,
               modified: at.modified,
@@ -195,7 +223,8 @@ export class ResultSet {
               inputsDigest: result.inputsDigest,
               testsDigest: result.testsDigest,
               reportedAt: result.reportedAt,
-              unreadable: result.unreadable,
+              findingsUnreadable: result.findingsUnreadable,
+              overlayUnreadable: result.overlayUnreadable,
             })),
           },
         ];

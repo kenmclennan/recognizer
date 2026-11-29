@@ -172,7 +172,7 @@ describe("the app holds no scan-run logic", () => {
 
     expect(
       [...new Set(planners)].map((file) => file.split("/").pop()).sort(),
-    ).toEqual(["plan-reads.ts", "scan-fake.ts"]);
+    ).toEqual([]);
   });
 
   it("the_app_runs_no_structural_analysis", () => {

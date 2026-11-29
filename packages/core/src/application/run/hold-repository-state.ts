@@ -484,7 +484,7 @@ export class RepositoryStateHolder {
 
       if (one.status === "invalid") {
         if (unreadable.has(one.name)) {
-          this.results = this.results.flaggedUnreadable(one.name);
+          this.results = this.results.findingsFlaggedUnreadable(one.name);
         }
 
         continue;
@@ -506,7 +506,11 @@ export class RepositoryStateHolder {
 
       const entry: ResultEntry = {
         at,
-        result: { ...result, unreadable: false },
+        result: {
+          ...result,
+          findingsUnreadable: false,
+          overlayUnreadable: false,
+        },
       };
 
       const previous = this.storedAt.get(one.name);
@@ -524,7 +528,7 @@ export class RepositoryStateHolder {
     this.replaceFinished(fresh);
 
     for (const name of invalidOverlays) {
-      this.results = this.results.flaggedUnreadable(name);
+      this.results = this.results.overlayFlaggedUnreadable(name);
     }
 
     this.readCommitResults(wanted);
@@ -542,6 +546,7 @@ export class RepositoryStateHolder {
     const seen = new Set<string>();
 
     for (const { commit, stored, overlays } of commits) {
+      const unreadable = unreadableFindingsOf(stored);
       const overlayNames = new Set(
         overlays.filter((one) => one.status === "read").map((one) => one.name),
       );
@@ -567,7 +572,12 @@ export class RepositoryStateHolder {
         this.commitEntries.set(key, { name: one.name, at });
 
         if (one.status === "invalid") {
-          this.results = this.results.flaggedUnreadableAt(one.name, at);
+          if (unreadable.has(one.name)) {
+            this.results = this.results.findingsFlaggedUnreadableAt(
+              one.name,
+              at,
+            );
+          }
 
           continue;
         }
