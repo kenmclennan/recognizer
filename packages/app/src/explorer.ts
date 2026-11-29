@@ -158,7 +158,7 @@ import {
   pruneTicks,
 } from "./overlay-model";
 import { mountPanelResizers } from "./panel-resizer-view";
-import { createPlanAnswers, planStampOf } from "./plan-answers";
+import { createPlanAnswers } from "./plan-answers";
 import { type PlanOverlay, planOverlay } from "./plan-overlay";
 import {
   createPlannedWork,
@@ -314,6 +314,7 @@ export type Carried = {
 export type ScanHost = {
   port: SensorsPort;
   plan: (request: PlanRequest) => Promise<ScanPlanView>;
+  revisionKey: () => string;
   estimate: (request: EstimateRequest) => Promise<EstimateAnswer>;
   scan: () => ScanState;
   ticks: () => ScanTicks;
@@ -341,6 +342,7 @@ export type ScanHost = {
 export const inertScanHost: ScanHost = {
   port: inertSensors,
   plan: (request) => inertScan.plan(request),
+  revisionKey: () => "none",
   estimate: inertScan.estimate,
   scan: () => ({
     origin: { branch: "", commit: "" },
@@ -3163,13 +3165,13 @@ export function showExplorer(
     };
     const request = planRequestOf(input);
 
-    const stamp = planStampOf(input);
+    const revisionKey = scanHost.revisionKey();
 
-    planAnswers.ask(request, stamp);
+    planAnswers.ask(request, revisionKey);
 
     const answered = {
       ...input,
-      plan: planAnswers.answerFor(request, stamp),
+      plan: planAnswers.answerFor(request, revisionKey),
     };
 
     const first = scanPanel(answered);

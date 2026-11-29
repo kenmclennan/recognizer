@@ -180,6 +180,7 @@ export function composeApp(
   const scanHost: ScanHost = {
     port: sensorsSource,
     plan: (request) => scanSource.plan(request),
+    revisionKey: () => repositoryState.revisionKey(),
     estimate: (request) => scanSource.estimate(request),
     scan: () => {
       if (scanState === null) {
