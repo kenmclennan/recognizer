@@ -1,10 +1,10 @@
 import {
+  boundReason,
   type Diagnosis,
   type RunView,
   STRUCTURAL_ANALYSIS_MANIFEST,
 } from "@recognizer/core";
 import {
-  boundReason,
   IDLE_POLL_MS,
   idlePhases,
   nothingRanText,

@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
+import { boundReason } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import { ANSWER_POLL_MS, parseAnswer } from "../../scan-answer.js";
 import {
   type Acquired,
-  boundReason,
   CRASHED_EXIT,
   type HeldMarker,
   type MarkerDetails,

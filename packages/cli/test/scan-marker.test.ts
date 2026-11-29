@@ -1,14 +1,13 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { boundReason, REASON_LIMIT } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { nodeIo, run, stopEverything } from "../src/cli.js";
 import { validateRunRecord } from "../src/log-document.js";
 import {
-  boundReason,
   parseMarker,
-  REASON_LIMIT,
   type ScanRunRecord,
   startedNoLaterThan,
 } from "../src/scan-marker.js";
