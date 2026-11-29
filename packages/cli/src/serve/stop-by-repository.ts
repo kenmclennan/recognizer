@@ -1,5 +1,6 @@
+import { ActiveRunAdapter } from "../adapters/filesystem/active-run-adapter.js";
 import type { Io } from "../cli.js";
-import { readRun, type ScanRunRecord } from "../scan-marker.js";
+import type { ScanRunRecord } from "../scan-marker.js";
 import type { StopBackstops } from "./stop-backstops.js";
 import { isActive } from "./watch.js";
 
@@ -34,7 +35,9 @@ export function stopMarkerProcess(
   backstopMs: number = SIGNAL_BACKSTOP_MS,
   backstops?: StopBackstops,
 ): void {
-  const run: ScanRunRecord | null = readRun(io, repository);
+  const run: ScanRunRecord | null = new ActiveRunAdapter(io).current(
+    repository,
+  );
 
   if (run === null || !isActive(run) || run.pid === io.pid()) {
     return;
@@ -80,7 +83,7 @@ function holdBackstop(
   let waited = 0;
 
   const check = () => {
-    const now = readRun(io, repository);
+    const now = new ActiveRunAdapter(io).current(repository);
 
     if (now === null || !isActive(now) || now.run_id !== run.run_id) {
       release();

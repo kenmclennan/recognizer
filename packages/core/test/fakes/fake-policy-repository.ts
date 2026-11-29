@@ -10,6 +10,12 @@ export class FakePolicyRepository implements PolicyRepository {
   held: readonly PolicyRule[] | null = [];
   file: string | null = null;
 
+  presentValue = false;
+
+  present(): boolean {
+    return this.presentValue;
+  }
+
   rules(): readonly PolicyRule[] | null {
     return this.held;
   }

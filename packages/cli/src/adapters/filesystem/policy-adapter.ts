@@ -6,13 +6,17 @@ import {
 } from "@recognizer/core";
 import { parse, stringify } from "yaml";
 import type { Io } from "../../cli.js";
-import { policyFile } from "../../config.js";
 import { InputError } from "../../errors.js";
+import { policyFile } from "./config-files.js";
 import { parsePolicy } from "./policy-translator.js";
 import { readRepositoryText, saveRepositoryText } from "./repository-text.js";
 
 export class PolicyAdapter implements PolicyRepository {
   constructor(private readonly io: Io) {}
+
+  present(root: string): boolean {
+    return this.io.exists(policyFile(root));
+  }
 
   rules(root: string): readonly PolicyRule[] | null {
     const file = policyFile(root);

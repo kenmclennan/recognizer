@@ -6,7 +6,6 @@ packages/app/test/setup-fake.ts
 packages/app/test/unit/change-title-look.test.ts
 packages/app/test/unit/change-views-look.test.ts
 packages/app/test/unit/commits-panel-look.test.ts
-packages/app/test/unit/explorer-carry-look.test.ts
 packages/app/test/unit/explorer-drive-look.test.ts
 packages/app/test/unit/explorer-health-principles.test.ts
 packages/app/test/unit/explorer-messages-look.test.ts
@@ -14,7 +13,6 @@ packages/app/test/unit/explorer-progress-look.test.ts
 packages/app/test/unit/explorer-rebuild-look.test.ts
 packages/app/test/unit/explorer-update-look.test.ts
 packages/app/test/unit/explorer-views-look.test.ts
-packages/app/test/unit/explorer-window-look.test.ts
 packages/app/test/unit/findings-panel-look-root.test.ts
 packages/app/test/unit/folder-compaction-look.test.ts
 packages/app/test/unit/freshness-look.test.ts
@@ -26,7 +24,6 @@ packages/app/test/unit/notes-look.test.ts
 packages/app/test/unit/notes-order-look.test.ts
 packages/app/test/unit/panel-from-root-look.test.ts
 packages/app/test/unit/panel-switch-scroll-look.test.ts
-packages/app/test/unit/plan-views-look.test.ts
 packages/app/test/unit/responsibility-look.test.ts
 packages/app/test/unit/scan-panel-look.test.ts
 packages/app/test/unit/scan-panel-state-look.test.ts

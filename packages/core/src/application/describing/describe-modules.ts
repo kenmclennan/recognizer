@@ -10,6 +10,7 @@ import {
 import { InvalidRequest } from "../../domain/invalid-request.js";
 import { Neighbours } from "../../domain/neighbours.js";
 import type { Repository } from "../../domain/repository.js";
+import { entryFrom } from "../../domain/run-log-record.js";
 import type { RunEntry } from "../../domain/run-record.js";
 import type {
   DescribeProjection,
@@ -221,7 +222,7 @@ export async function describeModules(
       }
 
       request.onEntry?.(
-        session.entry(subject.id, {
+        entryFrom(subject.id, {
           command: filled,
           status: result.started ? result.status : null,
           stderr: result.stderr,
@@ -266,7 +267,7 @@ export async function describeModules(
           if (subject.hash === null) {
             fail(subject.id, "source could not be read");
             request.onEntry?.(
-              session.entry(subject.id, {
+              entryFrom(subject.id, {
                 command: [],
                 status: null,
                 stderr: "",

@@ -1,4 +1,3 @@
-import { join } from "node:path";
 import {
   type CachedScansState,
   type ConfigDocumentRead,
@@ -11,12 +10,16 @@ import {
 } from "@recognizer/core";
 import { parse } from "yaml";
 import type { Io } from "../../cli.js";
-import { configFile, readConfig } from "../../config.js";
 import { schemaMessages, sensorSettingsOf } from "../../config-parse.js";
 import { detectLanguages } from "../../detect.js";
 import { InputError } from "../../errors.js";
 import { readCachedRepository } from "../../scan-facts.js";
 import { languageRulesOf } from "../../scanners.js";
+import {
+  configFile,
+  policyFile,
+  readConfig,
+} from "../filesystem/config-files.js";
 import { parsePolicy } from "../filesystem/policy-translator.js";
 import { SourceFilesAdapter } from "../filesystem/source-files-adapter.js";
 import { GitAdapter } from "../git/git-adapter.js";
@@ -55,6 +58,9 @@ function readIfPresent(io: Io, file: string): string | null {
 }
 
 export class RepositoryChecksAdapter implements RepositoryChecks {
+  readonly configDisplayName = ".recognizer/config.yaml";
+  readonly policyDisplayName = ".recognizer/policy.yaml";
+
   constructor(private readonly io: Io) {}
 
   scansState(root: string, languages: readonly string[]): CachedScansState {
@@ -109,10 +115,7 @@ export class RepositoryChecksAdapter implements RepositoryChecks {
   }
 
   policyFacts(root: string): PolicyFacts {
-    const text = readIfPresent(
-      this.io,
-      join(root, ".recognizer", "policy.yaml"),
-    );
+    const text = readIfPresent(this.io, policyFile(root));
 
     if (text === null) {
       return { kind: "absent" };

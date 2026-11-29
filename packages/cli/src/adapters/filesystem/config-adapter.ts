@@ -7,7 +7,6 @@ import type {
 } from "@recognizer/core";
 import { parse } from "yaml";
 import type { Io } from "../../cli.js";
-import { configFile, readConfig } from "../../config.js";
 import {
   type Config,
   type ConfigRead,
@@ -16,6 +15,7 @@ import {
   sensorSettingsOf,
 } from "../../config-parse.js";
 import { resolveStructureSettings } from "../../structure-sensor.js";
+import { configFile, readConfig } from "./config-files.js";
 import { readRepositoryText, saveRepositoryText } from "./repository-text.js";
 
 export class ConfigAdapter implements ConfigRepository {
