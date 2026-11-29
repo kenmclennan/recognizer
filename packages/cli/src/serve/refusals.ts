@@ -1,19 +1,19 @@
-import { type Diagnosis, sensorsInEffect } from "@recognizer/core";
+import {
+  type Diagnosis,
+  type RunRecord,
+  sensorsInEffect,
+} from "@recognizer/core";
 import { readDiagnosis } from "../adapters/filesystem/diagnosis-translator.js";
 import { RunLogAdapter } from "../adapters/filesystem/run-log-adapter.js";
-import { runDocumentOf } from "../adapters/filesystem/run-record-translator.js";
 import type { Io } from "../cli.js";
 import { manifestPorts } from "../manifest-ports.js";
-import type { RunRecord } from "../run-log.js";
 
 export type Refusal = { reason: string; diagnosis?: Diagnosis; at: number };
 
 export type NamedRunFile = { name: string; record: RunRecord };
 
 export function readRunRecordFiles(io: Io, root: string): NamedRunFile[] {
-  return new RunLogAdapter(io)
-    .recent(root)
-    .map(({ name, record }) => ({ name, record: runDocumentOf(record) }));
+  return new RunLogAdapter(io).recent(root);
 }
 
 export function readRunRecords(io: Io, root: string): RunRecord[] {

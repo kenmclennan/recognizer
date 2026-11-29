@@ -67,7 +67,7 @@ function entry(one: {
 function scanFile(
   stamp: string,
   over: {
-    structure_ms?: number;
+    analysis_ms?: number;
     extract?: number;
     describe?: { ms: number; entries: number[] };
     sense?: SenseEntry[];
@@ -114,9 +114,9 @@ function scanFile(
     arguments: [],
     outcome,
     exit: outcome === "failed" || outcome === "stopped" ? 1 : 0,
-    ...(over.structure_ms === undefined
+    ...(over.analysis_ms === undefined
       ? {}
-      : { structure_ms: over.structure_ms }),
+      : { analysis_ms: over.analysis_ms }),
     ...body,
   };
 
@@ -163,7 +163,7 @@ function planned(
 describe("per-suite durations in the history", () => {
   const run = (name: string, suites: { name: string; duration_ms: number }[]) =>
     scanFile(name, {
-      structure_ms: 0,
+      analysis_ms: 0,
       sense: [
         {
           name: "crap",
@@ -197,7 +197,7 @@ describe("per-suite durations in the history", () => {
 describe("the estimate line", () => {
   const files = [
     scanFile("20261103T090000000Z", {
-      structure_ms: 6000,
+      analysis_ms: 6000,
       extract: 4000,
       describe: { ms: 40000, entries: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1] },
       sense: [
