@@ -42,7 +42,10 @@ export default defineConfig({
   test: {
     ...poolTestOptions({}),
     environment: "node",
-    globalSetup: ["test/look-browser-setup.mjs"],
+    globalSetup: [
+      "test/require-builds-setup.mjs",
+      "test/look-browser-setup.mjs",
+    ],
     projects: [
       {
         extends: true,

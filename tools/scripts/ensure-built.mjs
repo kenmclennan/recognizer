@@ -21,3 +21,27 @@ export async function ensureBuilt(root, build) {
 
   return missing;
 }
+
+export const APP_REQUIRED_BUILDS = [
+  "packages/core/dist/src/index.js",
+  "packages/cli/dist/bin.js",
+  "packages/scanners/typescript/dist/bin.js",
+];
+
+export const APP_BUILD_COMMAND =
+  "npm run build -w recognizer && npm run build -w recognizer-scan-typescript";
+
+export function requireBuilt(
+  root,
+  paths = APP_REQUIRED_BUILDS,
+  command = APP_BUILD_COMMAND,
+  exists = existsSync,
+) {
+  const missing = paths.filter((path) => !exists(join(root, path)));
+
+  if (missing.length > 0) {
+    throw new Error(
+      `missing build output: ${missing.join(", ")}. Run \`${command}\` at the repository root first.`,
+    );
+  }
+}

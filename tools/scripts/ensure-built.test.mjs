@@ -3,9 +3,12 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
+  APP_BUILD_COMMAND,
+  APP_REQUIRED_BUILDS,
   ensureBuilt,
   missingBuilds,
   REQUIRED_BUILDS,
+  requireBuilt,
 } from "./ensure-built.mjs";
 import { makeTempDir } from "./temp-dirs.mjs";
 
@@ -87,5 +90,30 @@ describe("REQUIRED_BUILDS", () => {
 
       expect(found, path).toBe(true);
     }
+  });
+});
+
+describe("requireBuilt", () => {
+  it("fails at once naming every missing output and the build command", () => {
+    const present = new Set([join("/r", APP_REQUIRED_BUILDS[0])]);
+
+    let message = "";
+
+    try {
+      requireBuilt("/r", undefined, undefined, (path) => present.has(path));
+    } catch (error) {
+      message = error.message;
+    }
+
+    expect(message).toContain(APP_REQUIRED_BUILDS[1]);
+    expect(message).toContain(APP_REQUIRED_BUILDS[2]);
+    expect(message).not.toContain(APP_REQUIRED_BUILDS[0]);
+    expect(message).toContain(APP_BUILD_COMMAND);
+  });
+
+  it("passes when every output exists", () => {
+    expect(() =>
+      requireBuilt("/r", undefined, undefined, () => true),
+    ).not.toThrow();
   });
 });
