@@ -20,6 +20,7 @@ describe("repository state fake", () => {
       unreadableReports: 0,
       inputsDigest: "d",
       analysis: analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
+      rows: {},
     };
 
     fake.publish(state);

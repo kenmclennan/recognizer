@@ -326,6 +326,7 @@ The words recognizer's code, docs and interface use. A term is added here before
 | Description | A saved view's required one- or two-sentence statement of what it shows. |
 | Step | One entry in a saved view, replayed on opening: a pick, a rule, a fold, a focus, or a file left out. |
 | Pick | A step naming one file by path. Everything the user adds in the app is recorded as picks. |
+| Row state | The state a sensor's row shows in the Scan panel (`ran`, `failed`, `off`, `stale`, `not run`), decided by core from the stored findings file and its document freshness. |
 | Rule | A step naming a relationship (a folder's files, what a file uses or is used by), re-evaluated on every opening. |
 | View drift | What the tray message about a saved view reports when the view is compared with the current scan: a pick that is missing, changed relations, or newly relevant files. |
 | Left out | A step recording that a rule put a file on a view and the user took it off. A pick is never removed by a left-out; only files a rule contributed are. |
