@@ -12,6 +12,7 @@ import {
   fixtureScan,
   installedSensors,
   secondSensorDocument,
+  structureDocument,
 } from "../fixtures";
 import { documentText } from "./sensor-findings-from";
 
@@ -196,5 +197,34 @@ describe("fakeSensors suite standings", () => {
     ).findings.files[0];
 
     expect(file?.suites).toBeNull();
+  });
+});
+
+describe("fakeSensors document order", () => {
+  const lint = documentText(secondSensorDocument("shop/main.py"));
+
+  it("answers structure first when analysis ran and omits a refused file", async () => {
+    const { repository } = fixtureScan("check", "scan.json", CURRENT);
+    const fake = fakeSensors({
+      lint,
+      structure: documentText(structureDocument("check", null)),
+    });
+
+    fake.structure = repository;
+
+    expect((await fake.analysis()).status.status).toBe("ran");
+    expect((await fake.readResults()).documentOrder).toEqual([
+      "structure",
+      "lint",
+    ]);
+  });
+
+  it("leaves structure out when analysis is off", async () => {
+    const fake = fakeSensors(
+      { lint, structure: documentText(structureDocument("check", null)) },
+      { config: "sensors:\n  structure: off\n" },
+    );
+
+    expect((await fake.readResults()).documentOrder).toEqual(["lint"]);
   });
 });

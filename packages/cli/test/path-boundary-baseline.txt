@@ -24,4 +24,3 @@ scan-run-files packages/cli/src/serve/watch.ts
 serve-scratch packages/cli/src/serve/scan-files.ts
 serve-scratch packages/cli/src/serve/sensor-work.ts
 serve-scratch packages/cli/src/serve/service.ts
-structure-overlay packages/cli/src/structure-overlay.ts

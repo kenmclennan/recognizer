@@ -41,6 +41,7 @@ function readerOf(files: Record<string, string>) {
         refused: [],
       },
       overlays: { files: [], refused: [] },
+      documentOrder: Object.keys(files),
       refusals: {},
       freshness: {},
       lastRun: null,
@@ -195,6 +196,7 @@ describe("withSensors over answered lists", () => {
           refused: [],
         },
         overlays: { files: [], refused: [] },
+        documentOrder: ["lint"],
         refusals: {},
         freshness: {},
         lastRun: null,
@@ -240,5 +242,68 @@ describe("withSensors over answered lists", () => {
 
     expect(await counted(["a", "b"], ["c"])).toBe(3);
     expect(await counted([], [])).toBe(0);
+  });
+});
+
+describe("withSensors passes the documents in the order the answer gives", () => {
+  const document = readFindingsText(
+    documentText(secondSensorDocument("shop/main.py")),
+    "lint",
+  );
+  const { findings: _records, ...header } = document;
+
+  const fileOf = (name: string) => ({
+    name,
+    document: { ...header, sensor: { name, version: "1" } },
+    modifiedMs: null,
+    shown: [],
+    hidden: [],
+    measured: [],
+  });
+
+  const emptyLoaded = {
+    modules: [],
+    scans: [],
+    repository: Repository.empty,
+    policy: null,
+    baseline: null,
+    notices: [],
+    findings: [],
+    split: {},
+    measured: {},
+    sensors: [],
+  };
+
+  const answering = (names: string[], documentOrder: string[]) => ({
+    ...inertSensors,
+    readResults: async () => ({
+      findings: { files: names.map(fileOf), refused: [] },
+      overlays: { files: [], refused: [] },
+      documentOrder,
+      refusals: {},
+      freshness: {},
+      lastRun: null,
+    }),
+  });
+
+  it("lists exactly the named documents in the named order", async () => {
+    const loaded = await withSensors(
+      emptyLoaded,
+      answering(["review", "structure", "lint"], ["structure", "lint"]),
+    );
+
+    expect(loaded.findings.map(({ sensor }) => sensor.name)).toEqual([
+      "structure",
+      "lint",
+    ]);
+  });
+
+  it("skips a name with no file", async () => {
+    const loaded = await withSensors(
+      emptyLoaded,
+      answering(["lint"], ["structure", "lint"]),
+    );
+
+    expect(loaded.findings.map(({ sensor }) => sensor.name)).toEqual(["lint"]);
   });
 });
