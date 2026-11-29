@@ -287,6 +287,21 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
     }
   };
 
+  const waitCalls: { ms: number; resolve: () => void; open: boolean }[] = [];
+
+  const waits = {
+    requested: () => waitCalls.map((call) => call.ms),
+    pending: () => waitCalls.filter((call) => call.open).length,
+    expire: () => {
+      for (const call of waitCalls) {
+        if (call.open) {
+          call.open = false;
+          call.resolve();
+        }
+      }
+    },
+  };
+
   const delivery = {
     hold: (kind: DeliveryKind) => {
       holding.add(kind);
@@ -469,7 +484,12 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
 
   const { composeApp } = await import("../src/app-root");
   const view: RecordingView = recordingView();
-  const app = composeApp(view);
+  const app = composeApp(view, {
+    wait: (ms) =>
+      new Promise<void>((resolve) => {
+        waitCalls.push({ ms, resolve, open: true });
+      }),
+  });
 
   const assignFolder = () => {
     folder.known = true;
@@ -484,6 +504,7 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
     view,
     assignFolder,
     delivery,
+    waits,
     service,
     ticksWritten,
     repository: REPOSITORY,
