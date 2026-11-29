@@ -39,6 +39,7 @@ import {
   serialiseView,
 } from "../adapters/filesystem/view-translator.js";
 import { GitAdapter } from "../adapters/git/git-adapter.js";
+import { ScopeStagingAdapter } from "../adapters/plugins/scope-staging-adapter.js";
 import { TestReportsAdapter } from "../adapters/plugins/test-reports-adapter.js";
 import { ClockAdapter } from "../adapters/system/clock-adapter.js";
 import { DigestAdapter } from "../adapters/system/digest-adapter.js";
@@ -59,7 +60,7 @@ import { quiet } from "./quiet.js";
 import { RepositoryChannel } from "./repository-channel.js";
 import { readResponsibilitiesOp } from "./responsibilities-ops.js";
 import { clearPlugin, readPluginResults } from "./results-ops.js";
-import { type ScopeFiles, writeScopeFiles } from "./scan-files.js";
+import type { ScopeFiles, ScopeStaging } from "./scope-staging.js";
 import { sensorWork } from "./sensor-work.js";
 import { settingsPanesReply } from "./settings-panes.js";
 import { settingsValuesReply } from "./settings-values.js";
@@ -108,7 +109,12 @@ export interface ServiceOptions {
   base?: () => Io;
   scoped?: (scope: StopScope) => Io;
   polls?: Polls;
-  adapters?: { git?: Git; scratch?: Scratch; cache?: ScanCache };
+  adapters?: {
+    git?: Git;
+    scratch?: Scratch;
+    cache?: ScanCache;
+    staging?: ScopeStaging;
+  };
 }
 
 interface Started {
@@ -126,6 +132,7 @@ export class Service {
   private readonly shared: Io;
   private readonly polls: Polls;
   private readonly cache: ScanCache;
+  private readonly staging: ScopeStaging;
   private readonly planner: Scan;
   private readonly historical: HistoricalPorts;
   private readonly historyChannel = new HistoryChannel();
@@ -147,6 +154,8 @@ export class Service {
     this.structure = ports.structure;
     const git = options.adapters?.git ?? new GitAdapter(this.shared);
     this.cache = options.adapters?.cache ?? new ScanCacheAdapter();
+    this.staging =
+      options.adapters?.staging ?? new ScopeStagingAdapter(this.shared);
     const limiter = new Limiter(
       Math.max(1, Math.min(MAX_HISTORICAL_SCANS, availableParallelism())),
     );
@@ -548,6 +557,7 @@ export class Service {
 
     return sensorWork(
       this.shared,
+      this.staging,
       repository,
       sensor,
       textList(args, "modules"),
@@ -645,8 +655,7 @@ export class Service {
     try {
       const io = quiet(this.scopedIo(scope));
 
-      files = writeScopeFiles(
-        io,
+      files = this.staging.stage(
         start.repository,
         "scan",
         start.modules,

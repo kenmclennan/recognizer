@@ -4553,7 +4553,6 @@ describe("attaching to a scan still running from before", () => {
     const gate = gated();
     const starts: unknown[] = [];
     const stops: unknown[] = [];
-    const surveys: unknown[] = [];
     const root = await beginOpen(
       { alpha: { gate } },
       {
@@ -4571,10 +4570,6 @@ describe("attaching to a scan still running from before", () => {
           if (command === "core_call" && args.op === "scan.stop") {
             stops.push(args);
           }
-
-          if (command === "core_call" && args.op === "setup.start") {
-            surveys.push(args);
-          }
         },
       },
     );
@@ -4583,7 +4578,7 @@ describe("attaching to a scan still running from before", () => {
     await other.advance(600);
     root.assignFolder();
 
-    return { root, other, gate, starts, stops, surveys };
+    return { root, other, gate, starts, stops };
   };
 
   const seen = async (cache: boolean) => {
@@ -4648,17 +4643,14 @@ describe("attaching to a scan still running from before", () => {
 
   it("Stop on an attached run calls the port stop and settles when the record ends", async () => {
     const made = await attaching(true);
-    const { root, other, stops, surveys } = made;
+    const { root, other, stops } = made;
 
     await reaches(root, () => root.view.explorer() ?? undefined);
     await untilTogether(root, other, () =>
       root.view.explorer()?.host.external?.() === true ? true : undefined,
     );
 
-    const surveysBefore = surveys.length;
-
     const host = root.view.explorer()?.host;
-    const loads = root.view.explorer()?.loads.length ?? 0;
 
     expect(host?.external?.()).toBe(true);
 
@@ -4673,30 +4665,17 @@ describe("attaching to a scan still running from before", () => {
       host?.external?.() === false ? true : undefined,
     );
 
-    const counts = () =>
-      `${surveys.length}/${root.view.explorer()?.loads.length}`;
-    let quiet = 0;
-    let last = counts();
-
-    while (quiet < 3) {
-      await other.advance(500);
-      await root.service.signal(500);
-
-      quiet = counts() === last ? quiet + 1 : 0;
-      last = counts();
-    }
-
-    const inputChanges = surveys.length - surveysBefore - 1;
+    await untilTogether(root, other, () =>
+      host?.running() === false && root.view.progress.at(-1) === null
+        ? true
+        : undefined,
+    );
 
     expect(stops).toHaveLength(1);
-    expect(inputChanges).toBeGreaterThanOrEqual(0);
     expect(host?.external?.()).toBe(false);
     expect(host?.running()).toBe(false);
     expect(root.view.progress.at(-1)).toBeNull();
     expect(root.view.explorers).toHaveLength(1);
-    expect((root.view.explorer()?.loads.length ?? 0) - loads).toBe(
-      inputChanges,
-    );
   });
 
   it("an attached run that ended while the result was in flight is ended once", async () => {

@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { serialiseView } from "../src/index.js";
-import { writeScopeFiles } from "../src/serve/scan-files.js";
 import { plannedWorkFrom, workArgs } from "../src/serve/sensor-work.js";
 import { parseStart } from "../src/serve/start-request.js";
 import {
@@ -93,22 +92,6 @@ describe("recognizer serve: starting a scan", () => {
     expect(start.request.describe).toBe("all");
     expect(start.flags).toContain("--describe=all");
     expect(start.modules).toEqual(["a", "b"]);
-  });
-
-  it("the_suites_scope_file_is_written_for_the_run_and_removed_after_it", () => {
-    const io = new FakeIo();
-    const files = writeScopeFiles(io, REPOSITORY, "scan", undefined, {
-      crap: ["unit"],
-    });
-
-    expect(io.exists(files.suites as string)).toBe(true);
-    expect(JSON.parse(io.readFile(files.suites as string))).toEqual({
-      crap: ["unit"],
-    });
-
-    files.remove();
-
-    expect(io.exists(files.suites as string)).toBe(false);
   });
 
   it("an_empty_suites_map_writes_no_file", () => {

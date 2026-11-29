@@ -175,9 +175,7 @@ const CONFIG_POLICY_HELPERS = {
   "config-files": ["configFile", "policyFile", "readConfig"],
 };
 
-const SERVE_SCRATCH_HELPERS = {
-  "scan-files": ["writeScopeFiles"],
-};
+const SERVE_SCRATCH_HELPERS = {};
 
 const SCAN_RUN_SPELLING = [singleLiteral("scan-running")];
 

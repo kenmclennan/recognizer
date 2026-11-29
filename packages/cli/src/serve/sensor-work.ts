@@ -3,7 +3,7 @@ import { sinkIo } from "../adapters/plugins/sink-io.js";
 import type { Io } from "../cli.js";
 import { InputError } from "../errors.js";
 import { runSensors } from "../sensors-command.js";
-import { writeScopeFiles } from "./scan-files.js";
+import type { ScopeStaging } from "./scope-staging.js";
 
 export interface PlannedWork {
   unit: string;
@@ -58,6 +58,7 @@ export function workArgs(
 
 export function sensorWork(
   io: Io,
+  staging: ScopeStaging,
   repository: string,
   sensor: string,
   modules: string[] | undefined,
@@ -78,7 +79,7 @@ export function sensorWork(
     throw new InputError(faults);
   }
 
-  const files = writeScopeFiles(io, repository, "work", modules, suites);
+  const files = staging.stage(repository, "work", modules, suites);
   let out = "";
 
   try {
