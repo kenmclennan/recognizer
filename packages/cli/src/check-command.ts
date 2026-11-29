@@ -13,6 +13,7 @@ import {
   refuseBadScanFlags,
   ruleText,
   type SensorStatus,
+  uncheckedKindsOf,
   type Violation,
 } from "@recognizer/core";
 import { BaselineAdapter } from "./adapters/filesystem/baseline-adapter.js";
@@ -235,14 +236,23 @@ function analysisReport(
   };
 }
 
+function namesList(names: string[]): string {
+  if (names.length <= 1) {
+    return names.join("");
+  }
+
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
 function unknownLine(unknownFiles: CheckReport["unknownFiles"]): string {
   if (unknownFiles === null) {
     return "";
   }
 
   const count = unknownFiles.files.length;
+  const kinds = namesList(uncheckedKindsOf(null));
 
-  return `unknown: ${count} ${count === 1 ? "file" : "files"} in ${unknownFiles.languages.join(", ")}: no installed scanner publishes rules for them, so their test-file, supertype and private-import findings are unknown, not clean\n`;
+  return `unknown: ${count} ${count === 1 ? "file" : "files"} in ${unknownFiles.languages.join(", ")}: no installed scanner publishes rules for them, so their ${kinds} findings are unknown, not clean\n`;
 }
 
 function executeScanReplay(
