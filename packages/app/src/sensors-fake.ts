@@ -314,7 +314,10 @@ export function fakeSensors(
     async readResults(tests = null): Promise<StoredResults> {
       const findings: StoredResults["findings"] = {
         files: [],
-        refused: [...fake.refused],
+        refused: fake.refused.map((name) => ({
+          name,
+          reason: "could not be read",
+        })),
       };
       const overlays: StoredResults["overlays"] = {
         files: [],
@@ -374,8 +377,8 @@ export function fakeSensors(
               tests,
             );
           }
-        } catch {
-          findings.refused.push(name);
+        } catch (error) {
+          findings.refused.push({ name, reason: problemOf(error) });
         }
       }
 
