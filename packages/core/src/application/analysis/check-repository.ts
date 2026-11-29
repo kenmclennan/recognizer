@@ -10,10 +10,7 @@ import type { Repository } from "../../domain/repository.js";
 import type { SensorFindings } from "../../domain/sensor-findings.js";
 import type { StructureSettings } from "../../domain/structure-settings.js";
 import type { UnknownFiles } from "../../domain/unknown-files.js";
-import {
-  complexityUnmeasured,
-  duplicationUnmeasured,
-} from "../../domain/unmeasured-metrics.js";
+import { unmeasuredOf } from "../../domain/unmeasured-metrics.js";
 import {
   type BaselineEntry,
   type BaselineFlags,
@@ -178,21 +175,12 @@ function gather(
         documents.push(sensed.document);
       }
 
-      const notMeasured: string[] = [];
+      const notMeasured = unmeasuredOf(resolved, sensed.document);
 
-      if (duplicationUnmeasured(sensed.document, resolved)) {
-        notMeasured.push("duplication");
+      for (const metric of notMeasured) {
         say(
           "stderr",
-          "duplication not measured since the last scan: run recognizer scan\n",
-        );
-      }
-
-      if (complexityUnmeasured(sensed.document, resolved)) {
-        notMeasured.push("complexity");
-        say(
-          "stderr",
-          "complexity not measured since the last scan: run recognizer scan\n",
+          `${metric} not measured since the last scan: run recognizer scan\n`,
         );
       }
 
