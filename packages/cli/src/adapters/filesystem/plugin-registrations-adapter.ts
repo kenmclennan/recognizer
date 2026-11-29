@@ -48,7 +48,11 @@ export class PluginRegistrationsAdapter implements PluginRegistrations {
 
     return this.io
       .readDir(folder)
-      .filter((entry) => entry.kind === "file" && entry.name.endsWith(".json"))
+      .filter(
+        (entry) =>
+          (entry.kind === "file" || entry.kind === "other") &&
+          entry.name.endsWith(".json"),
+      )
       .map((entry) => {
         const path = join(folder, entry.name);
         let text = "";

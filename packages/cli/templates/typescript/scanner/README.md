@@ -16,7 +16,7 @@ Run `recognizer plugin check {{program}}`. Run it again after every change; a pl
 
 Put this folder on `PATH`, or link `{{program}}` into a directory that is on `PATH`, for example `ln -s "$PWD/{{program}}" ~/.local/bin/{{program}}`. The launcher follows the link back to this folder.
 
-A scanner is chosen by language, so there is nothing to register. Only when two installed scanners claim the same language does a repository name one, with `recognizer config scanners.{{name}} {{name}}`.
+Register it for the machine with `recognizer plugin register {{program}}`, once `{{program}}` is on `PATH`. A scanner is chosen by language; only when two registered scanners claim the same language does a repository name one, with `recognizer config scanners.{{name}} {{name}}`.
 
 ## More
 

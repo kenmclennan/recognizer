@@ -739,6 +739,75 @@ describe("createRescanner", () => {
     );
   });
 
+  it("merges a failed sensor's message into Scan failed with Show and Open log", async () => {
+    const { programs } = sensorsOf({ alpha: {} });
+    const { root, opened, host } = await begin(
+      { alpha: {} },
+      {
+        alignedWallClock: true,
+        withholdOpenRecords: true,
+        override: {
+          "recognizer-sense-alpha": failingWith(
+            programs["recognizer-sense-alpha"] as Program,
+            "no coverage",
+          ),
+        },
+      },
+    );
+
+    host.run(null);
+    await settledRun(root, opened);
+    await reaches(root, postedText(root, /^Scan failed/));
+
+    const midRun = root.view.tray.posted.find((one) =>
+      /^alpha failed/.test(one.input.text),
+    );
+    const ended = root.view.tray.posted.find((one) =>
+      /^Scan failed/.test(one.input.text),
+    );
+    const attached = root.view.tray.attached.filter(
+      (one) => one.extra.label === "Open log",
+    );
+
+    expect(midRun).toBeDefined();
+    expect(root.view.tray.posted.indexOf(midRun as never)).toBeLessThan(
+      root.view.tray.posted.indexOf(ended as never),
+    );
+    expect(ended?.input.text).toBe("Scan failed - alpha: no coverage");
+    expect(root.view.tray.removed).toEqual([midRun?.id]);
+    expect(ended?.input.action?.label).toBe("Show");
+    expect(attached.map((one) => one.id)).toContain(ended?.id);
+    expect(attached.map((one) => one.id)).not.toContain(midRun?.id);
+  });
+
+  it("withdraws only the sensor message the failed run names when two sensors fail", async () => {
+    const { root, opened, host } = await begin(
+      { alpha: { fails: true }, beta: { fails: true } },
+      { alignedWallClock: true, withholdOpenRecords: true },
+    );
+
+    host.run(null);
+    await settledRun(root, opened);
+    await reaches(root, postedText(root, /^Scan failed/));
+
+    const ended = root.view.tray.posted.find((one) =>
+      /^Scan failed/.test(one.input.text),
+    );
+    const named = /^Scan failed - (\w+):/.exec(ended?.input.text ?? "")?.[1];
+    const other = named === "alpha" ? "beta" : "alpha";
+    const own = root.view.tray.posted.find((one) =>
+      one.input.text.startsWith(`${named} failed`),
+    );
+    const sibling = root.view.tray.posted.find((one) =>
+      one.input.text.startsWith(`${other} failed`),
+    );
+
+    expect(named).toMatch(/^(alpha|beta)$/);
+    expect(root.view.tray.removed).toEqual([own?.id]);
+    expect(sibling?.input.action?.label).toBe("Show");
+    expect(ended?.input.action?.label).toBe("Show");
+  });
+
   it("attaches Open log to the Scan failed message when the whole scan fails in the scanner", async () => {
     const { root, opened, host } = await begin(
       { alpha: {} },
@@ -2186,6 +2255,7 @@ describe("createRescanner", () => {
       expect(lifecycleOf(root).at(-1)).toEqual({
         kind: "error",
         text: "Scan failed - alpha: no coverage",
+        action: { label: "Show", run: expect.any(Function) },
       });
     });
 
@@ -3402,7 +3472,11 @@ describe("one fold of the run record", () => {
         .map((one) => one.input)
         .filter((one) => /^Scan failed/.test(one.text)),
     ).toEqual([
-      { kind: "error", text: expect.stringMatching(/^Scan failed - alpha: /) },
+      {
+        kind: "error",
+        text: expect.stringMatching(/^Scan failed - alpha: /),
+        action: { label: "Show", run: expect.any(Function) },
+      },
     ]);
   });
 
@@ -4099,7 +4173,11 @@ describe("createRescanner", () => {
       await root.service.signal(500);
 
       expect(failed(root).map((one) => one.input)).toEqual([
-        { kind: "error", text: "Scan failed - alpha: boom" },
+        {
+          kind: "error",
+          text: "Scan failed - alpha: boom",
+          action: { label: "Show", run: expect.any(Function) },
+        },
       ]);
     });
 

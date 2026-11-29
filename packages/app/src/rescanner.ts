@@ -196,6 +196,7 @@ export function createRescanner<Carried>(
   let headingNames = false;
   let failureIds: number[] = [];
   let extractIds = new Map<string, { id: number; reason: string }>();
+  let sensorIds = new Map<string, { id: number; reason: string }>();
   let splitting: Promise<void> = Promise.resolve();
   let lastUpdate: ProgressUpdate = { scanning: null };
   let record: ScanRunRecord | null = null;
@@ -400,13 +401,17 @@ export function createRescanner<Carried>(
   function postFailure(name: string, reason: string) {
     const target: ShowTarget = { kind: "sensor", name, reason };
 
-    remember(
-      ports.post({
-        kind: "error",
-        text: `${name} failed: ${reason}`,
-        action: { label: "Show", run: () => ports.show(target) },
-      }),
-    );
+    const id = ports.post({
+      kind: "error",
+      text: `${name} failed: ${reason}`,
+      action: { label: "Show", run: () => ports.show(target) },
+    });
+
+    if (id !== null) {
+      sensorIds.set(name, { id, reason });
+    }
+
+    remember(id);
   }
 
   function remember(id: number | null) {
@@ -646,6 +651,7 @@ export function createRescanner<Carried>(
     liveRunId = scan.run_id;
     failureIds = [];
     extractIds = new Map();
+    sensorIds = new Map();
     linkedFailures = new Set();
     rows = [
       ...(scan.describe
@@ -695,6 +701,23 @@ export function createRescanner<Carried>(
     }
 
     return null;
+  }
+
+  function mergedSensor(
+    scan: ScanRunRecord,
+  ): { name: string; id: number; reason: string } | null {
+    if (scan.phase !== "failed" || scan.failure === null) {
+      return null;
+    }
+
+    const { sensor } = scan.failure;
+    const held = sensorIds.get(sensor);
+
+    if (sensor === "scan" || extractIds.has(sensor) || held === undefined) {
+      return null;
+    }
+
+    return { name: sensor, id: held.id, reason: held.reason };
   }
 
   function endText(scan: ScanRunRecord): MessageInput | null {
@@ -791,6 +814,7 @@ export function createRescanner<Carried>(
     }
 
     const message = endText(scan);
+    const mergedSensorMessage = mergedSensor(scan);
     const merged = mergedExtract(scan);
 
     if (merged !== null) {
@@ -799,8 +823,29 @@ export function createRescanner<Carried>(
       extractIds.delete(merged.name);
     }
 
+    if (mergedSensorMessage !== null) {
+      ports.withdraw(mergedSensorMessage.id);
+      failureIds = failureIds.filter((id) => id !== mergedSensorMessage.id);
+      sensorIds.delete(mergedSensorMessage.name);
+    }
+
     if (message !== null) {
-      const id = ports.post(message);
+      const target: ShowTarget | null =
+        mergedSensorMessage === null
+          ? null
+          : {
+              kind: "sensor",
+              name: mergedSensorMessage.name,
+              reason: mergedSensorMessage.reason,
+            };
+      const id = ports.post(
+        target === null
+          ? message
+          : {
+              ...message,
+              action: { label: "Show", run: () => ports.show(target) },
+            },
+      );
 
       if (scan.phase === "failed") {
         remember(id);
@@ -1180,6 +1225,7 @@ export function createRescanner<Carried>(
 
     failureIds = [];
     extractIds = new Map();
+    sensorIds = new Map();
     adoptedThisScan = false;
     adoptionRunId = null;
     rows = [

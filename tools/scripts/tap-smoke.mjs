@@ -1,5 +1,12 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -44,6 +51,20 @@ export function missingPluginCommands(json, commands) {
   const listed = new Set(JSON.parse(json).map((one) => basename(one.command)));
 
   return commands.filter((command) => !listed.has(command));
+}
+
+export function registrationFiles(folder) {
+  if (!existsSync(folder)) {
+    return [];
+  }
+
+  return readdirSync(folder)
+    .filter((name) => name.endsWith(".json"))
+    .sort();
+}
+
+export function expectedRegistrationFiles(formulae) {
+  return formulae.map((one) => `${one.kind}-${one.name}.json`).sort();
 }
 
 function sh(command, options = {}) {
@@ -97,6 +118,15 @@ export function smoke(root) {
     fail(`recognizer --version printed ${got}, the cask is ${cask}`);
   }
 
+  const folder = join(must("brew --prefix"), "share/recognizer/plugins");
+  const expected = expectedRegistrationFiles(formulae);
+
+  if (registrationFiles(folder).join(" ") !== expected.join(" ")) {
+    fail(
+      `registration files after install are ${registrationFiles(folder).join(", ")}, expected ${expected.join(", ")}`,
+    );
+  }
+
   const [absent] = missingPluginCommands(
     must("recognizer plugins --json"),
     commands,
@@ -130,13 +160,36 @@ export function smoke(root) {
     );
   }
 
+  const remaining = registrationFiles(folder);
+
+  if (
+    remaining.includes("sensor-crap.json") ||
+    remaining.length !== expected.length - 1
+  ) {
+    fail(
+      `registration files after removing recognizer-sense-crap are ${remaining.join(", ")}`,
+    );
+  }
+
   for (let round = 0; round < 2; round++) {
     must(line);
     must("recognizer-sense-crap --version");
   }
 
+  if (!registrationFiles(folder).includes("sensor-crap.json")) {
+    fail("sensor-crap.json is missing after the restore");
+  }
+
   for (const command of fencedBlock(readme, "Uninstall")) {
     must(command);
+  }
+
+  const leftover = registrationFiles(folder);
+
+  if (leftover.length > 0) {
+    fail(
+      `registration files left after the uninstall block: ${leftover.join(", ")}`,
+    );
   }
 
   const left = must("brew list --formula")
