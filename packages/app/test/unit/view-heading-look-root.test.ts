@@ -1,15 +1,44 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
-import { collectFacts, here, webkit } from "../../src/look-page";
+import { collectFacts, FAKE_WORKER, here, webkit } from "../../src/look-page";
+import { digestOf, lookRoot, scanProgram } from "../look-root";
 
-const HARNESS = `
+const IDS = ["app/hub.py", "app/a.py", "lib/c.py", "lib/d.py", "lib/e.py"];
+const TEXT = "def f():\n    return 1\n";
+const edge = (from: string, to: string) => ({
+  from,
+  to,
+  kind: "depends",
+  line: 1,
+  names: ["X"],
+});
+
+const SCAN = {
+  files: IDS.map((path) => ({ path, hash: digestOf(TEXT) })),
+  modules: IDS.map((id) => ({ id, kind: "module", members: [] })),
+  edges: [
+    edge("lib/c.py", "app/a.py"),
+    edge("app/hub.py", "app/a.py"),
+    edge("app/hub.py", "lib/c.py"),
+    edge("app/hub.py", "lib/d.py"),
+    edge("app/hub.py", "lib/e.py"),
+  ],
+  foreign: [],
+};
+
+const scenario = () => ({
+  config: "sensors:\n  structure: off\n",
+  answers: { watch_views: null },
+  files: Object.fromEntries(IDS.map((id) => [id, TEXT])),
+  programs: { "recognizer-scan-typescript": scanProgram(SCAN) },
+});
+
+const HARNESS = (recording: unknown) => `
 window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
-import { loadedOf, mountExplorer } from ${JSON.stringify(here("../test/unit/look-support.ts"))};
-import { fakeViews } from ${JSON.stringify(here("../test/unit/views-fake.ts"))};
-import { fakeWindow } from ${JSON.stringify(here("window-fake.ts"))};
-import { parseViewFile } from ${JSON.stringify(here("view-file.ts"))};
+import { drawRecording } from ${JSON.stringify(here("../test/look-draw.ts"))};
+import { pageAnswers } from ${JSON.stringify(here("../test/look-answers.ts"))};
 import { headingMetrics } from ${JSON.stringify(here("view-heading.ts"))};
-
+${FAKE_WORKER}
 window.__fakeWorker = () => {
   const listeners = [];
   return {
@@ -34,51 +63,50 @@ window.__fakeWorker = () => {
     },
   };
 };
+const recording = ${JSON.stringify(recording)};
 
-const edge = (from, to) => ({ from, to, kind: "depends", line: 1, names: ["X"] });
-const ids = ["app/hub.py", "app/a.py", "lib/c.py", "lib/d.py", "lib/e.py"];
-const nowScan = {
-  commit: "cur1234",
-  modules: ids.map((id) => ({ id, kind: "module" })),
-  edges: [edge("lib/c.py", "app/a.py"), edge("app/hub.py", "app/a.py"), edge("app/hub.py", "lib/c.py"), edge("app/hub.py", "lib/d.py"), edge("app/hub.py", "lib/e.py")],
-  foreign: [],
-};
-const thenScan = {
-  commit: "old1234",
-  modules: [...ids, "lib/deleted.py"].map((id) => ({ id, kind: "module" })),
-  edges: [edge("lib/c.py", "app/a.py"), edge("app/hub.py", "app/a.py"), edge("app/hub.py", "lib/e.py")],
-  foreign: [],
-};
-const loaded = loadedOf({ modules: ids, scans: [{ file: "scan.json", scan: nowScan }] });
-
-const viewJson = (steps, extra) => JSON.stringify({ schema_version: 4, ...extra, commit: "cur1234", steps }, null, 2) + "\\n";
+const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+const tick = async () => { for (let i = 0; i < 6; i++) { await frame(); } };
+const commit = recording.loaded.scans[0].document.commit;
+const fire = (event, payload = null) => { const bridge = window.__lookBridge; for (const id of bridge.listening.get(event) || []) bridge.callbacks.get(id)({ event, id, payload }); };
+const viewJson = (steps, extra) => JSON.stringify({ schema_version: 4, ...extra, commit, steps }, null, 2) + "\\n";
 const pick = (module) => ({ kind: "pick", module });
-const tick = () => new Promise((resolve) => setTimeout(resolve, 40));
-const click = (node) => node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+const click = (node, what = "node") => { if (!node) throw new Error("missing " + what); node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); };
 const typeInto = (input, value) => { input.value = value; input.dispatchEvent(new Event("input", { bubbles: true })); };
 const press = (input, k) => input.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
 const REPEATED = Array.from({ length: 200 }, () => "word").join(" ");
 const appOnly = [pick("app/hub.py"), pick("app/a.py")];
 const both = [pick("app/hub.py"), pick("lib/c.py")];
+const host = document.getElementById("content");
+let live = null;
 
-function mount(files) {
-  const host = document.createElement("div");
-  host.style.cssText = "width:1400px;height:800px;display:flex;flex-direction:column";
-  document.body.append(host);
-  const port = fakeViews(files);
-  const win = fakeWindow();
-  mountExplorer({ container: host, loaded, title: "demo", onCount: () => {}, views: port, post: () => null, windowPort: win });
+async function mount(files) {
+  live?.dispose();
+  host.replaceChildren();
+  const store = new Map(Object.entries(files));
+  const listing = () => [...store].map(([name, text]) => ({ name, text }));
+  const pages = pageAnswers(recording, { views: listing() });
+  const answer = (command, args) => {
+    if (command === "list_views") return { views: listing(), refused: [] };
+    if (command === "write_view") { store.set(args.name, args.text); fire("views-changed"); return null; }
+    if (command === "rename_view") { store.set(args.to, store.get(args.from)); store.delete(args.from); fire("views-changed"); return null; }
+    return pages(command, args);
+  };
+  live = await drawRecording(host, recording, { answer });
+  await tick();
   const q = (selector) => host.querySelector(selector);
   const all = (selector) => [...host.querySelectorAll(selector)];
-  return { host, port, q, all };
+  const edit = (name, text) => { store.set(name, text); fire("views-changed"); };
+  return { host, store, edit, q, all };
 }
 
 async function open(page, name) {
-  click(page.q(".view-list"));
-  const item = page.all(".view-item").find((n) => n.querySelector(".view-item-name").textContent === name); if (!item) throw new Error("no item " + name + " in " + page.all(".view-item").map((n) => n.textContent).join("|")); click(item);
+  click(page.q(".view-list"), "view list");
+  const item = page.all(".view-item").find((n) => n.querySelector(".view-item-name").textContent === name);
+  if (!item) throw new Error("no item " + name + " in " + page.all(".view-item").map((n) => n.textContent).join("|"));
+  click(item, "view item");
   await tick();
 }
-
 const frameRects = (page) => page.all(".frame").map((f) => { const r = f.querySelector("rect"); return { x: Number(r.getAttribute("x")), y: Number(r.getAttribute("y")), width: Number(r.getAttribute("width")) }; });
 const headingOf = (page) => {
   const g = page.q(".view-heading");
@@ -88,18 +116,16 @@ const headingOf = (page) => {
 };
 const midpoint = (rects) => (Math.min(...rects.map((r) => r.x)) + Math.max(...rects.map((r) => r.x + r.width))) / 2;
 const top = (rects) => Math.min(...rects.map((r) => r.y));
-const facts = {};
+const facts = { commit };
 
 (async () => {
-  await tick();
-  const page = mount({
+  const page = await mount({
     one: viewJson(appOnly, { title: "One folder", description: "Shows the app." }),
     two: viewJson(both, { title: "Two folders", description: "Shows both." }),
     untitled: viewJson(appOnly, { description: "Only a description." }),
     wide: viewJson([pick("lib/d.py"), pick("lib/e.py")], { title: "Wide", description: "Shows the app." }),
     long: viewJson(appOnly, { title: "Long", description: REPEATED }),
   });
-  await tick();
 
   facts.emptyCanvas = page.q(".view-heading") === null;
 
@@ -143,10 +169,10 @@ const facts = {};
   facts.untitledView = headingOf(page);
 
   await open(page, "long");
-  facts.long = { heading: headingOf(page), file: page.port.files.get("long"), wrap: (() => { const g = page.q(".view-heading"); const d = g.querySelector(".view-heading-description"); const box = d.getBBox(); const x = Number(g.dataset.x); const w = Number(g.dataset.width); return { lines: d.querySelectorAll("tspan").length, within: box.x >= x - 0.5 && box.x + box.width <= x + w + 0.5 }; })() };
+  facts.long = { heading: headingOf(page), file: page.store.get("long"), wrap: (() => { const g = page.q(".view-heading"); const d = g.querySelector(".view-heading-description"); const box = d.getBBox(); const x = Number(g.dataset.x); const w = Number(g.dataset.width); return { lines: d.querySelectorAll("tspan").length, within: box.x >= x - 0.5 && box.x + box.width <= x + w + 0.5 }; })() };
 
   await open(page, "one");
-  page.port.edit("one", viewJson(appOnly, { title: "Edited outside", description: "Shows the app." }));
+  page.edit("one", viewJson(appOnly, { title: "Edited outside", description: "Shows the app." }));
   await tick();
   await tick();
   facts.external = page.q(".view-heading-title") && page.q(".view-heading-title").textContent;
@@ -158,14 +184,14 @@ const facts = {};
   press(fld("title"), "Enter");
   await tick();
   await tick();
-  facts.retitledEnter = { text: JSON.parse(page.port.files.get("one")), heading: page.q(".view-heading-title").textContent, pill: page.q(".view-name").textContent };
+  facts.retitledEnter = { text: JSON.parse(page.store.get("one")), heading: page.q(".view-heading-title").textContent, pill: page.q(".view-name").textContent };
 
   click(page.q(".view-name"));
   typeInto(fld("title"), "Retitled on blur");
   fld("title").dispatchEvent(new FocusEvent("blur", { relatedTarget: null }));
   await tick();
   await tick();
-  facts.retitledBlur = JSON.parse(page.port.files.get("one")).title;
+  facts.retitledBlur = JSON.parse(page.store.get("one")).title;
   press(fld("title"), "Escape");
 
   click(page.q(".view-name"));
@@ -173,16 +199,16 @@ const facts = {};
   press(fld("title"), "Enter");
   await tick();
   await tick();
-  facts.cleared = { hasTitle: "title" in JSON.parse(page.port.files.get("one")), heading: headingOf(page).title };
+  facts.cleared = { hasTitle: "title" in JSON.parse(page.store.get("one")), heading: headingOf(page).title };
 
   click(page.q(".view-name"));
   typeInto(fld("name"), "renamed");
   press(fld("name"), "Enter");
   await tick();
   await tick();
-  facts.nameOnly = { has: page.port.files.has("renamed"), title: "title" in JSON.parse(page.port.files.get("renamed")) };
+  facts.nameOnly = { has: page.store.has("renamed"), title: "title" in JSON.parse(page.store.get("renamed")) };
 
-  const fresh = mount({});
+  const fresh = await mount({});
   await tick();
   click(fresh.q('.tree .row[data-path="app"] .reye'));
   await tick();
@@ -194,10 +220,10 @@ const facts = {};
   typeInto(fresh.q(".view-dialog .view-field-description"), "desc");
   click(fresh.q(".view-confirm"));
   await tick();
-  facts.savedTitled = JSON.parse(fresh.port.files.get("titled"));
+  facts.savedTitled = JSON.parse(fresh.store.get("titled"));
   facts.savedHeading = headingOf(fresh);
 
-  const blank = mount({});
+  const blank = await mount({});
   await tick();
   click(blank.q('.tree .row[data-path="app"] .reye'));
   await tick();
@@ -207,7 +233,7 @@ const facts = {};
   typeInto(blank.q(".view-dialog .view-field-description"), "desc");
   click(blank.q(".view-confirm"));
   await tick();
-  facts.savedBlank = "title" in JSON.parse(blank.port.files.get("blank"));
+  facts.savedBlank = "title" in JSON.parse(blank.store.get("blank"));
 
   document.getElementById("out").textContent = btoa(unescape(encodeURIComponent(JSON.stringify(facts))));
 })().catch((e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + e.stack); });
@@ -219,7 +245,9 @@ describe.skipIf(webkit === undefined)("the view heading", () => {
   let f = null as unknown as Facts;
 
   beforeAll(async () => {
-    f = await collectFacts<Facts>(HARNESS, "view-heading", "app");
+    const { produced: _produced, ...recording } = await lookRoot(scenario());
+
+    f = await collectFacts<Facts>(HARNESS(recording), "view-heading-look");
   }, scaledTimeout(180000));
 
   it("draws no heading on an empty canvas", () => {
@@ -297,7 +325,7 @@ describe.skipIf(webkit === undefined)("the view heading", () => {
     expect(f.inline.value).toBe("Edited outside");
     expect(f.inline.label).toBe("Title");
     expect(f.retitledEnter.text.title).toBe("Retitled with Enter");
-    expect(f.retitledEnter.text.commit).toBe("cur1234");
+    expect(f.retitledEnter.text.commit).toBe(f.commit);
     expect(f.retitledEnter.text.steps).toHaveLength(2);
     expect(f.retitledEnter.heading).toBe("Retitled with Enter");
     expect(f.retitledEnter.pill).toBe("one");

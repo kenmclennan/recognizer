@@ -25,4 +25,3 @@ packages/app/test/unit/scan-panel-look.test.ts
 packages/app/test/unit/scan-panel-state-look.test.ts
 packages/app/test/unit/setup-modal-look.test.ts
 packages/app/test/unit/setup-model.test.ts
-packages/app/test/unit/view-heading-look.test.ts
