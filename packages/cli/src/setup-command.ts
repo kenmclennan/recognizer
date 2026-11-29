@@ -3,8 +3,11 @@ import { parseArgs } from "node:util";
 import {
   type ApplyEvent,
   type DoctorReport,
+  entryFrom,
+  finishedRecord,
   type PlannedChange,
   Repository,
+  type RunEntry,
   recommendCards,
   rehearsalChanges,
   type SetupChoices,
@@ -19,7 +22,7 @@ import { type Io, onStop } from "./cli.js";
 import { configurationFor } from "./configuration-composition.js";
 import { detectLanguages } from "./detect.js";
 import { InputError } from "./errors.js";
-import { buildRecord, entryFrom, type RunEntry, recordRun } from "./run-log.js";
+import { askedBy, recordRun } from "./run-log.js";
 import { readCachedRepository } from "./scan-command.js";
 import { languageRulesOf } from "./scanners.js";
 
@@ -149,7 +152,14 @@ export async function runApply(
     recordRun(
       io,
       root,
-      buildRecord(io, "setup", startedAt, undefined, argv, entries),
+      finishedRecord({
+        kind: "setup",
+        startedAt,
+        finishedAt: io.now(),
+        by: askedBy(io, undefined),
+        arguments: argv,
+        entries,
+      }),
     );
 
     return outcome.ok;

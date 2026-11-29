@@ -3,6 +3,7 @@ import {
   type ExtractCall,
   type ExtractionDecision,
   type ExtractResult,
+  entryFrom,
   type InstalledPlugin,
   type PluginEvent,
   type PluginProgress,
@@ -18,7 +19,6 @@ import { detectLanguages, type Language } from "../../detect.js";
 import { InputError } from "../../errors.js";
 import { documentValidators } from "../../manifest-ports.js";
 import { type createPluginLimits, prepareCall } from "../../plugin-run.js";
-import { entryFrom } from "../../run-log.js";
 import { judgeScanVersion, SCAN_SCHEMA_VERSION } from "../../scan.js";
 import { CACHE, cacheFile, readCachedRepository } from "../../scan-facts.js";
 import { extractionNeeded, extractionPrecheck } from "../../scan-phases.js";
@@ -342,7 +342,7 @@ function resultOf(language: string, scanned: Scanned): ExtractResult {
     stderr: scanned.stderr,
     duration_ms: scanned.duration_ms,
     ...(outcome.ok ? {} : { reason: `${outcome.reason} - ${outcome.message}` }),
-  }) as unknown as RunEntry;
+  });
 
   return outcome.ok
     ? {

@@ -2,11 +2,14 @@ import {
   type Accumulated,
   type DeclaredMetric,
   type Diagnosis,
+  type EntryWork,
+  entryFrom,
   type FindingsRepository,
   measuredInputs,
   type PluginEvent,
   type Repository,
   ResultAccumulator,
+  type RunEntry,
   type RunScope,
   type SensorFindings,
   type SensorWork,
@@ -16,7 +19,6 @@ import { readSensorFindings } from "./adapters/filesystem/findings-translator.js
 import type { Io } from "./cli.js";
 import { findingsFile, writeFindings } from "./findings-files.js";
 import { createPluginLimits, runPlugin } from "./plugin-run.js";
-import { type EntryWork, entryFrom, type RunEntry } from "./run-log.js";
 
 export interface RunSensorsInput {
   io: Io;

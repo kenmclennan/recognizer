@@ -1,5 +1,9 @@
 import { join } from "node:path";
-import { type Diagnosis, sensorsInEffect } from "@recognizer/core";
+import {
+  type Diagnosis,
+  RUN_LOG_KEEP,
+  sensorsInEffect,
+} from "@recognizer/core";
 import { readDiagnosis } from "../adapters/filesystem/diagnosis-translator.js";
 import type { Io } from "../cli.js";
 import { validateRunRecord } from "../log-document.js";
@@ -9,7 +13,6 @@ import { logDirectory, type RunRecord } from "../run-log.js";
 export type Refusal = { reason: string; diagnosis?: Diagnosis; at: number };
 
 const NAME = /^\d{8}T\d{9}Z-(scan|sense)\.json$/;
-const KEEP = 50;
 const CAP = 2 * 1024 * 1024;
 
 export type NamedRunFile = { name: string; record: RunRecord };
@@ -24,7 +27,7 @@ export function readRunRecordFiles(io: Io, root: string): NamedRunFile[] {
       .filter((name) => NAME.test(name))
       .sort()
       .reverse()
-      .slice(0, KEEP);
+      .slice(0, RUN_LOG_KEEP);
   } catch {
     return [];
   }
