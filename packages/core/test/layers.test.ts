@@ -23,9 +23,9 @@ function filesUnder(directory: string): string[] {
 function specifiersOf(file: string): string[] {
   const text = readFileSync(file, "utf8");
 
-  return [...text.matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g)].map(
-    (match) => match[1] as string,
-  );
+  return [
+    ...text.matchAll(/(?<![-\w])(?:from|import)\s*\(?\s*["']([^"']+)["']/g),
+  ].map((match) => match[1] as string);
 }
 
 function layerFiles(layer: string): string[] {

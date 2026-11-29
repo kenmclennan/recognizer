@@ -1,4 +1,5 @@
 import { LONG_FUNCTION } from "../function-length.js";
+import type { LanguageRule } from "../language-rule.js";
 import type { SensorFindingsHeader } from "../sensor-findings.js";
 import type { StructureSettings } from "../structure-settings.js";
 import { unmeasuredOf } from "../unmeasured-metrics.js";
@@ -18,6 +19,19 @@ export interface AnalysisDescriptor {
   manifest: ManifestFacts;
   limits: AnalysisLimits;
   unmeasured: string[];
+  unchecked: string[];
+}
+
+export const RULE_KINDS = ["test-file", "supertype", "private-import"] as const;
+
+export function uncheckedKindsOf(rule: LanguageRule | null): string[] {
+  const supplied = {
+    "test-file": (rule?.test_files?.length ?? 0) > 0,
+    supertype: rule?.supertype_links === true,
+    "private-import": rule?.private_imports === true,
+  };
+
+  return RULE_KINDS.filter((kind) => !supplied[kind]);
 }
 
 export const STRUCTURAL_ANALYSIS_MANIFEST: ManifestFacts = {
@@ -91,5 +105,6 @@ export function analysisDescriptorOf(
     manifest: STRUCTURAL_ANALYSIS_MANIFEST,
     limits: analysisLimitsOf(structure),
     unmeasured: unmeasuredOf(structure, stored),
+    unchecked: uncheckedKindsOf(null),
   };
 }

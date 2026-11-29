@@ -765,6 +765,24 @@ describe("repository state holder", () => {
     expect(holder.current().revision).toBe(first.revision + 1);
   });
 
+  it("publishes_the_unchecked_rule_kinds_without_counting_a_quiet_refresh_as_a_change", () => {
+    const holder = holderOver(fakesWith("tally"));
+
+    holder.refresh();
+
+    const first = holder.current();
+
+    expect(first.analysis.unchecked).toEqual([
+      "test-file",
+      "supertype",
+      "private-import",
+    ]);
+
+    holder.refresh();
+
+    expect(holder.current().revision).toBe(first.revision);
+  });
+
   it("publishes_the_metrics_the_stored_structure_document_did_not_measure", () => {
     const fakes = fakesWith("tally");
     const holder = holderOver(fakes);

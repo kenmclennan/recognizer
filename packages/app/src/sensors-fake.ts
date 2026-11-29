@@ -88,6 +88,7 @@ export type FakeSensors = SensorsPort & {
   removed: string[];
   list: InstalledSensors;
   analysisDisplay: string | null;
+  analysisUnchecked: string[] | null;
   rereads: number;
   modified: Map<string, number>;
   work: Map<string, PlannedWork | null>;
@@ -180,6 +181,7 @@ export function fakeSensors(
     removed: [],
     rereads: 0,
     analysisDisplay: null,
+    analysisUnchecked: null,
     list: Array.isArray(installed)
       ? { status: "ok", sensors: installed }
       : installed,
@@ -234,12 +236,14 @@ export function fakeSensors(
 
       const descriptor = analysisDescriptorOf(settings, stored);
 
-      return fake.analysisDisplay === null
-        ? descriptor
-        : {
-            ...descriptor,
-            manifest: { ...descriptor.manifest, display: fake.analysisDisplay },
-          };
+      return {
+        ...descriptor,
+        manifest:
+          fake.analysisDisplay === null
+            ? descriptor.manifest
+            : { ...descriptor.manifest, display: fake.analysisDisplay },
+        unchecked: fake.analysisUnchecked ?? descriptor.unchecked,
+      };
     },
     async rereadSensors() {
       fake.rereads += 1;

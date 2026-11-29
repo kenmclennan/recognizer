@@ -107,6 +107,7 @@ export type PanelInput = {
   registeredSensors: string[];
   describerRegistered: boolean;
   analysisDisplay?: string;
+  uncheckedKinds?: string[];
   sensors: SensorStatus[];
   lines: { modules: string[]; of: (id: string) => ResponsibilityState };
   describedAt: number | null;
