@@ -4071,6 +4071,90 @@ describe("createRescanner", () => {
       expect(view?.progress.extract).toBe("pending");
     });
 
+    describe("a command-line scan that ended before the app read it", () => {
+      const record = (
+        root: Root,
+        phase: "finished" | "failed",
+        runId: string,
+        endedAfterMs = 0,
+      ) => {
+        const at = root.io.timers.now();
+        const failed = phase === "failed";
+
+        return JSON.stringify({
+          version: 5,
+          run_id: runId,
+          pid: 4242,
+          pgid: 4242,
+          started_at: new Date(at).toISOString(),
+          started_by: "cli",
+          repository: root.repository,
+          sensors: failed ? [] : ["alpha"],
+          describe: false,
+          suites: {},
+          phase,
+          ended_at: new Date(at + endedAfterMs).toISOString(),
+          exit: failed ? 2 : 0,
+          gaps: [],
+          failure: failed
+            ? {
+                sensor: "scan",
+                suite: null,
+                code: null,
+                reason: "config.yaml: line 3: bad indentation",
+              }
+            : null,
+          commit: "abc1234",
+          ran: failed ? null : ["sense"],
+        });
+      };
+
+      const write = async (root: Root, text: string) => {
+        root.io.files.writeFile(
+          `${root.repository}/.recognizer/cache/scan-running.json`,
+          text,
+        );
+        await root.service.signal(3000);
+        await root.service.signal(3000);
+      };
+
+      const outcomes = (root: Root) =>
+        root.view.tray.posted
+          .map((one) => one.input.text)
+          .filter((text) => /^Scan (complete|failed)/.test(text));
+
+      for (const phase of ["finished", "failed"] as const) {
+        it(`announces a second command-line scan that ended before the app read it (${phase})`, async () => {
+          const { root } = await begin(
+            { alpha: {} },
+            { alignedWallClock: true },
+          );
+
+          await write(root, record(root, phase, "run-first"));
+
+          expect(outcomes(root)).toHaveLength(1);
+
+          await write(root, record(root, phase, "run-second"));
+
+          expect(outcomes(root)).toHaveLength(2);
+          expect(outcomes(root)[1]).toMatch(
+            phase === "finished"
+              ? /^Scan complete - /
+              : /^Scan failed - scan: /,
+          );
+          expect(
+            root.view.tray.posted.filter((one) =>
+              /^Scan (started|complete|failed)/.test(one.input.text),
+            ),
+          ).toHaveLength(4);
+
+          await write(root, record(root, phase, "run-second", 5000));
+
+          expect(outcomes(root)).toHaveLength(2);
+        });
+      }
+    });
+
     it("stops through the port once for a command-line run", async () => {
       const stops: unknown[] = [];
       const gate = gated();

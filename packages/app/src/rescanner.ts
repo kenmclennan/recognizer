@@ -208,6 +208,7 @@ export function createRescanner<Carried>(
   let begunRunId: string | null = null;
   let liveRunId: string | null = null;
   let endedRunId: string | null = null;
+  let unseenFailureRunId: string | null = null;
   let ownEnd: ScanRunRecord | null = null;
   let lateEnd: { since: number; after: string | null } | null = null;
   let starting: { at: number } | null = null;
@@ -323,6 +324,7 @@ export function createRescanner<Carried>(
     return adopting;
   }
 
+  let settleBlockedRunId: string | null = null;
   let settling: Promise<boolean> | null = null;
 
   function settle(): Promise<boolean> {
@@ -355,7 +357,10 @@ export function createRescanner<Carried>(
 
       return true;
     } catch (error) {
-      ports.blocked(String(error));
+      if (settleBlockedRunId === null || settleBlockedRunId !== begunRunId) {
+        settleBlockedRunId = begunRunId;
+        ports.blocked(String(error));
+      }
 
       return false;
     } finally {
@@ -908,6 +913,10 @@ export function createRescanner<Carried>(
   }
 
   function progressOfRecord(): RunProgress {
+    if (record !== null && record.run_id === unseenFailureRunId) {
+      return progressOfRun(null);
+    }
+
     const owned =
       record === null ||
       isActive(record) ||
@@ -918,9 +927,11 @@ export function createRescanner<Carried>(
     return owned ? progressNow() : progressOfRun(null);
   }
 
-  function isForeignRefusal(next: ScanRunRecord): boolean {
+  function isForeignEnd(next: ScanRunRecord): boolean {
     if (
-      next.phase !== "refused" ||
+      (next.phase !== "refused" &&
+        next.phase !== "finished" &&
+        next.phase !== "failed") ||
       next.run_id === liveRunId ||
       next.run_id === begunRunId
     ) {
@@ -1016,8 +1027,25 @@ export function createRescanner<Carried>(
       return;
     }
 
-    if (isForeignRefusal(next)) {
-      await endRun(next);
+    if (isForeignEnd(next)) {
+      if (next.phase === "refused") {
+        await endRun(next);
+
+        return;
+      }
+
+      if (next.phase === "failed") {
+        unseenFailureRunId = next.run_id;
+      }
+
+      void waitForRunView(next).then(() => {
+        externalQueue = externalQueue
+          .then(async () => {
+            await endRun(next, true);
+            ports.progress(lastUpdate);
+          })
+          .catch(() => {});
+      });
 
       return;
     }
