@@ -1,3 +1,4 @@
+import { IDLE_POLL_MS } from "recognizer";
 import { describe, expect, it, vi } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import {
@@ -413,6 +414,7 @@ describe("createRescanner", () => {
           .map((one) => one.input.text)
           .filter((one) => /failed/.test(one)),
       );
+      expect(root.waits.requested()).toEqual([]);
       disposeRoots();
     }
 
@@ -422,6 +424,101 @@ describe("createRescanner", () => {
         "Scan failed - alpha: no coverage",
       ]);
     }
+  });
+
+  describe("an app-started scan whose run view arrives after the scan outcome", () => {
+    const failedTexts = (root: Root) =>
+      root.view.tray.posted
+        .map((one) => one.input.text)
+        .filter((one) => /failed/.test(one));
+
+    const endTexts = (root: Root) =>
+      root.view.tray.posted
+        .map((one) => one.input.text)
+        .filter((one) => /^Scan failed/.test(one));
+
+    async function heldScan(scripts: SensorsScript) {
+      const { programs } = sensorsOf(scripts);
+      const { root, opened, host } = await begin(scripts, {
+        alignedWallClock: true,
+        override: {
+          "recognizer-sense-alpha": failingWith(
+            programs["recognizer-sense-alpha"] as Program,
+            "no coverage",
+          ),
+        },
+      });
+
+      const held = root.delivery.hold("state");
+      const finished = host.run(null);
+
+      await untilHolds(root.service, () =>
+        root.service.started.length > opened ? true : undefined,
+      );
+      await untilHolds(root.service, () =>
+        root.waits.pending() === 1 || endTexts(root).length > 0
+          ? true
+          : undefined,
+      );
+
+      return { root, finished, held };
+    }
+
+    it("posts the sensor's failure before Scan failed, ordered by the run view", async () => {
+      const { root, finished, held } = await heldScan({ alpha: {} });
+
+      expect(endTexts(root)).toEqual([]);
+
+      held.release();
+      await finished;
+      await untilHolds(root.service, () =>
+        endTexts(root).length > 0 ? true : undefined,
+      );
+
+      expect(failedTexts(root)).toEqual([
+        "alpha failed: no coverage",
+        "Scan failed - alpha: no coverage",
+      ]);
+      expect(root.waits.requested()).toEqual([IDLE_POLL_MS]);
+    });
+
+    it("posts the end message once and the sensor line after it when the run view never arrives", async () => {
+      const { root, finished, held } = await heldScan({ alpha: {} });
+
+      root.waits.expire();
+      await finished;
+      await untilHolds(root.service, () =>
+        endTexts(root).length > 0 ? true : undefined,
+      );
+
+      expect(root.waits.requested()).toEqual([IDLE_POLL_MS]);
+      expect(endTexts(root)).toEqual(["Scan failed - alpha: no coverage"]);
+
+      held.release();
+      await untilHolds(root.service, () =>
+        failedTexts(root).length === 2 ? true : undefined,
+      );
+
+      expect(failedTexts(root)).toEqual([
+        "Scan failed - alpha: no coverage",
+        "alpha failed: no coverage",
+      ]);
+    });
+
+    it("posts one failure line for the failing sensor and none for the passing one", async () => {
+      const { root, finished, held } = await heldScan({ alpha: {}, beta: {} });
+
+      held.release();
+      await finished;
+      await untilHolds(root.service, () =>
+        endTexts(root).length > 0 ? true : undefined,
+      );
+
+      expect(failedTexts(root)).toEqual([
+        "alpha failed: no coverage",
+        "Scan failed - alpha: no coverage",
+      ]);
+    });
   });
 
   it("keeps every sensor's last entry and posts the end message when the run ends within one tick", async () => {

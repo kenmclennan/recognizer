@@ -304,5 +304,6 @@ export {
 export type ApplyEvent = CoreApplyEvent<DoctorReport>;
 export const buildChanges = (survey: Survey, choices: SetupChoices) =>
   coreBuildChanges(survey, choices);
+export { IDLE_POLL_MS } from "./serve/poll-intervals.js";
 export { SETUP_SKILL } from "./skills.js";
 export { resolveStructureSettings } from "./structure-sensor.js";
