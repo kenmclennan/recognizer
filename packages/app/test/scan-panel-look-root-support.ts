@@ -49,17 +49,10 @@ const SCAN = {
   foreign: [],
 };
 
-const DESCRIBER =
-  "describer:\n  command: [describer, run, '--model', '{model}', '{request}']\n  version: v1\n";
 const SENSORS =
-  "sensors:\n  crap:\n    manifest: [recognizer-sense-crap, manifest]\n  mutation:\n    manifest: [recognizer-sense-mutation, manifest]\n" +
-  ["tally", "alpha", "beta"]
-    .map(
-      (name) =>
-        `  ${name}:\n    manifest: [recognizer-sense-${name}, manifest]\n`,
-    )
-    .join("");
-const CONFIG = DESCRIBER + SENSORS;
+  "sensors:\n  crap: {}\n  mutation: {}\n" +
+  ["tally", "alpha", "beta"].map((name) => `  ${name}: {}\n`).join("");
+const CONFIG = SENSORS;
 const SUITE_CONFIG = `${CONFIG}tests:
   - name: unit
     language: python
@@ -301,10 +294,7 @@ const SCENARIOS1 = (): Record<string, LookScenario> => ({
         { name: "idle", run: async () => {} },
         rewriteConfig(
           "broken",
-          CONFIG.replace(
-            "manifest: [recognizer-sense-crap, manifest]",
-            "manifest: [recognizer-sense-crap, manifest]\n    timeout_factor: 2",
-          ),
+          CONFIG.replace("crap: {}", "crap:\n    timeout_factor: 2"),
         ),
       ],
     },
@@ -400,6 +390,63 @@ const failing = (
   };
 };
 
+const flakyScanner = (gate: Gate): Program => {
+  const base = scanProgram(SCAN);
+  const failing: Program = (call) =>
+    call.args[0] !== "run"
+      ? base(call)
+      : { started: true, status: 2, stdout: "", stderr: "scanner broke" };
+  const held = heldProgram(failing, gate);
+  let runs = 0;
+
+  return (call) => {
+    if (call.args[0] === "run") {
+      runs += 1;
+    }
+
+    return runs <= 1 ? base(call) : held(call);
+  };
+};
+
+const scannerFailing = (): Made => {
+  const gate = new Gate();
+
+  return {
+    programs: { "recognizer-scan-typescript": flakyScanner(gate) },
+    ticks: { analysis: true },
+    rest: {
+      plans: [{ mode: "rescan", ticks: { analysis: true } }],
+      stages: [
+        { name: "idle", run: async () => {} },
+        {
+          name: "ran",
+          run: async (root: Root) => {
+            const host = await hostOf(root);
+
+            root.io.files.writeFile(
+              `${root.repository}/app/a.py`,
+              "def f():\n    return 9\n",
+            );
+            await root.service.signal(200);
+            gate.hold();
+            host.run(null);
+            for (let round = 0; round < 600; round += 1) {
+              if (pluginsOf(root).some((one) => one.state === "running")) {
+                break;
+              }
+
+              await root.service.signal(100);
+            }
+
+            gate.open();
+            await finish(root, host);
+          },
+        },
+      ],
+    },
+  };
+};
+
 const moduleFailing = (): Made => {
   const gate = held();
 
@@ -440,6 +487,10 @@ const SCENARIOS2 = (): Record<string, LookScenario> => ({
   plainFail: made(failing("crap")),
   failed: made(failing("tally", undefined, "broke")),
   moduleFail: made(moduleFailing()),
+  commandFail: made({
+    rest: { stages: [{ name: "idle", run: async () => {} }] },
+  }),
+  scannerFail: made(scannerFailing()),
 });
 const pluginsOf = (root: Root): { name: string; state: string }[] => {
   const states = (root.lines as Record<string, unknown>[]).filter(
@@ -652,6 +703,14 @@ const suites = (ticks: Record<string, unknown> = {}, ran = false): Made => ({
   ...(ran ? { rest: { stages: RAN } } : {}),
 });
 
+const ONE_SUITE_CONFIG = `${CONFIG}tests:
+  - name: unit
+    language: python
+    directory: tests/unit
+    command: pytest
+    coverage: { path: coverage.xml, format: lcov }
+`;
+
 const STALE_CONFIG = `${CONFIG}tests:
   - name: app-suite
     language: python
@@ -769,6 +828,14 @@ const SCENARIOS3 = (): Record<string, LookScenario> => ({
     },
   }),
   suitesRan: made(suites({}, true)),
+  suiteAdded: made({
+    rest: {
+      stages: [
+        { name: "idle", run: async () => {} },
+        rewriteConfig("suiteAdded", ONE_SUITE_CONFIG),
+      ],
+    },
+  }),
   suitesStale: made({
     config: STALE_CONFIG,
     files: { [resultFile("crap")]: staleDoc },
@@ -949,11 +1016,12 @@ async function draw(name, options = {}) {
   current = recording;
   alignedRun = false;
   const drawn = await drawRecording(host, recording, {
-    answer: (() => { const base = pageAnswers(recording, options.page ?? {}); return options.fail === undefined ? base : (command, args) => command === "core_call" && options.fail.includes(args?.op) ? { error: "estimate failed" } : base(command, args); })(),
+    answer: (() => { const pages = pageAnswers(recording, options.page ?? {}); const base = options.answer === undefined ? pages : (command, args) => options.answer(command, args) ?? pages(command, args); return options.fail === undefined ? base : (command, args) => command === "core_call" && options.fail.includes(args?.op) ? { error: "estimate failed" } : base(command, args); })(),
     ...(options.until === undefined ? {} : { until: options.until }),
     ...(options.hold === undefined ? {} : { hold: options.hold }),
     ...(options.hostEvents === undefined ? {} : { hostEvents: options.hostEvents }),
     ...(options.carried === undefined ? {} : { carried: options.carried }),
+    ...(options.gap === undefined ? {} : { gap: options.gap }),
   }).catch((e) => { throw new Error(String(e.message).slice(-100) + " REJ " + window.__rej + " DBG " + dbgInfo.slice(0, 80) + " opt " + JSON.stringify(Object.keys(options))); });
   live = drawn;
   await tick();
@@ -1134,7 +1202,7 @@ await group(["settingsError"], async () => {
 export const GROUPS2A = `
 await group(["scopeNone","scopeUntitled","scopeUntitledOn","scopeOff","scopeOn","scopeRunning","scopeRan","scopeOffRan"], async () => {
   const start = gated("scan.start");
-  const sc = await draw("scope", { until: "idle", hold: start.hold, page: { views: [{ name: "demo", text: viewJson(commitOf("scope"), [{ kind: "pick", module: "app/a.py" }]) }] } });
+  const sc = await draw("scope", { until: "idle", gap: 0, hold: start.hold, page: { views: [{ name: "demo", text: viewJson(commitOf("scope"), [{ kind: "pick", module: "app/a.py" }]) }] } });
   await sc.openScan();
   const scopeOf = () => ({ switches: sc.all(".scan-scope").length, caption: sc.q(".scan-scope-canvas")?.textContent ?? null, on: sc.q(".scan-scope-canvas")?.getAttribute("aria-pressed") ?? null, all: sc.q(".scan-scope-all")?.textContent ?? null, disabled: sc.q(".scan-scope-canvas")?.disabled ?? null });
   const stateOf = (key) => sc.rows().find((r) => r.key === key)?.state;
@@ -1480,6 +1548,18 @@ await group(["suiteStart","suiteOpened","suiteFoldWritten","suiteAfterTick"], as
   facts.suiteAfterTick = { sensor: sensorRow(sm, "crap"), written: sm.writes().at(-1) };
 });
 
+  await group(["suiteAddedAfterTick"], async () => {
+  const added = await draw("suiteAdded", { until: "idle" });
+  await added.openScan();
+  await added.setTick("crap", true);
+  const before = sensorRow(added, "crap");
+  await added.go("suiteAdded");
+  await tick(); await tick();
+  click(added.q('.scan-row[data-sensor="crap"] .scan-fold'));
+  await tick();
+  facts.suiteAddedAfterTick = { before, sensor: sensorRow(added, "crap"), fold: foldOf(added, "crap") };
+});
+
   await group(["suiteReopened","suiteArmed","suiteAfterScan","suiteWidths"], async () => {
   const reopened = await draw("suitesTicked", { until: "idle" });
   await reopened.openScan();
@@ -1658,6 +1738,74 @@ await group(["secondScanWaitsForRun"], async () => {
 });
 `;
 
+export const FINISHED_ONLY_GROUP = `
+await group(["finishedOnlyRun"], async () => {
+  const only = await draw("finishedOnlyRun", { until: "idle" });
+  await only.openScan();
+  click(only.q(".scan-run-mode-full"));
+  await tick();
+  await runnable(only);
+  click(only.q(".scan-run"));
+  await started(only);
+  await only.go("ran");
+  await idle(only);
+  facts.finishedOnlyRun = { run: only.q(".scan-run") !== null, stop: only.q(".scan-stop") !== null };
+});
+`;
+
+export const GROUPS_FAILURES = `
+await group(["commandMissing","commandExited"], async () => {
+  const replies = {
+    commandMissing: { kind: "missing", hint: "recognizer-scan-typescript is not installed" },
+    commandExited: { kind: "exited", status: "exit 2", stderr: "scanner broke" },
+  };
+  for (const [key, unavailable] of Object.entries(replies)) {
+    let armed = false;
+    const t = await draw("commandFail", {
+      until: "idle",
+      answer: (command, args) => armed && command === "core_call" && args.op === "scan.start" ? { unavailable } : undefined,
+    });
+    await t.openScan();
+    click(t.q(".scan-run-mode-full"));
+    await tick();
+    await runnable(t);
+    armed = true;
+    click(t.q(".scan-run"));
+    await started(t);
+    await tick();
+    facts[key] = t.messages();
+  }
+});
+
+await group(["scannerFailure"], async () => {
+  let starts = 0;
+  const t = await draw("scannerFail", {
+    until: "idle",
+    fake: true,
+    answer: (command, args) => {
+      if (command !== "core_call" || args.op !== "scan.start") return undefined;
+      starts += 1;
+      return starts > 1 ? recordings.scannerFail.commands.filter((c) => c.args.op === "scan.start").at(-1).reply : undefined;
+    },
+  });
+  await t.openScan();
+  const runStarts = recordings.scannerFail.events
+    .filter((e) => e.run && e.run.phase === "running")
+    .map((e) => Date.parse(e.run.started_at));
+  clock.offset = Math.max(...runStarts) - 1000 - realNow();
+  click(t.q(".scan-run-mode-full"));
+  await tick();
+  await runnable(t);
+  click(t.q(".scan-run"));
+  await started(t);
+  await t.go("ran");
+  for (let i = 0; i < 100 && t.q(".scan-stop") !== null; i += 1) await tick();
+  await tick();
+  facts.scannerFailure = t.messages();
+  clock.offset = 0;
+});
+`;
+
 export const chunksWith = (names: string[]): string[] => {
   const chunks = [
     GROUPS,
@@ -1666,6 +1814,7 @@ export const chunksWith = (names: string[]): string[] => {
     GROUPS3A,
     GROUPS3B,
     GROUPS4,
+    FINISHED_ONLY_GROUP,
   ].flatMap(eachGroup);
 
   return [
@@ -1683,17 +1832,87 @@ export const chunksWith = (names: string[]): string[] => {
   ];
 };
 
+const SECOND_RUN = new Set(["suitesRan", "scope"]);
+
+type RunEvent = { run?: { run_id: string; started_at: string } };
+
+const withSecondRun = <
+  T extends {
+    events: unknown[];
+    marks?: Record<string, number>;
+    holdRunRecords?: boolean;
+  },
+>(
+  recording: T,
+): T => {
+  const events = recording.events as RunEvent[];
+  const last = [...events]
+    .reverse()
+    .find((e) => e.run !== undefined && e.run !== null);
+
+  if (last?.run === undefined) {
+    return recording;
+  }
+
+  const second = {
+    ...last,
+    run: {
+      ...last.run,
+      run_id: `${last.run.run_id}-second`,
+      started_at: new Date(
+        Date.parse(last.run.started_at) + 1000,
+      ).toISOString(),
+    },
+  };
+
+  return {
+    ...recording,
+    holdRunRecords: true,
+    events: [...events, second],
+    marks: Object.fromEntries(
+      Object.entries(recording.marks ?? {}).map(([name, mark]) => [
+        name,
+        mark === events.length ? events.length + 1 : mark,
+      ]),
+    ),
+  };
+};
+
 export const scanPanelFacts = async (
   sets: string[],
 ): Promise<{ facts: Facts }> => {
   const body = sets.join("\n");
   const picked = Object.fromEntries(
-    Object.entries(SCENARIOS()).filter(([name]) => body.includes(`"${name}"`)),
+    Object.entries(SCENARIOS()).filter(
+      ([name]) =>
+        body.includes(`"${name}"`) ||
+        (name === "suitesRan" && body.includes('"finishedOnlyRun"')),
+    ),
   );
   const named = await lookRoots(picked);
-  const recordings = Object.fromEntries(
-    Object.entries(named).map(([name, { produced: _, ...one }]) => [name, one]),
+  const recordings: Record<string, unknown> = Object.fromEntries(
+    Object.entries(named).map(([name, { produced: _, ...one }]) => [
+      name,
+      SECOND_RUN.has(name) ? withSecondRun(one) : one,
+    ]),
   );
+
+  if (body.includes('"finishedOnlyRun"')) {
+    const { produced: _, ...ran } = named.suitesRan;
+    const all = ran.events as { run?: { phase?: string } }[];
+    const dropped = (mark: number) =>
+      all.slice(0, mark).filter((e) => e.run?.phase === "running").length;
+
+    recordings.finishedOnlyRun = withSecondRun({
+      ...ran,
+      events: all.filter((e) => e.run?.phase !== "running"),
+      marks: Object.fromEntries(
+        Object.entries((ran.marks ?? {}) as Record<string, number>).map(
+          ([name, mark]) => [name, mark - dropped(mark)],
+        ),
+      ),
+    });
+  }
   const collected: Collected = { facts: {}, errors: {} };
 
   for (const part of sets) {

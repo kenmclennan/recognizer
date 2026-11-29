@@ -15,15 +15,10 @@ async function config(files: Record<string, string>, ...args: string[]) {
   return { code, fake, text: fake.files.get(CONFIG), err: fake.err() };
 }
 
-describe("config: scanners and install", () => {
-  it("parses both sections", () => {
-    expect(
-      parseConfig(
-        "scanners:\n  csharp: csharp-alt\ninstall:\n  recognizer-sense-crap: get crap\n",
-      ),
-    ).toEqual({
+describe("config: scanners", () => {
+  it("parses the scanners section", () => {
+    expect(parseConfig("scanners:\n  csharp: csharp-alt\n")).toEqual({
       scanners: { csharp: "csharp-alt" },
-      install: { "recognizer-sense-crap": "get crap" },
     });
   });
 
@@ -31,15 +26,14 @@ describe("config: scanners and install", () => {
     ["scanners:\n  Py: x\n", "scanners"],
     ["scanners:\n  python: Bad_Name\n", "scanners"],
     ["scanners:\n  python: 3\n", "scanners"],
-    ["install:\n  foo: x\n", "install"],
-    ["install:\n  recognizer-sense-crap: ''\n", "install"],
-    ["install:\n  recognizer-sense-crap: 3\n", "install"],
+    ["install:\n  foo: x\n", "install is retired"],
+    ["install:\n  recognizer-sense-crap: 3\n", "install is retired"],
   ])("refuses %j", (text, section) => {
     expect(() => parseConfig(text)).toThrow(section);
   });
 
   it("keeps the sections only when they are read", () => {
-    const text = "scanners:\n  python: x\ninstall:\n  recognizer-scan-x: y\n";
+    const text = "scanners:\n  python: x\n";
 
     expect(parseConfig(text, ["scanners"])).toEqual({
       scanners: { python: "x" },
@@ -72,22 +66,18 @@ describe("config: scanners and install", () => {
     expect(unset.text).not.toContain("python-alt");
   });
 
-  it("sets install.<program> through recognizer config", async () => {
-    const set = await config({}, "install.recognizer-sense-crap", "get crap");
-
-    expect(set.code).toBe(0);
-    expect(parseConfig(set.text as string).install).toEqual({
-      "recognizer-sense-crap": "get crap",
-    });
-  });
-
-  it("refuses an install key that is not a plugin program", async () => {
-    const refused = await config({}, "install.foo", "x");
+  it("refuses to set install.<program> through recognizer config with the retired message", async () => {
+    const refused = await config(
+      {},
+      "install.recognizer-sense-crap",
+      "get crap",
+    );
 
     expect(refused.code).toBe(2);
+    expect(refused.err).toContain("config/install is retired");
   });
 
-  it("lists scanners and install among the keys", async () => {
+  it("lists the keys", async () => {
     const listed = await config({}, "--list");
 
     expect(listed.code).toBe(0);

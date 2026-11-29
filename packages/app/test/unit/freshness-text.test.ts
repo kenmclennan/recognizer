@@ -4,7 +4,6 @@ import type {
   PluginRunState,
   RunView,
 } from "@recognizer/core";
-import { unregisteredMessage } from "recognizer";
 import { describe, expect, it } from "vitest";
 import type { FileChange, ScanState } from "../../src/footer-scan";
 import {
@@ -21,7 +20,6 @@ import {
   type RowSensor,
   type RunState,
 } from "../../src/scan-panel-model";
-import type { SensorStatus } from "../../src/sensor-run";
 import { configOf, withPlan } from "../fixtures";
 import { factsFor } from "../freshness-support";
 import { type DocScan, repositoryFrom } from "./repository-from";
@@ -36,7 +34,6 @@ const SENSORS: RowSensor[] = [
     title: "",
     runsTests: true,
     scoped: false,
-    registered: true,
   },
   {
     name: "mutation",
@@ -44,7 +41,6 @@ const SENSORS: RowSensor[] = [
     title: "",
     runsTests: true,
     scoped: true,
-    registered: true,
   },
 ];
 
@@ -123,7 +119,7 @@ function plannedInput(
   const scan = scanOf(ids);
   const input: PanelInput = {
     scan: scanState(),
-    config: configOf("describer:\n  command: [describer]\n  version: v1\n"),
+    config: configOf(""),
     registeredSensors: [],
     describerRegistered: true,
     sensors: [ran("crap", ids), ran("mutation", ids)],
@@ -158,13 +154,12 @@ const run = (over: Partial<RunState>): RunState => ({ ...NO_RUN, ...over });
 const kindOf = (model: FreshnessModel, key: string) =>
   model.rows.find((row) => row.key === key)?.state.kind;
 const IDS = ["a.py", "b.py", "c.py"];
-const UNREGISTERED: RowSensor = {
+const ALPHA: RowSensor = {
   name: "alpha",
   display: "Alpha",
   title: "",
   runsTests: false,
   scoped: false,
-  registered: false,
 };
 
 describe("freshness model file scope", () => {
@@ -175,7 +170,6 @@ describe("freshness model file scope", () => {
       title: "",
       runsTests: true,
       scoped: false,
-      registered: true,
     },
     {
       name: "other",
@@ -183,7 +177,6 @@ describe("freshness model file scope", () => {
       title: "",
       runsTests: true,
       scoped: true,
-      registered: true,
     },
   ];
 
@@ -1054,7 +1047,7 @@ describe("freshness model counts every row, ticked or not", () => {
         run: NO_RUN,
       },
       { sensors: [ran("mutation", IDS)], run: NO_RUN },
-      { sensors: [], run: NO_RUN, listed: [UNREGISTERED] },
+      { sensors: [], run: NO_RUN, listed: [ALPHA] },
       {
         sensors: [ran("mutation", IDS)],
         run: run({ failures: { crap: "x" }, ranAt: { crap: NOW - MINUTE } }),
@@ -1106,69 +1099,6 @@ describe("freshness model counts every row, ticked or not", () => {
 });
 
 describe("the button with unregistered sensors and no plan", () => {
-  const listed = (name: string, registered: boolean): RowSensor => ({
-    name,
-    display: name.toUpperCase(),
-    title: "",
-    runsTests: false,
-    scoped: false,
-    registered,
-  });
-  const quiet = { sensors: [] as SensorStatus[] };
-
-  it("shows a disabled Nothing to run, naming the register command, when the only sensors are unregistered", () => {
-    const model = modelOf(IDS, quiet, [listed("alpha", false)]);
-
-    expect(model.action.primary).toEqual({
-      label: "Nothing to run",
-      disabled: true,
-    });
-    expect(model.summary.shape).toBe("unregistered");
-    expect(model.summary.line).toBe(unregisteredMessage("alpha"));
-  });
-
-  it("names every unregistered sensor, one message each", () => {
-    const model = modelOf(IDS, quiet, [
-      listed("alpha", false),
-      listed("beta", false),
-    ]);
-
-    expect(model.summary.line).toBe(
-      `${unregisteredMessage("alpha")} ${unregisteredMessage("beta")}`,
-    );
-  });
-
-  it("keeps Up to date when a registered sensor is current beside an unregistered one", () => {
-    const model = modelOf(IDS, { sensors: [ran("beta", IDS)] }, [
-      listed("beta", true),
-      listed("alpha", false),
-    ]);
-
-    expect(model.action.primary.label).toBe("Up to date");
-    expect(model.summary.shape).toBe("current");
-  });
-
-  it("keeps Update and Run labels when unregistered sensors are present", () => {
-    const model = modelOf(
-      IDS,
-      {
-        sensors: [],
-        ticks: {
-          describe: false,
-          analysis: false,
-          ticked: ["beta"],
-          armed: [],
-          onlyView: false,
-          suites: {},
-          folds: [],
-        },
-      },
-      [listed("beta", true), listed("alpha", false)],
-    );
-
-    expect(model.action.primary.label).toBe("Run BETA");
-  });
-
   it("reads Checking, disabled, while no plan answer has arrived", () => {
     const model = modelOf(IDS, { plan: null });
 

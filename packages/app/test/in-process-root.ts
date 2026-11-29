@@ -20,7 +20,7 @@ import {
 
 export const REPOSITORY = "/app-root-repository";
 
-export type DeliveryKind = "run" | "outcome";
+export type DeliveryKind = "run" | "outcome" | "state";
 
 export type InProcessRootOptions = {
   stamped?: boolean;
@@ -43,6 +43,7 @@ export type InProcessRootOptions = {
   };
   uncommitted?: boolean;
   held?: DeliveryKind[];
+  polls?: NonNullable<Parameters<typeof serveRoot>[0]>["polls"];
   record?: (
     command: string,
     args: Record<string, unknown>,
@@ -61,8 +62,7 @@ const FIXED_TICKS: StoredTicks = {
   folds: [],
 };
 
-const DEFAULT_CONFIG =
-  "sensors:\n  crap:\n    manifest: [recognizer-sense-crap, manifest]\n  mutation:\n    manifest: [recognizer-sense-mutation, manifest]\n";
+const DEFAULT_CONFIG = "sensors:\n  crap: {}\n  mutation: {}\n";
 
 function sha256(text: string | Buffer): string {
   return createHash("sha256").update(text).digest("hex");
@@ -127,6 +127,14 @@ export function appSensor(
   };
 }
 
+function pollsFromEnvironment(): InProcessRootOptions["polls"] {
+  const milliseconds = Number(process.env.RECOGNIZER_APP_TEST_POLL_MS);
+
+  return Number.isInteger(milliseconds) && milliseconds > 0
+    ? { activeMs: milliseconds, idleMs: milliseconds }
+    : undefined;
+}
+
 export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
   const stamped = options.stamped ?? false;
   const hashOf = (path: string): string =>
@@ -135,6 +143,7 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
   const registers = (name: string) =>
     new RegExp(`^\\s+${name}:`, "m").test(configText);
   const root = serveRoot({
+    polls: options.polls ?? pollsFromEnvironment(),
     programs: {
       "recognizer-scan-typescript": typescriptScanner(),
       ...(registers("crap")
@@ -213,7 +222,13 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
   const queued: ServeLine[] = [];
 
   const kindOf = (line: ServeLine): DeliveryKind | null =>
-    "outcome" in line ? "outcome" : "run" in line ? "run" : null;
+    "outcome" in line
+      ? "outcome"
+      : "run" in line
+        ? "run"
+        : "state" in line
+          ? "state"
+          : null;
 
   const dispatch = (line: ServeLine) => {
     delivered += 1;
@@ -221,6 +236,24 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
     for (const handler of bridge.listeners.get("core-event") ?? []) {
       handler({ payload: line });
     }
+  };
+
+  const discardedRuns = new Set<string>();
+
+  const superseded = (line: ServeLine): boolean => {
+    const id = (line as { run?: { run_id?: string } | null }).run?.run_id;
+
+    return id !== undefined && discardedRuns.has(id);
+  };
+
+  const markedRun = (): string | null => {
+    const path = `${REPOSITORY}/.recognizer/cache/scan-running.json`;
+
+    if (!files.exists(path)) {
+      return null;
+    }
+
+    return (JSON.parse(files.readFile(path)) as { run_id: string }).run_id;
   };
 
   const flush = () => {
@@ -237,6 +270,10 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
 
       const kind = kindOf(line);
 
+      if (superseded(line)) {
+        continue;
+      }
+
       if (kind !== null && holding.has(kind)) {
         queued.push(line);
       } else {
@@ -249,12 +286,27 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
     }
   };
 
+  const waitCalls: { ms: number; resolve: () => void; open: boolean }[] = [];
+
+  const waits = {
+    requested: () => waitCalls.map((call) => call.ms),
+    pending: () => waitCalls.filter((call) => call.open).length,
+    expire: () => {
+      for (const call of waitCalls) {
+        if (call.open) {
+          call.open = false;
+          call.resolve();
+        }
+      }
+    },
+  };
+
   const delivery = {
     hold: (kind: DeliveryKind) => {
       holding.add(kind);
 
       return {
-        release: () => {
+        release: (keep: (line: ServeLine) => boolean = () => true) => {
           holding.delete(kind);
 
           for (const line of queued.splice(0)) {
@@ -262,12 +314,29 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
 
             if (held !== null && holding.has(held)) {
               queued.push(line);
-            } else {
+            } else if (held !== kind || keep(line)) {
               dispatch(line);
             }
           }
         },
       };
+    },
+    discard: (kind: DeliveryKind) => {
+      holding.delete(kind);
+
+      if (kind === "run") {
+        const marked = markedRun();
+
+        if (marked !== null) {
+          discardedRuns.add(marked);
+        }
+      }
+
+      for (let at = queued.length - 1; at >= 0; at -= 1) {
+        if (kindOf(queued[at] as ServeLine) === kind) {
+          queued.splice(at, 1);
+        }
+      }
     },
   };
 
@@ -414,7 +483,12 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
 
   const { composeApp } = await import("../src/app-root");
   const view: RecordingView = recordingView();
-  const app = composeApp(view);
+  const app = composeApp(view, {
+    wait: (ms) =>
+      new Promise<void>((resolve) => {
+        waitCalls.push({ ms, resolve, open: true });
+      }),
+  });
 
   const assignFolder = () => {
     folder.known = true;
@@ -429,6 +503,7 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
     view,
     assignFolder,
     delivery,
+    waits,
     service,
     ticksWritten,
     repository: REPOSITORY,

@@ -18,9 +18,6 @@ const PY_CACHE = `${ROOT}/.recognizer/cache/scan.python.json`;
 const CONFIG = `${ROOT}/.recognizer/config.yaml`;
 const LOG = `${ROOT}/.recognizer/cache/log`;
 const DESCRIBER = "recognizer-describe-claude";
-const BUILD =
-  'describer:\n  command: [recognizer-describe-claude, run, --model, "{model}", "{request}"]\n  version: "v1"\n  build:\n    command: [npm, run, build]\n    directory: packages/describers/claude\n';
-
 function manifestOr(
   fallback: (args: string[]) => {
     status?: number;
@@ -205,31 +202,6 @@ describe("scan preflight: the early stage", () => {
     expect(calls).toEqual([["check"]]);
   });
 
-  it("gives the declared build fix for a describer the repository builds", async () => {
-    const options = setup(BUILD, undefined, {
-      programs: { [DESCRIBER]: manifestOr(() => ({ status: 2 })) },
-    });
-    const { out } = await scan(options, "--describe", "--json");
-    const gap = events(out).find(
-      (one) => one.event === "preflight" && one.gaps,
-    ) as {
-      gaps: { fix: unknown; id: string }[];
-    };
-
-    expect(gap.gaps).toEqual([
-      expect.objectContaining({
-        id: "describe:arguments",
-        fix: {
-          text: "npm run build",
-          command: ["npm", "run", "build"],
-          cwd: "packages/describers/claude",
-          env: {},
-          kind: "repository",
-        },
-      }),
-    ]);
-  });
-
   it("gives no gap for a reference describer whose --check passes", async () => {
     const options = setup("", undefined, {
       programs: {
@@ -310,7 +282,7 @@ describe("scan preflight: the early stage", () => {
 describe("scan preflight: the project stage", () => {
   it("scans a repository whose config still has sensors.thresholds", async () => {
     const config =
-      "sensors:\n  crap: { manifest: [recognizer-sense-crap, manifest] }\n  mutation: { manifest: [recognizer-sense-mutation, manifest] }\n  thresholds:\n    coverage:\n      min: 0.5\n";
+      "sensors:\n  crap: {}\n  mutation: {}\n  thresholds:\n    coverage:\n      min: 0.5\n";
     const { code, fake } = await scan(setup(config), "--sense", "crap");
 
     expect(code).toBe(0);

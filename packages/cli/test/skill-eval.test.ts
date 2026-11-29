@@ -160,7 +160,7 @@ describe("the setup skill is generic", () => {
 
   it.each([
     "recognizer plugins",
-    "recognizer plugin add",
+    "recognizer plugin register",
     "recognizer config scanners.<language> <name>",
   ])("tells the agent to use %s", (needle) => {
     expect(text).toContain(needle);

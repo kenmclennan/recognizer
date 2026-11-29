@@ -154,7 +154,6 @@ function rowNode(row: ScanRow, actions: ScanPanelActions): HTMLElement {
 
   node.dataset.sensor = row.key;
   node.dataset.state = row.state.kind;
-  node.dataset.registered = row.unregistered === true ? "false" : "true";
   node.dataset.tip = row.title;
 
   attachHoverTip(
@@ -485,7 +484,6 @@ export function buildScanPanelView(actions: ScanPanelActions): ScanPanelView {
           ? []
           : [
               model.run == null ||
-              (model.summary.shape === "unregistered" && !model.run.active) ||
               (model.summary.shape === "checking" &&
                 model.run.card.phase === "finished")
                 ? summaryNode(model.summary)

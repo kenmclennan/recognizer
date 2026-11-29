@@ -1,6 +1,5 @@
-describer:
-  command: [describe-it]
-  version: "1"
+scanners:
+  python: python-alt
 sensors:
   mine:
     command: [mine, --out, "{output}"]

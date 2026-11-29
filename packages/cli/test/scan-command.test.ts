@@ -333,7 +333,7 @@ describe("recognizer scan: outcomes", () => {
   ];
 
   it.each(cases)(
-    "%s writes nothing, removes the old file and still runs the other language",
+    "%s writes nothing, keeps the old file and still runs the other language",
     async (_, scanners, reason) => {
       const { fake, code, err } = await scan({
         files: both({ [PY_CACHE]: "old" }),
@@ -345,8 +345,8 @@ describe("recognizer scan: outcomes", () => {
 
       expect(code).toBe(1);
       expect(err).toContain(`python: ${reason} - `);
-      expect(fake.files.has(PY_CACHE)).toBe(false);
-      expect(fake.removed).toContain(PY_CACHE);
+      expect(fake.files.get(PY_CACHE)).toBe("old");
+      expect(fake.removed).not.toContain(PY_CACHE);
       expect(JSON.parse(fake.files.get(TS_CACHE) as string)).toEqual(
         JSON.parse(okTypescript.output),
       );
@@ -844,6 +844,29 @@ describe("recognizer scan: phases", () => {
     );
 
     expect(fake.files.has(STRUCTURE)).toBe(true);
+  });
+
+  it("a scan after a failed extract extracts again", async () => {
+    const stale = current({ commit: "old" });
+    const failed = await scan(
+      setup(
+        { scanners: { [PYTHON]: { status: 3, stderr: "boom" } } },
+        { [PY_CACHE]: stale },
+      ),
+    );
+
+    expect(failed.code).toBe(1);
+    expect(failed.fake.files.get(PY_CACHE)).toBe(stale);
+
+    const again = await scan(setup({}, Object.fromEntries(failed.fake.files)));
+
+    expect(again.code).toBe(0);
+    expect(
+      extractCalls(again.fake).some((args) => args.includes("--output")),
+    ).toBe(true);
+    expect(JSON.parse(again.fake.files.get(PY_CACHE) as string).commit).toBe(
+      COMMIT,
+    );
   });
 
   it("removes the structure findings when the sensor is off", async () => {

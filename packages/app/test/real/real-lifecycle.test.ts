@@ -50,8 +50,7 @@ describe("the scan lifecycle with real plugins", () => {
     async () => {
       const root = await realRoot("python", {
         files: {
-          ".recognizer/config.yaml":
-            "sensors:\n  nosuch:\n    manifest: [recognizer-sense-nosuch, manifest]\n",
+          ".recognizer/config.yaml": "sensors:\n  nosuch: {}\n",
         },
         ticked: ["nosuch"],
       });
@@ -71,7 +70,7 @@ describe("the scan lifecycle with real plugins", () => {
     async () => {
       const root = await realRoot("typescript", {
         files: {
-          ".recognizer/config.yaml": `${repositoryFiles("typescript")[".recognizer/config.yaml"]}  broken:\n    manifest: [recognizer-sense-crap, manifest]\n    command: [sh, -c, "echo boom >&2; exit 3", x, "{repository}", "{commit}", "{output}"]\n`,
+          ".recognizer/config.yaml": `${repositoryFiles("typescript")[".recognizer/config.yaml"]}  broken:\n    command: [sh, -c, "echo boom >&2; exit 3", x, "{repository}", "{commit}", "{output}"]\n`,
         },
         ticked: ["broken"],
       });

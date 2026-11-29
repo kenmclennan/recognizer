@@ -164,13 +164,17 @@ describe("recognizer plugin init", () => {
     );
   });
 
-  it("names plugin add for a sensor and the config key only for a scanner", async () => {
+  it("names plugin register for every kind and the config key also for a scanner", async () => {
     const sensor = (await init(full("sensor", "python"))).result.out;
     const scanner = (await init(full("scanner", "python"))).result.out;
 
-    expect(sensor).toContain("recognizer plugin add demo");
+    expect(sensor).toContain(
+      "recognizer plugin register recognizer-sense-demo",
+    );
     expect(scanner).toContain("recognizer config scanners.demo demo");
-    expect(scanner).not.toContain("plugin add");
+    expect(scanner).toContain(
+      "recognizer plugin register recognizer-scan-demo",
+    );
   });
 
   it.each([

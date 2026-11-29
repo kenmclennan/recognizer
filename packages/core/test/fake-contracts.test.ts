@@ -150,10 +150,10 @@ describe("fake contracts", () => {
       "fake-plugin-registrations.ts",
       "fake-io.ts",
     ]);
-    expect(report.baselined.length).toBe(41);
+    expect(report.baselined.length).toBe(40);
     expect(report.baselined.length + report.registered.length).toBe(
       report.found.length,
     );
-    expect(report.found.length).toBe(50);
+    expect(report.found.length).toBe(49);
   });
 });

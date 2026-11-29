@@ -341,7 +341,7 @@ describe.skipIf(!HAS_UV)(
       mkdirSync(join(repository, ".recognizer"), { recursive: true });
       writeFileSync(
         join(repository, ".recognizer/config.yaml"),
-        `${suites}sensors:\n  crap: ${sensors.replace(/^\{\s*/, "{ manifest: [recognizer-sense-crap, manifest], ").replace(/,\s*\}$/, " }")}\n`,
+        `${suites}sensors:\n  crap: ${sensors}\n`,
       );
       commit();
     }
@@ -685,7 +685,7 @@ describe.skipIf(!HAS_UV)(
           "    command: 'touch coverage/lcov.info #'",
           "    coverage: {path: coverage/lcov.info, format: lcov}",
           "sensors:",
-          "  mutation: {manifest: [recognizer-sense-mutation, manifest], max_workers: 1}",
+          "  mutation: {max_workers: 1}",
           "",
         ].join("\n"),
       );
@@ -852,7 +852,7 @@ describe.skipIf(!HAS_UV)(
         join(repository, ".recognizer/config.yaml"),
         [
           "sensors:",
-          "  crap: { manifest: [recognizer-sense-crap, manifest] }",
+          "  crap: {}",
           "tests:",
           "  - name: api",
           "    language: python",

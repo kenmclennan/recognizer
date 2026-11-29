@@ -27,7 +27,7 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
       bar: 0,
     });
     expect(f.changed.rows.find((r: Facts) => r.key === "structure").state).toBe(
-      "2h",
+      "1 file out of date",
     );
     expect(f.changed.buttons[0]).toEqual({
       text: "Update 1 file",

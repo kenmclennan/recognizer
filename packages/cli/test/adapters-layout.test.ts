@@ -19,7 +19,6 @@ const expected: Record<string, string[]> = {
     "findings-translator.ts",
     "parsing-adapter.ts",
     "plugin-registrations-adapter.ts",
-    "plugin-registry-adapter.ts",
     "policy-adapter.ts",
     "policy-translator.ts",
     "progress-translator.ts",
@@ -92,7 +91,7 @@ describe("adapters layout", () => {
     }
   });
 
-  it("only seven modules import the yaml library", () => {
+  it("only six modules import the yaml library", () => {
     const sources = resolve(here, "../src");
     const walk = (directory: string): string[] =>
       readdirSync(directory, { withFileTypes: true }).flatMap((entry) =>
@@ -110,7 +109,6 @@ describe("adapters layout", () => {
     expect(importers).toEqual([
       "config-adapter.ts",
       "config-parse.ts",
-      "plugin-registry-adapter.ts",
       "policy-adapter.ts",
       "policy-translator.ts",
       "repository-checks-adapter.ts",

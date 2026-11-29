@@ -12,8 +12,6 @@ import {
   type PluginKind,
   type ProgramRun,
   pluginCheck,
-  type RegisterResult,
-  registerPlugin,
   registrationFileName,
   type SensorReport,
   sensorsToCheck,
@@ -30,7 +28,6 @@ const VERBS: Record<PluginKind, string> = {
 
 interface PluginState {
   discovery: Discovery | null;
-  results: RegisterResult[];
   refusal: string | null;
   report: ReturnType<typeof diagnose> | null;
   check: PluginCheckReport | null;
@@ -48,7 +45,6 @@ function state(world: ScanWorld): PluginState {
   if (found === undefined) {
     found = {
       discovery: null,
-      results: [],
       refusal: null,
       report: null,
       check: null,
@@ -97,17 +93,6 @@ function install(
 function ports(world: ScanWorld) {
   return pluginPortsOf(world.fakes);
 }
-
-Given(
-  "the PATH holds {word} and {word}",
-  function (this: ScanWorld, first: string, second: string) {
-    this.fakes.programs.path.push(first, second);
-  },
-);
-
-Given("the PATH holds {word}", function (this: ScanWorld, first: string) {
-  this.fakes.programs.path.push(first);
-});
 
 Given(
   "the {word} {string} at {string} is registered",
@@ -184,16 +169,6 @@ Given(
   },
 );
 
-Given(
-  "a different describer {string} is already registered",
-  function (this: ScanWorld, name: string) {
-    this.fakes.pluginRegistry.state.set(process.cwd(), {
-      sensors: {},
-      describerProgram: `recognizer-describe-${name}`,
-    });
-  },
-);
-
 Given("the repository has a config", function (this: ScanWorld) {
   this.fakes.repositoryChecks.directories.add("/repo");
   this.fakes.repositoryChecks.configDocumentValue = {
@@ -212,39 +187,6 @@ Given(
 When("plugins are discovered", function (this: ScanWorld) {
   state(this).discovery = discoverPlugins(ports(this));
 });
-
-When(
-  "the sensor {string} is registered twice",
-  function (this: ScanWorld, name: string) {
-    for (let time = 0; time < 2; time += 1) {
-      state(this).results.push(
-        registerPlugin(ports(this), {
-          name,
-          kind: "sensor",
-          root: "/repo",
-        }),
-      );
-    }
-  },
-);
-
-When(
-  "the describer {string} is registered",
-  function (this: ScanWorld, name: string) {
-    try {
-      state(this).results.push(
-        registerPlugin(ports(this), {
-          name,
-          kind: "describer",
-          root: process.cwd(),
-        }),
-      );
-    } catch (error) {
-      assert.ok(error instanceof InvalidRequest);
-      state(this).refusal = error.messages.join("\n");
-    }
-  },
-);
 
 When("the doctor runs", function (this: ScanWorld) {
   state(this).report = diagnose(ports(this), "/repo", false);
@@ -331,36 +273,6 @@ Then(
       discovery(this).unreadable.map((one) => one.command),
       [first, second],
     );
-  },
-);
-
-Then(
-  "the registry holds one write for {string}",
-  function (this: ScanWorld, name: string) {
-    assert.deepEqual(
-      this.fakes.pluginRegistry.writes.map((one) => one.registration.name),
-      [name],
-    );
-  },
-);
-
-Then(
-  "the second registration says it is already registered",
-  function (this: ScanWorld) {
-    const [first, second] = state(this).results;
-
-    assert.deepEqual(
-      [first?.status, second?.status === "done" ? second.line : null],
-      ["done", "recognizer-sense-alpha: already registered"],
-    );
-  },
-);
-
-Then(
-  "the registration is refused naming {string}",
-  function (this: ScanWorld, name: string) {
-    assert.ok(state(this).refusal?.includes(name), state(this).refusal ?? "");
-    assert.deepEqual(this.fakes.pluginRegistry.writes, []);
   },
 );
 

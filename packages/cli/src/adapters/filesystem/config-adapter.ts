@@ -1,7 +1,6 @@
 import type {
   ConfigDocument,
   ConfigRepository,
-  DescriberBuild,
   RepositoryText,
   StructureSettings,
   SuiteEntry,
@@ -27,22 +26,12 @@ export class ConfigAdapter implements ConfigRepository {
 
   scannerSetup(root: string): {
     scanners: Record<string, string>;
-    describerBuild: DescriberBuild | null;
   } {
     const registered = readConfig(this.io, root, ["scanners"]);
 
     return {
       scanners: registered?.scanners ?? {},
-      describerBuild: this.describerBuild(root),
     };
-  }
-
-  private describerBuild(root: string): DescriberBuild | null {
-    try {
-      return readConfig(this.io, root, ["describer"])?.describer?.build ?? null;
-    } catch {
-      return null;
-    }
   }
 
   run(root: string, skipRetired: boolean): ConfigDocument | null {

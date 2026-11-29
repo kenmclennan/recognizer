@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { scaledTimeout } from "../../../tools/scripts/pool-scale.mjs";
 import {
   type Program,
   type SensorScript,
@@ -72,10 +73,7 @@ export function sensorsOf(scripts: SensorsScript): {
     const { runsTests = false, suites = [], gaps, ...rest } = script;
     const base = sensorProgram(name, rest);
 
-    lines.push(
-      `  ${name}:`,
-      `    manifest: [recognizer-sense-${name}, manifest]`,
-    );
+    lines.push(`  ${name}: {}`);
 
     for (const suite of suites) {
       if (!declared.has(suite.name)) {
@@ -143,9 +141,6 @@ export async function settledRun(root: Root, since: number): Promise<void> {
   );
 }
 
-export const DESCRIBER_CONFIG =
-  "describer:\n  command: [describer]\n  version: v1\n";
-
 export function describerProgram(
   hold: { wait(): Promise<void> } | null = null,
 ): Program {
@@ -197,7 +192,10 @@ export async function untilTogether<T>(
   other: { advance(ms: number): Promise<void> },
   find: () => T | undefined,
 ): Promise<T> {
-  for (let turn = 0; turn < 400; turn += 1) {
+  const limitMs = scaledTimeout(60_000);
+  const started = performance.now();
+
+  while (performance.now() - started < limitMs) {
     const found = find();
 
     if (found !== undefined) {

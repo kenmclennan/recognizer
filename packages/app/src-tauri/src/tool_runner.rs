@@ -759,18 +759,20 @@ impl ToolRunner {
         }
     }
 
-    fn environment_for(&self) -> Option<Arc<Environment>> {
+    fn environment_for(&self) -> Result<Arc<Environment>, ReadFailure> {
         let failure = match self.environment() {
-            Ok(environment) => return Some(environment),
+            Ok(environment) => return Ok(environment),
             Err(failure) => failure,
         };
 
-        self.toolchain.folder()?;
+        if self.toolchain.folder().is_none() {
+            return Err(failure);
+        }
 
         let pairs: Vec<(String, String)> = std::env::vars().collect();
         let path = std::env::var("PATH").unwrap_or_default();
 
-        Some(Arc::new(Environment {
+        Ok(Arc::new(Environment {
             pairs,
             path,
             unread: Some(failure),
@@ -874,9 +876,17 @@ impl ToolRunner {
     }
 
     fn locate(&self, command: &str) -> Result<(PathBuf, Arc<Environment>), ToolFault> {
-        let environment = self.environment_for().ok_or_else(|| ToolFault::Missing {
-            tool: command.to_string(),
-        })?;
+        let environment = self
+            .environment_for()
+            .map_err(|reason| ToolFault::Unrunnable {
+                tool: command.to_string(),
+                path: PathBuf::from(command),
+                expected: self.expected.clone(),
+                reason: Unrunnable::LoginPathUnread {
+                    name: command.to_string(),
+                    reason,
+                },
+            })?;
         let program = self.resolve(command, &environment).inspect_err(|fault| {
             if matches!(fault, ToolFault::Missing { .. }) {
                 self.forget_stale_environment();
@@ -1314,6 +1324,36 @@ pub mod tests {
         );
         assert!(!message.contains("was not found"), "{message}");
         assert!(!message.contains("brew shellenv"), "{message}");
+    }
+
+    #[test]
+    fn a_development_run_whose_login_path_read_fails_says_the_path_was_unread_not_that_the_tool_is_missing(
+    ) {
+        let dir = TempDir::new().unwrap();
+        let shell = script(dir.path(), "slow-shell", "sleep 30");
+        let runner = ToolRunner::new(
+            shell.display().to_string(),
+            Duration::from_secs(1),
+            Duration::from_secs(30),
+            4,
+            Toolchain::Path,
+            "1.2.3",
+        );
+        let fault = runner.capture("recognizer", &[], false).unwrap_err();
+        let message = fault.message();
+
+        assert!(matches!(
+            fault,
+            ToolFault::Unrunnable {
+                reason: Unrunnable::LoginPathUnread {
+                    reason: ReadFailure::TimedOut { seconds: 1 },
+                    ..
+                },
+                ..
+            }
+        ));
+        assert!(message.contains("could not read that PATH"), "{message}");
+        assert!(!message.contains("was not found"), "{message}");
     }
 
     #[test]

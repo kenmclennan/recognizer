@@ -18,10 +18,9 @@ import {
   type ScanTicks,
   type SuiteRef,
   sensorArmed,
+  sensorTickedSuites,
   sensorTickState,
   type TickState,
-  tickedSuites,
-  unregisteredMessage,
   visibleSuiteTicks,
 } from "recognizer";
 import {
@@ -98,7 +97,6 @@ export type RowSensor = {
   runsTests: boolean;
   scoped: boolean;
   workVerb?: string | null;
-  registered: boolean;
   suites?: SuiteRef[];
 };
 
@@ -160,22 +158,15 @@ function pendingIntent(input: PanelInput): ScanPlanView["intent"] {
   return { ...NO_PLAN.intent, analysis: input.ticks.analysis };
 }
 
-function effectiveInput(given: PanelInput, sensors: RowSensor[]): PanelInput {
+function effectiveInput(given: PanelInput): PanelInput {
   return {
     ...given,
-    ticks: effectiveTicks(given.ticks, sensors, given.describerRegistered),
+    ticks: effectiveTicks(given.ticks, given.describerRegistered),
   };
 }
 
-export function planRequestOf(
-  given: PanelInput,
-  sensors: RowSensor[] = rowSensors(
-    given.config,
-    given.installed,
-    given.registeredSensors,
-  ),
-): PlanRequest {
-  const input = effectiveInput(given, sensors);
+export function planRequestOf(given: PanelInput): PlanRequest {
+  const input = effectiveInput(given);
 
   return {
     repository: ".",
@@ -205,16 +196,14 @@ export function planFactsOf(
     tests: given.tests ?? null,
     describerRegistered: given.describerRegistered,
     lineKinds: (id) => given.lines.of(id).kind,
-    sensors: sensors.map(
-      ({ name, display, runsTests, scoped, registered, suites }) => ({
-        name,
-        display,
-        runsTests,
-        scoped,
-        registered,
-        ...(suites === undefined ? {} : { suites }),
-      }),
-    ),
+    sensors: sensors.map(({ name, display, runsTests, scoped, suites }) => ({
+      name,
+      display,
+      runsTests,
+      scoped,
+      registered: true,
+      ...(suites === undefined ? {} : { suites }),
+    })),
   };
 }
 
@@ -224,7 +213,6 @@ export type ScanRow = {
   tickable: boolean;
   ticked: boolean;
   disabled: boolean;
-  unregistered?: boolean;
   state: ResultState;
   text: StateText;
   note: string | null;
@@ -340,7 +328,6 @@ export function rowSensors(
         runsTests: one.runsTests,
         scoped: one.scoped,
         workVerb: one.plannedWork?.verb ?? null,
-        registered: true,
         ...(one.runsTests && suites.length > 0 ? { suites } : {}),
       });
     }
@@ -359,7 +346,6 @@ export function rowSensors(
         runsTests: false,
         scoped: false,
         workVerb: null,
-        registered: true,
       });
     }
   }
@@ -369,31 +355,9 @@ export function rowSensors(
 
 export function effectiveTicks(
   ticks: ScanTicks,
-  rows: Pick<RowSensor, "name" | "runsTests" | "registered">[],
   describerIsRegistered: boolean,
 ): ScanTicks {
-  const gone = new Set(
-    rows.filter(({ registered }) => !registered).map(({ name }) => name),
-  );
-  const plain = rows
-    .filter(({ runsTests, registered }) => !runsTests && registered)
-    .map(({ name }) => name);
-  const kept = (name: string) => !gone.has(name);
-
-  return {
-    ...ticks,
-    describe: ticks.describe && describerIsRegistered,
-    ticked:
-      ticks.ticked === null
-        ? gone.size === 0
-          ? null
-          : plain
-        : ticks.ticked.filter(kept),
-    armed: ticks.armed.filter(kept),
-    suites: Object.fromEntries(
-      Object.entries(ticks.suites).filter(([name]) => kept(name)),
-    ),
-  };
+  return { ...ticks, describe: ticks.describe && describerIsRegistered };
 }
 
 export function functionCount(scans: Repository, ids: string[] | null): number {
@@ -555,7 +519,7 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
   );
   const input: PanelInput = {
     ...given,
-    ticks: effectiveTicks(given.ticks, sensors, given.describerRegistered),
+    ticks: effectiveTicks(given.ticks, given.describerRegistered),
   };
   const statuses =
     input.freshness === undefined
@@ -683,20 +647,7 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
       const sensor = sensors.find((one) => one.name === row.key);
       const names = (sensor?.suites ?? []).map(({ name }) => name);
       const foldable = sensor?.runsTests === true && names.length > 0;
-      const status = statuses.find((one) => one.name === row.key);
-      const undeclared =
-        !structure &&
-        row.key !== DESCRIBE_KEY &&
-        status?.undeclared !== undefined &&
-        status.notMeasured?.includes("suites") === true
-          ? status.undeclared
-          : null;
-      const shown: ResultState =
-        undeclared !== null &&
-        (row.state.kind === "current" || row.state.kind === "out-of-date")
-          ? { kind: "not-measured" }
-          : row.state;
-      const full = stateText(shown, input.now);
+      const full = stateText(row.state, input.now);
       const note =
         row.key === DESCRIBE_KEY
           ? judged.describeStop != null
@@ -706,10 +657,7 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
               : null
           : structure
             ? analysisNote(judged)
-            : (stoppedNote(row.key, judged) ??
-              (status?.undeclared === undefined
-                ? null
-                : status.undeclared.line));
+            : stoppedNote(row.key, judged);
       const why =
         structure || row.key === DESCRIBE_KEY ? null : whyFor(row.key, judged);
       const titled = [
@@ -724,7 +672,7 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
         name: row.name,
         tickable: row.tickable,
         disabled: locked,
-        state: shown,
+        state: row.state,
         note,
         why,
         title: titles.get(row.key) ?? row.name,
@@ -736,7 +684,7 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
         row.state.kind !== "checking" &&
         sensorSettingsError === null
       ) {
-        const ticked = tickedSuites(input.ticks.suites, row.key, names);
+        const ticked = sensorTickedSuites(input.ticks, row.key, names);
         const results = statuses.find((one) => one.name === row.key)?.suites;
         const live =
           (input.scanning || run?.active === true) &&
@@ -830,33 +778,13 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
       };
     });
 
-  const unregisteredRows: ScanRow[] = sensors
-    .filter(({ registered }) => !registered)
-    .map((one) => ({
-      key: one.name,
-      name: one.display,
-      tickable: false,
-      ticked: false,
-      disabled: true,
-      unregistered: true,
-      state: { kind: "never-run" },
-      text: { icon: "circle-dashed", text: "not registered" },
-      note: null,
-      why: null,
-      title: one.title,
-      stateTitle: unregisteredMessage(one.name),
-      tick: "off",
-      tone: null,
-      fold: null,
-    }));
-
   return {
     header: header(input, run),
     scope: scopeOf(input),
     freshness,
     summary: freshness.summary,
     run,
-    rows: [...rows, ...unregisteredRows],
+    rows,
     reports: reportRows(statuses, input.now),
     button: buttonOf(input, run, freshness.action.primary),
     mode: runningMode(input, freshness.action.mode),

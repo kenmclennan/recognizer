@@ -1,3 +1,3 @@
-describer:
-  command: []
-  version: "a"
+sensors:
+  mine:
+    command: []

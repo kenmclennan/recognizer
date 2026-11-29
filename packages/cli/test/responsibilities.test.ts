@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
-import { parseConfig, registeredSensors } from "../src/config-parse.js";
+import { parseConfig } from "../src/config-parse.js";
 import { InputError } from "../src/errors.js";
 import { validateResponsibilities } from "../src/responsibilities.js";
 import { REPO } from "./helpers.js";
@@ -57,7 +57,7 @@ describe("parseConfig", () => {
         file !== "sensors-crap-short.yaml" &&
         file !== "sensors-mutation-short.yaml" &&
         file !== "sensors-mutation-carry.yaml" &&
-        file !== "sensors-manifest-short.yaml",
+        file !== "sensors-short.yaml",
     ),
   )("parses %s", (file) => {
     const text = readFileSync(join(CONFIGS, "valid", file), "utf8");
@@ -116,9 +116,8 @@ describe("parseConfig", () => {
   it("registers the short form as an ordinary sensor", () => {
     const config = parseConfig("sensors:\n  crap: {}\n");
 
-    expect(registeredSensors(config)).toEqual([
-      {
-        name: "crap",
+    expect(config.sensors).toEqual({
+      crap: {
         command: [
           "recognizer-sense-crap",
           "run",
@@ -132,6 +131,6 @@ describe("parseConfig", () => {
           "{}",
         ],
       },
-    ]);
+    });
   });
 });

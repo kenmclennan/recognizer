@@ -277,13 +277,12 @@ describe.skipIf(!HAS_UV)(
   },
 );
 
-describe("this repository's own registration", () => {
-  it("registers a describer and the crap and mutation sensors", () => {
+describe("this repository's own configuration", () => {
+  it("carries none of the retired describer, install or sensor manifest keys", () => {
     const config = readFileSync(join(REPO, ".recognizer/config.yaml"), "utf8");
 
-    expect(config).toMatch(/^describer:/m);
-    expect(config).toMatch(
-      /^sensors:\n {2}crap:\n {4}manifest: \[recognizer-sense-crap, manifest\]\n {2}mutation:\n {4}manifest: \[recognizer-sense-mutation, manifest\]$/m,
-    );
+    expect(config).not.toMatch(/^describer:/m);
+    expect(config).not.toMatch(/^install:/m);
+    expect(config).not.toMatch(/^\s+manifest:/m);
   });
 });
