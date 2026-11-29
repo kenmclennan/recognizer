@@ -8,6 +8,8 @@ import type {
 } from "../../src/index.js";
 
 export class FakeRepositoryChecks implements RepositoryChecks {
+  readonly configDisplayName = ".recognizer/config.yaml";
+  readonly policyDisplayName = ".recognizer/policy.yaml";
   readonly directories = new Set<string>();
   languageNames: string[] = [];
   configDocumentValue: ConfigDocumentRead = { kind: "absent" };
