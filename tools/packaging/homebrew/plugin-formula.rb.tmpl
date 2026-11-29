@@ -11,6 +11,10 @@ class @@class_name@@ < Formula
   def install
     libexec.install Dir["*"]
     bin.install_symlink libexec/"bin/@@command@@"
+    (share/"recognizer/plugins").mkpath
+    (share/"recognizer/plugins/@@registration_file@@").write <<~JSON
+@@registration@@
+    JSON
   end
 
   test do

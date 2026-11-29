@@ -19,7 +19,7 @@ brew trust kenmclennan/tap
 brew install --cask kenmclennan/tap/recognizer
 ```
 
-Homebrew 7 refuses formulae from a tap it does not trust, so the second command is needed: the cask depends on formulae in the same tap. The cask installs the app and the `recognizer` command. It depends on the `recognizer-plugins` bundle formula, which brings every official plugin: the five `recognizer-scan-<language>` scanners, the two sensors (`recognizer-sense-crap` and `recognizer-sense-mutation`) and `recognizer-describe-claude`. The plugins run on Homebrew's `node` and `python@3.13`, which Homebrew installs as dependencies. Check the install with `recognizer --version` and `recognizer plugins`.
+Homebrew 7 refuses formulae from a tap it does not trust, so the second command is needed: the cask depends on formulae in the same tap. The cask installs the app and the `recognizer` command. It depends on the `recognizer-plugins` bundle formula, which brings every official plugin: the five `recognizer-scan-<language>` scanners, the two sensors (`recognizer-sense-crap` and `recognizer-sense-mutation`) and `recognizer-describe-claude`. The plugins run on Homebrew's `node` and `python@3.13`, which Homebrew installs as dependencies. Each plugin formula registers its plugin for the machine when it installs, and `brew uninstall` unregisters it. Check the install with `recognizer --version` and `recognizer plugins`.
 
 Writing file responsibilities (`recognizer describe`) uses the [Claude Code](https://claude.com/claude-code) `claude` command, which you install and sign in to separately. Everything else works without it.
 
@@ -76,7 +76,7 @@ brew uninstall recognizer-plugins recognizer-scan-python recognizer-scan-typescr
 brew autoremove
 ```
 
-Removing the cask leaves the `recognizer-plugins` bundle and the plugin formulae installed, so the block removes them by name; `brew autoremove` then removes `node` and `python@3.13` when nothing else needs them.
+Removing the cask leaves the `recognizer-plugins` bundle and the plugin formulae installed, so the block removes them by name; `brew autoremove` then removes `node` and `python@3.13` when nothing else needs them. Removing a plugin formula also removes its registration.
 
 The cask has no zap stanza, so these are left behind. Remove them only if you want them gone:
 
@@ -143,6 +143,7 @@ It writes two skills under `~/.claude/skills/`: `recognizer`, which answers ques
 Start with `recognizer doctor` in the repository: it checks the config, the policy, the scanners, the sensors and the describer, and prints the fix for each problem. `recognizer plugins` lists every plugin found on `PATH`, with its protocol and what uses it in the repository. When a scan or describe fails, `recognizer log --last` shows what ran and why it failed.
 
 - **`recognizer: command not found`.** The cask is not installed, or its links were removed. Run `brew install --cask kenmclennan/tap/recognizer`.
+- **A plugin installed before registration shipped is unregistered, and doctor reports it.** Run `brew reinstall <formula>` (for example `brew reinstall recognizer-sense-crap`), which writes its registration; the formula's next release does too.
 - **Doctor reports `plugin-missing` for a registered sensor or describer.** The registered program does not start on this machine, so its manifest cannot be read and no install line is known. The fix is to install the program, or to remove the registration with `recognizer plugin unregister <name>`.
 - **Doctor reports `plugin-manifest`.** The program is on `PATH` but its `manifest` verb did not answer or did not validate. `recognizer plugin check <program>` says which result failed.
 - **Doctor reports `plugin-protocol`.** The plugin speaks a protocol the installed Recognizer does not. The previous protocol is a warning (the plugin still runs); any other is a problem and the plugin is refused. The fix is the plugin's install line: upgrade it.
