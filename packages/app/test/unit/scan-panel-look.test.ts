@@ -9,7 +9,8 @@ import { fakeViews } from ${JSON.stringify(here("../test/unit/views-fake.ts"))};
 import { fakeSensors } from ${JSON.stringify(here("sensors-fake.ts"))};
 import { fakeEditor } from ${JSON.stringify(here("editor-fake.ts"))};
 import { fakeResponsibilities } from ${JSON.stringify(here("responsibilities-fake.ts"))};
-import { fakeScan, planFromFacts } from ${JSON.stringify(here("scan-fake.ts"))};
+import { fakeScan } from ${JSON.stringify(here("scan-fake.ts"))};
+import { NO_PLAN_DATA, planFactsOf, planFromFacts } from ${JSON.stringify(here("../test/plan-service-fake.ts"))};
 import REASONS from ${JSON.stringify(here("../../../fixtures/sensor-reasons/states.json"))};
 import { buildFooter } from ${JSON.stringify(here("footer-view.ts"))};
 import { createRescanner } from ${JSON.stringify(here("rescanner.ts"))};
@@ -70,10 +71,14 @@ async function mount(fake, given = undefined, scanned = true, viewFiles = {}, fi
   const wired = { tray: [], useRunView: false, posted: [], explorer: null, current: null, scanState: null, scanning: null, rescanner: null };
   const withProgress = (state) => ({ ...state, scanning: wired.scanning });
   const footer = buildFooter(footerEl);
+  const planned = { inputs: null, installed: null };
+  sensors.inputs().then((value) => { planned.inputs = value; }, () => {});
+  sensors.sensorList().then((value) => { planned.installed = value; }, () => {});
+  const planFacts = () => planned.inputs === null || planned.installed === null ? NO_PLAN_DATA : planFactsOf({ scans: wired.current.repository, sensors: wired.current.sensors, tests: wired.current.tests ?? null, describerRegistered: planned.inputs.describerRegistered, lines: { modules: wired.current.modules, of: (id) => responsibilities.held.states[id] ?? { kind: "missing" } }, config: planned.inputs.config, installed: planned.installed, registeredSensors: planned.inputs.registeredSensors });
   const scanHost = scanHostOf({
     port: sensors,
     estimate: (request) => fake.estimate(request),
-    plan: (request, facts) => (planGate === undefined ? planFromFacts(request, facts) : planGate.promise.then(() => planFromFacts(request, facts))),
+    plan: (request) => (planGate === undefined ? planFromFacts(request, planFacts()) : planGate.promise.then(() => planFromFacts(request, planFacts()))),
     scan: () => wired.scanState,
     ticks: () => wired.rescanner.ticks(),
     setTicks: (next) => wired.rescanner.setTicks(next),

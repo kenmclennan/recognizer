@@ -158,6 +158,19 @@ describe("scanPanel rows", () => {
     expect(scanPanel(input()).rows[0]?.key).toBe("structure");
   });
 
+  it("an off sensor row changes nothing the panel shows", () => {
+    const spare = {
+      name: "spare",
+      status: "off",
+    } as PanelInput["sensors"][number];
+    const withOff = input({ sensors: [spare] });
+
+    expect(withOff.sensors.some(({ status }) => status === "off")).toBe(true);
+    expect(JSON.stringify(scanPanel(withOff))).toBe(
+      JSON.stringify(scanPanel(input())),
+    );
+  });
+
   it("titles the structure row by the published display", () => {
     const rows = scanPanel({ ...input(), analysisDisplay: "Code shape" }).rows;
 

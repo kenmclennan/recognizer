@@ -32,7 +32,6 @@ import {
   structureSensor,
 } from "recognizer";
 import type { FreshnessModel } from "../src/freshness-text";
-import type { LoadedPlanData } from "../src/plan-reads";
 import { installedSensorsOf } from "../src/repository-state-model";
 import {
   type PlannedRun,
@@ -42,7 +41,6 @@ import {
 import type { LoadedScan } from "../src/scan-loading";
 import {
   type PanelInput,
-  planFactsOf,
   planRequestOf,
   type RowSensor,
   rowSensors,
@@ -52,6 +50,7 @@ import {
 } from "../src/scan-panel-model";
 import type { InstalledSensor } from "../src/sensor-run";
 import { BEHAVIOUR } from "./language-behaviour";
+import { type LoadedPlanData, planFactsOf } from "./plan-service-fake";
 import type { DocScan } from "./unit/repository-from";
 import { repositoryFrom } from "./unit/repository-from";
 

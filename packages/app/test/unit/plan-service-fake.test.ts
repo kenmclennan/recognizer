@@ -1,12 +1,14 @@
 import { createPlanner } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
+import type { PlanRequest } from "../../src/scan-freshness";
+import type { PanelInput } from "../../src/scan-panel-model";
+import { configOf, plainSensor } from "../fixtures";
 import {
   type LoadedPlanData,
-  latestPlanOnly,
-  type PlanRequest,
+  planFactsOf,
+  planFromFacts,
   planReads,
-  type ScanPlanView,
-} from "../../src/plan-reads";
+} from "../plan-service-fake";
 import { type DocScan, repositoryFrom } from "./repository-from";
 
 const FILES = { "a.py": "ha", "b.py": "hb", "c.py": "hc" };
@@ -65,7 +67,7 @@ const REQUEST: PlanRequest = {
   changed: ["a.py", "b.py"],
 };
 
-describe("plan reads", () => {
+describe("plan service fake", () => {
   it("the_reads_hold_what_the_window_loaded", async () => {
     const view = await createPlanner(planReads(DATA))(REQUEST);
 
@@ -86,22 +88,22 @@ describe("plan reads", () => {
     expect(view.modules).toBe(2);
   });
 
-  it("drops a reply that arrives after a newer request", async () => {
-    const answers: ((view: ScanPlanView) => void)[] = [];
-    const ask = latestPlanOnly(
-      () =>
-        new Promise<ScanPlanView>((resolve) => {
-          answers.push(resolve);
-        }),
-    );
-    const view = await createPlanner(planReads(DATA))(REQUEST);
-    const older = ask(REQUEST);
-    const newer = ask(REQUEST);
+  it("an off row reads as never measured", async () => {
+    const input = (status: "off" | "not run") =>
+      ({
+        scans: SCAN,
+        sensors: [{ name: "crap", status }],
+        tests: "t1",
+        describerRegistered: true,
+        lines: { modules: [], of: () => ({ kind: "current", line: "x" }) },
+        config: configOf("sensors:\n  crap: {}\n"),
+        installed: { status: "ok", sensors: [plainSensor("crap")] },
+        registeredSensors: ["crap"],
+      }) as unknown as PanelInput;
+    const off = await planFromFacts(REQUEST, planFactsOf(input("off")));
+    const none = await planFromFacts(REQUEST, planFactsOf(input("not run")));
 
-    answers[1]?.(view);
-    answers[0]?.(view);
-
-    expect(await newer).toBe(view);
-    expect(await older).toBeNull();
+    expect(planFactsOf(input("off")).measured).toEqual({ crap: null });
+    expect(off).toEqual(none);
   });
 });
