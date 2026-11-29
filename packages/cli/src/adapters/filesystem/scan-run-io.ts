@@ -40,7 +40,9 @@ function liveOwner(io: Io, path: string): ScanRunRecord | null {
 }
 
 export function readLiveMarker(io: Io, root: string): ScanRunRecord | null {
-  return liveOwner(io, markerPath(root));
+  const marker = liveOwner(io, markerPath(root));
+
+  return marker !== null && processIsTheScan(io, marker) ? marker : null;
 }
 
 export function acquireMarker(
