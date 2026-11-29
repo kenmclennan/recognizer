@@ -306,7 +306,10 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
       holding.add(kind);
 
       return {
-        release: (keep: (line: ServeLine) => boolean = () => true) => {
+        release: (
+          keep: (line: ServeLine) => boolean = () => true,
+          times = 1,
+        ) => {
           holding.delete(kind);
 
           for (const line of queued.splice(0)) {
@@ -315,7 +318,13 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
             if (held !== null && holding.has(held)) {
               queued.push(line);
             } else if (held !== kind || keep(line)) {
-              dispatch(line);
+              for (
+                let again = 0;
+                again < (held === kind ? times : 1);
+                again += 1
+              ) {
+                dispatch(line);
+              }
             }
           }
         },
@@ -509,15 +518,22 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
     repository: REPOSITORY,
     io: root.io,
     repositories: root.repositories,
-    second: () =>
-      serveRoot({
+    second: () => {
+      const other = serveRoot({
         files: root.io.files,
         repositories: root.repositories,
         programs: {
           "recognizer-scan-typescript": typescriptScanner(),
           ...options.programs,
         },
-      }),
+      });
+
+      cleanups.push(() => {
+        void other.close();
+      });
+
+      return other;
+    },
     lines: root.lines,
     batches,
     testFile: `${REPOSITORY}/api/tests/a.test.ts`,
