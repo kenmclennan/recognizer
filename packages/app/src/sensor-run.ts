@@ -155,6 +155,7 @@ export type SensorsPort = {
   clearResults(name: string): Promise<void>;
   inputs(): Promise<SensorInputs>;
   sensorList(): Promise<InstalledSensors>;
+  rereadSensors(): Promise<void>;
   describer(): Promise<DescriberInEffect>;
   plannedWork(request: WorkRequest): Promise<PlannedWork | null>;
 };
@@ -187,6 +188,7 @@ export const inertSensors: SensorsPort = {
     status: "unavailable",
     reason: "the installed sensors are not available",
   }),
+  rereadSensors: async () => {},
   describer: async () => ({
     status: "unavailable",
     reason: "the describer is not available",

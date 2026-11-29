@@ -1,7 +1,14 @@
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { basename, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
+import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
+import { sensorManifest } from "../../../cli/test/support/index";
 import { appRoot, timeEndToEnd, untilHolds } from "../roots";
 
 const EDIT_LIMIT_MS = 10_000;
@@ -159,6 +166,67 @@ describe("the app root, timed end to end", () => {
           reply as unknown as { rows: { number: number; title: string }[] }
         ).rows.map(({ number, title }) => [number, title]),
       ).toEqual([[7, "Add the thing"]]);
+    },
+    LOADED_TEST_TIMEOUT,
+  );
+
+  it(
+    "a registered sensor's changed manifest shows in the scan panel's list within the limit of a re-read",
+    async () => {
+      const manifest = join(makeTempDir("app-root-manifest-"), "manifest.json");
+      const write = (display: string) =>
+        writeFileSync(
+          manifest,
+          JSON.stringify({
+            ...JSON.parse(sensorManifest("ledger")),
+            display,
+          }),
+        );
+
+      write("LEDGER");
+
+      const root = await appRoot({
+        own: true,
+        config: "sensors:\n  ledger: {}\n",
+        launchers: {
+          "recognizer-sense-ledger": `case "$1" in manifest) cat ${manifest};; *) exit 0;; esac`,
+        },
+      });
+      const host = await untilHolds(
+        root.service,
+        () => root.view.explorer()?.host,
+        SCAN_CEILING_MS,
+        "the explorer host",
+      );
+      const display = async () =>
+        (await root.view.rows()).find((row) => row.name === "ledger")?.display;
+
+      await untilHolds(
+        root.service,
+        async () => ((await display()) === "LEDGER" ? true : undefined),
+        SCAN_CEILING_MS,
+        "ledger to be listed",
+      );
+
+      write("LEDGER 2");
+
+      let shown: string | undefined;
+
+      const { elapsedMs, limitMs } = await timeEndToEnd(root.service, {
+        limitMs: EDIT_LIMIT_MS,
+        action: async () => {
+          await host.port.rereadSensors();
+        },
+        until: () => {
+          void display().then((now) => {
+            shown = now;
+          });
+
+          return shown === "LEDGER 2" ? true : undefined;
+        },
+      });
+
+      expect(elapsedMs).toBeLessThan(limitMs);
     },
     LOADED_TEST_TIMEOUT,
   );

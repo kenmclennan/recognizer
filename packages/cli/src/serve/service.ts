@@ -301,6 +301,11 @@ export class Service {
         reply(this.repositories.state(resolve(text(args, "repository"))));
 
         return;
+      case "repository.reread":
+        this.repositories.reread(resolve(text(args, "repository")));
+        reply(null);
+
+        return;
       case "structure.read": {
         const repository = resolve(text(args, "repository"));
 

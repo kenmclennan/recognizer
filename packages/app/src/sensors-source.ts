@@ -48,6 +48,14 @@ export function createSensorsSource(deps: SensorsSourceDeps): SensorsPort {
       };
     },
     sensorList: async () => installedSensorsOf(await deps.state.latest()),
+    rereadSensors: async () => {
+      coreReply<null>(
+        await invoke<unknown>("core_call", {
+          op: "repository.reread",
+          args: {},
+        }),
+      );
+    },
     describer: () => invoke<DescriberInEffect>("describer_in_effect"),
     plannedWork: async ({ sensor, modules, suites }: WorkRequest) =>
       coreReply<PlannedWork | null>(

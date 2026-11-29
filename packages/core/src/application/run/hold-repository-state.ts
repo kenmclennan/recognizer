@@ -174,6 +174,12 @@ export class RepositoryStateHolder {
     };
   }
 
+  rereadInstalled(): void {
+    this.installed = null;
+    this.catalogNames = null;
+    this.refresh();
+  }
+
   refresh(): void {
     this.readRun();
     this.readRegistry();

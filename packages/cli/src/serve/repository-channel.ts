@@ -63,6 +63,10 @@ export class RepositoryChannel {
     return holder.current();
   }
 
+  reread(repository: string): void {
+    this.heldFor(repository).holder.rereadInstalled();
+  }
+
   private interval(held: Held): number {
     return held.holder.active() ? this.polls.activeMs : this.polls.idleMs;
   }

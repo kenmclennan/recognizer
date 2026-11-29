@@ -1176,7 +1176,7 @@ export function showExplorer(
     openSensors() {
       leftPanel = "scan";
       render();
-      void loadScanConfig();
+      void rereadThenLoadScanConfig();
     },
     setOnlyThisView(on) {
       findingsOnlyView = on;
@@ -2987,7 +2987,7 @@ export function showExplorer(
   function showScanPanel() {
     leftPanel = "scan";
     render();
-    void loadScanConfig();
+    void rereadThenLoadScanConfig();
   }
 
   function bringCanvasUpToDate() {
@@ -3020,8 +3020,14 @@ export function showExplorer(
     render();
 
     if (leftPanel === "scan") {
-      void loadScanConfig();
+      void rereadThenLoadScanConfig();
     }
+  }
+
+  async function rereadThenLoadScanConfig() {
+    await scanHost.port.rereadSensors().catch(() => undefined);
+
+    await loadScanConfig();
   }
 
   async function loadScanConfig() {
@@ -3191,7 +3197,7 @@ export function showExplorer(
       leftPanel = "scan";
       render();
       scanView.reveal(target.name);
-      void loadScanConfig();
+      void rereadThenLoadScanConfig();
 
       return;
     }

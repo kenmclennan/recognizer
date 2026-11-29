@@ -68,6 +68,7 @@ export type FakeSensors = SensorsPort & {
   testsHash: string | null;
   removed: string[];
   list: InstalledSensors;
+  rereads: number;
   modified: Map<string, number>;
   work: Map<string, PlannedWork | null>;
   workRequests: WorkRequest[];
@@ -157,6 +158,7 @@ export function fakeSensors(
     refusals: {},
     testsHash: null,
     removed: [],
+    rereads: 0,
     list: Array.isArray(installed)
       ? { status: "ok", sensors: installed }
       : installed,
@@ -189,6 +191,9 @@ export function fakeSensors(
     },
     async sensorList() {
       return fake.list;
+    },
+    async rereadSensors() {
+      fake.rereads += 1;
     },
     async readResults(tests = null): Promise<StoredResults> {
       const findings: StoredResults["findings"] = {
