@@ -7,7 +7,6 @@ packages/app/test/unit/change-title-look.test.ts
 packages/app/test/unit/change-views-look.test.ts
 packages/app/test/unit/commits-panel-look.test.ts
 packages/app/test/unit/explorer-carry-look.test.ts
-packages/app/test/unit/explorer-describe-look.test.ts
 packages/app/test/unit/explorer-drive-look.test.ts
 packages/app/test/unit/explorer-health-principles.test.ts
 packages/app/test/unit/explorer-messages-look.test.ts
