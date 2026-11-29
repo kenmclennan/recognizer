@@ -1687,6 +1687,21 @@ await group(["secondScanWaitsForRun"], async () => {
 });
 `;
 
+export const FINISHED_ONLY_GROUP = `
+await group(["finishedOnlyRun"], async () => {
+  const only = await draw("finishedOnlyRun", { until: "idle" });
+  await only.openScan();
+  click(only.q(".scan-run-mode-full"));
+  await tick();
+  await runnable(only);
+  click(only.q(".scan-run"));
+  await started(only);
+  await only.go("ran");
+  await idle(only);
+  facts.finishedOnlyRun = { run: only.q(".scan-run") !== null, stop: only.q(".scan-stop") !== null };
+});
+`;
+
 export const chunksWith = (names: string[]): string[] => {
   const chunks = [
     GROUPS,
@@ -1695,6 +1710,7 @@ export const chunksWith = (names: string[]): string[] => {
     GROUPS3A,
     GROUPS3B,
     GROUPS4,
+    FINISHED_ONLY_GROUP,
   ].flatMap(eachGroup);
 
   return [
@@ -1712,17 +1728,87 @@ export const chunksWith = (names: string[]): string[] => {
   ];
 };
 
+const SECOND_RUN = new Set(["suitesRan", "scope"]);
+
+type RunEvent = { run?: { run_id: string; started_at: string } };
+
+const withSecondRun = <
+  T extends {
+    events: unknown[];
+    marks?: Record<string, number>;
+    holdRunRecords?: boolean;
+  },
+>(
+  recording: T,
+): T => {
+  const events = recording.events as RunEvent[];
+  const last = [...events]
+    .reverse()
+    .find((e) => e.run !== undefined && e.run !== null);
+
+  if (last?.run === undefined) {
+    return recording;
+  }
+
+  const second = {
+    ...last,
+    run: {
+      ...last.run,
+      run_id: `${last.run.run_id}-second`,
+      started_at: new Date(
+        Date.parse(last.run.started_at) + 1000,
+      ).toISOString(),
+    },
+  };
+
+  return {
+    ...recording,
+    holdRunRecords: true,
+    events: [...events, second],
+    marks: Object.fromEntries(
+      Object.entries(recording.marks ?? {}).map(([name, mark]) => [
+        name,
+        mark === events.length ? events.length + 1 : mark,
+      ]),
+    ),
+  };
+};
+
 export const scanPanelFacts = async (
   sets: string[],
 ): Promise<{ facts: Facts }> => {
   const body = sets.join("\n");
   const picked = Object.fromEntries(
-    Object.entries(SCENARIOS()).filter(([name]) => body.includes(`"${name}"`)),
+    Object.entries(SCENARIOS()).filter(
+      ([name]) =>
+        body.includes(`"${name}"`) ||
+        (name === "suitesRan" && body.includes('"finishedOnlyRun"')),
+    ),
   );
   const named = await lookRoots(picked);
-  const recordings = Object.fromEntries(
-    Object.entries(named).map(([name, { produced: _, ...one }]) => [name, one]),
+  const recordings: Record<string, unknown> = Object.fromEntries(
+    Object.entries(named).map(([name, { produced: _, ...one }]) => [
+      name,
+      SECOND_RUN.has(name) ? withSecondRun(one) : one,
+    ]),
   );
+
+  if (body.includes('"finishedOnlyRun"')) {
+    const { produced: _, ...ran } = named.suitesRan;
+    const all = ran.events as { run?: { phase?: string } }[];
+    const dropped = (mark: number) =>
+      all.slice(0, mark).filter((e) => e.run?.phase === "running").length;
+
+    recordings.finishedOnlyRun = withSecondRun({
+      ...ran,
+      events: all.filter((e) => e.run?.phase !== "running"),
+      marks: Object.fromEntries(
+        Object.entries((ran.marks ?? {}) as Record<string, number>).map(
+          ([name, mark]) => [name, mark - dropped(mark)],
+        ),
+      ),
+    });
+  }
   const collected: Collected = { facts: {}, errors: {} };
 
   for (const part of sets) {
