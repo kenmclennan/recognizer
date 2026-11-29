@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import {
   committedScan,
   event,
@@ -9,7 +10,7 @@ import {
 } from "../../../cli/test/support/index";
 import { OPEN_RUN, type PlannedRun } from "../../src/scan-freshness";
 import type { ScanTicks } from "../../src/scan-panel-model";
-import { untilHolds } from "../app-harness";
+import { disposeRoots, untilHolds } from "../app-harness";
 import { inProcessAppRoot } from "../in-process-root";
 import {
   afterOpen,
@@ -339,6 +340,75 @@ describe("createRescanner", () => {
     });
   }
 
+  for (const holding of [null, "run", "outcome"] as const) {
+    it(`posts no adoption error when a clean command-line scan ends with the app open${holding === null ? "" : `, the ${holding} delivery held back`}`, async () => {
+      const gate = gated();
+      const { root, host } = await begin({ alpha: { gate } });
+
+      const other = startExternal(root, { describe: false, sense: ["alpha"] });
+
+      await untilTogether(root, other, () =>
+        host.runState().started === "alpha" ? true : undefined,
+      );
+
+      const held = holding === null ? null : root.delivery.hold(holding);
+
+      gate.open();
+      await other.advance(1500);
+      await root.service.signal(500);
+      held?.release();
+      await untilTogether(root, other, postedText(root, /^Scan complete/));
+      await other.advance(2000);
+      await root.service.signal(2000);
+
+      const texts = root.view.tray.posted.map((one) => one.input.text);
+
+      expect(texts.filter((one) => /^Scan complete/.test(one))).toHaveLength(1);
+      expect(
+        texts.filter((one) => /no scan is waiting|exited non-zero/.test(one)),
+      ).toEqual([]);
+    });
+  }
+
+  it("posts a sensor's failure before Scan failed on the first app-started scan after open, in every round", async () => {
+    const orders: string[][] = [];
+
+    for (let round = 0; round < 8; round += 1) {
+      const { programs } = sensorsOf({ alpha: {} });
+      const { root, opened, host } = await begin(
+        { alpha: {} },
+        {
+          alignedWallClock: true,
+          override: {
+            "recognizer-sense-alpha": failingWith(
+              programs["recognizer-sense-alpha"] as Program,
+              "no coverage",
+            ),
+          },
+        },
+      );
+
+      host.run(null);
+      await settledRun(root, opened);
+      await reaches(root, postedText(root, /^Scan failed/));
+      await root.service.signal(500);
+
+      orders.push(
+        root.view.tray.posted
+          .map((one) => one.input.text)
+          .filter((one) => /failed/.test(one)),
+      );
+      disposeRoots();
+    }
+
+    for (const order of orders) {
+      expect(order).toEqual([
+        "alpha failed: no coverage",
+        "Scan failed - alpha: no coverage",
+      ]);
+    }
+  });
+
   it("keeps every sensor's last entry and posts the end message when the run ends within one tick", async () => {
     const { root, opened, host } = await begin(
       {
@@ -353,15 +423,11 @@ describe("createRescanner", () => {
     await reaches(root, () =>
       Object.keys(host.runState().ranAt).length === 2 ? true : undefined,
     );
+    await reaches(root, postedText(root, /^Scan (complete|failed)/));
 
     expect(Object.keys(host.runState().ranAt)).toEqual(["alpha", "beta"]);
     expect(Object.keys(host.runState().failures)).toEqual(["beta"]);
     expect(host.runState().running).toEqual([]);
-    expect(
-      root.view.tray.posted.some((one) =>
-        /^Scan (complete|failed)/.test(one.input.text),
-      ),
-    ).toBe(true);
   });
 
   it("posts the end message and keeps the failure when the run record lands while the app is still adopting the finished scan", async () => {
@@ -519,7 +585,7 @@ describe("createRescanner", () => {
     ).toHaveLength(1);
   });
 
-  it("attaches Open log once to a mixed run's only failure, and posts an extract failure", async () => {
+  it("attaches Open log to the end message and the sensor failure when the scan fails as a whole", async () => {
     const { root, opened, host } = await begin(
       { alpha: {}, beta: { fails: true } },
       {
@@ -550,15 +616,43 @@ describe("createRescanner", () => {
       (one) => one.extra.label === "Open log",
     );
 
-    expect(extract?.input.text).toBe(
-      "typescript failed: scanner-failed - exit 1: boom",
+    expect(root.view.tray.removed).toEqual([extract?.id]);
+    expect(ended?.input.text).toBe(
+      "Scan failed - scan: scanner-failed - exit 1: boom",
     );
-    expect(extract?.input.action).toBeUndefined();
     expect(sensor?.input.action?.label).toBe("Show");
     expect(attached.map((one) => one.id).sort()).toEqual(
-      [extract?.id, sensor?.id].sort(),
+      [ended?.id, sensor?.id].sort(),
     );
-    expect(attached.map((one) => one.id)).not.toContain(ended?.id);
+  });
+
+  it("attaches Open log to the Scan failed message when the whole scan fails in the scanner", async () => {
+    const { root, opened, host } = await begin(
+      { alpha: {} },
+      {
+        alignedWallClock: true,
+        override: {
+          "recognizer-scan-typescript": failingWith(
+            typescriptScanner(),
+            "boom\n",
+          ),
+        },
+      },
+    );
+
+    host.run(null);
+    await settledRun(root, opened);
+    await reaches(root, postedText(root, /^Scan failed/));
+    await root.service.signal(500);
+
+    const ended = root.view.tray.posted.find((one) =>
+      /^Scan failed/.test(one.input.text),
+    );
+    const attached = root.view.tray.attached.filter(
+      (one) => one.extra.label === "Open log",
+    );
+
+    expect(attached.map((one) => one.id)).toContain(ended?.id);
   });
 
   it("attaches nothing to a failure posted before a stopped run ends", async () => {
@@ -582,7 +676,7 @@ describe("createRescanner", () => {
     expect(root.view.tray.attached).toEqual([]);
   });
 
-  it("reports a command that is missing or failed as blocked and clears the footer", async () => {
+  it("reports a missing or failed command as one Scan failed message and clears the footer", async () => {
     const replies: Record<string, unknown> = {};
     const missing = await begin({ alpha: {} }, { replies });
 
@@ -599,10 +693,10 @@ describe("createRescanner", () => {
       (one) => one.input.text,
     );
 
-    expect(missingTexts).toContain("Scan failed - install it");
-    expect(missingTexts).toContain(
-      "The recognizer scan exited non-zero: install it",
-    );
+    expect(
+      missingTexts.filter((one) => one === "Scan failed - install it"),
+    ).toHaveLength(1);
+    expect(missingTexts.some((one) => /exited non-zero/.test(one))).toBe(false);
     expect(missing.root.view.progress.at(-1)).toBeNull();
 
     const rejects: Record<string, string> = {};
@@ -619,11 +713,34 @@ describe("createRescanner", () => {
       (one) => one.input.text,
     );
 
-    expect(failedTexts).toContain("Scan failed - bad flag");
-    expect(failedTexts).toContain(
-      "The recognizer scan exited non-zero: bad flag",
-    );
+    expect(
+      failedTexts.filter((one) => one === "Scan failed - bad flag"),
+    ).toHaveLength(1);
+    expect(failedTexts.some((one) => /exited non-zero/.test(one))).toBe(false);
     expect(failed.root.view.progress.at(-1)).toBeNull();
+  });
+
+  it("loads the explorer once for a two-sensor scan with describe on, whatever the number of sense entries", async () => {
+    const { root, opened, host } = await begin(
+      { alpha: {}, beta: {} },
+      {
+        alignedWallClock: true,
+        describer: describerProgram(),
+        ticks: { ...FRESH, describe: true },
+      },
+    );
+    const loaded = root.view.explorer()?.loads.length ?? 0;
+
+    host.run(null);
+    await settledRun(root, opened);
+    await root.service.signal(1500);
+
+    expect((root.view.explorer()?.loads.length ?? 0) - loaded).toBe(1);
+    expect(
+      root.view.tray.posted.filter((one) =>
+        /^Describe wrote 15 lines/.test(one.input.text),
+      ),
+    ).toHaveLength(1);
   });
 
   it("shows the detail of a scan that ran nothing it was asked to run", async () => {
@@ -644,16 +761,20 @@ describe("createRescanner", () => {
 
     host.run(null);
     await settledRun(root, second);
-    await reaches(root, postedText(root, /^The recognizer scan exited/));
+    await reaches(
+      root,
+      postedText(root, /^Scan failed - describe did not run/),
+    );
 
     const texts = root.view.tray.posted.map((one) => one.input.text);
 
-    expect(texts).toContain(
-      "Scan failed - describe did not run: it ran no entries",
-    );
-    expect(texts).toContain(
-      "The recognizer scan exited non-zero: describe did not run: it ran no entries",
-    );
+    expect(
+      texts.filter(
+        (one) =>
+          one === "Scan failed - describe did not run: it ran no entries",
+      ),
+    ).toHaveLength(1);
+    expect(texts.some((one) => /exited non-zero/.test(one))).toBe(false);
     expect(root.view.progress.at(-1)).toBeNull();
   });
 
@@ -662,6 +783,8 @@ describe("createRescanner", () => {
     const { root } = await begin(
       { alpha: {} },
       {
+        held: ["run"],
+        polls: { activeMs: 10, idleMs: 10 },
         record: (command) => {
           if (command === "adopt_scan") {
             adopted.push(command);
@@ -724,8 +847,15 @@ describe("createRescanner", () => {
       (one) => one.extra.label === "Open log",
     );
 
+    const ended = root.view.tray.posted.find((one) =>
+      /^Scan failed/.test(one.input.text),
+    );
+
     expect(described?.input.action?.label).toBe("Show");
-    expect(attached.map((one) => one.id)).toEqual([described?.id]);
+    expect(ended).toBeDefined();
+    expect(attached.map((one) => one.id).sort()).toEqual(
+      [ended?.id, described?.id].sort(),
+    );
   });
 
   it("posts no error message for a sensor entry that ended because the user pressed Stop", async () => {
@@ -988,20 +1118,17 @@ describe("createRescanner", () => {
       return { root, order };
     };
 
-    it("builds the explorer from the cache before reporting the failure", async () => {
+    it("builds the explorer from the cache and reports the failure once", async () => {
       const { root, order } = await failingOpen(cachedScan());
 
       expect(root.view.explorer()).not.toBeNull();
-
-      const at = [
-        order.indexOf("explorer"),
-        order.findIndex((one) =>
-          /^post:The recognizer scan exited.*scan\.start failed/.test(one),
+      expect(order).toContain("explorer");
+      expect(
+        order.filter((one) =>
+          /^post:Scan failed.*scan\.start failed/.test(one),
         ),
-      ];
-
-      expect(at.every((index) => index >= 0)).toBe(true);
-      expect(at).toEqual([...at].sort((a, b) => a - b));
+      ).toHaveLength(1);
+      expect(order.some((one) => /exited non-zero/.test(one))).toBe(false);
     });
 
     it("blocks with no explorer when nothing is cached", async () => {
@@ -1524,7 +1651,7 @@ describe("createRescanner", () => {
       {
         describe: true,
         analysis: true,
-        ticked: ["alpha", "beta", "crap"],
+        ticked: ["alpha", "beta"],
         onlyView: false,
         suites: {},
         folds: [],
@@ -2627,5 +2754,687 @@ describe("the outcome comes from the run record", () => {
     expect(failures(root)).toHaveLength(1);
     expect(failures(root)[0]).toMatch(/^Scan failed - scan: /);
     expect(failures(root)[0]).toContain("ignored noise");
+  });
+});
+
+const adoptions = () => {
+  const entries: Record<string, unknown>[] = [];
+
+  return {
+    record: (command: string, args: Record<string, unknown>) => {
+      if (command === "adopt_scan") {
+        entries.push(args);
+      }
+    },
+    count: () => entries.length,
+  };
+};
+
+const blockedTexts = (root: Root) => root.view.messages.map((one) => one.text);
+
+const beginOpen = (scripts: SensorsScript, options: Begin = {}) => {
+  const { config, programs } = sensorsOf(scripts);
+  const { mode = { scanner: "ok" }, override = {}, ...rest } = options;
+
+  return inProcessAppRoot({
+    config,
+    programs: {
+      ...programs,
+      "recognizer-scan-typescript": scannerIn(mode),
+      ...override,
+    },
+    files: sampleFiles(),
+    ticks: FRESH,
+    ...rest,
+  });
+};
+
+describe("adopting once per scan", () => {
+  it("adopts once when the active record arrives after the lines", async () => {
+    const adopts = adoptions();
+    const root = await beginOpen(
+      { alpha: {} },
+      { held: ["run"], record: adopts.record },
+    );
+
+    await reaches(root, () => root.view.explorer() ?? undefined);
+    await root.service.signal(1000);
+    root.delivery.hold("run").release();
+    await root.service.signal(1000);
+
+    expect(adopts.count()).toBe(1);
+    expect(root.view.explorers).toHaveLength(1);
+    expect(blockedTexts(root)).toEqual([]);
+  });
+
+  it("adopts once when a settled scan then opens from the cache", async () => {
+    const adopts = adoptions();
+    const root = await beginOpen(
+      { alpha: {} },
+      {
+        record: adopts.record,
+        files: {
+          ...sampleFiles(),
+          ".recognizer/cache/scan.typescript.json": JSON.stringify(
+            committedScan(),
+          ),
+        },
+      },
+    );
+
+    await reaches(root, () => root.view.explorer() ?? undefined);
+    await root.service.signal(2000);
+
+    expect(root.service.started.length).toBeGreaterThan(0);
+    expect(adopts.count()).toBe(1);
+    expect(blockedTexts(root).filter((one) => /no scan/.test(one))).toEqual([]);
+  });
+
+  it("adopts once and reports no error when the finished record lands while the finished scan is being adopted", async () => {
+    const adopts = adoptions();
+    const adopting = new Gate();
+    const { root, opened, host } = await begin(
+      { alpha: {} },
+      {
+        alignedWallClock: true,
+        holds: { adopt_scan: adopting },
+        record: adopts.record,
+      },
+    );
+    const before = adopts.count();
+    const record = root.delivery.hold("run");
+
+    adopting.hold();
+
+    try {
+      host.run(null, OPEN_RUN);
+      await reaches(root, () =>
+        root.service.started.length > opened ? true : undefined,
+      );
+      await root.service.signal(2000);
+      record.release();
+      await root.service.signal(1000);
+
+      expect(adopts.count() - before).toBe(0);
+    } finally {
+      adopting.open();
+    }
+
+    await settledRun(root, opened);
+    await reaches(root, postedText(root, /^Scan complete/));
+    await root.service.signal(1000);
+
+    expect(adopts.count() - before).toBe(1);
+    expect(blockedTexts(root)).toEqual([]);
+    expect(root.view.tray.posted.map((one) => one.input.text)).toEqual([
+      "Scan started",
+      expect.stringMatching(/^Scan complete/),
+    ]);
+  });
+
+  for (const status of ["failed", "finished"] as const) {
+    it(`posts one failure when a ${status} result is followed by the failed record`, async () => {
+      const adopts = adoptions();
+      const { programs } = sensorsOf({ alpha: {} });
+      const { root, opened, host } = await begin(
+        { alpha: status === "finished" ? { fails: true } : {} },
+        {
+          alignedWallClock: true,
+          held: ["run"],
+          record: adopts.record,
+          override:
+            status === "failed"
+              ? {
+                  "recognizer-scan-typescript": failingWith(
+                    typescriptScanner(),
+                    "boom\n",
+                  ),
+                  "recognizer-sense-alpha": programs[
+                    "recognizer-sense-alpha"
+                  ] as Program,
+                }
+              : {},
+        },
+      );
+
+      host.run(null);
+      await settledRun(root, opened);
+      await root.service.signal(500);
+      root.delivery.hold("run").release();
+      await reaches(root, postedText(root, /^Scan failed/));
+      await root.service.signal(500);
+
+      expect(
+        root.view.tray.posted.filter((one) =>
+          /^Scan failed/.test(one.input.text),
+        ),
+      ).toHaveLength(1);
+      expect(blockedTexts(root).filter((one) => /adopt/.test(one))).toEqual([]);
+    });
+  }
+
+  it("adopts again for the next scan", async () => {
+    const adopts = adoptions();
+    const { root, opened, host } = await begin(
+      { alpha: {} },
+      { record: adopts.record },
+    );
+    const before = adopts.count();
+
+    host.run(null);
+    await settledRun(root, opened);
+    host.run(null);
+    await settledRun(root, opened + 1);
+    await root.service.signal(500);
+
+    expect(root.service.started).toHaveLength(opened + 2);
+    expect(adopts.count() - before).toBe(2);
+    expect(blockedTexts(root)).toEqual([]);
+  });
+  it("retries a failed adopt on a later settle in the same scan", async () => {
+    const adopts = adoptions();
+    const { root } = await begin(
+      { alpha: {} },
+      {
+        alignedWallClock: true,
+        failFirst: ["adopt_scan"],
+        record: adopts.record,
+      },
+    );
+
+    expect(root.view.explorers).toHaveLength(1);
+    expect(adopts.count()).toBe(1);
+    expect(blockedTexts(root)).toHaveLength(1);
+    expect(blockedTexts(root)[0]).toMatch(/adopt_scan failed/);
+  });
+});
+
+describe("a rejected adoption", () => {
+  it("adopts once and surfaces one error when the adoption of a second scan is rejected", async () => {
+    const adopts = adoptions();
+    const failing: string[] = [];
+    const gate = gated();
+    const { root, host } = await begin(
+      { alpha: { gate } },
+      { alignedWallClock: true, failing, record: adopts.record },
+    );
+    const before = adopts.count();
+
+    await root.service.signal(2000);
+    failing.push("adopt_scan");
+
+    const other = startExternal(root, { describe: false, sense: ["alpha"] });
+
+    await untilTogether(root, other, () =>
+      host.runState().started === "alpha" ? true : undefined,
+    );
+    gate.open();
+    await untilTogether(root, other, () =>
+      host.running() === false ? true : undefined,
+    );
+    await other.advance(2000);
+    await root.service.signal(2000);
+
+    expect(adopts.count() - before).toBe(0);
+    expect(
+      root.view.tray.posted.filter((one) =>
+        /adopt_scan failed/.test(one.input.text),
+      ),
+    ).toHaveLength(1);
+
+    failing.length = 0;
+    gate.hold();
+
+    const again = startExternal(root, { describe: false, sense: ["alpha"] });
+
+    await untilTogether(root, again, () =>
+      host.runState().started === "alpha" ? true : undefined,
+    );
+    gate.open();
+    await untilTogether(root, again, () =>
+      host.running() === false ? true : undefined,
+    );
+    await again.advance(2000);
+    await root.service.signal(2000);
+
+    expect(adopts.count() - before).toBe(1);
+    expect(
+      root.view.tray.posted.filter((one) =>
+        /adopt_scan failed/.test(one.input.text),
+      ),
+    ).toHaveLength(1);
+  });
+});
+
+describe("one fold of the run record", () => {
+  const GAP_LINE = "coverage and pytest are not installed";
+
+  const effects = (
+    root: Root,
+    adopts: ReturnType<typeof adoptions>,
+    since: { posts: number; adopts: number },
+    host: {
+      runState(): { failures: Record<string, string> };
+      running(): boolean;
+    },
+  ) => ({
+    loads: root.view.explorer()?.loads.length,
+    adopts: adopts.count() - since.adopts,
+    posted: root.view.tray.posted.slice(since.posts).map((one) => ({
+      kind: one.input.kind,
+      text: one.input.text.replace(/^(Scan complete - ).+$/, "$1<duration>"),
+      action: one.input.action?.label,
+    })),
+    failures: host.runState().failures,
+    progress: root.view.progress.at(-1) ?? null,
+    running: host.running(),
+  });
+
+  type Scenario = {
+    scripts: (gate: Gate) => SensorsScript;
+    options: Begin;
+    commandLine: Record<string, unknown>;
+    endsWith: RegExp | null;
+  };
+
+  const STOPPED: Scenario = {
+    scripts: (gate) => ({ alpha: { gate } }),
+    options: {},
+    commandLine: { describe: false, sense: ["alpha"] },
+    endsWith: null,
+  };
+
+  const SCENARIOS: Record<string, Scenario> = {
+    "a stopped run": STOPPED,
+    "a finished run with a failed second sensor": {
+      scripts: (gate) => ({ alpha: { gate }, beta: { fails: true } }),
+      options: {},
+      commandLine: { describe: false, sense: ["alpha", "beta"] },
+      endsWith: /^Scan failed/,
+    },
+    "a run with a describe phase": {
+      scripts: (gate) => ({ alpha: { gate } }),
+      options: {
+        describer: describerProgram(),
+        ticks: { ...FRESH, describe: true },
+      },
+      commandLine: {
+        describe: "stale",
+        sense: ["alpha"],
+      },
+      endsWith: /^Describe wrote/,
+    },
+  };
+
+  const open = async (scenario: Scenario) => {
+    const adopts = adoptions();
+    const gate = gated();
+    const made = await begin(scenario.scripts(gate), {
+      ...scenario.options,
+      record: adopts.record,
+      alignedWallClock: true,
+    });
+
+    await made.root.service.signal(2000);
+
+    return {
+      ...made,
+      gate,
+      adopts,
+      since: {
+        posts: made.root.view.tray.posted.length,
+        adopts: adopts.count(),
+      },
+    };
+  };
+
+  async function viaWindow(scenario: Scenario) {
+    const { root, opened, host, adopts, since, gate } = await open(scenario);
+
+    host.run(null);
+
+    await reaches(root, () =>
+      host.runState().started === "alpha" ? true : undefined,
+    );
+
+    if (scenario.endsWith === null) {
+      host.stop();
+    } else {
+      gate.open();
+    }
+
+    await settledRun(root, opened);
+    await root.service.signal(2000);
+
+    return effects(root, adopts, since, host);
+  }
+
+  async function viaCommandLine(scenario: Scenario) {
+    const { root, host, adopts, since, gate } = await open(scenario);
+
+    const other = startExternal(root, scenario.commandLine);
+
+    await untilTogether(root, other, () =>
+      host.runState().started === "alpha" ? true : undefined,
+    );
+
+    if (scenario.endsWith === null) {
+      other.send("scan.stop", { repository: root.repository });
+    } else {
+      gate.open();
+    }
+
+    await untilTogether(root, other, () =>
+      host.running() === false ? true : undefined,
+    );
+    await other.advance(2000);
+    await root.service.signal(2000);
+
+    return effects(root, adopts, since, host);
+  }
+
+  it.each(Object.keys(SCENARIOS))(
+    "gives an app-started and a command-line scan the same effects: %s",
+    async (name) => {
+      const scenario = SCENARIOS[name] as Scenario;
+      const own = await viaWindow(scenario);
+
+      disposeRoots();
+
+      const other = await viaCommandLine(scenario);
+
+      expect(own.progress).toBeNull();
+      expect(other.progress).toBeNull();
+      expect(own.running).toBe(false);
+      expect(own.posted.length).toBeGreaterThan(0);
+      expect(own.adopts).toBe(1);
+      expect(other).toEqual(own);
+    },
+  );
+
+  it("posts a command-missing result with no record once", async () => {
+    const mode: Mode = { scanner: "ok" };
+    const { root, host } = await begin(
+      { alpha: {} },
+      { mode, alignedWallClock: true },
+    );
+
+    mode.scanner = "missing";
+    host.run(null);
+    await reaches(root, postedText(root, /^Scan refused/));
+    await reaches(root, () => (host.running() ? undefined : true));
+    await root.service.signal(2000);
+
+    expect(
+      root.view.tray.posted
+        .map((one) => one.input.text)
+        .filter((one) => /^Scan (failed|refused)/.test(one)),
+    ).toEqual([
+      "Scan refused - 1 problem: no installed scanner reads this repository's files",
+    ]);
+  });
+
+  it("posts one Scan failed for a failed result with a failed record", async () => {
+    const { root, opened, host } = await begin(
+      { alpha: { fails: true } },
+      { alignedWallClock: true },
+    );
+    const record = root.delivery.hold("run");
+
+    try {
+      host.run(null);
+      await settledRun(root, opened);
+      await root.service.signal(500);
+    } finally {
+      record.release();
+    }
+
+    await reaches(root, postedText(root, /^Scan failed/));
+    await root.service.signal(1000);
+
+    expect(
+      root.view.tray.posted
+        .map((one) => one.input)
+        .filter((one) => /^Scan failed/.test(one.text)),
+    ).toEqual([
+      { kind: "error", text: expect.stringMatching(/^Scan failed - alpha: /) },
+    ]);
+  });
+
+  it("posts the refusal once whether Rust refused it or the record did", async () => {
+    const gaps = [{ code: "environment", suite: null, line: GAP_LINE }];
+    const text = `Scan refused - 1 problem: ${GAP_LINE}`;
+
+    for (const holding of ["run", "outcome"] as const) {
+      const { root, opened, host } = await begin(
+        { alpha: { gaps } },
+        { alignedWallClock: true },
+      );
+      const held = root.delivery.hold(holding);
+
+      try {
+        host.run(null);
+        await reaches(root, () =>
+          root.service.started.length > opened ? true : undefined,
+        );
+        await root.service.signal(1000);
+      } finally {
+        held.release();
+      }
+
+      await settledRun(root, opened);
+      await root.service.signal(1000);
+
+      expect(
+        root.view.tray.posted
+          .map((one) => one.input)
+          .filter((one) => /^Scan refused/.test(one.text)),
+      ).toEqual([{ kind: "warning", text }]);
+    }
+  });
+});
+
+describe("replaying a previous finished run at open", () => {
+  const positions = ["before", "after-run", "after-open"] as const;
+
+  async function replayRoot(options: Begin = {}) {
+    const adopts = adoptions();
+    const root = await beginOpen(
+      { alpha: {} },
+      {
+        folderKnown: false,
+        alignedWallClock: true,
+        ...options,
+        record: adopts.record,
+      },
+    );
+
+    return { root, adopts };
+  }
+
+  async function finishPrevious(root: Root) {
+    const other = startExternal(root, { describe: false, sense: ["alpha"] });
+
+    for (let turn = 0; turn < 20; turn += 1) {
+      await other.advance(300);
+    }
+
+    return other;
+  }
+
+  const explorerOf = (root: Root) => () => root.view.explorer() ?? undefined;
+
+  for (const when of positions) {
+    it(`adopts once when the replay lands ${when} the open scan (record only)`, async () => {
+      const { root, adopts } = await replayRoot({ held: ["run"] });
+
+      await finishPrevious(root);
+
+      root.assignFolder();
+
+      if (when === "before") {
+        root.delivery.hold("run").release();
+      }
+
+      await reaches(root, explorerOf(root));
+      await root.service.signal(1500);
+
+      if (when === "after-run") {
+        root.delivery.hold("run").release();
+        await root.service.signal(1500);
+      }
+
+      if (when === "after-open") {
+        await root.service.signal(1500);
+        root.delivery.hold("run").release();
+        await root.service.signal(1500);
+      }
+
+      expect(root.service.started.length).toBeGreaterThan(0);
+      await reaches(
+        root,
+        () => root.view.explorer()?.host.runView?.().adoptedAtOpen ?? undefined,
+      );
+      expect(adopts.count()).toBe(1);
+      expect(blockedTexts(root)).toEqual([]);
+      expect(root.view.explorers).toHaveLength(1);
+    });
+  }
+
+  async function duringOpenScan() {
+    const order: string[] = [];
+    const gate = new Gate();
+    const adopts = adoptions();
+    const root = await beginOpen(
+      { alpha: { gate } },
+      {
+        folderKnown: false,
+        alignedWallClock: true,
+        held: ["run"],
+        record: (command, args) => {
+          adopts.record(command, args);
+
+          if (command === "adopt_scan") {
+            order.push("adopt");
+          }
+        },
+      },
+    );
+
+    await finishPrevious(root);
+    gate.hold();
+    root.assignFolder();
+    await reaches(root, () =>
+      root.service.started.length > 0 ? true : undefined,
+    );
+    await root.service.signal(500);
+    order.push("released");
+    root.delivery.hold("run").release();
+    await root.service.signal(500);
+    gate.open();
+    await reaches(root, explorerOf(root));
+    await root.service.signal(1500);
+
+    return { root, adopts, order };
+  }
+
+  it(
+    "adopts once when the replay lands during the open scan (record only)",
+    async () => {
+      for (let round = 0; round < 20; round += 1) {
+        const { root, adopts } = await duringOpenScan();
+
+        expect(adopts.count()).toBe(1);
+        expect(blockedTexts(root)).toEqual([]);
+        expect(root.view.explorers).toHaveLength(1);
+
+        disposeRoots();
+      }
+    },
+    scaledTimeout(60_000),
+  );
+
+  it("adopts from the own run, not at the replay", async () => {
+    const { order } = await duringOpenScan();
+
+    expect(order.filter((one) => one === "adopt")).toHaveLength(1);
+    expect(order.indexOf("adopt")).toBeGreaterThan(order.indexOf("released"));
+  });
+
+  it("keeps the own run when a previous finished record lands after the own record", async () => {
+    const { root, adopts } = await replayRoot({ held: ["run"] });
+
+    await finishPrevious(root);
+    root.assignFolder();
+    await reaches(root, explorerOf(root));
+    await root.service.signal(2000);
+    root.delivery.hold("run").release();
+    await root.service.signal(1500);
+
+    expect(root.service.started.length).toBeGreaterThan(0);
+    expect(adopts.count()).toBe(1);
+    expect(root.view.explorers).toHaveLength(1);
+  });
+
+  describe("the own start boundary", () => {
+    async function deliver(behind: number) {
+      const { root, adopts } = await replayRoot();
+
+      await finishPrevious(root);
+
+      if (behind > 0) {
+        await root.service.signal(behind);
+      }
+
+      root.assignFolder();
+      await reaches(root, explorerOf(root));
+      await root.service.signal(1500);
+
+      return { adopts: adopts.count() };
+    }
+
+    it("counts a finished record that started at the scan start as own", async () => {
+      const { adopts } = await deliver(0);
+
+      expect(adopts).toBe(1);
+    });
+
+    it("ignores a finished record that started 1 ms before the scan start", async () => {
+      const { adopts } = await deliver(1);
+
+      expect(adopts).toBe(1);
+    });
+  });
+
+  it("keeps the record of a previous finished run while no scan is busy", async () => {
+    const { root } = await replayRoot();
+
+    await finishPrevious(root);
+    root.assignFolder();
+    await reaches(root, explorerOf(root));
+    await root.service.signal(1500);
+
+    const view = root.view.explorer()?.host.runView?.();
+
+    expect(view?.adoptedAtOpen).not.toBeNull();
+    expect(view?.run?.id).toBeDefined();
+  });
+
+  it("shows the progress of an external run that started before the window's scan clock", async () => {
+    const gate = gated();
+    const { root, host } = await begin({ alpha: { gate } });
+    const other = startExternal(root, { describe: false, sense: ["alpha"] });
+
+    await untilTogether(root, other, () =>
+      host.runState().started === "alpha" ? true : undefined,
+    );
+
+    expect(host.external?.()).toBe(true);
+    expect(host.runView?.().progress.extract).not.toBe("run");
+
+    gate.open();
+    await untilTogether(root, other, () =>
+      host.running() === false ? true : undefined,
+    );
   });
 });

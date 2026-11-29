@@ -78,6 +78,7 @@ export type SensorInputs = {
   config: Config | null;
   configProblem: string | null;
   registeredSensors: string[];
+  describerRegistered: boolean;
   policy: PolicyRule[] | null;
   policyProblem: string | null;
   baseline: string[] | null;
@@ -166,6 +167,7 @@ export const NO_INPUTS: SensorInputs = {
   config: null,
   configProblem: null,
   registeredSensors: [],
+  describerRegistered: false,
   policy: null,
   policyProblem: null,
   baseline: null,

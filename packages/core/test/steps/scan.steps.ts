@@ -243,10 +243,10 @@ Then("the Alpha entry is reported as failed", function (this: ScanWorld) {
   assert.equal(entry?.entry.outcome, "failed");
 });
 
-Then("the old Alpha scan is removed", function (this: ScanWorld) {
+Then("the old Alpha scan is kept", function (this: ScanWorld) {
   assert.equal(
     this.fakes.structure.scans.has(cachePath(REPOSITORY, "alpha")),
-    false,
+    true,
   );
 });
 

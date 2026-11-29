@@ -180,7 +180,7 @@ describe("setup try", () => {
     const events: TryEvent[] = [];
     let settledAtUndo = -1;
 
-    world.fakes.programs.held.add("npm");
+    world.fakes.programs.held.add("cargo");
 
     const tried = trySetup(world.ports, {
       root: ROOT,
@@ -220,24 +220,6 @@ describe("setup try", () => {
     });
 
     expect(world.fakes.runLog.runLogs).toEqual([]);
-  });
-
-  it("a try registers the chosen check for the check and restores the config", async () => {
-    const world = runWorldOf();
-    const survey = surveyOf();
-    const changes = rehearsalChanges(
-      survey,
-      buildChanges(survey, { plugins: ["crap"] }, "claude").changes,
-    );
-    const before = world.fakes.setupFiles.snapshot();
-
-    expect(changes.map((change) => change.id)).toEqual(["plugin-crap"]);
-
-    await trySetup(world.ports, { root: ROOT, changes, onEvent: () => {} });
-
-    expect(world.started[0]).toEqual(["recognizer", "plugin", "add", "crap"]);
-    expect(world.insideCheck[0]).toContain("plugin add crap");
-    expect(world.fakes.setupFiles.snapshot()).toBe(before);
   });
 
   it("is refused while a scan holds the repository", async () => {

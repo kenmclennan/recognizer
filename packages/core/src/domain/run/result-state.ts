@@ -300,6 +300,12 @@ export function analysisState(
     return { kind: "checking" };
   }
 
+  const pending = structureChanged(input, modules);
+
+  if (pending.length > 0) {
+    return { kind: "out-of-date", modules: pending };
+  }
+
   if (status.commit === undefined || input.scansCommit === undefined) {
     return { kind: "current", at };
   }
@@ -310,10 +316,5 @@ export function analysisState(
     return { kind: "current", at };
   }
 
-  const changed = structureChanged(input, modules);
-
-  return {
-    kind: "out-of-date",
-    modules: changed.length > 0 ? changed : [...modules],
-  };
+  return { kind: "out-of-date", modules: [...modules] };
 }

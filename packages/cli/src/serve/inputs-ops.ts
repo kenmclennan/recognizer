@@ -6,13 +6,14 @@ import type { Io } from "../cli.js";
 import { type Config, configFile, policyFile } from "../config.js";
 import { parseConfig } from "../config-parse.js";
 import { InputError } from "../errors.js";
-import { registeredNames } from "./refusals.js";
+import { describerRegistered, registeredNames } from "./refusals.js";
 
 export interface InputsAnswer {
   configText: string | null;
   config: Config | null;
   configProblem: string | null;
   registeredSensors: string[];
+  describerRegistered: boolean;
   policy: PolicyRule[] | null;
   policyProblem: string | null;
   baseline: string[] | null;
@@ -97,6 +98,7 @@ export function readInputs(io: Io, root: string): InputsAnswer {
     config: config.value,
     configProblem: config.problem,
     registeredSensors: registeredNames(io, root),
+    describerRegistered: describerRegistered(io),
     policy: policy.value,
     policyProblem: policy.problem,
     baseline: baseline.value,

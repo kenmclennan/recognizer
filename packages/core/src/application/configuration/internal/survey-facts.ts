@@ -144,7 +144,6 @@ export function checksOf(
   },
 ): SurveyCheck[] {
   const structure = valueAt(document, ["sensors", "structure"]);
-  const registered = valueAt(document, ["sensors"]);
 
   return [
     {
@@ -170,45 +169,34 @@ export function checksOf(
       mark: checkMark(configured, structure !== "off"),
     },
     ...[
-      ...installed.sensors.map((sensor) => {
-        const enabled =
-          typeof registered === "object" &&
-          registered !== null &&
-          sensor.name in registered;
-
-        return {
-          name: sensor.name,
-          check: {
-            id: sensor.name,
-            display: sensor.display,
-            description: sensor.description ?? "",
-            always_on: false,
-            enabled,
-            runs_tests: sensor.runs_tests,
-            kind: "sensor" as const,
-            limits: [],
-            mark: checkMark(configured, enabled),
-          },
-        };
-      }),
-      ...installed.describers.map((describer) => {
-        const enabled = "describer" in document;
-
-        return {
-          name: describer.name,
-          check: {
-            id: describer.name,
-            display: describer.display,
-            description: describer.description ?? "",
-            always_on: false,
-            enabled,
-            runs_tests: false,
-            kind: "describer" as const,
-            limits: [],
-            mark: checkMark(configured, enabled),
-          },
-        };
-      }),
+      ...installed.sensors.map((sensor) => ({
+        name: sensor.name,
+        check: {
+          id: sensor.name,
+          display: sensor.display,
+          description: sensor.description ?? "",
+          always_on: false,
+          enabled: true,
+          runs_tests: sensor.runs_tests,
+          kind: "sensor" as const,
+          limits: [],
+          mark: null,
+        },
+      })),
+      ...installed.describers.map((describer) => ({
+        name: describer.name,
+        check: {
+          id: describer.name,
+          display: describer.display,
+          description: describer.description ?? "",
+          always_on: false,
+          enabled: true,
+          runs_tests: false,
+          kind: "describer" as const,
+          limits: [],
+          mark: null,
+        },
+      })),
     ]
       .sort((a, b) =>
         comparePlugins(

@@ -703,6 +703,30 @@ impl CoreClient {
         })
     }
 
+    pub fn adopt(&self, label: &str, repository: &Path) -> Result<Value, String> {
+        let adopt = || -> Result<Value, String> {
+            let reply = self.call(label, Some(repository), "changes.adopt", json!({}))?;
+
+            match reply.get("ok") {
+                Some(ok) => Ok(ok.clone()),
+                None => Err(reply
+                    .get("error")
+                    .and_then(Value::as_str)
+                    .unwrap_or("the service did not answer")
+                    .to_string()),
+            }
+        };
+
+        match adopt() {
+            Err(error) if error == "no scan is waiting to be adopted" => {
+                self.call(label, Some(repository), "changes.take", json!({}))?;
+
+                adopt()
+            }
+            other => other,
+        }
+    }
+
     fn start_scan(&self, label: &str, args: Value) -> Value {
         self.inner.runs.begin(label);
 
@@ -1749,6 +1773,60 @@ exit 9
                     .any(|line| line["op"] == "scan.unwatch" && line["args"]["watch"] == "w1")
         });
         assert!(!client.in_progress("w-1"));
+    }
+
+    const ADOPTING: &str = r#"
+while read -r line; do
+  id=${line#*\"id\":}
+  id=${id%%,*}
+  echo "$line" >> "$LOG"
+  case "$line" in
+    *'"op":"changes.take"'*) touch "$LOG.taken"; echo "{\"id\":$id,\"ok\":null}" ;;
+    *'"op":"changes.adopt"'*)
+      if [ -e "$LOG.taken" ]; then
+        echo "{\"id\":$id,\"ok\":{\"branch\":\"main\",\"commit\":\"abc\"}}"
+      else
+        echo "{\"id\":$id,\"error\":\"no scan is waiting to be adopted\"}"
+      fi
+      ;;
+    *) echo "{\"id\":$id,\"ok\":\"pong\"}" ;;
+  esac
+done
+"#;
+
+    #[test]
+    fn adopting_a_scan_the_window_did_not_start_takes_the_origin_first() {
+        let dir = TempDir::new().unwrap();
+        let (client, _, log, _) = client(dir.path(), ADOPTING, "{}");
+
+        let origin = client.adopt("w-1", dir.path()).unwrap();
+
+        assert_eq!(origin, json!({ "branch": "main", "commit": "abc" }));
+
+        let ops: Vec<String> = lines_of(&log)
+            .iter()
+            .map(|line| line["op"].as_str().unwrap_or_default().to_string())
+            .collect();
+
+        assert_eq!(ops, ["changes.adopt", "changes.take", "changes.adopt"]);
+    }
+
+    #[test]
+    fn adopting_a_scan_the_window_started_takes_no_second_origin() {
+        let dir = TempDir::new().unwrap();
+        let (client, _, log, _) = client(dir.path(), ADOPTING, "{}");
+
+        client
+            .call("w-1", Some(dir.path()), "changes.take", json!({}))
+            .unwrap();
+        client.adopt("w-1", dir.path()).unwrap();
+
+        let takes = lines_of(&log)
+            .iter()
+            .filter(|line| line["op"] == "changes.take")
+            .count();
+
+        assert_eq!(takes, 1);
     }
 
     #[test]

@@ -32,12 +32,24 @@ export function tickedSuites(
   return all.filter((name) => suiteIsTicked(suites, sensor, name));
 }
 
+export function sensorTickedSuites(
+  ticks: Pick<ScanTicks, "suites" | "armed">,
+  sensor: string,
+  all: string[],
+): string[] {
+  if (ticks.armed.includes(sensor) && ticks.suites[sensor] === undefined) {
+    return [...all];
+  }
+
+  return tickedSuites(ticks.suites, sensor, all);
+}
+
 export function sensorTickState(
   ticks: Pick<ScanTicks, "suites" | "armed">,
   sensor: string,
   all: string[],
 ): TickState {
-  const ticked = tickedSuites(ticks.suites, sensor, all);
+  const ticked = sensorTickedSuites(ticks, sensor, all);
 
   if (!ticks.armed.includes(sensor) || ticked.length === 0) {
     return "off";
@@ -91,7 +103,7 @@ export function afterSuiteTick(
   all: string[],
 ): ScanTicks {
   const current = ticks.armed.includes(sensor)
-    ? tickedSuites(ticks.suites, sensor, all).filter((name) => name !== suite)
+    ? sensorTickedSuites(ticks, sensor, all).filter((name) => name !== suite)
     : [];
   const next = ticked ? [...current, suite] : current;
   const order = all.filter((name) => next.includes(name));
@@ -114,7 +126,7 @@ export function visibleSuiteTicks(
   all: string[],
 ): string[] {
   return ticks.armed.includes(sensor)
-    ? tickedSuites(ticks.suites, sensor, all)
+    ? sensorTickedSuites(ticks, sensor, all)
     : [];
 }
 
@@ -146,7 +158,11 @@ export function suitePlan(
       continue;
     }
 
-    const ticked = tickedSuites(ticks.suites, sensor.name, names);
+    const ticked = sensorTickedSuites(
+      { suites: ticks.suites, armed },
+      sensor.name,
+      names,
+    );
 
     if (armed.includes(sensor.name) && ticked.length > 0) {
       sense.push(sensor.name);

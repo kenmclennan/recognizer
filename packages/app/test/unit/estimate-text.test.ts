@@ -11,6 +11,7 @@ import {
 import { describe, expect, it } from "vitest";
 import {
   estimateLine,
+  FAILED_ESTIMATE_TEXT,
   NO_ESTIMATE_TEXT,
   roundedTime,
 } from "../../src/estimate-text";
@@ -734,6 +735,20 @@ describe("the estimate line", () => {
 
   it("reads No estimate until this repository has been scanned with no history", () => {
     expect(lineFor(["crap", "mutation"], true, []).text).toBe(NO_ESTIMATE_TEXT);
+  });
+
+  it("reads a failed estimate apart from never scanned, naming no plugin", () => {
+    const text = estimateLine([], true).text;
+
+    expect(text).toBe(FAILED_ESTIMATE_TEXT);
+    expect(text).not.toBe(NO_ESTIMATE_TEXT);
+    expect(text).toBe("The estimate could not be worked out");
+  });
+
+  it("keeps the figure when a failed flag arrives with known parts", () => {
+    const parts = partsOf(historyOf(files), planned({}, []), [STRUCTURE]);
+
+    expect(estimateLine(parts, true).text).not.toBe(FAILED_ESTIMATE_TEXT);
   });
 
   it("adds the extract time to the structure figure", () => {

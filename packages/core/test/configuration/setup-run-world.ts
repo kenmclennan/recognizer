@@ -27,7 +27,6 @@ export const CONFIG =
 
 export const choices: SetupChoices = {
   analysis: { on: true, limits: { long_function: 30, pair_min_lines: 12 } },
-  plugins: ["crap"],
   runners: [{ name: "engine" }, { name: "tauri" }],
   tools: ["@vitest/coverage-v8", "cargo-llvm-cov"],
   policy: [{ kind: "ignore", globs: ["scripts/*"], why: "w", based_on: "b" }],

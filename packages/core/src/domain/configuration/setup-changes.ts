@@ -31,12 +31,10 @@ export interface SetupChoices {
     on: boolean;
     limits?: Record<string, number>;
   };
-  plugins?: string[];
   runners?: RunnerChoice[];
   tools?: string[];
   policy?: PolicyCard[];
   fixes?: string[];
-  plugins_off?: string[];
   remove_suites?: string[];
 }
 
@@ -169,16 +167,12 @@ function runnerSteps(
   ];
 }
 
-function testsWanted(survey: Survey, choices: SetupChoices): boolean {
-  const chosen = new Set(choices.plugins ?? []);
-
-  return survey.checks.some(
-    (check) => chosen.has(check.id) && check.runs_tests,
-  );
+function testsWanted(survey: Survey): boolean {
+  return survey.checks.some((check) => check.runs_tests);
 }
 
 function toolChanges(survey: Survey, choices: SetupChoices): PlannedChange[] {
-  if (!testsWanted(survey, choices)) {
+  if (!testsWanted(survey)) {
     return [];
   }
 
@@ -218,7 +212,7 @@ function droppedRunners(
   survey: Survey,
   choices: SetupChoices,
 ): DroppedRunner[] {
-  if (!testsWanted(survey, choices)) {
+  if (!testsWanted(survey)) {
     return [];
   }
 
@@ -249,7 +243,7 @@ function runnerChanges(
   choices: SetupChoices,
   dropped: DroppedRunner[],
 ): PlannedChange[] {
-  if (!testsWanted(survey, choices)) {
+  if (!testsWanted(survey)) {
     return [];
   }
 
@@ -270,67 +264,6 @@ function runnerChanges(
   }
 
   return changes;
-}
-
-function pluginChanges(survey: Survey, choices: SetupChoices): PlannedChange[] {
-  return (choices.plugins ?? [])
-    .filter((name) => {
-      const check = survey.checks.find((one) => one.id === name);
-
-      return (
-        check !== undefined &&
-        !check.always_on &&
-        check.id !== "analysis" &&
-        !check.enabled
-      );
-    })
-    .map((name) => ({
-      id: `plugin-${name}`,
-      group: "checks" as const,
-      title: `Turn on ${survey.checks.find((one) => one.id === name)?.display ?? name}`,
-      steps: [step(survey, ["recognizer", "plugin", "add", name])],
-    }));
-}
-
-function pluginOffChanges(
-  survey: Survey,
-  choices: SetupChoices,
-): PlannedChange[] {
-  return [...new Set(choices.plugins_off ?? [])].flatMap((name) => {
-    const check = survey.checks.find((one) => one.id === name);
-
-    if (
-      check === undefined ||
-      check.always_on ||
-      check.id === "analysis" ||
-      !check.enabled
-    ) {
-      return [];
-    }
-
-    const steps =
-      check.kind === "describer"
-        ? ["describer.command", "describer.version"].map((key) =>
-            step(survey, ["recognizer", "config", "--unset", key]),
-          )
-        : [
-            step(survey, [
-              "recognizer",
-              "config",
-              "--remove-section",
-              `sensors.${name}`,
-            ]),
-          ];
-
-    return [
-      {
-        id: `plugin-off-${name}`,
-        group: "checks" as const,
-        title: `Turn off ${check.display}`,
-        steps,
-      },
-    ];
-  });
 }
 
 function suiteRemoveChanges(
@@ -428,8 +361,6 @@ export function buildChanges(
     changes: [
       ...fixes.changes,
       ...analysisChanges(survey, choices),
-      ...pluginChanges(survey, choices),
-      ...pluginOffChanges(survey, choices),
       ...suiteRemoveChanges(survey, choices),
       ...toolChanges(survey, choices),
       ...runnerChanges(survey, choices, dropped),

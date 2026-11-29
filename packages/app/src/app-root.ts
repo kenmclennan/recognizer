@@ -18,7 +18,7 @@ import { OPEN_RUN } from "./scan-freshness";
 import { type Loaded, loadScans } from "./scan-loading";
 import { openProgressModel, STOPPED_MODEL } from "./scan-open-model";
 import type { OpenActions, OpenView } from "./scan-open-view";
-import { describerRegistered, rowSensors } from "./scan-panel-model";
+import { rowSensors } from "./scan-panel-model";
 import { scanSource, setScanRepository } from "./scan-source";
 import { withSensors } from "./sensor-run";
 import { createSensorsSource } from "./sensors-source";
@@ -261,14 +261,14 @@ export function composeApp(view: AppView): App {
         repositoryState.onRevision((state) => handler(state.run)),
     },
     registered: async () => {
-      const { config } = await sensorsSource.inputs();
+      const inputs = await sensorsSource.inputs();
       const installed = await sensorsSource
         .sensorList()
         .catch(() => ({ status: "unavailable" as const, reason: "" }));
 
       return {
-        sensors: rowSensors(config, installed),
-        describerRegistered: describerRegistered(config),
+        sensors: rowSensors(inputs.config, installed, inputs.registeredSensors),
+        describerRegistered: inputs.describerRegistered,
       };
     },
     load: loadScans,
@@ -296,7 +296,13 @@ export function composeApp(view: AppView): App {
     progress: (update) => {
       runningLine = update.scanning;
       holding?.update(update.scanning);
-      renderOpenProgress();
+
+      if (explorer === null && rescanner.progress().stopped) {
+        releaseFirstScan();
+        releaseFirstScan = () => {};
+      } else {
+        renderOpenProgress();
+      }
 
       if (scanState !== null) {
         setScanState({ ...scanState, scanning: runningLine });
@@ -320,10 +326,10 @@ export function composeApp(view: AppView): App {
       refreshDoctor();
     },
     hasExplorer: () => explorer !== null,
-    blocked: (text) => {
+    blocked: (text, posted) => {
       if (explorer === null) {
         view.showMessage(text, true);
-      } else {
+      } else if (posted !== true) {
         footerView.post({
           kind: "error",
           text: `The recognizer scan exited non-zero: ${text}`,
@@ -331,6 +337,7 @@ export function composeApp(view: AppView): App {
       }
     },
     post: (input) => footerView.post(input),
+    withdraw: (id) => footerView.remove(id),
     attach: (id, extra) => footerView.attach(id, extra),
     show: (target) => explorer?.show(target),
     openLog: openLogFile,
@@ -349,6 +356,10 @@ export function composeApp(view: AppView): App {
   };
 
   function renderOpenProgress() {
+    if (openTick === null) {
+      return;
+    }
+
     openView?.render(
       openProgressModel({
         folder: folderName,
@@ -366,8 +377,8 @@ export function composeApp(view: AppView): App {
     }
 
     openView = view.showOpen(openActions);
-    renderOpenProgress();
     openTick = globalThis.setInterval(renderOpenProgress, 1000);
+    renderOpenProgress();
   }
 
   function hideOpenProgress() {
