@@ -229,6 +229,49 @@ describe("senseRepository", () => {
   );
 
   it(
+    "shows the off row and omits the stored structure file when the sensor is off",
+    async () => {
+      const root = await inProcessAppRoot({
+        config: "sensors:\n  structure: off\n",
+        files: {
+          [findingsAt("structure")]: documentText(
+            structureDocument("check", policy),
+          ),
+        },
+      });
+      const loaded = await awaitLoaded(root);
+
+      expect(statusOf(loaded.sensors ?? [], "structure")).toEqual({
+        name: "structure",
+        status: "off",
+      });
+      expect(
+        loaded.findings.some((one) => one.sensor.name === "structure"),
+      ).toBe(false);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "shows not run then could not be read for an unreadable structure file",
+    async () => {
+      const root = await inProcessAppRoot({
+        uncommitted: true,
+        files: { [findingsAt("structure")]: "{not json" },
+      });
+      const rows = (await statusesOf(root)).filter(
+        ({ name }) => name === "structure",
+      );
+
+      expect(rows).toEqual([
+        { name: "structure", status: "not run" },
+        { name: "structure", status: "failed", reason: "could not be read" },
+      ]);
+    },
+    TIMEOUT,
+  );
+
+  it(
     "keeps unknown files on the structure status",
     async () => {
       const unknownFiles = { languages: ["swift"], files: ["a.swift"] };

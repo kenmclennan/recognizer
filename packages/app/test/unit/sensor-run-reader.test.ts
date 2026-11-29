@@ -1,4 +1,9 @@
-import { Repository, type SensorFindings } from "@recognizer/core";
+import {
+  analysisDescriptorOf,
+  DEFAULT_STRUCTURE_SETTINGS,
+  Repository,
+  type SensorFindings,
+} from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import {
   inertSensors,
@@ -49,10 +54,12 @@ function statusOf(run: { statuses: { name: string }[] }, name: string) {
 
 describe("senseRepository over an unreadable config", () => {
   it("names an invalid config and runs the structure sensor on defaults", async () => {
+    const stored = structureDocument("check", policy);
     const run = await senseRepository(
       scans,
       { ...NO_INPUTS, configProblem: "sensors: [ is not valid" },
-      readerOf({ structure: documentText(structureDocument("check", policy)) }),
+      readerOf({ structure: documentText(stored) }),
+      analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS, stored),
     );
 
     expect(statusOf(run, "config.yaml")).toMatchObject({ status: "failed" });
@@ -148,7 +155,12 @@ describe("withSensors over answered lists", () => {
   it("counts shown and hidden records as the status findings", async () => {
     const counted = async (shown: string[], hidden: string[]) =>
       (
-        await senseRepository(scans, NO_INPUTS, listed(shown, hidden))
+        await senseRepository(
+          scans,
+          NO_INPUTS,
+          listed(shown, hidden),
+          analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
+        )
       ).statuses.find((status) => status.name === "lint")?.findings;
 
     expect(await counted(["a", "b"], ["c"])).toBe(3);

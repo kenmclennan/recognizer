@@ -16,6 +16,7 @@ export class FakeConfigRepository implements ConfigRepository {
   settings: StructureSettings | "off" = DEFAULT_STRUCTURE_SETTINGS;
   sensorSettingsByName: Record<string, Record<string, unknown>> = {};
   failSensorConfig: string | null = null;
+  failSettings = false;
 
   constructor(private readonly invented: FakeSensors) {}
 
@@ -90,6 +91,10 @@ export class FakeConfigRepository implements ConfigRepository {
   }
 
   structureSettings(): StructureSettings | "off" {
+    if (this.failSettings) {
+      throw new Error("the config cannot be parsed");
+    }
+
     return this.settings;
   }
 }
