@@ -207,7 +207,7 @@ export function createRescanner<Carried>(
   let record: ScanRunRecord | null = null;
   let begunRunId: string | null = null;
   let liveRunId: string | null = null;
-  let endedRunId: string | null = null;
+  const endedRunIds = new Set<string>();
   let unseenFailureRunId: string | null = null;
   let ownEnd: ScanRunRecord | null = null;
   let lateEnd: { since: number; after: string | null } | null = null;
@@ -406,6 +406,14 @@ export function createRescanner<Carried>(
     }
 
     apply(loaded);
+  }
+
+  async function reloadOrPost() {
+    try {
+      await reload();
+    } catch (error) {
+      ports.post({ kind: "error", text: `Sensors failed: ${String(error)}` });
+    }
   }
 
   function postFailure(name: string, reason: string) {
@@ -694,12 +702,6 @@ export function createRescanner<Carried>(
     }
 
     const { sensor, reason } = scan.failure;
-    const own = extractIds.get(sensor);
-
-    if (own !== undefined) {
-      return { name: sensor, id: own.id };
-    }
-
     if (sensor !== "scan") {
       return null;
     }
@@ -730,7 +732,7 @@ export function createRescanner<Carried>(
     return { name: sensor, id: held.id, reason: held.reason };
   }
 
-  function endText(scan: ScanRunRecord): MessageInput | null {
+  function endText(scan: ScanRunRecord): MessageInput {
     if (scan.phase === "finished") {
       const began = Date.parse(scan.started_at);
       const ended = Date.parse(scan.ended_at ?? scan.started_at);
@@ -743,24 +745,22 @@ export function createRescanner<Carried>(
       };
     }
 
-    if (scan.phase === "failed") {
-      return {
-        kind: "error",
-        text: `Scan failed - ${
-          scan.failure === null
-            ? `recognizer scan exited ${scan.exit ?? 1}`
-            : `${scan.failure.sensor}: ${scan.failure.reason}`
-        }`,
-      };
-    }
-
-    return null;
+    return {
+      kind: "error",
+      text: `Scan failed - ${
+        scan.failure === null
+          ? `recognizer scan exited ${scan.exit ?? 1}`
+          : `${scan.failure.sensor}: ${scan.failure.reason}`
+      }`,
+    };
   }
 
   async function endRun(scan: ScanRunRecord, late = false) {
-    if (endedRunId === scan.run_id) {
+    if (endedRunIds.has(scan.run_id)) {
       return;
     }
+
+    endedRunIds.add(scan.run_id);
 
     if (
       begunRunId !== scan.run_id &&
@@ -769,7 +769,6 @@ export function createRescanner<Carried>(
       await beginRun(scan, late);
     }
 
-    endedRunId = scan.run_id;
     liveRunId = null;
     run = { ...run, running: [], started: null };
     starting = null;
@@ -790,11 +789,7 @@ export function createRescanner<Carried>(
       overlay = { ...overlay, stopped: true };
       publish();
 
-      try {
-        await reload();
-      } catch (error) {
-        ports.post({ kind: "error", text: `Sensors failed: ${String(error)}` });
-      }
+      await reloadOrPost();
 
       ports.settled();
 
@@ -839,27 +834,25 @@ export function createRescanner<Carried>(
       sensorIds.delete(mergedSensorMessage.name);
     }
 
-    if (message !== null) {
-      const target: ShowTarget | null =
-        mergedSensorMessage === null
-          ? null
-          : {
-              kind: "sensor",
-              name: mergedSensorMessage.name,
-              reason: mergedSensorMessage.reason,
-            };
-      const id = ports.post(
-        target === null
-          ? message
-          : {
-              ...message,
-              action: { label: "Show", run: () => ports.show(target) },
-            },
-      );
+    const target: ShowTarget | null =
+      mergedSensorMessage === null
+        ? null
+        : {
+            kind: "sensor",
+            name: mergedSensorMessage.name,
+            reason: mergedSensorMessage.reason,
+          };
+    const id = ports.post(
+      target === null
+        ? message
+        : {
+            ...message,
+            action: { label: "Show", run: () => ports.show(target) },
+          },
+    );
 
-      if (scan.phase === "failed") {
-        remember(id);
-      }
+    if (scan.phase === "failed") {
+      remember(id);
     }
 
     keepStructure = scan.phase === "failed" && scan.failure?.sensor === "scan";
@@ -872,14 +865,7 @@ export function createRescanner<Carried>(
     }
 
     if (adoptedThisScan || ports.hasExplorer()) {
-      try {
-        await reload();
-      } catch (error) {
-        ports.post({
-          kind: "error",
-          text: `Sensors failed: ${String(error)}`,
-        });
-      }
+      await reloadOrPost();
     }
 
     overlay = { ...overlay, done: true };
@@ -905,11 +891,7 @@ export function createRescanner<Carried>(
     resetProgress();
     emit({ scanning: null });
 
-    try {
-      await settle();
-    } catch (error) {
-      ports.post({ kind: "error", text: String(error) });
-    }
+    await settle();
   }
 
   function progressOfRecord(): RunProgress {
@@ -1091,14 +1073,6 @@ export function createRescanner<Carried>(
       next.id !== startedFrom
     ) {
       activeSeen = next.id;
-    }
-
-    const stopped =
-      next !== null && next.state === "stopped" && next.id === activeSeen;
-
-    if (stopped && !progressNow().stopped) {
-      overlay = { ...overlay, stopped: true };
-      publish();
     }
 
     if (next !== null && next.id === activeSeen && !isRunActive(next)) {
@@ -1380,11 +1354,7 @@ export function createRescanner<Carried>(
       overlay = { ...overlay, stopped: true };
       publish();
 
-      try {
-        await reload();
-      } catch (error) {
-        ports.post({ kind: "error", text: `Sensors failed: ${String(error)}` });
-      }
+      await reloadOrPost();
 
       ports.settled();
 
@@ -1400,14 +1370,7 @@ export function createRescanner<Carried>(
     }
 
     if (adoptedThisScan || ports.hasExplorer()) {
-      try {
-        await reload();
-      } catch (error) {
-        ports.post({
-          kind: "error",
-          text: `Sensors failed: ${String(error)}`,
-        });
-      }
+      await reloadOrPost();
     }
 
     overlay = { ...overlay, done: true };
@@ -1450,10 +1413,6 @@ export function createRescanner<Carried>(
     splitting = ports
       .registered()
       .then((registered) => {
-        if (ticks !== loaded) {
-          return;
-        }
-
         const isArmed = (name: string) =>
           registered.sensors.some((one) => one.name === name && one.runsTests);
 
@@ -1511,14 +1470,7 @@ export function createRescanner<Carried>(
       }
     },
     async refresh() {
-      try {
-        await reload();
-      } catch (error) {
-        ports.post({
-          kind: "error",
-          text: `Sensors failed: ${String(error)}`,
-        });
-      }
+      await reloadOrPost();
     },
     loadTicks,
     ticks: () => ticks,
