@@ -5,6 +5,7 @@ import {
   filesIn,
   REPOSITORIES,
   repositoryFiles,
+  TYPESCRIPT_GITIGNORE,
 } from "../real/real-repositories";
 
 const REPO = join(__dirname, "../../../..");
@@ -46,5 +47,11 @@ describe("the tiny repositories of the real-plugin run", () => {
       ).toBe(true);
       expect(Object.keys(repositoryFiles(language as "python"))).toEqual(files);
     }
+  });
+});
+
+describe("the typescript fixture's ignore file", () => {
+  it("the_typescript_fixture_gitignore_ignores_the_cache_and_the_node_modules_symlink", () => {
+    expect(TYPESCRIPT_GITIGNORE).toBe(".recognizer/cache/\nnode_modules\n");
   });
 });

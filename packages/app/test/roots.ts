@@ -562,6 +562,8 @@ export async function appRoot(options: AppRootOptions = {}) {
 
   vi.resetModules();
 
+  bridge.listeners.clear();
+
   const { composeApp } = await import("../src/app-root");
   const view = recordingView();
   const app = composeApp(view);

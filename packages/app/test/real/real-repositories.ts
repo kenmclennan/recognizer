@@ -29,3 +29,5 @@ export function repositoryFiles(language: Language): Record<string, string> {
       .map((path) => [path, readFileSync(join(folder, path), "utf8")]),
   );
 }
+
+export const TYPESCRIPT_GITIGNORE = ".recognizer/cache/\nnode_modules\n";
