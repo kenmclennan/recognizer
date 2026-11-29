@@ -117,7 +117,7 @@ export type RunReport =
   | { kind: "confirmation-answered"; describe: boolean }
   | { kind: "describe-halted"; halt: DescribeHalt }
   | { kind: "structure"; state: RunStructure["state"]; files: number | null }
-  | { kind: "logged"; log: string | null }
+  | { kind: "logged"; logPath: string | null }
   | { kind: "ended"; end: RunEnd }
   | { kind: "unreadable" };
 
@@ -153,7 +153,7 @@ export interface RunView {
   confirmation: RunConfirmation | null;
   describeHalt: DescribeHalt | null;
   structure: RunStructure | null;
-  log: string | null;
+  logPath: string | null;
 }
 
 export interface RunFields {
@@ -173,7 +173,7 @@ export interface RunFields {
   confirmation?: RunConfirmation | null;
   describeHalt?: DescribeHalt | null;
   structure?: RunStructure | null;
-  log?: string | null;
+  logPath?: string | null;
   plannedMs?: PlannedEstimates;
 }
 
@@ -210,7 +210,7 @@ export class Run {
   readonly confirmation: RunConfirmation | null;
   readonly describeHalt: DescribeHalt | null;
   readonly structure: RunStructure | null;
-  readonly log: string | null;
+  readonly logPath: string | null;
   readonly plannedMs: PlannedEstimates;
 
   constructor(fields: RunFields) {
@@ -232,7 +232,7 @@ export class Run {
     this.confirmation = fields.confirmation ?? null;
     this.describeHalt = fields.describeHalt ?? null;
     this.structure = fields.structure ?? null;
-    this.log = fields.log ?? null;
+    this.logPath = fields.logPath ?? null;
     this.plannedMs = fields.plannedMs ?? {};
   }
 
@@ -333,7 +333,7 @@ export class Run {
       confirmation: this.confirmation,
       describeHalt: this.describeHalt,
       structure: this.structure,
-      log: this.log,
+      logPath: this.logPath,
       plannedMs: this.plannedMs,
       ...changes,
     });
@@ -511,7 +511,7 @@ export class Run {
           structure: { state: report.state, files: report.files },
         });
       case "logged":
-        return this.logged(report.log, at);
+        return this.logged(report.logPath, at);
       case "ended":
         return this.ending(report.end, at);
     }
@@ -595,16 +595,16 @@ export class Run {
     });
   }
 
-  private logged(log: string | null, at: number | null): Run {
+  private logged(logPath: string | null, at: number | null): Run {
     const settled = this.settleDescribe(this.plugins, true, at);
 
-    if (log === null || log === "" || this.log !== null) {
+    if (logPath === null || logPath === "" || this.logPath !== null) {
       return settled.some((one, at) => one !== this.plugins[at])
         ? this.with({ plugins: settled })
         : this;
     }
 
-    return this.with({ log, plugins: settled });
+    return this.with({ logPath, plugins: settled });
   }
 
   private ending(end: RunEnd, at: number | null): Run {
@@ -702,7 +702,7 @@ export class Run {
       describeHalt:
         this.describeHalt === null ? null : { ...this.describeHalt },
       structure: this.structure === null ? null : { ...this.structure },
-      log: this.log,
+      logPath: this.logPath,
     };
   }
 }

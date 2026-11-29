@@ -34,6 +34,26 @@ describe("result set", () => {
     expect(first.of("tally")).toHaveLength(1);
   });
 
+  it("flags the findings and the overlay separately", () => {
+    const held = ResultSet.empty().reported("tally", AT, reportedResult());
+    const findings = held.findingsFlaggedUnreadable("tally");
+    const overlay = held.overlayFlaggedUnreadable("tally");
+    const counts = (set: ResultSet) => {
+      const view = set.view(["tally"]).tally;
+
+      return [view?.findingsUnreadable, view?.overlayUnreadable];
+    };
+
+    expect(counts(findings)).toEqual([1, 0]);
+    expect(counts(overlay)).toEqual([0, 1]);
+    expect(counts(held)).toEqual([0, 0]);
+
+    const empty = ResultSet.empty();
+
+    expect(empty.findingsFlaggedUnreadable("tally").of("tally")).toEqual([]);
+    expect(empty.overlayFlaggedUnreadable("tally").of("tally")).toEqual([]);
+  });
+
   it("a_stopped_run_keeps_the_results_reported_before_the_stop", () => {
     const held = ResultSet.empty().reported("tally", AT, reportedResult());
     const stopped = run()
@@ -91,9 +111,9 @@ describe("result set", () => {
     const { results } = holder.current();
 
     expect(results.tally?.results).toHaveLength(1);
-    expect(results.tally?.results[0]?.unreadable).toBe(true);
-    expect(results.tally?.unreadable).toBe(1);
-    expect(results.margin?.unreadable).toBe(0);
+    expect(results.tally?.results[0]?.findingsUnreadable).toBe(true);
+    expect(results.tally?.findingsUnreadable).toBe(1);
+    expect(results.margin?.findingsUnreadable).toBe(0);
     expect(
       results.margin?.results.map(({ reportedAt }) => reportedAt),
     ).toContain("2026-11-24T11:00:00.000Z");

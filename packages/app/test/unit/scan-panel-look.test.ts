@@ -43,7 +43,7 @@ const current = { kind: "extract-current" };
 const describing = (total) => ({ kind: "plugin-started", name: "describe", progress: { done: 0, total, unit: "files" }, phase: "describe" });
 const sensing = (total) => ({ kind: "structure", state: "done", files: 0 });
 const entry = (phase, name, reason) => phase === "describe" ? { kind: "plugin-item", name: "describe", item: name, ok: reason === undefined, reason: reason ?? "", phase: "describe" } : reason === undefined ? { kind: "plugin-ended", name, state: "finished" } : { kind: "plugin-ended", name, state: "failed", failure: { reason, diagnosis: null } };
-const summary = { kind: "summary", exit: 0, log: null };
+const summary = { kind: "summary", exit: 0, logPath: null };
 const gate = () => { let release = () => {}; const promise = new Promise((resolve) => { release = resolve; }); return { promise, release }; };
 
 let unknownNow = null;
@@ -243,7 +243,7 @@ async function mount(fake, given = undefined, scanned = true, viewFiles = {}, fi
 
   const moduleFake = fakeScan({
     defaults: { describe: true, sensors: false },
-    steps: [current, describing(2), entry("describe", "app/a.py", "no describer"), entry("describe", "app/b.py", "no describer"), { kind: "summary", exit: 1, log: "y-scan" }],
+    steps: [current, describing(2), entry("describe", "app/a.py", "no describer"), entry("describe", "app/b.py", "no describer"), { kind: "summary", exit: 1, logPath: "y-scan" }],
     result: { status: "finished", exitCode: 1 },
   });
   const m = await mount(moduleFake);

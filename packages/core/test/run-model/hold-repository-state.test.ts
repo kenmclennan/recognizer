@@ -644,10 +644,10 @@ describe("repository state holder", () => {
 
     const state = holder.current();
 
-    expect(state.results.margin?.results[0]?.unreadable).toBe(true);
+    expect(state.results.margin?.results[0]?.overlayUnreadable).toBe(true);
     expect(state.results.margin?.results[0]?.overlay).toBe("overlay:margin");
-    expect(state.results.margin?.unreadable).toBe(1);
-    expect(state.results.tally?.unreadable).toBe(0);
+    expect(state.results.margin?.overlayUnreadable).toBe(1);
+    expect(state.results.tally?.overlayUnreadable).toBe(0);
   });
 
   it("a_manifest_carries_every_field_the_app_renders", () => {
@@ -1132,8 +1132,8 @@ describe("repository state holder", () => {
     const state = holder.current();
 
     expect(state.results.margin?.results).toHaveLength(1);
-    expect(state.results.margin?.unreadable).toBe(0);
-    expect(state.results.tally?.unreadable).toBe(1);
+    expect(state.results.margin?.findingsUnreadable).toBe(0);
+    expect(state.results.tally?.findingsUnreadable).toBe(1);
     expect(fakes.findings.readCommits()[0]?.stored).toHaveLength(2);
   });
 
@@ -1144,7 +1144,7 @@ describe("repository state holder", () => {
     fakes.active.start({ sensors: ["tally"], phase: "running" });
     fakes.active.report(started("tally"), ended("tally"), {
       kind: "logged",
-      log: "run-1",
+      logPath: "run-1",
     });
     fakes.active.end("finished");
     holder.refresh();
@@ -1152,7 +1152,7 @@ describe("repository state holder", () => {
     const run = holder.current().run;
 
     expect(run?.state).toBe("finished");
-    expect(run?.log).toBe("run-1");
+    expect(run?.logPath).toBe("run-1");
   });
 
   it("a summary in a later read than the end leaves the log null", () => {
@@ -1163,13 +1163,13 @@ describe("repository state holder", () => {
     fakes.active.report(started("tally"), ended("tally"));
     fakes.active.end("finished");
     holder.refresh();
-    fakes.active.report({ kind: "logged", log: "run-1" });
+    fakes.active.report({ kind: "logged", logPath: "run-1" });
     holder.refresh();
 
     const run = holder.current().run;
 
     expect(run?.state).toBe("finished");
-    expect(run?.log).toBeNull();
+    expect(run?.logPath).toBeNull();
   });
 
   it("a killed run ends every plugin run stopped and names only the sensors that ran", () => {
@@ -1404,7 +1404,7 @@ describe("repository state holder installed facts", () => {
       });
       holder.refresh();
 
-      expect(holder.current().results.tally?.unreadable).toBe(1);
+      expect(holder.current().results.tally?.overlayUnreadable).toBe(1);
       expect(holder.current().rows.tally).toBe("ran");
     });
 
@@ -1623,7 +1623,7 @@ describe("an unreadable findings file is judged once", () => {
     holder.refresh();
 
     expect(holder.current().rows.tally).toBe("failed");
-    expect(holder.current().results.tally?.unreadable).toBe(1);
+    expect(holder.current().results.tally?.findingsUnreadable).toBe(1);
   });
 
   it("the_same_file_made_valid_again_is_ran_and_unflagged", () => {
@@ -1635,7 +1635,7 @@ describe("an unreadable findings file is judged once", () => {
     holder.refresh();
 
     expect(holder.current().rows.tally).toBe("ran");
-    expect(holder.current().results.tally?.unreadable).toBe(0);
+    expect(holder.current().results.tally?.findingsUnreadable).toBe(0);
   });
 
   it("an_unregistered_stored_name_is_failed_with_no_results_key", () => {
@@ -1650,8 +1650,9 @@ describe("an unreadable findings file is judged once", () => {
   });
 
   it("one_refresh_mixes_no_entry_entry_overlay_and_valid_names", () => {
-    const fakes = fakesWith("bare", "held", "over", "plain");
+    const fakes = fakesWith("bare", "held", "over", "plain", "commit");
     const holder = holderOver(fakes);
+    const at = "c".repeat(40);
 
     fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
     fakes.findings.save(ROOT, findingsOf("held", { "a.py": "h1" }));
@@ -1666,22 +1667,32 @@ describe("an unreadable findings file is judged once", () => {
       status: "invalid",
       reason: "bad",
     });
+    fakes.findings.holdCommit(at, {
+      name: "commit",
+      status: "invalid",
+      reason: "the document is not valid",
+    });
     holder.refresh();
 
     const state = holder.current();
+    const flags = (name: string) => [
+      state.results[name]?.findingsUnreadable,
+      state.results[name]?.overlayUnreadable,
+    ];
 
     expect([
       state.rows.bare,
       state.rows.held,
       state.rows.over,
       state.rows.plain,
-    ]).toEqual(["failed", "failed", "ran", "ran"]);
-    expect([
-      state.results.bare?.unreadable,
-      state.results.held?.unreadable,
-      state.results.over?.unreadable,
-      state.results.plain?.unreadable,
-    ]).toEqual([0, 1, 1, 0]);
+      state.rows.commit,
+    ]).toEqual(["failed", "failed", "ran", "ran", "not run"]);
+    expect(flags("bare")).toEqual([0, 0]);
+    expect(flags("held")).toEqual([1, 0]);
+    expect(flags("over")).toEqual([0, 1]);
+    expect(flags("plain")).toEqual([0, 0]);
+    expect(flags("commit")).toEqual([1, 0]);
     expect(state.results.bare?.results).toEqual([]);
+    expect(state.results.commit?.results[0]?.findingsUnreadable).toBe(true);
   });
 });

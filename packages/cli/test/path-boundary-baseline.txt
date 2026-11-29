@@ -1,9 +1,5 @@
 baselines packages/cli/src/check-command.ts
 responsibilities packages/cli/src/serve/responsibilities-ops.ts
-run-log packages/app/src/app-root.ts
-run-log packages/app/src/rescanner.ts
-run-log packages/app/src/run-log-path.ts
-run-log packages/app/src/scan-run-model.ts
 serve-scratch packages/cli/src/serve/scan-files.ts
 serve-scratch packages/cli/src/serve/sensor-work.ts
 serve-scratch packages/cli/src/serve/service.ts

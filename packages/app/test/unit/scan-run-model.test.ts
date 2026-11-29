@@ -94,7 +94,7 @@ function runOf(over: RunOver, plugins?: PluginOver[]): Run {
     confirmation: null,
     describeHalt: null,
     structure: null,
-    log: null,
+    logPath: null,
   };
 }
 
@@ -305,7 +305,7 @@ describe("the run model", () => {
             reason: "suite web left no coverage report at coverage/lcov.info",
           },
         },
-        { log: "20261112-scan" },
+        { logPath: ".recognizer/cache/log/20261112-scan.json" },
       ),
     );
     const bare = model(

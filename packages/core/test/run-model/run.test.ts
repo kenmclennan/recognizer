@@ -658,24 +658,28 @@ describe("run extract and describe", () => {
   it("logged_sets_once_ignores_null_and_empty_and_is_refused_on_an_ended_run", () => {
     const run = extracting([]);
 
-    expect(run.apply({ kind: "logged", log: null }).view().log).toBeNull();
-    expect(run.apply({ kind: "logged", log: "" }).view().log).toBeNull();
+    expect(
+      run.apply({ kind: "logged", logPath: null }).view().logPath,
+    ).toBeNull();
+    expect(
+      run.apply({ kind: "logged", logPath: "" }).view().logPath,
+    ).toBeNull();
 
-    const logged = run.apply({ kind: "logged", log: "run-1" });
+    const logged = run.apply({ kind: "logged", logPath: "run-1" });
 
-    expect(logged.view().log).toBe("run-1");
-    expect(logged.apply({ kind: "logged", log: "run-2" }).view().log).toBe(
-      "run-1",
-    );
+    expect(logged.view().logPath).toBe("run-1");
+    expect(
+      logged.apply({ kind: "logged", logPath: "run-2" }).view().logPath,
+    ).toBe("run-1");
     expect(() =>
-      logged.stopped(null).apply({ kind: "logged", log: "run-3" }),
+      logged.stopped(null).apply({ kind: "logged", logPath: "run-3" }),
     ).toThrow(InvalidEntity);
   });
 
   it("logged_ends_a_describe_run_still_running", () => {
     const run = describing(3)
       .apply(item("a.py", true))
-      .apply({ kind: "logged", log: "run-1" });
+      .apply({ kind: "logged", logPath: "run-1" });
 
     expect(run.plugin("describe", "describe").state).toBe("finished");
   });

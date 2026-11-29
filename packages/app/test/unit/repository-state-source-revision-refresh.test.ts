@@ -96,7 +96,9 @@ describe("refreshOnChange", () => {
     publish(
       snapshotOf(2, ["crap"], {
         run: running,
-        results: { crap: { unreadable: 0, results: [] } },
+        results: {
+          crap: { findingsUnreadable: 0, overlayUnreadable: 0, results: [] },
+        },
       }),
     );
     await tick();
@@ -105,7 +107,9 @@ describe("refreshOnChange", () => {
 
     publish(
       snapshotOf(3, ["crap"], {
-        results: { crap: { unreadable: 0, results: [] } },
+        results: {
+          crap: { findingsUnreadable: 0, overlayUnreadable: 0, results: [] },
+        },
         inputsDigest: "e",
       }),
     );
