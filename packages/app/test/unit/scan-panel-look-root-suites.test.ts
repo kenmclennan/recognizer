@@ -4,6 +4,7 @@ import { webkit } from "../../src/look-page";
 import {
   chunksWith,
   type Facts,
+  FINISHED_ONLY_GROUP,
   GROUPS3B,
   scanPanelFacts,
 } from "../scan-panel-look-root-support";
@@ -15,6 +16,7 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     f = (
       await scanPanelFacts([
         GROUPS3B,
+        FINISHED_ONLY_GROUP,
         ...chunksWith([
           "ticked",
           "reopened",
@@ -24,6 +26,10 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
       ])
     ).facts;
   }, scaledTimeout(900000));
+
+  it("ends a run whose recording holds no running record and restores the Scan button", () => {
+    expect(f.finishedOnlyRun).toEqual({ run: true, stop: false });
+  });
 
   it("two_quick_tick_clicks_apply_in_order", () => {
     const r = f.rapidTicks;
