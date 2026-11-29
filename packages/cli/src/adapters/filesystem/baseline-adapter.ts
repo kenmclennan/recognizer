@@ -145,6 +145,22 @@ export function serialiseBaseline(entries: BaselineEntry[]): string {
   return `${JSON.stringify({ schema_version: 1, violations: sorted }, null, 2)}\n`;
 }
 
+export const BASELINE_RELATIVE = ".recognizer/baselines/violations.json";
+
+export function baselineFile(root: string): string {
+  return `${root.replace(/\/+$/, "")}/${BASELINE_RELATIVE}`;
+}
+
+export class BaselineUnreadable extends InputError {
+  readonly reason: string;
+
+  constructor(path: string, reason: string) {
+    super([`cannot read baseline file: ${path}`]);
+    this.name = "BaselineUnreadable";
+    this.reason = reason;
+  }
+}
+
 export class BaselineAdapter implements BaselineRepository {
   constructor(private readonly io: Io) {}
 
@@ -157,8 +173,8 @@ export class BaselineAdapter implements BaselineRepository {
 
     try {
       text = this.io.readFile(path);
-    } catch {
-      throw new InputError([`cannot read baseline file: ${path}`]);
+    } catch (error) {
+      throw new BaselineUnreadable(path, (error as Error).message);
     }
 
     return parseBaseline(text);
