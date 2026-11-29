@@ -1,10 +1,32 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { collectFacts, here, webkit } from "../../src/look-page";
+import { digestOf, lookRoot, scanProgram } from "../look-root";
 
-const HARNESS = `
+const MODULES = ["app/hub.py", "app/a.py", "lib/c.py", "lib/d.py", "lib/e.py"];
+const edge = (to: string, names: string[]) => ({
+  from: "app/hub.py",
+  to,
+  kind: "depends",
+  line: 1,
+  names,
+});
+const TEXT = "x = 1\n";
+const SCAN = {
+  files: MODULES.map((path) => ({ path, hash: digestOf(TEXT) })),
+  modules: MODULES.map((id) => ({ id, kind: "module" })),
+  edges: [
+    edge("app/a.py", ["A"]),
+    edge("lib/c.py", ["C"]),
+    edge("lib/d.py", ["D"]),
+    edge("lib/e.py", ["E"]),
+  ],
+  foreign: [],
+};
+
+const HARNESS = (recording: unknown) => `
 window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
-import { loadedOf, mountExplorer } from ${JSON.stringify(here("../test/unit/look-support.ts"))};
+import { drawRecording } from ${JSON.stringify(here("../test/look-draw.ts"))};
 
 let layouts = 0;
 window.__fakeWorker = () => {
@@ -30,17 +52,14 @@ window.__fakeWorker = () => {
   };
 };
 
-const edge = (to, names) => ({ from: "app/hub.py", to, kind: "depends", line: 1, names });
-const scan = {
-  modules: ["app/hub.py", "app/a.py", "lib/c.py", "lib/d.py", "lib/e.py"].map((id) => ({ id, kind: "module" })),
-  edges: [edge("app/a.py", ["A"]), edge("lib/c.py", ["C"]), edge("lib/d.py", ["D"]), edge("lib/e.py", ["E"])],
-  foreign: [],
-};
-const loaded = loadedOf({ modules: scan.modules.map((m) => m.id), scans: [{ file: "scan.json", scan }] });
+const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+const recording = ${JSON.stringify(recording)};
 
-const app = document.getElementById("app");
-mountExplorer({ container: app, loaded, title: "demo", onCount: (text) => { document.getElementById("module-count").textContent = text; } });
-
+(async () => {
+await drawRecording(document.getElementById("content"), recording);
+await tick();
+await tick();
+layouts = 0;
 const click = (node) => node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
 const key = (k) => document.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
 const cs = (node) => getComputedStyle(node);
@@ -83,7 +102,7 @@ const panelChevrons = () => document.querySelectorAll(".inspector-panel svg.chev
 facts.afterHeadClick = { heads: heads().map((h) => h.querySelector(".dep-label").textContent + " " + h.querySelector(".dep-count").textContent), rows: sectionRows(), chevrons: panelChevrons() };
 click(document.querySelector(".inspector-panel .dep-folder .dep-path"));
 facts.afterGroupClick = { rows: sectionRows(), chevrons: panelChevrons() };
-facts.iconTitles = [...document.querySelectorAll("button")].filter((b) => b.querySelector("svg.i") && !b.classList.contains("reye")).map((b) => b.title || b.getAttribute("data-label") || "");
+facts.iconTitles = [...document.querySelectorAll(".explorer button")].filter((b) => b.querySelector("svg.i") && !b.classList.contains("reye")).map((b) => b.title || b.getAttribute("data-label") || "");
 facts.barText = [...document.querySelectorAll(".selection-bar button")].map((b) => b.textContent);
 
 facts.groupHeads = [...document.querySelectorAll(".inspector-panel .dep-folder .dep-path")].map((r) => r.textContent);
@@ -176,6 +195,7 @@ click(treeRow("app/hub.py").querySelector(".reye"));
 facts.hideSelected = { selected: selected(), tree: aria(treeRow("app/hub.py")), box: document.querySelector('.box[data-id="app/hub.py"]') === null };
 
 document.getElementById("out").textContent = btoa(unescape(encodeURIComponent(JSON.stringify(facts))));
+})().catch((e) => { document.getElementById("out").textContent = btoa(unescape(encodeURIComponent("ERR " + e.message + " " + e.stack))); });
 `;
 
 type Facts = {
@@ -274,7 +294,15 @@ type Facts = {
 };
 
 async function collect(): Promise<Facts> {
-  return collectFacts<Facts>(HARNESS, "explorer-picker", "app");
+  const { produced: _produced, ...recording } = await lookRoot({
+    config: "sensors:\n  structure: off\n",
+    files: Object.fromEntries(MODULES.map((id) => [id, TEXT])),
+    programs: {
+      "recognizer-scan-typescript": scanProgram(SCAN, ["python"]),
+    },
+  });
+
+  return collectFacts<Facts>(HARNESS(recording), "explorer-picker");
 }
 
 describe.skipIf(webkit === undefined)("the picker as inspector tabs", () => {
