@@ -6,13 +6,14 @@ import { inProcessAppRoot } from "../in-process-root";
 
 const TEST_TIMEOUT = 60_000;
 
-async function heldFirstScan(held: boolean) {
+async function heldFirstScan(held: boolean, heldKinds: "run"[] = []) {
   const gate = new Gate();
   const begun: string[] = [];
 
   gate.hold();
 
   const root = await inProcessAppRoot({
+    held: heldKinds,
     programs: {
       "recognizer-scan-typescript": typescriptScanner({
         gate,
@@ -101,6 +102,29 @@ describe("stopping the first scan", () => {
       expect(stopped).toHaveLength(1);
       expect(root.view.opens.filter((one) => !one.removed)).toHaveLength(1);
       expect(root.view.messages).toEqual([]);
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    "stopping the first scan before its run begins ends the overlay on the stopped record",
+    async () => {
+      const { root, open } = await heldFirstScan(true, ["run"]);
+
+      await root.service.signal(3000);
+
+      expect(root.view.opens.length).toBeGreaterThanOrEqual(1);
+      expect(root.view.opens).toHaveLength(2);
+
+      const latest = root.view.opens[root.view.opens.length - 1];
+      const last = latest?.renders[latest.renders.length - 1] as OpenModel;
+
+      expect(last.kind).toBe("stopped");
+      expect(titleOf(last)).toBe("Scan stopped");
+      expect(open.removed).toBe(true);
+
+      root.delivery.hold("run").release();
+      root.delivery.hold("outcome").release();
     },
     TEST_TIMEOUT,
   );
