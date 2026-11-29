@@ -1,11 +1,5 @@
-import { join } from "node:path";
 import type { Finding, Repository } from "@recognizer/core";
-import type { Io } from "./cli.js";
-import {
-  type MetricDeclaration,
-  type Overlay,
-  validateOverlay,
-} from "./overlays.js";
+import type { MetricDeclaration, Overlay } from "./overlays.js";
 
 export const STRUCTURE_OVERLAY_METRICS: MetricDeclaration[] = [
   { name: "complexity", type: "count", granularity: "member", bad: "high" },
@@ -17,10 +11,6 @@ export const STRUCTURE_OVERLAY_METRICS: MetricDeclaration[] = [
   },
   { name: "duplication", type: "count", granularity: "module", bad: "high" },
 ];
-
-export function structureOverlayFile(root: string): string {
-  return join(root, ".recognizer", "cache", "overlays", "structure.json");
-}
 
 export interface StructureMeasures {
   commit: string;
@@ -104,28 +94,4 @@ export function buildStructureOverlay(measures: StructureMeasures): Overlay {
     metrics: STRUCTURE_OVERLAY_METRICS.map((metric) => ({ ...metric })),
     values,
   };
-}
-
-export function writeStructureOverlay(
-  io: Io,
-  root: string,
-  overlay: Overlay,
-): void {
-  validateOverlay(overlay, {
-    commit: overlay.commit,
-    modified: overlay.modified,
-    metrics: STRUCTURE_OVERLAY_METRICS,
-  });
-
-  const target = structureOverlayFile(root);
-  const temp = `${target}.tmp`;
-
-  try {
-    io.writeFile(temp, `${JSON.stringify(overlay, null, 2)}\n`);
-    io.rename(temp, target);
-  } catch (error) {
-    io.remove(temp);
-
-    throw error;
-  }
 }

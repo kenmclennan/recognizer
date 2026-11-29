@@ -185,7 +185,7 @@ describe("production code outside a repository adapter does not touch the run-lo
     expect(Object.values(report).flatMap((one) => one.unlisted)).toEqual([]);
     expect(Object.values(report).flatMap((one) => one.stale)).toEqual([]);
     expect(flagged.length).toBe(baseline.length);
-    expect(baseline.length).toBe(27);
+    expect(baseline.length).toBe(26);
   });
 });
 
@@ -332,7 +332,7 @@ describe("production code outside a repository adapter does not touch the other 
       findings: 0,
       baselines: 1,
       "scan-run-files": 5,
-      "structure-overlay": 1,
+      "structure-overlay": 0,
       "config-policy": 7,
       "serve-scratch": 3,
       responsibilities: 1,
