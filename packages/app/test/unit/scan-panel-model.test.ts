@@ -7,10 +7,10 @@ import {
 import type { ScanRunRecord } from "recognizer";
 import {
   estimateFrom,
+  type NamedRunRecord,
   type ScanHistory,
   scanHistory,
   tickedPhases,
-  validateRunRecord,
 } from "recognizer";
 import { describe, expect, it } from "vitest";
 import type { ScanState } from "../../src/footer-scan";
@@ -156,6 +156,19 @@ describe("scanPanel rows", () => {
     ]);
     expect(rows).not.toContain("Structure");
     expect(scanPanel(input()).rows[0]?.key).toBe("structure");
+  });
+
+  it("an off sensor row changes nothing the panel shows", () => {
+    const spare = {
+      name: "spare",
+      status: "off",
+    } as PanelInput["sensors"][number];
+    const withOff = input({ sensors: [spare] });
+
+    expect(withOff.sensors.some(({ status }) => status === "off")).toBe(true);
+    expect(JSON.stringify(scanPanel(withOff))).toBe(
+      JSON.stringify(scanPanel(input())),
+    );
   });
 
   it("titles the structure row by the published display", () => {
@@ -2208,7 +2221,7 @@ describe("scanPanel estimate line", () => {
         arguments: [],
         outcome: "ok",
         exit: 0,
-        structure_ms: 6000,
+        analysis_ms: 6000,
         phases: [
           {
             phase: "sense",
@@ -2233,7 +2246,7 @@ describe("scanPanel estimate line", () => {
   const history = scanHistory(
     files.map(({ name, text }) => ({
       name,
-      record: validateRunRecord(JSON.parse(text)),
+      record: JSON.parse(text) as NamedRunRecord["record"],
     })),
   );
   type Given = Partial<PanelInput> & { history?: ScanHistory | undefined };

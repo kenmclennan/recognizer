@@ -65,6 +65,7 @@ const expected: Record<string, string[]> = {
     "published-languages-adapter.ts",
     "repository-checks-adapter.ts",
     "scanners-adapter.ts",
+    "scope-staging-adapter.ts",
     "selection-files-adapter.ts",
     "sensor-catalog-adapter.ts",
     "sensors-adapter.ts",

@@ -12,7 +12,6 @@ import {
 import type { MessageInput } from "../../src/message-tray";
 import type { Registered } from "../../src/rescanner";
 import type { ResponsibilitiesPort } from "../../src/responsibilities-port";
-import { planFromFacts } from "../../src/scan-fake";
 import type { Loaded } from "../../src/scan-loading";
 import type { RowSensor } from "../../src/scan-panel-model";
 import type { ViewComparisons } from "../../src/view-comparisons";
@@ -24,6 +23,11 @@ import {
   measuredOfDocument,
   splitFor,
 } from "../freshness-support";
+import {
+  type LoadedPlanData,
+  NO_PLAN_DATA,
+  planFromFacts,
+} from "../plan-service-fake";
 import { type DocScan, repositoryFrom } from "./repository-from";
 import {
   type FindingsLiteral,
@@ -101,8 +105,15 @@ export function loadedOf(
   };
 }
 
-export function scanHostOf(overrides: Partial<ScanHost> = {}): ScanHost {
-  return { ...inertScanHost, plan: planFromFacts, ...overrides };
+export function scanHostOf(
+  overrides: Partial<ScanHost> = {},
+  facts: () => LoadedPlanData = () => NO_PLAN_DATA,
+): ScanHost {
+  return {
+    ...inertScanHost,
+    plan: (request) => planFromFacts(request, facts()),
+    ...overrides,
+  };
 }
 
 export function registeredWith(

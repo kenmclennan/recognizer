@@ -1,6 +1,6 @@
 import type { RunReport } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { type FakeScan, fakeScan } from "../../src/scan-fake";
+import { EMPTY_PLAN, type FakeScan, fakeScan } from "../../src/scan-fake";
 
 function reportsOf(fake: FakeScan): RunReport[] {
   const reports: RunReport[] = [];
@@ -114,5 +114,29 @@ describe("fakeScan", () => {
       suites: { crap: { ticked: ["unit"], known: ["unit", "web"] } },
       folds: ["crap"],
     });
+  });
+});
+
+describe("fakeScan plans", () => {
+  it("fakeScan answers the empty plan by default", async () => {
+    const request = {
+      repository: ".",
+      mode: "bring" as const,
+      ticks: {
+        describe: false,
+        analysis: true,
+        ticked: [],
+        armed: [],
+        onlyView: false,
+        suites: {},
+        folds: [],
+      },
+      scope: null,
+      changed: [],
+    };
+    const fake = fakeScan();
+
+    expect(await fake.plan(request)).toEqual(EMPTY_PLAN);
+    expect(fake.planned).toEqual([request]);
   });
 });

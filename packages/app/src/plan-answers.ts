@@ -1,31 +1,67 @@
-import { type LoadedPlanData, latestPlanOnly } from "./plan-reads";
+import { Repository } from "@recognizer/core";
 import { fingerprint } from "./planned-work";
 import type { PlanRequest, ScanPlanView } from "./scan-freshness";
-import type { PlanAnswer } from "./scan-panel-model";
+import {
+  type PanelInput,
+  type PlanAnswer,
+  rowSensors,
+} from "./scan-panel-model";
 
 export type PlanAnswers = {
   ask(request: PlanRequest, stamp?: string): void;
   answerFor(request: PlanRequest, stamp?: string): PlanAnswer | null;
 };
 
-export function planStampOf(facts: LoadedPlanData): string {
-  const lines = facts.scans.files.map(
-    ({ path }) => `${path}=${facts.lineKinds(path)}`,
+export function planStampOf(input: PanelInput): string {
+  const lines = input.lines.modules.map(
+    (id) => `${id}=${input.lines.of(id).kind}`,
   );
-  const hashes = facts.scans.extractions.flatMap((extraction) =>
-    extraction.files.map(({ path, hash }) => `${path}:${hash}`),
+  const hashes = (input.scans ?? Repository.empty).extractions.flatMap(
+    (extraction) => extraction.files.map(({ path, hash }) => `${path}:${hash}`),
   );
+  const measured = Object.fromEntries(
+    input.sensors.map(({ name, status, measured }) => [
+      name,
+      status === "not run" ? null : (measured ?? {}),
+    ]),
+  );
+  const rows = rowSensors(
+    input.config,
+    input.installed,
+    input.registeredSensors,
+  ).map(({ name, display, runsTests, scoped, suites }) => ({
+    name,
+    display,
+    runsTests,
+    scoped,
+    suites,
+  }));
 
   return fingerprint(
     JSON.stringify([
-      facts.measured,
-      facts.tests,
-      facts.describerRegistered,
-      facts.sensors,
+      measured,
+      input.tests ?? null,
+      input.describerRegistered,
+      rows,
       lines,
       hashes,
     ]),
   );
+}
+
+export function latestPlanOnly(
+  ask: (request: PlanRequest) => Promise<ScanPlanView>,
+): (request: PlanRequest) => Promise<ScanPlanView | null> {
+  let latest = 0;
+
+  return async (request) => {
+    latest += 1;
+
+    const mine = latest;
+    const view = await ask(request);
+
+    return mine === latest ? view : null;
+  };
 }
 
 function keyOf(request: PlanRequest, stamp: string): string {
