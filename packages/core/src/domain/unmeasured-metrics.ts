@@ -21,3 +21,17 @@ export function complexityUnmeasured(
     document.settings.complexity_limit === undefined
   );
 }
+
+export function unmeasuredOf(
+  structure: StructureSettings | "off",
+  stored: SensorFindingsHeader | null,
+): string[] {
+  if (structure === "off" || stored === null) {
+    return [];
+  }
+
+  return [
+    ...(duplicationUnmeasured(stored, structure) ? ["duplication"] : []),
+    ...(complexityUnmeasured(stored, structure) ? ["complexity"] : []),
+  ];
+}
