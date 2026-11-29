@@ -4,6 +4,7 @@ import {
   coreSentenceOf,
   documentFreshness,
   type Finding,
+  findingsDocumentOrderOf,
   identityKey,
   measuredFiles,
   Repository,
@@ -385,9 +386,19 @@ export function fakeSensors(
         }
       }
 
+      const analysis = await fake.analysis().catch(() => null);
+      const names = findings.files.map(({ name }) => name);
+
       return {
         findings,
         overlays,
+        documentOrder: findingsDocumentOrderOf({
+          structureRan:
+            analysis === null
+              ? names.includes("structure")
+              : analysis.status.status === "ran",
+          names,
+        }),
         refusals: fake.refusals,
         freshness,
         lastRun: fake.lastRun,
