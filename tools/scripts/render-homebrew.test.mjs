@@ -187,7 +187,7 @@ describe("renderUnit and renderBundle on the committed templates", () => {
     expect(text).not.toContain("@@");
   });
 
-  it("renders the sensors unit as three formulae with one url and different links", () => {
+  it("renders the sensors unit as two formulae with one url and different links", () => {
     const out = makeTempDir("brew-sensors-");
     const names = renderUnit(ROOT, "sensors", "4.5.6", UNIT_SHA, out);
     const texts = names.map((name) =>
@@ -254,7 +254,7 @@ describe("renderUnit and renderBundle on the committed templates", () => {
     }
   });
 
-  it("renders the bundle depending on the nine formulae and nothing else", () => {
+  it("renders the bundle depending on the eight formulae and nothing else", () => {
     const out = makeTempDir("brew-bundle-");
 
     renderBundle(ROOT, 3, UNIT_SHA, out);

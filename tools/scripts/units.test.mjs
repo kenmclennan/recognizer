@@ -37,7 +37,7 @@ function pullRequestPaths(text) {
 }
 
 describe("tools/packaging/units.json", () => {
-  it("holds seven units and nine formulae named by the design", () => {
+  it("holds seven units and eight formulae named by the design", () => {
     expect(UNITS.map(({ unit }) => unit)).toEqual([
       "scan-python",
       "scan-typescript",
