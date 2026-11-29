@@ -10,6 +10,7 @@ export const OPERATIONS = [
   "repository.watch",
   "repository.unwatch",
   "repository.state",
+  "repository.reread",
   "structure.read",
   "results.read",
   "results.clear",

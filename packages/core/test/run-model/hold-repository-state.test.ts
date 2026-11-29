@@ -1068,3 +1068,53 @@ describe("repository state holder", () => {
     });
   });
 });
+
+describe("repository state holder installed facts", () => {
+  const displayOf = (state: RepositoryState, name: string) =>
+    state.registry.entries.find((entry) => entry.name === name)?.manifest
+      ?.display;
+
+  it("rereadInstalled picks up a manifest that changed under an unchanged name and command", () => {
+    const fakes = fakesWith("tally");
+    const holder = holderOver(fakes);
+
+    holder.refresh();
+
+    const first = holder.current();
+    const reads = fakes.catalog.reads.length;
+
+    expect(displayOf(first, "tally")).toBe("TALLY");
+
+    fakes.sensors.installed.set("tally", {
+      name: "tally",
+      runsTests: false,
+      held: false,
+      display: "CHANGED",
+    });
+    holder.refresh();
+
+    expect(displayOf(holder.current(), "tally")).toBe("TALLY");
+    expect(fakes.catalog.reads.length).toBe(reads);
+
+    holder.rereadInstalled();
+
+    const after = holder.current();
+
+    expect(displayOf(after, "tally")).toBe("CHANGED");
+    expect(after.revision).toBe(first.revision + 1);
+    expect(fakes.catalog.reads.length).toBe(reads + 1);
+  });
+
+  it("rereadInstalled with nothing changed publishes no new revision", () => {
+    const fakes = fakesWith("tally");
+    const holder = holderOver(fakes);
+
+    holder.refresh();
+
+    const before = holder.current().revision;
+
+    holder.rereadInstalled();
+
+    expect(holder.current().revision).toBe(before);
+  });
+});
