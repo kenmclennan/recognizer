@@ -141,6 +141,7 @@ describe("withSensors over answered lists", () => {
     expect(loaded.split.lint).toEqual({
       shown: [record("a")],
       hidden: [record("b")],
+      sentences: {},
     });
   });
 

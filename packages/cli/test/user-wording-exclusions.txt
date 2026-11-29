@@ -84,6 +84,7 @@ packages/core/src/application/analysis/measure-modules.ts|module|kind value or c
 packages/core/src/application/plugins/installed-sensors.ts|module|kind value or code-level key of a scan, selection or record: a contract, not wording
 packages/core/src/application/visualisation/internal/historical-scan.ts|the scan found no modules at |failure reason moved unchanged from the app, which shows it as written: the app's behaviour is not reworded
 packages/core/src/application/visualisation/check-views.ts|module|kind value or code-level key of a scan, selection or record: a contract, not wording
+packages/core/src/domain/run/structural-analysis.ts|module|kind value or code-level key of a scan, selection or record: a contract, not wording
 packages/core/src/domain/visualisation/view.ts|module|kind value or code-level key of a scan, selection or record: a contract, not wording
 packages/core/src/domain/analysis/duplication/findings.ts|duplication:modules:|finding id prefix the README documents: a contract, not wording
 packages/core/src/domain/plugins/sensor-check.ts|modules|key, count unit or socket target named by a contract, not wording

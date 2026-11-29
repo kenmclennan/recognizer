@@ -26,7 +26,10 @@ export type Loaded = {
   overlaysUnreadable?: string[];
   tests?: string | null;
   freshness?: Record<string, DocumentFreshness>;
-  split: Record<string, { shown: Finding[]; hidden: Finding[] }>;
+  split: Record<
+    string,
+    { shown: Finding[]; hidden: Finding[]; sentences?: Record<string, string> }
+  >;
   measured: Record<string, string[]>;
   lastRun?: string | null;
 };

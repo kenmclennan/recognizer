@@ -639,8 +639,10 @@ export function showExplorer(
   let notePending: { focus: NoteFocus; draft: string } | null = null;
   let canvasNotes: CanvasNotes | undefined;
   let canvasNotesKey = "";
-  let allFindings = findingRows(health.documents);
-  let hiddenRows = findingRows(health.hidden);
+  const publishedSentences = (sensor: string) =>
+    loaded.split[sensor]?.sentences ?? {};
+  let allFindings = findingRows(health.documents, publishedSentences);
+  let hiddenRows = findingRows(health.hidden, publishedSentences);
 
   function publishedPrinciples() {
     return installedSensors?.status === "ok"
@@ -651,8 +653,8 @@ export function showExplorer(
   function refreshHealth() {
     health = computeHealth(loaded, publishedPrinciples());
     described = describeTree(root, health);
-    allFindings = findingRows(health.documents);
-    hiddenRows = findingRows(health.hidden);
+    allFindings = findingRows(health.documents, publishedSentences);
+    hiddenRows = findingRows(health.hidden, publishedSentences);
   }
 
   let orientedFinding: string | null = remembered?.findings.oriented ?? null;
@@ -5141,7 +5143,13 @@ export function showExplorer(
         metricsOn: tickedMetrics().length > 0,
         limits: scanConfigBroken
           ? DEFAULT_LIMITS
-          : functionLimits(scanConfig, installedSensors),
+          : functionLimits(
+              scanConfig,
+              installedSensors,
+              installedSensors?.status === "ok"
+                ? (installedSensors.limits ?? null)
+                : null,
+            ),
         proposed: (id) => currentPlan()?.proposed.get(id) ?? null,
         members: currentMembers(),
       });

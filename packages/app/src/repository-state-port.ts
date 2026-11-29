@@ -23,6 +23,7 @@ export type PluginResults = {
   measured: string[] | null;
   shown: Finding[] | null;
   hidden: Finding[] | null;
+  sentences: Record<string, string> | null;
   suites: SuiteStanding[] | null;
 };
 

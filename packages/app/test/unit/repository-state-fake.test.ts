@@ -1,3 +1,7 @@
+import {
+  analysisDescriptorOf,
+  DEFAULT_STRUCTURE_SETTINGS,
+} from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { fakeRepositoryState } from "../../src/repository-state-fake";
 
@@ -15,6 +19,7 @@ describe("repository state fake", () => {
       freshness: {},
       unreadableReports: 0,
       inputsDigest: "d",
+      analysis: analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
     };
 
     fake.publish(state);

@@ -65,46 +65,6 @@ export type ModuleValue = { value: MetricValue; member: string | null };
 
 const SHORT = 7;
 
-const ANALYSIS_SENSOR: InstalledSensor = {
-  name: ANALYSIS_KEY,
-  display: "Structural analysis",
-  description: "",
-  runsTests: false,
-  scoped: false,
-  listed: false,
-  findings: [],
-  settings: [],
-  metrics: [
-    {
-      name: "complexity",
-      label: "cc",
-      title: "Complexity",
-      help: "Cyclomatic complexity of each function.",
-      type: "count",
-      granularity: "member",
-      bad: "high",
-    },
-    {
-      name: "function_length",
-      label: "len",
-      title: "Function length",
-      help: "Lines in each function's body.",
-      type: "count",
-      granularity: "member",
-      bad: "high",
-    },
-    {
-      name: "duplication",
-      label: "dup",
-      title: "Duplication",
-      help: "Lines in each file repeated elsewhere.",
-      type: "count",
-      granularity: "module",
-      bad: "high",
-    },
-  ],
-};
-
 export function listedHere(
   installed: readonly InstalledSensor[],
   group: string,
@@ -240,12 +200,8 @@ export function buildOverlayModel(
 ): OverlayModel {
   const built = new Map<string, OverlayGroup>();
   const unreadable = [...(context.unreadable ?? [])].sort(compare);
-  const installed = [
-    ANALYSIS_SENSOR,
-    ...(context.installed?.status === "ok"
-      ? context.installed.sensors.filter(({ name }) => name !== ANALYSIS_KEY)
-      : []),
-  ];
+  const installed =
+    context.installed?.status === "ok" ? context.installed.sensors : [];
   const display = new Map(
     installed.map((sensor) => [sensor.name, sensor.display]),
   );

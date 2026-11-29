@@ -4,7 +4,7 @@ import type {
   RepositoryState,
   RunView,
 } from "@recognizer/core";
-import { workingResult } from "@recognizer/core";
+import { ANALYSIS_KEY, workingResult } from "@recognizer/core";
 import type { ResultDocuments } from "./repository-state-port";
 import type {
   FindingsFiles,
@@ -192,6 +192,7 @@ export function panelChanged(
       state.freshness,
       state.unreadableReports,
       state.inputsDigest,
+      state.analysis,
       lastFinishedAt(state),
     ]);
 
@@ -206,16 +207,20 @@ export function installedSensorsOf(state: RepositoryState): InstalledSensors {
   }
 
   const sensors: InstalledSensor[] = [];
+  const named = [
+    { name: ANALYSIS_KEY, facts: state.analysis.manifest },
+    ...entries
+      .filter(({ name }) => name !== ANALYSIS_KEY)
+      .map(({ name, manifest }) => ({ name, facts: manifest })),
+  ];
 
-  for (const entry of entries) {
-    const facts = entry.manifest;
-
+  for (const { name, facts } of named) {
     if (facts === null) {
       continue;
     }
 
     sensors.push({
-      name: entry.name,
+      name,
       display: facts.display,
       description: facts.description ?? "",
       ...(facts.expansion === undefined ? {} : { expansion: facts.expansion }),
@@ -238,7 +243,7 @@ export function installedSensorsOf(state: RepositoryState): InstalledSensors {
     });
   }
 
-  return { status: "ok", sensors };
+  return { status: "ok", sensors, limits: state.analysis.limits };
 }
 
 export function storedResultsOf(documents: ResultDocuments): StoredResults {
@@ -263,6 +268,7 @@ export function storedResultsOf(documents: ResultDocuments): StoredResults {
         modifiedMs,
         shown: one.shown,
         hidden: one.hidden,
+        sentences: one.sentences,
         measured: one.measured,
         suites: one.suites,
       });

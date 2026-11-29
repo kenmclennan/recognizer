@@ -1,7 +1,15 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Finding, Repository, type SensorFindings } from "@recognizer/core";
+import {
+  type AnalysisLimits,
+  analysisDescriptorOf,
+  analysisLimitsOf,
+  DEFAULT_STRUCTURE_SETTINGS,
+  Finding,
+  Repository,
+  type SensorFindings,
+} from "@recognizer/core";
 import {
   buildFreshness,
   type Config,
@@ -18,12 +26,14 @@ import {
   parsePolicy,
   planFor,
   planScan,
+  resolveStructureSettings,
   type ScanPlanView,
   sensorFreshness,
   structureSensor,
 } from "recognizer";
 import type { FreshnessModel } from "../src/freshness-text";
 import type { LoadedPlanData } from "../src/plan-reads";
+import { installedSensorsOf } from "../src/repository-state-model";
 import {
   type PlannedRun,
   plannedRun as plannedFromView,
@@ -382,4 +392,24 @@ export function plainSensor(
     settings: [],
     ...over,
   };
+}
+
+export function publishedLimitsOf(config: Config | null): AnalysisLimits {
+  return analysisLimitsOf(resolveStructureSettings(config));
+}
+
+export function publishedAnalysisSensor(): InstalledSensor {
+  const installed = installedSensorsOf({
+    repository: "/repo",
+    revision: 1,
+    registry: { catalog: { state: "read" }, entries: [] },
+    run: null,
+    results: {},
+    freshness: {},
+    unreadableReports: 0,
+    inputsDigest: "d",
+    analysis: analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
+  }) as { status: "ok"; sensors: InstalledSensor[] };
+
+  return installed.sensors[0] as InstalledSensor;
 }

@@ -1,5 +1,7 @@
 import {
+  coreSentenceOf,
   documentFreshness,
+  type Finding,
   identityKey,
   measuredFiles,
   Repository,
@@ -25,6 +27,20 @@ import {
   type StoredResults,
   type WorkRequest,
 } from "./sensor-run";
+
+function sentencesOf(findings: readonly Finding[]): Record<string, string> {
+  const sentences: Record<string, string> = {};
+
+  for (const finding of findings) {
+    const sentence = coreSentenceOf(finding);
+
+    if (sentence !== null) {
+      sentences[finding.id] = sentence;
+    }
+  }
+
+  return sentences;
+}
 
 export type FakeInputs = {
   policy: string | null;
@@ -223,6 +239,7 @@ export function fakeSensors(
             modifiedMs: fake.modified.get(name) ?? null,
             shown: split.shown,
             hidden: split.hidden,
+            sentences: sentencesOf([...split.shown, ...split.hidden]),
             measured: measuredFiles(
               fake.structure ?? Repository.empty,
               null,

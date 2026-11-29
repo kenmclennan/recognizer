@@ -25,6 +25,7 @@ import {
   configOf,
   installedSensors,
   plainSensor,
+  publishedAnalysisSensor,
   scanPanelSync as scanPanel,
 } from "../fixtures";
 import { factsFor } from "../freshness-support";
@@ -290,10 +291,16 @@ describe("a member-granularity overlay judged per file", () => {
 
 const INSTALLED: InstalledSensors = {
   status: "ok",
-  sensors: installedSensors().filter((sensor) => sensor.metrics.length > 0),
+  sensors: [
+    publishedAnalysisSensor(),
+    ...installedSensors().filter((sensor) => sensor.metrics.length > 0),
+  ],
 };
 
-const FULL: InstalledSensors = { status: "ok", sensors: installedSensors() };
+const FULL: InstalledSensors = {
+  status: "ok",
+  sensors: [publishedAnalysisSensor(), ...installedSensors()],
+};
 
 function ran(name: string, over: Partial<SensorStatus> = {}): SensorStatus {
   return { name, status: "ran", commit: COMMIT, findings: 0, ...over };

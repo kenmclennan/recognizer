@@ -1,9 +1,11 @@
 import {
+  coreSentenceOf,
   type DocumentFreshness,
   documentFreshness,
   type Finding,
   type FindingsRepository,
   measuredFiles,
+  narrowViolationRecord,
   type PolicyRule,
   Repository,
   type RepositoryState,
@@ -18,6 +20,7 @@ import type { Io } from "../cli.js";
 import { readOverlayText } from "../document-text.js";
 import { readStoredFindings, readStoredOverlays } from "../findings-files.js";
 import type { Overlay } from "../overlays.js";
+import { readInputs } from "./inputs-ops.js";
 import {
   type Refusal,
   readRunRecordFiles,
@@ -35,6 +38,7 @@ export interface PluginResults {
   measured: string[] | null;
   shown: Finding[] | null;
   hidden: Finding[] | null;
+  sentences: Record<string, string> | null;
   suites: SuiteStanding[] | null;
 }
 
@@ -43,6 +47,33 @@ export interface ResultsAnswer {
   plugins: Record<string, PluginResults>;
   refusals: Record<string, Refusal>;
   lastRun: string | null;
+}
+
+function sentencesOf(
+  shown: readonly Finding[],
+  hidden: readonly Finding[],
+  accepted: Set<string>,
+): Record<string, string> {
+  const sentences: Record<string, string> = {};
+  const narrowed = shown.flatMap((finding) => {
+    if (finding.severity !== "violation") {
+      return [finding];
+    }
+
+    const kept = narrowViolationRecord(finding, accepted);
+
+    return kept === null ? [] : [kept];
+  });
+
+  for (const finding of [...narrowed, ...hidden]) {
+    const sentence = coreSentenceOf(finding);
+
+    if (sentence !== null) {
+      sentences[finding.id] = sentence;
+    }
+  }
+
+  return sentences;
 }
 
 export function readPluginResults(
@@ -65,11 +96,14 @@ export function readPluginResults(
       measured: null,
       shown: null,
       hidden: null,
+      sentences: null,
       suites: null,
     };
 
     return plugins[name] as PluginResults;
   };
+
+  const accepted = new Set(readInputs(io, root).baseline ?? []);
 
   for (const one of readStoredFindings(io, root)) {
     const held = entry(one.name);
@@ -105,6 +139,7 @@ export function readPluginResults(
 
       held.shown = split.shown;
       held.hidden = split.hidden;
+      held.sentences = sentencesOf(split.shown, split.hidden, accepted);
       held.suites = suiteStandings(one.document.suites);
     }
   }

@@ -2,12 +2,16 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { HUGE_FUNCTION, LONG_FUNCTION } from "../../src/function-length";
 import { functionLimits } from "../../src/function-limits";
 import { collectFacts, here, webkit } from "../../src/look-page";
-import { installedSensors } from "../fixtures";
+import { installedSensors, publishedLimitsOf } from "../fixtures";
 
-const REAL_LIMITS = functionLimits(null, {
-  status: "ok",
-  sensors: installedSensors(),
-});
+const REAL_LIMITS = functionLimits(
+  null,
+  {
+    status: "ok",
+    sensors: installedSensors(),
+  },
+  publishedLimitsOf(null),
+);
 
 const HARNESS = `
 window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });

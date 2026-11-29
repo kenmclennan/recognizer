@@ -33,6 +33,7 @@ import {
   expectedScan,
   fixtureScan,
   installedSensors,
+  publishedLimitsOf,
   secondSensorDocument,
 } from "../fixtures";
 import { splitFor } from "../freshness-support";
@@ -61,7 +62,7 @@ const scanOf = (
 });
 
 const INSTALLED = { status: "ok" as const, sensors: installedSensors() };
-const REAL_LIMITS = functionLimits(null, INSTALLED);
+const REAL_LIMITS = functionLimits(null, INSTALLED, publishedLimitsOf(null));
 const CATALOG = buildCatalog(INSTALLED);
 
 function named(label: string, overlay: string) {
@@ -853,6 +854,7 @@ describe("findings", () => {
     principle,
     sensor: "structure",
     reported: false,
+    published: null,
     record: Finding.stored({
       id: `${severity}-${summary}`,
       kind: "rule",
@@ -1907,6 +1909,7 @@ describe("the metrics row on a function card", () => {
     const limits = functionLimits(
       parseConfig("sensors:\n  crap:\n    coverage_limit: 0.7\n"),
       INSTALLED,
+      publishedLimitsOf(null),
     );
 
     expect(
