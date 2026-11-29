@@ -6,6 +6,9 @@ const TEST_FILE =
 
 const DIRECT_CALL = /\bmkdtemp(Sync)?\b/;
 
+const SOCKET_TEMP_CALL =
+  /makeTempDir\(\s*["'`][^"'`]*sock|\bsock\w*\s*=\s*makeTempDir\(/i;
+
 export const PERMANENT_EXCLUSIONS = [
   {
     path: "tools/scripts/assert-clean-tmpdir.test.mjs",
@@ -24,6 +27,17 @@ export function directTempDirFiles(root, files = listedFiles(root)) {
   return files
     .filter((file) => TEST_FILE.test(file) && !excluded.has(file))
     .filter((file) => DIRECT_CALL.test(readFileSync(`${root}/${file}`, "utf8")))
+    .sort();
+}
+
+export function socketTempDirFiles(root, files = listedFiles(root)) {
+  const excluded = new Set(PERMANENT_EXCLUSIONS.map((entry) => entry.path));
+
+  return files
+    .filter((file) => TEST_FILE.test(file) && !excluded.has(file))
+    .filter((file) =>
+      SOCKET_TEMP_CALL.test(readFileSync(`${root}/${file}`, "utf8")),
+    )
     .sort();
 }
 
