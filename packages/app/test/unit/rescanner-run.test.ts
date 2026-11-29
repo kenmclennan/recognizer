@@ -3803,7 +3803,7 @@ describe("createRescanner", () => {
       });
     });
 
-    it("starting_a_run_goes_through_core_and_trusts_the_lock_for_a_refusal", async () => {
+    it("starting_a_run_goes_through_core_and_a_lock_refusal_with_no_active_run_is_not_external", async () => {
       const starts: unknown[] = [];
       const gate = gated();
       const { root, host } = await begin(
@@ -3844,6 +3844,9 @@ describe("createRescanner", () => {
         ),
       ).toHaveLength(1);
       expect(blockedPosts(root)).toEqual([]);
+
+      expect(host.running()).toBe(false);
+      expect(host.external?.()).toBe(false);
 
       gate.open();
     });
@@ -4258,6 +4261,12 @@ describe("attaching to a scan still running from before", () => {
     await reaches(root, () => (starts.length >= 2 ? true : undefined));
 
     expect(starts).toHaveLength(2);
+
+    await made.other.advance(500);
+    await root.service.signal(1500);
+
+    expect(host?.running()).toBe(true);
+    expect(host?.external?.()).toBe(true);
     expect(blockedPosts(root)).toEqual([]);
     expect(posts(root)).toEqual([]);
     expect(
