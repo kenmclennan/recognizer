@@ -14,13 +14,29 @@ async function opened(root: Awaited<ReturnType<typeof appRoot>>) {
   );
 }
 
+async function openedAndSurveyed(root: Awaited<ReturnType<typeof appRoot>>) {
+  const host = await opened(root);
+
+  await untilHolds(
+    root.service,
+    () =>
+      !host.running() && (root.view.explorer()?.setupNotes ?? 0) > 0
+        ? true
+        : undefined,
+    SCAN_CEILING_MS,
+    "the open scan to end and the setup survey to be noted",
+  );
+
+  return host;
+}
+
 describe("two apps built in one test", () => {
   it(
     "a_second_app_in_one_test_detaches_the_first_apps_core_event_listeners",
     async () => {
       const first = await appRoot({ own: true });
 
-      await opened(first);
+      await openedAndSurveyed(first);
 
       const afterFirst = bridge.listeners.get("core-event")?.size ?? 0;
 
@@ -28,7 +44,7 @@ describe("two apps built in one test", () => {
 
       const second = await appRoot({ own: true });
 
-      await opened(second);
+      await openedAndSurveyed(second);
 
       expect(bridge.listeners.get("core-event")?.size ?? 0).toBe(afterFirst);
     },
