@@ -2907,12 +2907,12 @@ describe("the preflight flow", () => {
     gate.open();
   });
 
-  describe("a refused open", () => {
+  describe("an open whose delivery is held", () => {
     const cachedFiles = {
       ".recognizer/cache/scan.typescript.json": JSON.stringify(committedScan()),
     };
 
-    const refusedOpen = async (
+    const heldOpen = async (
       kind: "run" | "outcome",
       files: Record<string, string>,
     ) => {
@@ -2945,18 +2945,18 @@ describe("the preflight flow", () => {
       "a refused run record": "outcome",
     } as const;
 
-    for (const [name, kind] of Object.entries(ways)) {
-      it(`adopts the cached scan and blocks nothing for ${name}`, async () => {
-        const root = await refusedOpen(kind, cachedFiles);
+    for (const kind of Object.values(ways)) {
+      it(`adopts the cached scan and blocks nothing when the open's ${kind} delivery is held`, async () => {
+        const root = await heldOpen(kind, cachedFiles);
 
         expect(root.view.explorers.length).toBe(1);
         expect(root.view.messages).toEqual([]);
       });
     }
 
-    it("opens an explorer and blocks nothing when nothing is cached, however the refusal arrives", async () => {
+    it("opens an explorer and blocks nothing when nothing is cached, however the held delivery arrives", async () => {
       for (const kind of Object.values(ways)) {
-        const root = await refusedOpen(kind, {});
+        const root = await heldOpen(kind, {});
 
         expect(root.view.explorers.length).toBe(1);
         expect(root.view.messages).toEqual([]);
@@ -2964,7 +2964,7 @@ describe("the preflight flow", () => {
     });
 
     for (const [name, kind] of Object.entries(ways)) {
-      it(`changes nothing with an explorer open for ${name}`, async () => {
+      it(`changes nothing for a refused scan with an explorer open and its delivery held for ${name}`, async () => {
         const { root, opened, host } = await begin({
           alpha: { gaps: gapped(GAP_LINE) },
         });
@@ -4434,7 +4434,7 @@ describe("createRescanner", () => {
 });
 
 describe("the preflight flow", () => {
-  describe("a refused open", () => {
+  describe("a refused Scan with an explorer open", () => {
     it("posts the warning when the cache is adopted", async () => {
       const gaps = [
         gapOf(GAP_LINE),

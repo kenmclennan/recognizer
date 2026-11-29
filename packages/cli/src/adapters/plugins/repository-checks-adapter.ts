@@ -11,12 +11,12 @@ import {
 } from "@recognizer/core";
 import { parse } from "yaml";
 import type { Io } from "../../cli.js";
-import { configFile, readConfig } from "../../config.js";
 import { schemaMessages, sensorSettingsOf } from "../../config-parse.js";
 import { detectLanguages } from "../../detect.js";
 import { InputError } from "../../errors.js";
 import { readCachedRepository } from "../../scan-facts.js";
 import { languageRulesOf } from "../../scanners.js";
+import { configFile, readConfig } from "../filesystem/config-files.js";
 import { parsePolicy } from "../filesystem/policy-translator.js";
 import { SourceFilesAdapter } from "../filesystem/source-files-adapter.js";
 import { GitAdapter } from "../git/git-adapter.js";
