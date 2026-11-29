@@ -1368,10 +1368,10 @@ await group(["sensorFail"], async () => {
   const failedFooter = { text: t.scanLineText(), buttons: t.footerButtons() };
   const messagesBefore = t.messages();
   const hiddenBefore = !t.visible(".scan-panel");
-  t.act("tally failed", "Show");
+  t.act("Scan failed - tally", "Show");
   await tick();
   const dot = t.q(".rail-scan .rail-dot");
-  t.act("tally failed", "Open log");
+  t.act("Scan failed - tally", "Open log");
   await tick();
   facts.sensorFail = {
     footer: failedFooter,
