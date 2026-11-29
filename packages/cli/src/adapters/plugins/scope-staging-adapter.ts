@@ -4,8 +4,37 @@ import type { ScopeFiles, ScopeStaging } from "../../serve/scope-staging.js";
 
 let counter = 0;
 
+const STAGED_NAME = /^serve-.+-(\d+)-\d+\.json$/;
+
 export class ScopeStagingAdapter implements ScopeStaging {
   constructor(private readonly io: Io) {}
+
+  private sweepStale(directory: string): void {
+    let entries: { name: string; kind: string }[];
+
+    try {
+      entries = this.io.readDir(directory);
+    } catch {
+      return;
+    }
+
+    for (const entry of entries) {
+      const owner = STAGED_NAME.exec(entry.name)?.[1];
+
+      if (
+        entry.kind !== "file" ||
+        owner === undefined ||
+        Number(owner) === process.pid ||
+        this.io.pidAlive(Number(owner))
+      ) {
+        continue;
+      }
+
+      try {
+        this.io.remove(join(directory, entry.name));
+      } catch {}
+    }
+  }
 
   stage(
     repository: string,
@@ -16,6 +45,9 @@ export class ScopeStagingAdapter implements ScopeStaging {
     const io = this.io;
     const directory = join(repository, ".recognizer", "cache");
     const files: string[] = [];
+
+    this.sweepStale(directory);
+
     const write = (name: string, content: unknown): string => {
       counter += 1;
 
