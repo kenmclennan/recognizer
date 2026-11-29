@@ -64,6 +64,7 @@ export type OverlayFiles = {
 export type StoredResults = {
   findings: FindingsFiles;
   overlays: OverlayFiles;
+  documentOrder: string[];
   refusals: Record<string, Refusal>;
   freshness: Record<string, DocumentFreshness>;
   lastRun: string | null;
@@ -178,6 +179,7 @@ export const inertSensors: SensorsPort = {
   readResults: async () => ({
     findings: { files: [], refused: [] },
     overlays: { files: [], refused: [] },
+    documentOrder: [],
     refusals: {},
     freshness: {},
     lastRun: null,
@@ -200,7 +202,6 @@ export const inertSensors: SensorsPort = {
 };
 
 export type SensorRun = {
-  documents: SensorFindingsHeader[];
   statuses: SensorStatus[];
 };
 
@@ -234,17 +235,11 @@ export async function senseRepository(
     });
   }
 
-  const documents: SensorFindingsHeader[] = [];
   const read = (await port.readResults()).findings;
   const structureFile = read.files.find(({ name }) => name === "structure");
   const { status } = analysis;
-  let structure: SensorFindingsHeader | null = null;
 
   const structureUnreadable = read.refused.includes("structure");
-
-  if (status.status === "ran") {
-    structure = structureFile?.document ?? null;
-  }
 
   if (!structureUnreadable && status.status === "ran") {
     statuses.push({
@@ -288,7 +283,6 @@ export async function senseRepository(
     try {
       const document = file.document;
 
-      documents.push(document);
       statuses.push({
         name: file.name,
         status: rows[file.name] === "stale" ? "stale" : "ran",
@@ -328,10 +322,6 @@ export async function senseRepository(
     }
   }
 
-  if (structure !== null) {
-    documents.unshift(structure);
-  }
-
   for (const [name, state] of Object.entries(rows)) {
     if (state === "not run" && !statuses.some((one) => one.name === name)) {
       statuses.push({ name, status: "not run" });
@@ -344,10 +334,7 @@ export async function senseRepository(
     }
   }
 
-  return {
-    documents,
-    statuses,
-  };
+  return { statuses };
 }
 
 function splitOf(files: FindingsFiles["files"]): Loaded["split"] {
@@ -368,6 +355,14 @@ function measuredOf(files: FindingsFiles["files"]): Loaded["measured"] {
   }
 
   return measured;
+}
+
+function findingsOf(stored: StoredResults): SensorFindingsHeader[] {
+  return stored.documentOrder.flatMap((name) => {
+    const file = stored.findings.files.find((one) => one.name === name);
+
+    return file === undefined ? [] : [file.document];
+  });
 }
 
 export async function withSensors(
@@ -399,7 +394,7 @@ export async function withSensors(
     policy: inputs.policy,
     baseline: inputs.baseline,
     baselineProblem: inputs.baselineProblem,
-    findings: run.documents,
+    findings: findingsOf(stored),
     sensors: run.statuses.map((status) =>
       status.status !== "failed" && refusals[status.name] !== undefined
         ? { ...status, refusal: refusals[status.name] }

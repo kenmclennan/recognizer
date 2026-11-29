@@ -4,6 +4,7 @@ import {
   documentFreshness,
   type Finding,
   type FindingsRepository,
+  findingsDocumentOrderOf,
   measuredFiles,
   narrowViolationRecord,
   type PolicyRule,
@@ -44,6 +45,7 @@ export interface PluginResults {
 export interface ResultsAnswer {
   revision: number;
   plugins: Record<string, PluginResults>;
+  documentOrder: string[];
   refusals: Record<string, Refusal>;
   lastRun: string | null;
 }
@@ -165,6 +167,12 @@ export function readPluginResults(
   return {
     revision: state.revision,
     plugins,
+    documentOrder: findingsDocumentOrderOf({
+      structureRan: state.analysis.status.status === "ran",
+      names: Object.entries(plugins)
+        .filter(([, one]) => one.findings !== null)
+        .map(([name]) => name),
+    }),
     refusals: refusalsOf(
       records.map(({ record }) => record),
       registeredNames(io, root),
