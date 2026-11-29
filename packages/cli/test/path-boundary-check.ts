@@ -136,19 +136,23 @@ const BASELINES_SPELLING = [
 ];
 
 const SCAN_RUN_HELPERS = {
-  "scan-marker": [
+  "scan-run-paths": [
     "MARKER_FILE",
     "PROGRESS_FILE",
     "ANSWER_FILE",
     "markerPath",
     "progressPath",
     "answerPath",
-    "readLiveMarker",
+  ],
+  "scan-run-io": [
     "acquireMarker",
+    "readLiveMarker",
     "readRun",
     "settleKilledMarker",
+    "endedAtFor",
+    "appendedLines",
+    "awaitDescribeAnswer",
   ],
-  "scan-answer": ["awaitDescribeAnswer"],
 };
 
 const STRUCTURE_OVERLAY_HELPERS = {
