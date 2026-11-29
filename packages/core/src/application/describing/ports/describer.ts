@@ -1,7 +1,5 @@
 import type { Prices } from "../../../domain/describing/describe-projection.js";
 import type { DescribeRequest } from "../../../domain/describing/describe-request.js";
-import type { EntryTiming } from "../../../domain/run-log-record.js";
-import type { RunEntry } from "../../../domain/run-record.js";
 import type { PluginProgress } from "../../../domain/scan-event.js";
 import type { Say } from "../../shared/ports/process.js";
 import type { DescriberRef } from "./describer-ref.js";
@@ -31,7 +29,6 @@ export interface DescribeSession {
     command: readonly string[],
     onEvent: (name: string, event: PluginProgress) => void,
   ): RunningCall;
-  entry(name: string, timing: EntryTiming): RunEntry;
   close(): void;
 }
 
