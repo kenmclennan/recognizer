@@ -19,7 +19,6 @@ const PLUMBING = [
   /^\.\/errors\.js$/,
   /^\.\/fresh-ports\.js$/,
   /^\.\/scan-main\.js$/,
-  /^\.\/findings-files\.js$/,
   /^\.\/folder-metrics\.js$/,
   /^\.\/published-languages\.js$/,
 ];

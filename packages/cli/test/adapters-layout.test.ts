@@ -16,6 +16,7 @@ const expected: Record<string, string[]> = {
     "diagnosis-translator.ts",
     "findings-adapter.ts",
     "findings-document-types.ts",
+    "findings-files.ts",
     "findings-translator.ts",
     "parsing-adapter.ts",
     "plugin-registrations-adapter.ts",

@@ -1,8 +1,4 @@
 baselines packages/cli/src/check-command.ts
-findings packages/cli/src/findings-files.ts
-findings packages/cli/src/report-command.ts
-findings packages/cli/src/run-sensors.ts
-findings packages/cli/src/serve/results-ops.ts
 run-log packages/app/src/app-root.ts
 run-log packages/app/src/rescanner.ts
 run-log packages/app/src/run-log-path.ts
