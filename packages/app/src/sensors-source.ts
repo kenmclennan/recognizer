@@ -49,6 +49,7 @@ export function createSensorsSource(deps: SensorsSourceDeps): SensorsPort {
     },
     sensorList: async () => installedSensorsOf(await deps.state.latest()),
     analysis: async () => (await deps.state.latest()).analysis,
+    rows: async () => (await deps.state.latest()).rows,
     rereadSensors: async () => {
       coreReply<null>(
         await invoke<unknown>("core_call", {

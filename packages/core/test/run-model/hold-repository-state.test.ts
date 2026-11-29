@@ -4,6 +4,7 @@ import {
   type RepositoryState,
   type RunReport,
 } from "../../src/index.js";
+import { createFakes } from "../fakes/container.js";
 import {
   fakesWith,
   findingsOf,
@@ -1321,5 +1322,178 @@ describe("repository state holder installed facts", () => {
     holder.rereadInstalled();
 
     expect(holder.current().revision).toBe(before);
+  });
+  describe("row states", () => {
+    it("a_registered_sensor_with_a_current_document_reads_ran_then_stale_when_its_inputs_differ", () => {
+      const fakes = fakesWith("tally");
+      const holder = holderOver(fakes);
+
+      fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
+      fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+      holder.refresh();
+
+      const ran = holder.current();
+
+      expect(ran.rows.tally).toBe("ran");
+
+      holder.refresh();
+
+      expect(holder.current().revision).toBe(ran.revision);
+
+      fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h0" }));
+      holder.refresh();
+
+      expect(holder.current().rows.tally).toBe("stale");
+      expect(holder.current().revision).toBe(ran.revision + 1);
+    });
+
+    it("a_finished_run_with_a_current_document_reads_ran_not_stale", () => {
+      const fakes = fakesWith("tally");
+      const holder = holderOver(fakes);
+
+      fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
+      fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+      fakes.active.start({ sensors: ["tally"], phase: "running" });
+      fakes.active.report(started("tally"), ended("tally"));
+      holder.refresh();
+
+      expect(holder.current().rows.tally).toBe("ran");
+    });
+
+    it("a_registered_sensor_with_nothing_is_not_run_and_an_unregistered_entry_is_off", () => {
+      const fakes = fakesWith("tally", "margin");
+      const holder = holderOver(fakes);
+      const real = fakes.catalog.sensorsInEffect.bind(fakes.catalog);
+
+      fakes.catalog.sensorsInEffect = () =>
+        real().filter(({ name }) => name === "tally");
+      holder.refresh();
+
+      expect(holder.current().rows).toEqual({
+        tally: "not run",
+        margin: "off",
+      });
+    });
+
+    it("an_invalid_findings_file_is_failed_even_with_no_entry_held", () => {
+      const fakes = fakesWith("tally");
+      const holder = holderOver(fakes);
+
+      fakes.findings.invalidate("tally");
+      holder.refresh();
+
+      const state = holder.current();
+
+      expect(state.results.tally?.results).toEqual([]);
+      expect(state.rows.tally).toBe("failed");
+    });
+
+    it("an_invalid_overlay_alone_leaves_the_row_ran", () => {
+      const fakes = fakesWith("tally");
+      const holder = holderOver(fakes);
+
+      fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
+      fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+      fakes.findings.storedOverlays.set("tally", {
+        name: "tally",
+        status: "invalid",
+        reason: "bad",
+      });
+      holder.refresh();
+
+      expect(holder.current().results.tally?.unreadable).toBe(1);
+      expect(holder.current().rows.tally).toBe("ran");
+    });
+
+    it("a_failed_plugin_run_never_makes_the_row_failed", () => {
+      const fakes = fakesWith("tally");
+      const holder = holderOver(fakes);
+
+      fakes.active.start({ sensors: ["tally"], phase: "running" });
+      fakes.active.report(started("tally"), {
+        kind: "plugin-ended",
+        name: "tally",
+        state: "failed",
+        failure: { reason: "no tests", diagnosis: null },
+      });
+      holder.refresh();
+
+      expect(holder.current().rows.tally).toBe("not run");
+
+      fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
+      fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+      holder.refresh();
+
+      expect(holder.current().rows.tally).toBe("ran");
+    });
+
+    it("an_unregistered_stored_file_reads_ran_stale_or_failed", () => {
+      const fakes = fakesWith("tally");
+      const holder = holderOver(fakes);
+
+      fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
+      fakes.findings.save(ROOT, findingsOf("older", { "a.py": "h1" }));
+      holder.refresh();
+
+      expect(holder.current().rows.older).toBe("ran");
+
+      fakes.findings.save(ROOT, findingsOf("older", { "a.py": "h0" }));
+      holder.refresh();
+
+      expect(holder.current().rows.older).toBe("stale");
+
+      fakes.findings.invalidate("older");
+      holder.refresh();
+
+      expect(holder.current().rows.older).toBe("failed");
+    });
+
+    it("a_scoped_sensor_with_an_unmeasured_module_stays_ran_while_its_freshness_is_stale", () => {
+      const fakes = createFakes();
+
+      fakes.sensors.installed.set("tally", {
+        name: "tally",
+        runsTests: false,
+        held: false,
+        display: "TALLY",
+        scoped: true,
+      });
+      const holder = holderOver(fakes);
+
+      fakes.structure.save(
+        ROOT,
+        "python",
+        structureOf({ "a.py": "h1", "b.py": "h2" }),
+      );
+      fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+      holder.refresh();
+
+      const state = holder.current();
+
+      expect(state.freshness.tally?.state).toBe("stale");
+      expect(state.rows.tally).toBe("ran");
+    });
+
+    it("one_refresh_publishes_all_five_row_states", () => {
+      const fakes = fakesWith("tally", "margin", "ledger", "gauge", "spare");
+      const holder = holderOver(fakes);
+      const real = fakes.catalog.sensorsInEffect.bind(fakes.catalog);
+
+      fakes.catalog.sensorsInEffect = () =>
+        real().filter(({ name }) => name !== "spare");
+      fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
+      fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+      fakes.findings.save(ROOT, findingsOf("margin", { "a.py": "h0" }));
+      fakes.findings.invalidate("ledger");
+      holder.refresh();
+
+      expect(holder.current().rows).toEqual({
+        gauge: "not run",
+        ledger: "failed",
+        margin: "stale",
+        spare: "off",
+        tally: "ran",
+      });
+    });
   });
 });

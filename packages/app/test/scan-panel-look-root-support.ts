@@ -1170,10 +1170,10 @@ await group(["report", "reportCleared"], async () => {
     clear: reportRow()?.querySelector(".sensor-clear")?.textContent ?? "",
     afterList: reportRow() !== null && rp.all(".scan-row").at(-1).compareDocumentPosition(reportRow()) === Node.DOCUMENT_POSITION_FOLLOWING,
   };
-  await rp.go("cleared");
   click(reportRow().querySelector(".sensor-clear"));
   await tick(); await tick(); await tick();
-  facts.reportCleared = { removed: rp.sentOf("core_call").filter((one) => one.args.op === "results.clear").map((one) => one.args.args.plugin), present: reportRow() !== null };
+  await rp.go("cleared");
+  facts.reportCleared = { removed: [...new Set(rp.sentOf("core_call").filter((one) => one.args.op === "results.clear").map((one) => one.args.args.plugin))], present: reportRow() !== null };
 });
 
 await group(["settingsError"], async () => {

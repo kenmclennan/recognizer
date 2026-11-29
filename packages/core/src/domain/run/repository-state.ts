@@ -2,6 +2,7 @@ import type { FreshnessView } from "./result-freshness.js";
 import type { ResultsView } from "./result-set.js";
 import type { RunView } from "./run.js";
 import type { SensorRegistryView } from "./sensor-registry.js";
+import type { SensorRowState } from "./sensor-row-state.js";
 import type { AnalysisDescriptor } from "./structural-analysis.js";
 
 export type { FreshnessView, ResultsView, RunView, SensorRegistryView };
@@ -16,4 +17,5 @@ export interface RepositoryState {
   unreadableReports: number;
   inputsDigest: string;
   analysis: AnalysisDescriptor;
+  rows: Record<string, SensorRowState>;
 }

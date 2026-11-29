@@ -1317,27 +1317,19 @@ describe("scanPanel freshness", () => {
       ),
     });
 
-  it("reads a sensor whose answered freshness is stale as stale and one that is not as ran", () => {
+  it("reads a sensor core publishes as stale as stale and one it publishes as ran as ran", () => {
     const given = base({ "a.py": "ha", "b.py": "hb" });
     const reported = { at: new Date(NOW).toISOString(), commit: "abcdef0123" };
-    const answer = (stale: boolean) => ({
-      crap: {
-        valid: true,
-        current: ["a.py", "b.py"],
-        recorded: ["a.py", "b.py"],
-        outOfDate: 0,
-        stale,
-      },
-    });
-    const staleOf = (stale: boolean) =>
+    const staleOf = (status: "ran" | "stale") =>
       scanPanel({
         ...given,
-        sensors: [{ ...crap({ "a.py": "ha", "b.py": "hb" }), reported }],
-        freshness: answer(stale),
+        sensors: [
+          { ...crap({ "a.py": "ha", "b.py": "hb" }), reported, status },
+        ],
       }).reports.find(({ name }) => name === "crap")?.stale;
 
-    expect(staleOf(false)).toBe(false);
-    expect(staleOf(true)).toBe(true);
+    expect(staleOf("ran")).toBe(false);
+    expect(staleOf("stale")).toBe(true);
   });
 
   it("keeps the second line of a ran, partly row when a file gap replaces the state", () => {
