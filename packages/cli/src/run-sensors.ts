@@ -14,7 +14,6 @@ import {
 } from "@recognizer/core";
 import { readSensorFindings } from "./adapters/filesystem/findings-translator.js";
 import type { Io } from "./cli.js";
-import { findingsFile, writeFindings } from "./findings-files.js";
 import { createPluginLimits, runPlugin } from "./plugin-run.js";
 import { type EntryWork, entryFrom, type RunEntry } from "./run-log.js";
 
@@ -68,17 +67,14 @@ function recordedOf(document: SensorFindings): Recorded {
 }
 
 function recordInputs(
-  io: Io,
+  findings: FindingsRepository,
   root: string,
   name: string,
   repository: Repository,
 ): Recorded {
-  const output = findingsFile(root, name);
-  const document = readSensorFindings(JSON.parse(io.readFile(output)), {
-    name,
-  });
+  const document = findings.readDocument(root, name);
 
-  writeFindings(io, root, {
+  findings.save(root, {
     ...document,
     inputs: document.inputs ?? measuredInputs(repository),
   });
@@ -105,7 +101,7 @@ export async function runSensors(input: RunSensorsInput): Promise<RunEntry[]> {
     input.onStart?.(name);
 
     const scope: RunScope = input.scope ?? { kind: "working-tree" };
-    const output = findingsFile(root, name, scope);
+    const output = input.findings.findingsPath(root, name, scope);
     const began = io.awake();
     const validate = (document: unknown, anyCommit?: boolean) => {
       readSensorFindings(document, anyCommit ? { name } : { name, commit });
@@ -176,6 +172,7 @@ export async function runSensors(input: RunSensorsInput): Promise<RunEntry[]> {
       REPORTING_ENV,
       reporting,
       manifestCommand ?? null,
+      input.findings.overlayPathOf(output),
     );
     let { reason } = run;
     let diagnosis: Diagnosis | undefined = run.diagnosis ?? undefined;
@@ -231,7 +228,10 @@ export async function runSensors(input: RunSensorsInput): Promise<RunEntry[]> {
       }
     } else if (reason === null) {
       try {
-        noted(recordInputs(io, root, name, input.repository), false);
+        noted(
+          recordInputs(input.findings, root, name, input.repository),
+          false,
+        );
       } catch (error) {
         reason = `could not record inputs: ${(error as Error).message}`;
       }

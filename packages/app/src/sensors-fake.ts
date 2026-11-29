@@ -7,6 +7,8 @@ import {
   identityKey,
   measuredFiles,
   Repository,
+  type SensorRowState,
+  sensorRowStateOf,
   splitDocument,
   suiteStandings,
 } from "@recognizer/core";
@@ -244,6 +246,61 @@ export function fakeSensors(
             : { ...descriptor.manifest, display: fake.analysisDisplay },
         unchecked: fake.analysisUnchecked ?? descriptor.unchecked,
       };
+    },
+    async rows() {
+      const tests = fake.testsHash;
+      const registered = new Set(typedInputs(fake.texts).registeredSensors);
+      const rows: Record<string, SensorRowState> = {};
+      const stored = new Map<string, { unreadable: boolean; stale: boolean }>();
+
+      for (const name of fake.refused) {
+        stored.set(name, { unreadable: true, stale: false });
+      }
+
+      for (const [name, text] of fake.files) {
+        try {
+          const document = readFindingsText(text, name);
+
+          stored.set(name, {
+            unreadable: false,
+            stale: documentFreshness(
+              fake.structure ?? Repository.empty,
+              {
+                ...(document.inputs === undefined
+                  ? {}
+                  : { inputs: document.inputs }),
+                ...(document.tests === undefined
+                  ? {}
+                  : { tests: document.tests }),
+              },
+              tests,
+            ).stale,
+          });
+        } catch {
+          stored.set(name, { unreadable: true, stale: false });
+        }
+      }
+
+      for (const name of new Set([...registered, ...stored.keys()])) {
+        if (name === "structure") {
+          continue;
+        }
+
+        const one = stored.get(name);
+
+        if (one === undefined && !registered.has(name)) {
+          continue;
+        }
+
+        rows[name] = sensorRowStateOf({
+          registered: registered.has(name),
+          unreadable: one?.unreadable === true,
+          read: one !== undefined && !one.unreadable,
+          stale: one?.stale === true,
+        });
+      }
+
+      return rows;
     },
     async rereadSensors() {
       fake.rereads += 1;

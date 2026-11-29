@@ -10,6 +10,7 @@ import {
   type Principle,
   type SensorExclusion,
   type SensorFindingsHeader,
+  type SensorRowState,
   type SuiteStanding,
   type UnknownFiles,
 } from "@recognizer/core";
@@ -154,6 +155,7 @@ export type SensorsPort = {
   inputs(): Promise<SensorInputs>;
   sensorList(): Promise<InstalledSensors>;
   analysis(): Promise<AnalysisDescriptor>;
+  rows(): Promise<Record<string, SensorRowState>>;
   rereadSensors(): Promise<void>;
   describer(): Promise<DescriberInEffect>;
   plannedWork(request: WorkRequest): Promise<PlannedWork | null>;
@@ -188,6 +190,7 @@ export const inertSensors: SensorsPort = {
     reason: "the installed sensors are not available",
   }),
   analysis: async () => analysisDescriptorOf("off"),
+  rows: async () => ({}),
   rereadSensors: async () => {},
   describer: async () => ({
     status: "unavailable",
@@ -211,6 +214,7 @@ export async function senseRepository(
   >,
   port: Pick<SensorsPort, "readResults">,
   analysis: Pick<AnalysisDescriptor, "status" | "unmeasured">,
+  rows: Record<string, SensorRowState>,
 ): Promise<SensorRun> {
   const statuses: SensorStatus[] = [];
 
@@ -262,7 +266,17 @@ export async function senseRepository(
 
   const registered = inputs.registeredSensors;
 
-  for (const name of read.refused) {
+  const failed = new Set([
+    ...Object.entries(rows)
+      .filter(
+        ([name, state]) =>
+          state === "failed" && !read.files.some((file) => file.name === name),
+      )
+      .map(([name]) => name),
+    ...read.refused,
+  ]);
+
+  for (const name of failed) {
     statuses.push({ name, status: "failed", reason: "could not be read" });
   }
 
@@ -277,7 +291,7 @@ export async function senseRepository(
       documents.push(document);
       statuses.push({
         name: file.name,
-        status: "ran",
+        status: rows[file.name] === "stale" ? "stale" : "ran",
         measured: {
           ...(document.inputs !== undefined ? { inputs: document.inputs } : {}),
           ...(document.tests !== undefined ? { tests: document.tests } : {}),
@@ -316,6 +330,12 @@ export async function senseRepository(
 
   if (structure !== null) {
     documents.unshift(structure);
+  }
+
+  for (const [name, state] of Object.entries(rows)) {
+    if (state === "not run" && !statuses.some((one) => one.name === name)) {
+      statuses.push({ name, status: "not run" });
+    }
   }
 
   for (const name of registered) {
@@ -358,6 +378,7 @@ export async function withSensors(
   const tests = await port.readTestsHash({}).catch(() => null);
   const stored = await port.readResults(tests);
   const descriptor = await port.analysis().catch(() => null);
+  const rows = await port.rows().catch(() => ({}));
   const run = await senseRepository(
     loaded.scans,
     inputs,
@@ -368,6 +389,7 @@ export async function withSensors(
         stored.findings.files.find(({ name }) => name === "structure")
           ?.document ?? null,
       ),
+    rows,
   );
   const overlays = stored.overlays;
   const refusals = stored.refusals;

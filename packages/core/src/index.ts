@@ -285,6 +285,7 @@ export * from "./domain/run/scan-outcome.js";
 export * from "./domain/run/scan-plan.js";
 export * from "./domain/run/scan-request.js";
 export * from "./domain/run/sensor-registry.js";
+export * from "./domain/run/sensor-row-state.js";
 export * from "./domain/run/structural-analysis.js";
 export * from "./domain/run/working-result.js";
 export * from "./domain/run-log-repository.js";
