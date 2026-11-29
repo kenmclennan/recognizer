@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { ScanLockAdapter } from "../src/adapters/filesystem/scan-lock-adapter.js";
@@ -107,6 +107,29 @@ describe("scan lock adapter", () => {
     expect(() => adapter.answer(root, false)).toThrow(
       "this scan was already answered",
     );
+
+    acquired.lock.release();
+  });
+
+  it("status reports no scan when the marker's pid is alive but started after the run", () => {
+    const root = makeTempDir("scan-lock-recycled-");
+    const adapter = new ScanLockAdapter(nodeIo());
+    const acquired = adapter.acquire(root, { sensors: [], describe: false });
+
+    if (!acquired.ok) {
+      throw new Error("not acquired");
+    }
+
+    expect(adapter.status(root).running).toBe(true);
+
+    const marker = JSON.parse(readFileSync(markerPath(root), "utf8"));
+
+    writeFileSync(
+      markerPath(root),
+      JSON.stringify({ ...marker, started_at: "2020-01-01T00:00:00.000Z" }),
+    );
+
+    expect(adapter.status(root)).toEqual({ running: false });
 
     acquired.lock.release();
   });
