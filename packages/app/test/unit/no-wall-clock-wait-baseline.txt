@@ -26,7 +26,6 @@ packages/app/test/unit/notes-look.test.ts
 packages/app/test/unit/notes-order-look.test.ts
 packages/app/test/unit/panel-from-root-look.test.ts
 packages/app/test/unit/panel-switch-scroll-look.test.ts
-packages/app/test/unit/plan-views-look.test.ts
 packages/app/test/unit/responsibility-look.test.ts
 packages/app/test/unit/scan-panel-look.test.ts
 packages/app/test/unit/scan-panel-state-look.test.ts
