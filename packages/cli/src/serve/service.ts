@@ -319,6 +319,7 @@ export class Service {
         reply(
           readPluginResults(
             this.shared,
+            this.findings,
             repository,
             this.repositories.state(repository),
             this.structureOf(repository),

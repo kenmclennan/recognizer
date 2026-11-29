@@ -18,7 +18,6 @@ import {
 } from "@recognizer/core";
 import type { Io } from "../cli.js";
 import { readOverlayText } from "../document-text.js";
-import { readStoredFindings, readStoredOverlays } from "../findings-files.js";
 import type { Overlay } from "../overlays.js";
 import { readInputs } from "./inputs-ops.js";
 import {
@@ -78,6 +77,7 @@ function sentencesOf(
 
 export function readPluginResults(
   io: Io,
+  findings: FindingsRepository,
   root: string,
   state: RepositoryState,
   structure: Repository = Repository.empty,
@@ -105,7 +105,7 @@ export function readPluginResults(
 
   const accepted = new Set(readInputs(io, root).baseline ?? []);
 
-  for (const one of readStoredFindings(io, root)) {
+  for (const one of findings.readAll(root)) {
     const held = entry(one.name);
 
     if (one.status === "invalid") {
@@ -144,7 +144,7 @@ export function readPluginResults(
     }
   }
 
-  for (const one of readStoredOverlays(io, root)) {
+  for (const one of findings.readOverlays(root)) {
     const held = entry(one.name);
 
     if (one.status === "invalid") {
