@@ -8,11 +8,9 @@ import {
   type Finding,
   type PolicyRule,
   type Principle,
-  type SensorExclusion,
   type SensorFindingsHeader,
   type SensorRowState,
   type SuiteStanding,
-  type UnknownFiles,
 } from "@recognizer/core";
 import type { Config, FindingEntry, Overlay } from "recognizer";
 import type { PlannedWork } from "./estimate-text";
@@ -31,9 +29,6 @@ export type SensorStatus = {
   modified?: boolean;
   stopped?: { measured: number; total: number };
   partial?: { measured: number; total: number };
-  excluded?: SensorExclusion;
-  unowned?: SensorExclusion;
-  unknownFiles?: UnknownFiles;
   diagnosis?: Diagnosis;
   refusal?: Refusal;
   measured?: { inputs?: Record<string, string>; tests?: string };
@@ -254,9 +249,6 @@ export async function senseRepository(
       ...(analysis.unmeasured.length > 0
         ? { notMeasured: [...analysis.unmeasured] }
         : {}),
-      ...(status.unknownFiles === undefined
-        ? {}
-        : { unknownFiles: status.unknownFiles }),
     });
   } else if (!structureUnreadable) {
     statuses.push({ name: "structure", status: status.status });
@@ -312,12 +304,6 @@ export async function senseRepository(
           : {}),
         ...(document.partial !== undefined
           ? { partial: document.partial }
-          : {}),
-        ...(document.excluded !== undefined
-          ? { excluded: document.excluded }
-          : {}),
-        ...(document.unowned !== undefined
-          ? { unowned: document.unowned }
           : {}),
         ...(document.diagnosis !== undefined
           ? { diagnosis: document.diagnosis }

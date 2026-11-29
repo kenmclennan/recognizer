@@ -5,7 +5,6 @@ import {
   DESCRIBE_KEY,
   describeState,
   File,
-  Repository,
   type ResultState,
   SCAN_KEY,
   STRUCTURAL_ANALYSIS_MANIFEST,
@@ -553,76 +552,31 @@ function noResultOf(
   input: PanelInput,
   sensors: RowSensor[],
   rows: ResultRow[],
-  modules: string[],
 ): NoResult[] {
-  const hashes = (input.scans ?? Repository.empty).scannedHashes();
-  const inScope = new Set(modules);
   const found: NoResult[] = [];
 
-  const structureState = rows.find(({ key }) => key === ANALYSIS_KEY)?.state;
-  const unknown = input.sensors.find(
-    ({ name }) => name === ANALYSIS_KEY,
-  )?.unknownFiles;
-
-  if (
-    unknown !== undefined &&
-    (structureState?.kind === "current" ||
-      structureState?.kind === "out-of-date")
-  ) {
-    const gap = new Set(
-      structureState.kind === "out-of-date" ? structureState.modules : [],
-    );
-    const named = unknown.files.filter(
-      (id) => inScope.has(id) && hashes.has(id) && !gap.has(id),
-    );
-
-    if (named.length > 0) {
-      const namedLanguages = new Set(
-        (input.scans ?? Repository.empty).files
-          .filter((file) => named.includes(file.path))
-          .map((file) => file.language),
-      );
-
-      found.push({
-        sensor: input.analysisDisplay ?? STRUCTURAL_ANALYSIS_MANIFEST.display,
-        reason: "unknown",
-        modules: inScopeOrder(modules, new Set(named)),
-        languages: unknown.languages.filter((language) =>
-          namedLanguages.has(language),
-        ),
-      });
-    }
-  }
-
-  for (const one of sensors) {
-    const status = input.sensors.find((entry) => entry.name === one.name);
-    const state = rows.find(({ key }) => key === one.name)?.state;
+  for (const entry of input.plan?.view.missed ?? []) {
+    const state = rows.find(({ key }) => key === entry.sensor)?.state;
 
     if (state?.kind !== "current" && state?.kind !== "out-of-date") {
       continue;
     }
 
-    const gap = new Set(state.kind === "out-of-date" ? state.modules : []);
+    const display =
+      entry.sensor === ANALYSIS_KEY
+        ? (input.analysisDisplay ?? STRUCTURAL_ANALYSIS_MANIFEST.display)
+        : sensors.find(({ name }) => name === entry.sensor)?.display;
 
-    for (const reason of ["excluded", "unowned"] as const) {
-      const listed = status?.[reason];
-
-      if (listed === undefined) {
-        continue;
-      }
-
-      const named = listed.files.filter(
-        (id) => inScope.has(id) && hashes.has(id) && !gap.has(id),
-      );
-
-      if (named.length > 0) {
-        found.push({
-          sensor: one.display,
-          reason,
-          modules: inScopeOrder(modules, new Set(named)),
-        });
-      }
+    if (display === undefined) {
+      continue;
     }
+
+    found.push({
+      sensor: display,
+      reason: entry.reason,
+      modules: entry.modules,
+      ...(entry.languages === undefined ? {} : { languages: entry.languages }),
+    });
   }
 
   return found;
@@ -704,7 +658,7 @@ export function wordFreshness(
   const structureSet = new Set(structureIds);
   const sensorKind = new Map(rows.map(({ key, state }) => [key, state.kind]));
   const changed = inScopeOrder(modules, structureSet);
-  const noResult = noResultOf(input, sensors, rows, modules);
+  const noResult = noResultOf(input, sensors, rows);
   const runModules = input.runModules ?? 0;
   const whole = !(input.ticks.onlyView && input.view);
 
