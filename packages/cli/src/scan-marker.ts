@@ -1,5 +1,4 @@
 import type { Diagnosis } from "@recognizer/core";
-import { boundReason, REASON_LIMIT } from "./bound-reason.js";
 import type { Io } from "./cli.js";
 import validate from "./generated/scan-marker-validator.js";
 import type { PhaseName } from "./run-log.js";
@@ -8,8 +7,6 @@ import { processScope } from "./stop-scope.js";
 export const STARTED_BY_VARIABLE = "RECOGNIZER_STARTED_BY";
 export const REFUSED_EXIT = 3;
 export const CRASHED_EXIT = 2;
-
-export { boundReason, REASON_LIMIT };
 
 export type MarkerOrigin = "cli" | "app";
 
