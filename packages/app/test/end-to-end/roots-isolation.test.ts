@@ -46,6 +46,13 @@ describe("two apps built in one test", () => {
 
       const host = await opened(second);
 
+      await untilHolds(
+        second.service,
+        () => (host.running() ? undefined : true),
+        SCAN_CEILING_MS,
+        "the second app's open scan to end",
+      );
+
       const firstBefore = first.view.posted.length;
       const secondBefore = second.view.posted.length;
 
@@ -55,6 +62,13 @@ describe("two apps built in one test", () => {
         second.service,
         () => (second.view.posted.length > secondBefore ? true : undefined),
         SCAN_CEILING_MS,
+      );
+
+      await untilHolds(
+        second.service,
+        () => (host.running() ? undefined : true),
+        SCAN_CEILING_MS,
+        "the second app's scan to end",
       );
 
       expect(second.view.posted.length).toBeGreaterThan(secondBefore);
