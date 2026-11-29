@@ -160,7 +160,6 @@ import {
 import { mountPanelResizers } from "./panel-resizer-view";
 import { createPlanAnswers, planStampOf } from "./plan-answers";
 import { type PlanOverlay, planOverlay } from "./plan-overlay";
-import { type LoadedPlanData, NO_PLAN_DATA } from "./plan-reads";
 import {
   createPlannedWork,
   declaredLogPath,
@@ -192,7 +191,6 @@ import {
   keepLastGoodSensors,
   NO_RUN,
   opensScanPanel,
-  planFactsOf,
   planRequestOf,
   type RunState,
   registeredDespiteError,
@@ -315,7 +313,7 @@ export type Carried = {
 
 export type ScanHost = {
   port: SensorsPort;
-  plan: (request: PlanRequest, facts: LoadedPlanData) => Promise<ScanPlanView>;
+  plan: (request: PlanRequest) => Promise<ScanPlanView>;
   estimate: (request: EstimateRequest) => Promise<EstimateAnswer>;
   scan: () => ScanState;
   ticks: () => ScanTicks;
@@ -472,9 +470,8 @@ export function showExplorer(
     (request) => scanHost.estimate(request),
     () => renderProgress(),
   );
-  let planFacts: LoadedPlanData = NO_PLAN_DATA;
   const planAnswers = createPlanAnswers(
-    (request) => scanHost.plan(request, planFacts),
+    (request) => scanHost.plan(request),
     () => renderProgress(),
   );
   const expanded = new Set<string>(remembered?.expanded ?? []);
@@ -3166,9 +3163,7 @@ export function showExplorer(
     };
     const request = planRequestOf(input);
 
-    planFacts = planFactsOf(input);
-
-    const stamp = planStampOf(planFacts);
+    const stamp = planStampOf(input);
 
     planAnswers.ask(request, stamp);
 

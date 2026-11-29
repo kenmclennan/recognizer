@@ -5,7 +5,6 @@ import {
   type TickChange,
 } from "@recognizer/core";
 import {
-  createPlanner,
   estimateFrom,
   type PlanRequest,
   type ScanHistory,
@@ -13,7 +12,6 @@ import {
   type ScanRunRecord,
 } from "recognizer";
 import type { EstimateRequest } from "./estimate-text";
-import { type LoadedPlanData, NO_PLAN_DATA, planReads } from "./plan-reads";
 import type { ScanPlan } from "./scan-panel-model";
 import type {
   DescribingSettings,
@@ -33,16 +31,21 @@ export const NO_HISTORY: ScanHistory = {
   lastRun: null,
 };
 
-export function planFromFacts(
-  request: PlanRequest,
-  facts: LoadedPlanData,
-): Promise<ScanPlanView> {
-  return createPlanner(planReads(facts))(request);
-}
-
-export function planThrough(data: LoadedPlanData) {
-  return createPlanner(planReads(data));
-}
+export const EMPTY_PLAN: ScanPlanView = {
+  intent: {
+    describe: false,
+    describeAll: false,
+    analysis: true,
+    sense: [],
+    modules: null,
+  },
+  dropped: [],
+  modules: 0,
+  idle: false,
+  work: {},
+  gaps: {},
+  never: [],
+};
 
 export type FakeSummary = {
   kind: "summary";
@@ -70,7 +73,7 @@ export type FakeScan = ScanPort & {
   records: boolean;
   record: Partial<ScanRunRecord>;
   now: () => number;
-  planData: LoadedPlanData;
+  plans: (request: PlanRequest) => Promise<ScanPlanView>;
   planned: PlanRequest[];
   history: ScanHistory;
   estimated: EstimateRequest[];
@@ -128,7 +131,7 @@ export function fakeScan(overrides: Partial<FakeScan> = {}): FakeScan {
     records: true,
     record: {},
     now: Date.now,
-    planData: NO_PLAN_DATA,
+    plans: async () => EMPTY_PLAN,
     planned: [],
     history: NO_HISTORY,
     estimated: [],
@@ -153,7 +156,7 @@ export function fakeScan(overrides: Partial<FakeScan> = {}): FakeScan {
     async plan(request) {
       fake.planned.push(request);
 
-      return planFromFacts(request, fake.planData);
+      return fake.plans(request);
     },
     emitRun(event) {
       for (const handler of runs) {

@@ -328,6 +328,12 @@ export async function senseRepository(
     }
   }
 
+  for (const [name, state] of Object.entries(rows)) {
+    if (state === "off" && !statuses.some((one) => one.name === name)) {
+      statuses.push({ name, status: "off" });
+    }
+  }
+
   for (const name of registered) {
     if (!statuses.some((status) => status.name === name)) {
       statuses.push({ name, status: "not run" });

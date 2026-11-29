@@ -6,7 +6,7 @@ import {
   type DocumentFreshness,
   foldSummary,
   type LanguageUnchecked,
-  Repository,
+  type Repository,
   type SuiteRunning,
   suiteRows,
   suitesBehind,
@@ -45,7 +45,6 @@ import {
   structureChanged,
   wordFreshness,
 } from "./freshness-text";
-import type { LoadedPlanData } from "./plan-reads";
 import type { ResponsibilityState } from "./responsibility-model";
 import {
   DESCRIBE_KEY,
@@ -179,36 +178,6 @@ export function planRequestOf(given: PanelInput): PlanRequest {
     ticks: input.ticks,
     scope: scopedIds(input),
     changed: structureChanged(input, scopeModules(input)),
-  };
-}
-
-export function planFactsOf(
-  given: PanelInput,
-  sensors: RowSensor[] = rowSensors(
-    given.config,
-    given.installed,
-    given.registeredSensors,
-  ),
-): LoadedPlanData {
-  return {
-    scans: given.scans ?? Repository.empty,
-    measured: Object.fromEntries(
-      given.sensors.map(({ name, status, measured }) => [
-        name,
-        status === "not run" ? null : (measured ?? {}),
-      ]),
-    ),
-    tests: given.tests ?? null,
-    describerRegistered: given.describerRegistered,
-    lineKinds: (id) => given.lines.of(id).kind,
-    sensors: sensors.map(({ name, display, runsTests, scoped, suites }) => ({
-      name,
-      display,
-      runsTests,
-      scoped,
-      registered: true,
-      ...(suites === undefined ? {} : { suites }),
-    })),
   };
 }
 

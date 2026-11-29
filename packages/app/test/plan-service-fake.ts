@@ -1,4 +1,5 @@
 import {
+  createPlanner,
   type LocatedDescriber,
   Repository,
   type Responsibility,
@@ -9,9 +10,12 @@ import type {
   PlanRequest,
   ScanPlanView,
   SensorRow,
-} from "./scan-freshness";
-
-export type { PlanRequest, ScanPlanView, SensorRow };
+} from "../src/scan-freshness";
+import {
+  type PanelInput,
+  type RowSensor,
+  rowSensors,
+} from "../src/scan-panel-model";
 
 export type LoadedPlanData = {
   scans: Repository;
@@ -77,17 +81,39 @@ export function planReads(data: LoadedPlanData) {
   };
 }
 
-export function latestPlanOnly(
-  ask: (request: PlanRequest) => Promise<ScanPlanView>,
-): (request: PlanRequest) => Promise<ScanPlanView | null> {
-  let latest = 0;
+export function planFromFacts(
+  request: PlanRequest,
+  facts: LoadedPlanData,
+): Promise<ScanPlanView> {
+  return createPlanner(planReads(facts))(request);
+}
 
-  return async (request) => {
-    latest += 1;
-
-    const mine = latest;
-    const view = await ask(request);
-
-    return mine === latest ? view : null;
+export function planFactsOf(
+  given: PanelInput,
+  sensors: RowSensor[] = rowSensors(
+    given.config,
+    given.installed,
+    given.registeredSensors,
+  ),
+): LoadedPlanData {
+  return {
+    scans: given.scans ?? Repository.empty,
+    measured: Object.fromEntries(
+      given.sensors.map(({ name, status, measured }) => [
+        name,
+        status === "not run" || status === "off" ? null : (measured ?? {}),
+      ]),
+    ),
+    tests: given.tests ?? null,
+    describerRegistered: given.describerRegistered,
+    lineKinds: (id) => given.lines.of(id).kind,
+    sensors: sensors.map(({ name, display, runsTests, scoped, suites }) => ({
+      name,
+      display,
+      runsTests,
+      scoped,
+      registered: true,
+      ...(suites === undefined ? {} : { suites }),
+    })),
   };
 }
