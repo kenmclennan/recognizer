@@ -9,6 +9,7 @@ import type { FooterView } from "../src/footer-view";
 import type { HoldingView } from "../src/holding-view";
 import type { MessageAction, MessageInput } from "../src/message-tray";
 import type { Loaded } from "../src/scan-loading";
+import type { OpenModel } from "../src/scan-open-model";
 import type { OpenActions, OpenView } from "../src/scan-open-view";
 import { rowSensors } from "../src/scan-panel-model";
 import type { ShowTarget } from "../src/scan-progress";
@@ -71,7 +72,14 @@ export type Tray = {
   relabelled: { id: number; label: string }[];
 };
 
+export type RecordedOpen = {
+  actions: OpenActions;
+  renders: OpenModel[];
+  removed: boolean;
+};
+
 export type RecordingView = AppView & {
+  readonly opens: RecordedOpen[];
   readonly explorers: RecordedExplorer[];
   readonly counts: string[];
   readonly scanLines: (string | null)[];
@@ -92,6 +100,7 @@ export function recordingView(): RecordingView {
   const messages: { text: string; isError: boolean }[] = [];
   const posted: MessageInput[] = [];
   const shown: string[] = [];
+  const opens: RecordedOpen[] = [];
   const explorers: RecordedExplorer[] = [];
   const progress: (string | null)[] = [];
   const tray: Tray = {
@@ -152,6 +161,7 @@ export function recordingView(): RecordingView {
     messages,
     posted,
     shown,
+    opens,
     tray,
     progress,
     explorer,
@@ -199,10 +209,21 @@ export function recordingView(): RecordingView {
         remove: () => {},
       };
     },
-    showOpen: (_actions: OpenActions): OpenView => {
+    showOpen: (actions: OpenActions): OpenView => {
       shown.push("open");
 
-      return { render: () => {}, remove: () => {} };
+      const recorded: RecordedOpen = { actions, renders: [], removed: false };
+
+      opens.push(recorded);
+
+      return {
+        render: (model) => {
+          recorded.renders.push(model);
+        },
+        remove: () => {
+          recorded.removed = true;
+        },
+      };
     },
     showExplorer: (request: ExplorerRequest) => {
       let selection: Selection = null;
@@ -312,7 +333,14 @@ export async function untilHolds<T>(
   serve: { signal(ms: number): Promise<void> },
   until: () => T | undefined,
   limitMs = 60_000,
+  label = "the condition",
 ): Promise<T> {
-  return (await timeEndToEnd(serve, { limitMs, action: () => {}, until }))
-    .value;
+  try {
+    return (await timeEndToEnd(serve, { limitMs, action: () => {}, until }))
+      .value;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+
+    throw new Error(`waiting for ${label}: ${message}`, { cause: error });
+  }
 }

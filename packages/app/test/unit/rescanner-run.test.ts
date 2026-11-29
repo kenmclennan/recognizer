@@ -717,6 +717,8 @@ describe("createRescanner", () => {
     const { root } = await begin(
       { alpha: {} },
       {
+        held: ["run"],
+        polls: { activeMs: 10, idleMs: 10 },
         record: (command) => {
           if (command === "adopt_scan") {
             adopted.push(command);
