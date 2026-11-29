@@ -11,6 +11,7 @@ const expected: Record<string, string[]> = {
     "active-run-adapter.ts",
     "baseline-adapter.ts",
     "config-adapter.ts",
+    "config-files.ts",
     "config-keys-adapter.ts",
     "current-tests-adapter.ts",
     "diagnosis-translator.ts",

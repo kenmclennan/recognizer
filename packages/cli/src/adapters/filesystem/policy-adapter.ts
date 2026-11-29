@@ -6,8 +6,8 @@ import {
 } from "@recognizer/core";
 import { parse, stringify } from "yaml";
 import type { Io } from "../../cli.js";
-import { policyFile } from "../../config.js";
 import { InputError } from "../../errors.js";
+import { policyFile } from "./config-files.js";
 import { parsePolicy } from "./policy-translator.js";
 import { readRepositoryText, saveRepositoryText } from "./repository-text.js";
 
