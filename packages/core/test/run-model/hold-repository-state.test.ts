@@ -834,6 +834,71 @@ describe("repository state holder", () => {
     expect(holder.current().analysis.unmeasured).toEqual([]);
   });
 
+  it("publishes_the_structure_status_from_the_held_settings_and_document", () => {
+    const fakes = fakesWith("tally");
+    const holder = holderOver(fakes);
+
+    expect(holder.current().analysis.status).toEqual({ status: "not run" });
+
+    fakes.findings.save(ROOT, findingsOf("structure", {}));
+    holder.refresh();
+
+    const ran = holder.current();
+
+    expect(ran.analysis.status).toMatchObject({
+      status: "ran",
+      commit: "c0ffee",
+    });
+
+    holder.refresh();
+
+    expect(holder.current().revision).toBe(ran.revision);
+
+    fakes.findings.save(ROOT, findingsOf("structure", {}, { commit: "beef" }));
+    holder.refresh();
+
+    expect(holder.current().analysis.status).toMatchObject({
+      status: "ran",
+      commit: "beef",
+    });
+    expect(holder.current().revision).toBe(ran.revision + 1);
+
+    fakes.findings.invalidate("structure");
+    holder.refresh();
+
+    expect(holder.current().analysis.status).toEqual({ status: "not run" });
+
+    fakes.findings.save(ROOT, findingsOf("structure", {}));
+    fakes.config.held = "sensors:\n  structure: off\n";
+    fakes.config.settings = "off";
+    holder.refresh();
+
+    expect(holder.current().analysis.status).toEqual({ status: "off" });
+  });
+
+  it("judges_the_structure_sensor_on_defaults_when_the_config_cannot_be_parsed", () => {
+    const fakes = fakesWith("tally");
+    const holder = holderOver(fakes);
+
+    fakes.config.held = "sensors:\n  structure: off\n";
+    fakes.config.settings = "off";
+    holder.refresh();
+
+    expect(holder.current().analysis.status).toEqual({ status: "off" });
+
+    fakes.config.held = "sensors: [";
+    fakes.config.failSettings = true;
+    holder.refresh();
+
+    expect(holder.current().analysis.status).toEqual({ status: "not run" });
+
+    fakes.config.failSettings = false;
+    fakes.config.held = "sensors:\n  structure: off\n# again\n";
+    holder.refresh();
+
+    expect(holder.current().analysis.status).toEqual({ status: "off" });
+  });
+
   it("a_stage_and_estimate_reach_the_snapshot", () => {
     const fakes = fakesWith("tally");
     const holder = holderOver(fakes);

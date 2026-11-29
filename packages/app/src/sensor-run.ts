@@ -2,6 +2,7 @@ import {
   type AnalysisDescriptor,
   type AnalysisLimits,
   analysisDescriptorOf,
+  DEFAULT_STRUCTURE_SETTINGS,
   type Diagnosis,
   type DocumentFreshness,
   type Finding,
@@ -12,12 +13,7 @@ import {
   type SuiteStanding,
   type UnknownFiles,
 } from "@recognizer/core";
-import {
-  type Config,
-  type FindingEntry,
-  type Overlay,
-  resolveStructureSettings,
-} from "recognizer";
+import type { Config, FindingEntry, Overlay } from "recognizer";
 import type { PlannedWork } from "./estimate-text";
 import type { Loaded, LoadedScan } from "./scan-loading";
 import { scansCommit } from "./scans-commit";
@@ -214,10 +210,9 @@ export async function senseRepository(
     "config" | "configProblem" | "policyProblem" | "registeredSensors"
   >,
   port: Pick<SensorsPort, "readResults">,
-  unmeasured: readonly string[] = [],
+  analysis: Pick<AnalysisDescriptor, "status" | "unmeasured">,
 ): Promise<SensorRun> {
   const statuses: SensorStatus[] = [];
-  const { config } = inputs;
 
   if (inputs.configProblem !== null) {
     statuses.push({
@@ -235,43 +230,29 @@ export async function senseRepository(
     });
   }
 
-  const settings = resolveStructureSettings(config);
   const documents: SensorFindingsHeader[] = [];
   const read = (await port.readResults()).findings;
+  const structureFile = read.files.find(({ name }) => name === "structure");
+  const { status } = analysis;
   let structure: SensorFindingsHeader | null = null;
-  let structureRan = false;
 
-  if (settings === "off") {
-    statuses.push({ name: "structure", status: "off" });
+  if (status.status === "ran") {
+    structure = structureFile?.document ?? null;
+    statuses.push({
+      name: "structure",
+      status: "ran",
+      commit: status.commit,
+      modified: status.modified,
+      modifiedMs: structureFile?.modifiedMs ?? null,
+      ...(analysis.unmeasured.length > 0
+        ? { notMeasured: [...analysis.unmeasured] }
+        : {}),
+      ...(status.unknownFiles === undefined
+        ? {}
+        : { unknownFiles: status.unknownFiles }),
+    });
   } else {
-    const file = read.files.find(({ name }) => name === "structure");
-
-    if (file === undefined) {
-      statuses.push({ name: "structure", status: "not run" });
-    } else {
-      try {
-        const stored = file.document;
-        structure = stored;
-        structureRan = true;
-        statuses.push({
-          name: "structure",
-          status: "ran",
-          commit: stored.commit,
-          modified: stored.modified,
-          modifiedMs: file.modifiedMs ?? null,
-          ...(unmeasured.length > 0 ? { notMeasured: [...unmeasured] } : {}),
-          ...(stored.unknownFiles === undefined
-            ? {}
-            : { unknownFiles: stored.unknownFiles }),
-        });
-      } catch (error) {
-        statuses.push({
-          name: "structure",
-          status: "failed",
-          reason: (error as Error).message,
-        });
-      }
-    }
+    statuses.push({ name: "structure", status: status.status });
   }
 
   const registered = inputs.registeredSensors;
@@ -328,7 +309,7 @@ export async function senseRepository(
     }
   }
 
-  if (structure !== null && structureRan) {
+  if (structure !== null) {
     documents.unshift(structure);
   }
 
@@ -376,7 +357,12 @@ export async function withSensors(
     loaded.scans,
     inputs,
     { readResults: async () => stored },
-    descriptor?.unmeasured ?? [],
+    descriptor ??
+      analysisDescriptorOf(
+        DEFAULT_STRUCTURE_SETTINGS,
+        stored.findings.files.find(({ name }) => name === "structure")
+          ?.document ?? null,
+      ),
   );
   const overlays = stored.overlays;
   const refusals = stored.refusals;
