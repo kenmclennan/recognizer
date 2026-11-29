@@ -61,7 +61,7 @@ const OTHER = {
 
 const KEYS = publish([CORE_KEYS, OTHER], "config");
 
-const SHAPES = ["describer", "third-party", "empty-flow", "four-space"];
+const SHAPES = ["scanners", "third-party", "empty-flow", "four-space"];
 
 const read = (name: string) =>
   readFileSync(join(REPO, "fixtures/config-edit", name), "utf8");
@@ -89,7 +89,7 @@ function refused(outcome: EditOutcome): string {
 describe("the golden outputs", () => {
   it.each([
     [
-      "describer",
+      "scanners",
       "set-max-minutes",
       (t: string) => setValue(t, KEYS, "sensors.mutation.max_minutes", "10"),
     ],
@@ -177,7 +177,7 @@ describe.each(SHAPES)("the %s shape", (shape) => {
   });
 });
 
-describe.each(["describer", "third-party", "four-space"])(
+describe.each(["scanners", "third-party", "four-space"])(
   "the %s shape keeps its lines",
   (shape) => {
     const source = read(`${shape}.yaml`);
@@ -254,19 +254,22 @@ describe("untouched formatting", () => {
 });
 
 describe("list items", () => {
-  const base = 'describer:\n  command: [describe-it, --fast]\n  version: "1"\n';
+  const base =
+    "sensors:\n  mutation:\n    carry: [.venv, --fast]\n    max_minutes: 10\n";
 
   it("unsets an item that is present and reports one that is absent without changing the file", () => {
-    const after = text(unsetValue(base, KEYS, "describer.command", "--fast"));
+    const after = text(
+      unsetValue(base, KEYS, "sensors.mutation.carry", "--fast"),
+    );
 
-    expect(parse(after).describer.command).toEqual(["describe-it"]);
-    expect(unsetValue(base, KEYS, "describer.command", "--slow")).toEqual({
+    expect(parse(after).sensors.mutation.carry).toEqual([".venv"]);
+    expect(unsetValue(base, KEYS, "sensors.mutation.carry", "--slow")).toEqual({
       status: "absent",
     });
   });
 
   it("changes nothing when an item already present is added", () => {
-    expect(addValue(base, KEYS, "describer.command", "describe-it")).toEqual({
+    expect(addValue(base, KEYS, "sensors.mutation.carry", ".venv")).toEqual({
       status: "ok",
       text: base,
     });
@@ -275,14 +278,14 @@ describe("list items", () => {
   it("removes the key when its only item is unset", () => {
     const after = text(
       unsetValue(
-        'describer:\n  command: [x]\n  version: "1"\n',
+        "sensors:\n  mutation:\n    carry: [x]\n    max_minutes: 10\n",
         KEYS,
-        "describer.command",
+        "sensors.mutation.carry",
         "x",
       ),
     );
 
-    expect(parse(after).describer).toEqual({ version: "1" });
+    expect(parse(after).sensors.mutation).toEqual({ max_minutes: 10 });
   });
 
   it("reports an unset key as absent for unset and for get", () => {
@@ -298,9 +301,9 @@ describe("list items", () => {
   });
 
   it("reads a list as one item per line", () => {
-    expect(readKey(base, KEYS, "describer.command")).toEqual({
+    expect(readKey(base, KEYS, "sensors.mutation.carry")).toEqual({
       status: "ok",
-      lines: ["describe-it", "--fast"],
+      lines: [".venv", "--fast"],
     });
   });
 });
@@ -582,14 +585,14 @@ describe("tests.<name> placement", () => {
 describe("listing", () => {
   it("prints every scalar as key=value in file order, a list as a line per item", () => {
     const listing = listKeys(
-      'describer:\n  command: [a, b]\n  version: "1"\nsensors:\n  mutation:\n    max_minutes: 10\ntests:\n  - name: unit\n    command: pytest\n    env: {PYTHONPATH: src}\n',
+      "scanners:\n  python: python-alt\nsensors:\n  mutation:\n    carry: [a, b]\n    max_minutes: 10\ntests:\n  - name: unit\n    command: pytest\n    env: {PYTHONPATH: src}\n",
       KEYS,
     );
 
     expect(listing.lines).toEqual([
-      "describer.command=a",
-      "describer.command=b",
-      "describer.version=1",
+      "scanners.python=python-alt",
+      "sensors.mutation.carry=a",
+      "sensors.mutation.carry=b",
       "sensors.mutation.max_minutes=10",
       "tests.unit.command=pytest",
       "tests.unit.env.PYTHONPATH=src",

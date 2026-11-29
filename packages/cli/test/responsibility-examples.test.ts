@@ -46,7 +46,7 @@ function kindsFor(
 describe("the repository's own examples", () => {
   it.each(read(EXAMPLES, "valid"))("reads valid %s", (_, text) => {
     const modules = Object.keys(JSON.parse(text).modules);
-    const config = readFileSync(join(CONFIGS, "valid/describer.yaml"), "utf8");
+    const config = readFileSync(join(CONFIGS, "valid/sensors.yaml"), "utf8");
 
     for (const kind of kindsFor(text, config, ["unlisted.py", ...modules])) {
       expect(["current", "out-of-date", "missing"]).toContain(kind);

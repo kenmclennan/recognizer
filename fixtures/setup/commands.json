@@ -21,9 +21,8 @@
     [
       "recognizer",
       "config",
-      "--add",
-      "describer.command",
-      "recognizer-describe-claude"
+      "--unset",
+      "describer"
     ],
     [
       "recognizer",
@@ -37,12 +36,6 @@
       "policy",
       "--remove-section",
       "uses"
-    ],
-    [
-      "recognizer",
-      "plugin",
-      "add",
-      "claude"
     ],
     [
       "recognizer",
@@ -78,17 +71,35 @@
       "argv": [
         "recognizer",
         "plugin",
+        "add",
+        "claude"
+      ],
+      "reason": "not a command setup may run"
+    },
+    {
+      "argv": [
+        "recognizer",
+        "plugin",
+        "register",
+        "x"
+      ],
+      "reason": "not a command setup may run"
+    },
+    {
+      "argv": [
+        "recognizer",
+        "plugin",
         "check",
         "x"
       ],
-      "reason": "only plugin add is allowed"
+      "reason": "not a command setup may run"
     },
     {
       "argv": [
         "recognizer",
         "plugin"
       ],
-      "reason": "only plugin add is allowed"
+      "reason": "not a command setup may run"
     },
     {
       "argv": [

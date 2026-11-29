@@ -77,8 +77,7 @@ const findingsDocument = (commit: string) =>
     tests: TESTS,
     findings: [finding("on-a", "app/a.py"), finding("on-b", "app/b.py")],
   });
-const CONFIG =
-  "sensors:\n  crap:\n    manifest: [recognizer-sense-crap, manifest]\n";
+const CONFIG = "sensors:\n  crap: {}\n";
 
 const crap: Program = (call) => {
   const result = appSensor("crap", true, false, () => H1)(call);

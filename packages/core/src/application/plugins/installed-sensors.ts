@@ -361,11 +361,8 @@ function expandedEntry(
   name: string,
   entry: Record<string, unknown>,
 ): Record<string, unknown> {
-  const { manifest, ...settings } = entry;
-
   return {
-    command: sensorCommand([`${SENSE_PREFIX}${name}`], settings),
-    ...(manifest === undefined ? {} : { manifest }),
+    command: sensorCommand([`${SENSE_PREFIX}${name}`], entry),
   };
 }
 

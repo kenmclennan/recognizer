@@ -8,9 +8,17 @@ import { REPO } from "./helpers.js";
 
 const SKIP = { skipRetired: true };
 
-function documentWith(path: string[]): string {
+const WHOLE_SECTIONS: Record<string, string> = {
+  overlays: "overlays:\n  crap:\n    command: [x]\n",
+  describer: 'describer:\n  command: [x]\n  version: "1"\n',
+  install: "install:\n  recognizer-sense-crap: x\n",
+};
+
+function documentWith(wildcardPath: string[]): string {
+  const path = wildcardPath.map((step) => (step === "*" ? "crap" : step));
+
   return path.length === 1
-    ? "overlays:\n  crap:\n    command: [x]\n"
+    ? (WHOLE_SECTIONS[path[0] as string] as string)
     : path
         .map(
           (step, index) =>

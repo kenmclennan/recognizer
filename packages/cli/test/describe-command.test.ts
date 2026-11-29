@@ -916,17 +916,23 @@ describe("describe config", () => {
     ],
     ["an empty command", "describer:\n  command: []\n  version: v\n"],
     ["invalid YAML", "describer: [unclosed\n"],
-  ])("exits 2 with a config message for %s", async (_, text) => {
-    const root = repository();
+  ])(
+    "reads no config and names the missing describer for %s",
+    async (_, text) => {
+      const root = repository();
 
-    writeFileSync(join(root, ".recognizer/config.yaml"), text);
+      withoutDescriberPlugin();
 
-    const result = await exec(root, "describe");
+      writeFileSync(join(root, ".recognizer/config.yaml"), text);
 
-    expect(result.code).toBe(2);
-    expect(result.err).toContain("config");
-    expect(calls(root)).toEqual([]);
-  });
+      const result = await exec(root, "describe");
+
+      expect(result.code).toBe(2);
+      expect(result.err).toContain(noneRegistered());
+      expect(result.err).not.toContain("config");
+      expect(calls(root)).toEqual([]);
+    },
+  );
 
   it("exits 2 for an invalid responsibilities file", async () => {
     const root = ready();

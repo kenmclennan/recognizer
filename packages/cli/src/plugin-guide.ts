@@ -136,7 +136,7 @@ function kit(): string[] {
     "      stop             SIGTERM stops it within 10 seconds leaving a valid document; a warning when it finished before it could be stopped",
     "    Each result is ok, warn or fail; the command exits 1 when any fails.",
     "",
-    "The loop: init, edit the places marked EDIT HERE, run `plugin check`, put the program on PATH, then `plugin add` for a sensor or describer.",
+    "The loop: init, edit the places marked EDIT HERE, run `plugin check`, put the program on PATH, then `plugin register <program|path>`.",
   );
 }
 

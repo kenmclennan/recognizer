@@ -21,20 +21,20 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 60));
   await tick();
   await tick();
 
-  const rows = [...container.querySelectorAll(".scan-row")].map((node) => ({ sensor: node.dataset.sensor, registered: node.dataset.registered }));
+  const rows = [...container.querySelectorAll(".scan-row")].map((node) => ({ sensor: node.dataset.sensor }));
 
   document.getElementById("out").textContent = btoa(unescape(encodeURIComponent(JSON.stringify({ rows }))));
 })().catch((e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + e.stack); });
 `;
 }
 
-type Facts = { rows: { sensor: string; registered: string }[] };
+type Facts = { rows: { sensor: string }[] };
 
 describe.skipIf(webkit === undefined)(
   "the panel drawn from a recorded model",
   () => {
     let facts = null as unknown as Facts;
-    let recordedRows = [] as { name: string; registered: boolean }[];
+    let recordedRows = [] as { name: string }[];
 
     beforeAll(async () => {
       const { produced: _produced, ...recording } = await lookRoot({
@@ -56,20 +56,16 @@ describe.skipIf(webkit === undefined)(
       facts = await collectFacts<Facts>(harness(recording), "panel-from-root");
     }, scaledTimeout(180000));
 
-    it("every installed sensor row renders registered from a model the root recorded", () => {
+    it("every installed sensor row renders from a model the root recorded", () => {
       expect(recordedRows.map(({ name }) => name).sort()).toEqual([
         "crap",
         "mutation",
       ]);
-      expect(recordedRows.filter(({ registered }) => !registered)).toEqual([]);
       expect(facts.rows.map(({ sensor }) => sensor).sort()).toEqual([
         "crap",
         "mutation",
         "structure",
       ]);
-      expect(
-        facts.rows.filter(({ registered }) => registered === "false"),
-      ).toEqual([]);
     });
   },
 );

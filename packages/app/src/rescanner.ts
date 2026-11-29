@@ -1,5 +1,6 @@
 import type { Diagnosis, RunView } from "@recognizer/core";
 import {
+  IDLE_POLL_MS,
   idlePhases,
   nothingRanText,
   onlyArmed,
@@ -37,10 +38,7 @@ import { isActive as isRunActive, type RunInput } from "./scan-run-model";
 import { CoreUnavailable, unavailableResult } from "./scan-source";
 
 export type Registered = {
-  sensors: Pick<
-    RowSensor,
-    "name" | "display" | "runsTests" | "registered" | "suites"
-  >[];
+  sensors: Pick<RowSensor, "name" | "display" | "runsTests" | "suites">[];
   describerRegistered: boolean;
 };
 
@@ -76,6 +74,7 @@ export type RescanPorts<Carried> = {
   attach: (id: number, extra: MessageAction) => void;
   openLog: (log: string) => void;
   show: (target: ShowTarget) => void;
+  wait: (ms: number) => Promise<void>;
   now?: () => number;
 };
 
@@ -103,6 +102,29 @@ const DEFAULT_TICKS: ScanTicks = {
   suites: {},
   folds: [],
 };
+
+export function caughtUp(view: RunView | null, scan: ScanRunRecord): boolean {
+  if (view === null || view.id !== scan.run_id || isRunActive(view)) {
+    return false;
+  }
+
+  const sensor = scan.failure?.sensor;
+
+  if (sensor === undefined || sensor === "scan") {
+    return true;
+  }
+
+  const plugin = view.plugins.find(
+    (candidate) => candidate.phase === "sense" && candidate.name === sensor,
+  );
+
+  return (
+    plugin === undefined ||
+    plugin.state === "finished" ||
+    plugin.state === "failed" ||
+    plugin.state === "stopped"
+  );
+}
 
 function failureText(result: ScanRunResult): string | null {
   switch (result.status) {
@@ -193,6 +215,7 @@ export function createRescanner<Carried>(
   let keepStructure = false;
   const wallNow = ports.now ?? Date.now;
   let externalQueue: Promise<void> = Promise.resolve();
+  let runViewWaiters: (() => void)[] = [];
 
   function progressNow(): RunProgress {
     const shown =
@@ -888,6 +911,20 @@ export function createRescanner<Carried>(
       Date.parse(next.started_at) >= lateEnd.since
     ) {
       lateEnd = null;
+
+      if (next.phase === "finished" || next.phase === "failed") {
+        void waitForRunView(next).then(() => {
+          externalQueue = externalQueue
+            .then(async () => {
+              await endRun(next, true);
+              ports.progress(lastUpdate);
+            })
+            .catch(() => {});
+        });
+
+        return;
+      }
+
       await endRun(next, true);
 
       return;
@@ -965,6 +1002,10 @@ export function createRescanner<Carried>(
         ports.progress(lastUpdate);
       })
       .catch(() => {});
+
+    for (const waiter of [...runViewWaiters]) {
+      waiter();
+    }
   });
 
   async function execute(modules: string[] | null, planned?: PlannedRun) {
@@ -1037,6 +1078,37 @@ export function createRescanner<Carried>(
     }
   }
 
+  async function waitForRunView(record: ScanRunRecord) {
+    if (caughtUp(seenRun, record)) {
+      return;
+    }
+
+    await new Promise<void>((resolve) => {
+      const finish = () => {
+        runViewWaiters = runViewWaiters.filter((entry) => entry !== check);
+        resolve();
+      };
+
+      const check = () => {
+        if (caughtUp(seenRun, record)) {
+          finish();
+        }
+      };
+
+      runViewWaiters.push(check);
+      ports.wait(IDLE_POLL_MS).then(finish, finish);
+    });
+  }
+
+  async function awaitRunView(record: ScanRunRecord) {
+    if (record.phase !== "finished" && record.phase !== "failed") {
+      return;
+    }
+
+    await waitForRunView(record);
+    await externalQueue;
+  }
+
   async function executeScan(modules: string[] | null, planned?: PlannedRun) {
     attachedToOther = false;
 
@@ -1046,11 +1118,7 @@ export function createRescanner<Carried>(
       await loadTicks();
     }
 
-    const effective = effectiveTicks(
-      ticks,
-      registered.sensors,
-      registered.describerRegistered,
-    );
+    const effective = effectiveTicks(ticks, registered.describerRegistered);
     const intent = planned?.plan ?? (await planIntent(modules, effective));
 
     if (intent === null) {
@@ -1135,6 +1203,7 @@ export function createRescanner<Carried>(
       const finished = takeOwnEnd();
 
       if (finished !== null) {
+        await awaitRunView(finished);
         await endRun(finished);
 
         return;
@@ -1154,6 +1223,7 @@ export function createRescanner<Carried>(
     const ended = takeOwnEnd();
 
     if (ended !== null) {
+      await awaitRunView(ended);
       await endRun(ended);
 
       return;

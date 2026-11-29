@@ -3,7 +3,6 @@ import { Gate, typescriptScanner } from "../../../cli/test/support/index";
 import { inProcessAppRoot } from "../in-process-root";
 import { heldProgram } from "../look-root";
 import {
-  DESCRIBER_CONFIG,
   describerProgram,
   sampleFiles,
   sensorsOf,
@@ -18,7 +17,7 @@ describe("an open that attaches to another window's scan before any cache exists
 
     const { config, programs } = sensorsOf({ alpha: {} });
     const root = await inProcessAppRoot({
-      config: DESCRIBER_CONFIG + config,
+      config,
       programs: {
         ...programs,
         "recognizer-scan-typescript": heldProgram(typescriptScanner(), gate),

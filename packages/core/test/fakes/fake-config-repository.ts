@@ -3,7 +3,6 @@ import {
   type ConfigDocument,
   type ConfigRepository,
   DEFAULT_STRUCTURE_SETTINGS,
-  type DescriberBuild,
   type RepositoryText,
   type StructureSettings,
   type SuiteEntry,
@@ -20,11 +19,8 @@ export class FakeConfigRepository implements ConfigRepository {
 
   constructor(private readonly invented: FakeSensors) {}
 
-  scannerSetup(): {
-    scanners: Record<string, string>;
-    describerBuild: DescriberBuild | null;
-  } {
-    return { scanners: {}, describerBuild: null };
+  scannerSetup(): { scanners: Record<string, string> } {
+    return { scanners: {} };
   }
 
   run(): ConfigDocument | null {

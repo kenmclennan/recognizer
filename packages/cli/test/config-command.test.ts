@@ -63,7 +63,7 @@ describe("recognizer config", () => {
       {},
       {
         [CONFIG]:
-          'describer:\n  command: [a]\n  version: "1"\nsensors:\n  mutation:\n    carry: [.venv]\n',
+          "scanners:\n  python: python-alt\nsensors:\n  mutation:\n    carry: [.venv]\n",
       },
     );
 
@@ -73,8 +73,7 @@ describe("recognizer config", () => {
 
     expect(lines.length).toBeGreaterThan(0);
     expect(lines).toEqual([
-      "describer.command=a",
-      "describer.version=1",
+      "scanners.python=python-alt",
       "sensors.mutation.carry=.venv",
     ]);
   });
@@ -126,7 +125,9 @@ describe("recognizer config", () => {
   it("takes a value that starts with a hyphen after --", () => {
     const fake = setup();
 
-    expect(config(fake, "--add", "describer.command", "--", "--fast")).toBe(0);
+    expect(config(fake, "--add", "sensors.mine.command", "--", "--fast")).toBe(
+      0,
+    );
     expect(fake.files.get(CONFIG)).toContain("- --fast");
   });
 
@@ -163,7 +164,7 @@ describe("recognizer help config", () => {
       expect(out).toContain("Keys:");
       expect(out).toContain("sensors.<name>.command");
       expect(out).toContain("[recognizer]");
-      expect(out).toContain("describer.version");
+      expect(out).toContain("scanners.<language>");
       expect(out).toContain("tests.<name>.coverage.format");
       expect(out).toContain("one of lcov, jacoco");
       expect(out).toContain("[sensors]");
@@ -254,7 +255,7 @@ describe("a sensors program that does not answer", () => {
       expect(fake.files.has(CONFIG)).toBe(false);
 
       expect(config(fake, "tests.unit.command", "x")).toBe(0);
-      expect(config(fake, "describer.version", "2")).toBe(0);
+      expect(config(fake, "scanners.python", "python-alt")).toBe(0);
     },
   );
 
@@ -265,12 +266,12 @@ describe("a sensors program that does not answer", () => {
       },
       {
         [CONFIG]:
-          'describer:\n  version: "1"\nsensors:\n  mutation:\n    carry: [.venv]\ntests:\n  - name: a\n    command: x\n',
+          "scanners:\n  python: python-alt\nsensors:\n  mutation:\n    carry: [.venv]\ntests:\n  - name: a\n    command: x\n",
       },
     );
 
     expect(config(fake, "--list")).toBe(0);
-    expect(fake.out()).toContain("describer.version=1\n");
+    expect(fake.out()).toContain("scanners.python=python-alt\n");
     expect(fake.out()).toContain("sensors.mutation.carry=.venv\n");
     expect(fake.out()).toContain("tests.a.command=x\n");
   });
@@ -314,7 +315,7 @@ describe("recognizer config --schema", () => {
 });
 
 describe("recognizer config sensors.<name>.manifest", () => {
-  it("is accepted beside a command", () => {
+  it("is no longer a key to add", () => {
     const fake = setup(
       {},
       {
@@ -322,28 +323,8 @@ describe("recognizer config sensors.<name>.manifest", () => {
       },
     );
 
-    expect(config(fake, "--add", "sensors.mine.manifest", "python3")).toBe(0);
-    expect(config(fake, "--add", "sensors.mine.manifest", "manifest")).toBe(0);
-    expect(fake.files.get(CONFIG)).toContain("manifest:");
-    expect(fake.files.get(CONFIG)).toContain("command:");
-  });
-
-  it("is accepted beside settings", () => {
-    const fake = setup(
-      {},
-      { [CONFIG]: "sensors:\n  mutation:\n    max_minutes: 5\n" },
-    );
-
-    expect(
-      config(
-        fake,
-        "--add",
-        "sensors.mutation.manifest",
-        "recognizer-sense-mutation",
-      ),
-    ).toBe(0);
-    expect(fake.files.get(CONFIG)).toContain("max_minutes: 5");
-    expect(fake.files.get(CONFIG)).toContain("manifest:");
+    expect(config(fake, "--add", "sensors.mine.manifest", "python3")).toBe(2);
+    expect(fake.err()).toContain("sensors.mine.manifest: no such key");
   });
 
   it("does not lift the refusal between a command and settings", () => {
@@ -351,7 +332,7 @@ describe("recognizer config sensors.<name>.manifest", () => {
       {},
       {
         [CONFIG]:
-          "sensors:\n  crap:\n    command: [recognizer-sense-crap, run]\n    manifest: [recognizer-sense-crap, manifest]\n",
+          "sensors:\n  crap:\n    command: [recognizer-sense-crap, run]\n",
       },
     );
 

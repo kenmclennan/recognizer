@@ -157,12 +157,12 @@ describe("readConfigArea", () => {
     });
 
     it("gives a text fix for a top-level key", () => {
-      expect(area({ install: null }).read().problems[0]).toEqual({
+      expect(area({ scanners: null }).read().problems[0]).toEqual({
         code: "config-empty",
-        subject: "install",
-        line: "config install is empty: delete the section or give it settings",
+        subject: "scanners",
+        line: "config scanners is empty: delete the section or give it settings",
         fix: {
-          text: `delete install in ${CONFIG_FILE}, or give it settings`,
+          text: `delete scanners in ${CONFIG_FILE}, or give it settings`,
           command: null,
         },
       });
@@ -242,7 +242,7 @@ describe("readConfigArea", () => {
     const { read, repository } = area(
       {
         overlays: {},
-        install: null,
+        scanners: null,
         tests: [{ name: "a" }, { name: "a" }],
         coverage: { old: 1 },
       },

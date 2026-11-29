@@ -4,6 +4,7 @@ import { manifestText } from "../../../scanners/typescript/src/manifest.js";
 import type { RunResult } from "../../src/cli.js";
 import type { FakeFiles } from "./io/files.js";
 import type { Program, ProgramCall } from "./io/processes.js";
+import { languageScanner } from "./serve-programs.js";
 
 const FIXTURES = join(__dirname, "../../../../fixtures/typescript");
 
@@ -24,6 +25,32 @@ export interface ScannerScript {
   gate?: { wait(): Promise<void> };
   fails?: boolean;
   fromTree?: boolean;
+  events?: string[];
+  gatedEvents?: string[];
+}
+
+export function failingScanner(
+  name: string,
+  reason: string,
+  events: string[] = [],
+): Program {
+  const listed = languageScanner(name);
+
+  return (call) => {
+    if (call.args[0] === "--version") {
+      return { started: true, status: 0, stdout: "0.1.0\n", stderr: "" };
+    }
+
+    if (call.args[0] !== "run") {
+      return listed(call);
+    }
+
+    for (const line of events) {
+      call.stderr(`${line}\n`);
+    }
+
+    return { started: true, status: 1, stdout: "", stderr: `${reason}\n` };
+  };
 }
 
 export function typescriptScanner(script: ScannerScript = {}): Program {
@@ -59,10 +86,18 @@ async function running(
 
     script.before?.(call);
 
+    for (const line of script.events ?? []) {
+      call.stderr(`${line}\n`);
+    }
+
     await Promise.race([script.gate?.wait(), call.whenKilled()]);
 
     if (call.killed) {
       return { started: true, status: 143, stdout: "", stderr: "" };
+    }
+
+    for (const line of script.gatedEvents ?? []) {
+      call.stderr(`${line}\n`);
     }
 
     if (script.fails) {

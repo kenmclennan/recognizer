@@ -7,7 +7,6 @@ import {
   runsTests,
   sensorProgram,
 } from "../plugins/installed-sensors.js";
-import { undeclaredSensors } from "../plugins/undeclared-sensors.js";
 import type { SensingPorts } from "./internal/sensing-ports.js";
 import type {
   PlannedSensor,
@@ -107,15 +106,8 @@ export function planSensors(
       : command;
   };
 
-  const undeclared = new Map(
-    undeclaredSensors(selected, configured.length > 0).map((one) => [
-      one.name,
-      one,
-    ]),
-  );
   const planned: PlannedSensor[] = selected.map(
     ({ name, command, manifest }) => {
-      const notice = undeclared.get(name);
       const reason = manifest === undefined ? undefined : broken.get(name);
 
       return {
@@ -125,15 +117,6 @@ export function planSensors(
         scoped: isScoped(command, installed),
         ...(manifest === undefined ? {} : { manifest }),
         ...(reason === undefined ? {} : { broken: { reason } }),
-        ...(notice === undefined
-          ? {}
-          : {
-              undeclared: {
-                line: notice.line,
-                fix: notice.fix,
-                suitesWithheld: notice.suitesWithheld,
-              },
-            }),
       };
     },
   );

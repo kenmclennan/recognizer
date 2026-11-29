@@ -7,6 +7,3 @@ tests:
     coverage:
       path: .recognizer/cache/coverage/tiny/lcov.info
       format: lcov
-sensors:
-  crap:
-    manifest: [recognizer-sense-crap, manifest]

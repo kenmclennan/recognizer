@@ -1,7 +1,6 @@
 # my config
-describer:
-  command: [describe-it]
-  version: "1"
+scanners:
+  python: python-alt
 sensors:
   mutation:
     max_minutes: 10

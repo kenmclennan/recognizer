@@ -37,7 +37,9 @@ const CODES = [
 const RETIRED_NAMES = [
   ...RETIRED_CONFIG.flatMap((key) => key.path),
   ...RETIRED_POLICY_KEYS,
-].filter((name) => name !== "sensors");
+].filter(
+  (name) => !["sensors", "describer", "install", "manifest"].includes(name),
+);
 
 describe("problem titles", () => {
   it("every code has a plain title", () => {

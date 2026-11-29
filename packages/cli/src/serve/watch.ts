@@ -1,8 +1,9 @@
 import type { Io } from "../cli.js";
 import { progressPath, readRun, type ScanRunRecord } from "../scan-marker.js";
 
-export const ACTIVE_POLL_MS = 250;
-export const IDLE_POLL_MS = 1000;
+import { ACTIVE_POLL_MS, IDLE_POLL_MS } from "./poll-intervals.js";
+
+export { ACTIVE_POLL_MS, IDLE_POLL_MS };
 
 export type WatchItem = { run: ScanRunRecord | null } | { line: string };
 
