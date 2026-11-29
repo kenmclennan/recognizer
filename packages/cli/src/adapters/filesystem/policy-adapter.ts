@@ -14,6 +14,10 @@ import { readRepositoryText, saveRepositoryText } from "./repository-text.js";
 export class PolicyAdapter implements PolicyRepository {
   constructor(private readonly io: Io) {}
 
+  present(root: string): boolean {
+    return this.io.exists(policyFile(root));
+  }
+
   rules(root: string): readonly PolicyRule[] | null {
     const file = policyFile(root);
 

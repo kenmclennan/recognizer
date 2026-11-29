@@ -45,6 +45,8 @@ function repositoryChecksOf(
   keys: PublishedValues,
 ): RepositoryChecks {
   return {
+    configDisplayName: ".recognizer/config.yaml",
+    policyDisplayName: ".recognizer/policy.yaml",
     isDirectory: () => true,
     languages: () => given.languages,
     configDocument: () =>

@@ -9,7 +9,6 @@ import {
 } from "../../domain/configuration/survey-answer.js";
 import { InvalidRequest } from "../../domain/invalid-request.js";
 import type { LanguageRule } from "../../domain/language-rule.js";
-import { joinPath } from "../../domain/path.js";
 import type { PolicyRule } from "../../domain/policy-rule.js";
 import type { Repository } from "../../domain/repository.js";
 import { SETUP_LISTING } from "../shared/ports/repository-files.js";
@@ -108,9 +107,7 @@ export async function surveySetup(
     describers,
     keys: ports.keys.entries(),
   });
-  const policyPresent = ports.files.exists(
-    joinPath(root, ".recognizer", "policy.yaml"),
-  );
+  const policyPresent = ports.policy.present(root);
 
   return {
     survey_version: SURVEY_VERSION,

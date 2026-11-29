@@ -16,8 +16,6 @@ import {
 } from "../configuration/policy-reading.js";
 import type { RepositoryChecks } from "./ports/repository-checks.js";
 
-const POLICY_FILE = ".recognizer/policy.yaml";
-
 interface Target {
   repository: string;
   named: boolean;
@@ -31,9 +29,9 @@ function entryFix(target: Target, glob: string): SetupProblem["fix"] {
   return commandFix(policyCommand(target, `--unset entry ${quoted(glob)}`));
 }
 
-function invalidFix(): SetupProblem["fix"] {
+function invalidFix(file: string): SetupProblem["fix"] {
   return textFix(
-    `recognizer policy cannot repair a structurally invalid policy: correct ${POLICY_FILE} by hand, then run recognizer policy --list to confirm it reads`,
+    `recognizer policy cannot repair a structurally invalid policy: correct ${file} by hand, then run recognizer policy --list to confirm it reads`,
   );
 }
 
@@ -44,6 +42,7 @@ export function readPolicyArea(
   languages: readonly string[],
 ): Found[] {
   const target = { repository: root, named };
+  const file = repository.policyDisplayName;
   const facts = repository.policyFacts(root);
 
   if (facts.kind === "absent") {
@@ -56,7 +55,7 @@ export function readPolicyArea(
   if (retired.length > 0) {
     found.push({
       code: "policy-retired",
-      subject: POLICY_FILE,
+      subject: file,
       line: `the policy uses retired keys: ${retired.join(", ")}`,
       fix: commandFix(policyCommand(target, "--migrate")),
     });
@@ -69,9 +68,9 @@ export function readPolicyArea(
         .filter((line) => !isRetiredPolicyKeyMessage(line))
         .map((line) => ({
           code: "policy-invalid" as const,
-          subject: POLICY_FILE,
+          subject: file,
           line,
-          fix: invalidFix(),
+          fix: invalidFix(file),
         })),
     ];
   }
@@ -140,7 +139,7 @@ export function readPolicyArea(
           subject: problem.subject,
           line: problem.text,
           fix: textFix(
-            `correct the glob ${problem.subject} in ${POLICY_FILE}, or remove it from its forbid rule`,
+            `correct the glob ${problem.subject} in ${file}, or remove it from its forbid rule`,
           ),
         },
   );

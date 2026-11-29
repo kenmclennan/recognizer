@@ -58,7 +58,6 @@ const NO_RUNNER_NOTE = (language: string, count: number) => ({
 });
 
 const CONFIG_PATH = `${ROOT}/.recognizer/config.yaml`;
-const POLICY_PATH = `${ROOT}/.recognizer/policy.yaml`;
 
 describe("surveySetup", () => {
   it("publishes each claimed language's display name", async () => {
@@ -288,7 +287,7 @@ describe("surveySetup", () => {
   it("covers the policy by folder", async () => {
     const world = worldOf();
 
-    world.fakes.setupFiles.seed(POLICY_PATH, "");
+    world.fakes.policy.presentValue = true;
     world.fakes.policy.held = ignoring("scripts/*");
 
     const scan = scanOfFiles(["scripts/a.ts", "src/b.ts", "root.ts"]);

@@ -19,6 +19,8 @@ export type PolicyFacts =
     };
 
 export interface RepositoryChecks {
+  readonly configDisplayName: string;
+  readonly policyDisplayName: string;
   isDirectory(root: string): boolean;
   languages(root: string, scanners: readonly InstalledPlugin[]): string[];
   configDocument(root: string): ConfigDocumentRead;
