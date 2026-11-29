@@ -41,6 +41,7 @@ import {
   type AnalysisDescriptor,
   analysisDescriptorOf,
 } from "../../domain/run/structural-analysis.js";
+import { unreadableFindingsOf } from "../../domain/run/unreadable-findings.js";
 import type { RunLogRepository } from "../../domain/run-log-repository.js";
 import type { SensorFindingsHeader } from "../../domain/sensor-findings.js";
 import type { StructureRepository } from "../../domain/structure-repository.js";
@@ -454,6 +455,7 @@ export class RepositoryStateHolder {
         : null;
 
     const invalidOverlays = this.readOverlays();
+    const unreadable = unreadableFindingsOf(stored);
     const wanted = new Set(this.registered);
     const fresh = new Map<string, ResultEntry>();
     const facts = new Map<string, StoredFacts>();
@@ -462,7 +464,7 @@ export class RepositoryStateHolder {
       if (one.name !== ANALYSIS_KEY) {
         facts.set(
           one.name,
-          one.status === "invalid"
+          unreadable.has(one.name) || one.status === "invalid"
             ? { unreadable: true }
             : {
                 unreadable: false,
@@ -481,7 +483,9 @@ export class RepositoryStateHolder {
       }
 
       if (one.status === "invalid") {
-        this.results = this.results.flaggedUnreadable(one.name);
+        if (unreadable.has(one.name)) {
+          this.results = this.results.flaggedUnreadable(one.name);
+        }
 
         continue;
       }

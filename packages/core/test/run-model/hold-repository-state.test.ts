@@ -1600,3 +1600,88 @@ describe("repository state holder installed facts", () => {
     });
   });
 });
+
+describe("an unreadable findings file is judged once", () => {
+  function heldTally() {
+    const fakes = fakesWith("tally");
+    const holder = holderOver(fakes);
+
+    fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
+    fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+    holder.refresh();
+
+    return { fakes, holder };
+  }
+
+  it("a_registered_name_holding_an_entry_is_failed_and_flagged_together", () => {
+    const { fakes, holder } = heldTally();
+
+    expect(holder.current().rows.tally).toBe("ran");
+    expect(holder.current().results.tally?.results).toHaveLength(1);
+
+    fakes.findings.invalidate("tally");
+    holder.refresh();
+
+    expect(holder.current().rows.tally).toBe("failed");
+    expect(holder.current().results.tally?.unreadable).toBe(1);
+  });
+
+  it("the_same_file_made_valid_again_is_ran_and_unflagged", () => {
+    const { fakes, holder } = heldTally();
+
+    fakes.findings.invalidate("tally");
+    holder.refresh();
+    fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+    holder.refresh();
+
+    expect(holder.current().rows.tally).toBe("ran");
+    expect(holder.current().results.tally?.unreadable).toBe(0);
+  });
+
+  it("an_unregistered_stored_name_is_failed_with_no_results_key", () => {
+    const fakes = fakesWith("tally");
+    const holder = holderOver(fakes);
+
+    fakes.findings.invalidate("margin");
+    holder.refresh();
+
+    expect(holder.current().rows.margin).toBe("failed");
+    expect(holder.current().results.margin).toBeUndefined();
+  });
+
+  it("one_refresh_mixes_no_entry_entry_overlay_and_valid_names", () => {
+    const fakes = fakesWith("bare", "held", "over", "plain");
+    const holder = holderOver(fakes);
+
+    fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
+    fakes.findings.save(ROOT, findingsOf("held", { "a.py": "h1" }));
+    fakes.findings.save(ROOT, findingsOf("over", { "a.py": "h1" }));
+    fakes.findings.save(ROOT, findingsOf("plain", { "a.py": "h1" }));
+    holder.refresh();
+
+    fakes.findings.invalidate("bare");
+    fakes.findings.invalidate("held");
+    fakes.findings.storedOverlays.set("over", {
+      name: "over",
+      status: "invalid",
+      reason: "bad",
+    });
+    holder.refresh();
+
+    const state = holder.current();
+
+    expect([
+      state.rows.bare,
+      state.rows.held,
+      state.rows.over,
+      state.rows.plain,
+    ]).toEqual(["failed", "failed", "ran", "ran"]);
+    expect([
+      state.results.bare?.unreadable,
+      state.results.held?.unreadable,
+      state.results.over?.unreadable,
+      state.results.plain?.unreadable,
+    ]).toEqual([0, 1, 1, 0]);
+    expect(state.results.bare?.results).toEqual([]);
+  });
+});
