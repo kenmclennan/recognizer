@@ -1,8 +1,15 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { RunRecord } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
+import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
+import { nodeIo } from "../src/cli.js";
+import { scanHistory } from "../src/index.js";
 import { validateRunRecord } from "../src/log-document.js";
-import { refusalsOf as refusalsOfRecords } from "../src/serve/refusals.js";
+import {
+  readRunRecordFiles,
+  refusalsOf as refusalsOfRecords,
+} from "../src/serve/refusals.js";
 
 type Registered = { name: string; modifiedMs?: number | null };
 
@@ -15,7 +22,9 @@ function refusalsOf(
     .sort((a, b) => (a.name < b.name ? 1 : a.name > b.name ? -1 : 0))
     .flatMap((one) => {
       try {
-        return [validateRunRecord(JSON.parse(one.text))];
+        return [
+          validateRunRecord(JSON.parse(one.text)) as unknown as RunRecord,
+        ];
       } catch {
         return [];
       }
@@ -272,5 +281,27 @@ describe("refusalsOf", () => {
     );
 
     expect(found).toEqual(["mutation"]);
+  });
+});
+
+describe("readRunRecordFiles", () => {
+  it("readRunRecordFiles returns the domain shape of a committed record", () => {
+    const root = makeTempDir("refusals-domain-");
+    const directory = join(root, ".recognizer", "cache", "log");
+    mkdirSync(directory, { recursive: true });
+    copyFileSync(
+      new URL(
+        "../../../schema/log-examples/valid/scan-phases-timed.json",
+        import.meta.url,
+      ),
+      join(directory, "20261102T090000000Z-scan.json"),
+    );
+
+    const files = readRunRecordFiles(nodeIo(), root);
+
+    expect(files).toHaveLength(1);
+    expect(files[0]?.record.analysis_ms).toBe(1800);
+    expect(files[0]?.record).not.toHaveProperty("structure_ms");
+    expect(scanHistory(files).structureMs).toBe(1800);
   });
 });
