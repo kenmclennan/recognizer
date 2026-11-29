@@ -2,14 +2,18 @@ import { describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { functionLimits } from "../../src/function-limits";
 import { collectFacts, here, webkit } from "../../src/look-page";
-import { installedSensors } from "../fixtures";
+import { installedSensors, publishedLimitsOf } from "../fixtures";
 
 const HOSTS = `<div id="a-rail" style="width:44px;height:300px;display:flex;flex-direction:column"></div><div id="a-panel" style="width:340px;height:600px;display:flex;flex-direction:column"></div><div id="a-long" style="width:340px;height:200px;display:flex;flex-direction:column"></div><div id="a-short" style="width:340px;height:200px;display:flex;flex-direction:column"></div><div id="a-tabs" style="width:340px;height:300px;display:flex;flex-direction:column"></div><div id="a-folder" style="width:340px;height:300px;display:flex;flex-direction:column"></div><div id="a-top" style="width:340px;height:300px;display:flex;flex-direction:column"></div><div id="a-narrow" style="width:200px;height:300px;display:flex;flex-direction:column"></div><div id="a-fit" style="width:340px;height:300px;display:flex;flex-direction:column"></div>`;
 
-const REAL_LIMITS = functionLimits(null, {
-  status: "ok",
-  sensors: installedSensors(),
-});
+const REAL_LIMITS = functionLimits(
+  null,
+  {
+    status: "ok",
+    sensors: installedSensors(),
+  },
+  publishedLimitsOf(null),
+);
 
 const HARNESS = `
 window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });

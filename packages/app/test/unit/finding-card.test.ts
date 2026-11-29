@@ -1,3 +1,4 @@
+import { coreSentenceOf } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { cardOf, isAbsent } from "../../src/finding-card";
 import { findingRows } from "../../src/findings-order";
@@ -28,7 +29,9 @@ function rowOf(partial: FindingLiteral) {
     }),
   ]);
 
-  return row as NonNullable<typeof row>;
+  const found = row as NonNullable<typeof row>;
+
+  return { ...found, published: coreSentenceOf(found.record) };
 }
 
 describe("cardOf subject", () => {

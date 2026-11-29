@@ -5,7 +5,7 @@ import { COMPLEXITY_LIMIT, parseConfig } from "recognizer";
 import { describe, expect, it } from "vitest";
 import { functionLimits } from "../../src/function-limits";
 import type { InstalledSensors } from "../../src/sensor-run";
-import { installedSensors } from "../fixtures";
+import { installedSensors, publishedLimitsOf } from "../fixtures";
 
 const srcUrl = new URL("../../src/index.ts", import.meta.url).href;
 
@@ -14,7 +14,11 @@ const REPO = resolve(dirname(fileURLToPath(srcUrl)), "../../..");
 const REAL: InstalledSensors = { status: "ok", sensors: installedSensors() };
 
 const limitsOf = (yaml: string, installed: InstalledSensors | null = REAL) =>
-  functionLimits(parseConfig(yaml), installed);
+  functionLimits(
+    parseConfig(yaml),
+    installed,
+    publishedLimitsOf(parseConfig(yaml)),
+  );
 
 describe("the long-function limit", () => {
   it("follows the structure sensor's limit and falls back to 20", () => {
@@ -60,8 +64,10 @@ const cellsOf = (
   yaml: string | null,
   installed: InstalledSensors | null = REAL,
 ) =>
-  (yaml === null ? functionLimits(null, installed) : limitsOf(yaml, installed))
-    .cells;
+  (yaml === null
+    ? functionLimits(null, installed, publishedLimitsOf(null))
+    : limitsOf(yaml, installed)
+  ).cells;
 
 describe("functionLimits", () => {
   it("takes the defaults from the installed manifests when nothing is registered", () => {
@@ -74,7 +80,9 @@ describe("functionLimits", () => {
       ],
     };
 
-    expect(functionLimits(null, REAL)).toEqual(defaults);
+    expect(functionLimits(null, REAL, publishedLimitsOf(null))).toEqual(
+      defaults,
+    );
     expect(limitsOf("sensors: {}\n")).toEqual(defaults);
   });
 
@@ -129,13 +137,20 @@ describe("functionLimits", () => {
   });
 
   it("gives null limits and longAt 20 when the list is null or unavailable", () => {
-    expect(functionLimits(null, null)).toEqual({ longAt: 20, cells: [] });
+    expect(functionLimits(null, null, publishedLimitsOf(null))).toEqual({
+      longAt: 20,
+      cells: [],
+    });
     expect(limitsOf("sensors: {}\n", null)).toEqual({
       longAt: 20,
       cells: [],
     });
     expect(
-      functionLimits(null, { status: "unavailable", reason: "x" }),
+      functionLimits(
+        null,
+        { status: "unavailable", reason: "x" },
+        publishedLimitsOf(null),
+      ),
     ).toEqual({ longAt: 20, cells: [] });
   });
 
@@ -159,7 +174,9 @@ describe("functionLimits", () => {
       "sensors:\n  crap:\n    command: [recognizer-sense-crap, --settings, '{nope']\n",
     );
 
-    expect(functionLimits(broken, REAL).cells).toEqual(cellsOf(null));
+    expect(
+      functionLimits(broken, REAL, publishedLimitsOf(broken)).cells,
+    ).toEqual(cellsOf(null));
   });
 
   it("colours only strictly past a limit, so a value equal to it has no tone", () => {
@@ -187,7 +204,11 @@ describe("functionLimits", () => {
       join(REPO, "packages/sensors/src/recognizer_sensors/crap/sensor.py"),
       "utf8",
     );
-    const [complexity, , coverage] = functionLimits(null, REAL).cells;
+    const [complexity, , coverage] = functionLimits(
+      null,
+      REAL,
+      publishedLimitsOf(null),
+    ).cells;
 
     expect(complexity?.limit?.value).toBe(COMPLEXITY_LIMIT);
     expect(python).toContain(`"coverage_limit": ${coverage?.limit?.value},`);

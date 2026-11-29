@@ -16,13 +16,19 @@ export type FindingRow = {
   sensor: string;
   reported: boolean;
   record: Finding;
+  published: string | null;
 };
 
 export type BadgeTone = "none" | "amber" | "red";
 
-export function findingRows(documents: SensorFindings[]): FindingRow[] {
-  return documents.flatMap((document) =>
-    document.findings.map((record) => ({
+export function findingRows(
+  documents: SensorFindings[],
+  sentences: (sensor: string) => Record<string, string> = () => ({}),
+): FindingRow[] {
+  return documents.flatMap((document) => {
+    const published = sentences(document.sensor.name);
+
+    return document.findings.map((record) => ({
       id: record.id,
       module: record.files[0] ?? "",
       kind: record.kind,
@@ -32,8 +38,9 @@ export function findingRows(documents: SensorFindings[]): FindingRow[] {
       sensor: document.sensor.name,
       reported: document.reportedAt !== undefined,
       record,
-    })),
-  );
+      published: published[record.id] ?? null,
+    }));
+  });
 }
 
 export function orderFindings(rows: FindingRow[]): FindingRow[] {

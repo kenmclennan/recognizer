@@ -1,4 +1,10 @@
-import type { PluginRunView, RepositoryState, RunView } from "@recognizer/core";
+import {
+  analysisDescriptorOf,
+  DEFAULT_STRUCTURE_SETTINGS,
+  type PluginRunView,
+  type RepositoryState,
+  type RunView,
+} from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import {
   acceptRevision,
@@ -89,6 +95,7 @@ function snapshot(
     freshness: {},
     unreadableReports: 0,
     inputsDigest: "d",
+    analysis: analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
     ...extra,
   };
 }
@@ -305,8 +312,12 @@ describe("the installed sensors and stored results the app reads from a snapshot
       return;
     }
 
-    expect(list.sensors.map(({ name }) => name)).toEqual(["crap", "mutation"]);
-    expect(list.sensors[0]).toMatchObject({
+    expect(list.sensors.map(({ name }) => name)).toEqual([
+      "structure",
+      "crap",
+      "mutation",
+    ]);
+    expect(list.sensors[1]).toMatchObject({
       display: "C.R.A.P.",
       description: "d",
       settings_title: "T",
@@ -361,8 +372,8 @@ describe("the installed sensors and stored results the app reads from a snapshot
       return;
     }
 
-    expect(list.sensors[0]?.principles).toEqual(principles);
-    expect(Object.keys(list.sensors[1] ?? {})).not.toContain("principles");
+    expect(list.sensors[1]?.principles).toEqual(principles);
+    expect(Object.keys(list.sensors[2] ?? {})).not.toContain("principles");
   });
 
   it("splits texts into findings and overlay files, flags a problem as refused and stamps the reported time", () => {
@@ -380,6 +391,7 @@ describe("the installed sensors and stored results the app reads from a snapshot
           freshness: null,
           shown: [],
           hidden: [],
+          sentences: null,
           measured: ["a.py"],
           suites: [
             {
@@ -401,6 +413,7 @@ describe("the installed sensors and stored results the app reads from a snapshot
           freshness: null,
           shown: null,
           hidden: null,
+          sentences: null,
           measured: null,
           suites: null,
         },
@@ -414,6 +427,7 @@ describe("the installed sensors and stored results the app reads from a snapshot
         modifiedMs: Date.parse("2026-11-24T10:00:00Z"),
         shown: [],
         hidden: [],
+        sentences: null,
         measured: ["a.py"],
         suites: [
           {

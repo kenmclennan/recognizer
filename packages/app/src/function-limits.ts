@@ -1,9 +1,5 @@
-import {
-  type Config,
-  LONG_FUNCTION,
-  resolveStructureSettings,
-  sensorSettingsOf,
-} from "recognizer";
+import type { AnalysisLimits } from "@recognizer/core";
+import { type Config, LONG_FUNCTION, sensorSettingsOf } from "recognizer";
 
 import type {
   InstalledMetric,
@@ -147,32 +143,30 @@ function cellLimit(
   return { metric, label, limit: null };
 }
 
-const COMPLEXITY_METRIC = "complexity";
-
-function complexityCell(
+function publishedCell(
   { name: metric, label }: InstalledMetric,
-  config: Config | null,
-): CellLimit {
-  const structure = resolveStructureSettings(config);
+  published: AnalysisLimits | null,
+): CellLimit | null {
+  const cell = published?.cells.find((one) => one.metric === metric);
 
-  if (structure === "off" || !structure.warnings.complexity) {
-    return { metric, label, limit: null };
+  if (cell === undefined) {
+    return null;
   }
 
   return {
     metric,
     label,
-    limit: {
-      direction: "above",
-      value: structure.complexity_limit,
-      tone: "amber",
-    },
+    limit:
+      cell.value === null
+        ? null
+        : { direction: cell.direction, value: cell.value, tone: cell.tone },
   };
 }
 
 function cellsOf(
   config: Config | null,
   installed: InstalledSensors | null,
+  published: AnalysisLimits | null,
 ): CellLimit[] {
   if (installed === null || installed.status !== "ok") {
     return [];
@@ -182,24 +176,20 @@ function cellsOf(
     .flatMap((sensor) => sensor.metrics)
     .filter((metric) => metric.cell !== undefined)
     .sort((a, b) => (a.cell as number) - (b.cell as number))
-    .map((metric) =>
-      metric.name === COMPLEXITY_METRIC
-        ? complexityCell(metric, config)
-        : cellLimit(metric, config, installed.sensors),
+    .map(
+      (metric) =>
+        publishedCell(metric, published) ??
+        cellLimit(metric, config, installed.sensors),
     );
 }
 
 export function functionLimits(
   config: Config | null,
   installed: InstalledSensors | null,
+  published: AnalysisLimits | null,
 ): FunctionLimits {
-  const structure = resolveStructureSettings(config);
-
   return {
-    longAt:
-      structure === "off" || !structure.warnings.long_function
-        ? LONG_FUNCTION
-        : structure.long_function_limit,
-    cells: cellsOf(config, installed),
+    longAt: published?.longFunction ?? LONG_FUNCTION,
+    cells: cellsOf(config, installed, published),
   };
 }

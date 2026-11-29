@@ -1,4 +1,5 @@
 import type {
+  AnalysisLimits,
   Diagnosis,
   DocumentFreshness,
   Finding,
@@ -51,6 +52,7 @@ export type FindingsFiles = {
     modifiedMs: number | null;
     shown: Finding[];
     hidden: Finding[];
+    sentences?: Record<string, string> | null;
     measured: string[];
     suites?: SuiteStanding[] | null;
   }[];
@@ -140,7 +142,7 @@ export type DescriberInEffect =
   | { status: "unavailable"; reason: string };
 
 export type InstalledSensors =
-  | { status: "ok"; sensors: InstalledSensor[] }
+  | { status: "ok"; sensors: InstalledSensor[]; limits?: AnalysisLimits }
   | { status: "unavailable"; reason: string };
 
 export type WorkRequest = {
@@ -347,8 +349,8 @@ export async function senseRepository(
 function splitOf(files: FindingsFiles["files"]): Loaded["split"] {
   const split: Loaded["split"] = {};
 
-  for (const { name, shown, hidden } of files) {
-    split[name] = { shown, hidden };
+  for (const { name, shown, hidden, sentences } of files) {
+    split[name] = { shown, hidden, sentences: sentences ?? {} };
   }
 
   return split;

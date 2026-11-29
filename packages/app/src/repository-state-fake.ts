@@ -1,4 +1,8 @@
-import type { RepositoryState } from "@recognizer/core";
+import {
+  coreSentenceOf,
+  type Finding,
+  type RepositoryState,
+} from "@recognizer/core";
 import type {
   PluginResults,
   RepositoryStateItem,
@@ -22,9 +26,35 @@ const NO_RESULTS: PluginResults = {
   freshness: null,
   shown: null,
   hidden: null,
+  sentences: null,
   measured: null,
   suites: null,
 };
+
+function sentencesOf(results: PluginResults): Record<string, string> | null {
+  if (results.sentences !== null) {
+    return results.sentences;
+  }
+
+  if (results.shown === null && results.hidden === null) {
+    return null;
+  }
+
+  const sentences: Record<string, string> = {};
+
+  for (const finding of [
+    ...(results.shown ?? []),
+    ...(results.hidden ?? []),
+  ] as Finding[]) {
+    const sentence = coreSentenceOf(finding);
+
+    if (sentence !== null) {
+      sentences[finding.id] = sentence;
+    }
+  }
+
+  return sentences;
+}
 
 export function fakeRepositoryState(
   initial: RepositoryState | null = null,
@@ -63,7 +93,12 @@ export function fakeRepositoryState(
     async readResults(): Promise<ResultDocuments> {
       return {
         revision: latest?.revision ?? 0,
-        plugins: Object.fromEntries(texts),
+        plugins: Object.fromEntries(
+          [...texts].map(([name, one]) => [
+            name,
+            { ...one, sentences: sentencesOf(one) },
+          ]),
+        ),
         refusals: {},
         lastRun: null,
       };

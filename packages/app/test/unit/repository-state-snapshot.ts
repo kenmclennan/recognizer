@@ -1,4 +1,8 @@
-import type { RepositoryState } from "@recognizer/core";
+import {
+  analysisDescriptorOf,
+  DEFAULT_STRUCTURE_SETTINGS,
+  type RepositoryState,
+} from "@recognizer/core";
 
 export function entryOf(name: string, registered = true) {
   return {
@@ -32,6 +36,7 @@ export function snapshotOf(
     freshness: {},
     unreadableReports: 0,
     inputsDigest: "d",
+    analysis: analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
     ...extra,
   };
 }

@@ -31,8 +31,13 @@ import {
   type ManifestFacts,
   SensorRegistry,
 } from "../../domain/run/sensor-registry.js";
+import {
+  type AnalysisDescriptor,
+  analysisDescriptorOf,
+} from "../../domain/run/structural-analysis.js";
 import type { RunLogRepository } from "../../domain/run-log-repository.js";
 import type { StructureRepository } from "../../domain/structure-repository.js";
+import { DEFAULT_STRUCTURE_SETTINGS } from "../../domain/structure-settings.js";
 import type {
   InstalledRead,
   SensorInEffect,
@@ -127,6 +132,10 @@ export class RepositoryStateHolder {
   private freshness = new Map<string, ResultFreshness>();
   private freshnessKey: string | null = null;
   private inputsDigest = "";
+  private configHash: string | null = null;
+  private analysis: AnalysisDescriptor = analysisDescriptorOf(
+    DEFAULT_STRUCTURE_SETTINGS,
+  );
   private testsDigest: string | null | undefined = undefined;
   private lastGoodTestsDigest: string | null = null;
   private unknownDigestReads = 0;
@@ -533,11 +542,20 @@ export class RepositoryStateHolder {
 
   private readInputs(): void {
     try {
+      const configHash = this.deps.config.text(this.root).hash;
+
       this.inputsDigest = [
         this.deps.policy.text(this.root).hash,
-        this.deps.config.text(this.root).hash,
+        configHash,
         this.deps.baseline.hash(this.root),
       ].join(":");
+
+      if (configHash !== this.configHash) {
+        this.analysis = analysisDescriptorOf(
+          this.deps.config.structureSettings(this.root),
+        );
+        this.configHash = configHash;
+      }
     } catch {
       return;
     }
@@ -702,6 +720,7 @@ export class RepositoryStateHolder {
       ),
       unreadableReports: this.unreadableReports,
       inputsDigest: this.inputsDigest,
+      analysis: this.analysis,
     };
     const text = JSON.stringify(state);
 

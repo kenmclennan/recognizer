@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { RepositoryState, RunReport } from "../../src/index.js";
+import {
+  DEFAULT_STRUCTURE_SETTINGS,
+  type RepositoryState,
+  type RunReport,
+} from "../../src/index.js";
 import {
   fakesWith,
   findingsOf,
@@ -692,6 +696,73 @@ describe("repository state holder", () => {
     holder.refresh();
     expect(holder.current().revision).toBe(first.revision + 3);
     expect(digests.size).toBe(4);
+  });
+
+  it("publishes_the_structural_analysis_and_republishes_its_limits_when_the_config_changes", () => {
+    const fakes = fakesWith("tally");
+    const holder = holderOver(fakes);
+
+    holder.refresh();
+
+    const first = holder.current();
+    const { manifest, limits } = first.analysis;
+
+    expect(manifest.display).toBe("Structural analysis");
+    expect(manifest.listed).toBe(false);
+    expect(manifest.runsTests).toBe(false);
+    expect(manifest.scoped).toBe(false);
+    expect(manifest.findings).toEqual([]);
+    expect(manifest.settings).toEqual([]);
+    expect(manifest.metrics).toEqual([
+      {
+        name: "complexity",
+        label: "cc",
+        title: "Complexity",
+        help: "Cyclomatic complexity of each function.",
+        type: "count",
+        granularity: "member",
+        bad: "high",
+      },
+      {
+        name: "function_length",
+        label: "len",
+        title: "Function length",
+        help: "Lines in each function's body.",
+        type: "count",
+        granularity: "member",
+        bad: "high",
+      },
+      {
+        name: "duplication",
+        label: "dup",
+        title: "Duplication",
+        help: "Lines in each file repeated elsewhere.",
+        type: "count",
+        granularity: "module",
+        bad: "high",
+      },
+    ]);
+    expect(limits.longFunction).toBe(20);
+    expect(limits.cells[0]?.value).toBe(10);
+
+    holder.refresh();
+    expect(holder.current().revision).toBe(first.revision);
+
+    fakes.config.held = "sensors: {structure: {}}";
+    fakes.config.settings = {
+      ...DEFAULT_STRUCTURE_SETTINGS,
+      complexity_limit: 15,
+      long_function_limit: 30,
+    };
+    holder.refresh();
+
+    expect(holder.current().revision).toBe(first.revision + 1);
+    expect(holder.current().analysis.limits.longFunction).toBe(30);
+    expect(holder.current().analysis.limits.cells[0]?.value).toBe(15);
+    expect(holder.current().analysis.manifest).toEqual(manifest);
+
+    holder.refresh();
+    expect(holder.current().revision).toBe(first.revision + 1);
   });
 
   it("a_stage_and_estimate_reach_the_snapshot", () => {
