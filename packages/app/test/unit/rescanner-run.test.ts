@@ -5086,7 +5086,7 @@ describe("the failure messages and refusals only the real root reaches", () => {
     );
   });
 
-  it("keeps the extract failure message when the record's bounded reason differs", async () => {
+  it("merges the extract failure message into the whole-scan failure when the reason is longer than the record bound", async () => {
     const { root, opened, host } = await begin(
       { alpha: {}, beta: { fails: true } },
       wholeScanFailure(`${"x".repeat(9000)}\n`),
@@ -5096,15 +5096,12 @@ describe("the failure messages and refusals only the real root reaches", () => {
     await settledRun(root, opened);
     await reaches(root, postedText(root, /^Scan failed/));
 
-    const texts = root.view.tray.posted.map((one) => one.input.text);
+    const extract = root.view.tray.posted.find((one) =>
+      one.input.text.startsWith("typescript failed:"),
+    );
 
-    expect(texts.some((text) => text.startsWith("typescript failed:"))).toBe(
-      true,
-    );
-    expect(texts.some((text) => text.startsWith("Scan failed - scan:"))).toBe(
-      true,
-    );
-    expect(root.view.tray.removed).toEqual([]);
+    expect(extract).toBeDefined();
+    expect(root.view.tray.removed).toEqual([extract?.id]);
   });
 
   it("clears the running state when the run record vanishes under a command-line scan", async () => {

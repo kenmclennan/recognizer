@@ -202,6 +202,7 @@ export {
   createAwakeClock,
   systemAwakeClock,
 } from "./awake-clock.js";
+export { boundReason } from "./bound-reason.js";
 export { parseKeySchema } from "./config-keys.js";
 export {
   type Config,
