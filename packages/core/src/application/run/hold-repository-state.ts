@@ -559,22 +559,31 @@ export class RepositoryStateHolder {
   }
 
   private readInputs(): void {
+    let configHash: string;
+
     try {
-      const configHash = this.deps.config.text(this.root).hash;
+      configHash = this.deps.config.text(this.root).hash;
 
       this.inputsDigest = [
         this.deps.policy.text(this.root).hash,
         configHash,
         this.deps.baseline.hash(this.root),
       ].join(":");
-
-      if (configHash !== this.configHash) {
-        this.structureSettings = this.deps.config.structureSettings(this.root);
-        this.configHash = configHash;
-      }
     } catch {
       return;
     }
+
+    if (configHash === this.configHash) {
+      return;
+    }
+
+    try {
+      this.structureSettings = this.deps.config.structureSettings(this.root);
+    } catch {
+      this.structureSettings = DEFAULT_STRUCTURE_SETTINGS;
+    }
+
+    this.configHash = configHash;
   }
 
   private replaceFinished(fresh: ReadonlyMap<string, ResultEntry>): void {
