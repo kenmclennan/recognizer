@@ -1,87 +1,77 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
-import { collectFacts, here, webkit } from "../../src/look-page";
+import { collectFacts, FAKE_WORKER, here, webkit } from "../../src/look-page";
+import { digestOf, lookRoot, scanProgram } from "../look-root";
 
-const HARNESS = `
-window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
-import { loadedOf, mountExplorer } from ${JSON.stringify(here("../test/unit/look-support.ts"))};
-import { fakeViews } from ${JSON.stringify(here("../test/unit/views-fake.ts"))};
-import { fakeWindow } from ${JSON.stringify(here("window-fake.ts"))};
-import { parseViewFile } from ${JSON.stringify(here("view-file.ts"))};
-
-window.__fakeWorker = () => {
-  const listeners = [];
-  return {
-    addEventListener: (type, listener) => listeners.push(listener),
-    postMessage(request) {
-      if (request.cmd !== "layout") return;
-      let row = 0;
-      const place = (node, depth) => {
-        for (const child of node.children || []) {
-          child.x = 10 + depth * 20 + (row % 3) * 200;
-          child.y = 40 + row * 70;
-          row += 1;
-          place(child, depth + 1);
-        }
-      };
-      const graph = JSON.parse(JSON.stringify(request.graph));
-      place(graph, 0);
-      for (const listener of listeners) listener({ data: { id: request.id, data: graph } });
-    },
-  };
-};
-
-const ids = [
+const IDS = [
   "core/data/src/main/kotlin/com/example/A.kt",
   "core/data/src/main/kotlin/com/example/B.kt",
   "core/api/Api.kt",
   "core/api/x/y/Z.kt",
 ];
-const nowScan = {
-  commit: "cur1234",
-  modules: ids.map((id) => ({ id, kind: "module" })),
+const TEXT = "class A\n";
+
+const SCAN = {
+  files: IDS.map((path) => ({ path, hash: digestOf(TEXT) })),
+  modules: IDS.map((id) => ({
+    id,
+    kind: "module",
+    language: "kotlin",
+    members: [],
+  })),
   edges: [],
   foreign: [],
 };
-const loaded = loadedOf({ modules: ids, scans: [{ file: "scan.json", scan: nowScan }] });
 
-const viewText = (steps) => JSON.stringify({ schema_version: 1, description: "d", commit: "cur1234", steps }, null, 2) + "\\n";
-const tick = () => new Promise((resolve) => setTimeout(resolve, 40));
-const click = (node) => node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+const scenario = () => ({
+  config: "sensors:\n  structure: off\n",
+  answers: { watch_views: null },
+  files: Object.fromEntries(IDS.map((id) => [id, TEXT])),
+  programs: { "recognizer-scan-typescript": scanProgram(SCAN, ["kotlin"]) },
+});
+
+const HARNESS = (recording: unknown) => `
+window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
+import { drawRecording } from ${JSON.stringify(here("../test/look-draw.ts"))};
+import { pageAnswers } from ${JSON.stringify(here("../test/look-answers.ts"))};
+${FAKE_WORKER}
+const recording = ${JSON.stringify(recording)};
+
+const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+const tick = async () => { for (let i = 0; i < 6; i++) { await frame(); } };
+const click = (node, what = "node") => { if (!node) throw new Error("missing " + what); return node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); };
 const key = (k) => document.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
+const host = document.getElementById("content");
+const commit = recording.loaded.scans[0].document.commit;
+const viewText = (steps) => JSON.stringify({ schema_version: 1, description: "d", commit, steps }, null, 2) + "\\n";
 
-function mount(files) {
-  const host = document.createElement("div");
-  host.style.cssText = "width:1400px;height:800px;display:flex;flex-direction:column";
-  document.body.append(host);
-  const port = fakeViews(files, {});
-  const win = fakeWindow();
-  mountExplorer({ container: host, loaded, title: "demo", views: port, post: () => null, windowPort: win });
+async function mount(files) {
+  host.replaceChildren();
+  const views = Object.entries(files).map(([name, text]) => ({ name, text }));
+  const drawn = await drawRecording(host, recording, { answer: pageAnswers(recording, { views }) });
+  await tick();
   const q = (selector) => host.querySelector(selector);
   const all = (selector) => [...host.querySelectorAll(selector)];
-  const lastCurrent = () => win.last();
+  const lastCurrent = () => drawn.sent().filter((c) => c.command === "publish_window_state").map((c) => c.args.state).pop();
   const frames = () => all(".frame").map((n) => [n.dataset.path, n.querySelector("text").textContent.replace(/ \\d+ of \\d+$/, "")]);
   const rows = () => all(".tree .row.folder").map((n) => [n.dataset.path, n.querySelector(".name").textContent]);
   const boxes = () => all(".box").map((n) => [n.dataset.id, n.dataset.kind, n.querySelector(".name").textContent]);
-  return { port, q, all, lastCurrent, frames, rows, boxes };
+  return { drawn, q, all, lastCurrent, frames, rows, boxes };
 }
 
 const facts = {};
 
 (async () => {
+  const one = await mount({});
+  click(one.q('.tree .row[data-path="core"] .reye'), "core eye");
   await tick();
-
-  const one = mount({});
+  click(one.q('.tree .row[data-path="core"] .name'), "core");
   await tick();
-  click(one.q('.tree .row[data-path="core"] .reye'));
-  await tick();
-  click(one.q('.tree .row[data-path="core"] .name'));
-  await tick();
-  click(one.q('.tree .row[data-path="core/api"] .name'));
+  click(one.q('.tree .row[data-path="core/api"] .name'), "core/api");
   await tick();
   facts.drawn = { frames: one.frames(), rows: one.rows(), boxes: one.boxes().length };
 
-  click(one.q('.frame-label[data-kind="folder"][data-id="core/data/src/main/kotlin/com/example"]'));
+  click(one.q('.frame-label[data-kind="folder"][data-id="core/data/src/main/kotlin/com/example"]'), "example frame");
   await tick();
   key("z");
   await tick();
@@ -91,18 +81,19 @@ const facts = {};
   key("f");
   await tick();
   facts.focused = { focus: one.lastCurrent().focus, boxes: one.boxes().map((b) => b[0]), frames: one.frames().map((f) => f[0]) };
+  one.drawn.dispose();
 
-  const view = mount({
+  const view = await mount({
     inner: viewText([
       { kind: "pick", module: "core/data/src/main/kotlin/com/example/A.kt" },
       { kind: "fold", folder: "core/data/src/main" },
     ]),
   });
-  await tick();
-  click(view.q(".view-list"));
-  click(view.q(".view-item"));
+  click(view.q(".view-list"), "view list");
+  click(view.q(".view-item"), "view item");
   await tick();
   facts.savedView = { folded: view.lastCurrent().folded, boxes: view.boxes() };
+  view.drawn.dispose();
 
   document.getElementById("out").textContent = btoa(unescape(encodeURIComponent(JSON.stringify(facts))));
 })().catch((e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + e.stack); });
@@ -110,17 +101,18 @@ const facts = {};
 
 type Facts = ReturnType<typeof JSON.parse>;
 
-async function collect(): Promise<Facts> {
-  return collectFacts<Facts>(HARNESS, "folder-compaction", "app");
-}
-
 describe.skipIf(webkit === undefined)(
   "compacted folders in the explorer",
   () => {
     let f = null as unknown as Facts;
 
     beforeAll(async () => {
-      f = await collect();
+      const { produced: _produced, ...recording } = await lookRoot(scenario());
+
+      f = await collectFacts<Facts>(
+        HARNESS(recording),
+        "folder-compaction-look",
+      );
     }, scaledTimeout(180000));
 
     it("draws one frame per compacted chain, labelled with the joined path", () => {

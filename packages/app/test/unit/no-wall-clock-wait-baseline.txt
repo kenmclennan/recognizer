@@ -12,10 +12,8 @@ packages/app/test/unit/explorer-rebuild-look.test.ts
 packages/app/test/unit/explorer-update-look.test.ts
 packages/app/test/unit/explorer-views-look.test.ts
 packages/app/test/unit/findings-panel-look-root.test.ts
-packages/app/test/unit/folder-compaction-look.test.ts
 packages/app/test/unit/freshness-look.test.ts
 packages/app/test/unit/layout-worker-build.test.ts
-packages/app/test/unit/member-marks-look.test.ts
 packages/app/test/unit/metrics-contents-look.test.ts
 packages/app/test/unit/metrics-look-root.test.ts
 packages/app/test/unit/notes-look.test.ts
