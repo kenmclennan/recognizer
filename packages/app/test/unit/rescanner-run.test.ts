@@ -4212,6 +4212,16 @@ describe("createRescanner", () => {
           .map((one) => one.input.text)
           .filter((text) => /^Scan (complete|failed)/.test(text));
 
+      const beginAfterOpenEnd = async () => {
+        const { root } = await begin({ alpha: {} }, { alignedWallClock: true });
+
+        await untilHolds(root.service, () =>
+          outcomes(root).length === 1 ? true : undefined,
+        );
+
+        return root;
+      };
+
       const lifecycle = (root: Root) =>
         root.view.tray.posted.filter((one) =>
           /^Scan (started|complete|failed)/.test(one.input.text),
@@ -4219,21 +4229,18 @@ describe("createRescanner", () => {
 
       for (const phase of ["finished", "failed"] as const) {
         it(`announces a second command-line scan that ended before the app read it (${phase})`, async () => {
-          const { root } = await begin(
-            { alpha: {} },
-            { alignedWallClock: true },
-          );
+          const root = await beginAfterOpenEnd();
 
           const before = lifecycle(root).length;
 
           await write(root, record(root, phase, "run-first"));
 
-          expect(outcomes(root)).toHaveLength(1);
+          expect(outcomes(root)).toHaveLength(2);
 
           await write(root, record(root, phase, "run-second"));
 
-          expect(outcomes(root)).toHaveLength(2);
-          expect(outcomes(root)[1]).toMatch(
+          expect(outcomes(root)).toHaveLength(3);
+          expect(outcomes(root)[2]).toMatch(
             phase === "finished"
               ? /^Scan complete - /
               : /^Scan failed - scan: /,
@@ -4242,14 +4249,11 @@ describe("createRescanner", () => {
 
           await write(root, record(root, phase, "run-second", 5000));
 
-          expect(outcomes(root)).toHaveLength(2);
+          expect(outcomes(root)).toHaveLength(3);
         });
 
         it(`ignores an earlier command-line scan's end delivered again after a later one ended (${phase})`, async () => {
-          const { root } = await begin(
-            { alpha: {} },
-            { alignedWallClock: true },
-          );
+          const root = await beginAfterOpenEnd();
 
           const before = lifecycle(root).length;
 
@@ -4257,10 +4261,23 @@ describe("createRescanner", () => {
           await write(root, record(root, phase, "run-second"));
           await write(root, record(root, phase, "run-first", 5000));
 
-          expect(outcomes(root)).toHaveLength(2);
+          expect(outcomes(root)).toHaveLength(3);
           expect(lifecycle(root).length - before).toBe(4);
         });
       }
+
+      it("announces the end of the scan the window opened with once, however late its record is read", async () => {
+        const { root } = await begin({ alpha: {} }, { alignedWallClock: true });
+
+        await untilHolds(root.service, () =>
+          outcomes(root).length === 1 ? true : undefined,
+        );
+
+        await root.service.signal(3000);
+        await root.service.signal(3000);
+
+        expect(outcomes(root)).toHaveLength(1);
+      });
     });
 
     it("stops through the port once for a command-line run", async () => {
