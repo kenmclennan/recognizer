@@ -1,19 +1,19 @@
-import type {
-  AnalysisLimits,
-  Diagnosis,
-  DocumentFreshness,
-  Finding,
-  PolicyRule,
-  Principle,
-  SensorExclusion,
-  SensorFindingsHeader,
-  SuiteStanding,
-  UnknownFiles,
+import {
+  type AnalysisDescriptor,
+  type AnalysisLimits,
+  analysisDescriptorOf,
+  type Diagnosis,
+  type DocumentFreshness,
+  type Finding,
+  type PolicyRule,
+  type Principle,
+  type SensorExclusion,
+  type SensorFindingsHeader,
+  type SuiteStanding,
+  type UnknownFiles,
 } from "@recognizer/core";
 import {
   type Config,
-  complexityUnmeasured,
-  duplicationUnmeasured,
   type FindingEntry,
   type Overlay,
   resolveStructureSettings,
@@ -157,6 +157,7 @@ export type SensorsPort = {
   clearResults(name: string): Promise<void>;
   inputs(): Promise<SensorInputs>;
   sensorList(): Promise<InstalledSensors>;
+  analysis(): Promise<AnalysisDescriptor>;
   rereadSensors(): Promise<void>;
   describer(): Promise<DescriberInEffect>;
   plannedWork(request: WorkRequest): Promise<PlannedWork | null>;
@@ -190,6 +191,7 @@ export const inertSensors: SensorsPort = {
     status: "unavailable",
     reason: "the installed sensors are not available",
   }),
+  analysis: async () => analysisDescriptorOf("off"),
   rereadSensors: async () => {},
   describer: async () => ({
     status: "unavailable",
@@ -212,6 +214,7 @@ export async function senseRepository(
     "config" | "configProblem" | "policyProblem" | "registeredSensors"
   >,
   port: Pick<SensorsPort, "readResults">,
+  unmeasured: readonly string[] = [],
 ): Promise<SensorRun> {
   const statuses: SensorStatus[] = [];
   const { config } = inputs;
@@ -248,11 +251,6 @@ export async function senseRepository(
     } else {
       try {
         const stored = file.document;
-        const notMeasured = [
-          ...(duplicationUnmeasured(stored, settings) ? ["duplication"] : []),
-          ...(complexityUnmeasured(stored, settings) ? ["complexity"] : []),
-        ];
-
         structure = stored;
         structureRan = true;
         statuses.push({
@@ -261,7 +259,7 @@ export async function senseRepository(
           commit: stored.commit,
           modified: stored.modified,
           modifiedMs: file.modifiedMs ?? null,
-          ...(notMeasured.length > 0 ? { notMeasured } : {}),
+          ...(unmeasured.length > 0 ? { notMeasured: [...unmeasured] } : {}),
           ...(stored.unknownFiles === undefined
             ? {}
             : { unknownFiles: stored.unknownFiles }),
@@ -373,9 +371,13 @@ export async function withSensors(
   const inputs = await port.inputs();
   const tests = await port.readTestsHash({}).catch(() => null);
   const stored = await port.readResults(tests);
-  const run = await senseRepository(loaded.scans, inputs, {
-    readResults: async () => stored,
-  });
+  const descriptor = await port.analysis().catch(() => null);
+  const run = await senseRepository(
+    loaded.scans,
+    inputs,
+    { readResults: async () => stored },
+    descriptor?.unmeasured ?? [],
+  );
   const overlays = stored.overlays;
   const refusals = stored.refusals;
 

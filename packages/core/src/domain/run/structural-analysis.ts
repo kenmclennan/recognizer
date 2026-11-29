@@ -1,5 +1,10 @@
 import { LONG_FUNCTION } from "../function-length.js";
+import type { SensorFindingsHeader } from "../sensor-findings.js";
 import type { StructureSettings } from "../structure-settings.js";
+import {
+  complexityUnmeasured,
+  duplicationUnmeasured,
+} from "../unmeasured-metrics.js";
 import type { ManifestFacts } from "./sensor-registry.js";
 
 export interface AnalysisLimits {
@@ -15,6 +20,7 @@ export interface AnalysisLimits {
 export interface AnalysisDescriptor {
   manifest: ManifestFacts;
   limits: AnalysisLimits;
+  unmeasured: string[];
 }
 
 export const STRUCTURAL_ANALYSIS_MANIFEST: ManifestFacts = {
@@ -82,9 +88,25 @@ export function analysisLimitsOf(
 
 export function analysisDescriptorOf(
   structure: StructureSettings | "off",
+  stored: SensorFindingsHeader | null = null,
 ): AnalysisDescriptor {
   return {
     manifest: STRUCTURAL_ANALYSIS_MANIFEST,
     limits: analysisLimitsOf(structure),
+    unmeasured: unmeasuredOf(structure, stored),
   };
+}
+
+function unmeasuredOf(
+  structure: StructureSettings | "off",
+  stored: SensorFindingsHeader | null,
+): string[] {
+  if (structure === "off" || stored === null) {
+    return [];
+  }
+
+  return [
+    ...(duplicationUnmeasured(stored, structure) ? ["duplication"] : []),
+    ...(complexityUnmeasured(stored, structure) ? ["complexity"] : []),
+  ];
 }

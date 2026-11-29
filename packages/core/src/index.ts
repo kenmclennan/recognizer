@@ -306,6 +306,7 @@ export * from "./domain/structure-repository.js";
 export * from "./domain/structure-settings.js";
 export * from "./domain/unit-cache.js";
 export * from "./domain/unknown-files.js";
+export * from "./domain/unmeasured-metrics.js";
 export * from "./domain/violation.js";
 export * from "./domain/visualisation/caller-index.js";
 export * from "./domain/visualisation/stale-reason.js";

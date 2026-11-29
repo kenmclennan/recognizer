@@ -36,8 +36,12 @@ import {
   analysisDescriptorOf,
 } from "../../domain/run/structural-analysis.js";
 import type { RunLogRepository } from "../../domain/run-log-repository.js";
+import type { SensorFindingsHeader } from "../../domain/sensor-findings.js";
 import type { StructureRepository } from "../../domain/structure-repository.js";
-import { DEFAULT_STRUCTURE_SETTINGS } from "../../domain/structure-settings.js";
+import {
+  DEFAULT_STRUCTURE_SETTINGS,
+  type StructureSettings,
+} from "../../domain/structure-settings.js";
 import type {
   InstalledRead,
   SensorInEffect,
@@ -136,6 +140,9 @@ export class RepositoryStateHolder {
   private analysis: AnalysisDescriptor = analysisDescriptorOf(
     DEFAULT_STRUCTURE_SETTINGS,
   );
+  private structureSettings: StructureSettings | "off" =
+    DEFAULT_STRUCTURE_SETTINGS;
+  private structureDocument: SensorFindingsHeader | null = null;
   private testsDigest: string | null | undefined = undefined;
   private lastGoodTestsDigest: string | null = null;
   private unknownDigestReads = 0;
@@ -194,6 +201,10 @@ export class RepositoryStateHolder {
     this.readRegistry();
     this.readResults();
     this.readInputs();
+    this.analysis = analysisDescriptorOf(
+      this.structureSettings,
+      this.structureDocument,
+    );
     this.workOutFreshness();
     this.publish();
   }
@@ -402,6 +413,13 @@ export class RepositoryStateHolder {
       return;
     }
 
+    const structure = stored.find((one) => one.name === "structure");
+
+    this.structureDocument =
+      structure !== undefined && structure.status !== "invalid"
+        ? structure.document
+        : null;
+
     const invalidOverlays = this.readOverlays();
     const wanted = new Set(this.registered);
     const fresh = new Map<string, ResultEntry>();
@@ -551,9 +569,7 @@ export class RepositoryStateHolder {
       ].join(":");
 
       if (configHash !== this.configHash) {
-        this.analysis = analysisDescriptorOf(
-          this.deps.config.structureSettings(this.root),
-        );
+        this.structureSettings = this.deps.config.structureSettings(this.root);
         this.configHash = configHash;
       }
     } catch {

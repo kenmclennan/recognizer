@@ -570,6 +570,17 @@ describe("unknown files of the structure row", () => {
     );
   });
 
+  it("names the structure row by the published display", () => {
+    const model = modelOf(IDS, {
+      analysisDisplay: "Code shape",
+      sensors: withUnknown(["a.py", "b.py"]),
+    });
+
+    expect(model.noResult[0]?.sensor).toBe("Code shape");
+    expect(model.summary.line).toContain("Code shape has no result for");
+    expect(model.summary.line).not.toContain("Structural analysis has");
+  });
+
   it("uses the singular for one file", () => {
     const model = modelOf(IDS, { sensors: withUnknown(["a.py"]) });
 

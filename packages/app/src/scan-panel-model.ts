@@ -106,6 +106,7 @@ export type PanelInput = {
   configProblem?: string | null;
   registeredSensors: string[];
   describerRegistered: boolean;
+  analysisDisplay?: string;
   sensors: SensorStatus[];
   lines: { modules: string[]; of: (id: string) => ResponsibilityState };
   describedAt: number | null;

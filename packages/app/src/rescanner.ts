@@ -1,4 +1,8 @@
-import type { Diagnosis, RunView } from "@recognizer/core";
+import {
+  type Diagnosis,
+  type RunView,
+  STRUCTURAL_ANALYSIS_MANIFEST,
+} from "@recognizer/core";
 import {
   IDLE_POLL_MS,
   idlePhases,
@@ -41,6 +45,7 @@ export type Registered = {
   sensors: Pick<RowSensor, "name" | "display" | "runsTests" | "suites">[];
   describerRegistered: boolean;
   installedKnown?: boolean;
+  analysisDisplay?: string;
 };
 
 export type ProgressUpdate = {
@@ -1230,7 +1235,14 @@ export function createRescanner<Carried>(
     adoptionRunId = null;
     rows = [
       ...(plan.analysis
-        ? [{ key: ANALYSIS_KEY, display: "Structural analysis" }]
+        ? [
+            {
+              key: ANALYSIS_KEY,
+              display:
+                registered.analysisDisplay ??
+                STRUCTURAL_ANALYSIS_MANIFEST.display,
+            },
+          ]
         : []),
       ...(plan.describe
         ? [{ key: DESCRIBE_KEY, display: "Descriptions" }]
