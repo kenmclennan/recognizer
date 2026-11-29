@@ -154,6 +154,7 @@ function harness(scan = fakeScan(), over: Partial<RescanPorts<string>> = {}) {
     attached: () => log.push("attached"),
     hasExplorer: () => false,
     blocked: (text) => log.push(`blocked:${text}`),
+    withdraw: (id) => log.push(`withdraw:${id}`),
     post: (input) => {
       if (/^Scan (started|complete|failed|refused)/.test(input.text)) {
         lifecycle.push(input);
@@ -411,6 +412,11 @@ describe("createRescanner", () => {
   });
 });
 
+const exited = (exit: number): Report => ({
+  kind: "summary",
+  exit,
+  log: null,
+});
 const GAP = {
   id: "crap:python:sensors:environment",
   line: "coverage and pytest are not installed",
@@ -615,6 +621,156 @@ describe("one fold of the run record", () => {
       expect(other.rescanner.running()).toBe(own.rescanner.running());
     },
   );
+  it("tells blocked its lifecycle message is posted for a failed command and a scan that ran nothing", async () => {
+    const flags: (boolean | undefined)[] = [];
+    const over = {
+      blocked: (_text: string, posted?: boolean) => {
+        flags.push(posted);
+      },
+    };
+
+    await harness(
+      fakeScan({ result: { status: "command-missing", hint: "install it" } }),
+      over,
+    ).rescanner.run();
+
+    await harness(
+      fakeScan({
+        defaults: { describe: false, sensors: true },
+        steps: [current, preflightOk, summary],
+        record: { commit: null, ran: ["extract"] },
+        result: { status: "finished", exitCode: 0 },
+      }),
+      over,
+    ).rescanner.run();
+
+    expect(flags).toEqual([true, true]);
+  });
+
+  it("calls blocked without the posted flag when settling the cache throws", async () => {
+    const flags: (boolean | undefined)[] = [];
+
+    const { rescanner } = harness(fakeScan(), {
+      sense: async () => {
+        throw new Error("sense broke");
+      },
+      blocked: (_text: string, posted?: boolean) => {
+        flags.push(posted);
+      },
+    });
+
+    await rescanner.run();
+
+    expect(flags).toContain(undefined);
+    expect(flags).not.toContain(true);
+  });
+
+  it("posts a command-missing result with no record once", async () => {
+    const { lifecycle, rescanner } = harness(
+      fakeScan({ result: { status: "command-missing", hint: "install it" } }),
+    );
+
+    await rescanner.run();
+
+    expect(lifecycle.map((one) => one.text)).toEqual([
+      "Scan failed - install it",
+    ]);
+  });
+
+  it("posts one Scan failed for a failed result with a failed record", async () => {
+    const scan = fakeScan({
+      defaults: { describe: false, sensors: true },
+      steps: [current, preflightOk, exited(1)],
+      record: {
+        failure: { sensor: "alpha", suite: null, code: null, reason: "boom" },
+      },
+      result: { status: "failed", exitCode: 1, stderr: "boom" },
+    });
+    const { lifecycle, rescanner } = harness(scan);
+
+    await rescanner.run();
+
+    expect(
+      lifecycle.filter((one) => one.text.startsWith("Scan failed")),
+    ).toEqual([{ kind: "error", text: "Scan failed - alpha: boom" }]);
+  });
+
+  it("withdraws only the extract message the failure names and keeps the other", async () => {
+    const scan = fakeScan({
+      defaults: { describe: false, sensors: true },
+      steps: [
+        { kind: "extract-planned", languages: ["alpha", "beta"] },
+        entry("extract", "alpha", "boom"),
+        entry("extract", "beta", "bust"),
+        exited(1),
+      ],
+      record: {
+        failure: { sensor: "beta", suite: null, code: null, reason: "bust" },
+      },
+      result: { status: "failed", exitCode: 1, stderr: "bust" },
+    });
+    const { log, lifecycle, rescanner } = harness(scan);
+
+    await rescanner.run();
+
+    expect(log).toContain("post:error:alpha failed: boom");
+    expect(log).toContain("post:error:beta failed: bust");
+    expect(log).toContain("withdraw:2");
+    expect(log).not.toContain("withdraw:1");
+    expect(
+      lifecycle.filter((one) => one.text.startsWith("Scan failed")),
+    ).toEqual([{ kind: "error", text: "Scan failed - beta: bust" }]);
+  });
+
+  it("withdraws the extract message whose reason the whole scan failure carries", async () => {
+    const scan = fakeScan({
+      defaults: { describe: false, sensors: true },
+      steps: [
+        { kind: "extract-planned", languages: ["alpha"] },
+        entry("extract", "alpha", "boom"),
+        exited(1),
+      ],
+      record: {
+        failure: { sensor: "scan", suite: null, code: null, reason: "boom" },
+      },
+      result: { status: "failed", exitCode: 1, stderr: "boom" },
+    });
+    const { log, rescanner } = harness(scan);
+
+    await rescanner.run();
+
+    expect(log.filter((one) => one.startsWith("withdraw:"))).toHaveLength(1);
+  });
+
+  it("posts the refusal once whether Rust refused it or the record did", async () => {
+    const rust = harness(
+      fakeScan({
+        defaults: { describe: false, sensors: true },
+        result: { status: "gaps", gaps: [GAP] },
+      }),
+    );
+
+    await rust.rescanner.run();
+
+    const text =
+      "Scan refused - 1 problem: coverage and pytest are not installed";
+
+    expect(rust.lifecycle.map((one) => one.text)).toEqual([text]);
+
+    const recorded = harness(
+      fakeScan({
+        defaults: { describe: false, sensors: true },
+        steps: [exited(4)],
+        result: { status: "gaps", gaps: [GAP] },
+      }),
+    );
+
+    await recorded.rescanner.run();
+
+    expect(
+      recorded.lifecycle.filter((one) => one.text.startsWith("Scan refused")),
+    ).toEqual([{ kind: "warning", text }]);
+  });
 });
 
 describe("the outcome comes from the run record", () => {
