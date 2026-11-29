@@ -2,7 +2,10 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { chmodSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll } from "vitest";
-import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
+import {
+  makeSocketDir,
+  makeTempDir,
+} from "../../../../tools/scripts/temp-dirs.mjs";
 import { nodeIo } from "../../src/cli.js";
 import { StopScope } from "../../src/stop-scope.js";
 import {
@@ -51,7 +54,7 @@ function script(behaviour: ProcessBehaviour): string {
 
 ioProcessesContract("Io processes contract (real)", () => {
   const directory = makeTempDir("io-processes-contract-");
-  const sockets = makeTempDir("io-sock-");
+  const sockets = makeSocketDir("io-sock-");
   const servers: ChildProcess[] = [];
 
   return {
