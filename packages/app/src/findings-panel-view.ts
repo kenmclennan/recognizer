@@ -137,6 +137,18 @@ const NO_POLICY_HELP: GroupHelp = {
 };
 
 const escapeGuarded = new WeakSet<Document>();
+const dismissedWhileHovered = new WeakMap<Document, Set<string>>();
+
+function dismissedKeys(doc: Document): Set<string> {
+  let keys = dismissedWhileHovered.get(doc);
+
+  if (keys === undefined) {
+    keys = new Set();
+    dismissedWhileHovered.set(doc, keys);
+  }
+
+  return keys;
+}
 
 function dismissHoveredTips(doc: Document): void {
   if (escapeGuarded.has(doc)) {
@@ -161,6 +173,10 @@ function dismissHoveredTips(doc: Document): void {
 
       for (const info of hovered) {
         info.dataset.dismissed = "true";
+
+        if (info.dataset.tipKey !== undefined) {
+          dismissedKeys(doc).add(info.dataset.tipKey);
+        }
       }
 
       event.stopPropagation();
@@ -179,7 +195,10 @@ function infoControl(
   const means = el("p", "finding-tip-line");
   const todo = el("p", "finding-tip-line");
 
+  const doc = info.ownerDocument;
+
   info.type = "button";
+  info.dataset.tipKey = tipId;
   info.setAttribute("aria-label", `About ${group.name}`);
   info.setAttribute("data-label", `About ${group.name}`);
   info.setAttribute("aria-describedby", tipId);
@@ -199,8 +218,31 @@ function infoControl(
   info.addEventListener("pointerleave", () => {
     delete info.dataset.hovered;
     delete info.dataset.dismissed;
+    dismissedKeys(doc).delete(tipId);
   });
-  dismissHoveredTips(info.ownerDocument);
+  dismissHoveredTips(doc);
+
+  if (dismissedKeys(doc).has(tipId)) {
+    info.dataset.hovered = "true";
+    info.dataset.dismissed = "true";
+
+    const release = (event: PointerEvent): void => {
+      if (!info.isConnected) {
+        return;
+      }
+
+      if (event.target instanceof Node && info.contains(event.target)) {
+        return;
+      }
+
+      doc.removeEventListener("pointermove", release);
+      delete info.dataset.hovered;
+      delete info.dataset.dismissed;
+      dismissedKeys(doc).delete(tipId);
+    };
+
+    doc.addEventListener("pointermove", release);
+  }
 
   tip.id = tipId;
   tip.setAttribute("role", "tooltip");

@@ -390,6 +390,22 @@ const everyPick = ["app/a.py", "app/b.py", "lib/c.py"];
         return result;
       })() : null;
       document.removeEventListener("keydown", spy);
+      const box = m.q(".box");
+      click(box);
+      await tick();
+      const redrawInfo = () => m.all(".finding-group-line")[0].querySelector(".finding-info");
+      const before = redrawInfo();
+      enter(before);
+      press("Escape");
+      press("Escape");
+      await tick();
+      const after = redrawInfo();
+      const redraw = { replaced: after !== before, dismissed: after.hasAttribute("data-dismissed") };
+      leave(after);
+      enter(after);
+      redraw.afterReenter = after.hasAttribute("data-dismissed");
+      leave(after);
+      facts.info.redraw = redraw;
       facts.info.hover = { secondReached, hoverEscaped, afterLeave, afterReenter, unhoveredPassed, policyFacts };
     }
     const open = () => m.all(".finding-group.open").length;
@@ -768,6 +784,14 @@ describe.skipIf(webkit === undefined)("the Findings panel", () => {
       hovered: false,
     });
     expect(f.info.hover.afterReenter.dismissed).toBe(false);
+  });
+
+  it("a dismissed tip stays closed across a panel redraw while the pointer stays on the icon", () => {
+    expect(f.info.redraw).toEqual({
+      replaced: true,
+      dismissed: true,
+      afterReenter: false,
+    });
   });
 
   it("hides the no-policy tip on Escape while the pointer is over the icon", () => {
