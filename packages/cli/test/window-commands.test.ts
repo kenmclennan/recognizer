@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../tools/scripts/pool-scale.mjs";
-import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
+import { makeSocketDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { nodeIo, run } from "../src/cli.js";
 import { REPO } from "./helpers.js";
 import { fakeIo, ROOT } from "./scan-helpers.js";
@@ -487,7 +487,7 @@ describe("views new --from-window", () => {
 
 describe("nodeIo.request against a real socket", () => {
   function serve(script: string) {
-    const directory = makeTempDir("rec-sock-");
+    const directory = makeSocketDir("rec-sock-");
     const socket = join(directory, "s");
     const child = spawn(process.execPath, ["-e", script, socket], {
       stdio: ["ignore", "pipe", "inherit"],
@@ -542,7 +542,7 @@ describe("nodeIo.request against a real socket", () => {
 
   it("reports not connected when nothing listens", () => {
     const reply = nodeIo().request(
-      join(makeTempDir("rec-sock-"), "none"),
+      join(makeSocketDir("rec-sock-"), "none"),
       "{}",
     );
 
