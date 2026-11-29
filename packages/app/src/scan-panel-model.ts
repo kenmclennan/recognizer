@@ -5,6 +5,7 @@ import {
   type Diagnosis,
   type DocumentFreshness,
   foldSummary,
+  type LanguageUnchecked,
   Repository,
   type SuiteRunning,
   suiteRows,
@@ -35,6 +36,7 @@ import type { ScanState } from "./footer-scan";
 import {
   ANALYSIS_KEY,
   type FreshnessModel,
+  joinNames,
   type ResultState,
   SCAN_KEY,
   type StateText,
@@ -108,6 +110,7 @@ export type PanelInput = {
   describerRegistered: boolean;
   analysisDisplay?: string;
   uncheckedKinds?: string[];
+  uncheckedByLanguage?: LanguageUnchecked[];
   sensors: SensorStatus[];
   lines: { modules: string[]; of: (id: string) => ResponsibilityState };
   describedAt: number | null;
@@ -482,8 +485,17 @@ function header(
   };
 }
 
+const KIND_NOUNS: Record<string, string> = {
+  "test-file": "test files",
+  supertype: "supertype links",
+  "private-import": "private imports",
+};
+
 function analysisNote(input: PanelInput): string | null {
   const status = input.sensors.find(({ name }) => name === ANALYSIS_KEY);
+  const held = new Set(
+    (input.scans?.files ?? []).map(({ language }) => language),
+  );
   const notes = [
     ...(status?.notMeasured?.includes("duplication") === true
       ? ["Duplication: run a scan"]
@@ -493,7 +505,20 @@ function analysisNote(input: PanelInput): string | null {
       : []),
   ];
 
-  return notes.length === 0 ? null : notes.join(". ");
+  const sentences = (input.uncheckedByLanguage ?? [])
+    .filter(({ language }) => held.has(language))
+    .map(
+      ({ display, unchecked }) =>
+        `${display} is not checked for ${joinNames(unchecked.map((kind) => KIND_NOUNS[kind] ?? kind))}, so those findings are unknown, not clean.`,
+    );
+
+  const lead =
+    notes.length === 0
+      ? []
+      : [sentences.length === 0 ? notes.join(". ") : `${notes.join(". ")}.`];
+  const all = [...lead, ...sentences];
+
+  return all.length === 0 ? null : all.join(" ");
 }
 
 const ANALYSIS_TITLE =

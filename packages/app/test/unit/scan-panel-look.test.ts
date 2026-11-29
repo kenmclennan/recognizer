@@ -578,6 +578,21 @@ async function mount(fake, given = undefined, scanned = true, viewFiles = {}, fi
   };
   unknownNow = null;
 
+  const partlyRow = async (configure) => {
+    const given = fakeSensors({}, { config: CONFIG + "  structure: {}\\n", describerRegistered: true, registeredSensors: ["tally", "alpha", "beta"] }, {}, INSTALLED);
+    configure(given);
+    const m = await mount(fakeScan(), given);
+    click(m.q(".rail-scan"));
+    await tick();
+    await tick();
+    return { row: [...(m.q('.scan-row[data-sensor="structure"]')?.querySelectorAll("[title]") ?? [])].map((n) => n.title).join("|"), summary: m.q(".summary-line")?.textContent ?? null };
+  };
+  facts.partlyChecked = {
+    published: await partlyRow((given) => { given.analysisUncheckedByLanguage = [{ language: "python", display: "Python", unchecked: ["supertype"] }]; }),
+    unset: await partlyRow(() => {}),
+    failed: await partlyRow((given) => { given.analysisUncheckedByLanguage = [{ language: "python", display: "Python", unchecked: ["supertype"] }]; given.analysis = async () => { throw new Error("analysis unavailable"); }; }),
+  };
+
   const unregMount = await mount(fakeScan(), fakeSensors({}, { config: "sensors:\\n  crap: {}\\n" }, {}, INSTALLED));
   click(unregMount.q(".rail-scan"));
   await tick();
@@ -644,6 +659,18 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     );
     expect(f.unknownKinds.unmodified).toContain(fallback);
     expect(f.unknownKinds.failed).toContain(fallback);
+  });
+
+  it("names a partly checked language in the Structural analysis detail and nowhere else", () => {
+    const sentence =
+      "Python is not checked for supertype links, so those findings are unknown, not clean.";
+
+    expect(f.partlyChecked.published.row).toContain(sentence);
+    expect(f.partlyChecked.published.summary).toBe(
+      f.partlyChecked.unset.summary,
+    );
+    expect(f.partlyChecked.unset.row ?? "").not.toContain(sentence);
+    expect(f.partlyChecked.failed.row ?? "").not.toContain(sentence);
   });
 
   it("shows no text and no Describe button when a file has no line", () => {
