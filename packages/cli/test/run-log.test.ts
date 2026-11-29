@@ -4,18 +4,17 @@ import {
   RUN_LOG_KEEP,
   type RunEntry,
   type RunKind,
+  type RunRead,
   type RunRecord,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { validateRunRecord } from "../src/log-document.js";
+import { RunLogAdapter } from "../src/adapters/filesystem/run-log-adapter.js";
 import {
-  latestRun,
-  listRuns,
   openPhasedRunLog,
   openRunLog,
-  readRun,
-  writeRunLog,
-} from "../src/run-log.js";
+} from "../src/adapters/filesystem/run-log-files.js";
+import type { Io } from "../src/cli.js";
+import { validateRunRecord } from "../src/log-document.js";
 import { REPO } from "./helpers.js";
 import { fakeIo, ROOT } from "./scan-helpers.js";
 
@@ -52,6 +51,28 @@ function record(
   };
 }
 
+function writeRunLog(io: Io, root: string, written: RunRecord): string | null {
+  return new RunLogAdapter(io).record(root, written);
+}
+
+function listRuns(io: Io, root: string, kind?: RunKind) {
+  return new RunLogAdapter(io).list(root, kind);
+}
+
+function readRun(io: Io, root: string, id: string): RunRead {
+  return new RunLogAdapter(io).read(root, id);
+}
+
+function foundRecord(read: RunRead | null): RunRecord | undefined {
+  return read?.status === "found" ? read.run.record : undefined;
+}
+
+function latestRun(io: Io, root: string, kind?: RunKind): RunRecord | null {
+  const read = new RunLogAdapter(io).latest(root, kind);
+
+  return read === null ? null : (foundRecord(read) ?? null);
+}
+
 function names(fake: ReturnType<typeof fakeIo>): string[] {
   return fake.io
     .readDir(DIRECTORY)
@@ -67,8 +88,8 @@ describe("writeRunLog and readRun", () => {
     expect(writeRunLog(fake.io, ROOT, written)).toBeNull();
     expect(names(fake)).toEqual(["20261102T093000120Z-describe.json"]);
     expect(readRun(fake.io, ROOT, "20261102T093000120Z-describe")).toEqual({
-      id: "20261102T093000120Z-describe",
-      ...written,
+      status: "found",
+      run: { id: "20261102T093000120Z-describe", record: written },
     });
     expect(fake.renames).toHaveLength(1);
   });
@@ -83,9 +104,9 @@ describe("writeRunLog and readRun", () => {
       "20261102T093000120Z-scan.json",
       "20261102T093000121Z-scan.json",
     ]);
-    expect(readRun(fake.io, ROOT, "20261102T093000121Z-scan").started).toBe(
-      "2026-11-02T09:30:00.120Z",
-    );
+    expect(
+      foundRecord(readRun(fake.io, ROOT, "20261102T093000121Z-scan"))?.started,
+    ).toBe("2026-11-02T09:30:00.120Z");
   });
 
   it("keeps the newest fifty and leaves other files alone", () => {
@@ -122,7 +143,7 @@ describe("writeRunLog and readRun", () => {
   it("refuses a path-like id before touching the filesystem", () => {
     const fake = fakeIo();
 
-    expect(() => readRun(fake.io, ROOT, "../x")).toThrow(/not a run id/);
+    expect(readRun(fake.io, ROOT, "../x")).toEqual({ status: "not-an-id" });
     expect(fake.readDirCalls()).toBe(0);
   });
 
@@ -131,11 +152,11 @@ describe("writeRunLog and readRun", () => {
       files: { [`${DIRECTORY}/20261102T093000120Z-scan.json`]: '{"a":1}' },
     });
 
-    expect(() => readRun(fake.io, ROOT, "20261102T093000121Z-scan")).toThrow(
-      "no such run: 20261102T093000121Z-scan",
-    );
-    expect(() => readRun(fake.io, ROOT, "20261102T093000120Z-scan")).toThrow(
-      /is not valid/,
+    expect(readRun(fake.io, ROOT, "20261102T093000121Z-scan")).toEqual({
+      status: "missing",
+    });
+    expect(readRun(fake.io, ROOT, "20261102T093000120Z-scan").status).toBe(
+      "invalid",
     );
   });
 });

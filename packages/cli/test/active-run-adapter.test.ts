@@ -14,12 +14,15 @@ import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { ActiveRunAdapter } from "../src/adapters/filesystem/active-run-adapter.js";
 import { RunLogAdapter } from "../src/adapters/filesystem/run-log-adapter.js";
 import {
+  logDirectory,
+  openPhasedRunLog,
+} from "../src/adapters/filesystem/run-log-files.js";
+import {
   markerPath,
   progressPath,
 } from "../src/adapters/filesystem/scan-run-paths.js";
 import { nodeIo } from "../src/cli.js";
 import { validateRunRecord } from "../src/log-document.js";
-import { logDirectory, openPhasedRunLog } from "../src/run-log.js";
 import { parseMarker, type ScanRunRecord } from "../src/scan-marker.js";
 import { REPO } from "./helpers.js";
 

@@ -1,3 +1,5 @@
+import type { RunListing, RunRead, SkippedRun } from "./run-log-read.js";
+import type { RunKind, RunRecord } from "./run-log-record.js";
 import type { RunEntry, RunPhase, SkippedPhase } from "./run-record.js";
 
 export interface RunLog {
@@ -36,4 +38,12 @@ export interface RunLogRepository {
     invocation: string[],
   ): DescribeLog;
   settleKilled(root: string, killed: KilledRun): void;
+  record(root: string, record: RunRecord): string | null;
+  list(
+    root: string,
+    kind?: RunKind,
+  ): { runs: RunListing[]; skipped: SkippedRun[] };
+  read(root: string, id: string): RunRead;
+  latest(root: string, kind?: RunKind): RunRead | null;
+  recent(root: string): { name: string; record: RunRecord }[];
 }

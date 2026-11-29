@@ -16,13 +16,14 @@ import {
   type TryEvent,
 } from "@recognizer/core";
 import { PolicyAdapter } from "./adapters/filesystem/policy-adapter.js";
+import { RunLogAdapter } from "./adapters/filesystem/run-log-adapter.js";
 import { readUncheckedScanFile } from "./adapters/filesystem/scan-translator.js";
 import { installedScanners } from "./adapters/plugins/installed-scanners.js";
 import { type Io, onStop } from "./cli.js";
 import { configurationFor } from "./configuration-composition.js";
 import { detectLanguages } from "./detect.js";
 import { InputError } from "./errors.js";
-import { askedBy, recordRun } from "./run-log.js";
+import { askedBy } from "./run-log.js";
 import { readCachedRepository } from "./scan-command.js";
 import { languageRulesOf } from "./scanners.js";
 
@@ -149,8 +150,7 @@ export async function runApply(
       throw new InputError([outcome.reason.trimEnd()]);
     }
 
-    recordRun(
-      io,
+    const problem = new RunLogAdapter(io).record(
       root,
       finishedRecord({
         kind: "setup",
@@ -161,6 +161,10 @@ export async function runApply(
         entries,
       }),
     );
+
+    if (problem !== null) {
+      io.stderr(`could not write run log: ${problem}\n`);
+    }
 
     return outcome.ok;
   } finally {

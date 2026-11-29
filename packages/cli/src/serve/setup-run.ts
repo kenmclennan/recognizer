@@ -11,10 +11,11 @@ import {
   type SetupScan,
   type SetupStop,
 } from "@recognizer/core";
+import { RunLogAdapter } from "../adapters/filesystem/run-log-adapter.js";
 import type { Io } from "../cli.js";
 import { configurationFor } from "../configuration-composition.js";
 import { toolchainFolderFrom } from "../plugin-bootstrap.js";
-import { askedBy, recordRun } from "../run-log.js";
+import { askedBy } from "../run-log.js";
 import { scanPorts } from "../scan-container.js";
 import { requestFrom } from "../scan-main.js";
 import { ArgsError, text } from "./wire.js";
@@ -227,8 +228,7 @@ export async function runSetupAction(
         return outcome;
       }
 
-      recordRun(
-        io,
+      const problem = new RunLogAdapter(io).record(
         root,
         finishedRecord({
           kind: "setup",
@@ -239,6 +239,10 @@ export async function runSetupAction(
           entries,
         }),
       );
+
+      if (problem !== null) {
+        io.stderr(`could not write run log: ${problem}\n`);
+      }
 
       return { status: "finished", result: outcome.result };
     }
