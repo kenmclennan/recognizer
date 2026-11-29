@@ -12,6 +12,7 @@ import {
 import type { MessageInput } from "../../src/message-tray";
 import type { Registered } from "../../src/rescanner";
 import type { ResponsibilitiesPort } from "../../src/responsibilities-port";
+import { planFromFacts } from "../../src/scan-fake";
 import type { Loaded } from "../../src/scan-loading";
 import type { RowSensor } from "../../src/scan-panel-model";
 import type { ViewComparisons } from "../../src/view-comparisons";
@@ -101,7 +102,7 @@ export function loadedOf(
 }
 
 export function scanHostOf(overrides: Partial<ScanHost> = {}): ScanHost {
-  return { ...inertScanHost, ...overrides };
+  return { ...inertScanHost, plan: planFromFacts, ...overrides };
 }
 
 export function registeredWith(

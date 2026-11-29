@@ -1,7 +1,7 @@
-import type {
-  LocatedDescriber,
+import {
+  type LocatedDescriber,
   Repository,
-  Responsibility,
+  type Responsibility,
 } from "@recognizer/core";
 import type {
   LineKind,
@@ -20,6 +20,15 @@ export type LoadedPlanData = {
   describerRegistered: boolean;
   lineKinds: (id: string) => LineKind;
   sensors: SensorRow[];
+};
+
+export const NO_PLAN_DATA: LoadedPlanData = {
+  scans: Repository.empty,
+  measured: {},
+  tests: null,
+  describerRegistered: false,
+  lineKinds: () => "unknown",
+  sensors: [],
 };
 
 export function planReads(data: LoadedPlanData) {

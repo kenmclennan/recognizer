@@ -159,7 +159,7 @@ import {
 import { mountPanelResizers } from "./panel-resizer-view";
 import { createPlanAnswers, planStampOf } from "./plan-answers";
 import { type PlanOverlay, planOverlay } from "./plan-overlay";
-import type { LoadedPlanData } from "./plan-reads";
+import { type LoadedPlanData, NO_PLAN_DATA } from "./plan-reads";
 import {
   createPlannedWork,
   declaredLogPath,
@@ -179,7 +179,6 @@ import {
   stateOf,
 } from "./responsibility-model";
 import { nextCheck } from "./row-model";
-import { NO_PLAN_DATA, planFromFacts } from "./scan-fake";
 import type { PlanRequest, ScanPlanView } from "./scan-freshness";
 import {
   freshnessMessage,
@@ -279,8 +278,11 @@ import {
   type ReadOutcome,
   type ViewsPort,
 } from "./views-port";
-import { createVisualisationFake } from "./visualisation-fake";
-import type { ParsedView, VisualisationPort } from "./visualisation-port";
+import {
+  inertVisualisation,
+  type ParsedView,
+  type VisualisationPort,
+} from "./visualisation-port";
 import {
   type DriveAction,
   type DriveFacts,
@@ -339,7 +341,7 @@ export type ScanHost = {
 
 export const inertScanHost: ScanHost = {
   port: inertSensors,
-  plan: planFromFacts,
+  plan: (request) => inertScan.plan(request),
   estimate: inertScan.estimate,
   scan: () => ({
     origin: { branch: "", commit: "" },
@@ -450,7 +452,7 @@ export function showExplorer(
   openSettings: () => void = () => {},
   openSetup: () => void = () => {},
   timeZone: string = Intl.DateTimeFormat().resolvedOptions().timeZone,
-  visualisation: VisualisationPort = createVisualisationFake(),
+  visualisation: VisualisationPort = inertVisualisation,
 ): Explorer {
   let loaded = initial;
   const remembered = carried?.view;

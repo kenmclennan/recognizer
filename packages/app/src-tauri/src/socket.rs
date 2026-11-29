@@ -503,9 +503,28 @@ impl Drop for Server {
 mod tests {
     use super::*;
     use std::io::BufRead;
-    use tempfile::tempdir;
+    use tempfile::{Builder, TempDir};
 
     const FIXTURE: &str = include_str!("../../../../fixtures/window-socket/cases.json");
+
+    fn tempdir() -> TempDir {
+        let base = std::env::temp_dir();
+        let probe = base.join("rec-sock-XXXXXX/fresh/app.sock");
+        let base = if probe.as_os_str().len() <= MAX_PATH_BYTES {
+            base
+        } else {
+            PathBuf::from("/tmp")
+        };
+        let dir = Builder::new().prefix("rec-sock-").tempdir_in(base).unwrap();
+
+        assert!(
+            dir.path().join("fresh").join("app.sock").as_os_str().len() <= MAX_PATH_BYTES,
+            "the test socket folder {} leaves no room under the socket path limit",
+            dir.path().display()
+        );
+
+        dir
+    }
 
     struct Fixed {
         entries: Vec<Entry>,
@@ -582,8 +601,8 @@ mod tests {
         }
     }
 
-    fn started(entries: Vec<Entry>) -> (tempfile::TempDir, Server) {
-        let dir = tempdir().unwrap();
+    fn started(entries: Vec<Entry>) -> (TempDir, Server) {
+        let dir = tempdir();
         let server =
             Server::start(&dir.path().join("app.sock"), Arc::new(Fixed::new(entries))).unwrap();
 
@@ -618,7 +637,7 @@ mod tests {
         let cases: Value = serde_json::from_str(FIXTURE).unwrap();
 
         for case in cases.as_array().unwrap() {
-            let dir = tempdir().unwrap();
+            let dir = tempdir();
             let entries = entries_of(&case["open"]);
             let source = match driven_of(case) {
                 Some(driven) => Fixed::answering(entries, driven),
@@ -805,7 +824,7 @@ mod tests {
 
     #[test]
     fn the_socket_is_readable_only_by_the_user() {
-        let dir = tempdir().unwrap();
+        let dir = tempdir();
         let path = dir.path().join("fresh").join("app.sock");
         let server = Server::start(&path, Arc::new(Fixed::new(vec![]))).unwrap();
         let mode = |path: &Path| std::fs::metadata(path).unwrap().permissions().mode() & 0o777;
@@ -938,7 +957,7 @@ mod tests {
 
     #[test]
     fn a_stale_socket_file_is_replaced_and_a_live_one_is_not() {
-        let dir = tempdir().unwrap();
+        let dir = tempdir();
         let path = dir.path().join("app.sock");
 
         drop(UnixListener::bind(&path).unwrap());
