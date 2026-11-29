@@ -6,6 +6,7 @@ import {
   type Finding,
   findingsDocumentOrderOf,
   identityKey,
+  type LanguageUnchecked,
   measuredFiles,
   Repository,
   type SensorRowState,
@@ -92,6 +93,7 @@ export type FakeSensors = SensorsPort & {
   list: InstalledSensors;
   analysisDisplay: string | null;
   analysisUnchecked: string[] | null;
+  analysisUncheckedByLanguage: LanguageUnchecked[] | null;
   rereads: number;
   modified: Map<string, number>;
   work: Map<string, PlannedWork | null>;
@@ -185,6 +187,7 @@ export function fakeSensors(
     rereads: 0,
     analysisDisplay: null,
     analysisUnchecked: null,
+    analysisUncheckedByLanguage: null,
     list: Array.isArray(installed)
       ? { status: "ok", sensors: installed }
       : installed,
@@ -246,6 +249,8 @@ export function fakeSensors(
             ? descriptor.manifest
             : { ...descriptor.manifest, display: fake.analysisDisplay },
         unchecked: fake.analysisUnchecked ?? descriptor.unchecked,
+        uncheckedByLanguage:
+          fake.analysisUncheckedByLanguage ?? descriptor.uncheckedByLanguage,
       };
     },
     async rows() {

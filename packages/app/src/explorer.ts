@@ -10,6 +10,7 @@ import {
   type DescribeAsk,
   type DescribeHalt,
   findingsHeader,
+  type LanguageUnchecked,
   mergePublishedPrinciples,
   Neighbours,
   Repository,
@@ -515,6 +516,7 @@ export function showExplorer(
   let installedSensors: InstalledSensors | null = null;
   let analysisDisplay: string | undefined;
   let uncheckedKinds: string[] | undefined;
+  let uncheckedByLanguage: LanguageUnchecked[] | undefined;
   let catalog: FindingCatalog = buildCatalog(null);
   let describedAt: number | null = null;
   let scrollTarget: string | null = null;
@@ -3072,9 +3074,11 @@ export function showExplorer(
 
       analysisDisplay = analysis.manifest.display;
       uncheckedKinds = analysis.unchecked;
+      uncheckedByLanguage = analysis.uncheckedByLanguage;
     } catch {
       analysisDisplay = undefined;
       uncheckedKinds = undefined;
+      uncheckedByLanguage = undefined;
     }
 
     catalog = buildCatalog(installedSensors);
@@ -3126,6 +3130,7 @@ export function showExplorer(
       describerRegistered: scanDescriberRegistered,
       ...(analysisDisplay === undefined ? {} : { analysisDisplay }),
       ...(uncheckedKinds === undefined ? {} : { uncheckedKinds }),
+      ...(uncheckedByLanguage === undefined ? {} : { uncheckedByLanguage }),
       sensors: loaded.sensors,
       lines: { modules: loaded.modules, of: responsibilityOf },
       describedAt,

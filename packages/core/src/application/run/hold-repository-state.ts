@@ -6,6 +6,7 @@ import type {
   StoredOverlay,
 } from "../../domain/findings-repository.js";
 import { InvalidEntity } from "../../domain/invalid-entity.js";
+import type { LanguageRule } from "../../domain/language-rule.js";
 import type { PolicyRepository } from "../../domain/policy-repository.js";
 import { Repository } from "../../domain/repository.js";
 import type {
@@ -55,6 +56,7 @@ import type {
 import { documentFreshness } from "../sensing/freshness.js";
 import type { Clock } from "../shared/ports/clock.js";
 import type { BaselineText, CurrentTests } from "./ports/current-tests.js";
+import type { PublishedRules } from "./ports/published-rules.js";
 import { workOutFreshness } from "./work-out-freshness.js";
 
 export interface HeldCatalog {
@@ -73,6 +75,7 @@ export interface RepositoryStateDependencies {
   policy: PolicyRepository;
   baseline: BaselineText;
   currentTests: CurrentTests;
+  languages: PublishedRules;
   clock: Clock;
 }
 
@@ -152,6 +155,7 @@ export class RepositoryStateHolder {
   private storedFacts = new Map<string, StoredFacts>();
   private inputsDigest = "";
   private configHash: string | null = null;
+  private languageRules: LanguageRule[] | null = null;
   private analysis: AnalysisDescriptor = analysisDescriptorOf(
     DEFAULT_STRUCTURE_SETTINGS,
   );
@@ -208,6 +212,7 @@ export class RepositoryStateHolder {
   rereadInstalled(): void {
     this.installed = null;
     this.catalogNames = null;
+    this.languageRules = null;
     this.refresh();
   }
 
@@ -216,12 +221,26 @@ export class RepositoryStateHolder {
     this.readRegistry();
     this.readResults();
     this.readInputs();
+    this.readLanguageRules();
     this.analysis = analysisDescriptorOf(
       this.structureSettings,
       this.structureDocument,
+      this.languageRules ?? [],
     );
     this.workOutFreshness();
     this.publish();
+  }
+
+  private readLanguageRules(): void {
+    if (this.languageRules !== null) {
+      return;
+    }
+
+    try {
+      this.languageRules = this.deps.languages.rules();
+    } catch {
+      this.languageRules = null;
+    }
   }
 
   private readRun(): void {
