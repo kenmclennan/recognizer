@@ -6,11 +6,16 @@ import type { ViolatedRule } from "@recognizer/core";
 import { parsePolicy, violationId } from "recognizer";
 import { describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
+import { NO_CHANGES } from "../../src/footer-scan";
+import { NO_RUN } from "../../src/scan-panel-model";
 import type { SensorStatus } from "../../src/sensor-run";
 import { untilHolds } from "../app-harness";
 import {
   CURRENT,
+  configOf,
   fixturePolicy,
+  plainSensor,
+  scanPanelSync,
   secondSensorDocument,
   structureDocument,
 } from "../fixtures";
@@ -266,6 +271,71 @@ describe("senseRepository", () => {
       expect(rows).toEqual([
         { name: "structure", status: "failed", reason: "could not be read" },
       ]);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "shows a failed Scan row for an unreadable findings file of a test-running sensor",
+    async () => {
+      const root = await inProcessAppRoot({
+        uncommitted: true,
+        files: { [findingsAt("crap")]: "{not json" },
+      });
+      const sensors = await statusesOf(root);
+
+      expect(statusOf(sensors, "crap")).toMatchObject({ status: "failed" });
+
+      const config = configOf(`sensors:
+  crap: {}
+tests:
+  - name: unit
+    language: python
+    directory: tests/unit
+    command: pytest
+    coverage: { path: coverage.xml, format: lcov }
+`);
+      const model = scanPanelSync({
+        scan: {
+          origin: { branch: "main", commit: "abc1234" },
+          scannedAt: 0,
+          changes: NO_CHANGES,
+          scanning: null,
+        },
+        config,
+        registeredSensors: ["crap"],
+        describerRegistered: false,
+        sensors,
+        lines: { modules: [], of: () => ({ kind: "missing" }) },
+        describedAt: null,
+        ticks: {
+          describe: false,
+          analysis: true,
+          ticked: [],
+          armed: [],
+          onlyView: false,
+          suites: {},
+          folds: [],
+        },
+        run: NO_RUN,
+        scanning: false,
+        now: 1,
+        installed: {
+          status: "ok",
+          sensors: [
+            plainSensor("crap", {
+              display: "C.R.A.P.",
+              runsTests: true,
+              listed: true,
+            }),
+          ],
+        },
+      });
+      const row = model.rows.find(({ key }) => key === "crap");
+
+      expect(row?.state.kind).toBe("failed");
+      expect(row?.text.text).toBe("failed");
+      expect(row?.fold).toBeNull();
     },
     TIMEOUT,
   );

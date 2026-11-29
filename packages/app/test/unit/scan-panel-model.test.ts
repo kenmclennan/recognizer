@@ -854,6 +854,38 @@ describe("scanPanel row states", () => {
       expect(row?.text.text).toBe("unit 3/9");
       expect(row?.fold?.suites[0]?.state.text).toBe("3/9");
     });
+
+    it("shows a sensor whose findings could not be read as failed, not the fold's never", () => {
+      const given = (sensors: PanelInput["sensors"]) =>
+        scanPanel(
+          input({
+            config: configOf(suited),
+            sensors: [{ name: "structure", status: "ran" }, ...sensors],
+          }),
+        );
+
+      expect(rowOf(given([]), "mutation")?.fold).not.toBeNull();
+
+      const model = given([
+        { name: "mutation", status: "failed", reason: "could not be read" },
+        {
+          name: "crap",
+          status: "ran",
+          findings: 0,
+          modifiedMs: null,
+          measured: { inputs: {}, tests: "t" },
+        },
+      ]);
+      const failed = rowOf(model, "mutation");
+      const readable = rowOf(model, "crap");
+
+      expect(failed?.state.kind).toBe("failed");
+      expect(failed?.text).toEqual({ icon: "circle-x", text: "failed" });
+      expect(failed?.fold).toBeNull();
+      expect(failed?.stateTitle).toBe("failed: could not be read");
+      expect(readable?.fold).not.toBeNull();
+      expect(readable?.state.kind).not.toBe("failed");
+    });
   });
 
   it.each([
