@@ -183,6 +183,7 @@ export function createRescanner<Carried>(
   let lateEnd: { since: number; after: string | null } | null = null;
   let starting: { at: number } | null = null;
   let scanStartedWall: number | null = null;
+  let ownWindow: { from: number; to: number | null } | null = null;
   let startedFrom: string | null = null;
   let ownRunId: string | null = null;
   let adoptedAtOpen: string | null = null;
@@ -192,6 +193,7 @@ export function createRescanner<Carried>(
   let adoptedAtWall: number | null = null;
   let keepStructure = false;
   const wallNow = ports.now ?? Date.now;
+  const openedWall = wallNow();
   let externalQueue: Promise<void> = Promise.resolve();
 
   function progressNow(): RunProgress {
@@ -839,6 +841,28 @@ export function createRescanner<Carried>(
     return owned ? progressNow() : progressOfRun(null);
   }
 
+  function isForeignRefusal(next: ScanRunRecord): boolean {
+    if (
+      next.phase !== "refused" ||
+      next.run_id === liveRunId ||
+      next.run_id === begunRunId
+    ) {
+      return false;
+    }
+
+    const at = Date.parse(next.started_at);
+
+    if (at < openedWall) {
+      return false;
+    }
+
+    return !(
+      ownWindow !== null &&
+      at >= ownWindow.from &&
+      (ownWindow.to === null || at <= ownWindow.to)
+    );
+  }
+
   async function takeRecord(next: ScanRunRecord | null) {
     if (next === null) {
       record = null;
@@ -897,6 +921,12 @@ export function createRescanner<Carried>(
       if (begunRunId !== next.run_id) {
         await beginRun(next);
       }
+
+      return;
+    }
+
+    if (isForeignRefusal(next)) {
+      await endRun(next);
 
       return;
     }
@@ -972,6 +1002,10 @@ export function createRescanner<Carried>(
       await splitting;
       await executeScan(modules, planned);
     } finally {
+      if (ownWindow !== null) {
+        ownWindow = { ...ownWindow, to: wallNow() };
+      }
+
       scanStartedWall = null;
       heading = null;
       headingNames = false;
@@ -1109,6 +1143,7 @@ export function createRescanner<Carried>(
     ownEnd = null;
     lateEnd = null;
     scanStartedWall = wallNow();
+    ownWindow = { from: scanStartedWall, to: null };
     adoptedAtWall = scanStartedWall;
     starting = { at: scanStartedWall };
     publish();
