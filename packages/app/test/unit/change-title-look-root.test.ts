@@ -1,21 +1,51 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { collectFacts, FAKE_WORKER, here, webkit } from "../../src/look-page";
+import { digestOf, lookRoot, scanProgram } from "../look-root";
 
-const HARNESS = `
-window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
-import { loadedOf, mountExplorer } from ${JSON.stringify(here("../test/unit/look-support.ts"))};
-import { fakeViews } from ${JSON.stringify(here("../test/unit/views-fake.ts"))};
-import { fakeCommits } from ${JSON.stringify(here("commits-fake.ts"))};
+const IDS = ["p/a.py", "p/b.py", "p/c.py", "p/d.py"];
+const TEXT = "def f():\n    return 1\n";
+const HASH = digestOf(TEXT);
+
+const SELECTION = {
+  extensions: [".py"],
+  skip_directory_names: [],
+  skip_directory_prefixes: [],
+  skip_directory_suffixes: [],
+  skip_directories_containing: [],
+  skip_file_globs: [],
+  input_file_globs: [],
+};
+
+const SCAN = {
+  selection: SELECTION,
+  files: IDS.map((path) => ({ path, hash: HASH })),
+  modules: IDS.map((id) => ({ id, kind: "module", members: [] })),
+  edges: [
+    { from: "p/a.py", to: "p/b.py", kind: "depends", line: 1, names: ["f"] },
+  ],
+  foreign: [],
+};
+
+const scenario = () => ({
+  config: "sensors:\n  structure: off\n",
+  answers: { watch_views: null, watch_responsibilities: null },
+  files: Object.fromEntries(IDS.map((id) => [id, TEXT])),
+  programs: {
+    "recognizer-scan-typescript": scanProgram(SCAN, ["python"]),
+  },
+});
+
+const HARNESS = (recording: unknown) => `
+import { drawRecording } from ${JSON.stringify(here("../test/look-draw.ts"))};
+import { pageAnswers } from ${JSON.stringify(here("../test/look-answers.ts"))};
+import { changeAnswers, changeWorld } from ${JSON.stringify(here("../test/look-change-answers.ts"))};
+import { reviveLoaded } from ${JSON.stringify(here("../test/look-recording.ts"))};
 import { parseBranchTip, parseBranches, parseCommitDetail, parseHistory, parsePullDetail, parsePullRequests } from "@recognizer/core";
 ${FAKE_WORKER}
 Element.prototype.setPointerCapture = () => {};
 Element.prototype.releasePointerCapture = () => {};
-
-const IDS = ["p/a.py", "p/b.py", "p/c.py", "p/d.py"];
-const edge = { from: "p/a.py", to: "p/b.py", kind: "depends", line: 1, names: ["f"] };
-const selection = { extensions: [".py"], skip_directory_names: [], skip_directory_prefixes: [], skip_directory_suffixes: [], skip_directory_globs: [], skip_file_globs: [], skip_directories_containing: [] };
-const scan = { commit: "cur1234", selection, modules: IDS.map((id) => ({ id, kind: "module" })), edges: [edge], foreign: [] };
-const loaded = loadedOf({ modules: IDS, scans: [{ file: "scan.json", scan }] });
+const recording = ${JSON.stringify(recording)};
 
 const sha = (c) => c.repeat(40);
 const RS = String.fromCharCode(30);
@@ -26,7 +56,7 @@ const SEVERAL = record("a", "b", "Newest", "HEAD -> main", ["M\\tp/a.py"]) + rec
 const BRANCHES = ["main", "feature/x"].map((name, i) => [name, String(i).repeat(7), "Ken", "1699000000"].join(US) + "\\n").join("");
 const PRS = JSON.stringify([{ number: 9, title: "Gift cards", headRefName: "feature/x", headRefOid: sha("f"), author: { login: "lc" }, updatedAt: "2026-11-10T10:00:00Z", isDraft: false, statusCheckRollup: [] }]);
 const ch = (status, path) => ({ status, path });
-const facts = (ref, mergeBase, changes) => ({ ref, mergeBase, behind: 1, ahead: 2, changes });
+const refFacts = (ref, mergeBase, changes) => ({ ref, mergeBase, behind: 1, ahead: 2, changes });
 const EPOCH = 1794933540;
 const detail = (message) => "Ken" + US + EPOCH + US + message;
 const DETAILS = {
@@ -34,40 +64,46 @@ const DETAILS = {
   ["branch:feature/x"]: { commit: null, tip: parseBranchTip(detail("tip subject\\n")), pull: { status: "ok", detail: "", pull: parsePullDetail({ status: "ok", text: JSON.stringify([{ number: 1026, title: "feat(app): show length", isDraft: false, author: { login: "ken" }, statusCheckRollup: [] }]) }) }, defaultRef: "origin/main" },
   ["pr:9"]: { commit: null, tip: null, pull: { status: "ok", detail: "", pull: parsePullDetail({ status: "ok", text: JSON.stringify({ number: 9, title: "Gift cards", body: "<!-- lc:item=REC-9 -->\\n<!-- lc:body -->\\n\\nGift cards\\n\\nPara one\\nwraps.\\n\\nMore.", state: "OPEN", isDraft: false, author: { login: "lc" }, statusCheckRollup: [{ status: "IN_PROGRESS" }] }) }) }, defaultRef: "origin/main" },
 };
-const tick = (ms = 40) => new Promise((resolve) => setTimeout(resolve, ms));
+const commit = recording.loaded.scans[0].document.commit;
+const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+const tick = async (rounds = 1) => { for (let i = 0; i < 6 * rounds; i++) { await frame(); } };
 let step = "";
+const until = async (find) => { for (let i = 0; i < 300; i++) { const found = find(); if (found) { return found; } await frame(); } throw new Error("never appeared at " + step); };
 const click = (node) => { if (!node) throw new Error("click on nothing at " + step); node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); };
 const typeInto = (node, value) => { node.value = value; node.dispatchEvent(new Event("input", { bubbles: true })); };
-const make = (extra) => JSON.stringify({ schema_version: 4, description: "d", commit: "cur1234", steps: [{ kind: "pick", module: "p/a.py" }], ...extra }, null, 2) + "\\n";
+const make = (extra) => JSON.stringify({ schema_version: 4, description: "d", commit, steps: [{ kind: "pick", module: "p/a.py" }], ...extra }, null, 2) + "\\n";
 const rangeFor = () => ({ baseCommit: "base999", headCommit: "feed01", merged: false, changes: [{ status: "M", path: "p/a.py" }, { status: "A", path: "p/b.py" }] });
+const host = document.getElementById("content");
+let live = null;
 
-function mount(options = {}) {
-  const host = document.createElement("div");
-  host.style.cssText = "width:1400px;height:800px;display:flex;flex-direction:column";
-  document.body.append(host);
-  const views = fakeViews(options.files || {});
-  views.present = loaded.repository;
-  for (const key of ["c..b", "d..a", "d..a", "c..feature/x", "b..f"]) {
-    const [base, head] = key.split("..");
-    views.ranges.set((base.length === 1 ? sha(base) : base) + ".." + (head.length === 1 ? sha(head) : head), rangeFor());
-  }
-  const commits = fakeCommits({
+async function mount(options = {}, hold) {
+  live?.dispose();
+  host.replaceChildren();
+  document.getElementById("footer").replaceChildren();
+  const world = changeWorld({
+    files: new Map(Object.entries(options.files || {})),
+    present: reviveLoaded(recording.loaded).repository,
     history: { branch: "main", ...parseHistory(options.history || HISTORY) },
     branches: { defaultRef: "origin/main", total: 2, ...parseBranches(BRANCHES) },
     pullRequests: { status: "ok", detail: "", ...parsePullRequests(PRS) },
-    facts: [facts("main", sha("a"), []), facts("feature/x", sha("c"), [ch("M", "p/a.py"), ch("A", "p/b.py")]), facts(sha("f"), sha("b"), [ch("M", "p/a.py"), ch("A", "p/b.py")])],
-    details: options.details === undefined ? DETAILS : options.details,
+    facts: new Map([refFacts("main", sha("a"), []), refFacts("feature/x", sha("c"), [ch("M", "p/a.py"), ch("A", "p/b.py")]), refFacts(sha("f"), sha("b"), [ch("M", "p/a.py"), ch("A", "p/b.py")])].map((one) => [one.ref, one])),
+    details: new Map(Object.entries(options.details === undefined ? DETAILS : options.details)),
   });
-  const explorer = mountExplorer({ container: host, loaded, title: "demo", views, commits, post: () => null, timeZone: "UTC" });
+  for (const key of ["c..b", "d..a", "d..a", "c..feature/x", "b..f"]) {
+    const [base, head] = key.split("..");
+    world.ranges.set((base.length === 1 ? sha(base) : base) + ".." + (head.length === 1 ? sha(head) : head), rangeFor());
+  }
+  live = await drawRecording(host, recording, { answer: changeAnswers(world, pageAnswers(recording)), hold });
+  await tick();
   const q = (selector) => host.querySelector(selector);
   const all = (selector) => [...host.querySelectorAll(selector)];
-  return { host, views, commits, explorer, q, all };
+  return { host, world, q, all, calls: world.detailCalls };
 }
 
 const rowFor = (m, text) => m.all(".commits-row").find((r) => r.textContent.includes(text));
 const tabNamed = (m, name) => m.all(".commits-tab").find((t) => t.textContent === name);
-const openPanel = async (m) => { step = "panel"; click(m.q(".rail-commits")); await tick(150); };
-const pickRow = async (m, text, tab) => { step = "pick " + text; if (tab) { click(tabNamed(m, tab)); await tick(150); } click(rowFor(m, text)); await tick(300); };
+const openPanel = async (m) => { step = "panel"; click(m.q(".rail-commits")); await until(() => m.all(".commits-row").length > 0); };
+const pickRow = async (m, text, tab) => { step = "pick " + text; if (tab) { click(tabNamed(m, tab)); await until(() => rowFor(m, text)); } click(rowFor(m, text)); await until(() => m.q(".view-range-chip")); await tick(2); };
 const heading = (m) => { const title = m.q(".view-heading-title"); return { present: title !== null, title: title === null ? null : title.textContent, lines: m.all(".view-heading-description tspan").map((n) => n.textContent) }; };
 const bar = (m) => { const text = m.q(".view-name-text"); const chip = m.q(".view-range-chip"); return { present: text !== null && chip !== null, name: text.textContent, nameTitle: text.title, chip: chip.textContent, chipTitle: chip.title }; };
 const dialog = (m) => { const confirm = m.q(".view-confirm"); return { present: confirm !== null, name: m.q(".view-field-name").value, title: m.q(".view-field-title").value, description: m.q(".view-field-description").value, disabled: confirm.disabled, problem: m.q(".view-problem").textContent }; };
@@ -76,9 +112,7 @@ window.addEventListener("error", (e) => out.errors.push(e.message));
 window.addEventListener("unhandledrejection", (e) => out.errors.push(String(e.reason && e.reason.stack || e.reason)));
 
 (async () => {
-  await tick();
-
-  const c = mount({ files: { taken: make({}) } });
+  const c = await mount({ files: { taken: make({}) } });
   await openPanel(c);
   await pickRow(c, "Middle");
   out.commit = { bar: bar(c), heading: heading(c) };
@@ -88,23 +122,21 @@ window.addEventListener("unhandledrejection", (e) => out.errors.push(String(e.re
   typeInto(c.q(".view-field-name"), "taken");
   out.commitTaken = dialog(c);
 
-  const b = mount({ details: {} });
+  const b = await mount({ details: {} });
   await openPanel(b);
   await pickRow(b, "Middle");
-  out.nothing = { bar: bar(b), heading: heading(b), calls: b.commits.calls.details };
+  out.nothing = { bar: bar(b), heading: heading(b), calls: b.calls };
 
-  const n = mount({ details: { ["commit:" + sha("b")]: { commit: parseCommitDetail(detail("Bare subject\\n")), tip: null, pull: null, defaultRef: null } } });
+  const n = await mount({ details: { ["commit:" + sha("b")]: { commit: parseCommitDetail(detail("Bare subject\\n")), tip: null, pull: null, defaultRef: null } } });
   await openPanel(n);
   await pickRow(n, "Middle");
   click(n.q(".view-save"));
   await tick();
   out.bodyless = { heading: heading(n), dialog: dialog(n) };
 
-  const g = mount();
-  const original = g.commits.changeDetail;
   let release = () => {};
   const gate = new Promise((resolve) => { release = resolve; });
-  g.commits.changeDetail = async (kind, reference) => { await gate; return original(kind, reference); };
+  const g = await mount({}, (command, args) => command === "core_call" && args.op === "history.detail" ? gate : undefined);
   await openPanel(g);
   await pickRow(g, "Middle");
   click(g.q(".view-save"));
@@ -113,49 +145,50 @@ window.addEventListener("unhandledrejection", (e) => out.errors.push(String(e.re
   typeInto(g.q(".view-field-description"), "typed by hand");
   typeInto(g.q(".view-field-title"), "my title");
   release();
-  await tick(300);
+  await tick(4);
   out.heldAfter = { dialog: dialog(g), bar: bar(g) };
 
-  const r = mount();
+  const r = await mount();
   await openPanel(r);
   await pickRow(r, "Gift cards", "Pull requests");
-  out.pull = { bar: bar(r), heading: heading(r), calls: r.commits.calls.details };
+  out.pull = { bar: bar(r), heading: heading(r), calls: r.calls };
 
-  const t = mount();
+  const t = await mount();
   await openPanel(t);
   await pickRow(t, "feature/x", "Branches");
-  out.branch = { bar: bar(t), heading: heading(t), calls: t.commits.calls.details };
+  out.branch = { bar: bar(t), heading: heading(t), calls: t.calls };
   click(t.q(".view-save"));
   await tick();
   out.branchDialog = dialog(t);
 
   const rangeOf = async (history) => {
-    const m = mount({ history });
+    const m = await mount({ history });
     await openPanel(m);
     click(m.q(".commits-mode-range"));
     await tick();
     click(rowFor(m, "Newest"));
     click(rowFor(m, "Older"));
-    await tick(300);
-    return { bar: bar(m), heading: heading(m), calls: m.commits.calls.details };
+    await tick(4);
+    return { bar: bar(m), heading: heading(m), calls: m.calls };
   };
   out.rangeOne = await rangeOf(HISTORY);
   out.rangeSeveral = await rangeOf(SEVERAL);
 
   const openSaved = async (name, change, extra = {}) => {
-    const m = mount({ files: { [name]: make({ title: "Saved title", description: "Saved description", change, ...extra }) } });
-    await tick(100);
+    const m = await mount({ files: { [name]: make({ title: "Saved title", description: "Saved description", change, ...extra }) } });
+    await tick(2);
     step = "list " + name; click(m.q(".view-list"));
     await tick();
     click(m.all(".view-item").find((item) => item.querySelector(".view-item-name").textContent === name));
-    await tick(300);
-    return { bar: bar(m), heading: heading(m), calls: m.commits.calls.details };
+    await tick(4);
+    return { bar: bar(m), heading: heading(m), calls: m.calls };
   };
   out.savedCommit = await openSaved("saved-commit", { base: sha("c"), head: sha("b"), name: "commit bbbbbbb" });
   out.savedBranch = await openSaved("saved-branch", { base: sha("c"), head: "feature/x", name: "branch feature/x" });
   out.savedPull = await openSaved("saved-pull", { base: sha("b"), head: sha("f"), name: "pull request #9" });
   out.savedRange = await openSaved("saved-range", { base: sha("d"), head: sha("a"), name: "ccccccc to aaaaaaa" });
 
+  live.dispose();
   document.getElementById("out").textContent = btoa(unescape(encodeURIComponent(JSON.stringify(out))));
 })().catch((e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + e.stack); });
 `;
@@ -203,8 +236,10 @@ describe.skipIf(webkit === undefined)(
     let f = {} as Facts;
 
     beforeAll(async () => {
-      f = await collectFacts<Facts>(HARNESS, "change-title");
-    }, 180_000);
+      const { produced: _produced, ...recording } = await lookRoot(scenario());
+
+      f = await collectFacts<Facts>(HARNESS(recording), "change-title");
+    }, scaledTimeout(180000));
 
     it("raises no page error", () => {
       expect(f.errors).toEqual([]);
