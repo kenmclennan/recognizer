@@ -33,6 +33,7 @@ export function pageAnswers(
     switch (command) {
       case "write_scan_ticks":
       case "record_recent_view":
+      case "publish_window_state":
       case "open_in_editor":
         return null;
       case "list_views":
