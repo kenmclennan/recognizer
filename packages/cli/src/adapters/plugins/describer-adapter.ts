@@ -5,10 +5,8 @@ import type {
   Describer,
   DescriberRef,
   DescribeSession,
-  EntryTiming,
   LocatedDescriber,
   Prices,
-  RunEntry,
   RunningCall,
   Say,
 } from "@recognizer/core";
@@ -18,7 +16,6 @@ import type { Io } from "../../cli.js";
 import { manifestPorts } from "../../manifest-ports.js";
 import { readSource } from "../../module-source.js";
 import { createPluginLimits, prepareCall } from "../../plugin-run.js";
-import { entryFrom } from "../../run-log.js";
 import { ResponsibilitiesAdapter } from "../filesystem/responsibilities-adapter.js";
 import { documentKind, documentMember } from "../filesystem/scan-translator.js";
 import { sinkIo } from "./sink-io.js";
@@ -145,10 +142,6 @@ class Session implements DescribeSession {
         }),
       ),
     };
-  }
-
-  entry(name: string, timing: EntryTiming): RunEntry {
-    return entryFrom(name, timing) as RunEntry;
   }
 
   close(): void {

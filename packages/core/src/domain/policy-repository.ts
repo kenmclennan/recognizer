@@ -2,6 +2,7 @@ import type { PolicyRule } from "./policy-rule.js";
 import type { RepositoryText } from "./repository-text.js";
 
 export interface PolicyRepository {
+  present(root: string): boolean;
   rules(root: string): readonly PolicyRule[] | null;
   rulesAt(path: string): readonly PolicyRule[];
   defaultFile(root: string): string | null;

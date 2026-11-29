@@ -2,6 +2,7 @@ import {
   type BaselineRepository,
   identityKey,
   type PolicyRule,
+  type RepositoryText,
 } from "@recognizer/core";
 import {
   BASELINE_RELATIVE,
@@ -9,12 +10,16 @@ import {
   BaselineUnreadable,
   baselineFile,
 } from "../adapters/filesystem/baseline-adapter.js";
+import { ConfigAdapter } from "../adapters/filesystem/config-adapter.js";
+import { PolicyAdapter } from "../adapters/filesystem/policy-adapter.js";
 import { parsePolicy } from "../adapters/filesystem/policy-translator.js";
 import type { Io } from "../cli.js";
-import { type Config, configFile, policyFile } from "../config.js";
+import type { Config } from "../config.js";
 import { parseConfig } from "../config-parse.js";
 import { InputError } from "../errors.js";
 import { describerRegistered, registeredNames } from "./refusals.js";
+
+const RECOGNIZER_FOLDER = ".recognizer";
 
 export interface InputsAnswer {
   configText: string | null;
@@ -36,17 +41,14 @@ function problemOf(error: unknown): string {
 }
 
 function readInput(
-  io: Io,
-  path: string,
+  read: () => RepositoryText,
   label: string,
   refused: string[],
 ): string | null {
-  if (!io.exists(path)) {
-    return null;
-  }
-
   try {
-    return io.readFile(path);
+    const text = read();
+
+    return text.present ? text.text : null;
   } catch (error) {
     refused.push(`${label}: ${(error as Error).message}`);
 
@@ -92,7 +94,11 @@ function readBaseline(
 }
 
 export function readPolicy(io: Io, root: string): PolicyRule[] | null {
-  const text = readInput(io, policyFile(root), ".recognizer/policy.yaml", []);
+  const text = readInput(
+    () => new PolicyAdapter(io).text(root),
+    `${RECOGNIZER_FOLDER}/policy.yaml`,
+    [],
+  );
 
   return parsed(text, parsePolicy).value;
 }
@@ -100,15 +106,13 @@ export function readPolicy(io: Io, root: string): PolicyRule[] | null {
 export function readInputs(io: Io, root: string): InputsAnswer {
   const refused: string[] = [];
   const configText = readInput(
-    io,
-    configFile(root),
-    ".recognizer/config.yaml",
+    () => new ConfigAdapter(io, "all").text(root),
+    `${RECOGNIZER_FOLDER}/config.yaml`,
     refused,
   );
   const policyText = readInput(
-    io,
-    policyFile(root),
-    ".recognizer/policy.yaml",
+    () => new PolicyAdapter(io).text(root),
+    `${RECOGNIZER_FOLDER}/policy.yaml`,
     refused,
   );
   const config = parsed(configText, (text) => parseConfig(text));

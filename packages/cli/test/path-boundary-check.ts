@@ -99,6 +99,17 @@ const RUN_LOG_HELPERS = {
     "writeRunLog",
     "settleKilledRun",
   ],
+  "run-log-files": [
+    "logDirectory",
+    "openRunLog",
+    "openPhasedRunLog",
+    "recordRun",
+    "listRuns",
+    "readRun",
+    "latestRun",
+    "writeRunLog",
+    "settleKilledRun",
+  ],
   "run-log-path": ["runLogPath"],
 };
 
@@ -136,19 +147,23 @@ const BASELINES_SPELLING = [
 ];
 
 const SCAN_RUN_HELPERS = {
-  "scan-marker": [
+  "scan-run-paths": [
     "MARKER_FILE",
     "PROGRESS_FILE",
     "ANSWER_FILE",
     "markerPath",
     "progressPath",
     "answerPath",
-    "readLiveMarker",
+  ],
+  "scan-run-io": [
     "acquireMarker",
+    "readLiveMarker",
     "readRun",
     "settleKilledMarker",
+    "endedAtFor",
+    "appendedLines",
+    "awaitDescribeAnswer",
   ],
-  "scan-answer": ["awaitDescribeAnswer"],
 };
 
 const STRUCTURE_OVERLAY_HELPERS = {
@@ -156,7 +171,7 @@ const STRUCTURE_OVERLAY_HELPERS = {
 };
 
 const CONFIG_POLICY_HELPERS = {
-  config: ["configFile", "policyFile", "readConfig"],
+  "config-files": ["configFile", "policyFile", "readConfig"],
 };
 
 const SERVE_SCRATCH_HELPERS = {

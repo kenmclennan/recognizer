@@ -818,7 +818,7 @@ describe("a rerun of Setup on a configured repository", () => {
       answers: async () => [],
     },
     keys: { entries: () => [] },
-    policy: { rules: () => [] },
+    policy: { rules: () => [], present: () => false },
     reads: {
       cachedScans: () => null,
       sensors: () => [],
@@ -908,7 +908,7 @@ describe("Setup's opening screen on the survey events the service emits", () => 
     },
     plugins: { answers: async () => [] },
     keys: { entries: () => [] },
-    policy: { rules: () => [] },
+    policy: { rules: () => [], present: () => false },
     reads: {
       cachedScans: () => null,
       sensors: () => [],

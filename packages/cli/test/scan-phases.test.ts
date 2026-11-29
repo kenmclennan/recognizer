@@ -383,19 +383,13 @@ describe("idlePhases and nothingRanText", () => {
       "",
     ],
     [
-      "sense did not run with no commit",
-      asked({ ran: ["extract", "describe"] }),
-      [{ phase: "sense", cause: "no-commit" }],
-      "sense did not run: the folder has no commit",
-    ],
-    [
-      "describe and sense did not run with no commit",
-      asked({ ran: ["extract"] }),
+      "describe and sense did not run",
+      asked({ ran: ["extract"], commit: "abc" }),
       [
         { phase: "describe", cause: "no-entries" },
-        { phase: "sense", cause: "no-commit" },
+        { phase: "sense", cause: "no-entries" },
       ],
-      "describe did not run: it ran no entries; sense did not run: the folder has no commit",
+      "describe did not run: it ran no entries; sense did not run: it ran no entries",
     ],
     [
       "nothing was requested",

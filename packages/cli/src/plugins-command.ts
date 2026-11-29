@@ -7,8 +7,8 @@ import {
   KINDS,
   scanSchemaMessage,
 } from "@recognizer/core";
+import { ConfigAdapter } from "./adapters/filesystem/config-adapter.js";
 import type { Io } from "./cli.js";
-import { type Config, readConfig } from "./config.js";
 import { detectLanguages } from "./detect.js";
 import { InputError } from "./errors.js";
 import { documentValidators, manifestPorts } from "./manifest-ports.js";
@@ -40,9 +40,16 @@ function scannerUse(
   return used;
 }
 
-function readRegistration(io: Io, root: string): Config | null {
+function readRegistration(
+  io: Io,
+  root: string,
+): { scanners: Record<string, string> } | null {
+  const config = new ConfigAdapter(io, ["scanners"]);
+
   try {
-    return readConfig(io, root, ["scanners"]);
+    return config.setupDocument(root).present
+      ? config.scannerSetup(root)
+      : null;
   } catch {
     return null;
   }
@@ -94,7 +101,7 @@ export function runPlugins(argv: string[], io: Io): number {
   const chosen =
     config === null
       ? new Map<string, string[]>()
-      : scannerUse(io, root, scanners, config.scanners ?? {});
+      : scannerUse(io, root, scanners, config.scanners);
   const sorted = [...plugins].sort(
     (a, b) =>
       (ORDER.get(a.kind) as number) - (ORDER.get(b.kind) as number) ||

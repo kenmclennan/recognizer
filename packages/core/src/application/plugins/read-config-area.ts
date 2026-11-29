@@ -32,7 +32,6 @@ export interface ConfigReading {
   registered: ConfigRegistration;
 }
 
-const CONFIG_FILE = ".recognizer/config.yaml";
 const SKIP_CONFIG = "config has problems";
 
 function schemaSubject(message: string): string {
@@ -143,6 +142,7 @@ export function readConfigArea(
   named: boolean,
 ): ConfigReading {
   const target = { repository: root, named };
+  const file = repository.configDisplayName;
   const read = repository.configDocument(root);
 
   if (read.kind === "absent") {
@@ -154,9 +154,9 @@ export function readConfigArea(
       problems: [
         {
           code: "config-yaml",
-          subject: CONFIG_FILE,
+          subject: file,
           line: `config is not valid YAML: ${read.message}`,
-          fix: textFix(`correct the YAML in ${CONFIG_FILE}`),
+          fix: textFix(`correct the YAML in ${file}`),
         },
       ],
       registered: {
@@ -206,7 +206,7 @@ export function readConfigArea(
       code: "config-retired",
       subject: key,
       line: retired.message,
-      fix: textFix(`delete ${key} in ${CONFIG_FILE} after moving its settings`),
+      fix: textFix(`delete ${key} in ${file} after moving its settings`),
     });
   }
 
@@ -222,7 +222,7 @@ export function readConfigArea(
         ? commandFix(
             withRepository(target, `recognizer config --remove-section ${key}`),
           )
-        : textFix(`delete ${key} in ${CONFIG_FILE}, or give it settings`),
+        : textFix(`delete ${key} in ${file}, or give it settings`),
     });
   }
 
@@ -232,7 +232,7 @@ export function readConfigArea(
       subject: duplicate.name,
       line: duplicate.message,
       fix: textFix(
-        `rename or remove one of the test suites named ${duplicate.name} in ${CONFIG_FILE}`,
+        `rename or remove one of the test suites named ${duplicate.name} in ${file}`,
       ),
     });
   }
@@ -268,7 +268,7 @@ export function readConfigArea(
       code: "config-invalid",
       subject: schemaSubject(message),
       line: message,
-      fix: textFix(`correct ${schemaSubject(message)} in ${CONFIG_FILE}`),
+      fix: textFix(`correct ${schemaSubject(message)} in ${file}`),
     });
   }
 

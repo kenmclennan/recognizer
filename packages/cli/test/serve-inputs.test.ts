@@ -153,3 +153,55 @@ describe("the inputs reply reads the baseline through the repository", () => {
     expect(answer.baseline?.length).toBeGreaterThan(0);
   });
 });
+
+describe("the inputs reply reads config and policy through their repositories", () => {
+  it("an unreadable config or policy file is refused with its label and the rest still reads", () => {
+    const root = withBaseline(
+      readFileSync(
+        new URL(
+          "../../../fixtures/check/.recognizer/baselines/violations.json",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    );
+
+    writeFileSync(
+      join(root, ".recognizer", "config.yaml"),
+      "sensors:\n  crap: {}\n",
+    );
+    writeFileSync(join(root, ".recognizer", "policy.yaml"), "forbid: []\n");
+
+    const io = registry(false);
+    const failing = {
+      ...io,
+      readFile: (path: string) => {
+        if (path.endsWith("config.yaml") || path.endsWith("policy.yaml")) {
+          throw new Error("boom: permission denied");
+        }
+
+        return io.readFile(path);
+      },
+    };
+    const answer = readInputs(failing, root);
+
+    expect(answer.refused).toEqual([
+      ".recognizer/config.yaml: boom: permission denied",
+      ".recognizer/policy.yaml: boom: permission denied",
+    ]);
+    expect(answer.configText).toBeNull();
+    expect(answer.policy).toBeNull();
+    expect(answer.baseline?.length).toBeGreaterThan(0);
+  });
+
+  it("a missing config and policy give no text, no problem and nothing refused", () => {
+    const answer = readInputs(registry(false), repositoryWith(null));
+
+    expect(answer.configText).toBeNull();
+    expect(answer.config).toBeNull();
+    expect(answer.policy).toBeNull();
+    expect(answer.configProblem).toBeNull();
+    expect(answer.policyProblem).toBeNull();
+    expect(answer.refused).toEqual([]);
+  });
+});

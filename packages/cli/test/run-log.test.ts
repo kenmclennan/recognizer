@@ -1,23 +1,20 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
-import { validateRunRecord } from "../src/log-document.js";
 import {
-  asker,
-  bound,
-  entryFrom,
-  KEEP,
-  latestRun,
-  listRuns,
-  openPhasedRunLog,
-  openRunLog,
+  RUN_LOG_KEEP,
   type RunEntry,
   type RunKind,
+  type RunRead,
   type RunRecord,
-  readRun,
-  STDERR_LIMIT,
-  writeRunLog,
-} from "../src/run-log.js";
+} from "@recognizer/core";
+import { describe, expect, it } from "vitest";
+import { RunLogAdapter } from "../src/adapters/filesystem/run-log-adapter.js";
+import {
+  openPhasedRunLog,
+  openRunLog,
+} from "../src/adapters/filesystem/run-log-files.js";
+import type { Io } from "../src/cli.js";
+import { validateRunRecord } from "../src/log-document.js";
 import { REPO } from "./helpers.js";
 import { fakeIo, ROOT } from "./scan-helpers.js";
 
@@ -54,47 +51,34 @@ function record(
   };
 }
 
+function writeRunLog(io: Io, root: string, written: RunRecord): string | null {
+  return new RunLogAdapter(io).record(root, written);
+}
+
+function listRuns(io: Io, root: string, kind?: RunKind) {
+  return new RunLogAdapter(io).list(root, kind);
+}
+
+function readRun(io: Io, root: string, id: string): RunRead {
+  return new RunLogAdapter(io).read(root, id);
+}
+
+function foundRecord(read: RunRead | null): RunRecord | undefined {
+  return read?.status === "found" ? read.run.record : undefined;
+}
+
+function latestRun(io: Io, root: string, kind?: RunKind): RunRecord | null {
+  const read = new RunLogAdapter(io).latest(root, kind);
+
+  return read === null ? null : (foundRecord(read) ?? null);
+}
+
 function names(fake: ReturnType<typeof fakeIo>): string[] {
   return fake.io
     .readDir(DIRECTORY)
     .map((one) => one.name)
     .sort();
 }
-
-describe("bound", () => {
-  it("trims trailing whitespace and keeps a short stderr whole", () => {
-    expect(bound("oops\n\n")).toEqual({ stderr: "oops", truncated: false });
-  });
-
-  it("keeps exactly the limit whole", () => {
-    const text = "x".repeat(STDERR_LIMIT);
-
-    expect(bound(text)).toEqual({ stderr: text, truncated: false });
-  });
-
-  it("cuts one character over the limit to its tail", () => {
-    const text = `a${"b".repeat(STDERR_LIMIT)}`;
-    const result = bound(text);
-
-    expect(result.truncated).toBe(true);
-    expect(result.stderr).toBe("b".repeat(STDERR_LIMIT));
-  });
-});
-
-describe("asker", () => {
-  it("takes --by, then USER, then LOGNAME, then unknown", () => {
-    expect(asker(fakeIo({ env: { USER: "u" } }).io, "Claude")).toBe("Claude");
-    expect(
-      asker(fakeIo({ env: { USER: "u", LOGNAME: "l" } }).io, undefined),
-    ).toBe("u");
-    expect(asker(fakeIo({ env: { LOGNAME: "l" } }).io, undefined)).toBe("l");
-    expect(asker(fakeIo().io, undefined)).toBe("unknown");
-  });
-
-  it("cuts a long --by to 64 characters", () => {
-    expect(asker(fakeIo().io, "n".repeat(100))).toHaveLength(64);
-  });
-});
 
 describe("writeRunLog and readRun", () => {
   it("round-trips a record under a stamped name", () => {
@@ -104,8 +88,8 @@ describe("writeRunLog and readRun", () => {
     expect(writeRunLog(fake.io, ROOT, written)).toBeNull();
     expect(names(fake)).toEqual(["20261102T093000120Z-describe.json"]);
     expect(readRun(fake.io, ROOT, "20261102T093000120Z-describe")).toEqual({
-      id: "20261102T093000120Z-describe",
-      ...written,
+      status: "found",
+      run: { id: "20261102T093000120Z-describe", record: written },
     });
     expect(fake.renames).toHaveLength(1);
   });
@@ -120,15 +104,15 @@ describe("writeRunLog and readRun", () => {
       "20261102T093000120Z-scan.json",
       "20261102T093000121Z-scan.json",
     ]);
-    expect(readRun(fake.io, ROOT, "20261102T093000121Z-scan").started).toBe(
-      "2026-11-02T09:30:00.120Z",
-    );
+    expect(
+      foundRecord(readRun(fake.io, ROOT, "20261102T093000121Z-scan"))?.started,
+    ).toBe("2026-11-02T09:30:00.120Z");
   });
 
   it("keeps the newest fifty and leaves other files alone", () => {
     const fake = fakeIo({ files: { [`${DIRECTORY}/notes.txt`]: "mine" } });
 
-    for (let index = 0; index <= KEEP; index += 1) {
+    for (let index = 0; index <= RUN_LOG_KEEP; index += 1) {
       const started = new Date(
         Date.UTC(2026, 10, 2, 9, 0, index),
       ).toISOString();
@@ -138,7 +122,7 @@ describe("writeRunLog and readRun", () => {
 
     const kept = names(fake);
 
-    expect(kept).toHaveLength(KEEP + 1);
+    expect(kept).toHaveLength(RUN_LOG_KEEP + 1);
     expect(kept).toContain("notes.txt");
     expect(kept).not.toContain("20261102T090000000Z-scan.json");
     expect(kept).toContain("20261102T090050000Z-scan.json");
@@ -159,7 +143,7 @@ describe("writeRunLog and readRun", () => {
   it("refuses a path-like id before touching the filesystem", () => {
     const fake = fakeIo();
 
-    expect(() => readRun(fake.io, ROOT, "../x")).toThrow(/not a run id/);
+    expect(readRun(fake.io, ROOT, "../x")).toEqual({ status: "not-an-id" });
     expect(fake.readDirCalls()).toBe(0);
   });
 
@@ -168,11 +152,11 @@ describe("writeRunLog and readRun", () => {
       files: { [`${DIRECTORY}/20261102T093000120Z-scan.json`]: '{"a":1}' },
     });
 
-    expect(() => readRun(fake.io, ROOT, "20261102T093000121Z-scan")).toThrow(
-      "no such run: 20261102T093000121Z-scan",
-    );
-    expect(() => readRun(fake.io, ROOT, "20261102T093000120Z-scan")).toThrow(
-      /is not valid/,
+    expect(readRun(fake.io, ROOT, "20261102T093000121Z-scan")).toEqual({
+      status: "missing",
+    });
+    expect(readRun(fake.io, ROOT, "20261102T093000120Z-scan").status).toBe(
+      "invalid",
     );
   });
 });
@@ -403,6 +387,51 @@ describe("a stopped scan record", () => {
   });
 });
 
+describe("the clock", () => {
+  function countingIo() {
+    const fake = fakeIo();
+    let reads = 0;
+    const io = {
+      ...fake.io,
+      now: () => {
+        reads += 1;
+
+        return Date.parse("2026-11-02T09:30:00.120Z") + reads * 1000;
+      },
+    };
+
+    return { io, reads: () => reads };
+  }
+
+  it("is read once by a phased log from open through update to finish", () => {
+    const counted = countingIo();
+    const log = openPhasedRunLog(counted.io, ROOT, Date.now(), "ken", ["scan"]);
+
+    log.update([{ phase: "extract", entries: [entry()] }]);
+
+    expect(counted.reads()).toBe(0);
+
+    log.finish([{ phase: "extract", entries: [entry()] }]);
+
+    expect(counted.reads()).toBe(1);
+  });
+
+  it("is read once by a run log from open through update to stop", () => {
+    const counted = countingIo();
+    const log = openRunLog(counted.io, ROOT, "describe", Date.now(), "ken", [
+      "describe",
+    ]);
+
+    log.update([entry()]);
+
+    expect(counted.reads()).toBe(0);
+
+    log.stop([entry()]);
+
+    expect(counted.reads()).toBe(1);
+  });
+});
+
 describe("a stopped describe record", () => {
   it("stop_finishes_a_describe_log_as_stopped", () => {
     const fake = fakeIo();
@@ -468,26 +497,5 @@ describe("log schema examples", () => {
     );
 
     expect(() => validateRunRecord(value)).toThrow();
-  });
-
-  it("writes an entry's diagnosis as the plain document", () => {
-    const made = entryFrom("crap", {
-      command: ["recognizer-sense-crap"],
-      status: 1,
-      stderr: "",
-      duration_ms: 3,
-      reason: "failed",
-      diagnosis: {
-        code: "tests-failed",
-        line: "tests failed",
-        failing: { count: 2, names: ["a", "b"] },
-      },
-    });
-
-    expect(JSON.parse(JSON.stringify(made.diagnosis))).toStrictEqual({
-      code: "tests-failed",
-      line: "tests failed",
-      failing: { count: 2, names: ["a", "b"] },
-    });
   });
 });

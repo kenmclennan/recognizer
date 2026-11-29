@@ -3,12 +3,13 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { nodeIo } from "../src/cli.js";
-import { markerPath, progressPath } from "../src/scan-marker.js";
 import { StopBackstops } from "../src/serve/stop-backstops.js";
 import {
   type Signals,
   stopMarkerProcess,
 } from "../src/serve/stop-by-repository.js";
+
+import { markerPath, progressPath } from "./support/scan-run-files.js";
 
 const RUN_ID = "11111111-2222-3333-4444-555555555555";
 

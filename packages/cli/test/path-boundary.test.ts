@@ -94,6 +94,15 @@ describe("production code outside a repository adapter does not touch the run-lo
     );
   });
 
+  it("a helper imported from run-log-files is flagged", () => {
+    const source = `import { logDirectory } from "./run-log-files.js";\n`;
+
+    expect(flaggedBy(source)).toEqual(["run-log"]);
+    expect(
+      flaggedBy(source, "packages/cli/src/adapters/filesystem/new.ts"),
+    ).toEqual([]);
+  });
+
   it("the same flagged text under an adapters directory passes", () => {
     expect(
       flaggedBy(
@@ -185,13 +194,13 @@ describe("production code outside a repository adapter does not touch the run-lo
     expect(Object.values(report).flatMap((one) => one.unlisted)).toEqual([]);
     expect(Object.values(report).flatMap((one) => one.stale)).toEqual([]);
     expect(flagged.length).toBe(baseline.length);
-    expect(baseline.length).toBe(26);
+    expect(baseline.length).toBe(9);
   });
 });
 
 describe("production code outside a repository adapter does not touch the other .recognizer files", () => {
   it.each([
-    ["scan-run-files", `import { markerPath } from "./scan-marker.js";\n`],
+    ["scan-run-files", `import { markerPath } from "./scan-run-paths.js";\n`],
     [
       "scan-run-files",
       `export const p = join(root, ".recognizer", "cache", "scan-running.json");\n`,
@@ -209,7 +218,7 @@ describe("production code outside a repository adapter does not touch the other 
       `export const p = join(root, ".recognizer", "config.yaml");\n`,
     ],
     ["config-policy", `export const p = ".recognizer/policy.yaml";\n`],
-    ["config-policy", `import { readConfig } from "./config.js";\n`],
+    ["config-policy", `import { readConfig } from "./config-files.js";\n`],
     ["serve-scratch", `import { writeScopeFiles } from "./scan-files.js";\n`],
     ["serve-scratch", `export const p = \`serve-\${kind}-\${name}.json\`;\n`],
     [
@@ -237,7 +246,7 @@ describe("production code outside a repository adapter does not touch the other 
     ).toEqual([]);
     expect(
       flaggedBy(
-        `import { type ScanRunRecord, readRun } from "./scan-marker.js";\n`,
+        `import { type ScanRunRecord, readRun } from "./scan-run-io.js";\n`,
       ),
     ).toEqual(["scan-run-files"]);
   });
@@ -246,9 +255,15 @@ describe("production code outside a repository adapter does not touch the other 
     expect(flaggedBy(`import { readRun } from "./run-log.js";\n`)).toEqual([
       "run-log",
     ]);
-    expect(flaggedBy(`import { readRun } from "./scan-marker.js";\n`)).toEqual([
+    expect(flaggedBy(`import { readRun } from "./scan-run-io.js";\n`)).toEqual([
       "scan-run-files",
     ]);
+    expect(flaggedBy(`import { readRun } from "./scan-marker.js";\n`)).toEqual(
+      [],
+    );
+    expect(
+      flaggedBy(`import { awaitDescribeAnswer } from "./scan-run-io.js";\n`),
+    ).toEqual(["scan-run-files"]);
   });
 
   it("the same flagged text under an adapters directory passes, and adapters-old does not", () => {
@@ -328,12 +343,12 @@ describe("production code outside a repository adapter does not touch the other 
     }
 
     expect(counts).toEqual({
-      "run-log": 9,
+      "run-log": 4,
       findings: 0,
       baselines: 1,
-      "scan-run-files": 5,
+      "scan-run-files": 0,
       "structure-overlay": 0,
-      "config-policy": 7,
+      "config-policy": 0,
       "serve-scratch": 3,
       responsibilities: 1,
     });

@@ -1,11 +1,40 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { collectFacts, FAKE_WORKER, here, webkit } from "../../src/look-page";
+import { digestOf, lookRoot, scanProgram } from "../look-root";
 
-const HARNESS = `
+const IDS = ["app/hub.py", "lib/a.py", "lib/b.py"];
+const TEXT = "X = 1\n";
+
+const edge = (from: string, to: string, name: string) => ({
+  from,
+  to,
+  kind: "depends",
+  line: 1,
+  names: [name],
+});
+
+const SCAN = {
+  files: IDS.map((path) => ({ path, hash: digestOf(TEXT) })),
+  modules: IDS.map((id) => ({ id, kind: "module" })),
+  edges: [
+    edge("app/hub.py", "lib/a.py", "A"),
+    edge("app/hub.py", "lib/b.py", "B"),
+  ],
+  foreign: [],
+};
+
+const scenario = () => ({
+  config: "sensors:\n  structure: off\n",
+  answers: { watch_views: null },
+  files: Object.fromEntries(IDS.map((id) => [id, TEXT])),
+  programs: { "recognizer-scan-typescript": scanProgram(SCAN, ["python"]) },
+});
+
+const HARNESS = (recording: unknown) => `
 window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
-import { loadedOf, mountExplorer } from ${JSON.stringify(here("../test/unit/look-support.ts"))};
-import { fakeWindow } from ${JSON.stringify(here("window-fake.ts"))};
+import { drawRecording } from ${JSON.stringify(here("../test/look-draw.ts"))};
+import { pageAnswers } from ${JSON.stringify(here("../test/look-answers.ts"))};
 ${FAKE_WORKER}
 const plainWorker = window.__fakeWorker;
 window.__fakeWorker = () => {
@@ -18,16 +47,10 @@ window.__fakeWorker = () => {
   worker.addEventListener = (type, listener) => listen(type, (event) => { routed(event.data.data); listener(event); });
   return worker;
 };
+const recording = ${JSON.stringify(recording)};
 
-const edge = (from, to, name) => ({ from, to, kind: "depends", line: 1, names: [name] });
-const scan = {
-  modules: ["app/hub.py", "lib/a.py", "lib/b.py"].map((id) => ({ id, kind: "module" })),
-  edges: [edge("app/hub.py", "lib/a.py", "A"), edge("app/hub.py", "lib/b.py", "B")],
-  foreign: [],
-};
-const loaded = loadedOf({ modules: scan.modules.map((m) => m.id), scans: [{ file: "scan.json", scan }] });
-
-const tick = () => new Promise((resolve) => setTimeout(resolve, 40));
+const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+const tick = async () => { for (let i = 0; i < 6; i++) { await frame(); } };
 const click = (node) => node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
 const key = (k) => document.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
 
@@ -37,13 +60,14 @@ const facts = {};
   const wrap = document.createElement("div");
   wrap.style.cssText = "flex:none;height:800px;display:flex;flex-direction:column;width:1800px";
   document.getElementById("content").append(wrap);
-  const win = fakeWindow();
-  const store = { getItem: () => JSON.stringify({ tree: 280, inspector: 340 }), setItem() {} };
-  mountExplorer({ container: wrap, loaded, title: "demo", storage: store, windowPort: win });
+  localStorage.setItem("recognizer.panel-widths", JSON.stringify({ tree: 280, inspector: 340 }));
+  const drawn = await drawRecording(wrap, recording, { answer: pageAnswers(recording, { views: [] }) });
+  const published = () => drawn.sent().filter((c) => c.command === "publish_window_state").map((c) => c.args.state);
+  const last = () => published().at(-1);
   const q = (selector) => wrap.querySelector(selector);
   await tick();
 
-  facts.opening = win.last();
+  facts.opening = last();
 
   click(q('.tree .row[data-path="app"] .name'));
   click(q('.tree .row[data-path="lib"] .name'));
@@ -54,10 +78,10 @@ const facts = {};
   await tick();
   key("z");
   await tick();
-  facts.closedBeforeEdge = win.last();
+  facts.closedBeforeEdge = last();
   click(q('.line-hit[data-kind="edge"]'));
   await tick();
-  facts.closedAfterEdge = win.last();
+  facts.closedAfterEdge = last();
   click(q('.box[data-id="app/hub.py"] .box-body'));
   await tick();
   click(q('.selection-bar [aria-label^="Dependencies"]'));
@@ -65,25 +89,27 @@ const facts = {};
   click(q('.row[data-id="lib/a.py"][data-follow="uses"]').parentElement.querySelector(".follow"));
   await tick();
 
-  facts.arrived = win.last();
+  facts.arrived = last();
   facts.arrivedKeys = Object.keys(facts.arrived).sort();
 
-  const before = win.published.length;
+  const before = published().length;
   click(q(".itabs button.on"));
   await tick();
-  facts.unchanged = win.published.length - before;
+  facts.unchanged = published().length - before;
 
-  const beforeTab = win.published.length;
+  const beforeTab = published().length;
   click(q('.selection-bar [aria-label^="Contents"]'));
   await tick();
-  facts.afterTab = { added: win.published.length - beforeTab, state: win.last() };
+  facts.afterTab = { added: published().length - beforeTab, state: last() };
 
-  facts.openBeforeEdge = win.last();
+  facts.openBeforeEdge = last();
   click(q('.line-hit[data-kind="edge"]'));
   await tick();
-  facts.openAfterEdge = win.last();
+  facts.openAfterEdge = last();
 
-  facts.neverTwiceInARow = win.published.every((text, index) => index === 0 || text !== win.published[index - 1]);
+  const all = published();
+  facts.publishedCount = all.length;
+  facts.neverTwiceInARow = all.every((state, index) => index === 0 || JSON.stringify(state) !== JSON.stringify(all[index - 1]));
 
   document.getElementById("out").textContent = btoa(unescape(encodeURIComponent(JSON.stringify(facts))));
 })().catch((e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + e.stack); });
@@ -113,6 +139,7 @@ type Facts = {
   unchanged: number;
   afterTab: { added: number; state: State };
   neverTwiceInARow: boolean;
+  publishedCount: number;
   closedBeforeEdge: State;
   closedAfterEdge: State;
   openBeforeEdge: State;
@@ -123,7 +150,9 @@ describe.skipIf(webkit === undefined)("the window's published state", () => {
   let f: Facts;
 
   beforeAll(async () => {
-    f = await collectFacts<Facts>(HARNESS, "window");
+    const { produced: _produced, ...recording } = await lookRoot(scenario());
+
+    f = await collectFacts<Facts>(HARNESS(recording), "window");
   }, scaledTimeout(120000));
 
   it("selecting an edge with the inspector closed leaves it closed", () => {
@@ -178,6 +207,7 @@ describe.skipIf(webkit === undefined)("the window's published state", () => {
   });
 
   it("publishes nothing for a render that changes nothing", () => {
+    expect(f.publishedCount).toBeGreaterThan(1);
     expect(f.unchanged).toBe(0);
     expect(f.neverTwiceInARow).toBe(true);
   });
