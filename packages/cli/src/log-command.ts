@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { STDERR_LIMIT } from "@recognizer/core";
 import type { Io } from "./cli.js";
 import { InputError } from "./errors.js";
 import {
@@ -11,7 +12,6 @@ import {
   type RunRecord,
   type RunSummary,
   readRun,
-  STDERR_LIMIT,
 } from "./run-log.js";
 
 const USAGE =
