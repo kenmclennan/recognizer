@@ -10,7 +10,6 @@ packages/app/test/unit/explorer-rebuild-look.test.ts
 packages/app/test/unit/explorer-update-look.test.ts
 packages/app/test/unit/explorer-views-look.test.ts
 packages/app/test/unit/explorer-window-look.test.ts
-packages/app/test/unit/folded-folder-selection.test.ts
 packages/app/test/unit/folder-compaction-look.test.ts
 packages/app/test/unit/inspector-cards-look.test.ts
 packages/app/test/unit/look-support.test.ts
@@ -19,7 +18,6 @@ packages/app/test/unit/notes-look.test.ts
 packages/app/test/unit/notes-order-look.test.ts
 packages/app/test/unit/plan-views-look.test.ts
 packages/app/test/unit/repository-state-fake.test.ts
-packages/app/test/unit/responsibility-look.test.ts
 packages/app/test/unit/scan-fake.test.ts
 packages/app/test/unit/scan-panel-look.test.ts
 packages/app/test/unit/sensors-fake.test.ts
