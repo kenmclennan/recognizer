@@ -20,6 +20,12 @@ const EXCEPTIONS: Exception[] = [
     reason:
       "its subject is the scan container, the composition root that wires one adapter per port, so it constructs them by design",
   },
+  {
+    path: "packages/cli/test/run-log.test.ts",
+    category: "adapter-contract",
+    reason:
+      "its subject is the run-log adapter and its file code, so it constructs them by design",
+  },
 ];
 
 const ADAPTERS = ["../src/adapt", "ers/git/git-adapter.js"].join("");

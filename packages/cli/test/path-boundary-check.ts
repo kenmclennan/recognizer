@@ -99,6 +99,17 @@ const RUN_LOG_HELPERS = {
     "writeRunLog",
     "settleKilledRun",
   ],
+  "run-log-files": [
+    "logDirectory",
+    "openRunLog",
+    "openPhasedRunLog",
+    "recordRun",
+    "listRuns",
+    "readRun",
+    "latestRun",
+    "writeRunLog",
+    "settleKilledRun",
+  ],
   "run-log-path": ["runLogPath"],
 };
 

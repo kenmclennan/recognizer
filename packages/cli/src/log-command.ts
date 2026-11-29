@@ -1,25 +1,23 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { STDERR_LIMIT } from "@recognizer/core";
+import {
+  type RunKind,
+  type RunListing,
+  type RunRead,
+  STDERR_LIMIT,
+} from "@recognizer/core";
+import { RunLogAdapter } from "./adapters/filesystem/run-log-adapter.js";
+import { runDocumentOf } from "./adapters/filesystem/run-record-translator.js";
 import type { Io } from "./cli.js";
 import { InputError } from "./errors.js";
-import {
-  entriesOf,
-  latestRun,
-  listRuns,
-  type RunEntry,
-  type RunKind,
-  type RunRecord,
-  type RunSummary,
-  readRun,
-} from "./run-log.js";
+import { entriesOf, type RunEntry, type RunRecord } from "./run-log.js";
 
 const USAGE =
   "recognizer log [<id>] [--last] [--kind scan|describe|measure|setup] [--repository <dir>] [--json]";
 
 const KINDS = ["scan", "sense", "describe", "measure", "setup"];
 
-function listLine(run: RunSummary): string {
+function listLine(run: RunListing): string {
   const outcome = run.outcome === "running" ? "stopped" : run.outcome;
 
   return `${run.id}  ${run.kind}  ${run.started}  ${outcome}  ${run.entries - run.failed} ok, ${run.failed} failed`;
@@ -117,27 +115,43 @@ export function runLog(argv: string[], io: Io): number {
     throw new InputError([`repository is not a directory: ${root}`]);
   }
 
-  const print = (run: { id: string } & RunRecord) => {
+  const log = new RunLogAdapter(io);
+
+  const print = (read: RunRead, id: string) => {
+    if (read.status === "not-an-id") {
+      throw new InputError([`not a run id: ${id}`]);
+    }
+
+    if (read.status === "missing") {
+      throw new InputError([`no such run: ${id}`]);
+    }
+
+    if (read.status === "invalid") {
+      throw new InputError([`run ${id} is not valid: ${read.message}`]);
+    }
+
+    const run = { id: read.run.id, ...runDocumentOf(read.run.record) };
+
     io.stdout(json ? `${JSON.stringify(run, null, 2)}\n` : fullText(run));
 
     return 0;
   };
 
   if (positionals[0] !== undefined) {
-    return print(readRun(io, root, positionals[0]));
+    return print(log.read(root, positionals[0]), positionals[0]);
   }
 
   if (values.last === true) {
-    const latest = latestRun(io, root, kind as RunKind | undefined);
+    const latest = log.latest(root, kind as RunKind | undefined);
 
     if (latest === null) {
       throw new InputError(["no runs recorded"]);
     }
 
-    return print(latest);
+    return print(latest, "");
   }
 
-  const { runs, skipped } = listRuns(io, root, kind as RunKind | undefined);
+  const { runs, skipped } = log.list(root, kind as RunKind | undefined);
 
   for (const one of skipped) {
     io.stderr(`skipped ${one.id}: ${one.message}\n`);

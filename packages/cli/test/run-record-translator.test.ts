@@ -1,7 +1,15 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { RunEntry, RunRecord } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { runDocumentOf } from "../src/adapters/filesystem/run-record-translator.js";
+import {
+  runDocumentOf,
+  runDomainOf,
+} from "../src/adapters/filesystem/run-record-translator.js";
 import { validateRunRecord } from "../src/log-document.js";
+import { REPO } from "./helpers.js";
+
+const VALID_EXAMPLES = join(REPO, "schema/log-examples/valid");
 
 function entry(changes: Partial<RunEntry> = {}): RunEntry {
   return {
@@ -109,5 +117,48 @@ describe("runDocumentOf", () => {
     });
 
     expect(() => validateRunRecord(document)).not.toThrow();
+  });
+});
+
+describe("runDomainOf", () => {
+  it("runDomainOf round-trips every valid log example", () => {
+    const files = readdirSync(VALID_EXAMPLES);
+
+    expect(files).toHaveLength(22);
+
+    for (const file of files) {
+      const document = validateRunRecord(
+        JSON.parse(readFileSync(join(VALID_EXAMPLES, file), "utf8")),
+      );
+
+      expect(runDocumentOf(runDomainOf(document))).toEqual(document);
+    }
+  });
+
+  it("runDomainOf maps structure to analysis", () => {
+    const document = validateRunRecord(
+      JSON.parse(
+        readFileSync(join(VALID_EXAMPLES, "scan-phases-timed.json"), "utf8"),
+      ),
+    );
+
+    document.phases = [
+      ...(document.phases ?? []),
+      { phase: "structure", entries: [], duration_ms: 3 },
+    ];
+
+    expect(document.structure_ms).toBeDefined();
+    expect(document.phases.some((phase) => phase.phase === "structure")).toBe(
+      true,
+    );
+
+    const domain = runDomainOf(document);
+
+    expect(domain.phases?.map((phase) => phase.phase)).toContain("analysis");
+    expect(domain.phases?.map((phase) => phase.phase)).not.toContain(
+      "structure",
+    );
+    expect(domain.analysis_ms).toBe(document.structure_ms);
+    expect(domain).not.toHaveProperty("structure_ms");
   });
 });

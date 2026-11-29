@@ -94,6 +94,15 @@ describe("production code outside a repository adapter does not touch the run-lo
     );
   });
 
+  it("a helper imported from run-log-files is flagged", () => {
+    const source = `import { logDirectory } from "./run-log-files.js";\n`;
+
+    expect(flaggedBy(source)).toEqual(["run-log"]);
+    expect(
+      flaggedBy(source, "packages/cli/src/adapters/filesystem/new.ts"),
+    ).toEqual([]);
+  });
+
   it("the same flagged text under an adapters directory passes", () => {
     expect(
       flaggedBy(
@@ -185,7 +194,7 @@ describe("production code outside a repository adapter does not touch the run-lo
     expect(Object.values(report).flatMap((one) => one.unlisted)).toEqual([]);
     expect(Object.values(report).flatMap((one) => one.stale)).toEqual([]);
     expect(flagged.length).toBe(baseline.length);
-    expect(baseline.length).toBe(17);
+    expect(baseline.length).toBe(12);
   });
 });
 
@@ -334,7 +343,7 @@ describe("production code outside a repository adapter does not touch the other 
     }
 
     expect(counts).toEqual({
-      "run-log": 9,
+      "run-log": 4,
       findings: 0,
       baselines: 1,
       "scan-run-files": 0,

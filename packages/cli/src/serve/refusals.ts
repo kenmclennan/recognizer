@@ -1,48 +1,19 @@
-import { join } from "node:path";
-import {
-  type Diagnosis,
-  RUN_LOG_KEEP,
-  sensorsInEffect,
-} from "@recognizer/core";
+import { type Diagnosis, sensorsInEffect } from "@recognizer/core";
 import { readDiagnosis } from "../adapters/filesystem/diagnosis-translator.js";
+import { RunLogAdapter } from "../adapters/filesystem/run-log-adapter.js";
+import { runDocumentOf } from "../adapters/filesystem/run-record-translator.js";
 import type { Io } from "../cli.js";
-import { validateRunRecord } from "../log-document.js";
 import { manifestPorts } from "../manifest-ports.js";
-import { logDirectory, type RunRecord } from "../run-log.js";
+import type { RunRecord } from "../run-log.js";
 
 export type Refusal = { reason: string; diagnosis?: Diagnosis; at: number };
-
-const NAME = /^\d{8}T\d{9}Z-(scan|sense)\.json$/;
-const CAP = 2 * 1024 * 1024;
 
 export type NamedRunFile = { name: string; record: RunRecord };
 
 export function readRunRecordFiles(io: Io, root: string): NamedRunFile[] {
-  let names: string[];
-
-  try {
-    names = io
-      .readDir(logDirectory(root))
-      .map((entry) => entry.name)
-      .filter((name) => NAME.test(name))
-      .sort()
-      .reverse()
-      .slice(0, RUN_LOG_KEEP);
-  } catch {
-    return [];
-  }
-
-  return names.flatMap((name) => {
-    try {
-      const text = io.readFile(join(logDirectory(root), name));
-
-      return text.length > CAP
-        ? []
-        : [{ name, record: validateRunRecord(JSON.parse(text)) }];
-    } catch {
-      return [];
-    }
-  });
+  return new RunLogAdapter(io)
+    .recent(root)
+    .map(({ name, record }) => ({ name, record: runDocumentOf(record) }));
 }
 
 export function readRunRecords(io: Io, root: string): RunRecord[] {
