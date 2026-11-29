@@ -229,7 +229,7 @@ describe("the open progress model", () => {
     });
 
     expect(shown(failed, 0).rows[0]?.logLink).toBe(false);
-    expect(shown({ ...failed, log: "abc" }, 0).rows[0]?.logLink).toBe(true);
+    expect(shown({ ...failed, logPath: "abc" }, 0).rows[0]?.logLink).toBe(true);
   });
 
   it("keeps a waiting row without a count when a total is not yet known", () => {

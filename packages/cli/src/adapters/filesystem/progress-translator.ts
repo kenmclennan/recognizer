@@ -5,6 +5,7 @@ import type {
   RunReport,
 } from "@recognizer/core";
 import type { ScanRunRecord } from "../../scan-marker.js";
+import { runLogRelativePath } from "./run-log-files.js";
 
 const PLUGIN_PHASES = ["sense", "measure"];
 
@@ -267,7 +268,12 @@ function runFactReport(
     case "summary":
       return {
         kind: "logged",
-        log: typeof value.log === "string" ? value.log : null,
+        logPath:
+          typeof value.log === "string"
+            ? value.log === ""
+              ? ""
+              : runLogRelativePath(value.log)
+            : null,
       };
     default:
       return undefined;

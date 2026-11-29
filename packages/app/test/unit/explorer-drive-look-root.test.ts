@@ -1,83 +1,124 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { collectFacts, FAKE_WORKER, here, webkit } from "../../src/look-page";
+import { digestOf, lookRoot, scanProgram } from "../look-root";
 
-const HARNESS = `
-window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
-window.__TAURI_INTERNALS__ = { invoke: async () => "0.0.0" };
-import { loadedOf, mountExplorer } from ${JSON.stringify(here("../test/unit/look-support.ts"))};
-import { buildFooter } from ${JSON.stringify(here("footer-view.ts"))};
-import { fakeWindow } from ${JSON.stringify(here("window-fake.ts"))};
-import { fakeViews } from ${JSON.stringify(here("../test/unit/views-fake.ts"))};
-${FAKE_WORKER}
+const IDS = [
+  "app/hub.py",
+  "app/m1.py",
+  "app/m2.py",
+  "app/m3.py",
+  "lib/a.py",
+  "lib/b.py",
+];
+const TEXT = "X = 1\n";
 
-const edge = (from, to, name) => ({ from, to, kind: "depends", line: 1, names: [name] });
-const ids = ["app/hub.py", "app/m1.py", "app/m2.py", "app/m3.py", "lib/a.py", "lib/b.py"];
-const scan = {
-  modules: ids.map((id) => ({ id, kind: "module" })),
-  edges: [edge("app/hub.py", "lib/a.py", "A"), edge("app/hub.py", "lib/b.py", "B")],
+const edge = (from: string, to: string, name: string) => ({
+  from,
+  to,
+  kind: "depends",
+  line: 1,
+  names: [name],
+});
+
+const SCAN = {
+  files: IDS.map((path) => ({ path, hash: digestOf(TEXT) })),
+  modules: IDS.map((id) => ({ id, kind: "module", members: [] })),
+  edges: [
+    edge("app/hub.py", "lib/a.py", "A"),
+    edge("app/hub.py", "lib/b.py", "B"),
+  ],
   foreign: [],
 };
-const loaded = loadedOf({ modules: ids, scans: [{ file: "scan.json", scan }] });
+
+const scenario = () => ({
+  config: "sensors:\n  structure: off\n",
+  answers: { watch_views: null },
+  files: Object.fromEntries(IDS.map((id) => [id, TEXT])),
+  programs: { "recognizer-scan-typescript": scanProgram(SCAN, ["python"]) },
+});
+
+const HARNESS = (recording: unknown) => `
+window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
+import { drawRecording } from ${JSON.stringify(here("../test/look-draw.ts"))};
+import { pageAnswers } from ${JSON.stringify(here("../test/look-answers.ts"))};
+${FAKE_WORKER}
+const recording = ${JSON.stringify(recording)};
+
 const viewText = JSON.stringify({ schema_version: 1, description: "d", commit: null, steps: [{ kind: "pick", module: "app/hub.py" }] }, null, 2) + "\\n";
-
-const tick = () => new Promise((resolve) => setTimeout(resolve, 60));
+const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+const tick = async () => { for (let i = 0; i < 6; i++) { await frame(); } };
 const click = (node) => node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-
+const host = document.getElementById("content");
 const footerHost = document.getElementById("footer");
-const footer = buildFooter(footerHost);
+const q = (selector) => host.querySelector(selector);
 const facts = {};
 
-function mount(host, views) {
-  const win = fakeWindow();
-  host.style.cssText = "flex:none;height:800px;display:flex;flex-direction:column;width:1800px";
-  document.getElementById("content").append(host);
-  mountExplorer({ container: host, loaded, title: "demo", views, post: footer.post, windowPort: win, withdraw: footer.withdraw, reconcileMessages: footer.reconcile });
-  return { win, q: (s) => host.querySelector(s) };
-}
-
-const drive = (win, action, args = [], options = {}, by = "Claude") => win.drive({ action, args, options, by });
 const lineNode = () => [...footerHost.querySelectorAll(".message-list .msg")].find((row) => row.querySelector(".msg-act")) ?? null;
 const lineText = () => { const row = lineNode(); return row === null ? null : row.querySelector(".msg-text").textContent; };
 
-(async () => {
-  const views = fakeViews({ overview: viewText });
-  const first = mount(document.createElement("div"), views);
-  const second = mount(document.createElement("div"), fakeViews({}));
+async function open(views) {
+  host.replaceChildren();
+  footerHost.replaceChildren();
+  const pages = pageAnswers(recording, { views });
+  const answer = (command, args) => command === "answer_window_drive" ? null : pages(command, args);
+  const drawn = await drawRecording(host, recording, { answer });
   await tick();
-  const { win, q } = first;
+  const published = () => drawn.sent().filter((c) => c.command === "publish_window_state").map((c) => c.args.state);
+  const last = () => published().at(-1);
+  let requests = 0;
+  const drive = async (action, args = [], options = {}, by = "Claude") => {
+    requests += 1;
+    const request = requests;
+    const bridge = window.__lookBridge;
+    for (const id of bridge.listening.get("window-drive") || []) bridge.callbacks.get(id)({ event: "window-drive", id, payload: { request, action, args, options, by } });
+    for (let i = 0; i < 40; i++) {
+      const found = drawn.sent().find((c) => c.command === "answer_window_drive" && c.args.request === request);
+      if (found) {
+        const a = found.args.answer;
+        return a.status === "done" ? { status: "done", summary: a.result.summary, changed: a.result.changed } : { status: "refused", reason: a.reason };
+      }
+      await frame();
+    }
+    throw new Error("no answer for " + action);
+  };
+  return { drawn, last, drive, published };
+}
 
-  facts.addDone = await drive(win, "add", ["app/m1.py", "app/m2.py", "app/m3.py", "lib/a.py"]);
+(async () => {
+  const first = await open([{ name: "overview", text: viewText }]);
+  const { last, drive } = first;
+
+  facts.addDone = await drive("add", ["app/m1.py", "app/m2.py", "app/m3.py", "lib/a.py"]);
   await tick();
-  facts.afterAdd = win.last().modules;
+  facts.afterAdd = last().modules;
   facts.line = lineText();
   facts.undoButton = lineNode().querySelector(".msg-act").textContent;
   facts.role = footerHost.querySelector(".message-toast").getAttribute("role");
   facts.backTitle = q(".view-back").title;
   facts.backAria = q(".view-back").getAttribute("aria-label");
-  facts.secondUntouched = second.win.published.length === 0 || second.win.last().modules.length === 0;
 
   click(lineNode().querySelector(".msg-act"));
   await tick();
-  facts.afterUndo = win.last().modules;
+  facts.afterUndo = last().modules;
   facts.lineAfterUndo = lineText();
   facts.forwardTitle = q(".view-forward").title;
   facts.backAfterUndo = q(".view-back").title;
 
   click(q(".view-forward"));
   await tick();
-  facts.afterForward = win.last().modules;
+  facts.afterForward = last().modules;
   facts.lineAfterForward = lineText();
 
-  facts.noop = await drive(win, "add", ["app/m1.py"]);
+  facts.noop = await drive("add", ["app/m1.py"]);
   facts.lineAfterNoop = lineText();
 
-  facts.unknownModule = await drive(win, "add", ["app/m1.py", "app/zzz.py"]);
-  facts.unknownView = await drive(win, "open-view", ["nope"]);
-  facts.unknownFolder = await drive(win, "fold", ["nowhere"]);
-  facts.afterRefusals = win.last().modules;
+  facts.unknownModule = await drive("add", ["app/m1.py", "app/zzz.py"]);
+  facts.unknownView = await drive("open-view", ["nope"]);
+  facts.unknownFolder = await drive("fold", ["nowhere"]);
+  facts.afterRefusals = last().modules;
 
-  await drive(win, "add", ["app/hub.py"]);
+  await drive("add", ["app/hub.py"]);
   await tick();
   facts.lineBeforeUser = lineText();
   click(q('.tree .row[data-path="app"] .name'));
@@ -88,37 +129,43 @@ const lineText = () => { const row = lineNode(); return row === null ? null : ro
   facts.lineAfterUser = lineText();
   facts.backAfterUser = q(".view-back").title;
 
-  facts.removeDone = await drive(win, "remove", ["lib/b.py"]);
+  facts.removeDone = await drive("remove", ["lib/b.py"]);
   await tick();
-  facts.afterRemove = win.last().modules;
-  facts.foldDone = await drive(win, "fold", ["lib"]);
+  facts.afterRemove = last().modules;
+  facts.foldDone = await drive("fold", ["lib"]);
   await tick();
-  facts.afterFold = win.last().folded;
-  facts.unfoldDone = await drive(win, "fold", ["lib"], { off: true });
+  facts.afterFold = last().folded;
+  facts.unfoldDone = await drive("fold", ["lib"], { off: true });
   await tick();
-  facts.afterUnfold = win.last().folded;
-  facts.focusDone = await drive(win, "focus", ["app"]);
+  facts.afterUnfold = last().folded;
+  facts.focusDone = await drive("focus", ["app"]);
   await tick();
-  facts.afterFocus = win.last().focus;
-  facts.selectDone = await drive(win, "select", ["app/hub.py"]);
+  facts.afterFocus = last().focus;
+  facts.selectDone = await drive("select", ["app/hub.py"]);
   await tick();
-  facts.afterSelect = win.last().selection;
-  facts.trailDone = await drive(win, "trail", ["uses", "lib/a.py"]);
+  facts.afterSelect = last().selection;
+  facts.trailDone = await drive("trail", ["uses", "lib/a.py"]);
   await tick();
-  facts.afterTrail = win.last().trail.map((p) => p.selection && p.selection.id);
-  facts.trailNotNeighbour = await drive(win, "trail", ["uses", "app/m1.py"]);
-  facts.clearBad = await drive(win, "clear", ["everything"]);
-  facts.clearSelection = await drive(win, "clear", ["selection"]);
+  facts.afterTrail = last().trail.map((p) => p.selection && p.selection.id);
+  facts.trailNotNeighbour = await drive("trail", ["uses", "app/m1.py"]);
+  facts.clearBad = await drive("clear", ["everything"]);
+  facts.clearSelection = await drive("clear", ["selection"]);
   await tick();
-  facts.afterClearSelection = win.last().selection;
-  facts.clearAll = await drive(win, "clear", ["all"]);
+  facts.afterClearSelection = last().selection;
+  facts.clearAll = await drive("clear", ["all"]);
   await tick();
-  facts.afterClearAll = win.last().modules;
+  facts.afterClearAll = last().modules;
 
-  facts.openViewDone = await drive(win, "open-view", ["overview"]);
+  facts.openViewDone = await drive("open-view", ["overview"]);
   await tick();
-  facts.afterOpenView = { view: win.last().view, modules: win.last().modules };
-  facts.otherModules = second.win.published.length === 0 ? [] : second.win.last().modules;
+  facts.afterOpenView = { view: last().view, modules: last().modules };
+  first.drawn.dispose();
+
+  const second = await open([]);
+  await tick();
+  facts.secondUntouched = second.published().length === 0 || second.last().modules.length === 0;
+  facts.otherModules = second.published().length === 0 ? [] : second.last().modules;
+  second.drawn.dispose();
 
   document.getElementById("out").textContent = btoa(unescape(encodeURIComponent(JSON.stringify(facts))));
 })().catch((e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + e.stack); });
@@ -179,7 +226,9 @@ describe.skipIf(webkit === undefined)("driving a window", () => {
   let f: Facts;
 
   beforeAll(async () => {
-    f = await collectFacts<Facts>(HARNESS, "drive");
+    const { produced: _produced, ...recording } = await lookRoot(scenario());
+
+    f = await collectFacts<Facts>(HARNESS(recording), "drive");
   }, scaledTimeout(120000));
 
   it("add answers done and puts the files on the canvas", () => {

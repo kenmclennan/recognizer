@@ -1410,7 +1410,7 @@ describe("freshness around a run in the snapshot", () => {
     confirmation: null,
     describeHalt: null,
     structure: null,
-    log: null,
+    logPath: null,
   });
   const view = (state: CoreRunState, crap: PluginRunState) => ({
     run: snapshotRun(state, crap),

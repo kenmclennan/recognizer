@@ -1,7 +1,6 @@
 import { ageText, type RunView as Run, type RunState } from "@recognizer/core";
 import { roundedTime } from "./estimate-text";
 import type { IconName } from "./icons";
-import { runLogPath } from "./run-log-path";
 import type { RunProgress } from "./scan-progress";
 
 export type RunInput = {
@@ -321,8 +320,7 @@ function cardOf(
       };
     case "failed": {
       const { failure } = run;
-      const showLog =
-        view.progress.log === null ? null : runLogPath(view.progress.log);
+      const showLog = view.progress.logPath;
 
       if (failure === null) {
         return {

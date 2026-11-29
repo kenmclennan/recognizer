@@ -16,7 +16,6 @@ import { ANALYSIS_KEY } from "./freshness-text";
 import { loadedUnchanged, sameStructure } from "./loaded-unchanged";
 import type { MessageAction, MessageInput } from "./message-tray";
 import { activityOf } from "./repository-state-model";
-import { runLogPath } from "./run-log-path";
 import { type RunChange, runChangesBetween } from "./run-snapshot-events";
 import type { PlannedRun } from "./scan-freshness";
 import type { Loaded } from "./scan-loading";
@@ -79,7 +78,7 @@ export type RescanPorts<Carried> = {
   withdraw: (id: number) => void;
   post: (input: MessageInput) => number | null;
   attach: (id: number, extra: MessageAction) => void;
-  openLog: (log: string) => void;
+  openLog: (path: string) => void;
   show: (target: ShowTarget) => void;
   wait: (ms: number) => Promise<void>;
   now?: () => number;
@@ -623,13 +622,12 @@ export function createRescanner<Carried>(
   }
 
   function linkLog() {
-    const log = progressNow().log;
+    const path = progressNow().logPath;
 
-    if (log === null) {
+    if (path === null) {
       return;
     }
 
-    const path = runLogPath(log);
     const open: MessageAction = {
       label: "Open log",
       run: () => ports.openLog(path),
