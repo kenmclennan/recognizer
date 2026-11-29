@@ -1,5 +1,4 @@
 baselines packages/cli/src/check-command.ts
-baselines packages/cli/src/serve/inputs-ops.ts
 findings packages/cli/src/findings-files.ts
 findings packages/cli/src/report-command.ts
 findings packages/cli/src/run-sensors.ts
