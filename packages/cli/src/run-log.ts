@@ -1,12 +1,30 @@
 import { basename, join } from "node:path";
-import type { Diagnosis } from "@recognizer/core";
-import { diagnosisDocumentOf } from "./adapters/filesystem/diagnosis-translator.js";
+import {
+  askerOf,
+  type RunEntry as CoreRunEntry,
+  type RunPhase as CoreRunPhase,
+  type RunRecord as CoreRunRecord,
+  type EntrySuite,
+  type EntryWork,
+  expiredFileNames,
+  finishedRecord,
+  isRunFileName,
+  isRunId,
+  type PhaseName,
+  phasedRecord,
+  placedFileName,
+  type RunKind,
+  runIdOfFileName,
+  runningRecord,
+  type SkippedPhase,
+} from "@recognizer/core";
 import type { DocumentDiagnosis } from "./adapters/filesystem/findings-document-types.js";
+import { runDocumentOf } from "./adapters/filesystem/run-record-translator.js";
 import type { Io } from "./cli.js";
 import { InputError } from "./errors.js";
 import { validateRunRecord } from "./log-document.js";
 
-export type RunKind = "scan" | "sense" | "describe" | "measure" | "setup";
+export type { EntrySuite, EntryWork, PhaseName, RunKind, SkippedPhase };
 
 export interface RunEntry {
   name: string;
@@ -25,29 +43,12 @@ export interface RunEntry {
   suites?: EntrySuite[];
 }
 
-export interface EntrySuite {
-  name: string;
-  duration_ms: number;
-}
-
-export interface EntryWork {
-  unit: string;
-  performed: number;
-}
-
-export type PhaseName = "extract" | "describe" | "measure" | "sense";
-
 export type RecordedPhaseName = PhaseName | "structure";
 
 export interface RunPhase {
   phase: RecordedPhaseName;
   entries: RunEntry[];
   duration_ms?: number;
-}
-
-export interface SkippedPhase {
-  phase: string;
-  reason: string;
 }
 
 export interface RunRecord {
@@ -83,54 +84,14 @@ export interface RunSummary {
   failed: number;
 }
 
-export interface EntryTiming {
-  command: string[];
-  status: number | null;
-  stderr: string;
-  duration_ms: number;
-  reason?: string;
-  stopped?: boolean;
-  diagnosis?: Diagnosis;
-  modules?: number;
-  fixed_ms?: number;
-  incomplete?: boolean;
-  work?: EntryWork;
-  suites?: EntrySuite[];
-}
-
-export const STDERR_LIMIT = 8192;
-export const KEEP = 50;
-
-const NAME = /^\d{8}T\d{9}Z-(scan|sense|describe|measure|setup)\.json$/;
-const ID = /^\d{8}T\d{9}Z-(scan|sense|describe|measure)$/;
-const BY_LIMIT = 64;
 const RECYCLE_SLACK_MS = 5000;
 
 export function logDirectory(root: string): string {
   return join(root, ".recognizer", "cache", "log");
 }
 
-export function bound(stderr: string): { stderr: string; truncated: boolean } {
-  const trimmed = stderr.trimEnd();
-
-  return trimmed.length > STDERR_LIMIT
-    ? { stderr: trimmed.slice(trimmed.length - STDERR_LIMIT), truncated: true }
-    : { stderr: trimmed, truncated: false };
-}
-
-export function asker(io: Io, by: string | undefined): string {
-  if (by !== undefined) {
-    return by.trim().slice(0, BY_LIMIT);
-  }
-
-  const user = io.env("USER");
-  const login = io.env("LOGNAME");
-
-  return user !== undefined && user !== ""
-    ? user
-    : login !== undefined && login !== ""
-      ? login
-      : "unknown";
+export function askedBy(io: Io, by: string | undefined): string {
+  return askerOf(by, io.env("USER"), io.env("LOGNAME"));
 }
 
 export function requireBy(by: string | undefined): void {
@@ -139,179 +100,27 @@ export function requireBy(by: string | undefined): void {
   }
 }
 
-export function entryFrom(name: string, timing: EntryTiming): RunEntry {
-  const { stderr, truncated } = bound(timing.stderr);
-  const ok = timing.reason === undefined;
-  const entry: RunEntry = {
-    name,
-    command: timing.command,
-    status: timing.status,
-    outcome: ok ? "ok" : timing.stopped === true ? "stopped" : "failed",
-    duration_ms: timing.duration_ms,
-    stderr,
-  };
-
-  if (timing.reason !== undefined) {
-    entry.reason = timing.reason;
-  }
-
-  if (timing.diagnosis !== undefined) {
-    entry.diagnosis = diagnosisDocumentOf(timing.diagnosis);
-  }
-
-  if (truncated) {
-    entry.stderr_truncated = true;
-  }
-
-  if (timing.modules !== undefined) {
-    entry.modules = timing.modules;
-  }
-
-  if (timing.fixed_ms !== undefined) {
-    entry.fixed_ms = timing.fixed_ms;
-  }
-
-  if (timing.incomplete === true) {
-    entry.incomplete = true;
-  }
-
-  if (timing.work !== undefined) {
-    entry.work = timing.work;
-  }
-
-  if (timing.suites !== undefined && timing.suites.length > 0) {
-    entry.suites = timing.suites;
-  }
-
-  return entry;
-}
-
-export function buildRecord(
-  io: Io,
-  kind: RunKind,
-  startedAt: number,
-  by: string | undefined,
-  argv: string[],
-  entries: RunEntry[],
-  crashed = false,
-  stopped = false,
-): RunRecord {
-  const failed = crashed || entries.some((entry) => entry.outcome === "failed");
-
-  return {
-    log_version: 1,
-    kind,
-    started: new Date(startedAt).toISOString(),
-    finished: new Date(io.now()).toISOString(),
-    by: asker(io, by),
-    arguments: argv,
-    outcome: stopped ? "stopped" : failed ? "failed" : "ok",
-    exit: stopped || failed ? 1 : 0,
-    entries,
-  };
-}
-
-export function buildPhasedRecord(
-  io: Io,
-  startedAt: number,
-  by: string | undefined,
-  argv: string[],
-  phases: RunPhase[],
-  running: boolean,
-  skipped: SkippedPhase[] = [],
-  refused = false,
-  structureMs?: number,
-  stopped = false,
-  runId?: string,
-): RunRecord {
-  const failed =
-    refused ||
-    phases.some((phase) =>
-      phase.entries.some((entry) => entry.outcome === "failed"),
-    );
-
-  return {
-    log_version: 1,
-    kind: "scan",
-    started: new Date(startedAt).toISOString(),
-    finished: running ? null : new Date(io.now()).toISOString(),
-    by: asker(io, by),
-    ...(runId === undefined ? {} : { run_id: runId }),
-    arguments: argv,
-    outcome: running
-      ? "running"
-      : stopped
-        ? "stopped"
-        : failed
-          ? "failed"
-          : "ok",
-    exit: running ? 0 : stopped || failed ? 1 : 0,
-    phases,
-    ...(skipped.length === 0 ? {} : { skipped: [...skipped] }),
-    ...(structureMs === undefined ? {} : { structure_ms: structureMs }),
-  };
-}
-
-export function buildRunningRecord(
-  io: Io,
-  kind: RunKind,
-  startedAt: number,
-  by: string | undefined,
-  argv: string[],
-  entries: RunEntry[],
-): RunRecord {
-  return {
-    log_version: 1,
-    kind,
-    started: new Date(startedAt).toISOString(),
-    finished: null,
-    by: asker(io, by),
-    arguments: argv,
-    outcome: "running",
-    exit: 0,
-    entries,
-  };
-}
-
-function stamp(startedAt: string): number {
-  return Date.parse(startedAt);
-}
-
-function nameFor(epoch: number, kind: RunKind): string {
-  const text = new Date(epoch)
-    .toISOString()
-    .replace(/[-:]/g, "")
-    .replace(".", "");
-
-  return `${text}-${kind}`;
-}
-
 function placeRunLog(io: Io, root: string, record: RunRecord): string {
   const directory = logDirectory(root);
-  let existing: Set<string>;
+  let existing: string[];
 
   try {
-    existing = new Set(io.readDir(directory).map((entry) => entry.name));
+    existing = io.readDir(directory).map((entry) => entry.name);
   } catch {
-    existing = new Set();
+    existing = [];
   }
 
-  let epoch = stamp(record.started);
-
-  while (existing.has(`${nameFor(epoch, record.kind)}.json`)) {
-    epoch += 1;
-  }
-
-  const file = join(directory, `${nameFor(epoch, record.kind)}.json`);
+  const name = placedFileName(
+    new Set(existing),
+    Date.parse(record.started),
+    record.kind,
+  );
+  const file = join(directory, name);
 
   writeAtomic(io, file, record);
 
-  const names = [...existing, `${nameFor(epoch, record.kind)}.json`]
-    .filter((name) => NAME.test(name))
-    .sort();
-
-  for (const name of names.slice(0, Math.max(0, names.length - KEEP))) {
-    io.remove(join(directory, name));
+  for (const expired of expiredFileNames([...existing, name])) {
+    io.remove(join(directory, expired));
   }
 
   return file;
@@ -327,10 +136,10 @@ function writeAtomic(io: Io, file: string, record: RunRecord): void {
 export function writeRunLog(
   io: Io,
   root: string,
-  record: RunRecord,
+  record: CoreRunRecord,
 ): string | null {
   try {
-    placeRunLog(io, root, record);
+    placeRunLog(io, root, runDocumentOf(record));
 
     return null;
   } catch (error) {
@@ -339,32 +148,34 @@ export function writeRunLog(
 }
 
 export interface OpenRunLog {
-  update(entries: RunEntry[]): void;
-  finish(entries: RunEntry[], crashed?: boolean): void;
-  stop(entries: RunEntry[]): void;
+  update(entries: CoreRunEntry[]): void;
+  finish(entries: CoreRunEntry[], crashed?: boolean): void;
+  stop(entries: CoreRunEntry[]): void;
 }
 
 export interface OpenPhasedRunLog {
   id(): string | null;
   skip(skipped: SkippedPhase): void;
-  update(phases: RunPhase[]): void;
-  finish(phases: RunPhase[], refused?: boolean, structureMs?: number): void;
-  stop(phases: RunPhase[], structureMs?: number): void;
+  update(phases: CoreRunPhase[]): void;
+  finish(phases: CoreRunPhase[], refused?: boolean, analysisMs?: number): void;
+  stop(phases: CoreRunPhase[], analysisMs?: number): void;
 }
 
 function openWriter(
   io: Io,
   root: string,
-): { write: (record: RunRecord) => void; id: () => string | null } {
+): { write: (record: CoreRunRecord) => void; id: () => string | null } {
   let file: string | null = null;
   let reported = false;
 
-  const write = (record: RunRecord) => {
+  const write = (record: CoreRunRecord) => {
     try {
+      const document = runDocumentOf(record);
+
       if (file === null) {
-        file = placeRunLog(io, root, record);
+        file = placeRunLog(io, root, document);
       } else {
-        writeAtomic(io, file, record);
+        writeAtomic(io, file, document);
       }
     } catch (error) {
       if (!reported) {
@@ -376,7 +187,7 @@ function openWriter(
 
   return {
     write,
-    id: () => (file === null ? null : basename(file, ".json")),
+    id: () => (file === null ? null : runIdOfFileName(basename(file))),
   };
 }
 
@@ -389,7 +200,8 @@ export function openPhasedRunLog(
   runId?: string,
 ): OpenPhasedRunLog {
   const { write, id } = openWriter(io, root);
-  const snapshot = (phases: RunPhase[]): RunPhase[] =>
+  const asker = askedBy(io, by);
+  const snapshot = (phases: CoreRunPhase[]): CoreRunPhase[] =>
     phases.map((one) => ({
       phase: one.phase,
       entries: [...one.entries],
@@ -399,75 +211,43 @@ export function openPhasedRunLog(
     }));
 
   const skipped: SkippedPhase[] = [];
-
-  write(
-    buildPhasedRecord(
-      io,
+  const record = (
+    phases: CoreRunPhase[],
+    finishedAt: number | null,
+    rest: { refused?: boolean; analysisMs?: number; stopped?: boolean } = {},
+  ) =>
+    phasedRecord({
       startedAt,
-      by,
-      argv,
-      [],
-      true,
-      [],
-      false,
-      undefined,
-      false,
-      runId,
-    ),
-  );
+      finishedAt,
+      by: asker,
+      arguments: argv,
+      phases,
+      skipped,
+      ...rest,
+      ...(runId === undefined ? {} : { runId }),
+    });
+
+  write(record([], null));
 
   return {
     id,
     skip: (one) => {
       skipped.push(one);
     },
-    update: (phases) =>
+    update: (phases) => write(record(snapshot(phases), null)),
+    finish: (phases, refused = false, analysisMs) =>
       write(
-        buildPhasedRecord(
-          io,
-          startedAt,
-          by,
-          argv,
-          snapshot(phases),
-          true,
-          skipped,
-          false,
-          undefined,
-          false,
-          runId,
-        ),
-      ),
-    finish: (phases, refused = false, structureMs) =>
-      write(
-        buildPhasedRecord(
-          io,
-          startedAt,
-          by,
-          argv,
-          snapshot(phases),
-          false,
-          skipped,
+        record(snapshot(phases), io.now(), {
           refused,
-          structureMs,
-          false,
-          runId,
-        ),
+          ...(analysisMs === undefined ? {} : { analysisMs }),
+        }),
       ),
-    stop: (phases, structureMs) =>
+    stop: (phases, analysisMs) =>
       write(
-        buildPhasedRecord(
-          io,
-          startedAt,
-          by,
-          argv,
-          snapshot(phases),
-          false,
-          skipped,
-          false,
-          structureMs,
-          true,
-          runId,
-        ),
+        record(snapshot(phases), io.now(), {
+          stopped: true,
+          ...(analysisMs === undefined ? {} : { analysisMs }),
+        }),
       ),
   };
 }
@@ -481,20 +261,33 @@ export function openRunLog(
   argv: string[],
 ): OpenRunLog {
   const { write } = openWriter(io, root);
+  const asker = askedBy(io, by);
+  const running = (entries: CoreRunEntry[]) =>
+    runningRecord({ kind, startedAt, by: asker, arguments: argv, entries });
+  const finished = (
+    entries: CoreRunEntry[],
+    rest: { crashed?: boolean; stopped?: boolean },
+  ) =>
+    finishedRecord({
+      kind,
+      startedAt,
+      finishedAt: io.now(),
+      by: asker,
+      arguments: argv,
+      entries,
+      ...rest,
+    });
 
-  write(buildRunningRecord(io, kind, startedAt, by, argv, []));
+  write(running([]));
 
   return {
-    update: (entries) =>
-      write(buildRunningRecord(io, kind, startedAt, by, argv, [...entries])),
-    finish: (entries, crashed = false) =>
-      write(buildRecord(io, kind, startedAt, by, argv, entries, crashed)),
-    stop: (entries) =>
-      write(buildRecord(io, kind, startedAt, by, argv, entries, false, true)),
+    update: (entries) => write(running([...entries])),
+    finish: (entries, crashed = false) => write(finished(entries, { crashed })),
+    stop: (entries) => write(finished(entries, { stopped: true })),
   };
 }
 
-export function recordRun(io: Io, root: string, record: RunRecord): void {
+export function recordRun(io: Io, root: string, record: CoreRunRecord): void {
   const problem = writeRunLog(io, root, record);
 
   if (problem !== null) {
@@ -527,7 +320,7 @@ export function listRuns(
     names = io
       .readDir(logDirectory(root))
       .map((entry) => entry.name)
-      .filter((name) => NAME.test(name))
+      .filter(isRunFileName)
       .sort()
       .reverse();
   } catch {
@@ -563,7 +356,7 @@ export function readRun(
   root: string,
   id: string,
 ): { id: string } & RunRecord {
-  if (!ID.test(id)) {
+  if (!isRunId(id)) {
     throw new InputError([`not a run id: ${id}`]);
   }
 
@@ -645,7 +438,7 @@ function scanRecords(
   const names = io
     .readDir(directory)
     .map((entry) => entry.name)
-    .filter((name) => NAME.test(name) && name.endsWith("-scan.json"))
+    .filter((name) => isRunFileName(name) && name.endsWith("-scan.json"))
     .sort()
     .reverse();
   const found: { file: string; record: RunRecord }[] = [];
@@ -765,7 +558,7 @@ export function settleKilledRun(
     kind: "scan",
     started: killed.startedAt,
     finished,
-    by: asker(io, killed.startedBy),
+    by: askerOf(killed.startedBy, undefined, undefined),
     run_id: killed.runId,
     arguments: ["scan"],
     outcome: "stopped",

@@ -1,5 +1,6 @@
 import type { Prices } from "../../../domain/describing/describe-projection.js";
 import type { DescribeRequest } from "../../../domain/describing/describe-request.js";
+import type { EntryTiming } from "../../../domain/run-log-record.js";
 import type { RunEntry } from "../../../domain/run-record.js";
 import type { PluginProgress } from "../../../domain/scan-event.js";
 import type { Say } from "../../shared/ports/process.js";
@@ -9,14 +10,6 @@ export interface LocatedDescriber {
   describer: DescriberRef | null;
   unreadable?: string;
   install?: string;
-}
-
-export interface EntryTiming {
-  command: string[];
-  status: number | null;
-  stderr: string;
-  duration_ms: number;
-  reason?: string;
 }
 
 export interface CallResult {

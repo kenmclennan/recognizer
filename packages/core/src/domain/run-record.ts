@@ -13,6 +13,22 @@ export interface RunEntry {
   reason?: string;
   diagnosis?: Diagnosis;
   stderr: string;
+  stderr_truncated?: true;
+  modules?: number;
+  fixed_ms?: number;
+  incomplete?: true;
+  work?: EntryWork;
+  suites?: EntrySuite[];
+}
+
+export interface EntryWork {
+  unit: string;
+  performed: number;
+}
+
+export interface EntrySuite {
+  name: string;
+  duration_ms: number;
 }
 
 export interface RunPhase {

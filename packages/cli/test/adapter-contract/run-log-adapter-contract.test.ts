@@ -123,3 +123,28 @@ suite("Run log contract (real adapter)", () => {
     },
   };
 });
+
+describe("Run log adapter document", () => {
+  it("writes an analysis phase as structure", () => {
+    const root = makeTempDir("run-log-document-");
+    const log = new RunLogAdapter(nodeIo()).open(
+      root,
+      START,
+      "tester",
+      ["scan"],
+      "run-a",
+    );
+
+    log.update([{ phase: "analysis", entries: [] }]);
+
+    const directory = logDirectory(root);
+    const [name] = readdirSync(directory).filter((one) =>
+      one.endsWith("-scan.json"),
+    );
+    const record = validateRunRecord(
+      JSON.parse(readFileSync(join(directory, name as string), "utf8")),
+    );
+
+    expect(record.phases?.map((phase) => phase.phase)).toEqual(["structure"]);
+  });
+});

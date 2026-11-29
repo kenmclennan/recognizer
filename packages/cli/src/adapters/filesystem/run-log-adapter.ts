@@ -1,5 +1,4 @@
 import type {
-  RunPhase as CoreRunPhase,
   DescribeLog,
   KilledRun,
   RunLog,
@@ -30,17 +29,12 @@ export class RunLogAdapter implements RunLogRepository {
       invocation,
       runId,
     );
-    const recorded = (phases: CoreRunPhase[]) =>
-      phases.map((phase) =>
-        phase.phase === "analysis" ? { ...phase, phase: "structure" } : phase,
-      ) as unknown as Parameters<typeof log.update>[0];
-
     return {
       skip: (phase) => log.skip(phase),
-      update: (phases) => log.update(recorded(phases)),
+      update: (phases) => log.update(phases),
       finish: (phases, failed, analysisMs) =>
-        log.finish(recorded(phases), failed, analysisMs),
-      stop: (phases, analysisMs) => log.stop(recorded(phases), analysisMs),
+        log.finish(phases, failed, analysisMs),
+      stop: (phases, analysisMs) => log.stop(phases, analysisMs),
       id: () => log.id() as string,
     };
   }
@@ -59,13 +53,10 @@ export class RunLogAdapter implements RunLogRepository {
       by,
       invocation,
     );
-    const recorded = (entries: unknown) =>
-      entries as Parameters<typeof log.update>[0];
-
     return {
-      update: (entries) => log.update(recorded(entries)),
-      finish: (entries, crashed) => log.finish(recorded(entries), crashed),
-      stop: (entries) => log.stop(recorded(entries)),
+      update: (entries) => log.update(entries),
+      finish: (entries, crashed) => log.finish(entries, crashed),
+      stop: (entries) => log.stop(entries),
     };
   }
 

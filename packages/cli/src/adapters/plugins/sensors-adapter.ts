@@ -21,7 +21,6 @@ import type { createPluginLimits } from "../../plugin-run.js";
 import { warnPolicyProblems } from "../../policy-problems.js";
 import { runSensors } from "../../run-sensors.js";
 import { resolveStructureSettings } from "../../structure-sensor.js";
-import { diagnosisOf } from "../filesystem/diagnosis-translator.js";
 import { sinkIo } from "./sink-io.js";
 
 type Limits = ReturnType<typeof createPluginLimits>;
@@ -96,13 +95,7 @@ export class SensorsAdapter implements Sensors, Analysis {
       onStart: call.onStart,
       onEvent: (name, event) =>
         call.onEvent(name, event as unknown as Record<string, unknown>),
-      onEntry: (entry) =>
-        call.onEntry({
-          ...entry,
-          ...(entry.diagnosis === undefined
-            ? {}
-            : { diagnosis: diagnosisOf(entry.diagnosis) }),
-        }),
+      onEntry: (entry) => call.onEntry(entry),
     });
   }
 }
