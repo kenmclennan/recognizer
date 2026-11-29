@@ -3338,6 +3338,29 @@ describe("one fold of the run record", () => {
     ]);
   });
 
+  it("posts the refusal of a command-line scan once", async () => {
+    const mode: Mode = { scanner: "ok" };
+    const { root } = await begin(
+      { alpha: {} },
+      { mode, alignedWallClock: true },
+    );
+
+    mode.scanner = "missing";
+
+    const other = startExternal(root, { describe: false, sense: ["alpha"] });
+
+    await untilTogether(root, other, postedText(root, /^Scan refused/));
+    await root.service.signal(2000);
+
+    expect(
+      root.view.tray.posted
+        .map((one) => one.input.text)
+        .filter((one) => /^Scan (started|failed|refused)/.test(one)),
+    ).toEqual([
+      "Scan refused - 1 problem: no installed scanner reads this repository's files",
+    ]);
+  });
+
   it("posts one Scan failed for a failed result with a failed record", async () => {
     const { root, opened, host } = await begin(
       { alpha: { fails: true } },
@@ -3427,6 +3450,49 @@ describe("replaying a previous finished run at open", () => {
   }
 
   const explorerOf = (root: Root) => () => root.view.explorer() ?? undefined;
+
+  it("does not announce a refused record that was already on disk at open", async () => {
+    const earlier = JSON.stringify({
+      version: 5,
+      run_id: "3b1f8c52-6d0e-4a57-9a3e-0c5d7e1f2a40",
+      pid: 4242,
+      pgid: 4242,
+      started_at: new Date(Date.now() - 3_600_000).toISOString(),
+      started_by: "cli",
+      repository: "/app-root-repository",
+      sensors: [],
+      describe: false,
+      suites: {},
+      phase: "refused",
+      ended_at: new Date(Date.now() - 3_599_000).toISOString(),
+      exit: 4,
+      gaps: [
+        {
+          id: "scanners:none-claims-files",
+          line: "no installed scanner reads this repository's files",
+          needs: [],
+        },
+      ],
+      failure: null,
+      commit: "abc1234",
+      ran: [],
+    });
+    const { root } = await replayRoot({
+      alignedWallClock: false,
+      files: { ".recognizer/cache/scan-running.json": earlier },
+    });
+
+    root.assignFolder();
+    await reaches(root, explorerOf(root));
+    await root.service.signal(1500);
+
+    expect(root.view.explorer()).toBeDefined();
+    expect(
+      root.view.tray.posted
+        .map((one) => one.input.text)
+        .filter((one) => /^Scan refused/.test(one)),
+    ).toEqual([]);
+  });
 
   for (const when of positions) {
     it(`adopts once when the replay lands ${when} the open scan (record only)`, async () => {
