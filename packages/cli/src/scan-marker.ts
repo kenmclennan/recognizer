@@ -1,4 +1,5 @@
 import type { Diagnosis } from "@recognizer/core";
+import { boundReason, REASON_LIMIT } from "./bound-reason.js";
 import type { Io } from "./cli.js";
 import validate from "./generated/scan-marker-validator.js";
 import type { PhaseName } from "./run-log.js";
@@ -7,7 +8,8 @@ import { processScope } from "./stop-scope.js";
 export const STARTED_BY_VARIABLE = "RECOGNIZER_STARTED_BY";
 export const REFUSED_EXIT = 3;
 export const CRASHED_EXIT = 2;
-export const REASON_LIMIT = 8192;
+
+export { boundReason, REASON_LIMIT };
 
 export type MarkerOrigin = "cli" | "app";
 
@@ -91,23 +93,6 @@ export function parseMarker(text: string): ScanRunRecord | null {
   }
 
   return validate(value) ? (value as unknown as ScanRunRecord) : null;
-}
-
-export function boundReason(text: string): string {
-  const trimmed = text.trimEnd();
-
-  if (trimmed.length <= REASON_LIMIT) {
-    return trimmed;
-  }
-
-  let start = trimmed.length - REASON_LIMIT;
-  const first = trimmed.charCodeAt(start);
-
-  if (first >= 0xdc00 && first <= 0xdfff) {
-    start += 1;
-  }
-
-  return trimmed.slice(start);
 }
 
 export function markerOrigin(io: Io): MarkerOrigin {

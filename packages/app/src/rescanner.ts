@@ -4,6 +4,7 @@ import {
   STRUCTURAL_ANALYSIS_MANIFEST,
 } from "@recognizer/core";
 import {
+  boundReason,
   IDLE_POLL_MS,
   idlePhases,
   nothingRanText,
@@ -707,7 +708,7 @@ export function createRescanner<Carried>(
     }
 
     for (const [name, held] of extractIds) {
-      if (held.reason === reason) {
+      if (boundReason(held.reason) === reason) {
         return { name, id: held.id };
       }
     }
