@@ -296,7 +296,13 @@ export function composeApp(view: AppView): App {
     progress: (update) => {
       runningLine = update.scanning;
       holding?.update(update.scanning);
-      renderOpenProgress();
+
+      if (explorer === null && rescanner.progress().stopped) {
+        releaseFirstScan();
+        releaseFirstScan = () => {};
+      } else {
+        renderOpenProgress();
+      }
 
       if (scanState !== null) {
         setScanState({ ...scanState, scanning: runningLine });
@@ -349,6 +355,10 @@ export function composeApp(view: AppView): App {
   };
 
   function renderOpenProgress() {
+    if (openTick === null) {
+      return;
+    }
+
     openView?.render(
       openProgressModel({
         folder: folderName,
@@ -366,8 +376,8 @@ export function composeApp(view: AppView): App {
     }
 
     openView = view.showOpen(openActions);
-    renderOpenProgress();
     openTick = globalThis.setInterval(renderOpenProgress, 1000);
+    renderOpenProgress();
   }
 
   function hideOpenProgress() {
