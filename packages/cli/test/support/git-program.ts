@@ -11,12 +11,35 @@ interface Commit {
   sha: string;
   parents: string[];
   tree: Tree;
+  message: string;
+  author: string;
+  at: number;
+  body: string;
 }
 
 interface Repository {
   commits: Map<string, Commit>;
   branches: Map<string, string>;
+  tags: Map<string, string>;
+  remotes: Map<string, string>;
+  originHead: string | null;
+  failures: Map<string, string>;
   current: string;
+}
+
+export interface CommitMeta {
+  author?: string;
+  at?: number;
+  body?: string;
+}
+
+const RECORD_SEPARATOR = String.fromCharCode(30);
+const UNIT_SEPARATOR = String.fromCharCode(31);
+const BASE_TIME = 1700000000;
+const SHORT = 7;
+
+function byName(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 interface Change {
@@ -208,10 +231,72 @@ export class FakeRepositories {
 
   constructor(private readonly files: FakeFiles) {}
 
-  commitAll(root: string, message = "commit"): string {
+  private repositoryAt(root: string): Repository {
+    const repository = this.repositories.get(root);
+
+    if (repository === undefined) {
+      throw new Error(`no repository at ${root}`);
+    }
+
+    return repository;
+  }
+
+  private target(repository: Repository, at: string): string {
+    const resolved = this.resolve(repository, at);
+
+    if (resolved === null) {
+      throw new Error(`no commit ${at}`);
+    }
+
+    return resolved;
+  }
+
+  reset(root: string): void {
+    this.repositories.delete(root);
+  }
+
+  branch(root: string, name: string, at: string): void {
+    const repository = this.repositoryAt(root);
+
+    repository.branches.set(name, this.target(repository, at));
+  }
+
+  deleteBranch(root: string, name: string): void {
+    this.repositoryAt(root).branches.delete(name);
+  }
+
+  tag(root: string, name: string, at: string): void {
+    const repository = this.repositoryAt(root);
+
+    repository.tags.set(name, this.target(repository, at));
+  }
+
+  remote(root: string, name: string, at: string): void {
+    const repository = this.repositoryAt(root);
+
+    repository.remotes.set(name, this.target(repository, at));
+  }
+
+  originHead(root: string, name: string): void {
+    this.repositoryAt(root).originHead = name;
+  }
+
+  fail(root: string, verb: string, stderr: string): void {
+    this.repositoryAt(root).failures.set(verb, stderr);
+  }
+
+  heal(root: string, verb: string): void {
+    this.repositoryAt(root).failures.delete(verb);
+  }
+
+  commitAll(root: string, message = "commit", meta: CommitMeta = {}): string {
     const repository = this.repositories.get(root) ?? {
       commits: new Map<string, Commit>(),
       branches: new Map<string, string>(),
+      tags: new Map<string, string>(),
+      remotes: new Map<string, string>(),
+      originHead: null,
+      failures: new Map<string, string>(),
       current: "main",
     };
     const parent = repository.branches.get(repository.current);
@@ -223,6 +308,10 @@ export class FakeRepositories {
       sha,
       parents: parent === undefined ? [] : [parent],
       tree: listed(this.files, root),
+      message,
+      author: meta.author ?? "t",
+      at: meta.at ?? BASE_TIME + repository.commits.size,
+      body: meta.body ?? "",
     });
     repository.branches.set(repository.current, sha);
     this.repositories.set(root, repository);
@@ -276,7 +365,14 @@ export class FakeRepositories {
       return this.head(repository)?.sha ?? null;
     }
 
-    const branch = repository.branches.get(ref);
+    if (ref.endsWith("^{commit}")) {
+      return this.resolve(repository, ref.slice(0, -"^{commit}".length));
+    }
+
+    const branch =
+      repository.branches.get(ref) ??
+      repository.tags.get(ref) ??
+      repository.remotes.get(ref);
 
     if (branch !== undefined) {
       return branch;
@@ -317,6 +413,73 @@ export class FakeRepositories {
     return lines.filter((line) => !line.slice(3).startsWith(".recognizer/"));
   }
 
+  private decorations(repository: Repository, sha: string): string {
+    const here = (refs: Map<string, string>) =>
+      [...refs]
+        .filter(([, target]) => target === sha)
+        .map(([name]) => name)
+        .sort(byName)
+        .reverse();
+    const current =
+      repository.branches.get(repository.current) === sha
+        ? [`HEAD -> ${repository.current}`]
+        : [];
+    const remotes = new Map(repository.remotes);
+
+    if (repository.originHead !== null) {
+      const target = repository.remotes.get(repository.originHead);
+
+      if (target !== undefined) {
+        remotes.set("origin/HEAD", target);
+      }
+    }
+
+    return [
+      ...current,
+      ...here(repository.tags).map((name) => `tag: ${name}`),
+      ...here(remotes),
+      ...here(repository.branches).filter(
+        (name) => name !== repository.current || current.length === 0,
+      ),
+    ].join(", ");
+  }
+
+  private historyText(
+    repository: Repository,
+    head: Commit,
+    limit: number,
+  ): string {
+    const records: string[] = [];
+    let next: Commit | undefined = head;
+
+    while (next !== undefined && records.length < limit) {
+      const parent: Commit | undefined = repository.commits.get(
+        next.parents[0] ?? "",
+      );
+      const lines = changesBetween(parent?.tree ?? new Map(), next.tree).map(
+        (change) =>
+          change.status === "R"
+            ? `R100\t${change.from}\t${change.path}\n`
+            : `${change.status}\t${change.path}\n`,
+      );
+
+      records.push(
+        `${RECORD_SEPARATOR}${[
+          next.sha,
+          next.sha.slice(0, SHORT),
+          next.parents.join(" "),
+          next.author,
+          next.at,
+          next.message,
+          this.decorations(repository, next.sha),
+        ].join(UNIT_SEPARATOR)}\n\n${lines.join("")}`,
+      );
+      next = parent;
+    }
+
+    return records.join("");
+  }
+
   program(): Program {
     return (call) => {
       const [dash, root, ...rest] = call.args;
@@ -340,14 +503,33 @@ export class FakeRepositories {
       }
 
       const head = this.head(repository);
-      const [first, ...following] = rest;
-      const literal = first === "--literal-pathspecs";
-      const [verb, ...more] = literal ? following : rest;
+      let leading = 0;
+
+      while (
+        rest[leading] === "-c" ||
+        rest[leading] === "--literal-pathspecs"
+      ) {
+        leading += rest[leading] === "-c" ? 2 : 1;
+      }
+
+      const [verb, ...more] = rest.slice(leading);
       const commitOf = (ref: string | undefined): Commit | null => {
         const sha = ref === undefined ? null : this.resolve(repository, ref);
 
         return sha === null ? null : (repository.commits.get(sha) ?? null);
       };
+
+      const injected =
+        verb === undefined ? undefined : repository.failures.get(verb);
+
+      if (injected !== undefined) {
+        return {
+          started: true,
+          status: 128,
+          stdout: "",
+          stderr: `${injected}\n`,
+        };
+      }
 
       if (verb === "rev-parse" && more[0] === "--is-inside-work-tree") {
         return out("true\n");
@@ -362,6 +544,15 @@ export class FakeRepositories {
         const found = commitOf(ref.replace(/\^\{commit\}$/, ""));
 
         return found === null ? failed : out(`${found.sha}\n`);
+      }
+
+      if (
+        verb === "symbolic-ref" &&
+        more.includes("refs/remotes/origin/HEAD")
+      ) {
+        return repository.originHead === null
+          ? fatal
+          : out(`${repository.originHead}\n`);
       }
 
       if (verb === "symbolic-ref" && more.includes("HEAD")) {
@@ -457,6 +648,67 @@ export class FakeRepositories {
               : changes,
           ),
         );
+      }
+
+      if (verb === "log" && more.includes("--name-status")) {
+        const limit = Number(more[more.indexOf("-n") + 1]);
+
+        return head === undefined
+          ? fatal
+          : out(this.historyText(repository, head, limit));
+      }
+
+      if (verb === "log") {
+        const found = commitOf(more[more.length - 1]);
+
+        return found === null
+          ? fatal
+          : out(
+              `${found.author}${UNIT_SEPARATOR}${found.at}${UNIT_SEPARATOR}${found.message}\n`,
+            );
+      }
+
+      if (verb === "for-each-ref" && more.includes("--format=%(refname)")) {
+        return out(
+          [...repository.branches.keys()]
+            .sort(byName)
+            .map((name) => `refs/heads/${name}\n`)
+            .join(""),
+        );
+      }
+
+      if (verb === "for-each-ref") {
+        const count = Number(
+          (
+            more.find((argument) => argument.startsWith("--count=")) ?? ""
+          ).slice("--count=".length),
+        );
+        const listed = [...repository.branches]
+          .map(([name, sha]) => ({
+            name,
+            commit: repository.commits.get(sha) as Commit,
+          }))
+          .sort((a, b) => b.commit.at - a.commit.at || byName(a.name, b.name))
+          .slice(0, Number.isInteger(count) ? count : undefined);
+
+        return out(
+          listed
+            .map(
+              ({ name, commit }) =>
+                `${[name, commit.sha.slice(0, SHORT), commit.author, commit.at].join(UNIT_SEPARATOR)}\n`,
+            )
+            .join(""),
+        );
+      }
+
+      if (verb === "show" && more[0] === "-s") {
+        const found = commitOf(more[more.length - 1]);
+
+        return found === null
+          ? fatal
+          : out(
+              `${found.author}${UNIT_SEPARATOR}${found.at}${UNIT_SEPARATOR}${found.message}${found.body === "" ? "" : `\n\n${found.body}`}\n\n`,
+            );
       }
 
       if (verb === "show" && more[0] !== undefined && more[0].includes(":")) {
