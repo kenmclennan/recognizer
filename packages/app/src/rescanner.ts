@@ -40,6 +40,7 @@ import { CoreUnavailable, unavailableResult } from "./scan-source";
 export type Registered = {
   sensors: Pick<RowSensor, "name" | "display" | "runsTests" | "suites">[];
   describerRegistered: boolean;
+  installedKnown?: boolean;
 };
 
 export type ProgressUpdate = {
@@ -261,16 +262,19 @@ export function createRescanner<Carried>(
     await ports.port.writeTicks({
       describe: ticks.describe,
       analysis: ticks.analysis,
-      ticked: [
-        ...(ticks.ticked ?? plain).filter((name) => plain.includes(name)),
-        ...ticks.armed.filter(
-          (name) =>
-            !plain.includes(name) &&
-            registered.sensors.some(
-              (one) => one.name === name && one.runsTests,
-            ),
-        ),
-      ],
+      ticked:
+        registered.installedKnown === false
+          ? [...new Set([...(ticks.ticked ?? plain), ...ticks.armed])]
+          : [
+              ...(ticks.ticked ?? plain).filter((name) => plain.includes(name)),
+              ...ticks.armed.filter(
+                (name) =>
+                  !plain.includes(name) &&
+                  registered.sensors.some(
+                    (one) => one.name === name && one.runsTests,
+                  ),
+              ),
+            ],
       onlyView: ticks.onlyView,
       suites: ticks.suites,
       folds: ticks.folds,

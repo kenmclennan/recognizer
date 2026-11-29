@@ -1003,6 +1003,23 @@ describe("createRescanner", () => {
     expect(posts(root).filter((one) => one.input.kind === "error")).toEqual([]);
   });
 
+  it("keeps an armed test-running sensor's tick when the installed-sensors read fails before any good list", async () => {
+    const { root, host } = await begin(TESTING_SENSORS, {
+      failing: ["repository.watch"],
+      ticks: { ...FRESH, ticked: ["alpha"], remembered: true },
+    });
+
+    host.setTicks({
+      ...host.ticks(),
+      ticked: ["alpha"],
+      armed: ["mut"],
+      suites: SUITE_TICKS,
+    });
+    await root.service.signal(10);
+
+    expect(root.ticksWritten.at(-1)?.ticked).toEqual(["alpha", "mut"]);
+  });
+
   it("builds the plan from the remembered ticks and remembers a repository's first ticks", async () => {
     const { root, opened, host } = await begin(
       { alpha: {}, beta: {} },
