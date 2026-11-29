@@ -1,6 +1,5 @@
 import {
   afterTickChanges,
-  Repository,
   type RunReport,
   type ScanTicks,
   type TickChange,
@@ -14,7 +13,7 @@ import {
   type ScanRunRecord,
 } from "recognizer";
 import type { EstimateRequest } from "./estimate-text";
-import { type LoadedPlanData, planReads } from "./plan-reads";
+import { type LoadedPlanData, NO_PLAN_DATA, planReads } from "./plan-reads";
 import type { ScanPlan } from "./scan-panel-model";
 import type {
   DescribingSettings,
@@ -32,15 +31,6 @@ export const NO_HISTORY: ScanHistory = {
   describe: [],
   sense: {},
   lastRun: null,
-};
-
-export const NO_PLAN_DATA: LoadedPlanData = {
-  scans: Repository.empty,
-  measured: {},
-  tests: null,
-  describerRegistered: false,
-  lineKinds: () => "unknown",
-  sensors: [],
 };
 
 export function planFromFacts(
