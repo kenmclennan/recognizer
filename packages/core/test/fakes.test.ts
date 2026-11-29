@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { Repository } from "../src/index.js";
 import { createFakes } from "./fakes/container.js";
+import { FakeFindingsRepository } from "./fakes/fake-findings-repository.js";
 import { FakeGit } from "./fakes/fake-git.js";
 import { cachePath } from "./fakes/fake-structure-repository.js";
 import { repositoryOf } from "./fakes/repository-of.js";
@@ -25,9 +26,11 @@ describe("fakes", () => {
       .filter((name) => name.endsWith(".ts"))
       .filter(
         (name) =>
-          !["describing/ports/describer-ref.ts", "run/ports/scan.ts"].includes(
-            name,
-          ),
+          ![
+            "describing/ports/describer-ref.ts",
+            "run/ports/scan.ts",
+            "run/ports/published-rules.ts",
+          ].includes(name),
       )
       .map((name) => (name.split("/").pop() as string).replace(/\.ts$/, ""))
       .sort();
@@ -275,5 +278,41 @@ describe("the fake repositories read", () => {
     expect(clean.dirtyPaths()).toEqual([]);
     expect(modified.dirtyPaths()).toBeNull();
     expect(listed.dirtyPaths()).toEqual(["a.py"]);
+  });
+});
+
+describe("the fake findings repository paths and document", () => {
+  const sha = "a".repeat(40);
+
+  it("names the findings and overlay paths the adapter does", () => {
+    const fake = new FakeFindingsRepository();
+
+    expect(fake.findingsPath("/r", "tally")).toBe(
+      "/r/.recognizer/cache/findings/tally.json",
+    );
+    expect(
+      fake.findingsPath("/r", "tally", { kind: "commit", commit: sha }),
+    ).toBe(`/r/.recognizer/cache/commits/${sha}/findings/tally.json`);
+    expect(fake.overlayPathOf("/r/.recognizer/cache/findings/tally.json")).toBe(
+      "/r/.recognizer/cache/overlays/tally.json",
+    );
+  });
+
+  it("reads a held document and throws for a missing or invalid one", () => {
+    const fake = new FakeFindingsRepository();
+    const document = {
+      sensor: { name: "tally", version: "1" },
+      commit: "c",
+      modified: false,
+      settings: {},
+      findings: [],
+    };
+
+    fake.save("/r", document);
+    fake.invalidate("broken");
+
+    expect(fake.readDocument("/r", "tally")).toBe(document);
+    expect(() => fake.readDocument("/r", "broken")).toThrow();
+    expect(() => fake.readDocument("/r", "absent")).toThrow();
   });
 });

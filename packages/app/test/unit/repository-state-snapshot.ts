@@ -37,6 +37,7 @@ export function snapshotOf(
     unreadableReports: 0,
     inputsDigest: "d",
     analysis: analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
+    rows: {},
     ...extra,
   };
 }

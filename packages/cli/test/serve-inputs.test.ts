@@ -1,6 +1,7 @@
-import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { identityKey } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { readInputs } from "../src/serve/inputs-ops.js";
@@ -72,5 +73,83 @@ describe("the inputs reply reports the describer from the registry", () => {
     expect(some.config).not.toBeNull();
     expect(some.configProblem).toBeNull();
     expect(some.describerRegistered).toBe(true);
+  });
+});
+
+function withBaseline(text: string | null): string {
+  const root = repositoryWith(null);
+
+  if (text !== null) {
+    mkdirSync(join(root, ".recognizer", "baselines"), { recursive: true });
+    writeFileSync(
+      join(root, ".recognizer", "baselines", "violations.json"),
+      text,
+    );
+  }
+
+  return root;
+}
+
+describe("the inputs reply reads the baseline through the repository", () => {
+  it("a missing baseline file gives no baseline, no problem and nothing refused", () => {
+    const answer = readInputs(registry(false), withBaseline(null));
+
+    expect(answer.baseline).toBeNull();
+    expect(answer.baselineProblem).toBeNull();
+    expect(answer.refused).toEqual([]);
+  });
+
+  it("a valid baseline gives the identity keys of both entry shapes in order", () => {
+    const text = JSON.stringify({
+      schema_version: 1,
+      violations: [{ from: "a.py", to: "b.py", kind: "depends" }, { id: "x" }],
+    });
+    const answer = readInputs(registry(false), withBaseline(text));
+
+    expect(answer.baselineProblem).toBeNull();
+    expect(answer.baseline).toHaveLength(2);
+    expect(answer.baseline).toEqual([
+      identityKey({ from: "a.py", to: "b.py", kind: "depends" }),
+      identityKey({ id: "x" }),
+    ]);
+  });
+
+  it("an unreadable baseline file is refused with the filesystem message", () => {
+    const root = withBaseline("{}");
+    const io = registry(false);
+    const failing = {
+      ...io,
+      readFile: (path: string) => {
+        if (path.endsWith("violations.json")) {
+          throw new Error("boom: permission denied");
+        }
+
+        return io.readFile(path);
+      },
+    };
+    const answer = readInputs(failing, root);
+
+    expect(answer.refused).toEqual([
+      ".recognizer/baselines/violations.json: boom: permission denied",
+    ]);
+    expect(answer.baseline).toBeNull();
+    expect(answer.baselineProblem).toBeNull();
+  });
+
+  it("the committed check baseline reads with no problem", () => {
+    const text = readFileSync(
+      new URL(
+        "../../../fixtures/check/.recognizer/baselines/violations.json",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    const answer = readInputs(registry(false), withBaseline(text));
+
+    expect(answer.baselineProblem).toBeNull();
+    expect(answer.baseline?.length).toBe(
+      (JSON.parse(text) as { violations: unknown[] }).violations.length,
+    );
+    expect(answer.baseline?.length).toBeGreaterThan(0);
   });
 });

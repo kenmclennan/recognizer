@@ -2,8 +2,12 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { ScanLockAdapter } from "../src/adapters/filesystem/scan-lock-adapter.js";
+import {
+  answerPath,
+  markerPath,
+} from "../src/adapters/filesystem/scan-run-paths.js";
 import { nodeIo } from "../src/cli.js";
-import { markerPath, parseMarker } from "../src/scan-marker.js";
+import { parseMarker } from "../src/scan-marker.js";
 
 describe("scan lock adapter", () => {
   it("the_held_lock_reports_the_start_the_marker_records", () => {
@@ -47,6 +51,62 @@ describe("scan lock adapter", () => {
 
     expect(marker?.run_id).toBeTruthy();
     expect(acquired.lock.runId).toBe(marker?.run_id);
+
+    acquired.lock.release();
+  });
+
+  it("refusal names the marker path", () => {
+    const root = makeTempDir("scan-lock-refusal-");
+    const adapter = new ScanLockAdapter(nodeIo());
+    const acquired = adapter.acquire(root, { sensors: [], describe: false });
+
+    expect(acquired.ok).toBe(true);
+
+    const marker = parseMarker(readFileSync(markerPath(root), "utf8"));
+
+    if (marker === null) {
+      throw new Error("no marker");
+    }
+
+    const text = adapter.refusal(root, marker);
+
+    expect(text).toContain(markerPath(root));
+    expect(text).toContain(`process ${marker.pid}`);
+
+    if (acquired.ok) {
+      acquired.lock.release();
+    }
+  });
+
+  it("answer writes the answer for a running scan, refuses a second, and refuses with no scan", () => {
+    const root = makeTempDir("scan-lock-answer-");
+    const adapter = new ScanLockAdapter(nodeIo());
+
+    expect(() => adapter.answer(root, true)).toThrow(
+      "no scan is waiting for an answer",
+    );
+
+    const acquired = adapter.acquire(root, { sensors: [], describe: false });
+
+    if (!acquired.ok) {
+      throw new Error("not acquired");
+    }
+
+    expect(() => adapter.answer(root, true)).toThrow(
+      "no scan is waiting for an answer",
+    );
+
+    acquired.lock.running();
+    adapter.answer(root, true);
+
+    expect(JSON.parse(readFileSync(answerPath(root), "utf8"))).toEqual({
+      version: 1,
+      run_id: acquired.lock.runId,
+      describe: true,
+    });
+    expect(() => adapter.answer(root, false)).toThrow(
+      "this scan was already answered",
+    );
 
     acquired.lock.release();
   });

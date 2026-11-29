@@ -4,7 +4,7 @@ import type {
   RepositoryState,
   RunView,
 } from "@recognizer/core";
-import { ANALYSIS_KEY, workingResult } from "@recognizer/core";
+import { ANALYSIS_KEY } from "@recognizer/core";
 import type { ResultDocuments } from "./repository-state-port";
 import type {
   FindingsFiles,
@@ -21,8 +21,6 @@ export type HeldRevision = {
   state: RepositoryState;
 };
 
-export type SensorRowStatus = "ran" | "failed" | "off" | "stale" | "not run";
-
 export type SensorRow = {
   name: string;
   display: string;
@@ -31,7 +29,6 @@ export type SensorRow = {
   run: PluginRunView | null;
   freshness: FreshnessView | null;
   unreadable: boolean;
-  status: SensorRowStatus;
 };
 
 export type CatalogView =
@@ -80,33 +77,6 @@ export function runActivity(
   return activityOf(state.run, ownRun);
 }
 
-function statusOf(
-  state: RepositoryState,
-  name: string,
-  registered: boolean,
-  run: PluginRunView | null,
-): SensorRowStatus {
-  if (!registered) {
-    return "off";
-  }
-
-  if (run?.state === "failed") {
-    return "failed";
-  }
-
-  const entry = workingResult(state, name);
-
-  if (entry === null) {
-    return "not run";
-  }
-
-  if (entry.unreadable) {
-    return "failed";
-  }
-
-  return state.freshness[name]?.state === "stale" ? "stale" : "ran";
-}
-
 export function sensorRows(state: RepositoryState): SensorRow[] {
   const plugins = state.run?.plugins ?? [];
 
@@ -124,7 +94,6 @@ export function sensorRows(state: RepositoryState): SensorRow[] {
       run,
       freshness: state.freshness[entry.name] ?? null,
       unreadable,
-      status: statusOf(state, entry.name, entry.registered, run),
     };
   });
 }
@@ -193,6 +162,7 @@ export function panelChanged(
       state.unreadableReports,
       state.inputsDigest,
       state.analysis,
+      state.rows,
       lastFinishedAt(state),
     ]);
 
@@ -288,6 +258,7 @@ export function storedResultsOf(documents: ResultDocuments): StoredResults {
   return {
     findings,
     overlays,
+    documentOrder: documents.documentOrder,
     refusals: documents.refusals,
     freshness,
     lastRun: documents.lastRun,

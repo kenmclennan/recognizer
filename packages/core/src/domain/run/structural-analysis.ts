@@ -26,11 +26,18 @@ export type AnalysisStatus =
       unknownFiles?: UnknownFiles;
     };
 
+export interface LanguageUnchecked {
+  language: string;
+  display: string;
+  unchecked: string[];
+}
+
 export interface AnalysisDescriptor {
   manifest: ManifestFacts;
   limits: AnalysisLimits;
   unmeasured: string[];
   unchecked: string[];
+  uncheckedByLanguage: LanguageUnchecked[];
   status: AnalysisStatus;
 }
 
@@ -44,6 +51,52 @@ export function uncheckedKindsOf(rule: LanguageRule | null): string[] {
   };
 
   return RULE_KINDS.filter((kind) => !supplied[kind]);
+}
+
+function uncheckedByLanguageOf(
+  rules: readonly LanguageRule[],
+): LanguageUnchecked[] {
+  const merged = new Map<string, LanguageRule>();
+
+  for (const rule of rules) {
+    const held = merged.get(rule.name);
+
+    if (held === undefined) {
+      merged.set(rule.name, {
+        ...rule,
+        test_files: [...(rule.test_files ?? [])],
+      });
+
+      continue;
+    }
+
+    merged.set(rule.name, {
+      ...held,
+      test_files: [...(held.test_files ?? []), ...(rule.test_files ?? [])],
+      display:
+        held.display === undefined || held.display === ""
+          ? rule.display
+          : held.display,
+      supertype_links:
+        held.supertype_links === true || rule.supertype_links === true,
+      private_imports:
+        held.private_imports === true || rule.private_imports === true,
+    });
+  }
+
+  return [...merged.values()]
+    .map((rule) => ({
+      language: rule.name,
+      display:
+        rule.display !== undefined && rule.display !== ""
+          ? rule.display
+          : rule.name,
+      unchecked: uncheckedKindsOf(rule),
+    }))
+    .filter(({ unchecked }) => unchecked.length > 0)
+    .sort((a, b) =>
+      a.language < b.language ? -1 : a.language > b.language ? 1 : 0,
+    );
 }
 
 export const STRUCTURAL_ANALYSIS_MANIFEST: ManifestFacts = {
@@ -134,12 +187,14 @@ function statusOf(
 export function analysisDescriptorOf(
   structure: StructureSettings | "off",
   stored: SensorFindingsHeader | null = null,
+  rules: readonly LanguageRule[] = [],
 ): AnalysisDescriptor {
   return {
     manifest: STRUCTURAL_ANALYSIS_MANIFEST,
     limits: analysisLimitsOf(structure),
     unmeasured: unmeasuredOf(structure, stored),
     unchecked: uncheckedKindsOf(null),
+    uncheckedByLanguage: uncheckedByLanguageOf(rules),
     status: statusOf(structure, stored),
   };
 }

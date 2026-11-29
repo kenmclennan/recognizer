@@ -17,10 +17,16 @@ import {
   unitCacheOf,
 } from "@recognizer/core";
 import { type Io, packageVersion } from "../../cli.js";
+import { type Overlay, validateOverlay } from "../../overlays.js";
+import {
+  buildStructureOverlay,
+  STRUCTURE_OVERLAY_METRICS,
+} from "../../structure-overlay.js";
 import {
   findingsFile,
   findingsFolder,
   overlayFile,
+  overlayOfFindings,
   readCommits,
   readStoredFindings,
   readStoredOverlays,
@@ -28,12 +34,7 @@ import {
   settlePair,
   stagePair,
   writeFindings,
-} from "../../findings-files.js";
-import {
-  buildStructureOverlay,
-  structureOverlayFile,
-  writeStructureOverlay,
-} from "../../structure-overlay.js";
+} from "./findings-files.js";
 import {
   readSensorFindings,
   sensorFindingsOfReport,
@@ -43,8 +44,27 @@ export function unitCachePath(root: string): string {
   return join(root, ".recognizer", "cache", "duplication-units.json");
 }
 
+function structureOverlayFile(root: string): string {
+  return join(root, ".recognizer", "cache", "overlays", "structure.json");
+}
+
 export class FindingsAdapter implements FindingsRepository {
   constructor(private readonly io: Io) {}
+
+  findingsPath(root: string, sensor: string, scope?: RunScope): string {
+    return findingsFile(root, sensor, scope ?? { kind: "working-tree" });
+  }
+
+  overlayPathOf(findingsPath: string): string {
+    return overlayOfFindings(findingsPath);
+  }
+
+  readDocument(root: string, sensor: string): SensorFindings {
+    return readSensorFindings(
+      JSON.parse(this.io.readFile(findingsFile(root, sensor))),
+      { name: sensor },
+    );
+  }
 
   measuredOf(root: string, sensor: string): Measured | null {
     const file = findingsFile(root, sensor);
@@ -141,11 +161,30 @@ export class FindingsAdapter implements FindingsRepository {
   }
 
   saveStructureOverlay(root: string, input: StructureOverlayInput): void {
-    writeStructureOverlay(
-      this.io,
+    this.writeStructureOverlay(
       root,
       buildStructureOverlay({ ...input, version: packageVersion() }),
     );
+  }
+
+  private writeStructureOverlay(root: string, overlay: Overlay): void {
+    validateOverlay(overlay, {
+      commit: overlay.commit,
+      modified: overlay.modified,
+      metrics: STRUCTURE_OVERLAY_METRICS,
+    });
+
+    const target = structureOverlayFile(root);
+    const temp = `${target}.tmp`;
+
+    try {
+      this.io.writeFile(temp, `${JSON.stringify(overlay, null, 2)}\n`);
+      this.io.rename(temp, target);
+    } catch (error) {
+      this.io.remove(temp);
+
+      throw error;
+    }
   }
 
   documentOfReport(report: ReportedFindings): SensorFindings {

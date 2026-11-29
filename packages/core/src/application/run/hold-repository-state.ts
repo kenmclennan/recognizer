@@ -6,8 +6,9 @@ import type {
   StoredOverlay,
 } from "../../domain/findings-repository.js";
 import { InvalidEntity } from "../../domain/invalid-entity.js";
+import type { LanguageRule } from "../../domain/language-rule.js";
 import type { PolicyRepository } from "../../domain/policy-repository.js";
-import type { Repository } from "../../domain/repository.js";
+import { Repository } from "../../domain/repository.js";
 import type {
   ActiveRunRead,
   ActiveRunRepository,
@@ -21,6 +22,7 @@ import {
   type ResultEntry,
   ResultSet,
 } from "../../domain/run/result-set.js";
+import { ANALYSIS_KEY } from "../../domain/run/result-state.js";
 import {
   type PlannedEstimates,
   Run,
@@ -32,9 +34,14 @@ import {
   SensorRegistry,
 } from "../../domain/run/sensor-registry.js";
 import {
+  type SensorRowState,
+  sensorRowStateOf,
+} from "../../domain/run/sensor-row-state.js";
+import {
   type AnalysisDescriptor,
   analysisDescriptorOf,
 } from "../../domain/run/structural-analysis.js";
+import { unreadableFindingsOf } from "../../domain/run/unreadable-findings.js";
 import type { RunLogRepository } from "../../domain/run-log-repository.js";
 import type { SensorFindingsHeader } from "../../domain/sensor-findings.js";
 import type { StructureRepository } from "../../domain/structure-repository.js";
@@ -46,8 +53,10 @@ import type {
   InstalledRead,
   SensorInEffect,
 } from "../plugins/installed-sensors.js";
+import { documentFreshness } from "../sensing/freshness.js";
 import type { Clock } from "../shared/ports/clock.js";
 import type { BaselineText, CurrentTests } from "./ports/current-tests.js";
+import type { PublishedRules } from "./ports/published-rules.js";
 import { workOutFreshness } from "./work-out-freshness.js";
 
 export interface HeldCatalog {
@@ -66,6 +75,7 @@ export interface RepositoryStateDependencies {
   policy: PolicyRepository;
   baseline: BaselineText;
   currentTests: CurrentTests;
+  languages: PublishedRules;
   clock: Clock;
 }
 
@@ -78,6 +88,12 @@ interface Settling {
 }
 
 const UNKNOWN_DIGEST_READS = 5;
+
+interface StoredFacts {
+  unreadable: boolean;
+  inputs?: Record<string, string>;
+  tests?: string;
+}
 
 function reasonOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -135,8 +151,11 @@ export class RepositoryStateHolder {
   private readonly finishedSeen = new Set<string>();
   private freshness = new Map<string, ResultFreshness>();
   private freshnessKey: string | null = null;
+  private rows: Record<string, SensorRowState> = {};
+  private storedFacts = new Map<string, StoredFacts>();
   private inputsDigest = "";
   private configHash: string | null = null;
+  private languageRules: LanguageRule[] | null = null;
   private analysis: AnalysisDescriptor = analysisDescriptorOf(
     DEFAULT_STRUCTURE_SETTINGS,
   );
@@ -193,6 +212,7 @@ export class RepositoryStateHolder {
   rereadInstalled(): void {
     this.installed = null;
     this.catalogNames = null;
+    this.languageRules = null;
     this.refresh();
   }
 
@@ -201,12 +221,26 @@ export class RepositoryStateHolder {
     this.readRegistry();
     this.readResults();
     this.readInputs();
+    this.readLanguageRules();
     this.analysis = analysisDescriptorOf(
       this.structureSettings,
       this.structureDocument,
+      this.languageRules ?? [],
     );
     this.workOutFreshness();
     this.publish();
+  }
+
+  private readLanguageRules(): void {
+    if (this.languageRules !== null) {
+      return;
+    }
+
+    try {
+      this.languageRules = this.deps.languages.rules();
+    } catch {
+      this.languageRules = null;
+    }
   }
 
   private readRun(): void {
@@ -421,16 +455,37 @@ export class RepositoryStateHolder {
         : null;
 
     const invalidOverlays = this.readOverlays();
+    const unreadable = unreadableFindingsOf(stored);
     const wanted = new Set(this.registered);
     const fresh = new Map<string, ResultEntry>();
+    const facts = new Map<string, StoredFacts>();
 
     for (const one of stored) {
+      if (one.name !== ANALYSIS_KEY) {
+        facts.set(
+          one.name,
+          unreadable.has(one.name) || one.status === "invalid"
+            ? { unreadable: true }
+            : {
+                unreadable: false,
+                ...(one.document.inputs === undefined
+                  ? {}
+                  : { inputs: one.document.inputs }),
+                ...(one.document.tests === undefined
+                  ? {}
+                  : { tests: one.document.tests }),
+              },
+        );
+      }
+
       if (!wanted.has(one.name)) {
         continue;
       }
 
       if (one.status === "invalid") {
-        this.results = this.results.flaggedUnreadable(one.name);
+        if (unreadable.has(one.name)) {
+          this.results = this.results.flaggedUnreadable(one.name);
+        }
 
         continue;
       }
@@ -465,6 +520,7 @@ export class RepositoryStateHolder {
       fresh.set(one.name, entry);
     }
 
+    this.storedFacts = facts;
     this.replaceFinished(fresh);
 
     for (const name of invalidOverlays) {
@@ -701,6 +757,8 @@ export class RepositoryStateHolder {
       this.results.view(this.registered),
       this.run?.id ?? null,
       this.run?.state ?? null,
+      [...this.storedFacts],
+      this.registry.entries.map(({ name, registered }) => [name, registered]),
     ]);
 
     if (key === this.freshnessKey) {
@@ -727,7 +785,45 @@ export class RepositoryStateHolder {
     }
 
     this.freshness = next;
+    this.rows = this.workOutRows(structure ?? Repository.empty, currentTests);
     this.freshnessKey = key;
+  }
+
+  private workOutRows(
+    structure: Repository,
+    currentTests: string | null,
+  ): Record<string, SensorRowState> {
+    const rows: Record<string, SensorRowState> = {};
+    const registered = new Set(this.registered);
+    const names = new Set([
+      ...this.registry.entries
+        .map(({ name }) => name)
+        .filter((name) => name !== ANALYSIS_KEY),
+      ...this.storedFacts.keys(),
+    ]);
+
+    for (const name of [...names].sort()) {
+      const stored = this.storedFacts.get(name);
+
+      rows[name] = sensorRowStateOf({
+        registered: registered.has(name),
+        unreadable: stored?.unreadable === true,
+        read: stored !== undefined && !stored.unreadable,
+        stale:
+          stored !== undefined &&
+          !stored.unreadable &&
+          documentFreshness(
+            structure,
+            {
+              ...(stored.inputs === undefined ? {} : { inputs: stored.inputs }),
+              ...(stored.tests === undefined ? {} : { tests: stored.tests }),
+            },
+            currentTests,
+          ).stale,
+      });
+    }
+
+    return rows;
   }
 
   private publish(): void {
@@ -746,6 +842,7 @@ export class RepositoryStateHolder {
       unreadableReports: this.unreadableReports,
       inputsDigest: this.inputsDigest,
       analysis: this.analysis,
+      rows: this.rows,
     };
     const text = JSON.stringify(state);
 

@@ -135,6 +135,58 @@ const BASELINES_SPELLING = [
   adjacentSegments("baselines", "violations.json"),
 ];
 
+const SCAN_RUN_HELPERS = {
+  "scan-run-paths": [
+    "MARKER_FILE",
+    "PROGRESS_FILE",
+    "ANSWER_FILE",
+    "markerPath",
+    "progressPath",
+    "answerPath",
+  ],
+  "scan-run-io": [
+    "acquireMarker",
+    "readLiveMarker",
+    "readRun",
+    "settleKilledMarker",
+    "endedAtFor",
+    "appendedLines",
+    "awaitDescribeAnswer",
+  ],
+};
+
+const STRUCTURE_OVERLAY_HELPERS = {
+  "structure-overlay": ["structureOverlayFile", "writeStructureOverlay"],
+};
+
+const CONFIG_POLICY_HELPERS = {
+  config: ["configFile", "policyFile", "readConfig"],
+};
+
+const SERVE_SCRATCH_HELPERS = {
+  "scan-files": ["writeScopeFiles"],
+};
+
+const SCAN_RUN_SPELLING = [singleLiteral("scan-running")];
+
+const STRUCTURE_OVERLAY_SPELLING = [
+  singleLiteral("overlays/structure"),
+  adjacentSegments("overlays", "structure.json"),
+];
+
+const CONFIG_POLICY_SPELLING = [
+  singleLiteral(".recognizer/config.yaml", ".recognizer/policy.yaml"),
+  adjacentSegments(".recognizer", "config.yaml"),
+  adjacentSegments(".recognizer", "policy.yaml"),
+];
+
+const SERVE_SCRATCH_SPELLING = [/serve-\$\{/];
+
+const RESPONSIBILITIES_SPELLING = [
+  singleLiteral(".recognizer/responsibilities.json"),
+  adjacentSegments(".recognizer", "responsibilities.json"),
+];
+
 const SCOPE = [
   "packages/core/src",
   "packages/cli/src",
@@ -162,9 +214,25 @@ export const RULES: Rule[] = [
   entityRule("run-log", RUN_LOG_SPELLING, RUN_LOG_HELPERS),
   entityRule("findings", FINDINGS_SPELLING, FINDINGS_HELPERS),
   entityRule("baselines", BASELINES_SPELLING, {}),
+  entityRule("scan-run-files", SCAN_RUN_SPELLING, SCAN_RUN_HELPERS),
+  entityRule(
+    "structure-overlay",
+    STRUCTURE_OVERLAY_SPELLING,
+    STRUCTURE_OVERLAY_HELPERS,
+  ),
+  entityRule("config-policy", CONFIG_POLICY_SPELLING, CONFIG_POLICY_HELPERS),
+  entityRule("serve-scratch", SERVE_SCRATCH_SPELLING, SERVE_SCRATCH_HELPERS),
+  entityRule("responsibilities", RESPONSIBILITIES_SPELLING, {}),
 ];
 
-export const EXCEPTIONS: Exception[] = [];
+export const EXCEPTIONS: Exception[] = [
+  {
+    rule: "config-policy",
+    path: "packages/cli/src/agents-command.ts",
+    reason:
+      "the strings are permission rules for the coding agent's settings (`Read(!**/.recognizer/config.yaml)`); the file is never opened",
+  },
+];
 
 export function readBaseline(path: string): string[] {
   return existsSync(path)

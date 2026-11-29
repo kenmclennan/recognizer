@@ -4,9 +4,13 @@ import {
   coreSentenceOf,
   documentFreshness,
   type Finding,
+  findingsDocumentOrderOf,
   identityKey,
+  type LanguageUnchecked,
   measuredFiles,
   Repository,
+  type SensorRowState,
+  sensorRowStateOf,
   splitDocument,
   suiteStandings,
 } from "@recognizer/core";
@@ -89,6 +93,7 @@ export type FakeSensors = SensorsPort & {
   list: InstalledSensors;
   analysisDisplay: string | null;
   analysisUnchecked: string[] | null;
+  analysisUncheckedByLanguage: LanguageUnchecked[] | null;
   rereads: number;
   modified: Map<string, number>;
   work: Map<string, PlannedWork | null>;
@@ -182,6 +187,7 @@ export function fakeSensors(
     rereads: 0,
     analysisDisplay: null,
     analysisUnchecked: null,
+    analysisUncheckedByLanguage: null,
     list: Array.isArray(installed)
       ? { status: "ok", sensors: installed }
       : installed,
@@ -243,7 +249,64 @@ export function fakeSensors(
             ? descriptor.manifest
             : { ...descriptor.manifest, display: fake.analysisDisplay },
         unchecked: fake.analysisUnchecked ?? descriptor.unchecked,
+        uncheckedByLanguage:
+          fake.analysisUncheckedByLanguage ?? descriptor.uncheckedByLanguage,
       };
+    },
+    async rows() {
+      const tests = fake.testsHash;
+      const registered = new Set(typedInputs(fake.texts).registeredSensors);
+      const rows: Record<string, SensorRowState> = {};
+      const stored = new Map<string, { unreadable: boolean; stale: boolean }>();
+
+      for (const name of fake.refused) {
+        stored.set(name, { unreadable: true, stale: false });
+      }
+
+      for (const [name, text] of fake.files) {
+        try {
+          const document = readFindingsText(text, name);
+
+          stored.set(name, {
+            unreadable: false,
+            stale: documentFreshness(
+              fake.structure ?? Repository.empty,
+              {
+                ...(document.inputs === undefined
+                  ? {}
+                  : { inputs: document.inputs }),
+                ...(document.tests === undefined
+                  ? {}
+                  : { tests: document.tests }),
+              },
+              tests,
+            ).stale,
+          });
+        } catch {
+          stored.set(name, { unreadable: true, stale: false });
+        }
+      }
+
+      for (const name of new Set([...registered, ...stored.keys()])) {
+        if (name === "structure") {
+          continue;
+        }
+
+        const one = stored.get(name);
+
+        if (one === undefined && !registered.has(name)) {
+          continue;
+        }
+
+        rows[name] = sensorRowStateOf({
+          registered: registered.has(name),
+          unreadable: one?.unreadable === true,
+          read: one !== undefined && !one.unreadable,
+          stale: one?.stale === true,
+        });
+      }
+
+      return rows;
     },
     async rereadSensors() {
       fake.rereads += 1;
@@ -328,9 +391,19 @@ export function fakeSensors(
         }
       }
 
+      const analysis = await fake.analysis().catch(() => null);
+      const names = findings.files.map(({ name }) => name);
+
       return {
         findings,
         overlays,
+        documentOrder: findingsDocumentOrderOf({
+          structureRan:
+            analysis === null
+              ? names.includes("structure")
+              : analysis.status.status === "ran",
+          names,
+        }),
         refusals: fake.refusals,
         freshness,
         lastRun: fake.lastRun,

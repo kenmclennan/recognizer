@@ -20,6 +20,7 @@ const hoisted = vi.hoisted(() => ({
   invoke: async (_command: string, _args?: Record<string, unknown>) =>
     undefined as unknown,
   listeners: new Map<string, Set<(event: { payload: unknown }) => void>>(),
+  transient: new WeakSet<object>(),
 }));
 
 export const bridge = hoisted;
@@ -46,11 +47,23 @@ vi.mock("@tauri-apps/api/event", () => ({
     const set = hoisted.listeners.get(event) ?? new Set();
 
     set.add(handler);
+    hoisted.transient.add(handler);
     hoisted.listeners.set(event, set);
 
     return () => set.delete(handler);
   },
 }));
+
+export function attachedCoreListeners(): number {
+  const handlers = hoisted.listeners.get("core-event");
+
+  if (!handlers) {
+    return 0;
+  }
+
+  return [...handlers].filter((handler) => !hoisted.transient.has(handler))
+    .length;
+}
 
 export type Line = Record<string, unknown>;
 

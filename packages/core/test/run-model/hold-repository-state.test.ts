@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_STRUCTURE_SETTINGS,
+  type LanguageRule,
   type RepositoryState,
   type RunReport,
+  uncheckedKindsOf,
 } from "../../src/index.js";
+import { createFakes } from "../fakes/container.js";
+import { FIXTURE_LANGUAGES } from "../fakes/fixture-languages.js";
 import {
   fakesWith,
   findingsOf,
@@ -1321,5 +1325,363 @@ describe("repository state holder installed facts", () => {
     holder.rereadInstalled();
 
     expect(holder.current().revision).toBe(before);
+  });
+  describe("row states", () => {
+    it("a_registered_sensor_with_a_current_document_reads_ran_then_stale_when_its_inputs_differ", () => {
+      const fakes = fakesWith("tally");
+      const holder = holderOver(fakes);
+
+      fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
+      fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+      holder.refresh();
+
+      const ran = holder.current();
+
+      expect(ran.rows.tally).toBe("ran");
+
+      holder.refresh();
+
+      expect(holder.current().revision).toBe(ran.revision);
+
+      fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h0" }));
+      holder.refresh();
+
+      expect(holder.current().rows.tally).toBe("stale");
+      expect(holder.current().revision).toBe(ran.revision + 1);
+    });
+
+    it("a_finished_run_with_a_current_document_reads_ran_not_stale", () => {
+      const fakes = fakesWith("tally");
+      const holder = holderOver(fakes);
+
+      fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
+      fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+      fakes.active.start({ sensors: ["tally"], phase: "running" });
+      fakes.active.report(started("tally"), ended("tally"));
+      holder.refresh();
+
+      expect(holder.current().rows.tally).toBe("ran");
+    });
+
+    it("a_registered_sensor_with_nothing_is_not_run_and_an_unregistered_entry_is_off", () => {
+      const fakes = fakesWith("tally", "margin");
+      const holder = holderOver(fakes);
+      const real = fakes.catalog.sensorsInEffect.bind(fakes.catalog);
+
+      fakes.catalog.sensorsInEffect = () =>
+        real().filter(({ name }) => name === "tally");
+      holder.refresh();
+
+      expect(holder.current().rows).toEqual({
+        tally: "not run",
+        margin: "off",
+      });
+    });
+
+    it("an_invalid_findings_file_is_failed_even_with_no_entry_held", () => {
+      const fakes = fakesWith("tally");
+      const holder = holderOver(fakes);
+
+      fakes.findings.invalidate("tally");
+      holder.refresh();
+
+      const state = holder.current();
+
+      expect(state.results.tally?.results).toEqual([]);
+      expect(state.rows.tally).toBe("failed");
+    });
+
+    it("an_invalid_overlay_alone_leaves_the_row_ran", () => {
+      const fakes = fakesWith("tally");
+      const holder = holderOver(fakes);
+
+      fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
+      fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+      fakes.findings.storedOverlays.set("tally", {
+        name: "tally",
+        status: "invalid",
+        reason: "bad",
+      });
+      holder.refresh();
+
+      expect(holder.current().results.tally?.unreadable).toBe(1);
+      expect(holder.current().rows.tally).toBe("ran");
+    });
+
+    it("a_failed_plugin_run_never_makes_the_row_failed", () => {
+      const fakes = fakesWith("tally");
+      const holder = holderOver(fakes);
+
+      fakes.active.start({ sensors: ["tally"], phase: "running" });
+      fakes.active.report(started("tally"), {
+        kind: "plugin-ended",
+        name: "tally",
+        state: "failed",
+        failure: { reason: "no tests", diagnosis: null },
+      });
+      holder.refresh();
+
+      expect(holder.current().rows.tally).toBe("not run");
+
+      fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
+      fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+      holder.refresh();
+
+      expect(holder.current().rows.tally).toBe("ran");
+    });
+
+    it("an_unregistered_stored_file_reads_ran_stale_or_failed", () => {
+      const fakes = fakesWith("tally");
+      const holder = holderOver(fakes);
+
+      fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
+      fakes.findings.save(ROOT, findingsOf("older", { "a.py": "h1" }));
+      holder.refresh();
+
+      expect(holder.current().rows.older).toBe("ran");
+
+      fakes.findings.save(ROOT, findingsOf("older", { "a.py": "h0" }));
+      holder.refresh();
+
+      expect(holder.current().rows.older).toBe("stale");
+
+      fakes.findings.invalidate("older");
+      holder.refresh();
+
+      expect(holder.current().rows.older).toBe("failed");
+    });
+
+    it("a_scoped_sensor_with_an_unmeasured_module_stays_ran_while_its_freshness_is_stale", () => {
+      const fakes = createFakes();
+
+      fakes.sensors.installed.set("tally", {
+        name: "tally",
+        runsTests: false,
+        held: false,
+        display: "TALLY",
+        scoped: true,
+      });
+      const holder = holderOver(fakes);
+
+      fakes.structure.save(
+        ROOT,
+        "python",
+        structureOf({ "a.py": "h1", "b.py": "h2" }),
+      );
+      fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+      holder.refresh();
+
+      const state = holder.current();
+
+      expect(state.freshness.tally?.state).toBe("stale");
+      expect(state.rows.tally).toBe("ran");
+    });
+
+    it("one_refresh_publishes_all_five_row_states", () => {
+      const fakes = fakesWith("tally", "margin", "ledger", "gauge", "spare");
+      const holder = holderOver(fakes);
+      const real = fakes.catalog.sensorsInEffect.bind(fakes.catalog);
+
+      fakes.catalog.sensorsInEffect = () =>
+        real().filter(({ name }) => name !== "spare");
+      fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
+      fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+      fakes.findings.save(ROOT, findingsOf("margin", { "a.py": "h0" }));
+      fakes.findings.invalidate("ledger");
+      holder.refresh();
+
+      expect(holder.current().rows).toEqual({
+        gauge: "not run",
+        ledger: "failed",
+        margin: "stale",
+        spare: "off",
+        tally: "ran",
+      });
+    });
+  });
+
+  describe("unchecked kinds per language", () => {
+    const expectedTable = () => {
+      const names = [
+        ...new Set(FIXTURE_LANGUAGES.map(({ name }) => name)),
+      ].sort();
+
+      return names
+        .map((language) => {
+          const rules = FIXTURE_LANGUAGES.filter(
+            ({ name }) => name === language,
+          );
+          const supplied = (kind: string) =>
+            rules.some((rule) => !uncheckedKindsOf(rule).includes(kind));
+
+          const display = rules.find(
+            (rule) => rule.display !== undefined && rule.display !== "",
+          )?.display;
+
+          return {
+            language,
+            display: display ?? language,
+            unchecked: ["test-file", "supertype", "private-import"].filter(
+              (kind) => !supplied(kind),
+            ),
+          };
+        })
+        .filter(({ unchecked }) => unchecked.length > 0);
+    };
+
+    it("publishes the real table from the committed language rules", () => {
+      const holder = holderOver(fakesWith());
+
+      expect(holder.current().analysis.uncheckedByLanguage).toEqual(
+        expectedTable(),
+      );
+      expect(holder.current().analysis.uncheckedByLanguage).toHaveLength(5);
+    });
+
+    it("publishes nothing when no scanner publishes a rule", () => {
+      const fakes = fakesWith();
+
+      fakes.languages.given = [];
+
+      expect(holderOver(fakes).current().analysis.uncheckedByLanguage).toEqual(
+        [],
+      );
+    });
+
+    it("reads the rules once and again only after rereadInstalled", () => {
+      const fakes = fakesWith();
+      const holder = holderOver(fakes);
+      const before = holder.current();
+
+      fakes.languages.given = [];
+      holder.refresh();
+
+      expect(holder.current().analysis.uncheckedByLanguage).toEqual(
+        before.analysis.uncheckedByLanguage,
+      );
+
+      holder.rereadInstalled();
+
+      expect(holder.current().analysis.uncheckedByLanguage).toEqual([]);
+      expect(holder.current().revision).toBe(before.revision + 1);
+    });
+
+    it("leaves the revision alone on a quiet refresh", () => {
+      const holder = holderOver(fakesWith());
+      const before = holder.current().revision;
+
+      holder.refresh();
+
+      expect(holder.current().revision).toBe(before);
+    });
+
+    it("publishes nothing on a failed read and retries on the next refresh", () => {
+      const fakes = fakesWith();
+      let failing = true;
+
+      fakes.languages.rules = (): LanguageRule[] => {
+        if (failing) {
+          throw new Error("unreadable");
+        }
+
+        return FIXTURE_LANGUAGES;
+      };
+
+      const holder = holderOver(fakes);
+
+      expect(holder.current().analysis.uncheckedByLanguage).toEqual([]);
+
+      failing = false;
+      holder.refresh();
+
+      expect(holder.current().analysis.uncheckedByLanguage).toEqual(
+        expectedTable(),
+      );
+    });
+  });
+});
+
+describe("an unreadable findings file is judged once", () => {
+  function heldTally() {
+    const fakes = fakesWith("tally");
+    const holder = holderOver(fakes);
+
+    fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
+    fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+    holder.refresh();
+
+    return { fakes, holder };
+  }
+
+  it("a_registered_name_holding_an_entry_is_failed_and_flagged_together", () => {
+    const { fakes, holder } = heldTally();
+
+    expect(holder.current().rows.tally).toBe("ran");
+    expect(holder.current().results.tally?.results).toHaveLength(1);
+
+    fakes.findings.invalidate("tally");
+    holder.refresh();
+
+    expect(holder.current().rows.tally).toBe("failed");
+    expect(holder.current().results.tally?.unreadable).toBe(1);
+  });
+
+  it("the_same_file_made_valid_again_is_ran_and_unflagged", () => {
+    const { fakes, holder } = heldTally();
+
+    fakes.findings.invalidate("tally");
+    holder.refresh();
+    fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+    holder.refresh();
+
+    expect(holder.current().rows.tally).toBe("ran");
+    expect(holder.current().results.tally?.unreadable).toBe(0);
+  });
+
+  it("an_unregistered_stored_name_is_failed_with_no_results_key", () => {
+    const fakes = fakesWith("tally");
+    const holder = holderOver(fakes);
+
+    fakes.findings.invalidate("margin");
+    holder.refresh();
+
+    expect(holder.current().rows.margin).toBe("failed");
+    expect(holder.current().results.margin).toBeUndefined();
+  });
+
+  it("one_refresh_mixes_no_entry_entry_overlay_and_valid_names", () => {
+    const fakes = fakesWith("bare", "held", "over", "plain");
+    const holder = holderOver(fakes);
+
+    fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
+    fakes.findings.save(ROOT, findingsOf("held", { "a.py": "h1" }));
+    fakes.findings.save(ROOT, findingsOf("over", { "a.py": "h1" }));
+    fakes.findings.save(ROOT, findingsOf("plain", { "a.py": "h1" }));
+    holder.refresh();
+
+    fakes.findings.invalidate("bare");
+    fakes.findings.invalidate("held");
+    fakes.findings.storedOverlays.set("over", {
+      name: "over",
+      status: "invalid",
+      reason: "bad",
+    });
+    holder.refresh();
+
+    const state = holder.current();
+
+    expect([
+      state.rows.bare,
+      state.rows.held,
+      state.rows.over,
+      state.rows.plain,
+    ]).toEqual(["failed", "failed", "ran", "ran"]);
+    expect([
+      state.results.bare?.unreadable,
+      state.results.held?.unreadable,
+      state.results.over?.unreadable,
+      state.results.plain?.unreadable,
+    ]).toEqual([0, 1, 1, 0]);
+    expect(state.results.bare?.results).toEqual([]);
   });
 });

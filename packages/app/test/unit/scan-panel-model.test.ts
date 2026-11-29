@@ -1,4 +1,9 @@
-import { type Diagnosis, type RunView, suiteStandings } from "@recognizer/core";
+import {
+  type Diagnosis,
+  Repository,
+  type RunView,
+  suiteStandings,
+} from "@recognizer/core";
 import type { ScanRunRecord } from "recognizer";
 import {
   estimateFrom,
@@ -473,6 +478,84 @@ describe("scanPanel and the structure sensor's duplication check", () => {
     ).rows.find((row) => row.key === "structure")?.note;
 
     expect(note).toBe("Duplication: run a scan. Complexity: run a scan");
+  });
+
+  describe("partly checked languages on the Structural analysis row", () => {
+    const BY_LANGUAGE = [
+      { language: "python", display: "Python", unchecked: ["supertype"] },
+      {
+        language: "typescript",
+        display: "TypeScript",
+        unchecked: ["supertype", "private-import"],
+      },
+    ];
+    const held = (...languages: string[]) =>
+      Repository.join(
+        languages.map((language) =>
+          repositoryFrom(
+            [
+              {
+                modules: [{ id: `a.${language}` }],
+                edges: [],
+                files: [{ path: `a.${language}`, hash: "h" }],
+              },
+            ],
+            language,
+          ),
+        ),
+      );
+    const noteOf = (over: Partial<PanelInput>) =>
+      scanPanel(
+        input({
+          sensors: [{ name: "structure", status: "ran" }],
+          lines: allCurrent([]),
+          ...over,
+        }),
+      ).rows.find((row) => row.key === "structure")?.note;
+
+    it("names only the languages the repository holds", () => {
+      expect(
+        noteOf({
+          scans: held("python"),
+          uncheckedByLanguage: BY_LANGUAGE,
+        }),
+      ).toBe(
+        "Python is not checked for supertype links, so those findings are unknown, not clean.",
+      );
+    });
+
+    it("names every held language in published order and joins its kinds", () => {
+      expect(
+        noteOf({
+          scans: held("python", "typescript"),
+          uncheckedByLanguage: BY_LANGUAGE,
+        }),
+      ).toBe(
+        "Python is not checked for supertype links, so those findings are unknown, not clean. TypeScript is not checked for supertype links and private imports, so those findings are unknown, not clean.",
+      );
+    });
+
+    it("follows the unmeasured parts", () => {
+      expect(
+        noteOf({
+          sensors: [
+            { name: "structure", status: "ran", notMeasured: ["duplication"] },
+          ],
+          scans: held("python"),
+          uncheckedByLanguage: BY_LANGUAGE,
+        }),
+      ).toBe(
+        "Duplication: run a scan. Python is not checked for supertype links, so those findings are unknown, not clean.",
+      );
+    });
+
+    it("adds nothing when the list is empty or absent or no scans are held", () => {
+      expect(
+        noteOf({ scans: held("python"), uncheckedByLanguage: [] }),
+      ).toBeNull();
+      expect(noteOf({ scans: held("python") })).toBeNull();
+      expect(noteOf({ uncheckedByLanguage: BY_LANGUAGE })).toBeNull();
+    });
   });
 
   it("reads an unticked Structural analysis row as its last result, with no off state", () => {
@@ -1317,27 +1400,19 @@ describe("scanPanel freshness", () => {
       ),
     });
 
-  it("reads a sensor whose answered freshness is stale as stale and one that is not as ran", () => {
+  it("reads a sensor core publishes as stale as stale and one it publishes as ran as ran", () => {
     const given = base({ "a.py": "ha", "b.py": "hb" });
     const reported = { at: new Date(NOW).toISOString(), commit: "abcdef0123" };
-    const answer = (stale: boolean) => ({
-      crap: {
-        valid: true,
-        current: ["a.py", "b.py"],
-        recorded: ["a.py", "b.py"],
-        outOfDate: 0,
-        stale,
-      },
-    });
-    const staleOf = (stale: boolean) =>
+    const staleOf = (status: "ran" | "stale") =>
       scanPanel({
         ...given,
-        sensors: [{ ...crap({ "a.py": "ha", "b.py": "hb" }), reported }],
-        freshness: answer(stale),
+        sensors: [
+          { ...crap({ "a.py": "ha", "b.py": "hb" }), reported, status },
+        ],
       }).reports.find(({ name }) => name === "crap")?.stale;
 
-    expect(staleOf(false)).toBe(false);
-    expect(staleOf(true)).toBe(true);
+    expect(staleOf("ran")).toBe(false);
+    expect(staleOf("stale")).toBe(true);
   });
 
   it("keeps the second line of a ran, partly row when a file gap replaces the state", () => {

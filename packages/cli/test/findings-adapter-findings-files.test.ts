@@ -9,10 +9,14 @@ import { join } from "node:path";
 import { readFindingsFiles, type SensorFindings } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
+import { FakeFindingsRepository } from "../../core/test/fakes/fake-findings-repository.js";
 import { FindingsAdapter } from "../src/adapters/filesystem/findings-adapter.js";
 import type { FindingsDocument } from "../src/adapters/filesystem/findings-document-types.js";
+import {
+  findingsFile,
+  readStoredFindings,
+} from "../src/adapters/filesystem/findings-files.js";
 import { type Io, nodeIo } from "../src/cli.js";
-import { findingsFile, readStoredFindings } from "../src/findings-files.js";
 import { buildFreshness } from "../src/result-freshness.js";
 import { repositoryFrom } from "./repository-from.js";
 
@@ -396,5 +400,82 @@ describe("a commit's results on disk", () => {
 
     expect(held?.stored[0]).toMatchObject({ name: "tally", status: "invalid" });
     expect(existsSync(file)).toBe(true);
+  });
+});
+
+describe("the adapter's findings paths and document reader", () => {
+  const sha = "b".repeat(40);
+
+  function adapterAt() {
+    const root = makeTempDir("findings-paths-");
+
+    return { root, adapter: new FindingsAdapter(nodeIo()) };
+  }
+
+  it("names the findings path per scope kind and the overlay beside it", () => {
+    const { root, adapter } = adapterAt();
+
+    expect(adapter.findingsPath(root, "tally")).toBe(
+      join(root, ".recognizer", "cache", "findings", "tally.json"),
+    );
+    expect(
+      adapter.findingsPath(root, "tally", { kind: "commit", commit: sha }),
+    ).toBe(
+      join(
+        root,
+        ".recognizer",
+        "cache",
+        "commits",
+        sha,
+        "findings",
+        "tally.json",
+      ),
+    );
+    expect(adapter.overlayPathOf(adapter.findingsPath(root, "tally"))).toBe(
+      join(root, ".recognizer", "cache", "overlays", "tally.json"),
+    );
+    expect(() =>
+      adapter.findingsPath(root, "tally", { kind: "commit", commit: "abc" }),
+    ).toThrow();
+  });
+
+  it("returns the working-tree document and throws for a missing or non-schema file", () => {
+    const { root, adapter } = adapterAt();
+    const document: SensorFindings = {
+      sensor: { name: "tally", version: "1" },
+      commit: "c0ffee1",
+      modified: false,
+      settings: {},
+      findings: [],
+    };
+
+    expect(() => adapter.readDocument(root, "tally")).toThrow();
+
+    adapter.save(root, document);
+
+    expect(adapter.readDocument(root, "tally")).toMatchObject({
+      sensor: { name: "tally" },
+      commit: "c0ffee1",
+    });
+
+    writeFileSync(adapter.findingsPath(root, "tally"), '{"not":"findings"}');
+
+    expect(() => adapter.readDocument(root, "tally")).toThrow();
+  });
+
+  it("agrees with the fake repository on the path strings", () => {
+    const { adapter } = adapterAt();
+    const fake = new FakeFindingsRepository();
+    const commit = { kind: "commit", commit: sha } as const;
+
+    expect(fake.findingsPath("/r", "tally")).toBe(
+      adapter.findingsPath("/r", "tally"),
+    );
+    expect(fake.findingsPath("/r", "tally", commit)).toBe(
+      adapter.findingsPath("/r", "tally", commit),
+    );
+    expect(fake.overlayPathOf(fake.findingsPath("/r", "tally", commit))).toBe(
+      adapter.overlayPathOf(adapter.findingsPath("/r", "tally", commit)),
+    );
   });
 });

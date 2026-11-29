@@ -41,6 +41,7 @@ function readerOf(files: Record<string, string>) {
         refused: [],
       },
       overlays: { files: [], refused: [] },
+      documentOrder: Object.keys(files),
       refusals: {},
       freshness: {},
       lastRun: null,
@@ -60,10 +61,84 @@ describe("senseRepository over an unreadable config", () => {
       { ...NO_INPUTS, configProblem: "sensors: [ is not valid" },
       readerOf({ structure: documentText(stored) }),
       analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS, stored),
+      {},
     );
 
     expect(statusOf(run, "config.yaml")).toMatchObject({ status: "failed" });
     expect(statusOf(run, "structure")).toMatchObject({ status: "ran" });
+  });
+});
+
+describe("senseRepository over the row states core publishes", () => {
+  const statusesFor = async (
+    files: Record<string, string>,
+    rows: Parameters<typeof senseRepository>[4],
+    refused: string[] = [],
+    registeredSensors: string[] = [],
+  ) => {
+    const reader = readerOf(files);
+    const run = await senseRepository(
+      scans,
+      { ...NO_INPUTS, registeredSensors },
+      {
+        readResults: async () => {
+          const stored = await reader.readResults();
+
+          return { ...stored, findings: { ...stored.findings, refused } };
+        },
+      },
+      analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
+      rows,
+    );
+
+    return run.statuses;
+  };
+  const lint = {
+    lint: documentText({
+      ...secondSensorDocument("shop/main.py"),
+      sensor: { name: "lint", version: "1" },
+    }),
+  };
+
+  it("takes a ran or stale status from the published state", async () => {
+    const ran = await statusesFor(lint, { lint: "ran" });
+    const stale = await statusesFor(lint, { lint: "stale" });
+
+    expect(ran.find(({ name }) => name === "lint")?.status).toBe("ran");
+    expect(stale.find(({ name }) => name === "lint")?.status).toBe("stale");
+  });
+
+  it("builds a failed row with the could-not-be-read reason from a published failed state, and one from a refused name core does not list", async () => {
+    const statuses = await statusesFor({}, { broken: "failed" }, ["skewed"]);
+
+    expect(statuses.find(({ name }) => name === "broken")).toEqual({
+      name: "broken",
+      status: "failed",
+      reason: "could not be read",
+    });
+    expect(statuses.find(({ name }) => name === "skewed")).toMatchObject({
+      status: "failed",
+      reason: "could not be read",
+    });
+  });
+
+  it("builds a not run row from a published not run state and from a registered name core does not list", async () => {
+    const statuses = await statusesFor({}, { idle: "not run" }, [], ["late"]);
+
+    expect(statuses.find(({ name }) => name === "idle")).toEqual({
+      name: "idle",
+      status: "not run",
+    });
+    expect(statuses.find(({ name }) => name === "late")).toEqual({
+      name: "late",
+      status: "not run",
+    });
+  });
+
+  it("shows no row for a published off state", async () => {
+    const statuses = await statusesFor({}, { spare: "off" });
+
+    expect(statuses.some(({ name }) => name === "spare")).toBe(false);
   });
 });
 
@@ -121,6 +196,7 @@ describe("withSensors over answered lists", () => {
           refused: [],
         },
         overlays: { files: [], refused: [] },
+        documentOrder: ["lint"],
         refusals: {},
         freshness: {},
         lastRun: null,
@@ -160,10 +236,74 @@ describe("withSensors over answered lists", () => {
           NO_INPUTS,
           listed(shown, hidden),
           analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
+          { lint: "ran" },
         )
       ).statuses.find((status) => status.name === "lint")?.findings;
 
     expect(await counted(["a", "b"], ["c"])).toBe(3);
     expect(await counted([], [])).toBe(0);
+  });
+});
+
+describe("withSensors passes the documents in the order the answer gives", () => {
+  const document = readFindingsText(
+    documentText(secondSensorDocument("shop/main.py")),
+    "lint",
+  );
+  const { findings: _records, ...header } = document;
+
+  const fileOf = (name: string) => ({
+    name,
+    document: { ...header, sensor: { name, version: "1" } },
+    modifiedMs: null,
+    shown: [],
+    hidden: [],
+    measured: [],
+  });
+
+  const emptyLoaded = {
+    modules: [],
+    scans: [],
+    repository: Repository.empty,
+    policy: null,
+    baseline: null,
+    notices: [],
+    findings: [],
+    split: {},
+    measured: {},
+    sensors: [],
+  };
+
+  const answering = (names: string[], documentOrder: string[]) => ({
+    ...inertSensors,
+    readResults: async () => ({
+      findings: { files: names.map(fileOf), refused: [] },
+      overlays: { files: [], refused: [] },
+      documentOrder,
+      refusals: {},
+      freshness: {},
+      lastRun: null,
+    }),
+  });
+
+  it("lists exactly the named documents in the named order", async () => {
+    const loaded = await withSensors(
+      emptyLoaded,
+      answering(["review", "structure", "lint"], ["structure", "lint"]),
+    );
+
+    expect(loaded.findings.map(({ sensor }) => sensor.name)).toEqual([
+      "structure",
+      "lint",
+    ]);
+  });
+
+  it("skips a name with no file", async () => {
+    const loaded = await withSensors(
+      emptyLoaded,
+      answering(["lint"], ["structure", "lint"]),
+    );
+
+    expect(loaded.findings.map(({ sensor }) => sensor.name)).toEqual(["lint"]);
   });
 });

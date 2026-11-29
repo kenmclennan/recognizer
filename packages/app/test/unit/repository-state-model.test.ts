@@ -96,6 +96,7 @@ function snapshot(
     unreadableReports: 0,
     inputsDigest: "d",
     analysis: analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
+    rows: {},
     ...extra,
   };
 }
@@ -191,7 +192,6 @@ describe("repository state model", () => {
     );
 
     expect(row?.unreadable).toBe(true);
-    expect(row?.status).toBe("failed");
   });
 
   it("an unreadable catalog shows unavailable with every registered row", () => {
@@ -246,32 +246,6 @@ describe("repository state model", () => {
     expect(runActivity(cli, false)).toEqual({ busy: true, external: true });
     expect(runActivity(own, false)).toEqual({ busy: true, external: true });
     expect(runActivity(ended, false)).toEqual({ busy: false, external: false });
-  });
-
-  it("a stale freshness shows the row stale and a plugin without results shows not run", () => {
-    const state = snapshot(1, ["crap", "mutation"], {
-      results: resultFor("crap"),
-      freshness: { crap: { state: "stale", outOfDate: ["tests"] } },
-    });
-    const rows = sensorRows(state);
-
-    expect(rows[0]?.status).toBe("stale");
-    expect(rows[1]?.status).toBe("not run");
-  });
-
-  it("a_finished_run_with_current_freshness_reads_ran_not_stale", () => {
-    const finished = {
-      ...run("finished", [plugin("crap", "finished")]),
-      endedAt: "2026-11-24T10:05:00Z",
-      exit: 0,
-    };
-    const state = snapshot(4, ["crap"], {
-      run: finished,
-      results: resultFor("crap"),
-      freshness: { crap: { state: "current", outOfDate: [] } },
-    });
-
-    expect(sensorRows(state)[0]?.status).toBe("ran");
   });
 });
 
@@ -379,6 +353,7 @@ describe("the installed sensors and stored results the app reads from a snapshot
   it("splits texts into findings and overlay files, flags a problem as refused and stamps the reported time", () => {
     const stored = storedResultsOf({
       revision: 2,
+      documentOrder: ["crap"],
       refusals: {},
       lastRun: null,
       plugins: {
@@ -498,6 +473,14 @@ describe("the run card reads the snapshot's last finished run", () => {
     const before = finished(null, "running");
     const after = finished("2026-11-25T01:00:00.000Z", "finished");
 
+    expect(panelChanged(before, after)).toBe(true);
+  });
+
+  it("reloads the panel when only a row state changes", () => {
+    const before = snapshot(1, ["crap"], { rows: { crap: "ran" } });
+    const after = snapshot(2, ["crap"], { rows: { crap: "stale" } });
+
+    expect(panelChanged(before, before)).toBe(false);
     expect(panelChanged(before, after)).toBe(true);
   });
 });

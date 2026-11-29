@@ -1,6 +1,14 @@
-import { join } from "node:path";
-import { identityKey, type PolicyRule } from "@recognizer/core";
-import { parseBaseline } from "../adapters/filesystem/baseline-adapter.js";
+import {
+  type BaselineRepository,
+  identityKey,
+  type PolicyRule,
+} from "@recognizer/core";
+import {
+  BASELINE_RELATIVE,
+  BaselineAdapter,
+  BaselineUnreadable,
+  baselineFile,
+} from "../adapters/filesystem/baseline-adapter.js";
 import { parsePolicy } from "../adapters/filesystem/policy-translator.js";
 import type { Io } from "../cli.js";
 import { type Config, configFile, policyFile } from "../config.js";
@@ -61,6 +69,28 @@ function parsed<T>(
   }
 }
 
+function readBaseline(
+  baselines: BaselineRepository,
+  path: string,
+  refused: string[],
+): { value: string[] | null; problem: string | null } {
+  if (!baselines.exists(path)) {
+    return { value: null, problem: null };
+  }
+
+  try {
+    return { value: baselines.read(path).map(identityKey), problem: null };
+  } catch (error) {
+    if (error instanceof BaselineUnreadable) {
+      refused.push(`${BASELINE_RELATIVE}: ${error.reason}`);
+
+      return { value: null, problem: null };
+    }
+
+    return { value: null, problem: problemOf(error) };
+  }
+}
+
 export function readPolicy(io: Io, root: string): PolicyRule[] | null {
   const text = readInput(io, policyFile(root), ".recognizer/policy.yaml", []);
 
@@ -81,16 +111,12 @@ export function readInputs(io: Io, root: string): InputsAnswer {
     ".recognizer/policy.yaml",
     refused,
   );
-  const baselineText = readInput(
-    io,
-    join(root, ".recognizer", "baselines", "violations.json"),
-    ".recognizer/baselines/violations.json",
-    refused,
-  );
   const config = parsed(configText, (text) => parseConfig(text));
   const policy = parsed(policyText, parsePolicy);
-  const baseline = parsed(baselineText, (text) =>
-    parseBaseline(text).map(identityKey),
+  const baseline = readBaseline(
+    new BaselineAdapter(io),
+    baselineFile(root),
+    refused,
   );
 
   return {

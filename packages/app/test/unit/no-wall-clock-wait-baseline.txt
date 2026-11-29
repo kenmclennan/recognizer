@@ -7,7 +7,6 @@ packages/app/test/unit/change-title-look.test.ts
 packages/app/test/unit/change-views-look.test.ts
 packages/app/test/unit/commits-panel-look.test.ts
 packages/app/test/unit/explorer-carry-look.test.ts
-packages/app/test/unit/explorer-describe-look.test.ts
 packages/app/test/unit/explorer-drive-look.test.ts
 packages/app/test/unit/explorer-health-principles.test.ts
 packages/app/test/unit/explorer-messages-look.test.ts
@@ -19,7 +18,6 @@ packages/app/test/unit/explorer-window-look.test.ts
 packages/app/test/unit/findings-panel-look-root.test.ts
 packages/app/test/unit/folder-compaction-look.test.ts
 packages/app/test/unit/freshness-look.test.ts
-packages/app/test/unit/inspector-cards-look.test.ts
 packages/app/test/unit/layout-worker-build.test.ts
 packages/app/test/unit/member-marks-look.test.ts
 packages/app/test/unit/metrics-contents-look.test.ts
@@ -34,5 +32,4 @@ packages/app/test/unit/scan-panel-look.test.ts
 packages/app/test/unit/scan-panel-state-look.test.ts
 packages/app/test/unit/setup-modal-look.test.ts
 packages/app/test/unit/setup-model.test.ts
-packages/app/test/unit/trail-look.test.ts
 packages/app/test/unit/view-heading-look.test.ts

@@ -2,8 +2,10 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   BaselineAdapter,
+  BaselineUnreadable,
   parseBaseline,
 } from "../src/adapters/filesystem/baseline-adapter.js";
+import { InputError } from "../src/errors.js";
 import { fakeIo, ROOT } from "./scan-helpers.js";
 
 const PATH = `${ROOT}/.recognizer/baselines/violations.json`;
@@ -14,6 +16,16 @@ const VALID = `${JSON.stringify({
     { from: "c.py", to: "d.py", kind: "depends" },
   ],
 })}\n`;
+
+function thrownBy(run: () => unknown): unknown {
+  try {
+    run();
+  } catch (error) {
+    return error;
+  }
+
+  return undefined;
+}
 
 describe("the baseline adapter", () => {
   it("reads_writes_and_reports_the_baseline_file", () => {
@@ -37,9 +49,23 @@ describe("the baseline adapter", () => {
     const baselines = new BaselineAdapter(io);
 
     expect(() => baselines.read(PATH)).toThrow(/^baseline is not valid JSON: /);
+
+    const invalid = thrownBy(() => baselines.read(PATH));
+
+    expect(invalid).toBeInstanceOf(InputError);
+    expect(invalid).not.toBeInstanceOf(BaselineUnreadable);
+
     expect(() => baselines.read(`${ROOT}/missing.json`)).toThrow(
       `cannot read baseline file: ${ROOT}/missing.json`,
     );
+
+    const unreadable = thrownBy(() => baselines.read(`${ROOT}/missing.json`));
+
+    expect(unreadable).toBeInstanceOf(BaselineUnreadable);
+    expect((unreadable as BaselineUnreadable).reason).not.toBe("");
+    expect((unreadable as BaselineUnreadable).messages).toEqual([
+      `cannot read baseline file: ${ROOT}/missing.json`,
+    ]);
   });
 
   it("reads the committed check baseline as parseBaseline does", () => {

@@ -1,78 +1,119 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { collectFacts, FAKE_WORKER, here, webkit } from "../../src/look-page";
+import { digestOf, lookRoot, scanProgram } from "../look-root";
 
-const HARNESS = `
-window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
-import { loadedOf, mountExplorer } from ${JSON.stringify(here("../test/unit/look-support.ts"))};
-${FAKE_WORKER}
-
-const members = [
+const TEXT = "x = 1\n";
+const MEMBERS = [
   { name: "K", kind: "constant", exported: true, value: "30000", line: 2 },
-  { name: "C", kind: "class", exported: true, line: 3, bases: ["Exception", "Base"],
+  {
+    name: "C",
+    kind: "class",
+    exported: true,
+    line: 3,
+    bases: ["Exception", "Base"],
     fields: [
       { name: "a", type: "int", line: 4, private: false },
       { name: "_b", line: 7, private: true },
     ],
     methods: [
-      { name: "go", line: 5, params: [{ name: "x", type: "int" }, { name: "y" }], returns: "string" },
+      {
+        name: "go",
+        line: 5,
+        params: [{ name: "x", type: "int" }, { name: "y" }],
+        returns: "string",
+        private: false,
+      },
       { name: "_h", line: 9, params: [], private: true },
-    ] },
-  { name: "f", kind: "function", exported: true, line: 11, params: [], returns: "void" },
+    ],
+  },
+  {
+    name: "f",
+    kind: "function",
+    exported: true,
+    line: 11,
+    params: [],
+    returns: "void",
+  },
   { name: "Alias", kind: "type", exported: true, line: 13 },
   { name: "_g", kind: "function", exported: false, line: 14, params: [] },
-  { name: "I", kind: "interface", exported: true, line: 16, bases: [], fields: [], methods: [] },
+  {
+    name: "I",
+    kind: "interface",
+    exported: true,
+    line: 16,
+    bases: [],
+    fields: [],
+    methods: [],
+  },
 ];
-const scan = {
+const MODULES = ["p/m.py", "p/o.py"];
+const SCAN = {
+  files: MODULES.map((path) => ({ path, hash: digestOf(TEXT) })),
   modules: [
-    { id: "p/m.py", kind: "module", members },
-    { id: "p/o.py", kind: "module", members: [{ name: "only", kind: "function", exported: true, line: 1, params: [] }] },
+    { id: "p/m.py", kind: "module", members: MEMBERS },
+    {
+      id: "p/o.py",
+      kind: "module",
+      members: [
+        { name: "only", kind: "function", exported: true, line: 1, params: [] },
+      ],
+    },
   ],
   edges: [],
   foreign: [],
 };
-const loaded = loadedOf({ modules: scan.modules.map((m) => m.id), scans: [{ file: "scan.json", scan }] });
 
-const tick = () => new Promise((resolve) => setTimeout(resolve, 40));
+const HARNESS = (recording: unknown) => `
+window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
+import { drawRecording } from ${JSON.stringify(here("../test/look-draw.ts"))};
+${FAKE_WORKER}
+
+const recording = ${JSON.stringify(recording)};
+
+const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 const click = (node) => node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
 const host = document.getElementById("content");
-const q = (selector) => host.querySelector(selector);
-const qa = (selector) => [...host.querySelectorAll(selector)];
+const q = (selector) => document.querySelector(selector);
+const qa = (selector) => [...document.querySelectorAll(selector)];
 const cs = (node) => getComputedStyle(node);
 
-function newStorage(seed) {
-  const memory = new Map(seed ? [["recognizer.show-private", seed]] : []);
-  return {
-    memory,
-    getItem: (key) => (memory.has(key) ? memory.get(key) : null),
-    setItem: (key, value) => { memory.set(key, value); },
-  };
+const KEY = "recognizer.show-private";
+let drawn = null;
+
+async function open(seed) {
+  drawn?.dispose();
+  host.replaceChildren();
+  localStorage.clear();
+  if (seed !== null) {
+    localStorage.setItem(KEY, seed);
+  }
+  drawn = await drawRecording(host, recording);
+  await until(() => q('.tree .row[data-path="p"]'));
 }
 
-const noop = () => {};
-
-async function open(storage) {
-  host.replaceChildren();
-  const explorer = mountExplorer({ container: host, loaded, title: "demo", onCount: noop, post: noop, storage });
+async function until(find) {
+  for (let waited = 0; waited < 400 && !find(); waited += 1) {
+    await tick();
+  }
   await tick();
-  return explorer;
 }
 
 async function select(id) {
   if (!q('.tree .row[data-path="' + id + '"]')) {
     click(q('.tree .row[data-path="p"] .name'));
-    await tick();
+    await until(() => q('.tree .row[data-path="' + id + '"] .reye'));
   }
   const check = q('.tree .row[data-path="' + id + '"] .reye');
   if (check.getAttribute("aria-pressed") !== "true") {
     click(check);
-    await tick();
+    await until(() => q('.box[data-id="' + id + '"] .box-body'));
   }
   click(q('.box[data-id="' + id + '"] .box-body'));
   await tick();
   if (!q(".inspector-panel .pswitch")) {
     click(q('.selection-bar [aria-label^="Contents"]'));
-    await tick();
+    await until(() => q(".inspector-panel .pswitch"));
   }
 }
 
@@ -135,8 +176,7 @@ function snap() {
 
 (async () => {
   const facts = {};
-  const storage = newStorage(null);
-  let explorer = await open(storage);
+  await open(null);
 
   await select("p/m.py");
   facts.off = snap();
@@ -144,31 +184,31 @@ function snap() {
   click(q(".inspector-panel .pswitch"));
   await tick();
   facts.on = snap();
-  facts.stored = storage.memory.get("recognizer.show-private");
+  facts.stored = localStorage.getItem(KEY);
 
   await select("p/o.py");
   facts.otherModule = snap().switchOn;
   await select("p/m.py");
   facts.backAgain = snap().switchOn;
 
-  explorer.dispose();
-  await open(storage);
+  const carry = localStorage.getItem(KEY);
+  await open(carry);
   await select("p/m.py");
   facts.newWindow = snap().switchOn;
 
-  explorer = await open(newStorage(null));
+  await open(null);
   await select("p/m.py");
   facts.emptyStorage = snap().switchOn;
 
-  explorer = await open(newStorage("1"));
+  await open("1");
   await select("p/m.py");
   facts.badStorage = snap().switchOn;
 
-  localStorage.setItem("recognizer.show-private", "true");
-  facts.realStorage = localStorage.getItem("recognizer.show-private");
+  localStorage.setItem(KEY, "true");
+  facts.realStorage = localStorage.getItem(KEY);
 
   document.getElementById("out").textContent = btoa(unescape(encodeURIComponent(JSON.stringify(facts))));
-})().catch((e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + e.stack); });
+})().catch((e) => { document.getElementById("out").textContent = btoa(unescape(encodeURIComponent("ERR " + e.message + " " + e.stack))); });
 `;
 
 const PINNED = {
@@ -226,7 +266,15 @@ describe.skipIf(webkit === undefined)("the Contents cards", () => {
   let facts = {} as Facts;
 
   beforeAll(async () => {
-    facts = await collectFacts<Facts>(HARNESS, "cards");
+    const { produced: _produced, ...recording } = await lookRoot({
+      config: "sensors:\n  structure: off\n",
+      files: Object.fromEntries(MODULES.map((id) => [id, TEXT])),
+      programs: {
+        "recognizer-scan-typescript": scanProgram(SCAN, ["python"]),
+      },
+    });
+
+    facts = await collectFacts<Facts>(HARNESS(recording), "cards");
   }, scaledTimeout(240000));
 
   const pin = PINNED;

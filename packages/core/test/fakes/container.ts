@@ -217,6 +217,7 @@ export function repositoryStateDependenciesOf(
     policy: fakes.policy,
     baseline: fakes.baseline,
     currentTests: fakes.currentTests,
+    languages: fakes.languages,
     clock: fakes.clock,
   };
 }

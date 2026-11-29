@@ -1,7 +1,6 @@
 import { noneRegistered } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { run } from "../src/cli.js";
-import { answerPath, markerPath, progressPath } from "../src/scan-marker.js";
 import {
   APP_CONFIG,
   describerManifestText,
@@ -14,6 +13,11 @@ import {
   scanJson,
   TYPESCRIPT,
 } from "./scan-helpers.js";
+import {
+  answerPath,
+  markerPath,
+  progressPath,
+} from "./support/scan-run-files.js";
 import { sensorManifest } from "./support/sensor-program.js";
 
 const PY_CACHE = `${ROOT}/.recognizer/cache/scan.python.json`;
