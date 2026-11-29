@@ -2907,12 +2907,12 @@ describe("the preflight flow", () => {
     gate.open();
   });
 
-  describe("a refused open", () => {
+  describe("an open whose delivery is held", () => {
     const cachedFiles = {
       ".recognizer/cache/scan.typescript.json": JSON.stringify(committedScan()),
     };
 
-    const refusedOpen = async (
+    const heldOpen = async (
       kind: "run" | "outcome",
       files: Record<string, string>,
     ) => {
@@ -2945,18 +2945,18 @@ describe("the preflight flow", () => {
       "a refused run record": "outcome",
     } as const;
 
-    for (const [name, kind] of Object.entries(ways)) {
-      it(`adopts the cached scan and blocks nothing for ${name}`, async () => {
-        const root = await refusedOpen(kind, cachedFiles);
+    for (const kind of Object.values(ways)) {
+      it(`adopts the cached scan and blocks nothing when the open's ${kind} delivery is held`, async () => {
+        const root = await heldOpen(kind, cachedFiles);
 
         expect(root.view.explorers.length).toBe(1);
         expect(root.view.messages).toEqual([]);
       });
     }
 
-    it("opens an explorer and blocks nothing when nothing is cached, however the refusal arrives", async () => {
+    it("opens an explorer and blocks nothing when nothing is cached, however the held delivery arrives", async () => {
       for (const kind of Object.values(ways)) {
-        const root = await refusedOpen(kind, {});
+        const root = await heldOpen(kind, {});
 
         expect(root.view.explorers.length).toBe(1);
         expect(root.view.messages).toEqual([]);
@@ -2964,7 +2964,7 @@ describe("the preflight flow", () => {
     });
 
     for (const [name, kind] of Object.entries(ways)) {
-      it(`changes nothing with an explorer open for ${name}`, async () => {
+      it(`changes nothing for a refused scan with an explorer open and its delivery held for ${name}`, async () => {
         const { root, opened, host } = await begin({
           alpha: { gaps: gapped(GAP_LINE) },
         });
@@ -4212,6 +4212,16 @@ describe("createRescanner", () => {
           .map((one) => one.input.text)
           .filter((text) => /^Scan (complete|failed)/.test(text));
 
+      const beginAfterOpenEnd = async () => {
+        const { root } = await begin({ alpha: {} }, { alignedWallClock: true });
+
+        await untilHolds(root.service, () =>
+          outcomes(root).length === 1 ? true : undefined,
+        );
+
+        return root;
+      };
+
       const lifecycle = (root: Root) =>
         root.view.tray.posted.filter((one) =>
           /^Scan (started|complete|failed)/.test(one.input.text),
@@ -4219,21 +4229,18 @@ describe("createRescanner", () => {
 
       for (const phase of ["finished", "failed"] as const) {
         it(`announces a second command-line scan that ended before the app read it (${phase})`, async () => {
-          const { root } = await begin(
-            { alpha: {} },
-            { alignedWallClock: true },
-          );
+          const root = await beginAfterOpenEnd();
 
           const before = lifecycle(root).length;
 
           await write(root, record(root, phase, "run-first"));
 
-          expect(outcomes(root)).toHaveLength(1);
+          expect(outcomes(root)).toHaveLength(2);
 
           await write(root, record(root, phase, "run-second"));
 
-          expect(outcomes(root)).toHaveLength(2);
-          expect(outcomes(root)[1]).toMatch(
+          expect(outcomes(root)).toHaveLength(3);
+          expect(outcomes(root)[2]).toMatch(
             phase === "finished"
               ? /^Scan complete - /
               : /^Scan failed - scan: /,
@@ -4242,14 +4249,11 @@ describe("createRescanner", () => {
 
           await write(root, record(root, phase, "run-second", 5000));
 
-          expect(outcomes(root)).toHaveLength(2);
+          expect(outcomes(root)).toHaveLength(3);
         });
 
         it(`ignores an earlier command-line scan's end delivered again after a later one ended (${phase})`, async () => {
-          const { root } = await begin(
-            { alpha: {} },
-            { alignedWallClock: true },
-          );
+          const root = await beginAfterOpenEnd();
 
           const before = lifecycle(root).length;
 
@@ -4257,10 +4261,23 @@ describe("createRescanner", () => {
           await write(root, record(root, phase, "run-second"));
           await write(root, record(root, phase, "run-first", 5000));
 
-          expect(outcomes(root)).toHaveLength(2);
+          expect(outcomes(root)).toHaveLength(3);
           expect(lifecycle(root).length - before).toBe(4);
         });
       }
+
+      it("announces the end of the scan the window opened with once, however late its record is read", async () => {
+        const { root } = await begin({ alpha: {} }, { alignedWallClock: true });
+
+        await untilHolds(root.service, () =>
+          outcomes(root).length === 1 ? true : undefined,
+        );
+
+        await root.service.signal(3000);
+        await root.service.signal(3000);
+
+        expect(outcomes(root)).toHaveLength(1);
+      });
     });
 
     it("stops through the port once for a command-line run", async () => {
@@ -4434,7 +4451,7 @@ describe("createRescanner", () => {
 });
 
 describe("the preflight flow", () => {
-  describe("a refused open", () => {
+  describe("a refused Scan with an explorer open", () => {
     it("posts the warning when the cache is adopted", async () => {
       const gaps = [
         gapOf(GAP_LINE),
