@@ -2752,13 +2752,14 @@ describe("the preflight flow", () => {
       expect(host.runView?.().starting).not.toBeNull();
 
       host.stop();
-      await root.service.signal(1500);
     } finally {
       hold.release();
     }
 
     await settledRun(root, opened);
-    await root.service.signal(1500);
+    await reaches(root, () =>
+      host.runView?.().run?.state === "stopped" ? true : undefined,
+    );
 
     expect(host.runView?.().starting).toBeNull();
     expect(host.runView?.().run?.state).toBe("stopped");
@@ -3516,9 +3517,7 @@ describe("replaying a previous finished run at open", () => {
   async function finishPrevious(root: Root) {
     const other = startExternal(root, { describe: false, sense: ["alpha"] });
 
-    for (let turn = 0; turn < 20; turn += 1) {
-      await other.advance(300);
-    }
+    await other.until(() => other.lines.find((line) => "outcome" in line));
 
     return other;
   }
@@ -3966,7 +3965,7 @@ describe("createRescanner", () => {
       );
       const other = startExternal(root, { describe: false, sense: ["alpha"] });
 
-      await other.advance(300);
+      await other.until(() => other.lines.find((line) => "ok" in line));
 
       const before = starts.length;
 
