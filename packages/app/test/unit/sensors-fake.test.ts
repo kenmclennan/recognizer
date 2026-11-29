@@ -16,10 +16,10 @@ import {
 import { documentText } from "./sensor-findings-from";
 
 describe("fakeSensors describer", () => {
-  it("returns the config's describer when it has one", async () => {
+  it("returns the describer it was given", async () => {
     const fake = fakeSensors(
       {},
-      { config: "describer:\n  command: [d, '{request}']\n  version: v9\n" },
+      { describer: { command: ["d", "{request}"], version: "v9" } },
     );
 
     expect(await fake.describer()).toEqual({
@@ -29,12 +29,14 @@ describe("fakeSensors describer", () => {
     });
   });
 
-  it("records the model in the version of a configured describer that names {model}", async () => {
+  it("keeps the version of a given describer that names {model}", async () => {
     const fake = fakeSensors(
       {},
       {
-        config:
-          "describer:\n  command: [d, '--model', '{model}', '{request}']\n  version: v9\n",
+        describer: {
+          command: ["d", "--model", "{model}", "{request}"],
+          version: "v9",
+        },
       },
     );
 

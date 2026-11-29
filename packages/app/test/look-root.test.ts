@@ -52,8 +52,7 @@ const documentOf = (ids: string[]) => ({
   foreign: [],
 });
 
-const CRAP_ONLY =
-  "sensors:\n  crap:\n    manifest: [recognizer-sense-crap, manifest]\n";
+const CRAP_ONLY = "sensors:\n  crap: {}\n";
 const OVERLAY_PATH = ".recognizer/cache/overlays/crap.json";
 const OVERLAY = JSON.stringify({
   overlay_version: 1,
@@ -274,8 +273,7 @@ describe("the look root", () => {
     scaledTimeout(180000),
   );
 
-  const TALLY_ONLY =
-    "sensors:\n  tally:\n    manifest: [recognizer-sense-tally, manifest]\n";
+  const TALLY_ONLY = "sensors:\n  tally: {}\n";
 
   const runTally = (program: ReturnType<typeof sensorProgram>) =>
     lookRoot({
@@ -528,6 +526,38 @@ describe("the look root", () => {
       expect(state.began).toBe(true);
       expect(state.before).toEqual(["app/one.py"]);
       expect(state.after).toEqual(["app/one.py"]);
+    },
+    scaledTimeout(180000),
+  );
+
+  it(
+    "a failed structural scan draws the Structural analysis row out of date",
+    async () => {
+      const { recording } = await failedScan();
+      const { produced: _held, ...plain } = recording;
+      const drawn = (await collectFacts(
+        pageHarness(
+          plain,
+          `await drawRecording(host, recording, { claimed: recording.events.map((e) => e.stream).filter(Boolean) });
+  click(host.querySelector(".rail-scan"));
+  for (let i = 0; i < 8; i += 1) await tick();
+  const row = host.querySelector('.scan-row[data-sensor="structure"]');
+  facts.row = row === null ? null : {
+    state: row.dataset.state,
+    text: row.querySelector(".scan-state-text")?.textContent ?? null,
+    tone: row.querySelector(".scan-state")?.className ?? null,
+  };`,
+        ),
+        "look-root-failed-scan-analysis-row",
+      )) as {
+        row: { state: string; text: string | null; tone: string | null } | null;
+      };
+
+      expect(drawn.row).not.toBeNull();
+      expect(drawn.row?.state).not.toBe("never-run");
+      expect(drawn.row?.state).toBe("out-of-date");
+      expect(drawn.row?.text).toBe("1 file out of date");
+      expect(drawn.row?.tone).not.toContain("ok");
     },
     scaledTimeout(180000),
   );

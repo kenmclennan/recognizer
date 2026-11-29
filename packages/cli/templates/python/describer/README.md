@@ -16,7 +16,7 @@ Run `recognizer plugin check {{program}} --request request.json`, where `request
 
 Put this folder on `PATH`, or link `{{program}}` into a directory that is on `PATH`, for example `ln -s "$PWD/{{program}}" ~/.local/bin/{{program}}`.
 
-Register it in a repository with `recognizer plugin add {{name}}`, once `{{program}}` is on `PATH`. That writes the plugin into the repository's `.recognizer/config.yaml`, with its `install` line.
+Register it for the machine with `recognizer plugin register {{program}}`, once `{{program}}` is on `PATH`.
 
 ## More
 

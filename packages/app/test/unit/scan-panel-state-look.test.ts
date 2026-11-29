@@ -32,12 +32,9 @@ const scan = {
 };
 const CONFIG = [
   "sensors:",
-  "  crap:",
-  "    manifest: [recognizer-sense-crap, manifest]",
-  "  mutation:",
-  "    manifest: [recognizer-sense-mutation, manifest]",
-  "  tally:",
-  "    manifest: [recognizer-sense-tally, manifest]",
+  "  crap: {}",
+  "  mutation: {}",
+  "  tally: {}",
   "",
 ].join("\n");
 

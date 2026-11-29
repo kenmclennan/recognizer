@@ -86,11 +86,11 @@ describe("the app over the in-process service", () => {
       const root = await inProcessAppRoot();
       const first = await untilRows(root, (one) => one.length === 2);
 
-      expect(first.filter(({ registered }) => registered)).toHaveLength(2);
+      expect(first).toHaveLength(2);
 
       root.io.files.writeFile(
         `${root.repository}/.recognizer/config.yaml`,
-        "sensors:\n  crap:\n    manifest: [recognizer-sense-crap, manifest]\n",
+        "sensors:\n  crap: {}\n",
       );
 
       await untilHolds(root.service, () =>
@@ -99,7 +99,7 @@ describe("the app over the in-process service", () => {
 
       const rows = await untilRows(root, (one) => one.length === 2);
 
-      expect(rows.filter(({ registered }) => registered)).toHaveLength(2);
+      expect(rows).toHaveLength(2);
     },
     TEST_TIMEOUT,
   );

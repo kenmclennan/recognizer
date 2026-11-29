@@ -5,7 +5,6 @@ import { findCommitGaps } from "../src/application/sensing/find-commit-gaps.js";
 import { findProgramGaps } from "../src/application/sensing/find-program-gaps.js";
 import { findReadinessGaps } from "../src/application/sensing/find-readiness-gaps.js";
 import {
-  type DescriberBuild,
   noneRegistered,
   type PluginLimits,
   type SensorReport,
@@ -291,14 +290,12 @@ describe("describer gaps", () => {
     world: ReturnType<typeof describing>,
     describe = true,
     install: Record<string, string> = {},
-    build: DescriberBuild | null = null,
   ) {
     return findDescriberGaps(world.ports, {
       root: "/work",
       describe,
       located: world.fakes.describer.locate(),
       install,
-      build,
     });
   }
 
@@ -333,34 +330,7 @@ describe("describer gaps", () => {
     expect(gap?.fix.text).toBe(`install ${DESCRIBE}claude`);
   });
 
-  it("reports a failing check with the declared build fix", () => {
-    const world = describing(["node", "/work/x/dist/bin.js", "run"]);
-
-    world.fakes.describer.unavailable.add("node");
-
-    const [gap] = gapsOf(
-      world,
-      true,
-      {},
-      {
-        command: ["make", "all"],
-        directory: "tools/d",
-      },
-    );
-
-    expect(gap?.line).toBe(
-      "the describer rejects the arguments the scan passes",
-    );
-    expect(gap?.fix).toEqual({
-      text: "make all",
-      command: ["make", "all"],
-      cwd: "tools/d",
-      env: {},
-      kind: "repository",
-    });
-  });
-
-  it("falls back to the install fix when no build is declared", () => {
+  it("names the install fix when the arguments check fails", () => {
     const world = describing(["node", "/work/x/dist/bin.js", "run"]);
 
     world.fakes.describer.unavailable.add("node");
@@ -376,7 +346,7 @@ describe("describer gaps", () => {
     });
   });
 
-  it("holds a reference-prefixed describer to the arguments check without a build", () => {
+  it("holds a reference-prefixed describer to the arguments check", () => {
     const world = describing([`${DESCRIBE}claude`]);
 
     const [gap] = gapsOf(world);

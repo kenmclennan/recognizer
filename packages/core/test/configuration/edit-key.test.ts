@@ -28,54 +28,61 @@ describe("editKey", () => {
   it("sets a scalar and saves the text once", () => {
     const world = seeded();
 
-    expect(
-      editKey(world.ports, config("set", "describer.version", "2")),
-    ).toEqual({ status: "ok", lines: [] });
+    expect(editKey(world.ports, config("set", "scanners.python", "2"))).toEqual(
+      { status: "ok", lines: [] },
+    );
     expect(world.fakes.config.saves).toEqual([
-      json({ describer: { version: "2" } }),
+      json({ scanners: { python: "2" } }),
     ]);
   });
 
   it("adds an item to a list key and does not repeat it", () => {
-    const world = seeded(json({ describer: { command: ["a"] } }));
+    const world = seeded(json({ sensors: { mine: { command: ["a"] } } }));
 
-    editKey(world.ports, config("add", "describer.command", "b"));
-    editKey(world.ports, config("add", "describer.command", "b"));
+    editKey(world.ports, config("add", "sensors.mine.command", "b"));
+    editKey(world.ports, config("add", "sensors.mine.command", "b"));
 
     expect(world.fakes.config.saves).toEqual([
-      json({ describer: { command: ["a", "b"] } }),
+      json({ sensors: { mine: { command: ["a", "b"] } } }),
     ]);
   });
 
   it("reads a key and answers absent for one that is not set", () => {
-    const world = seeded(json({ describer: { command: ["a", "b"] } }));
+    const world = seeded(json({ sensors: { mine: { command: ["a", "b"] } } }));
 
-    expect(editKey(world.ports, config("get", "describer.command"))).toEqual({
-      status: "ok",
-      lines: ["a", "b"],
-    });
-    expect(editKey(world.ports, config("get", "describer.version"))).toEqual({
+    expect(editKey(world.ports, config("get", "sensors.mine.command"))).toEqual(
+      {
+        status: "ok",
+        lines: ["a", "b"],
+      },
+    );
+    expect(editKey(world.ports, config("get", "scanners.python"))).toEqual({
       status: "absent",
     });
   });
 
   it("lists every set key", () => {
-    const world = seeded(json({ describer: { version: "1", command: ["a"] } }));
+    const world = seeded(
+      json({
+        scanners: { python: "1" },
+        sensors: { mine: { command: ["a"] } },
+      }),
+    );
 
     expect(editKey(world.ports, config("list", ""))).toEqual({
       status: "ok",
-      lines: ["describer.version=1", "describer.command=a"],
+      lines: ["scanners.python=1", "sensors.mine.command=a"],
     });
   });
 
   it("unsets a key, and an unset of an absent key is absent and saves nothing", () => {
-    const world = seeded(json({ describer: { version: "1" } }));
+    const world = seeded(json({ scanners: { python: "1" } }));
 
-    expect(editKey(world.ports, config("unset", "describer.version"))).toEqual({
+    expect(editKey(world.ports, config("unset", "scanners.python"))).toEqual({
       status: "ok",
       lines: [],
     });
-    expect(editKey(world.ports, config("unset", "describer.version"))).toEqual({
+    expect(editKey(world.ports, config("unset", "scanners.python"))).toEqual({
       status: "absent",
     });
     expect(world.fakes.config.saves).toHaveLength(1);
@@ -112,10 +119,10 @@ describe("editKey", () => {
     const world = seeded(json({}));
 
     expect(
-      editKey(world.ports, config("set", "describer.command", "x")),
+      editKey(world.ports, config("set", "sensors.mine.command", "x")),
     ).toMatchObject({
       status: "refused",
-      reason: "describer.command holds a list; add an item with --add",
+      reason: "sensors.mine.command holds a list; add an item with --add",
     });
   });
 
@@ -153,26 +160,26 @@ describe("editKey", () => {
   });
 
   it("refuses a path through a scalar", () => {
-    const world = seeded(json({ describer: "x" }));
+    const world = seeded(json({ scanners: "x" }));
 
     expect(
-      editKey(world.ports, config("set", "describer.version", "1")),
+      editKey(world.ports, config("set", "scanners.python", "1")),
     ).toMatchObject({
       status: "refused",
-      reason: "describer is a scalar, not a section",
+      reason: "scanners is a scalar, not a section",
     });
   });
 
   it("does not save an edit that changes nothing", () => {
-    const world = seeded(json({ describer: { version: "1" } }));
+    const world = seeded(json({ scanners: { python: "1" } }));
 
-    expect(editKey(world.ports, config("get", "describer.version"))).toEqual({
+    expect(editKey(world.ports, config("get", "scanners.python"))).toEqual({
       status: "ok",
       lines: ["1"],
     });
-    expect(
-      editKey(world.ports, config("set", "describer.version", "1")),
-    ).toEqual({ status: "ok", lines: [] });
+    expect(editKey(world.ports, config("set", "scanners.python", "1"))).toEqual(
+      { status: "ok", lines: [] },
+    );
     expect(world.fakes.config.saves).toEqual([]);
   });
 

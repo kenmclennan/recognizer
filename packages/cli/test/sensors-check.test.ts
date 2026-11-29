@@ -37,8 +37,8 @@ const REGISTERED = [
   "    command: pytest",
   "    coverage: { path: coverage/lcov.info, format: lcov }",
   "sensors:",
-  "  crap: { manifest: [recognizer-sense-crap, manifest] }",
-  "  mutation: { manifest: [recognizer-sense-mutation, manifest] }",
+  "  crap: {}",
+  "  mutation: {}",
   "",
 ].join("\n");
 
@@ -283,13 +283,7 @@ describe("recognizer sensors check", () => {
   });
 
   it("hands an installed sensor that is not registered the tests list the scan would pass", () => {
-    const fake = setup(
-      REGISTERED.replace(
-        "  mutation: { manifest: [recognizer-sense-mutation, manifest] }\n",
-        "",
-      ),
-      gapsBy({}),
-    );
+    const fake = setup(REGISTERED.replace("  mutation: {}\n", ""), gapsBy({}));
 
     check(fake, "mutation");
 

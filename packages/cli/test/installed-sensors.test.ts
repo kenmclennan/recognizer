@@ -11,11 +11,7 @@ import {
   withSuiteSettings,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import {
-  parseConfig,
-  registeredSensorSettings,
-  registeredSensors,
-} from "../src/config-parse.js";
+import { type Config, parseConfig } from "../src/config-parse.js";
 import { InputError } from "../src/errors.js";
 import { SCAN_SCHEMA_VERSION } from "../src/scan.js";
 import { REPO } from "./helpers.js";
@@ -24,6 +20,18 @@ import {
   readExamples,
   readRegisteredExamples,
 } from "./installed-read.js";
+
+function registrationsOf(
+  config: Config,
+): { name: string; command: string[]; manifest: string[] }[] {
+  return Object.entries(config.sensors ?? {}).flatMap(([name, entry]) => {
+    const command = (entry as { command?: string[] }).command;
+
+    return name === "structure" || command === undefined
+      ? []
+      : [{ name, command, manifest: [command[0] as string, "manifest"] }];
+  });
+}
 
 function selectedWithExamples(
   registered: { name: string; command: string[]; manifest?: string[] }[],
@@ -128,23 +136,6 @@ describe("expandShortForms", () => {
 
   it("passes undefined through", () => {
     expect(expandShortForms(undefined)).toBeUndefined();
-  });
-
-  it("emits a manifest key as the entry's manifest and keeps it out of the settings", () => {
-    const expanded = expandShortForms({
-      mine: {
-        manifest: ["recognizer-sense-mine", "manifest"],
-        max_minutes: 10,
-      },
-    }) as { mine: { command: string[]; manifest?: string[] } };
-
-    expect(expanded.mine.manifest).toEqual([
-      "recognizer-sense-mine",
-      "manifest",
-    ]);
-    expect(JSON.parse(expanded.mine.command.at(-1) ?? "")).toEqual({
-      max_minutes: 10,
-    });
   });
 
   it("expands a mapping with no manifest without one", () => {
@@ -301,27 +292,23 @@ describe("the sensor config examples", () => {
     );
   });
 
-  it("accepts a manifest beside a command and beside a short form", () => {
-    const command = parseConfig(example("valid/sensors-manifest-command.yaml"));
-    const short = parseConfig(example("valid/sensors-manifest-short.yaml"));
+  it("reads a command entry and the short forms without a manifest", () => {
+    const command = parseConfig(example("valid/sensors-command.yaml"));
+    const short = parseConfig(example("valid/sensors-short.yaml"));
 
-    expect(registeredSensors(command)[0]?.manifest).toEqual([
+    expect(registrationsOf(command).map((one) => one.command[0])).toEqual([
       "python3",
-      "tools/sense.py",
-      "manifest",
     ]);
-    expect(
-      registeredSensors(short).map((one) => [one.name, one.manifest]),
-    ).toEqual([
-      ["crap", ["recognizer-sense-crap", "manifest"]],
-      ["mutation", ["recognizer-sense-mutation", "manifest"]],
+    expect(registrationsOf(short).map((one) => one.name)).toEqual([
+      "crap",
+      "mutation",
     ]);
   });
 
-  it("rejects an empty manifest, naming it", () => {
+  it("refuses a manifest beside a command, naming the retired key", () => {
     expect(() =>
-      parseConfig(example("invalid/sensors-manifest-empty.yaml")),
-    ).toThrow(/manifest/);
+      parseConfig(example("invalid/sensors-manifest-retired.yaml")),
+    ).toThrow(/config\/sensors\/mine\/manifest is retired/);
   });
 
   it("accepts the new mutation and crap keys", () => {
@@ -368,51 +355,7 @@ describe("the sensor config examples", () => {
   });
 });
 
-describe("registeredSensorSettings", () => {
-  it("returns the settings a short-form entry was expanded with", () => {
-    const config = parseConfig(
-      "sensors:\n  crap:\n    manifest: [recognizer-sense-crap, manifest]\n    threshold: 25\n  mutation:\n    manifest: [recognizer-sense-mutation, manifest]\n    max_workers: 2\n",
-    );
-
-    expect(registeredSensorSettings(config, "crap")).toEqual({ threshold: 25 });
-    expect(registeredSensorSettings(config, "mutation")).toEqual({
-      max_workers: 2,
-    });
-  });
-
-  it("returns null when the sensor is not registered or there is no config", () => {
-    const config = parseConfig("sensors:\n  crap:\n    threshold: 25\n");
-
-    expect(registeredSensorSettings(config, "mutation")).toBeNull();
-    expect(registeredSensorSettings(null, "crap")).toBeNull();
-  });
-
-  it("returns null for a custom command and for settings that do not parse", () => {
-    const custom = parseConfig(
-      "sensors:\n  crap:\n    command: [my-tool, --settings, '{\"threshold\": 1}']\n",
-    );
-    const broken = parseConfig(
-      "sensors:\n  crap:\n    command: [recognizer-sensors, crap, --settings, '{nope']\n",
-    );
-
-    expect(registeredSensorSettings(custom, "crap")).toBeNull();
-    expect(registeredSensorSettings(broken, "crap")).toBeNull();
-  });
-
-  it("returns the settings of a custom command that carries a manifest", () => {
-    const custom = parseConfig(
-      "sensors:\n  mine:\n    command: [python3, sense.py, run, --settings, '{\"limit\": 3}']\n    manifest: [python3, sense.py, manifest]\n",
-    );
-
-    expect(registeredSensorSettings(custom, "mine")).toEqual({ limit: 3 });
-  });
-
-  it("returns null for a recognizer-sense program that names no manifest", () => {
-    const bare = parseConfig("sensors:\n  crap:\n    threshold: 25\n");
-
-    expect(registeredSensorSettings(bare, "crap")).toBeNull();
-  });
-
+describe("scan schema version", () => {
   it("reads scan schema version 7", () => {
     expect(SCAN_SCHEMA_VERSION).toBe(7);
   });
@@ -493,7 +436,7 @@ describe("the tests list", () => {
 
   it("hands the list to the crap and mutation short forms and to no other sensor", () => {
     const config = parseConfig(
-      `${example("valid/tests-python-activate.yaml")}sensors:\n  crap:\n    manifest: [recognizer-sense-crap, manifest]\n  mutation:\n    manifest: [recognizer-sense-mutation, manifest]\n`,
+      `${example("valid/tests-python-activate.yaml")}sensors:\n  crap: {}\n  mutation: {}\n`,
     );
     const mine = {
       name: "mine",
@@ -501,7 +444,7 @@ describe("the tests list", () => {
       manifest: ["mine", "manifest"],
     };
     const selected = selectedWithExamples(
-      [...registeredSensors(config), mine],
+      [...registrationsOf(config), mine],
       config.tests,
     );
 
@@ -514,11 +457,9 @@ describe("the tests list", () => {
   });
 
   it("hands no list to a mutation short form when the config has none", () => {
-    const config = parseConfig(
-      "sensors:\n  mutation:\n    manifest: [recognizer-sense-mutation, manifest]\n",
-    );
+    const config = parseConfig("sensors:\n  mutation: {}\n");
     const selected = selectedWithExamples(
-      registeredSensors(config),
+      registrationsOf(config),
       config.tests,
     );
 

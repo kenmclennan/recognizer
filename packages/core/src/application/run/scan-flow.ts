@@ -1,4 +1,3 @@
-import type { DescriberBuild } from "../../domain/config-repository.js";
 import type { Gap } from "../../domain/gap.js";
 import type { ScanOutcome } from "../../domain/run/scan-outcome.js";
 import type { ScanRequest } from "../../domain/run/scan-request.js";
@@ -12,7 +11,6 @@ import type { AnalysisOutcome } from "../analysis/run-analysis.js";
 import type { DescribeOutcome } from "../describing/describe-files.js";
 import type { DescribingSettings } from "../describing/describing-settings.js";
 import type { LocatedDescriber } from "../describing/locate-describer.js";
-import { notMeasuredLine } from "../plugins/undeclared-sensors.js";
 import type { ExtractOutcome } from "../scanning/extract-scans.js";
 import { installLines } from "../sensing/install-lines.js";
 import type { PlannedSensor } from "../sensing/plan-sensors.js";
@@ -54,7 +52,6 @@ export function* scanFlow(
   const discovery = phases.discoverScanners();
   const limits = ports.process.limits(root);
   let named: Record<string, string> = {};
-  let describerBuild: DescriberBuild | null = null;
   let install: Record<string, string> = {};
   let located: LocatedDescriber = { describer: null };
   let selected: PlannedSensor[] = [];
@@ -77,7 +74,6 @@ export function* scanFlow(
     const setup = phases.readScannerSetup(root);
 
     named = setup.scanners;
-    describerBuild = setup.describerBuild;
 
     const config = phases.readRunConfig(root, request.ignoreRetiredConfig);
 
@@ -99,12 +95,6 @@ export function* scanFlow(
 
     selected = plan.selected;
     chosen = plan.chosen;
-
-    for (const one of selected) {
-      if (one.undeclared !== undefined) {
-        ctx.say("stderr", `${one.undeclared.line}\n`);
-      }
-    }
   } catch (error) {
     if (ctx.takeLock && folderKnown) {
       try {
@@ -222,7 +212,6 @@ export function* scanFlow(
         describe: describeOn,
         located,
         install,
-        build: describerBuild,
       }),
       ...phases.findProgramGaps({ sensors: ticked, install }),
     ];
@@ -343,12 +332,6 @@ export function* scanFlow(
 
       if (ctx.stopped) {
         return stoppedOutcome(analysisMs);
-      }
-
-      for (const one of selected) {
-        if (one.undeclared?.suitesWithheld === true) {
-          ctx.say("stderr", `${notMeasuredLine(one.name)}\n`);
-        }
       }
     }
 

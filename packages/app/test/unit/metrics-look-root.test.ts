@@ -185,8 +185,7 @@ const withCrapMetric =
     return { ...(result as object), stdout: JSON.stringify(manifest) } as never;
   };
 
-const SENSORS =
-  "sensors:\n  crap:\n    manifest: [recognizer-sense-crap, manifest]\n  mutation:\n    manifest: [recognizer-sense-mutation, manifest]\n";
+const SENSORS = "sensors:\n  crap: {}\n  mutation: {}\n";
 
 const made = (
   files: LookScenario["files"] = {},

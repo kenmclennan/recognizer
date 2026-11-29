@@ -285,7 +285,7 @@ function showFolder(loaded: Loaded, io: Io, id: string): number {
 }
 
 export function runShow(argv: string[], io: Io): number {
-  const loaded = load(argv, io, ["sensors", "describer"], SHOW_USAGE, 1, {
+  const loaded = load(argv, io, ["sensors"], SHOW_USAGE, 1, {
     private: { type: "boolean" },
   });
   const id = loaded.positionals[0] as string;

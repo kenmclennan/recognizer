@@ -63,7 +63,6 @@ describe("look-support", () => {
           title: "t",
           runsTests: true,
           scoped: false,
-          registered: true,
         },
       ]),
     ).toEqual({
@@ -72,7 +71,6 @@ describe("look-support", () => {
           name: "crap",
           display: "CRAP",
           runsTests: true,
-          registered: true,
         },
       ],
       describerRegistered: true,

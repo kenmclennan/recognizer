@@ -185,7 +185,7 @@ describe("the CLI holds no plugin logic", () => {
 
   it("keeps the repository checks adapter to fact gathering", () => {
     const forbidden =
-      /\b(retiredKeysIn|withoutRetiredKeys|emptySections|withoutEmptySections|duplicateSuites|retiredSettings|unpublishedValues|manifestFix|kindOfProgram|policyProblems|SetupProblem)\b|code: "/;
+      /\b(retiredKeysIn|withoutRetiredKeys|emptySections|withoutEmptySections|duplicateSuites|retiredSettings|unpublishedValues|kindOfProgram|policyProblems|SetupProblem)\b|code: "/;
     const text = readFileSync(
       join(SRC, "adapters/plugins/repository-checks-adapter.ts"),
       "utf8",

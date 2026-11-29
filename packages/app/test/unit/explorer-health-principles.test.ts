@@ -35,8 +35,7 @@ const findings = JSON.stringify({
     },
   ],
 });
-const CONFIG =
-  "sensors:\n  crap:\n    manifest: [recognizer-sense-crap, manifest]\n";
+const CONFIG = "sensors:\n  crap: {}\n";
 
 const published = (JSON.parse(sensorManifest("crap")).principles ?? []) as {
   id: string;

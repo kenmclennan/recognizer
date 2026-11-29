@@ -4,6 +4,7 @@ import {
 } from "../../domain/configuration/key-value.js";
 import type { PublishedKeyValues } from "../../domain/configuration/published-keys.js";
 import {
+  ANY_NAME,
   RETIRED_KEYS,
   type RetiredKey,
 } from "../../domain/configuration/retired-keys.js";
@@ -64,8 +65,41 @@ function holds(document: unknown, path: string[]): boolean {
   return true;
 }
 
+function concretePaths(document: unknown, path: string[]): string[][] {
+  const index = path.indexOf(ANY_NAME);
+
+  if (index === -1) {
+    return holds(document, path) ? [path] : [];
+  }
+
+  const parent = path.slice(0, index);
+  let at: unknown = document;
+
+  for (const step of parent) {
+    if (!isPlainObject(at) || !(step in at)) {
+      return [];
+    }
+
+    at = at[step];
+  }
+
+  if (!isPlainObject(at)) {
+    return [];
+  }
+
+  return Object.keys(at).flatMap((name) =>
+    concretePaths(document, [...parent, name, ...path.slice(index + 1)]),
+  );
+}
+
 export function retiredKeysIn(document: unknown): RetiredKey[] {
-  return RETIRED_KEYS.filter((retired) => holds(document, retired.path));
+  return RETIRED_KEYS.flatMap((retired) =>
+    concretePaths(document, retired.path).map((path) => ({
+      ...retired,
+      path,
+      message: retired.message.replaceAll("<name>", path[1] ?? "<name>"),
+    })),
+  );
 }
 
 export function withoutRetiredKeys(document: unknown): unknown {

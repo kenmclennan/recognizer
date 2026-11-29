@@ -21,7 +21,7 @@ afterEach(() => {
 const COMMIT = "abc123";
 const CACHE = `${ROOT}/.recognizer/cache/scan.python.json`;
 const READY_SENSOR =
-  "sensors:\n  crap:\n    command: [recognizer-sense-crap, run]\n    manifest: [recognizer-sense-crap, manifest]\n";
+  "sensors:\n  crap:\n    command: [recognizer-sense-crap, run]\n";
 const POLICY = 'entry:\n  - "m*.py"\n';
 
 interface Setup {
@@ -202,10 +202,17 @@ describe("doctor: config", () => {
     );
   });
 
-  it("reports all ten retired keys", () => {
+  it("reports every retired key", () => {
     const text = [
       "overlays: {}",
+      "describer:",
+      "  command: [x]",
+      '  version: "1"',
+      "install:",
+      "  recognizer-sense-crap: x",
       "sensors:",
+      "  crap:",
+      "    manifest: [x]",
       "  structure:",
       "    distance_threshold: 1",
       "    hub_threshold: 1",
@@ -229,7 +236,11 @@ describe("doctor: config", () => {
     );
     expect(
       found.map((problem: { subject: string }) => problem.subject),
-    ).toEqual(RETIRED_KEYS.map((retired) => retired.path.join(".")));
+    ).toEqual(
+      RETIRED_KEYS.map((retired) =>
+        retired.path.join(".").replace("*", "crap"),
+      ),
+    );
     expect(found).toHaveLength(RETIRED_KEYS.length);
   });
 
@@ -485,7 +496,7 @@ describe("doctor: config", () => {
 
   it("leaves a value already set at the new key alone", () => {
     const problem = migrationOf(
-      "sensors:\n  crap:\n    coverage_limit: 0.8\n    manifest: [recognizer-sense-crap, manifest]\n  thresholds:\n    coverage:\n      below: 0.7\n",
+      "sensors:\n  crap:\n    coverage_limit: 0.8\n  thresholds:\n    coverage:\n      below: 0.7\n",
     );
 
     expect(problem.fix.command).toBe(
@@ -508,7 +519,7 @@ describe("doctor: config", () => {
       ROOT,
     );
     const start =
-      "sensors:\n  crap:\n    manifest: [recognizer-sense-crap, manifest]\n  thresholds:\n    coverage:\n      below: 0.7\n    complexity:\n      above: 15\n";
+      "sensors:\n  crap: {}\n  thresholds:\n    coverage:\n      below: 0.7\n    complexity:\n      above: 15\n";
     let text = start;
 
     for (const step of migrationOf(start).fix.command.split(" && ")) {
@@ -549,9 +560,14 @@ describe("doctor: config", () => {
 
 describe("retired keys are unsettable", () => {
   const published = loadKeys(fakeIo().io, ROOT);
+  const WHOLE_SECTIONS: Record<string, string> = {
+    overlays: "overlays:\n  crap:\n    command: [x]\n",
+    describer: 'describer:\n  command: [x]\n  version: "1"\n',
+    install: "install:\n  recognizer-sense-crap: x\n",
+  };
   const sampleFor = (path: string[]) =>
     path.length === 1
-      ? "overlays:\n  crap:\n    command: [x]\n"
+      ? (WHOLE_SECTIONS[path[0] as string] as string)
       : path
           .map(
             (step, index) =>
@@ -570,7 +586,8 @@ describe("retired keys are unsettable", () => {
 
   it.each(RETIRED_KEYS.map((retired) => [retired.path.join(".")]))(
     "unsets %s and doctor then reports none",
-    (key) => {
+    (listed) => {
+      const key = listed.replace("*", "crap");
       const path = key.split(".");
       const text = sampleFor(path);
 
@@ -1105,8 +1122,7 @@ describe("doctor: unregistered plugins", () => {
   it("reports nothing when every installed plugin is registered", () => {
     const result = doctor(
       setup({
-        config:
-          "sensors:\n  crap:\n    manifest: [recognizer-sense-crap, manifest]\n  mutation:\n    manifest: [recognizer-sense-mutation, manifest]\ndescriber:\n  command: [describer]\n  version: v1\n",
+        config: "sensors:\n  crap: {}\n  mutation: {}\n",
         onPath: ALL,
       }),
       ROOT,

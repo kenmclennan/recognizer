@@ -58,7 +58,7 @@ function load(argv: string[], io: Io): Loaded {
   requireBy(values.by);
 
   const root = resolve(values.repository ?? ".");
-  const { repository } = freshScans(io, root, ["describer"]);
+  const { repository } = freshScans(io, root, []);
   const found = describingFor(io).readDescriber(root);
 
   return {

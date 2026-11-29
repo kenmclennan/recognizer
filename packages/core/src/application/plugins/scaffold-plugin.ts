@@ -253,19 +253,20 @@ function nextSteps(
   const command = facts.launch;
   const request =
     kind === "describer" ? " --request <a request file, as in the README>" : "";
-  const choose =
+  const tieBreak =
     kind === "scanner"
       ? [
           `  - only if two installed scanners claim the language ${name}: recognizer config scanners.${name} ${name}`,
         ]
-      : [`  - register it in a repository: recognizer plugin add ${name}`];
+      : [];
 
   return [
     "next:",
     ...(facts.build === null ? [] : [`  - build it: ${facts.build}`]),
     `  - check it: recognizer plugin check ${command}${request}`,
     `  - put ${program} on PATH (the README explains the three ways)`,
-    ...choose,
+    `  - register it for the machine: recognizer plugin register ${program}`,
+    ...tieBreak,
     "  - read the guide: recognizer help plugin-guide",
   ];
 }

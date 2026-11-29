@@ -100,8 +100,7 @@ const scan = {
   edges: [],
   foreign: [],
 };
-const CONFIG =
-  "sensors:\n  crap:\n    manifest: [recognizer-sense-crap, manifest]\n";
+const CONFIG = "sensors:\n  crap: {}\n";
 
 const crap: Program = (call) => {
   const result = appSensor("crap", false, false, () => HASH)(call);
