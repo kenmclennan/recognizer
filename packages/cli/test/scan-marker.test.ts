@@ -7,11 +7,8 @@ import { nodeIo, run, stopEverything } from "../src/cli.js";
 import { validateRunRecord } from "../src/log-document.js";
 import {
   boundReason,
-  markerPath,
   parseMarker,
-  progressPath,
   REASON_LIMIT,
-  readRun,
   type ScanRunRecord,
   startedNoLaterThan,
 } from "../src/scan-marker.js";
@@ -24,6 +21,7 @@ import {
   ROOT,
   scanJson,
 } from "./scan-helpers.js";
+import { markerPath, progressPath, readRun } from "./support/scan-run-files.js";
 
 const MARKER = markerPath(ROOT);
 const PROGRESS = progressPath(ROOT);

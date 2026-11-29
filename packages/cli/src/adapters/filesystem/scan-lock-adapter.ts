@@ -1,3 +1,4 @@
+import { dirname, join } from "node:path";
 import type {
   AcquiredLock,
   HeldLock,
@@ -7,14 +8,15 @@ import type {
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import { errorText } from "../../errors.js";
-import { awaitDescribeAnswer } from "../../scan-answer.js";
+import { refusalText, type ScanRunRecord } from "../../scan-marker.js";
+import { fileLine } from "../../scan-wire.js";
 import {
   acquireMarker,
-  markerPath,
+  awaitDescribeAnswer,
   readLiveMarker,
-  refusalText,
-} from "../../scan-marker.js";
-import { fileLine } from "../../scan-wire.js";
+  readRun,
+} from "./scan-run-io.js";
+import { ANSWER_FILE, answerPath, markerPath } from "./scan-run-paths.js";
 
 export class ScanLockAdapter implements ScanLock {
   constructor(private readonly io: Io) {}
@@ -66,5 +68,43 @@ export class ScanLockAdapter implements ScanLock {
           describe: marker.describe,
           startedBy: marker.started_by,
         };
+  }
+
+  refusal(root: string, run: ScanRunRecord): string {
+    return refusalText(run, markerPath(root));
+  }
+
+  answer(root: string, describe: boolean): void {
+    const run = readRun(this.io, root);
+
+    if (run === null || run.phase !== "running") {
+      throw new Error("no scan is waiting for an answer");
+    }
+
+    const path = answerPath(root);
+
+    if (this.io.exists(path)) {
+      try {
+        const existing = JSON.parse(this.io.readFile(path)) as {
+          run_id?: unknown;
+        };
+
+        if (existing.run_id === run.run_id) {
+          throw new Error("this scan was already answered");
+        }
+      } catch (error) {
+        if ((error as Error).message === "this scan was already answered") {
+          throw error;
+        }
+      }
+    }
+
+    const temporary = `${join(dirname(path), ANSWER_FILE)}.${process.pid}.tmp`;
+
+    this.io.writeFile(
+      temporary,
+      `${JSON.stringify({ version: 1, run_id: run.run_id, describe })}\n`,
+    );
+    this.io.rename(temporary, path);
   }
 }

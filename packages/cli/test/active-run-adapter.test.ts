@@ -13,15 +13,14 @@ import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { ActiveRunAdapter } from "../src/adapters/filesystem/active-run-adapter.js";
 import { RunLogAdapter } from "../src/adapters/filesystem/run-log-adapter.js";
+import {
+  markerPath,
+  progressPath,
+} from "../src/adapters/filesystem/scan-run-paths.js";
 import { nodeIo } from "../src/cli.js";
 import { validateRunRecord } from "../src/log-document.js";
 import { logDirectory, openPhasedRunLog } from "../src/run-log.js";
-import {
-  markerPath,
-  parseMarker,
-  progressPath,
-  type ScanRunRecord,
-} from "../src/scan-marker.js";
+import { parseMarker, type ScanRunRecord } from "../src/scan-marker.js";
 import { REPO } from "./helpers.js";
 
 const RUN_ID = "11111111-2222-3333-4444-555555555555";
@@ -730,5 +729,28 @@ describe("active run adapter", () => {
     expect(read.record.gaps).toEqual(gaps);
     expect(read.record.failure).toEqual(failure);
     expect(read.record.ran).toEqual(["sense"]);
+  });
+
+  it("current reads a dead running marker as stopped and an absent one as null", () => {
+    const empty = makeTempDir("active-run-current-empty-");
+    const root = makeTempDir("active-run-current-");
+
+    marker(root, { pid: deadPid(), pgid: null });
+
+    const adapter = new ActiveRunAdapter(nodeIo());
+
+    expect(adapter.current(root)?.phase).toBe("stopped");
+    expect(adapter.current(empty)).toBeNull();
+  });
+
+  it("appended returns whole lines past an offset and holds a partial line back", () => {
+    const root = makeTempDir("active-run-appended-");
+
+    marker(root, {}, "a\nb\nc");
+
+    const adapter = new ActiveRunAdapter(nodeIo());
+
+    expect(adapter.appended(root, 0)).toEqual({ lines: ["a", "b"], offset: 4 });
+    expect(adapter.appended(root, 4)).toEqual({ lines: [], offset: 4 });
   });
 });
