@@ -46,7 +46,8 @@ const entry = (phase, name, reason) => phase === "describe" ? { kind: "plugin-it
 const summary = { kind: "summary", exit: 0, log: null };
 const gate = () => { let release = () => {}; const promise = new Promise((resolve) => { release = resolve; }); return { promise, release }; };
 
-const structureFor = (loaded) => { const { commit, modified } = scansCommit(loaded.repository); return commit === null ? null : JSON.stringify({ findings_version: 1, sensor: { name: "structure", version: "1" }, commit, modified, settings: { duplication: { threshold: 0.8, min_lines: 4, pair_min_lines: 6, min_nodes: 20 }, complexity_limit: 10 }, findings: [] }); };
+let unknownNow = null;
+const structureFor = (loaded) => { const { commit, modified } = scansCommit(loaded.repository); return commit === null ? null : JSON.stringify({ findings_version: 1, sensor: { name: "structure", version: "1" }, commit, modified, ...(unknownNow === null ? {} : { unknown_files: unknownNow }), settings: { duplication: { threshold: 0.8, min_lines: 4, pair_min_lines: 6, min_nodes: 20 }, complexity_limit: 10 }, findings: [] }); };
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 60));
 const until = async (ready, what) => { for (let waited = 0; !ready(); waited += 5) { if (waited >= 20000) throw new Error("timed out waiting for " + what); await new Promise((resolve) => setTimeout(resolve, 5)); } };
@@ -560,6 +561,23 @@ async function mount(fake, given = undefined, scanned = true, viewFiles = {}, fi
     };
   }
 
+  unknownNow = { languages: ["python"], files: ["app/a.py"] };
+  const unknownSummary = async (configure) => {
+    const given = fakeSensors({}, { config: CONFIG + "  structure: {}\\n", describerRegistered: true, registeredSensors: ["tally", "alpha", "beta"] }, {}, INSTALLED);
+    configure(given);
+    const m = await mount(fakeScan(), given);
+    click(m.q(".rail-scan"));
+    await tick();
+    await tick();
+    return m.q(".summary-line")?.textContent ?? null;
+  };
+  facts.unknownKinds = {
+    published: await unknownSummary((given) => { given.analysisUnchecked = ["alpha", "beta"]; }),
+    unmodified: await unknownSummary(() => {}),
+    failed: await unknownSummary((given) => { given.analysis = async () => { throw new Error("analysis unavailable"); }; }),
+  };
+  unknownNow = null;
+
   const unregMount = await mount(fakeScan(), fakeSensors({}, { config: "sensors:\\n  crap: {}\\n" }, {}, INSTALLED));
   click(unregMount.q(".rail-scan"));
   await tick();
@@ -615,6 +633,17 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     expect(f.freshBack.button).toBe("Up to date");
     expect(f.freshBack.secondary).toBe(0);
     expect(f.freshBack.mode).toBe("Incremental");
+  });
+
+  it("names the rule kinds core published in the unknown-language sentence, and core's three before any read or after a failed one", () => {
+    const fallback =
+      "so its test-file, supertype and private-import findings are unknown, not clean.";
+
+    expect(f.unknownKinds.published).toContain(
+      "so its alpha and beta findings are unknown, not clean.",
+    );
+    expect(f.unknownKinds.unmodified).toContain(fallback);
+    expect(f.unknownKinds.failed).toContain(fallback);
   });
 
   it("shows no text and no Describe button when a file has no line", () => {

@@ -15,6 +15,26 @@ import {
 } from "../fixtures";
 import { documentText } from "./sensor-findings-from";
 
+describe("fakeSensors analysis unchecked", () => {
+  it("returns core's kinds when none are set", async () => {
+    const fake = fakeSensors({});
+
+    expect((await fake.analysis()).unchecked).toEqual([
+      "test-file",
+      "supertype",
+      "private-import",
+    ]);
+  });
+
+  it("returns the kinds it was given", async () => {
+    const fake = fakeSensors({});
+
+    fake.analysisUnchecked = ["alpha", "beta"];
+
+    expect((await fake.analysis()).unchecked).toEqual(["alpha", "beta"]);
+  });
+});
+
 describe("fakeSensors describer", () => {
   it("returns the describer it was given", async () => {
     const fake = fakeSensors(

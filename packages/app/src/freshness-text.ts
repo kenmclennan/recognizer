@@ -12,6 +12,7 @@ import {
   scanState,
   sensorState,
   structureChanged,
+  uncheckedKindsOf,
 } from "@recognizer/core";
 import { sensorArmed } from "recognizer";
 import type { IconName } from "./icons";
@@ -281,7 +282,7 @@ function summarize(
       const single = modules.length === 1;
 
       if (reason === "unknown") {
-        return ` ${sensor} has no result for ${changedList(modules)}: no installed scanner publishes rules for ${joinNames(languages ?? [])}, so ${single ? "its" : "their"} test-file, supertype and private-import findings are unknown, not clean.`;
+        return ` ${sensor} has no result for ${changedList(modules)}: no installed scanner publishes rules for ${joinNames(languages ?? [])}, so ${single ? "its" : "their"} ${joinNames(input.uncheckedKinds ?? uncheckedKindsOf(null))} findings are unknown, not clean.`;
       }
 
       if (reason === "unowned") {

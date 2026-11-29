@@ -514,6 +514,7 @@ export function showExplorer(
   let scanDescriberRegistered = false;
   let installedSensors: InstalledSensors | null = null;
   let analysisDisplay: string | undefined;
+  let uncheckedKinds: string[] | undefined;
   let catalog: FindingCatalog = buildCatalog(null);
   let describedAt: number | null = null;
   let scrollTarget: string | null = null;
@@ -3067,9 +3068,13 @@ export function showExplorer(
     }
 
     try {
-      analysisDisplay = (await scanHost.port.analysis()).manifest.display;
+      const analysis = await scanHost.port.analysis();
+
+      analysisDisplay = analysis.manifest.display;
+      uncheckedKinds = analysis.unchecked;
     } catch {
       analysisDisplay = undefined;
+      uncheckedKinds = undefined;
     }
 
     catalog = buildCatalog(installedSensors);
@@ -3120,6 +3125,7 @@ export function showExplorer(
       registeredSensors: scanRegisteredSensors,
       describerRegistered: scanDescriberRegistered,
       ...(analysisDisplay === undefined ? {} : { analysisDisplay }),
+      ...(uncheckedKinds === undefined ? {} : { uncheckedKinds }),
       sensors: loaded.sensors,
       lines: { modules: loaded.modules, of: responsibilityOf },
       describedAt,
