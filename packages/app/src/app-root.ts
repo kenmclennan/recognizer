@@ -279,6 +279,7 @@ export function composeApp(
       return {
         sensors: rowSensors(inputs.config, installed, inputs.registeredSensors),
         describerRegistered: inputs.describerRegistered,
+        installedKnown: installed.status === "ok",
       };
     },
     load: loadScans,

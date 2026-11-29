@@ -8,6 +8,8 @@
       "formulae": [
         {
           "formula": "recognizer-scan-python",
+          "kind": "scanner",
+          "name": "python",
           "command": "recognizer-scan-python",
           "desc": "Recognizer scanner for Python"
         }
@@ -21,6 +23,8 @@
       "formulae": [
         {
           "formula": "recognizer-scan-typescript",
+          "kind": "scanner",
+          "name": "typescript",
           "command": "recognizer-scan-typescript",
           "desc": "Recognizer scanner for TypeScript"
         }
@@ -34,6 +38,8 @@
       "formulae": [
         {
           "formula": "recognizer-scan-kotlin",
+          "kind": "scanner",
+          "name": "kotlin",
           "command": "recognizer-scan-kotlin",
           "desc": "Recognizer scanner for Kotlin"
         }
@@ -47,6 +53,8 @@
       "formulae": [
         {
           "formula": "recognizer-scan-csharp",
+          "kind": "scanner",
+          "name": "csharp",
           "command": "recognizer-scan-csharp",
           "desc": "Recognizer scanner for C#"
         }
@@ -60,6 +68,8 @@
       "formulae": [
         {
           "formula": "recognizer-scan-rust",
+          "kind": "scanner",
+          "name": "rust",
           "command": "recognizer-scan-rust",
           "desc": "Recognizer scanner for Rust"
         }
@@ -73,11 +83,15 @@
       "formulae": [
         {
           "formula": "recognizer-sense-crap",
+          "kind": "sensor",
+          "name": "crap",
           "command": "recognizer-sense-crap",
           "desc": "Recognizer C.R.A.P. sensor"
         },
         {
           "formula": "recognizer-sense-mutation",
+          "kind": "sensor",
+          "name": "mutation",
           "command": "recognizer-sense-mutation",
           "desc": "Recognizer mutation testing sensor"
         }
@@ -91,6 +105,8 @@
       "formulae": [
         {
           "formula": "recognizer-describe-claude",
+          "kind": "describer",
+          "name": "claude",
           "command": "recognizer-describe-claude",
           "desc": "Recognizer module describer that uses Claude"
         }

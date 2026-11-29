@@ -37,7 +37,7 @@ function pullRequestPaths(text) {
 }
 
 describe("tools/packaging/units.json", () => {
-  it("holds seven units and nine formulae named by the design", () => {
+  it("holds seven units and eight formulae named by the design", () => {
     expect(UNITS.map(({ unit }) => unit)).toEqual([
       "scan-python",
       "scan-typescript",
@@ -153,13 +153,80 @@ describe("tools/packaging/units.json", () => {
   });
 });
 
+describe("units.json registration names", () => {
+  const committed = readFileSync(
+    join(ROOT, "tools/packaging/units.json"),
+    "utf8",
+  );
+
+  function edited(change) {
+    const json = JSON.parse(committed);
+
+    expect(() => parseUnits(committed, ROOT)).not.toThrow();
+    change(json.units);
+
+    return JSON.stringify(json);
+  }
+
+  it("units.json names each formula's registration kind and name", () => {
+    expect(
+      FORMULAE.map(({ formula, kind, name }) => [formula, kind, name]).sort(),
+    ).toEqual(
+      [
+        ["recognizer-scan-python", "scanner", "python"],
+        ["recognizer-scan-typescript", "scanner", "typescript"],
+        ["recognizer-scan-kotlin", "scanner", "kotlin"],
+        ["recognizer-scan-csharp", "scanner", "csharp"],
+        ["recognizer-scan-rust", "scanner", "rust"],
+        ["recognizer-sense-crap", "sensor", "crap"],
+        ["recognizer-sense-mutation", "sensor", "mutation"],
+        ["recognizer-describe-claude", "describer", "claude"],
+      ].sort(),
+    );
+  });
+
+  it("parseUnits rejects a bad kind", () => {
+    const text = edited((units) => {
+      units[0].formulae[0].kind = "plugin";
+    });
+
+    expect(() => parseUnits(text, ROOT)).toThrow(
+      /formula recognizer-scan-python has a kind outside/,
+    );
+  });
+
+  it("parseUnits rejects a bad name", () => {
+    for (const name of ["Python", "a".repeat(65)]) {
+      const text = edited((units) => {
+        units[0].formulae[0].name = name;
+      });
+
+      expect(() => parseUnits(text, ROOT)).toThrow(
+        /formula recognizer-scan-python has an invalid name/,
+      );
+    }
+  });
+
+  it("parseUnits rejects a repeated kind and name", () => {
+    const text = edited((units) => {
+      units[1].formulae[0].name = units[0].formulae[0].name;
+    });
+
+    expect(() => parseUnits(text, ROOT)).toThrow(
+      /formula recognizer-scan-typescript repeats the kind and name scanner-python/,
+    );
+  });
+});
+
 describe("parseUnits", () => {
   const unit = {
     unit: "x",
     folder: "packages/cli",
     ci_workflow: "x",
     runtime: null,
-    formulae: [{ formula: "f", command: "f", desc: "d" }],
+    formulae: [
+      { formula: "f", kind: "sensor", name: "f", command: "f", desc: "d" },
+    ],
   };
 
   function text(...units) {
@@ -174,7 +241,9 @@ describe("parseUnits", () => {
     const other = {
       ...unit,
       unit: "y",
-      formulae: [{ formula: "f", command: "g", desc: "d" }],
+      formulae: [
+        { formula: "f", kind: "sensor", name: "g", command: "g", desc: "d" },
+      ],
     };
 
     expect(() => parseUnits(text(unit, other), ROOT)).toThrow(
