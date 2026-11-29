@@ -12,7 +12,7 @@ import {
   sensorState,
   structureChanged,
 } from "@recognizer/core";
-import { sensorArmed, unregisteredMessage } from "recognizer";
+import { sensorArmed } from "recognizer";
 import type { IconName } from "./icons";
 import type { ResultsMode } from "./scan-freshness";
 import type { PanelInput, RowSensor } from "./scan-panel-model";
@@ -44,7 +44,6 @@ export type Summary = {
     | "changed"
     | "behind"
     | "checking"
-    | "unregistered"
     | "current";
   tone: SummaryTone;
   icon: IconName;
@@ -89,8 +88,6 @@ export type FreshnessModel = {
   modules: ReadonlySet<string>;
   stale: ReadonlyMap<string, ReadonlySet<string>>;
 };
-
-export type Unregistered = { name: string; display: string };
 
 export type StateText = { icon: IconName; text: string };
 
@@ -211,7 +208,6 @@ function summarize(
   scopeCount: number,
   runModules: number,
   noResult: NoResult[],
-  nothingToRun: Unregistered[],
 ): Summary {
   const running = rows.filter(({ state }) => state.kind === "running");
 
@@ -366,17 +362,6 @@ function summarize(
     };
   }
 
-  if (nothingToRun.length > 0) {
-    return {
-      shape: "unregistered",
-      tone: "warn",
-      icon: "circle-dashed",
-      head: "Nothing to run",
-      line: nothingToRun.map(({ name }) => unregisteredMessage(name)).join(" "),
-      bar: null,
-    };
-  }
-
   const whole = !(input.ticks.onlyView && input.view);
 
   return {
@@ -401,7 +386,6 @@ function actionOf(
   update: string[],
   ticked: (key: string) => boolean,
   scopeCount: number,
-  nothingToRun: Unregistered[],
 ): Action {
   const rescan = (input.mode ?? "bring") === "rescan";
   const mode = {
@@ -478,10 +462,6 @@ function actionOf(
 
   if (input.plan === null || input.plan === undefined) {
     return { primary: { label: "Checking", disabled: true }, mode };
-  }
-
-  if (nothingToRun.length > 0) {
-    return { primary: { label: "Nothing to run", disabled: true }, mode };
   }
 
   return { primary: { label: "Up to date", disabled: true }, mode };
@@ -696,15 +676,13 @@ export function wordFreshness(
           },
         ]
       : []),
-    ...sensors
-      .filter((one) => one.registered)
-      .map((one) => ({
-        key: one.name,
-        name: one.display,
-        state: sensorState(one.name, facts, modules, gaps),
-        tickable: true,
-        scoped: one.scoped,
-      })),
+    ...sensors.map((one) => ({
+      key: one.name,
+      name: one.display,
+      state: sensorState(one.name, facts, modules, gaps),
+      tickable: true,
+      scoped: one.scoped,
+    })),
   ];
   const ticked = (key: string) => isTicked(input, sensors, key);
   const structure = rows[0]?.state;
@@ -727,11 +705,6 @@ export function wordFreshness(
   const noResult = noResultOf(input, sensors, rows, modules);
   const runModules = input.runModules ?? 0;
   const whole = !(input.ticks.onlyView && input.view);
-  const nothingToRun = sensors.some(({ registered }) => registered)
-    ? []
-    : sensors
-        .filter(({ registered }) => !registered)
-        .map(({ name, display }) => ({ name, display }));
 
   return {
     rows,
@@ -749,10 +722,9 @@ export function wordFreshness(
       modules.length,
       runModules,
       noResult,
-      nothingToRun,
     ),
     action: awaitingPlan(
-      actionOf(input, rows, update, ticked, modules.length, nothingToRun),
+      actionOf(input, rows, update, ticked, modules.length),
       input,
     ),
     findings: findingsLine(rows, changed, whole),

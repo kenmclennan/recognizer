@@ -1104,12 +1104,47 @@ describe("doctor: sensors under an explicit manifest command", () => {
   const configProblems = async (fixture: Setup) =>
     problemsOf((await doctor(fixture)).report, "config");
 
-  it("gives no manifest finding when the short-form entry carries a manifest", async () => {
+  it("reports the retired describer, install and manifest keys", async () => {
     const fixture = setup(
-      "sensors:\n  mutation:\n    manifest: [recognizer-sense-mutation, manifest]\n    max_minutes: 10\n",
+      [
+        "describer:",
+        "  command: [x, run]",
+        '  version: "1"',
+        "install:",
+        "  recognizer-sense-mutation: get it",
+        "sensors:",
+        "  mutation:",
+        "    manifest: [x, manifest]",
+        "",
+      ].join("\n"),
     );
+    const found = await configProblems(fixture);
 
-    expect(await configProblems(fixture)).toEqual([]);
+    expect(found.map((one) => one.code)).toEqual([
+      "config-retired",
+      "config-retired",
+      "config-retired",
+    ]);
+    expect(found.map((one) => one.subject)).toEqual([
+      "describer",
+      "install",
+      "sensors.mutation.manifest",
+    ]);
+
+    for (const one of found) {
+      expect(one.fix.command).toContain(
+        `recognizer config --unset ${one.subject}`,
+      );
+    }
+  });
+
+  it("reports only the sensor entry that carries a manifest", async () => {
+    const fixture = setup(
+      "sensors:\n  crap:\n    manifest: [x, manifest]\n  mutation:\n    max_minutes: 10\n",
+    );
+    const found = await configProblems(fixture);
+
+    expect(found.map((one) => one.subject)).toEqual(["sensors.crap.manifest"]);
   });
 
   it("reports a custom sensor whose manifest program cannot be started as missing", async () => {

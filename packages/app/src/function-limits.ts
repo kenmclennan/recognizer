@@ -1,8 +1,8 @@
 import {
   type Config,
   LONG_FUNCTION,
-  registeredSensorSettings,
   resolveStructureSettings,
+  sensorSettingsOf,
 } from "recognizer";
 
 import type {
@@ -99,7 +99,7 @@ function cellLimit(
   sensors: readonly InstalledSensor[],
 ): CellLimit {
   for (const sensor of sensors) {
-    const settings = registeredSensorSettings(config, sensor.name);
+    const settings = sensorSettingsOf(config, sensor.name);
 
     for (const setting of sensor.settings) {
       if (setting.limit === undefined || !limitsMetric(setting, metric)) {

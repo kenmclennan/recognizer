@@ -1,0 +1,5 @@
+sensors:
+  crap:
+    threshold: 25
+  mutation:
+    max_minutes: 5

@@ -1,0 +1,5 @@
+# my config
+scanners:
+  python: python-alt
+
+# end

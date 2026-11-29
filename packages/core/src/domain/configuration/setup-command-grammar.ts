@@ -30,10 +30,6 @@ export function commandRefusal(argv: string[]): string | null {
     return null;
   }
 
-  if (verb === "plugin") {
-    return argv[2] === "add" ? null : "only plugin add is allowed";
-  }
-
   if (verb === "scan") {
     return argv.length === 2 ? null : "scan takes no argument";
   }

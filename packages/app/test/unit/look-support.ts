@@ -106,11 +106,11 @@ export function scanHostOf(overrides: Partial<ScanHost> = {}): ScanHost {
 
 export function registeredWith(
   rows: (Pick<RowSensor, "name" | "display" | "runsTests"> &
-    Partial<Pick<RowSensor, "registered" | "suites">>)[],
+    Partial<Pick<RowSensor, "suites">>)[],
   describerRegistered = true,
 ): Registered {
   return {
-    sensors: rows.map((row) => ({ registered: true, ...row })),
+    sensors: rows.map((row) => ({ ...row })),
     describerRegistered,
   };
 }
@@ -120,11 +120,10 @@ export function registeredOf(
   describerRegistered = true,
 ): Registered {
   return {
-    sensors: rows.map(({ name, display, runsTests, registered, suites }) => ({
+    sensors: rows.map(({ name, display, runsTests, suites }) => ({
       name,
       display,
       runsTests,
-      registered,
       ...(suites === undefined ? {} : { suites }),
     })),
     describerRegistered,

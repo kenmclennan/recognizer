@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { run } from "../src/cli.js";
-import { registeredSensorNamesIn } from "../src/config-parse.js";
 import {
   describerManifestText,
   fakeIo,
@@ -96,14 +95,16 @@ describe("a retired sensors key in a fresh repository", () => {
   });
 });
 
-describe("a bad describer section beside a valid sensors section", () => {
-  it("does not refuse find and refuses describe", () => {
+describe("a retired describer section beside a valid sensors section", () => {
+  it("does not refuse find or describe", async () => {
     const find = fresh(BAD_DESCRIBER);
     const describe = freshWith(BAD_DESCRIBER);
 
     expect(run(["find", "m0", "--repository", ROOT], find.io)).toBe(0);
-    expect(run(["describe", "--repository", ROOT], describe.io)).toBe(2);
-    expect(runs(describe)).toBe(0);
+
+    await run(["describe", "--repository", ROOT], describe.io);
+
+    expect(describe.err()).not.toContain("config/describer");
   });
 });
 
@@ -151,7 +152,6 @@ describe("each command refuses only the sections it reads", () => {
     const both = `${RETIRED}${BAD_DESCRIBER}`;
     const sensors = fresh(both);
     const report = fresh(both, "{}");
-    const describe = freshWith(both);
 
     expect(run(["sensors", "check", "--repository", ROOT], sensors.io)).toBe(2);
     expect(sensors.err()).toContain("distance_threshold was removed");
@@ -159,9 +159,6 @@ describe("each command refuses only the sections it reads", () => {
       2,
     );
     expect(report.err()).toContain("distance_threshold was removed");
-    expect(run(["describe", "--repository", ROOT], describe.io)).toBe(2);
-    expect(describe.err()).not.toContain("distance_threshold");
-    expect(runs(describe)).toBe(0);
   });
 
   it("lets report, check and modules ignore a describer error", () => {
@@ -176,11 +173,11 @@ describe("each command refuses only the sections it reads", () => {
     expect(run(["check", "--repository", ROOT], check.io)).not.toBe(2);
   });
 
-  it("refuses show on a describer error before extraction", () => {
+  it("lets show ignore a retired describer section", () => {
     const fake = fresh(BAD_DESCRIBER);
 
-    expect(run(["show", "m0.py", "--repository", ROOT], fake.io)).toBe(2);
-    expect(runs(fake)).toBe(0);
+    expect(run(["show", "m0.py", "--repository", ROOT], fake.io)).toBe(0);
+    expect(fake.err()).not.toContain("config/describer");
   });
 
   it.each([
@@ -218,18 +215,5 @@ describe("each command refuses only the sections it reads", () => {
     expect(
       [...fake.files.keys()].filter((file) => file.endsWith("structure.json")),
     ).toEqual([]);
-  });
-});
-
-describe("registeredSensorNamesIn", () => {
-  it("names the registered sensors of a config whose test suite has no language", () => {
-    const text =
-      "sensors:\n  crap: {}\n  mutation: {}\ntests:\n  - name: unit\n";
-
-    expect(registeredSensorNamesIn(text)).toEqual(["crap", "mutation"]);
-  });
-
-  it("names nothing for text that is not YAML", () => {
-    expect(registeredSensorNamesIn("sensors: [unclosed")).toEqual([]);
   });
 });

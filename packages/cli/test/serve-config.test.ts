@@ -23,18 +23,18 @@ describe("serve config", () => {
         const written = await serve.call("config.write", {
           repository,
           baseHash: hashOf(""),
-          edits: [{ op: "set", key: "describer.version", value: "1" }],
+          edits: [{ op: "set", key: "scanners.python", value: "a" }],
         });
 
         expect(written.ok.status).toBe("written");
         expect(readFileSync(file, "utf8")).toBe(written.ok.text);
-        expect(written.ok.text).toContain("version");
+        expect(written.ok.text).toContain("python");
 
         const refused = await serve.call("config.write", {
           repository,
           baseHash: hashOf(written.ok.text),
           edits: [
-            { op: "set", key: "describer.version", value: "2" },
+            { op: "set", key: "scanners.python", value: "b" },
             { op: "set", key: "nope", value: "1" },
           ],
         });
@@ -45,7 +45,7 @@ describe("serve config", () => {
         const stale = await serve.call("config.write", {
           repository,
           baseHash: hashOf(""),
-          edits: [{ op: "set", key: "describer.version", value: "3" }],
+          edits: [{ op: "set", key: "scanners.python", value: "c" }],
         });
 
         expect(stale.ok).toEqual({

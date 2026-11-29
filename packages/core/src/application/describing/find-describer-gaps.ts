@@ -1,4 +1,3 @@
-import type { DescriberBuild } from "../../domain/config-repository.js";
 import { type Gap, installFix, outside } from "../../domain/gap.js";
 import { noneRegistered } from "../plugins/installed-sensors.js";
 import {
@@ -14,7 +13,6 @@ export interface FindDescriberGapsInput {
   describe: boolean;
   located: LocatedDescriber;
   install: Record<string, string>;
-  build: DescriberBuild | null;
 }
 
 function argumentsGap(
@@ -42,22 +40,11 @@ function argumentsGap(
   }
 
   const filled = check.words;
-  const { build } = input;
-
   return {
     id: "describe:arguments",
     line: "the describer rejects the arguments the scan passes",
     needs: ["describe"],
-    fix:
-      build === null
-        ? installFix(input.install, filled[0] as string)
-        : {
-            text: build.command.join(" "),
-            command: build.command,
-            cwd: build.directory,
-            env: {},
-            kind: "repository",
-          },
+    fix: installFix(input.install, filled[0] as string),
   };
 }
 

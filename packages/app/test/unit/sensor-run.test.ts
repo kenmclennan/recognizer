@@ -6,13 +6,6 @@ import type { ViolatedRule } from "@recognizer/core";
 import { parsePolicy, violationId } from "recognizer";
 import { describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
-import { NO_CHANGES } from "../../src/footer-scan";
-import type { ResponsibilityState } from "../../src/responsibility-model";
-import {
-  NO_RUN,
-  type PanelInput,
-  scanPanel as scanPanelAsked,
-} from "../../src/scan-panel-model";
 import type { SensorStatus } from "../../src/sensor-run";
 import { untilHolds } from "../app-harness";
 import {
@@ -21,7 +14,7 @@ import {
   secondSensorDocument,
   structureDocument,
 } from "../fixtures";
-import { inProcessAppRoot } from "../in-process-root";
+import { appSensor, inProcessAppRoot } from "../in-process-root";
 import { documentText } from "./sensor-findings-from";
 
 const srcUrl = new URL("../../src/index.ts", import.meta.url).href;
@@ -58,8 +51,11 @@ const EMPTY_OVERLAY = JSON.stringify({
   values: {},
 });
 
-const COVERAGE =
-  "sensors:\n  coverage:\n    command: [coverage-sensor, '{repository}']\n    manifest: [coverage-sensor, manifest]\n";
+const COVERAGE = "sensors:\n  coverage: {}\n";
+
+const COVERAGE_PROGRAMS = {
+  "recognizer-sense-coverage": appSensor("coverage", false, false, () => ""),
+};
 
 describe("senseRepository", () => {
   it(
@@ -235,7 +231,10 @@ describe("senseRepository", () => {
   it(
     "lists a registered sensor with no file as not run, never failed",
     async () => {
-      const root = await inProcessAppRoot({ config: COVERAGE });
+      const root = await inProcessAppRoot({
+        config: COVERAGE,
+        programs: COVERAGE_PROGRAMS,
+      });
 
       expect(statusOf(await statusesOf(root), "coverage")).toEqual({
         name: "coverage",
@@ -250,6 +249,7 @@ describe("senseRepository", () => {
     async () => {
       const root = await inProcessAppRoot({
         config: COVERAGE,
+        programs: COVERAGE_PROGRAMS,
         files: {
           [findingsAt("lint")]: documentText(
             secondSensorDocument("shop/main.py", "x", "y", "old"),
@@ -424,7 +424,10 @@ describe("senseRepository and reports", () => {
     "leaves a registered name carrying the mark unmarked and an unmarked file unmarked",
     async () => {
       const root = await inProcessAppRoot({
-        config: "sensors:\n  lint:\n    command: [lint]\n",
+        config: "sensors:\n  lint: {}\n",
+        programs: {
+          "recognizer-sense-lint": appSensor("lint", false, false, () => ""),
+        },
         files: {
           [findingsAt("lint")]: reported("lint", CURRENT),
           [findingsAt("plain")]: documentText({
@@ -513,168 +516,6 @@ describe("withSensors", () => {
         { name: "other", overlay: JSON.parse(EMPTY_OVERLAY), modifiedMs: null },
       ]);
       expect(loaded.overlaysUnreadable).toContain("evil");
-    },
-    TIMEOUT,
-  );
-});
-
-const SUITES = readFileSync(
-  join(REPO, "schema/config-examples/valid/tests-python-activate.yaml"),
-  "utf8",
-);
-const MINUTE = 60000;
-const NOW = 100 * MINUTE;
-
-function configWith(sensors: string, suites = true): string {
-  return `${suites ? SUITES : ""}sensors:\n${sensors}`;
-}
-
-const UNDECLARED = "  lint:\n    command: [node, lint.mjs, run]\n";
-const DECLARED =
-  "  lint:\n    command: [node, lint.mjs, run]\n    manifest: [node, lint.mjs, manifest]\n";
-
-function lintRoot(config: string) {
-  return inProcessAppRoot({
-    config,
-    files: {
-      [findingsAt("lint")]: documentText(secondSensorDocument("shop/main.py")),
-    },
-  });
-}
-
-async function panelOf(root: Root, sensors: SensorStatus[]) {
-  const host = await untilHolds(root.service, () => root.view.explorer()?.host);
-  const modules = ["a.py"];
-  const inputs = await host.port.inputs();
-  const config = inputs.config;
-  const input: PanelInput = {
-    scan: {
-      origin: { branch: "main", commit: "abc1234" },
-      scannedAt: NOW - MINUTE,
-      changes: NO_CHANGES,
-      scanning: null,
-    },
-    config,
-    registeredSensors: [
-      ...new Set([
-        ...inputs.registeredSensors,
-        ...Object.keys(config?.sensors ?? {}),
-      ]),
-    ],
-    describerRegistered: inputs.describerRegistered,
-    sensors,
-    lines: {
-      modules,
-      of: () => ({ kind: "current", line: "x" }) as ResponsibilityState,
-    },
-    describedAt: null,
-    ticks: {
-      describe: false,
-      analysis: true,
-      ticked: [],
-      armed: [],
-      onlyView: false,
-      suites: {},
-      folds: [],
-    },
-    run: NO_RUN,
-    scanning: false,
-    now: NOW,
-    installed: { status: "ok", sensors: [] },
-  };
-
-  return scanPanelAsked(input);
-}
-
-describe("a registered sensor with no manifest in the Scan panel", () => {
-  it(
-    "marks the status not measured and carries the notice and the fix",
-    async () => {
-      const root = await lintRoot(configWith(UNDECLARED));
-      const lint = statusOf(await statusesOf(root), "lint");
-
-      expect(lint?.status).toBe("ran");
-      expect(lint?.notMeasured).toEqual(["suites"]);
-      expect(lint?.undeclared?.line).toContain(
-        "lint declares nothing until its manifest is added",
-      );
-      expect(lint?.undeclared?.fix).toContain(
-        "recognizer config --add sensors.lint.manifest <first word>",
-      );
-    },
-    TIMEOUT,
-  );
-
-  it(
-    "gives the row a note with the fix and a state other than the clean one",
-    async () => {
-      const root = await lintRoot(configWith(UNDECLARED));
-      const model = await panelOf(root, await statusesOf(root));
-      const row = model.rows.find((one) => one.key === "lint");
-
-      expect(row?.note).toContain(
-        "recognizer config --add sensors.lint.manifest",
-      );
-      expect(row?.state.kind).toBe("not-measured");
-      expect(row?.text.text).toBe("not measured");
-    },
-    TIMEOUT,
-  );
-
-  it(
-    "carries the notice but no not-measured mark when no suites are configured",
-    async () => {
-      const root = await lintRoot(configWith(UNDECLARED, false));
-      const lint = statusOf(await statusesOf(root), "lint");
-
-      expect(lint).toBeDefined();
-      expect(lint?.notMeasured).toBeUndefined();
-      expect(lint?.undeclared).toBeDefined();
-    },
-    TIMEOUT,
-  );
-
-  it(
-    "shows nothing of it for a sensor with a manifest",
-    async () => {
-      const root = await lintRoot(configWith(DECLARED));
-      const found = await statusesOf(root);
-      const lint = statusOf(found, "lint");
-      const model = await panelOf(root, found);
-      const row = model.rows.find((one) => one.key === "lint");
-
-      expect(lint).toBeDefined();
-      expect(lint?.notMeasured).toBeUndefined();
-      expect(lint?.undeclared).toBeUndefined();
-      expect(row?.state.kind).not.toBe("not-measured");
-      expect(row?.note ?? "").not.toContain("declares nothing");
-    },
-    TIMEOUT,
-  );
-
-  it(
-    "marks only the sensor with no manifest among two registered ones",
-    async () => {
-      const root = await inProcessAppRoot({
-        config: configWith(
-          `${UNDECLARED}  other:\n    command: [node, other.mjs, run]\n    manifest: [node, other.mjs, manifest]\n`,
-        ),
-        files: {
-          [findingsAt("lint")]: documentText(
-            secondSensorDocument("shop/main.py"),
-          ),
-          [findingsAt("other")]: documentText({
-            ...secondSensorDocument("shop/main.py"),
-            sensor: { name: "other", version: "1" },
-          }),
-        },
-      });
-      const found = await statusesOf(root);
-
-      expect(statusOf(found, "other")).toMatchObject({ status: "ran" });
-      expect(statusOf(found, "lint")?.undeclared).toBeDefined();
-      expect(statusOf(found, "other")?.undeclared).toBeUndefined();
-      expect(statusOf(found, "other")?.notMeasured).toBeUndefined();
     },
     TIMEOUT,
   );

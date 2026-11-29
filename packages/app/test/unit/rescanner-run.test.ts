@@ -15,7 +15,6 @@ import { disposeRoots, untilHolds } from "../app-harness";
 import { inProcessAppRoot } from "../in-process-root";
 import {
   afterOpen,
-  DESCRIBER_CONFIG,
   describerFailing,
   describerProgram,
   type SensorsScript,
@@ -141,7 +140,7 @@ async function begin(scripts: SensorsScript, options: Begin = {}) {
     ...rest
   } = options;
   const root = await inProcessAppRoot({
-    config: (describer === undefined ? "" : DESCRIBER_CONFIG) + config,
+    config,
     programs: {
       ...programs,
       "recognizer-scan-typescript": scannerIn(mode),
@@ -550,7 +549,7 @@ describe("createRescanner", () => {
     const hold = gated();
     const { config, programs } = sensorsOf({ alpha: {} });
     const root = await inProcessAppRoot({
-      config: DESCRIBER_CONFIG + config,
+      config,
       programs: {
         ...programs,
         "recognizer-describe-fake": describerProgram(hold),

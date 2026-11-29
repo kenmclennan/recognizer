@@ -183,3 +183,29 @@ describe("recognizer plugin unregister", () => {
     expect(readdirSync(folders.user)).toEqual(["scanner-twin.json"]);
   });
 });
+
+describe("recognizer plugin add", () => {
+  it("plugin add is not a command", async () => {
+    const { command } = setup();
+    const { code, err } = await command(["add", "demo"]);
+
+    expect(code).toBe(2);
+    expect(err).toContain("usage:");
+    expect(err).not.toMatch(/plugin add/);
+  });
+
+  it("recognizer help plugin lists no add", async () => {
+    let text = "";
+    const io = {
+      ...ioWithPath([]),
+      stdout: (chunk: string) => {
+        text += chunk;
+      },
+    };
+
+    await run(["help", "plugin"], io);
+
+    expect(text).toContain("recognizer plugin register");
+    expect(text).not.toMatch(/plugin add/);
+  });
+});

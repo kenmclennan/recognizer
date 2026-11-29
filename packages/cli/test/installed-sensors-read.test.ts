@@ -138,7 +138,7 @@ describe("one manifest read per plugin in a scan", () => {
       files: {
         ...registered.files,
         [`${ROOT}/.recognizer/config.yaml`]:
-          "sensors:\n  crap:\n    manifest: [recognizer-sense-crap, manifest]\n  mutation:\n    manifest: [recognizer-sense-mutation, manifest]\n",
+          "sensors:\n  crap: {}\n  mutation: {}\n",
       },
     });
 

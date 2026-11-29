@@ -35,7 +35,7 @@ const INSTALLED = [
   { name: "crap", display: "C.R.A.P.", description: "Runs the tests with coverage.", expansion: "C.R.A.P.: Change Risk Anti-Patterns.", runsTests: true, scoped: false, listed: true, metrics: [], findings: [], settings: [] },
   { name: "mutation", display: "Mutation", description: "Mutates and tests.", runsTests: true, scoped: true, plannedWork: { verb: "mutate" }, logPath: ".recognizer/cache/coverage/last-run.log", listed: true, metrics: [], findings: [], settings: [] },
 ];
-const CONFIG = "describer:\\n  command: [describer, '{request}']\\n  version: v1\\nsensors:\\n  crap:\\n    manifest: [recognizer-sense-crap, manifest]\\n  mutation:\\n    manifest: [recognizer-sense-mutation, manifest]\\n  tally:\\n    command: [node, '{repository}/t.mjs', '{commit}', '{output}']\\n  alpha:\\n    command: [node, '{repository}/a.mjs', '{commit}', '{output}']\\n  beta:\\n    command: [node, '{repository}/b.mjs', '{commit}', '{output}']\\n";
+const CONFIG = "sensors:\\n  crap: {}\\n  mutation: {}\\n  tally:\\n    command: [node, '{repository}/t.mjs', '{commit}', '{output}']\\n  alpha:\\n    command: [node, '{repository}/a.mjs', '{commit}', '{output}']\\n  beta:\\n    command: [node, '{repository}/b.mjs', '{commit}', '{output}']\\n";
 const FILES = { states: {}, describedAtMs: null };
 const ORIGIN = { branch: "main", commit: "cur1234" };
 const json = (value) => JSON.stringify(value);
@@ -53,7 +53,7 @@ const until = async (ready, what) => { for (let waited = 0; !ready(); waited += 
 const click = (node) => node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
 
 async function mount(fake, given = undefined, scanned = true, viewFiles = {}, files = FILES, planGate = undefined) {
-  const sensors = given ?? fakeSensors({}, { config: CONFIG }, {}, INSTALLED);
+  const sensors = given ?? fakeSensors({}, { config: CONFIG, describerRegistered: true, registeredSensors: ["tally", "alpha", "beta"] }, {}, INSTALLED);
   const sensed = (loaded) => { const text = scanned ? structureFor(loaded) : null; if (text !== null) sensors.files.set("structure", text); return withSensors(loaded, sensors); };
   for (const old of document.querySelectorAll(".mount-root")) old.remove();
   const root = document.createElement("div");
@@ -253,14 +253,14 @@ async function mount(fake, given = undefined, scanned = true, viewFiles = {}, fi
   await tick();
   facts.missing = { text: m.q(".responsibility .muted, .responsibility .line")?.textContent ?? "", describe: m.all(".responsibility .describe").length };
 
-  const downSensors = fakeSensors({}, { config: CONFIG }, {}, { status: "unavailable", reason: "recognizer is not installed" });
+  const downSensors = fakeSensors({}, { config: CONFIG, describerRegistered: true, registeredSensors: ["tally", "alpha", "beta"] }, {}, { status: "unavailable", reason: "recognizer is not installed" });
   const down = await mount(fakeScan(), downSensors);
   click(down.q(".rail-scan"));
   await tick();
   facts.down = down.rows().map((r) => ({ name: r.name, disabled: r.disabled }));
 
   const pendingGate = gate();
-  const slowSensors = fakeSensors({}, { config: CONFIG }, {}, INSTALLED);
+  const slowSensors = fakeSensors({}, { config: CONFIG, describerRegistered: true, registeredSensors: ["tally", "alpha", "beta"] }, {}, INSTALLED);
   const instantInstalled = slowSensors.sensorList.bind(slowSensors);
   slowSensors.sensorList = async () => { await pendingGate.promise; return instantInstalled(); };
   const slow = await mount(fakeScan(), slowSensors);
@@ -347,8 +347,8 @@ async function mount(fake, given = undefined, scanned = true, viewFiles = {}, fi
   await tick(); await tick();
   facts.emptyCanvasRun = { modules: emptyFake.ran.map((plan) => plan.modules), onlyView: em.wired.rescanner.ticks().onlyView };
 
-  const BAD_CONFIG = CONFIG.replace("manifest: [recognizer-sense-crap, manifest]", "manifest: [recognizer-sense-crap, manifest]\\n    timeout_factor: 2");
-  const broken = await mount(fakeScan(), fakeSensors({}, { config: BAD_CONFIG }, {}, INSTALLED));
+  const BAD_CONFIG = CONFIG.replace("crap: {}", "crap:\\n    timeout_factor: 2");
+  const broken = await mount(fakeScan(), fakeSensors({}, { config: BAD_CONFIG, describerRegistered: true, registeredSensors: ["tally", "alpha", "beta"] }, {}, INSTALLED));
   click(broken.q(".rail-scan"));
   await tick();
   const brokenRow = broken.q('.scan-row[data-sensor="crap"]');
@@ -367,7 +367,7 @@ async function mount(fake, given = undefined, scanned = true, viewFiles = {}, fi
   };
 
   const crapDoc = (hashes) => json({ findings_version: 1, sensor: { name: "crap", version: "1" }, commit: "cur1234", modified: false, settings: {}, inputs: hashes, findings: [] });
-  const fsensors = fakeSensors({}, { config: CONFIG }, {}, INSTALLED);
+  const fsensors = fakeSensors({}, { config: CONFIG, describerRegistered: true, registeredSensors: ["tally", "alpha", "beta"] }, {}, INSTALLED);
   fsensors.files.set("crap", crapDoc({ "app/a.py": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "app/b.py": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" }));
   for (const name of ["tally", "mutation", "alpha", "beta"]) fsensors.files.set(name, json({ findings_version: 1, sensor: { name, version: "1" }, commit: "cur1234", modified: false, settings: {}, inputs: { "app/a.py": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "app/b.py": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }, findings: [] }));
   const lineOf = { kind: "current", line: "Does a thing." };
@@ -434,7 +434,7 @@ async function mount(fake, given = undefined, scanned = true, viewFiles = {}, fi
     return m;
   };
   const completedScan = async (name, diagnosis) => {
-    const m = await mount(fakeScan(), fakeSensors({ [name]: ranDoc(name, diagnosis) }, { config: CONFIG }, {}, INSTALLED));
+    const m = await mount(fakeScan(), fakeSensors({ [name]: ranDoc(name, diagnosis) }, { config: CONFIG, describerRegistered: true, registeredSensors: ["tally", "alpha", "beta"] }, {}, INSTALLED));
     await openScan(m);
     return m;
   };
@@ -452,7 +452,7 @@ async function mount(fake, given = undefined, scanned = true, viewFiles = {}, fi
   facts.reasons.plain = (await (async () => { const m = await mount(fakeScan({ steps: [current, sensing(1), { kind: "plugin-ended", name: "crap", state: "failed", failure: { reason: "boom", diagnosis: null } }, summary] })); await openScan(m); await m.setTick("crap", true); click(m.q(".scan-run")); await tick(); await tick(); await tick(); return whyFacts(m, "crap"); })());
 
   const restart = async (refusals, modifiedMs) => {
-    const f = fakeSensors({ crap: ranDoc("crap", undefined) }, { config: CONFIG }, {}, INSTALLED);
+    const f = fakeSensors({ crap: ranDoc("crap", undefined) }, { config: CONFIG, describerRegistered: true, registeredSensors: ["tally", "alpha", "beta"] }, {}, INSTALLED);
     if (modifiedMs !== undefined) f.modified.set("crap", modifiedMs);
     f.refusals = refusals;
     const m = await mount(fakeScan(), f);
@@ -474,7 +474,7 @@ async function mount(fake, given = undefined, scanned = true, viewFiles = {}, fi
 
   const SUITE_CONFIG = CONFIG + "tests:\\n  - name: unit\\n    language: python\\n    directory: tests/unit\\n    command: pytest\\n    coverage: { path: coverage.xml, format: lcov }\\n  - name: a-suite-with-a-very-long-name-indeed\\n    language: python\\n    directory: tests/long\\n    command: pytest\\n    coverage: { path: coverage.xml, format: lcov }\\n  - name: web\\n    language: typescript\\n    directory: web\\n    runner: vitest\\n    command: vitest\\n    coverage: { path: coverage/lcov.info, format: lcov }\\n";
   const suiteDoc = (name) => json({ findings_version: 2, sensor: { name, version: "1" }, commit: "cur1234", modified: false, settings: {}, inputs: {}, findings: [], suites: [{ name: "unit", status: "ok", ran_at: new Date(Date.now() - 3 * 3600000).toISOString() }, { name: "a-suite-with-a-very-long-name-indeed", status: "failed", ran_at: new Date(Date.now() - 2 * 86400000).toISOString(), reason: "coverage unavailable" }, { name: "web", status: "never", ran_at: null }] });
-  const suiteSensors = () => fakeSensors({ crap: suiteDoc("crap"), mutation: suiteDoc("mutation") }, { config: SUITE_CONFIG }, {}, INSTALLED);
+  const suiteSensors = () => fakeSensors({ crap: suiteDoc("crap"), mutation: suiteDoc("mutation") }, { config: SUITE_CONFIG, describerRegistered: true, registeredSensors: ["tally", "alpha", "beta"] }, {}, INSTALLED);
   const suiteFake = fakeScan();
   const sm = await mount(suiteFake, suiteSensors());
   click(sm.q(".rail-scan"));

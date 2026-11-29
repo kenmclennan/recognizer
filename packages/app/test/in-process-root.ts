@@ -62,8 +62,7 @@ const FIXED_TICKS: StoredTicks = {
   folds: [],
 };
 
-const DEFAULT_CONFIG =
-  "sensors:\n  crap:\n    manifest: [recognizer-sense-crap, manifest]\n  mutation:\n    manifest: [recognizer-sense-mutation, manifest]\n";
+const DEFAULT_CONFIG = "sensors:\n  crap: {}\n  mutation: {}\n";
 
 function sha256(text: string | Buffer): string {
   return createHash("sha256").update(text).digest("hex");

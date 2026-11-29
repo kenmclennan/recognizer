@@ -81,38 +81,18 @@ describe("the core's own key table", () => {
   });
 
   it("publishes a key for every property the config schema defines for the core's half", () => {
-    const describer = CONFIG.properties.describer.properties;
     const sensors = CONFIG.properties.sensors;
     const structure = sensors.properties.structure.oneOf[0].properties;
     const warnings = structure.warnings.properties;
     const seen: string[] = [];
 
-    expect(Object.keys(describer).length).toBe(3);
-    expect(core("describer.command").multi).toBe(true);
-    expect(core("describer.command").type).toBe("string");
-    expect(core("describer.version").type).toBe("string");
-    expect(core("describer.build.command").multi).toBe(true);
-    expect(core("describer.build.directory").type).toBe("path");
-    seen.push(
-      "describer.command",
-      "describer.version",
-      "describer.build.command",
-      "describer.build.directory",
-    );
-
     expect(sensors.additionalProperties.properties.command.type).toBe("array");
     expect(core("sensors.<name>.command").multi).toBe(true);
     seen.push("sensors.<name>.command");
 
-    expect(sensors.additionalProperties.properties.manifest.type).toBe("array");
-    expect(core("sensors.<name>.manifest").multi).toBe(true);
-    seen.push("sensors.<name>.manifest");
-
     expect(CONFIG.properties.scanners.type).toBe("object");
     expect(core("scanners.<language>").type).toBe("string");
-    expect(CONFIG.properties.install.type).toBe("object");
-    expect(core("install.<program>").type).toBe("string");
-    seen.push("scanners.<language>", "install.<program>");
+    seen.push("scanners.<language>");
 
     expect(core("sensors.structure").values).toEqual(["off"]);
     seen.push("sensors.structure");

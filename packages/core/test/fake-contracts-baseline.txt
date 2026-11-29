@@ -17,7 +17,6 @@ packages/core/test/fakes/fake-grammar-rules.ts
 packages/core/test/fakes/fake-key-owners.ts
 packages/core/test/fakes/fake-keyed-text.ts
 packages/core/test/fakes/fake-parsing.ts
-packages/core/test/fakes/fake-plugin-registry.ts
 packages/core/test/fakes/fake-plugin-templates.ts
 packages/core/test/fakes/fake-policy-repository.ts
 packages/core/test/fakes/fake-programs.ts

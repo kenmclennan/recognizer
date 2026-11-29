@@ -196,7 +196,7 @@ A scanner, sensor or describer is an executable that answers a few verbs, so it 
 
 2. Iterate with `recognizer plugin check ./recognizer-sense-mymetric/recognizer-sense-mymetric`, which runs every verb and validates what it prints (build a Rust plugin first).
 3. Install it so the program is on `PATH`: link it into a directory that is, or `cargo install --path .` for Rust. Recognizer installs nothing.
-4. Register it with `recognizer plugin add mymetric` for a sensor or describer. A scanner is chosen by the language it claims instead.
+4. Register it with `recognizer plugin register recognizer-sense-mymetric`. A scanner is registered the same way.
 
 Read `recognizer help plugin-guide` for the full guide, and `recognizer plugin schema <name>` to print a contract schema.
 

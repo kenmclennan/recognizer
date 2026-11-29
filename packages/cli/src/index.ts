@@ -86,7 +86,6 @@ export {
   modulesWithFunctions,
   type NamedRunRecord,
   narrowViolationRecord,
-  notMeasuredLine,
   onlyArmed,
   orderDuplication,
   type PaneDescriber,
@@ -168,11 +167,6 @@ export {
   tickedPhases,
   tickedSuites,
   typedValue,
-  UNREGISTERED_FIX,
-  type UndeclaredSensor,
-  undeclaredSensors,
-  unregisteredMessage,
-  unregisteredSensors,
   unusedTestOnlySentence,
   type Variant,
   violationId,
@@ -212,14 +206,10 @@ export { parseKeySchema } from "./config-keys.js";
 export {
   type Config,
   parseConfig,
-  registeredSensorNamesIn,
-  registeredSensorSettings,
-  registeredSensors,
+  sensorSettingsOf,
   type TestSuite,
 } from "./config-parse.js";
-export { describerVersion } from "./describer-version.js";
 export {
-  describerOfConfigText,
   readFindingsText,
   readOverlayText,
 } from "./document-text.js";

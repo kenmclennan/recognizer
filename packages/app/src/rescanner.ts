@@ -37,10 +37,7 @@ import { isActive as isRunActive, type RunInput } from "./scan-run-model";
 import { CoreUnavailable, unavailableResult } from "./scan-source";
 
 export type Registered = {
-  sensors: Pick<
-    RowSensor,
-    "name" | "display" | "runsTests" | "registered" | "suites"
-  >[];
+  sensors: Pick<RowSensor, "name" | "display" | "runsTests" | "suites">[];
   describerRegistered: boolean;
 };
 
@@ -1046,11 +1043,7 @@ export function createRescanner<Carried>(
       await loadTicks();
     }
 
-    const effective = effectiveTicks(
-      ticks,
-      registered.sensors,
-      registered.describerRegistered,
-    );
+    const effective = effectiveTicks(ticks, registered.describerRegistered);
     const intent = planned?.plan ?? (await planIntent(modules, effective));
 
     if (intent === null) {

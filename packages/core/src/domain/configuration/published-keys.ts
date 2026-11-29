@@ -3,8 +3,6 @@ import type { PublishedValues } from "./survey-answer.js";
 
 export const REGISTRATION_KEY = "sensors.<name>.command";
 
-export const MANIFEST_KEY = "sensors.<name>.manifest";
-
 export type KeyType =
   | "string"
   | "integer"
@@ -101,7 +99,7 @@ export const CORE_KEYS: KeySchema = {
       key: "sensors.<name>",
       shape: "map-entry",
       description:
-        "a registered sensor; writing any key under it registers it too, and an empty one takes the sensor's defaults",
+        "a sensor's settings; an empty one takes the sensor's defaults",
       example: "--add-section sensors.mine",
     },
   ],
@@ -114,57 +112,12 @@ export const CORE_KEYS: KeySchema = {
       example: "scanners.mylang mylang-alt",
     },
     {
-      key: "install.<program>",
-      type: "string",
-      description:
-        "the line that installs a plugin program, recorded by recognizer plugin add and shown by recognizer doctor when the program is missing",
-      example: "install.recognizer-sense-mine 'see https://example.com/mine'",
-    },
-    {
-      key: "describer.command",
-      type: "string",
-      multi: true,
-      description:
-        "the words of the command that describes a file; {repository}, {module}, {model} and {request} are filled in",
-      example: '--add describer.command "recognizer-describe-mine"',
-    },
-    {
-      key: "describer.version",
-      type: "string",
-      description:
-        "the version naming the describer's prompt, recorded bare without the model",
-      example: "describer.version 1",
-    },
-    {
-      key: "describer.build.command",
-      type: "string",
-      multi: true,
-      description:
-        "the words of the command that builds the describer, run from describer.build.directory when the describer is not built",
-      example: '--add describer.build.command "npm"',
-    },
-    {
-      key: "describer.build.directory",
-      type: "path",
-      description:
-        "the folder in the repository the describer's build command runs in",
-      example: "describer.build.directory tools/describer",
-    },
-    {
       key: REGISTRATION_KEY,
       type: "string",
       multi: true,
       description:
         "the words of the command a registered sensor runs; {repository}, {commit} and {output} are filled in",
       example: "--add sensors.mine.command mine",
-    },
-    {
-      key: MANIFEST_KEY,
-      type: "string",
-      multi: true,
-      description:
-        "the words of the command that prints a registered sensor's manifest; {repository} is filled in",
-      example: "--add sensors.mine.manifest mine",
     },
     {
       key: "sensors.structure",
