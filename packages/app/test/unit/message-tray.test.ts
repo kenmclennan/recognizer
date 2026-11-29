@@ -357,6 +357,19 @@ describe("message tray", () => {
     });
   });
 
+  describe("removal", () => {
+    it("drops a removed message from the rows and its toast", () => {
+      const { tray } = harness();
+      const first = tray.post(done) as number;
+      const second = tray.post(done) as number;
+
+      tray.remove(second);
+
+      expect(tray.snapshot().rows.map((row) => row.id)).toEqual([first]);
+      expect(tray.snapshot().toast).toBeNull();
+    });
+  });
+
   describe("actions", () => {
     it("withdraws an action and keeps the text", () => {
       const { tray } = harness();

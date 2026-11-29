@@ -706,6 +706,7 @@ describe("the look root", () => {
     let heldNoDefer = null as unknown as {
       during: { served: number; settling: number; deferred: number };
     };
+    let runList = null as unknown as { runEvents: string[]; starts: number };
     let zeroGap = null as unknown as { served: number; received: number };
     let counted = null as unknown as {
       plain: number;
@@ -827,6 +828,29 @@ describe("the look root", () => {
   await reply;`,
         ),
         "look-root-held-no-defer",
+      );
+      runList = await collectFacts(
+        replayHarness(
+          REPLAY(
+            [{ n: 1 }, { n: 2, run: { phase: "finished" } }],
+            [
+              {
+                command: "core_call",
+                args: { op: "scan.start", args: {} },
+                reply: { ok: "r1" },
+              },
+            ],
+          ),
+          `installRecording(recording, { gap: 0 });
+  const internals = window.__TAURI_INTERNALS__;
+  const handler = internals.transformCallback(() => {});
+  await internals.invoke("plugin:event|listen", { event: "core-event", handler });
+  await internals.invoke("core_call", { op: "scan.start", args: {} });
+  await wait(() => dbg().served === 2, "both events served");
+  facts.runEvents = dbg().runEvents;
+  facts.starts = dbg().starts;`,
+        ),
+        "look-root-run-events",
       );
       zeroGap = await collectFacts(
         replayHarness(
@@ -1100,6 +1124,12 @@ describe("the look root", () => {
     it("a zero gap serves two events without the 25 ms spacing", () => {
       expect(zeroGap.served).toBe(2);
       expect(zeroGap.received).toBe(2);
+    });
+
+    it("lists each served run event and counts the starts (non-gating)", () => {
+      expect(runList.runEvents.length).toBeGreaterThan(0);
+      expect(runList.runEvents).toEqual(["1:finished"]);
+      expect(runList.starts).toBe(1);
     });
 
     it("pending counts a held reply until it is released", () => {

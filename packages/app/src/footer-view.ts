@@ -13,6 +13,7 @@ export type FooterView = {
   post: (input: MessageInput) => number | null;
   attach: (id: number, extra: MessageAction) => void;
   withdraw: (id: number) => void;
+  remove: (id: number) => void;
   relabel: (id: number, label: string) => void;
   reconcile: (foundKeys: readonly string[]) => void;
   setCount: (text: string) => void;
@@ -56,6 +57,7 @@ export function buildFooter(container: HTMLElement): FooterView {
     post: (input) => tray.post(input),
     attach: (id, extra) => tray.attach(id, extra),
     withdraw: (id) => tray.withdraw(id),
+    remove: (id) => tray.remove(id),
     relabel: (id, label) => tray.relabel(id, label),
     reconcile: (foundKeys) => tray.reconcile(foundKeys),
     setCount(text) {

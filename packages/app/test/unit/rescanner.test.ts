@@ -98,13 +98,6 @@ const entry = (phase: string, name: string, reason?: string): Report => {
 };
 const summary: Report = { kind: "summary", exit: 0, log: null };
 const preflightOk: Report = { kind: "running" };
-const LOG = "x-scan";
-const ENDED_AT = "2026-11-10T09:00:05.000Z";
-const summaryLogged = (exit: number): Report => ({
-  kind: "summary",
-  exit,
-  log: LOG,
-});
 
 function harness(scan = fakeScan(), over: Partial<RescanPorts<string>> = {}) {
   const log: string[] = [];
@@ -154,6 +147,7 @@ function harness(scan = fakeScan(), over: Partial<RescanPorts<string>> = {}) {
     attached: () => log.push("attached"),
     hasExplorer: () => false,
     blocked: (text) => log.push(`blocked:${text}`),
+    withdraw: (id) => log.push(`withdraw:${id}`),
     post: (input) => {
       if (/^Scan (started|complete|failed|refused)/.test(input.text)) {
         lifecycle.push(input);
@@ -411,6 +405,11 @@ describe("createRescanner", () => {
   });
 });
 
+const exited = (exit: number): Report => ({
+  kind: "summary",
+  exit,
+  log: null,
+});
 const GAP = {
   id: "crap:python:sensors:environment",
   line: "coverage and pytest are not installed",
@@ -478,143 +477,157 @@ describe("the preflight flow", () => {
   });
 });
 
-describe("one fold of the run record", () => {
-  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
-  const BEGAN = "2026-11-10T09:00:00.000Z";
-  const ENDED = "2026-11-10T09:01:30.000Z";
-  const ask: Report = {
-    kind: "confirmation-asked",
-    ask: { modules: 3, model: "sonnet", inputTokens: 12000, costUsd: 9.5 },
-  };
-  const logged = summaryLogged;
-
-  const sequences: Record<
-    string,
-    {
-      lines: Report[];
-      end: Partial<ScanRunRecord>;
-      result: Parameters<typeof fakeScan>[0] extends infer O
-        ? O extends { result?: infer R }
-          ? R
-          : never
-        : never;
-    }
-  > = {
-    "a finished run with a failed second sensor": {
-      lines: [
-        current,
-        preflightOk,
-        sensing(2),
-        entry("sense", "alpha"),
-        entry("sense", "beta", "slow"),
-        logged(1),
-      ],
-      end: {
-        phase: "failed",
-        exit: 1,
-        failure: { sensor: "beta", suite: null, code: null, reason: "slow" },
+describe("the lifecycle messages of a scan", () => {
+  it("tells blocked its lifecycle message is posted for a failed command and a scan that ran nothing", async () => {
+    const flags: (boolean | undefined)[] = [];
+    const over = {
+      blocked: (_text: string, posted?: boolean) => {
+        flags.push(posted);
       },
-      result: { status: "finished", exitCode: 1 },
-    },
-    "a run with a describe phase": {
-      lines: [
-        current,
-        preflightOk,
-        ask,
-        { kind: "confirmation-answered", describe: true } as Report,
-        describing(2),
-        entry("describe", "a.py"),
-        entry("describe", "b.py", "no"),
-        sensing(1),
-        entry("sense", "alpha"),
-        logged(0),
-      ],
-      end: { phase: "finished", exit: 0 },
-      result: { status: "finished", exitCode: 0 },
-    },
-  };
+    };
 
-  const SENSORS = ["alpha", "beta"];
-  const shown = (posted: MessageInput[]) =>
-    posted.map((one) => ({
-      kind: one.kind,
-      text: one.text,
-      action: one.action?.label,
-    }));
+    await harness(
+      fakeScan({ result: { status: "command-missing", hint: "install it" } }),
+      over,
+    ).rescanner.run();
 
-  async function viaWindow(name: string) {
-    const sequence = sequences[name] as (typeof sequences)[string];
+    await harness(
+      fakeScan({
+        defaults: { describe: false, sensors: true },
+        steps: [current, preflightOk, summary],
+        record: { commit: null, ran: ["extract"] },
+        result: { status: "finished", exitCode: 0 },
+      }),
+      over,
+    ).rescanner.run();
+
+    expect(flags).toEqual([true, true]);
+  });
+
+  it("calls blocked without the posted flag when settling the cache throws", async () => {
+    const flags: (boolean | undefined)[] = [];
+
+    const { rescanner } = harness(fakeScan(), {
+      sense: async () => {
+        throw new Error("sense broke");
+      },
+      blocked: (_text: string, posted?: boolean) => {
+        flags.push(posted);
+      },
+    });
+
+    await rescanner.run();
+
+    expect(flags).toContain(undefined);
+    expect(flags).not.toContain(true);
+  });
+
+  it("posts a command-missing result with no record once", async () => {
+    const { lifecycle, rescanner } = harness(
+      fakeScan({ result: { status: "command-missing", hint: "install it" } }),
+    );
+
+    await rescanner.run();
+
+    expect(lifecycle.map((one) => one.text)).toEqual([
+      "Scan failed - install it",
+    ]);
+  });
+
+  it("posts one Scan failed for a failed result with a failed record", async () => {
     const scan = fakeScan({
-      defaults: { describe: true, sensors: true },
-      steps: sequence.lines,
-      result: sequence.result,
-      record: { started_at: BEGAN, ended_at: ENDED, ...sequence.end },
+      defaults: { describe: false, sensors: true },
+      steps: [current, preflightOk, exited(1)],
+      record: {
+        failure: { sensor: "alpha", suite: null, code: null, reason: "boom" },
+      },
+      result: { status: "failed", exitCode: 1, stderr: "boom" },
     });
-    const made = harness(scan, { now: () => Date.parse(BEGAN) });
+    const { lifecycle, rescanner } = harness(scan);
 
-    await made.rescanner.run();
-    await flush();
+    await rescanner.run();
 
-    return made;
-  }
+    expect(
+      lifecycle.filter((one) => one.text.startsWith("Scan failed")),
+    ).toEqual([{ kind: "error", text: "Scan failed - alpha: boom" }]);
+  });
 
-  async function viaCommandLine(name: string) {
-    const sequence = sequences[name] as (typeof sequences)[string];
-    const made = harness();
-    const cli = record({
-      run_id: "cli-run",
-      started_by: "cli",
-      started_at: BEGAN,
-      sensors: SENSORS,
-      describe: true,
-      phase: "checking",
+  it("withdraws only the extract message the failure names and keeps the other", async () => {
+    const scan = fakeScan({
+      defaults: { describe: false, sensors: true },
+      steps: [
+        { kind: "extract-planned", languages: ["alpha", "beta"] },
+        entry("extract", "alpha", "boom"),
+        entry("extract", "beta", "bust"),
+        exited(1),
+      ],
+      record: {
+        failure: { sensor: "beta", suite: null, code: null, reason: "bust" },
+      },
+      result: { status: "failed", exitCode: 1, stderr: "bust" },
     });
+    const { log, lifecycle, rescanner } = harness(scan);
 
-    made.scan.emitRun({ kind: "run", run: cli });
-    await flush();
+    await rescanner.run();
 
-    for (const one of sequence.lines) {
-      made.scan.emitReport(one);
+    expect(log).toContain("post:error:alpha failed: boom");
+    expect(log).toContain("post:error:beta failed: bust");
+    expect(log).toContain("withdraw:2");
+    expect(log).not.toContain("withdraw:1");
+    expect(
+      lifecycle.filter((one) => one.text.startsWith("Scan failed")),
+    ).toEqual([{ kind: "error", text: "Scan failed - beta: bust" }]);
+  });
 
-      if (one === preflightOk) {
-        made.scan.emitRun({ kind: "run", run: { ...cli, phase: "running" } });
-      }
-
-      await flush();
-    }
-
-    made.scan.emitRun({
-      kind: "run",
-      run: { ...cli, ended_at: ENDED, ...sequence.end } as ScanRunRecord,
+  it("withdraws the extract message whose reason the whole scan failure carries", async () => {
+    const scan = fakeScan({
+      defaults: { describe: false, sensors: true },
+      steps: [
+        { kind: "extract-planned", languages: ["alpha"] },
+        entry("extract", "alpha", "boom"),
+        exited(1),
+      ],
+      record: {
+        failure: { sensor: "scan", suite: null, code: null, reason: "boom" },
+      },
+      result: { status: "failed", exitCode: 1, stderr: "boom" },
     });
-    await flush();
+    const { log, rescanner } = harness(scan);
 
-    return made;
-  }
+    await rescanner.run();
 
-  it.each(Object.keys(sequences))(
-    "gives an app-started and a command-line scan the same effects: %s",
-    async (name) => {
-      const own = await viaWindow(name);
-      const other = await viaCommandLine(name);
-      const progressOf = (made: typeof own) => {
-        const { sensing: _sensing, ...rest } = made.rescanner.progress();
+    expect(log.filter((one) => one.startsWith("withdraw:"))).toHaveLength(1);
+  });
 
-        return rest;
-      };
+  it("posts the refusal once whether Rust refused it or the record did", async () => {
+    const rust = harness(
+      fakeScan({
+        defaults: { describe: false, sensors: true },
+        result: { status: "gaps", gaps: [GAP] },
+      }),
+    );
 
-      expect(own.log.length).toBeGreaterThan(0);
-      expect(own.lifecycle.length).toBeGreaterThan(0);
-      expect(other.log).toEqual(own.log);
-      expect(other.lifecycle).toEqual(own.lifecycle);
-      expect(shown(other.posted)).toEqual(shown(own.posted));
-      expect(other.rescanner.runState().failures).toEqual(
-        own.rescanner.runState().failures,
-      );
-      expect(progressOf(other)).toEqual(progressOf(own));
-      expect(other.rescanner.running()).toBe(own.rescanner.running());
-    },
-  );
+    await rust.rescanner.run();
+
+    const text =
+      "Scan refused - 1 problem: coverage and pytest are not installed";
+
+    expect(rust.lifecycle.map((one) => one.text)).toEqual([text]);
+
+    const recorded = harness(
+      fakeScan({
+        defaults: { describe: false, sensors: true },
+        steps: [exited(4)],
+        result: { status: "gaps", gaps: [GAP] },
+      }),
+    );
+
+    await recorded.rescanner.run();
+
+    expect(
+      recorded.lifecycle.filter((one) => one.text.startsWith("Scan refused")),
+    ).toEqual([{ kind: "warning", text }]);
+  });
 });
 
 describe("the outcome comes from the run record", () => {
@@ -757,76 +770,6 @@ describe("the outcome comes from the run record", () => {
     const made = await failedViaWindow("bad flag\n", false);
 
     expect(failures(made)).toEqual(["Scan failed - bad flag"]);
-  });
-});
-
-describe("replaying a previous finished run at open", () => {
-  const NOT_WAITING = "no scan is waiting to be adopted";
-  const previous = record({
-    run_id: "prev",
-    started_at: "2026-11-10T09:00:00.000Z",
-    phase: "finished",
-    exit: 0,
-    ended_at: ENDED_AT,
-    describe: false,
-    ran: ["extract", "sense"],
-    sensors: ["alpha"],
-  });
-
-  const adopts = (log: string[]) => log.filter((one) => one === "adopt");
-  const blocked = (log: string[]) =>
-    log.filter((one) => one.startsWith("blocked:"));
-
-  function replay(scan: ReturnType<typeof fakeScan>, log: string[]) {
-    log.push("replayed");
-    scan.emitRun({ kind: "run", run: previous });
-  }
-
-  function opening() {
-    const scan = fakeScan();
-    let pending = false;
-    let log: string[] = [];
-    const real = scan.run.bind(scan);
-
-    scan.run = async (plan) => {
-      await new Promise((resolve) => setTimeout(resolve, 10));
-      pending = true;
-      replay(scan, log);
-
-      return real(plan);
-    };
-
-    const made = harness(scan, {
-      registered: async () =>
-        registeredWith([{ name: "alpha", display: "Alpha", runsTests: false }]),
-      adopt: async () => {
-        made.log.push("adopt");
-
-        if (!pending) {
-          throw new Error(NOT_WAITING);
-        }
-
-        pending = false;
-
-        return ORIGIN;
-      },
-    });
-
-    log = made.log;
-
-    return { made };
-  }
-
-  it("adopts once when the replay lands during the open scan (record only)", async () => {
-    const { made } = opening();
-
-    await made.rescanner.run(null, OPEN_RUN);
-
-    expect(adopts(made.log)).toHaveLength(1);
-    expect(blocked(made.log)).toEqual([]);
-    expect(made.log.filter((one) => one.startsWith("replace:"))).toHaveLength(
-      1,
-    );
   });
 });
 

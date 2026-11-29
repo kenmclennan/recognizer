@@ -70,7 +70,8 @@ export type RescanPorts<Carried> = {
   settled: () => void;
   attached: () => void;
   hasExplorer: () => boolean;
-  blocked: (text: string) => void;
+  blocked: (text: string, posted?: boolean) => void;
+  withdraw: (id: number) => void;
   post: (input: MessageInput) => number | null;
   attach: (id: number, extra: MessageAction) => void;
   openLog: (log: string) => void;
@@ -171,6 +172,7 @@ export function createRescanner<Carried>(
   let heading: string | null = null;
   let headingNames = false;
   let failureIds: number[] = [];
+  let extractIds = new Map<string, { id: number; reason: string }>();
   let splitting: Promise<void> = Promise.resolve();
   let lastUpdate: ProgressUpdate = { scanning: null };
   let record: ScanRunRecord | null = null;
@@ -186,6 +188,8 @@ export function createRescanner<Carried>(
   let adoptedAtOpen: string | null = null;
   let seenFirst = false;
   let adoptedThisScan = false;
+  let adoptionRunId: string | null = null;
+  let adoptedAtWall: number | null = null;
   let keepStructure = false;
   const wallNow = ports.now ?? Date.now;
   let externalQueue: Promise<void> = Promise.resolve();
@@ -261,6 +265,29 @@ export function createRescanner<Carried>(
     ports.replace(loaded, ports.carry());
   }
 
+  let adopting: Promise<void> | null = null;
+
+  function claimAdoption(scanned: ReturnType<typeof ports.load>) {
+    if (adoptedThisScan) {
+      return Promise.resolve();
+    }
+
+    if (adopting === null) {
+      adopting = (async () => {
+        const loaded = await ports.sense(scanned);
+        const origin = await ports.adopt();
+
+        adoptedThisScan = true;
+        ports.adopted(origin);
+        apply(loaded);
+      })().finally(() => {
+        adopting = null;
+      });
+    }
+
+    return adopting;
+  }
+
   let settling: Promise<boolean> | null = null;
 
   function settle(): Promise<boolean> {
@@ -289,13 +316,7 @@ export function createRescanner<Carried>(
         return false;
       }
 
-      const loaded = await ports.sense(scanned);
-
-      const origin = await ports.adopt();
-
-      adoptedThisScan = true;
-      ports.adopted(origin);
-      apply(loaded);
+      await claimAdoption(scanned);
 
       return true;
     } catch (error) {
@@ -319,12 +340,7 @@ export function createRescanner<Carried>(
         return false;
       }
 
-      const loaded = await ports.sense(cached);
-      const origin = await ports.adopt();
-
-      adoptedThisScan = true;
-      ports.adopted(origin);
-      apply(loaded);
+      await claimAdoption(cached);
 
       return true;
     } catch {
@@ -487,25 +503,29 @@ export function createRescanner<Carried>(
         return () => reload();
       case "extract-ended":
         if (change.outcome === "failed") {
-          remember(
-            ports.post({
-              kind: "error",
-              text: `${change.name} failed: ${change.reason}`,
-            }),
-          );
+          const id = ports.post({
+            kind: "error",
+            text: `${change.name} failed: ${change.reason}`,
+          });
+
+          remember(id);
+
+          if (id !== null) {
+            extractIds.set(change.name, { id, reason: change.reason });
+          }
         }
 
         return null;
     }
   }
 
-  async function drain() {
+  async function drain(deferSettle = false): Promise<boolean> {
     const after = queueSeen;
 
     const draining = liveRunId ?? begunRunId;
 
     if (after === null || draining === null || after.id !== draining) {
-      return;
+      return false;
     }
 
     const base =
@@ -528,7 +548,16 @@ export function createRescanner<Carried>(
 
     publish();
 
-    if (!wasSettled && progressOfRun(after, overlay).extractSettled) {
+    const owesSettle =
+      deferSettle &&
+      !wasSettled &&
+      progressOfRun(after, overlay).extractSettled;
+
+    if (
+      !deferSettle &&
+      !wasSettled &&
+      progressOfRun(after, overlay).extractSettled
+    ) {
       await settle();
       publish();
     }
@@ -536,6 +565,8 @@ export function createRescanner<Carried>(
     for (const effect of effects) {
       await effect();
     }
+
+    return owesSettle;
   }
 
   function linkLog() {
@@ -560,14 +591,32 @@ export function createRescanner<Carried>(
   }
 
   async function beginRun(scan: ScanRunRecord, keepAdopted = false) {
+    const adoptedAtAttach =
+      adoptionRunId === null &&
+      adoptedThisScan &&
+      (attachedToOther ||
+        (adoptedAtWall !== null &&
+          Date.parse(scan.started_at) <= adoptedAtWall));
+
+    if (
+      own === null &&
+      !keepAdopted &&
+      !adoptedAtAttach &&
+      adoptionRunId !== scan.run_id
+    ) {
+      adoptedThisScan = false;
+    }
+
+    adoptionRunId = scan.run_id;
+
     const registered = await ports.registered();
     const display = (name: string) =>
       registered.sensors.find((one) => one.name === name)?.display ?? name;
 
     begunRunId = scan.run_id;
     liveRunId = scan.run_id;
-    adoptedThisScan = own !== null || keepAdopted ? adoptedThisScan : false;
     failureIds = [];
+    extractIds = new Map();
     linkedFailures = new Set();
     rows = [
       ...(scan.describe
@@ -590,6 +639,33 @@ export function createRescanner<Carried>(
     });
     publish();
     await drain();
+  }
+
+  function mergedExtract(
+    scan: ScanRunRecord,
+  ): { name: string; id: number } | null {
+    if (scan.phase !== "failed" || scan.failure === null) {
+      return null;
+    }
+
+    const { sensor, reason } = scan.failure;
+    const own = extractIds.get(sensor);
+
+    if (own !== undefined) {
+      return { name: sensor, id: own.id };
+    }
+
+    if (sensor !== "scan") {
+      return null;
+    }
+
+    for (const [name, held] of extractIds) {
+      if (held.reason === reason) {
+        return { name, id: held.id };
+      }
+    }
+
+    return null;
   }
 
   function endText(scan: ScanRunRecord): MessageInput | null {
@@ -671,14 +747,28 @@ export function createRescanner<Carried>(
       resetProgress();
       emit({ scanning: null });
       ports.post({ kind: "error", text: `Scan failed - ${text}` });
-      await openFromCache();
-      ports.blocked(text);
+      ports.blocked(text, true);
       ports.settled();
 
       return;
     }
 
+    let owesSettle = false;
+
+    if (own === null) {
+      queueSeen = seenRun;
+      owesSettle = await drain(true);
+      run = { ...run, running: [], started: null };
+    }
+
     const message = endText(scan);
+    const merged = mergedExtract(scan);
+
+    if (merged !== null) {
+      ports.withdraw(merged.id);
+      failureIds = failureIds.filter((id) => id !== merged.id);
+      extractIds.delete(merged.name);
+    }
 
     if (message !== null) {
       const id = ports.post(message);
@@ -692,6 +782,8 @@ export function createRescanner<Carried>(
 
     if (!progressNow().extractSettled) {
       overlay = { ...overlay, extractSettled: true };
+      await settle();
+    } else if (owesSettle) {
       await settle();
     }
 
@@ -842,6 +934,16 @@ export function createRescanner<Carried>(
       activeSeen = next.id;
     }
 
+    if (
+      next !== null &&
+      next.state === "stopped" &&
+      activeSeen === null &&
+      own !== null &&
+      next.id !== startedFrom
+    ) {
+      activeSeen = next.id;
+    }
+
     const stopped =
       next !== null && next.state === "stopped" && next.id === activeSeen;
 
@@ -902,7 +1004,7 @@ export function createRescanner<Carried>(
       text: `Scan ${result.status === "refused" ? "refused" : "failed"} - ${text}`,
     });
     await openFromCache();
-    ports.blocked(text);
+    ports.blocked(text, true);
     ports.settled();
 
     return true;
@@ -971,7 +1073,9 @@ export function createRescanner<Carried>(
     }
 
     failureIds = [];
+    extractIds = new Map();
     adoptedThisScan = false;
+    adoptionRunId = null;
     rows = [
       ...(plan.analysis
         ? [{ key: ANALYSIS_KEY, display: "Structural analysis" }]
@@ -1005,6 +1109,7 @@ export function createRescanner<Carried>(
     ownEnd = null;
     lateEnd = null;
     scanStartedWall = wallNow();
+    adoptedAtWall = scanStartedWall;
     starting = { at: scanStartedWall };
     publish();
 

@@ -1073,16 +1073,9 @@ async fn adopt_scan(app: AppHandle, window: WebviewWindow) -> Result<serde_json:
     let label = window_label(&window);
     let core = app.state::<CoreClient>().inner().clone();
 
-    tauri::async_runtime::spawn_blocking(move || {
-        core_ok(core.call(
-            &label,
-            Some(&folder),
-            "changes.adopt",
-            serde_json::json!({}),
-        )?)
-    })
-    .await
-    .map_err(|error| error.to_string())?
+    tauri::async_runtime::spawn_blocking(move || core.adopt(&label, &folder))
+        .await
+        .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
