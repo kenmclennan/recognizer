@@ -58,7 +58,7 @@ function run(
         }
       : null,
     structure: null,
-    log: null,
+    logPath: null,
   };
 }
 

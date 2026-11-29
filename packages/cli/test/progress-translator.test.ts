@@ -390,15 +390,22 @@ describe("progress translator run facts", () => {
   it("summary_reports_the_log_with_and_without_one", () => {
     expect(report({ event: "summary", exit: 0, log: "run-1" })).toEqual({
       kind: "logged",
-      log: "run-1",
+      logPath: ".recognizer/cache/log/run-1.json",
     });
     expect(report({ event: "summary", exit: 0, log: null })).toEqual({
       kind: "logged",
-      log: null,
+      logPath: null,
     });
     expect(report({ event: "summary", exit: 0 })).toEqual({
       kind: "logged",
-      log: null,
+      logPath: null,
+    });
+  });
+
+  it("summary_with_an_empty_log_stays_empty", () => {
+    expect(report({ event: "summary", exit: 0, log: "" })).toEqual({
+      kind: "logged",
+      logPath: "",
     });
   });
 

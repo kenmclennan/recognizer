@@ -104,7 +104,7 @@ function rowOf(
       ...base,
       state: "failed",
       text: "failed",
-      logLink: progress.log !== null,
+      logLink: progress.logPath !== null,
     };
   }
 

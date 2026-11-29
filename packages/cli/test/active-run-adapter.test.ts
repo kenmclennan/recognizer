@@ -206,7 +206,7 @@ describe("active run adapter", () => {
       firstFailure: { item: "b.py", reason: "timed out" },
     });
     expect(view.structure).toEqual({ state: "done", files: 3 });
-    expect(view.log).toBe("run-1");
+    expect(view.logPath).toBe(".recognizer/cache/log/run-1.json");
     expect(view.confirmation).toEqual({
       ask: { modules: 3, model: "haiku", inputTokens: 1200, costUsd: 0.4 },
       answer: "describe",

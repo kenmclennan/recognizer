@@ -83,7 +83,7 @@ const extractEnded = (name: string, reason?: string): RunReport =>
         failure: { reason, diagnosis: null },
         phase: "extract",
       };
-const logged: RunReport = { kind: "logged", log: "run-1" };
+const logged: RunReport = { kind: "logged", logPath: "run-1" };
 
 describe("progressOfRun", () => {
   it("reads nothing from no run", () => {
@@ -223,7 +223,7 @@ describe("progressOfRun", () => {
 
     expect(state.describeStop).toEqual(halt);
     expect(state.describe?.done).toBe(1);
-    expect(state.log).toBe("run-1");
+    expect(state.logPath).toBe("run-1");
   });
 
   it("is not extract pending once anything began", () => {

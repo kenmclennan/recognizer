@@ -45,7 +45,7 @@ facts.starting = show({ extract: "run", languages: ["typescript", "python", "rus
 const early = { extract: "run", extractEstimateMs: 420000, languages: ["typescript", "python", "rust"], sensorProgress: { name: "typescript", phase: "extract", progress: { done: 280, total: 812, unit: "files" } }, extractRuns: { typescript: { total: 812, durationMs: null } } };
 facts.early = show(early, 2000);
 facts.mid = show({ extract: "run", extractEstimateMs: 90000, languages: ["typescript", "python", "rust"], extractEntries: [ok("typescript")], sensorProgress: { name: "python", phase: "extract", progress: { done: 1240, total: 3812, unit: "files" } }, extractRuns: { typescript: { total: 812, durationMs: 6000 }, python: { total: 3812, durationMs: null } } }, 19000);
-facts.failed = show({ extract: "run", languages: ["typescript", "python", "rust"], log: "abc", extractEntries: [ok("typescript"), failed("python")], sensorProgress: { name: "rust", phase: "extract", progress: { done: 90, total: 214, unit: "files" } }, extractRuns: { typescript: { total: 812, durationMs: 6000 }, python: { total: 3812, durationMs: 2000 }, rust: { total: 214, durationMs: null } } }, 10000);
+facts.failed = show({ extract: "run", languages: ["typescript", "python", "rust"], logPath: "abc", extractEntries: [ok("typescript"), failed("python")], sensorProgress: { name: "rust", phase: "extract", progress: { done: 90, total: 214, unit: "files" } }, extractRuns: { typescript: { total: 812, durationMs: 6000 }, python: { total: 3812, durationMs: 2000 }, rust: { total: 214, durationMs: null } } }, 10000);
 content.querySelector(".scan-log-link").click();
 content.querySelector(".fo-stop").click();
 facts.callsAfterRunning = { ...calls };
