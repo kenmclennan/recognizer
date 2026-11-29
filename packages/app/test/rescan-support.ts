@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { scaledTimeout } from "../../../tools/scripts/pool-scale.mjs";
 import {
   type Program,
   type SensorScript,
@@ -197,7 +198,10 @@ export async function untilTogether<T>(
   other: { advance(ms: number): Promise<void> },
   find: () => T | undefined,
 ): Promise<T> {
-  for (let turn = 0; turn < 400; turn += 1) {
+  const limitMs = scaledTimeout(60_000);
+  const started = performance.now();
+
+  while (performance.now() - started < limitMs) {
     const found = find();
 
     if (found !== undefined) {
