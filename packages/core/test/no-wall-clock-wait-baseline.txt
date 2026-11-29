@@ -1,0 +1,3 @@
+packages/core/test/configuration/apply-setup.test.ts
+packages/core/test/configuration/try-setup.test.ts
+packages/core/test/visualisation/history-world.ts
