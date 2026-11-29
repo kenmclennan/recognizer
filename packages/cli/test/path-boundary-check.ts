@@ -90,6 +90,7 @@ function importsAny(text: string, helpers: Record<string, string[]>): boolean {
 const RUN_LOG_HELPERS = {
   "run-log": [
     "logDirectory",
+    "runLogRelativePath",
     "openRunLog",
     "openPhasedRunLog",
     "recordRun",
@@ -101,6 +102,7 @@ const RUN_LOG_HELPERS = {
   ],
   "run-log-files": [
     "logDirectory",
+    "runLogRelativePath",
     "openRunLog",
     "openPhasedRunLog",
     "recordRun",
@@ -110,7 +112,6 @@ const RUN_LOG_HELPERS = {
     "writeRunLog",
     "settleKilledRun",
   ],
-  "run-log-path": ["runLogPath"],
 };
 
 const FINDINGS_HELPERS = {

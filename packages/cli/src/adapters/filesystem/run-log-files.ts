@@ -16,8 +16,14 @@ import type { Io } from "../../cli.js";
 import { askedBy, type RunRecord } from "../../run-log.js";
 import { runDocumentOf } from "./run-record-translator.js";
 
+const RUN_LOG_FOLDER = [".recognizer", "cache", "log"];
+
 export function logDirectory(root: string): string {
-  return join(root, ".recognizer", "cache", "log");
+  return join(root, ...RUN_LOG_FOLDER);
+}
+
+export function runLogRelativePath(id: string): string {
+  return join(...RUN_LOG_FOLDER, `${id}.json`);
 }
 
 export function placeRunLog(io: Io, root: string, record: RunRecord): string {

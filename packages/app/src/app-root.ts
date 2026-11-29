@@ -12,7 +12,6 @@ import { ranAtOf } from "./repository-state-model";
 import { repositoryStateSource } from "./repository-state-source";
 import { createRescanner } from "./rescanner";
 import { refreshOnChange } from "./revision-refresh";
-import { runLogPath } from "./run-log-path";
 import { createChangesHandler } from "./scan-changes";
 import { OPEN_RUN } from "./scan-freshness";
 import { type Loaded, loadScans } from "./scan-loading";
@@ -363,10 +362,10 @@ export function composeApp(
     stop: () => void rescanner.stop(),
     again: () => void start(),
     openLog: () => {
-      const log = rescanner.progress().log;
+      const logPath = rescanner.progress().logPath;
 
-      if (log !== null) {
-        openLogFile(runLogPath(log));
+      if (logPath !== null) {
+        openLogFile(logPath);
       }
     },
   };

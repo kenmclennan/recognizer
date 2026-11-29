@@ -74,7 +74,7 @@ function run(
     confirmation: null,
     describeHalt: null,
     structure: null,
-    log: null,
+    logPath: null,
   };
 }
 
@@ -444,7 +444,7 @@ describe("the run card reads the snapshot's last finished run", () => {
         confirmation: null,
         describeHalt: null,
         structure: null,
-        log: null,
+        logPath: null,
       },
     });
 

@@ -54,7 +54,7 @@ export type RunProgress = {
   done: boolean;
   stopped: boolean;
   sensing: string | null;
-  log: string | null;
+  logPath: string | null;
   extractRuns: Record<string, ExtractRun>;
 };
 
@@ -89,7 +89,7 @@ export const NO_PROGRESS: RunProgress = {
   done: false,
   stopped: false,
   sensing: null,
-  log: null,
+  logPath: null,
   extractRuns: {},
 };
 
@@ -180,11 +180,11 @@ export function progressOfRun(
   const settled =
     overlay.extractSettled ||
     finished ||
-    run.log !== null ||
+    run.logPath !== null ||
     (describing !== undefined && began(describing)) ||
     senses.some(began);
   const begun =
-    run.plugins.some(began) || run.structure !== null || run.log !== null;
+    run.plugins.some(began) || run.structure !== null || run.logPath !== null;
   const confirmation = run.confirmation;
 
   return {
@@ -217,7 +217,7 @@ export function progressOfRun(
     done: overlay.done || (!active && run.state !== "stopped"),
     stopped: overlay.stopped || run.state === "stopped",
     sensing: senses.find((one) => one.state === "running")?.name ?? null,
-    log: run.log,
+    logPath: run.logPath,
     extractRuns: Object.fromEntries(
       extracts.filter(began).map((one) => [
         one.name,

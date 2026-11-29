@@ -10,8 +10,10 @@ import {
 import { describe, expect, it } from "vitest";
 import { RunLogAdapter } from "../src/adapters/filesystem/run-log-adapter.js";
 import {
+  logDirectory,
   openPhasedRunLog,
   openRunLog,
+  runLogRelativePath,
 } from "../src/adapters/filesystem/run-log-files.js";
 import type { Io } from "../src/cli.js";
 import { validateRunRecord } from "../src/log-document.js";
@@ -497,5 +499,19 @@ describe("log schema examples", () => {
     );
 
     expect(() => validateRunRecord(value)).toThrow();
+  });
+});
+
+describe("runLogRelativePath", () => {
+  it("names the record under the cache log folder", () => {
+    expect(runLogRelativePath("x-scan")).toBe(
+      ".recognizer/cache/log/x-scan.json",
+    );
+  });
+
+  it("joins onto the repository to the same file as the log directory", () => {
+    expect(join("/repo", runLogRelativePath("x-scan"))).toBe(
+      join(logDirectory("/repo"), "x-scan.json"),
+    );
   });
 });

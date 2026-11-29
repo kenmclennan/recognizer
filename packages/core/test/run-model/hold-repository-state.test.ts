@@ -1144,7 +1144,7 @@ describe("repository state holder", () => {
     fakes.active.start({ sensors: ["tally"], phase: "running" });
     fakes.active.report(started("tally"), ended("tally"), {
       kind: "logged",
-      log: "run-1",
+      logPath: "run-1",
     });
     fakes.active.end("finished");
     holder.refresh();
@@ -1152,7 +1152,7 @@ describe("repository state holder", () => {
     const run = holder.current().run;
 
     expect(run?.state).toBe("finished");
-    expect(run?.log).toBe("run-1");
+    expect(run?.logPath).toBe("run-1");
   });
 
   it("a summary in a later read than the end leaves the log null", () => {
@@ -1163,13 +1163,13 @@ describe("repository state holder", () => {
     fakes.active.report(started("tally"), ended("tally"));
     fakes.active.end("finished");
     holder.refresh();
-    fakes.active.report({ kind: "logged", log: "run-1" });
+    fakes.active.report({ kind: "logged", logPath: "run-1" });
     holder.refresh();
 
     const run = holder.current().run;
 
     expect(run?.state).toBe("finished");
-    expect(run?.log).toBeNull();
+    expect(run?.logPath).toBeNull();
   });
 
   it("a killed run ends every plugin run stopped and names only the sensors that ran", () => {

@@ -44,7 +44,11 @@ export function planThrough(data: LoadedPlanData) {
   return createPlanner(planReads(data));
 }
 
-export type FakeSummary = { kind: "summary"; exit: number; log: string | null };
+export type FakeSummary = {
+  kind: "summary";
+  exit: number;
+  logPath: string | null;
+};
 
 export type ScanStep = RunReport | FakeSummary | Promise<void>;
 
@@ -159,7 +163,7 @@ export function fakeScan(overrides: Partial<FakeScan> = {}): FakeScan {
     emitReport(report) {
       const sent: RunReport =
         report.kind === "summary"
-          ? { kind: "logged", log: report.log }
+          ? { kind: "logged", logPath: report.logPath }
           : report;
 
       for (const handler of reports) {

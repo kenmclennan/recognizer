@@ -1925,7 +1925,7 @@ function runFrom(one: ScanRunRecord): RunView {
     confirmation: null,
     describeHalt: null,
     structure: null,
-    log: null,
+    logPath: null,
   };
 }
 
