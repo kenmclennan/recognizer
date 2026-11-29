@@ -66,7 +66,16 @@ export type App = {
   openSettings: () => void;
 };
 
-export function composeApp(view: AppView): App {
+export type AppTimers = { wait: (ms: number) => Promise<void> };
+
+const REAL_TIMERS: AppTimers = {
+  wait: (ms) => new Promise((resolve) => globalThis.setTimeout(resolve, ms)),
+};
+
+export function composeApp(
+  view: AppView,
+  timers: AppTimers = REAL_TIMERS,
+): App {
   const footerView = view.footer;
 
   let explorer: Explorer | null = null;
@@ -254,6 +263,7 @@ export function composeApp(view: AppView): App {
   awakeClock.start();
 
   const rescanner = createRescanner<Carried>({
+    wait: timers.wait,
     port: scanSource,
     snapshot: {
       run: () => repositoryState.current()?.run ?? null,

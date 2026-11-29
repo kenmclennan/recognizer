@@ -96,6 +96,7 @@ async function mount(fake, given = undefined, scanned = true, viewFiles = {}, fi
   };
   const setScan = (next) => { wired.scanState = next; };
   wired.rescanner = createRescanner({
+    wait: () => Promise.resolve(),
     port: fake,
     snapshot: fakeRunSnapshot(fake),
     registered: async () => { const inputs = await sensors.inputs(); return registeredOf(rowSensors(inputs.config, await sensors.sensorList(), inputs.registeredSensors), inputs.describerRegistered); },
