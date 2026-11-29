@@ -258,6 +258,7 @@ export function storedResultsOf(documents: ResultDocuments): StoredResults {
   return {
     findings,
     overlays,
+    documentOrder: documents.documentOrder,
     refusals: documents.refusals,
     freshness,
     lastRun: documents.lastRun,

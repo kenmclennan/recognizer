@@ -353,6 +353,7 @@ describe("the installed sensors and stored results the app reads from a snapshot
   it("splits texts into findings and overlay files, flags a problem as refused and stamps the reported time", () => {
     const stored = storedResultsOf({
       revision: 2,
+      documentOrder: ["crap"],
       refusals: {},
       lastRun: null,
       plugins: {

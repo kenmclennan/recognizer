@@ -30,6 +30,7 @@ export type PluginResults = {
 export type ResultDocuments = {
   revision: number;
   plugins: Record<string, PluginResults>;
+  documentOrder: string[];
   refusals: Record<string, Refusal>;
   lastRun: string | null;
 };
