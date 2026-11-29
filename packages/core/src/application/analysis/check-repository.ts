@@ -1,7 +1,3 @@
-import {
-  complexityUnmeasured,
-  duplicationUnmeasured,
-} from "../../domain/analysis/duplication/carry.js";
 import { folderOf } from "../../domain/analysis/folder-of.js";
 import { scansCommit } from "../../domain/analysis/scans-commit.js";
 import { narrowUnknownFiles } from "../../domain/analysis/unknown-files.js";
@@ -14,6 +10,10 @@ import type { Repository } from "../../domain/repository.js";
 import type { SensorFindings } from "../../domain/sensor-findings.js";
 import type { StructureSettings } from "../../domain/structure-settings.js";
 import type { UnknownFiles } from "../../domain/unknown-files.js";
+import {
+  complexityUnmeasured,
+  duplicationUnmeasured,
+} from "../../domain/unmeasured-metrics.js";
 import {
   type BaselineEntry,
   type BaselineFlags,

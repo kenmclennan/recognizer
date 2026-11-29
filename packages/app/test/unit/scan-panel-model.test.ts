@@ -153,6 +153,13 @@ describe("scanPanel rows", () => {
     expect(scanPanel(input()).rows[0]?.key).toBe("structure");
   });
 
+  it("titles the structure row by the published display", () => {
+    const rows = scanPanel({ ...input(), analysisDisplay: "Code shape" }).rows;
+
+    expect(rows[0]?.key).toBe("structure");
+    expect(rows[0]?.name).toBe("Code shape");
+  });
+
   it("lists Structural analysis, Descriptions, installed sensors by display name, then third-party sensors in config order", () => {
     expect(scanPanel(input()).rows.map((row) => row.name)).toEqual([
       "Structural analysis",

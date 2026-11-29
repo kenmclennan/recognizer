@@ -513,6 +513,7 @@ export function showExplorer(
   let scanRegisteredSensors: string[] = [];
   let scanDescriberRegistered = false;
   let installedSensors: InstalledSensors | null = null;
+  let analysisDisplay: string | undefined;
   let catalog: FindingCatalog = buildCatalog(null);
   let describedAt: number | null = null;
   let scrollTarget: string | null = null;
@@ -3065,6 +3066,12 @@ export function showExplorer(
       });
     }
 
+    try {
+      analysisDisplay = (await scanHost.port.analysis()).manifest.display;
+    } catch {
+      analysisDisplay = undefined;
+    }
+
     catalog = buildCatalog(installedSensors);
     refreshHealth();
 
@@ -3112,6 +3119,7 @@ export function showExplorer(
       configProblem: scanConfigProblem,
       registeredSensors: scanRegisteredSensors,
       describerRegistered: scanDescriberRegistered,
+      ...(analysisDisplay === undefined ? {} : { analysisDisplay }),
       sensors: loaded.sensors,
       lines: { modules: loaded.modules, of: responsibilityOf },
       describedAt,

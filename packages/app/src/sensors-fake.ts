@@ -1,4 +1,6 @@
 import {
+  type AnalysisDescriptor,
+  analysisDescriptorOf,
   coreSentenceOf,
   documentFreshness,
   type Finding,
@@ -15,6 +17,7 @@ import {
   parsePolicy,
   readFindingsText,
   readOverlayText,
+  resolveStructureSettings,
 } from "recognizer";
 import type { PlannedWork } from "./estimate-text";
 import {
@@ -84,6 +87,7 @@ export type FakeSensors = SensorsPort & {
   testsHash: string | null;
   removed: string[];
   list: InstalledSensors;
+  analysisDisplay: string | null;
   rereads: number;
   modified: Map<string, number>;
   work: Map<string, PlannedWork | null>;
@@ -175,6 +179,7 @@ export function fakeSensors(
     testsHash: null,
     removed: [],
     rereads: 0,
+    analysisDisplay: null,
     list: Array.isArray(installed)
       ? { status: "ok", sensors: installed }
       : installed,
@@ -207,6 +212,34 @@ export function fakeSensors(
     },
     async sensorList() {
       return fake.list;
+    },
+    async analysis(): Promise<AnalysisDescriptor> {
+      const settings = resolveStructureSettings(typedInputs(fake.texts).config);
+      const text = fake.files.get("structure");
+      let stored = null;
+
+      if (text !== undefined) {
+        try {
+          const {
+            findings: _records,
+            suites: _suites,
+            ...header
+          } = readFindingsText(text, "structure");
+
+          stored = header;
+        } catch {
+          stored = null;
+        }
+      }
+
+      const descriptor = analysisDescriptorOf(settings, stored);
+
+      return fake.analysisDisplay === null
+        ? descriptor
+        : {
+            ...descriptor,
+            manifest: { ...descriptor.manifest, display: fake.analysisDisplay },
+          };
     },
     async rereadSensors() {
       fake.rereads += 1;

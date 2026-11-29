@@ -137,6 +137,97 @@ describe("senseRepository", () => {
     TIMEOUT,
   );
 
+  const withSettings = (settings: Record<string, unknown>) =>
+    documentText({ ...structureDocument("check", policy), settings });
+
+  it(
+    "reports duplication as not measured when the stored document lacks it",
+    async () => {
+      const root = await inProcessAppRoot({
+        uncommitted: true,
+        files: {
+          [findingsAt("structure")]: withSettings({ complexity_limit: 10 }),
+        },
+      });
+
+      expect(statusOf(await statusesOf(root), "structure")).toMatchObject({
+        status: "ran",
+        notMeasured: ["duplication"],
+      });
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "reports duplication then complexity when the document has neither",
+    async () => {
+      const root = await inProcessAppRoot({
+        uncommitted: true,
+        files: { [findingsAt("structure")]: withSettings({}) },
+      });
+
+      expect(statusOf(await statusesOf(root), "structure")).toMatchObject({
+        status: "ran",
+        notMeasured: ["duplication", "complexity"],
+      });
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "carries no notMeasured when the document measures everything",
+    async () => {
+      const root = await inProcessAppRoot({
+        uncommitted: true,
+        files: {
+          [findingsAt("structure")]: withSettings({
+            duplication: {},
+            complexity_limit: 10,
+          }),
+        },
+      });
+      const status = statusOf(await statusesOf(root), "structure");
+
+      expect(status).toMatchObject({ status: "ran" });
+      expect(status).not.toHaveProperty("notMeasured");
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "clears the note when a scan rewrites the structure document with duplication",
+    async () => {
+      const root = await inProcessAppRoot({
+        uncommitted: true,
+        files: {
+          [findingsAt("structure")]: withSettings({ complexity_limit: 10 }),
+        },
+      });
+
+      expect(statusOf(await statusesOf(root), "structure")).toMatchObject({
+        notMeasured: ["duplication"],
+      });
+
+      root.io.files.writeFile(
+        `${root.repository}/${findingsAt("structure")}`,
+        withSettings({ duplication: {}, complexity_limit: 10 }),
+      );
+      await root.service.signal(5000);
+
+      const status = await untilHolds(root.service, async () => {
+        const next = statusOf(root.view.loaded()?.sensors ?? [], "structure");
+
+        return next?.status === "ran" && next.notMeasured === undefined
+          ? next
+          : undefined;
+      });
+
+      expect(status).toMatchObject({ status: "ran" });
+      expect(status).not.toHaveProperty("notMeasured");
+    },
+    TIMEOUT,
+  );
+
   it(
     "keeps unknown files on the structure status",
     async () => {

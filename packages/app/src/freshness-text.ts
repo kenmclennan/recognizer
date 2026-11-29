@@ -8,6 +8,7 @@ import {
   Repository,
   type ResultState,
   SCAN_KEY,
+  STRUCTURAL_ANALYSIS_MANIFEST,
   scanState,
   sensorState,
   structureChanged,
@@ -582,7 +583,7 @@ function noResultOf(
       );
 
       found.push({
-        sensor: "Structural analysis",
+        sensor: input.analysisDisplay ?? STRUCTURAL_ANALYSIS_MANIFEST.display,
         reason: "unknown",
         modules: inScopeOrder(modules, new Set(named)),
         languages: unknown.languages.filter((language) =>
@@ -660,7 +661,7 @@ export function wordFreshness(
     },
     {
       key: ANALYSIS_KEY,
-      name: "Structural analysis",
+      name: input.analysisDisplay ?? STRUCTURAL_ANALYSIS_MANIFEST.display,
       state: analysisState(facts, modules),
       tickable: true,
       scoped: false,

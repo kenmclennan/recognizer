@@ -765,6 +765,57 @@ describe("repository state holder", () => {
     expect(holder.current().revision).toBe(first.revision + 1);
   });
 
+  it("publishes_the_metrics_the_stored_structure_document_did_not_measure", () => {
+    const fakes = fakesWith("tally");
+    const holder = holderOver(fakes);
+    const measured = {
+      duplication: { threshold: 1 },
+      complexity_limit: 10,
+    };
+
+    fakes.findings.save(
+      ROOT,
+      findingsOf("structure", {}, { settings: { complexity_limit: 10 } }),
+    );
+    holder.refresh();
+
+    expect(holder.current().analysis.unmeasured).toEqual(["duplication"]);
+
+    const before = holder.current().revision;
+
+    fakes.findings.save(
+      ROOT,
+      findingsOf("structure", {}, { settings: measured }),
+    );
+    holder.refresh();
+
+    expect(holder.current().analysis.unmeasured).toEqual([]);
+    expect(holder.current().revision).toBe(before + 1);
+
+    holder.refresh();
+
+    expect(holder.current().revision).toBe(before + 1);
+
+    fakes.findings.invalidate("structure");
+    holder.refresh();
+
+    expect(holder.current().analysis.unmeasured).toEqual([]);
+
+    fakes.findings.save(ROOT, findingsOf("structure", {}));
+    holder.refresh();
+
+    expect(holder.current().analysis.unmeasured).toEqual([
+      "duplication",
+      "complexity",
+    ]);
+
+    fakes.config.held = "sensors:\n  structure: off\n";
+    fakes.config.settings = "off";
+    holder.refresh();
+
+    expect(holder.current().analysis.unmeasured).toEqual([]);
+  });
+
   it("a_stage_and_estimate_reach_the_snapshot", () => {
     const fakes = fakesWith("tally");
     const holder = holderOver(fakes);
