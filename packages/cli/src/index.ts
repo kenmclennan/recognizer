@@ -235,7 +235,6 @@ export {
   type LinkParse,
   parseLink,
 } from "./link.js";
-export { validateRunRecord } from "./log-document.js";
 export {
   MEMBER_TEXT_LIMIT,
   type MemberFile,
