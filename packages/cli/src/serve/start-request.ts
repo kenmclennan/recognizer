@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import type { DescribeIntent, ScanRequest } from "@recognizer/core";
-import type { ScopeFiles } from "./scan-files.js";
+import type { ScopeFiles } from "./scope-staging.js";
 import { ArgsError, suiteMap, text, textList } from "./wire.js";
 
 export interface StartArguments {

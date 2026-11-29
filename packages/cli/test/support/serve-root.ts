@@ -1,6 +1,7 @@
 import type { Git, ScanCache, Scratch } from "@recognizer/core";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { FakeScratch } from "../../../core/test/fakes/fake-scratch.js";
+import type { ScopeStaging } from "../../src/serve/scope-staging.js";
 import { Service, type ServiceOptions } from "../../src/serve/service.js";
 import type { Polls } from "../../src/serve/watch.js";
 import { FakeIo, type FakeIoOptions } from "./fake-io.js";
@@ -12,7 +13,12 @@ export type Line = Record<string, any>;
 export interface ServeRootOptions extends FakeIoOptions {
   polls?: Polls;
   repositories?: FakeRepositories;
-  adapters?: { git?: Git; scratch?: Scratch; cache?: ScanCache };
+  adapters?: {
+    git?: Git;
+    scratch?: Scratch;
+    cache?: ScanCache;
+    staging?: ScopeStaging;
+  };
   signals?: ServiceOptions["signals"];
   backstopMs?: number;
 }

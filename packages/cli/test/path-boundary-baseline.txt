@@ -1,5 +1,2 @@
 baselines packages/cli/src/check-command.ts
 responsibilities packages/cli/src/serve/responsibilities-ops.ts
-serve-scratch packages/cli/src/serve/scan-files.ts
-serve-scratch packages/cli/src/serve/sensor-work.ts
-serve-scratch packages/cli/src/serve/service.ts
