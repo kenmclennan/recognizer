@@ -222,6 +222,79 @@ describe("a plan", () => {
     expect(planned.gaps).toEqual({ crap: [], mutation: [] });
   });
 
+  it("a_lone_added_file_plans_the_scoped_sensor_over_that_file_only", async () => {
+    const added = world();
+
+    added.measure("crap", CURRENT);
+    added.measure("mutation", CURRENT);
+
+    const planned = await added.plan({
+      ticks: ticksOf({ ticked: ["crap"], armed: ["mutation"] }),
+      changed: ["n.py"],
+      added: ["n.py"],
+    });
+
+    expect(planned.intent.modules).toEqual(["n.py"]);
+    expect(planned.intent.sense).toEqual(["crap", "mutation"]);
+    expect(planned.work).toEqual({ crap: 3, mutation: 1 });
+    expect(planned.idle).toBe(false);
+  });
+
+  it("an_edited_and_an_added_file_are_listed_edited_first", async () => {
+    const mixed = world();
+
+    mixed.measure("crap", CURRENT);
+    mixed.measure("mutation", CURRENT);
+
+    const planned = await mixed.plan({
+      ticks: ticksOf({ ticked: ["crap"], armed: ["mutation"] }),
+      changed: ["a.py", "n.py"],
+      added: ["n.py"],
+    });
+
+    expect(planned.intent.modules).toEqual(["a.py", "n.py"]);
+    expect(planned.work.mutation).toBe(2);
+
+    const several = await mixed.plan({
+      ticks: ticksOf({ ticked: ["crap"], armed: ["mutation"] }),
+      changed: ["n.py", "m.py"],
+      added: ["n.py", "m.py"],
+    });
+
+    expect(several.intent.modules).toEqual(["m.py", "n.py"]);
+  });
+
+  it("a_changed_path_that_is_not_added_and_not_scanned_is_not_listed", async () => {
+    const stray = world();
+
+    stray.measure("crap", CURRENT);
+    stray.measure("mutation", CURRENT);
+
+    const planned = await stray.plan({
+      ticks: ticksOf({ ticked: ["crap"], armed: ["mutation"] }),
+      changed: ["z.py"],
+      added: [],
+    });
+
+    expect(planned.intent.modules).toBeNull();
+  });
+
+  it("an_added_path_under_a_scope_is_still_listed", async () => {
+    const scoped = world();
+
+    scoped.measure("crap", CURRENT);
+    scoped.measure("mutation", CURRENT);
+
+    const planned = await scoped.plan({
+      ticks: ticksOf({ ticked: ["crap"], armed: ["mutation"] }),
+      scope: ["b.py"],
+      changed: ["n.py"],
+      added: ["n.py"],
+    });
+
+    expect(planned.intent.modules).toEqual(["n.py"]);
+  });
+
   it("a_bring_with_no_edit_stays_idle", async () => {
     const current = world();
 

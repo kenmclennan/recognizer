@@ -125,12 +125,12 @@ function recorded(facts: PlanFacts): {
 }
 
 export function planFor(
-  request: Pick<PlanRequest, "mode" | "ticks" | "scope" | "changed">,
+  request: Pick<PlanRequest, "mode" | "ticks" | "scope" | "changed" | "added">,
   rows: PlanRow[],
   facts: PlanFacts,
   all: string[],
 ): ScanPlanView {
-  const { mode, ticks, scope, changed } = request;
+  const { mode, ticks, scope, changed, added = [] } = request;
   const phases = tickedPhases(ticks, rows);
   const order = scope ?? all;
   const scopedNames = new Set(
@@ -190,8 +190,12 @@ export function planFor(
     }
   }
 
-  const scanned = inOrder(scopedIds, order);
-  const planModules = scanned.length === 0 ? null : scanned;
+  const known = new Set(all);
+  const unscanned = [...scopedIds]
+    .filter((id) => added.includes(id) && !known.has(id))
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const listed = [...inOrder(scopedIds, order), ...unscanned];
+  const planModules = listed.length === 0 ? null : listed;
   const intent: ScanIntent = {
     describe,
     describeAll: false,

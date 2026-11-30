@@ -199,6 +199,20 @@ describe("recognizer scan --modules", () => {
     expect(senseArgs(fake, "crap")).not.toContain("--modules");
   });
 
+  it("accepts a file the scan does not hold and passes the file to the sensor", async () => {
+    const { code, err, fake } = await scan(
+      JSON.stringify(["m0.py", "new.py"]),
+      "--sense",
+      "mutation",
+      "--modules",
+      FILE,
+    );
+
+    expect(code).toBe(0);
+    expect(senseArgs(fake, "mutation")?.slice(-2)).toEqual(["--modules", FILE]);
+    expect(err).not.toContain("skipped");
+  });
+
   it("passes no scope argument to a registered command", async () => {
     const options = setup(JSON.stringify(["m0.py"]));
     options.onPath = [...(options.onPath ?? []), "recognizer-sense-other"];

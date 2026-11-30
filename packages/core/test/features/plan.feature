@@ -81,7 +81,7 @@ Feature: Planning a scan
     Then the plan names Tally and Margin
     And Tally has a gap of n.py
 
-  Scenario: An added file does not appear in the scan's module list
+  Scenario: An added file gives sensors that are not scoped no scan module list
     Given a planned repository with three files
     And Tally and Margin sensors are registered and ticked
     And Tally is current on every file
