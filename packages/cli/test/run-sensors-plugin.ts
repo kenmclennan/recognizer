@@ -1,9 +1,22 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { FindingsRepository } from "@recognizer/core";
+import {
+  type FindingsRepository,
+  type PhaseRecorder,
+  type PluginEvent,
+  type Repository,
+  type RunEntry,
+  type RunScope,
+  runSensors,
+  type ScanSink,
+  type SensingPorts,
+} from "@recognizer/core";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { FindingsAdapter } from "../src/adapters/filesystem/findings-adapter.js";
+import { SensorsAdapter } from "../src/adapters/plugins/sensors-adapter.js";
+import { ClockAdapter } from "../src/adapters/system/clock-adapter.js";
 import { type Io, nodeIo } from "../src/cli.js";
+import { createPluginLimits } from "../src/plugin-run.js";
 
 export const COMMIT = "abc123";
 
@@ -80,4 +93,91 @@ export function stagingOnly(io: Io): FindingsRepository {
     readDocument: (root, sensor) => real.readDocument(root, sensor),
     save: (root, document) => real.save(root, document),
   } as unknown as FindingsRepository;
+}
+
+export interface SenseInput {
+  io: Io;
+  root: string;
+  selected: {
+    name: string;
+    command: string[];
+    runsTests?: boolean;
+    manifest?: string[];
+    modules?: number;
+  }[];
+  commit: string;
+  repository: Repository;
+  findings: FindingsRepository;
+  scope?: RunScope;
+  modified?: boolean | null;
+  limits?: ReturnType<typeof createPluginLimits>;
+  onStart?: (name: string) => void;
+  onEntry?: (entry: RunEntry) => void;
+  onEvent?: (name: string, event: PluginEvent) => void;
+}
+
+export async function senseWith(input: SenseInput): Promise<RunEntry[]> {
+  const { io, root } = input;
+  const entries: RunEntry[] = [];
+  const sink: ScanSink = {
+    stopped: false,
+    emit: (event) => {
+      if (event.type === "start") {
+        input.onStart?.(event.name);
+      }
+
+      if (event.type === "plugin") {
+        input.onEvent?.(event.name, event.data as unknown as PluginEvent);
+      }
+    },
+    say: (stream, text) => {
+      if (stream === "stderr") {
+        io.stderr(text);
+      }
+    },
+    human: () => {},
+    flush: async () => {},
+  };
+  const recorder = {
+    start: () => ({ duration_ms: 0 }),
+    entry: (_phase: unknown, entry: RunEntry) => {
+      entries.push(entry);
+      input.onEntry?.(entry);
+    },
+  } as unknown as PhaseRecorder;
+  const sized = input.selected.find((one) => one.modules !== undefined);
+  const ports: SensingPorts = {
+    sensors: new SensorsAdapter(io, input.findings),
+    findings: input.findings,
+    clock: new ClockAdapter(io),
+  } as unknown as SensingPorts;
+
+  await runSensors(ports, {
+    root,
+    selected: input.selected.map((one) => ({
+      name: one.name,
+      command: one.command,
+      runsTests: one.runsTests ?? false,
+      scoped: one.modules !== undefined,
+      ...(one.manifest === undefined ? {} : { manifest: one.manifest }),
+    })),
+    scope:
+      sized === undefined
+        ? undefined
+        : {
+            file: "scope.json",
+            names: Array.from({ length: sized.modules as number }, (_, i) =>
+              String(i),
+            ),
+          },
+    commit: input.commit,
+    runScope: input.scope ?? { kind: "working-tree" },
+    modified: input.modified ?? true,
+    repository: input.repository,
+    limits: (input.limits ?? createPluginLimits(io, root)) as never,
+    sink,
+    recorder,
+  });
+
+  return entries;
 }

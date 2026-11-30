@@ -1,3 +1,4 @@
+import type { AccumulatedDocument } from "./accumulated-document.js";
 import type { Finding } from "./finding.js";
 import type { AccumulatedOverlay } from "./reported-overlay.js";
 import type { Repository } from "./repository.js";
@@ -61,6 +62,10 @@ export interface FindingsRepository {
   writeUnitCache(root: string, cache: UnitCache): string | null;
   saveStructureOverlay(root: string, input: StructureOverlayInput): void;
   documentOfReport(report: ReportedFindings): SensorFindings;
+  documentOfAccumulated(
+    document: AccumulatedDocument,
+    expected: { name: string; commit: string },
+  ): SensorFindings;
   stage(
     root: string,
     scope: RunScope,

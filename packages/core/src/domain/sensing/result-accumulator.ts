@@ -1,3 +1,7 @@
+import type {
+  AccumulatedDocument,
+  ReportedFinding,
+} from "../accumulated-document.js";
 import { InvalidEntity } from "../invalid-entity.js";
 import type { PluginEvent } from "../plugin-event.js";
 import type {
@@ -14,22 +18,10 @@ export interface ResultAccumulatorInput {
   scope: RunScope;
 }
 
-export type ReportedFinding = Record<string, unknown> & { id: string };
-
 type Facts = Record<string, unknown> & {
   modified: boolean;
   settings: Record<string, unknown>;
 };
-
-export interface AccumulatedDocument {
-  findings_version: 2;
-  sensor: { name: string; version: string };
-  commit: string;
-  modified: boolean;
-  settings: Record<string, unknown>;
-  findings: ReportedFinding[];
-  [fact: string]: unknown;
-}
 
 export interface Accumulated {
   document: AccumulatedDocument;

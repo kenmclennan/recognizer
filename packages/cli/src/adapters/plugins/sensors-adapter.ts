@@ -4,24 +4,25 @@ import {
   type ConfigDocument,
   checkSensors,
   type FindingsRepository,
+  type ManifestRead,
   type PluginLimits,
   type PolicyRule,
   type Repository,
   type Say,
-  type SenseCall,
   type SensorReport,
   type Sensors,
+  type SpawnCall,
+  type Spawned,
   type StructureSettings,
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import type { Config } from "../../config-parse.js";
 import { manifestPorts } from "../../manifest-ports.js";
-import type { createPluginLimits } from "../../plugin-run.js";
+import { type createPluginLimits, runPlugin } from "../../plugin-run.js";
 import { warnPolicyProblems } from "../../policy-problems.js";
-import { runSensors } from "../../run-sensors.js";
 import { resolveStructureSettings } from "../../structure-sensor.js";
 import { policyFile } from "../filesystem/config-files.js";
-import { sinkIo } from "./sink-io.js";
+import { readSensorFindings } from "../filesystem/findings-translator.js";
 
 type Limits = ReturnType<typeof createPluginLimits>;
 
@@ -75,27 +76,30 @@ export class SensorsAdapter implements Sensors, Analysis {
     );
   }
 
-  async run(call: SenseCall): Promise<void> {
-    await runSensors({
-      io: sinkIo(this.io, call.say),
-      root: call.root,
-      selected: call.selected.map((one) => ({
-        name: one.name,
-        command: one.command,
-        runsTests: one.runsTests,
-        ...(one.manifest === undefined ? {} : { manifest: one.manifest }),
-        ...(one.modules === undefined ? {} : { modules: one.modules }),
-      })),
-      commit: call.commit,
-      scope: call.scope,
-      modified: call.modified,
-      findings: this.findings,
-      repository: call.repository,
-      limits: call.limits as unknown as Limits,
-      onStart: call.onStart,
-      onEvent: (name, event) =>
-        call.onEvent(name, event as unknown as Record<string, unknown>),
-      onEntry: (entry) => call.onEntry(entry),
-    });
+  readManifest(limits: PluginLimits, command: string[]): ManifestRead {
+    return (limits as unknown as Limits).readCommandOf(command);
+  }
+
+  spawn(call: SpawnCall): Promise<Spawned> {
+    const { name, commit } = call;
+
+    return runPlugin(
+      this.io,
+      call.limits as unknown as Limits,
+      call.root,
+      call.command,
+      commit,
+      call.output,
+      "findings",
+      (document, anyCommit) => {
+        readSensorFindings(document, anyCommit ? { name } : { name, commit });
+      },
+      name,
+      call.onEvent,
+      call.env,
+      call.reporting,
+      call.manifest,
+      call.companion,
+    );
   }
 }

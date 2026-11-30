@@ -107,6 +107,7 @@ describe("a sensor whose manifest command fails", () => {
     const ports = {
       sensors: fakes.sensors,
       clock: fakes.clock,
+      findings: fakes.findings,
     } as unknown as SensingPorts;
     const plan = planFor(undefined);
 

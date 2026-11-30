@@ -9,7 +9,6 @@ import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { FindingsAdapter } from "../src/adapters/filesystem/findings-adapter.js";
 import { nodeIo } from "../src/cli.js";
 import { validateFindings } from "../src/findings-document.js";
-import { runSensors } from "../src/run-sensors.js";
 import { repositoryFrom } from "./repository-from.js";
 import {
   COMMIT,
@@ -18,6 +17,7 @@ import {
   manifestOf,
   pluginCommand,
   pluginFile,
+  senseWith,
   setup,
 } from "./run-sensors-plugin.js";
 import { signalGroup } from "./signal-group.js";
@@ -60,7 +60,7 @@ describe("runSensors ceiling", () => {
         "setTimeout(() => {}, 30000);",
         manifestOf({ long_running: false, time_limit_seconds: 1 }),
       );
-      const results = await runSensors({
+      const results = await senseWith({
         io,
         findings: new FindingsAdapter(io),
         root,
@@ -145,7 +145,7 @@ describe("runSensors ceiling", () => {
       );
       const open = pluginFile(root, FINDINGS_BODY);
 
-      await runSensors({
+      await senseWith({
         io,
         findings: new FindingsAdapter(io),
         root,
@@ -197,7 +197,7 @@ describe("runSensors ceiling", () => {
     `,
       manifestOf({ name: "live" }),
     );
-    const running = runSensors({
+    const running = senseWith({
       io,
       findings: new FindingsAdapter(io),
       root,
@@ -244,7 +244,7 @@ describe("runSensors ceiling", () => {
       ${FINDINGS_BODY}
     `,
     );
-    const entries = await runSensors({
+    const entries = await senseWith({
       io,
       findings: new FindingsAdapter(io),
       root,
@@ -266,16 +266,33 @@ describe("runSensors ceiling", () => {
   it("leaves no sensor process behind when the scan's process group is killed", async () => {
     const marker = `47.${process.pid}`;
     const dist = pathToFileURL(resolve(__dirname, "../dist")).href;
+    const coreDist = pathToFileURL(
+      resolve(__dirname, "../../core/dist/src"),
+    ).href;
     const script = `
+      const core = await import("${coreDist}/index.js");
       const { nodeIo } = await import("${dist}/cli.js");
-      const { runSensors } = await import("${dist}/run-sensors.js");
-      await runSensors({
-        io: nodeIo(),
-        root: process.cwd(),
-        commit: "abc123",
-        repository: Repository.empty,
-        selected: [{ name: "slow", command: ["sh", "-c", "sleep ${marker} & wait"] }],
-      });
+      const { SensorsAdapter } = await import("${dist}/adapters/plugins/sensors-adapter.js");
+      const { FindingsAdapter } = await import("${dist}/adapters/filesystem/findings-adapter.js");
+      const { ClockAdapter } = await import("${dist}/adapters/system/clock-adapter.js");
+      const { createPluginLimits } = await import("${dist}/plugin-run.js");
+      const io = nodeIo();
+      const findings = new FindingsAdapter(io);
+      await core.runSensors(
+        { sensors: new SensorsAdapter(io, findings), findings, clock: new ClockAdapter(io) },
+        {
+          root: process.cwd(),
+          commit: "abc123",
+          repository: core.Repository.empty,
+          selected: [{ name: "slow", command: ["sh", "-c", "sleep ${marker} & wait"], runsTests: false, scoped: false }],
+          scope: undefined,
+          runScope: { kind: "working-tree" },
+          modified: true,
+          limits: createPluginLimits(io, process.cwd()),
+          sink: { stopped: false, emit() {}, say() {}, human() {}, async flush() {} },
+          recorder: { start: () => ({ duration_ms: 0 }), entry() {} },
+        },
+      );
     `;
     const root = makeTempDir("run-sensors-group-");
     const scan = spawn(
@@ -323,7 +340,7 @@ describe("runSensors ceiling", () => {
 
     async function sensed(extra: string) {
       const { root, io } = setup();
-      const [entry] = await runSensors({
+      const [entry] = await senseWith({
         io,
         findings: new FindingsAdapter(io),
         root,
