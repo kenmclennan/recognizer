@@ -31,6 +31,7 @@ The words recognizer's code, docs and interface use. A term is added here before
 | Re-export | A file that makes another file's names importable from itself, such as a Python `__init__.py` or a TypeScript `index.ts`. |
 | Dependency | An edge from a file to the file that defines a name it uses, other than a name it uses only as a supertype; a supertype is an `inherits` or `implements` edge instead. |
 | Extraction | One language's scan run: the scanner, commit, dirty state, selection and scanned-files list. It holds what is true of a run and not of a file. |
+| Extraction rule | The order of checks that decide whether a scan re-extracts, one reason per outcome, taking only facts handed in and spawning nothing. |
 | Declaration | A `mod x;` the Rust scanner records as a `declares` edge. It makes the child reached for the orphan check and is not a dependency. |
 | Dependent | A file on the other end of a dependency: the one that uses. |
 | Route | The re-exports a name passed through on its way from its defining file to the file that imports it. Stored as `via`. |
