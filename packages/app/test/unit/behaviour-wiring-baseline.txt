@@ -1,5 +1,4 @@
 packages/app/test/unit/commits-panel-look.test.ts
-packages/app/test/unit/explorer-update-look.test.ts
 packages/app/test/unit/explorer-views-look.test.ts
 packages/app/test/unit/look-support.test.ts
 packages/app/test/unit/repository-state-fake.test.ts
