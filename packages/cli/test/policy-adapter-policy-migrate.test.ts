@@ -1,50 +1,51 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  migratePolicy as migratePolicyUseCase,
-  orphanWarnings,
-  PolicyRule,
-  type RepositoryText,
-} from "@recognizer/core";
+import { orphanWarnings, PolicyRule } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
-import { PolicyAdapter } from "../src/adapters/filesystem/policy-adapter.js";
-import { YamlKeyedTextAdapter } from "../src/adapters/filesystem/yaml-keyed-text-adapter.js";
-import { run } from "../src/cli.js";
 import { check, parsePolicy } from "../src/index.js";
 import { REPO } from "./helpers.js";
 import { BEHAVIOUR } from "./language-behaviour-fixture.js";
 import { repositoryFrom } from "./repository-from.js";
-import { fakeIo, ROOT } from "./scan-helpers.js";
 import { documentOf } from "./scan-of.js";
+import { cliScenario } from "./support/index.js";
 
 type Migrated =
   | { status: "ok"; text: string; changes: string[] }
   | { status: "refused"; messages: string[] };
 
-function migratePolicy(text: string): Migrated {
-  let held = text;
-  const stand = new PolicyAdapter(fakeIo().io);
-  const policy = {
-    text: (): RepositoryText => ({ present: true, text: held, hash: "" }),
-    saveText: (_root: string, next: string): void => {
-      held = next;
-    },
-    problems: (next: string) => stand.problems(next),
-  };
-  const outcome = migratePolicyUseCase(
-    { policy, keyedText: new YamlKeyedTextAdapter() },
-    { root: ROOT },
-  );
+const POLICY = ".recognizer/policy.yaml";
 
-  if (outcome.status === "refused") {
-    return outcome;
+const migrateArgv = (repository: string) => [
+  "policy",
+  "--migrate",
+  "--repository",
+  repository,
+];
+
+async function migratePolicy(text: string): Promise<Migrated> {
+  const scenario = cliScenario({ files: { [POLICY]: text } });
+  const { exit, out, err } = await scenario.run([
+    "policy",
+    "--migrate",
+    "--repository",
+    scenario.repository,
+  ]);
+
+  if (exit === 2) {
+    return {
+      status: "refused",
+      messages: err
+        .trim()
+        .split("\n")
+        .map((line) => line.replace("recognizer policy: ", "")),
+    };
   }
 
   return {
     status: "ok",
-    text: held,
-    changes: outcome.status === "migrated" ? outcome.changes : [],
+    text: scenario.read(POLICY),
+    changes: out === "" ? [] : out.trim().split("\n"),
   };
 }
 
@@ -78,8 +79,8 @@ interface Retired {
   uses?: Record<string, string[]>;
 }
 
-function migrated(text: string): string {
-  const outcome = migratePolicy(text);
+async function migrated(text: string): Promise<string> {
+  const outcome = await migratePolicy(text);
 
   if (outcome.status !== "ok") {
     throw new Error(outcome.messages.join("; "));
@@ -152,13 +153,13 @@ function allPairs(ids: string[]): [string, string][] {
 }
 
 describe("recognizer policy --migrate", () => {
-  it("loom policy becomes one list rule and no entry", () => {
-    expect(migrated(LOOM)).toBe(
+  it("loom policy becomes one list rule and no entry", async () => {
+    expect(await migrated(LOOM)).toBe(
       "forbid:\n  - from: [engine/src/application/**]\n    to: [engine/src/adapters/**]\n",
     );
   });
 
-  it("loom policy keeps the same import triples over every pair", () => {
+  it("loom policy keeps the same import triples over every pair", async () => {
     const edges = allPairs([
       "engine/src/application/a.ts",
       "engine/src/application/b.ts",
@@ -167,11 +168,13 @@ describe("recognizer policy --migrate", () => {
     ]);
 
     expect(oldTriples(LOOM, edges).length).toBeGreaterThan(0);
-    expect(newTriples(migrated(LOOM), edges)).toEqual(oldTriples(LOOM, edges));
+    expect(newTriples(await migrated(LOOM), edges)).toEqual(
+      oldTriples(LOOM, edges),
+    );
   });
 
-  it("lightcycle policy yields three list rules and its literals in entry in component order", () => {
-    const text = migrated(LIGHTCYCLE);
+  it("lightcycle policy yields three list rules and its literals in entry in component order", async () => {
+    const text = await migrated(LIGHTCYCLE);
     const policy = parse(text) as {
       entry: string[];
       forbid: { from: string[]; to: string[] }[];
@@ -227,7 +230,7 @@ describe("recognizer policy --migrate", () => {
     ]);
   });
 
-  it("lightcycle policy keeps the same import triples over every pair", () => {
+  it("lightcycle policy keeps the same import triples over every pair", async () => {
     const edges = allPairs([
       "lightcycle/domain/a.py",
       "lightcycle/ports/p.py",
@@ -240,13 +243,13 @@ describe("recognizer policy --migrate", () => {
       "lightcycle/unlisted.py",
     ]);
 
-    expect(newTriples(migrated(LIGHTCYCLE), edges)).toEqual(
+    expect(newTriples(await migrated(LIGHTCYCLE), edges)).toEqual(
       oldTriples(LIGHTCYCLE, edges),
     );
   });
 
-  it("a uses-only policy forbids each component every other it does not use", () => {
-    const policy = parse(migrated(SLICES)) as {
+  it("a uses-only policy forbids each component every other it does not use", async () => {
+    const policy = parse(await migrated(SLICES)) as {
       forbid: { from: string[]; to: string[] }[];
     };
 
@@ -257,15 +260,15 @@ describe("recognizer policy --migrate", () => {
     ]);
   });
 
-  it("a uses-only policy keeps the same import triples over every pair", () => {
+  it("a uses-only policy keeps the same import triples over every pair", async () => {
     const edges = allPairs(["s/a.py", "o/b.py", "b/c.py", "z/d.py"]);
 
-    expect(newTriples(migrated(SLICES), edges)).toEqual(
+    expect(newTriples(await migrated(SLICES), edges)).toEqual(
       oldTriples(SLICES, edges),
     );
   });
 
-  it("a component outside levels is forbidden both directions unless uses lists it", () => {
+  it("a component outside levels is forbidden both directions unless uses lists it", async () => {
     const text = `components:
   a: a/**
   b: b/**
@@ -274,7 +277,7 @@ levels: [a, b]
 uses:
   c: [a]
 `;
-    const policy = parse(migrated(text)) as {
+    const policy = parse(await migrated(text)) as {
       forbid: { from: string[]; to: string[] }[];
     };
 
@@ -286,24 +289,30 @@ uses:
 
     const edges = allPairs(["a/1.py", "b/1.py", "c/1.py"]);
 
-    expect(newTriples(migrated(text), edges)).toEqual(oldTriples(text, edges));
+    expect(newTriples(await migrated(text), edges)).toEqual(
+      oldTriples(text, edges),
+    );
   });
 
-  it("never writes a rule for a component importing itself, and writes the i to i+1 edge", () => {
+  it("never writes a rule for a component importing itself, and writes the i to i+1 edge", async () => {
     const text = "components:\n  a: a/**\n  b: b/**\nlevels: [a, b]\n";
-    const policy = parse(migrated(text)) as {
+    const policy = parse(await migrated(text)) as {
       forbid: { from: string[]; to: string[] }[];
     };
 
     expect(policy.forbid).toEqual([{ from: ["a/**"], to: ["b/**"] }]);
-    expect(newTriples(migrated(text), [["a/1.py", "a/2.py"]])).toEqual([]);
-    expect(newTriples(migrated(text), [["a/1.py", "b/1.py"]])).toEqual([
+    expect(newTriples(await migrated(text), [["a/1.py", "a/2.py"]])).toEqual(
+      [],
+    );
+    expect(newTriples(await migrated(text), [["a/1.py", "b/1.py"]])).toEqual([
       "a/1.py -> b/1.py",
     ]);
-    expect(newTriples(migrated(text), [["b/1.py", "a/1.py"]])).toEqual([]);
+    expect(newTriples(await migrated(text), [["b/1.py", "a/1.py"]])).toEqual(
+      [],
+    );
   });
 
-  it("migrating again changes nothing, and comments and ignore survive and foreign is removed", () => {
+  it("migrating again changes nothing, and comments and ignore survive and foreign is removed", async () => {
     const text = `# the rules
 components:
   a: a/**
@@ -315,21 +324,28 @@ foreign:
 
 ignore: [tests/**] # skip tests
 `;
-    const once = migrated(text);
+    const once = await migrated(text);
 
     expect(once).toContain("# the rules");
     expect(once).not.toContain("foreign");
     expect(once).toContain("ignore: [tests/**] # skip tests");
     expect(once).not.toMatch(/components|levels|uses/);
-    expect(migrated(once)).toBe(once);
-    expect(migratePolicy(once)).toMatchObject({ status: "ok", changes: [] });
+    expect(await migrated(once)).toBe(once);
+    expect(await migratePolicy(once)).toMatchObject({
+      status: "ok",
+      changes: [],
+    });
     expect(() => parsePolicy(once)).not.toThrow();
   });
 
-  it("a policy with no retired key is left byte for byte", () => {
+  it("a policy with no retired key is left byte for byte", async () => {
     const text = "forbid:\n  - a/** -> b/**\n";
 
-    expect(migratePolicy(text)).toEqual({ status: "ok", text, changes: [] });
+    expect(await migratePolicy(text)).toEqual({
+      status: "ok",
+      text,
+      changes: [],
+    });
   });
 
   it.each([
@@ -358,41 +374,35 @@ ignore: [tests/**] # skip tests
       'components:\n  a: ""\n',
       "components.a: every glob must be a non-empty string",
     ],
-  ])("%s exits 2 and changes nothing", (_name, text, message) => {
-    const fake = fakeIo({
-      files: { [`${ROOT}/.recognizer/policy.yaml`]: text },
-    });
-    const status = run(["policy", "--migrate", "--repository", ROOT], fake.io);
+  ])("%s exits 2 and changes nothing", async (_name, text, message) => {
+    const scenario = cliScenario({ files: { [POLICY]: text } });
+    const result = await scenario.run(migrateArgv(scenario.repository));
 
-    expect(status).toBe(2);
-    expect(fake.err()).toContain(message);
-    expect(fake.files.get(`${ROOT}/.recognizer/policy.yaml`)).toBe(text);
+    expect(result.exit).toBe(2);
+    expect(result.err).toContain(message);
+    expect(scenario.read(POLICY)).toBe(text);
   });
 
-  it("a uses entry listing one declared and one undeclared component names the undeclared one and writes nothing", () => {
+  it("a uses entry listing one declared and one undeclared component names the undeclared one and writes nothing", async () => {
     const text = "components:\n  a: x/**\nuses:\n  a: [a, ghost]\n";
-    const fake = fakeIo({
-      files: { [`${ROOT}/.recognizer/policy.yaml`]: text },
-    });
+    const scenario = cliScenario({ files: { [POLICY]: text } });
+    const result = await scenario.run(migrateArgv(scenario.repository));
 
-    expect(run(["policy", "--migrate", "--repository", ROOT], fake.io)).toBe(2);
-    expect(fake.err()).toContain('"ghost" is not in components');
-    expect(fake.files.get(`${ROOT}/.recognizer/policy.yaml`)).toBe(text);
+    expect(result.exit).toBe(2);
+    expect(result.err).toContain('"ghost" is not in components');
+    expect(scenario.read(POLICY)).toBe(text);
   });
 
-  it("prints one line per change and writes the migrated policy", () => {
-    const fake = fakeIo({
-      files: { [`${ROOT}/.recognizer/policy.yaml`]: LOOM },
-    });
+  it("prints one line per change and writes the migrated policy", async () => {
+    const scenario = cliScenario({ files: { [POLICY]: LOOM } });
+    const result = await scenario.run(migrateArgv(scenario.repository));
 
-    expect(run(["policy", "--migrate", "--repository", ROOT], fake.io)).toBe(0);
-    expect(fake.out().trim().split("\n")).toEqual([
+    expect(result.exit).toBe(0);
+    expect(result.out.trim().split("\n")).toEqual([
       "removed components, levels",
       "forbid: engine/src/application/** -> engine/src/adapters/**",
     ]);
-    expect(fake.files.get(`${ROOT}/.recognizer/policy.yaml`)).toBe(
-      migrated(LOOM),
-    );
+    expect(scenario.read(POLICY)).toBe(await migrated(LOOM));
   });
 });
 
@@ -484,18 +494,18 @@ levels:
       OLD_WARNINGS,
       ["app/domain/order.py -> app/adapters/memory.py depends"],
     ],
-  ])("%s", (dir, oldText, expected) => {
+  ])("%s", async (dir, oldText, expected) => {
     expect(expected.length).toBeGreaterThan(0);
-    expect(triplesOf(dir, migrated(oldText))).toEqual(expected);
+    expect(triplesOf(dir, await migrated(oldText))).toEqual(expected);
     expect(
       readFileSync(
         join(REPO, "fixtures", dir, ".recognizer/policy.yaml"),
         "utf8",
       ),
-    ).toBe(migrated(oldText));
+    ).toBe(await migrated(oldText));
   });
 
-  it("keeps the orphan warnings, and a literal path stays unflagged both as the old literal and as the migrated entry", () => {
+  it("keeps the orphan warnings, and a literal path stays unflagged both as the old literal and as the migrated entry", async () => {
     const document = JSON.parse(
       readFileSync(join(REPO, "fixtures/check/scan.json"), "utf8"),
     );
@@ -504,7 +514,7 @@ levels:
       orphanWarnings(scan, parsePolicy(policyText), [], [], BEHAVIOUR).map(
         (finding) => finding.id,
       );
-    const migratedCheck = migrated(OLD_CHECK);
+    const migratedCheck = await migrated(OLD_CHECK);
 
     expect(orphans(migratedCheck)).toEqual([
       "orphan:shop/adapters/sql_store.py",
@@ -532,7 +542,7 @@ levels:
         BEHAVIOUR,
       ).map((finding) => finding.id);
 
-    const withTool = migrated(
+    const withTool = await migrated(
       OLD_CHECK.replace(
         "entry: [shop/main.py]",
         "entry: [shop/main.py, shop/tool.py]",
@@ -546,7 +556,7 @@ levels:
 });
 
 describe("recognizer policy --migrate of foreign", () => {
-  it("removes foreign alone, writes nothing in its place and leaves the other rules", () => {
+  it("removes foreign alone, writes nothing in its place and leaves the other rules", async () => {
     const text = `# rules
 forbid:
   - a/** -> b/**
@@ -556,7 +566,7 @@ foreign:
 
 ignore: [tests/**]
 `;
-    const outcome = migratePolicy(text);
+    const outcome = await migratePolicy(text);
 
     expect(outcome).toMatchObject({
       status: "ok",
