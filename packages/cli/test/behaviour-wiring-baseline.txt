@@ -1,8 +1,3 @@
-packages/cli/test/abstractness-fixtures.test.ts
-packages/cli/test/active-run-adapter.test.ts
-packages/cli/test/agent-guide.test.ts
-packages/cli/test/agents-command.test.ts
-packages/cli/test/baseline-adapter.test.ts
 packages/cli/test/callers.test.ts
 packages/cli/test/check-unmeasured.test.ts
 packages/cli/test/cli.test.ts

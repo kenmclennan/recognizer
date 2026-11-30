@@ -1,13 +1,9 @@
-packages/cli/test/active-run-adapter.test.ts
-packages/cli/test/agent-guide.test.ts
-packages/cli/test/agents-command.test.ts
 packages/cli/test/analysis-ports.ts
 packages/cli/test/app-holds-view-state.test.ts
 packages/cli/test/app-no-plan-logic.test.ts
 packages/cli/test/app-no-scan-logic.test.ts
 packages/cli/test/app-no-scan-stream.test.ts
 packages/cli/test/app-reads-no-findings-file.test.ts
-packages/cli/test/baseline-adapter.test.ts
 packages/cli/test/cache-ignore.test.ts
 packages/cli/test/ceiling-run.test.ts
 packages/cli/test/check-unmeasured.test.ts
