@@ -3,7 +3,6 @@ from pathlib import Path
 
 from recognizer_sensors import events
 from recognizer_sensors.crap.complexity import cyclomatic_complexity
-from recognizer_sensors.crap.lcov import Coverage, function_coverage
 from recognizer_sensors.functions import find_functions
 from recognizer_sensors.hashes import scan_hashes, test_map
 from recognizer_sensors.history import Tracker, elapsed_estimate, key_of
@@ -13,6 +12,7 @@ from recognizer_sensors.parsing import grammar_for, parse
 from recognizer_sensors.principles import principle_fields
 from recognizer_sensors.scans import Scan
 from recognizer_sensors.settings import Refusal, SettingsError, diagnose, relative_path
+from recognizer_sensors.shared.lcov import Coverage, function_coverage
 from recognizer_sensors.testrun.records import (
     composed_tests,
     merged_entries,

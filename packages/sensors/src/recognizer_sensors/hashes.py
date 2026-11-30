@@ -4,9 +4,9 @@ import subprocess
 from collections.abc import Collection, Iterable, Mapping
 from pathlib import Path
 
-from recognizer_sensors.mutation.test_files import is_test_entry, is_test_file
 from recognizer_sensors.rust_test_blocks import in_file_test_hashes
 from recognizer_sensors.scans import Scan
+from recognizer_sensors.shared.test_files import is_test_entry, is_test_file
 
 
 def file_sha256(path: Path) -> str | None:

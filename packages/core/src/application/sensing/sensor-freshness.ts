@@ -13,6 +13,7 @@ export type FreshnessScope = {
   freshness: Freshness;
   scanned: boolean;
   edited: ReadonlySet<string>;
+  added: ReadonlySet<string>;
 };
 
 export function modulesWithFunctions(repository: Repository): Set<string> {
@@ -38,6 +39,7 @@ export function freshnessScope(
   repository: Repository,
   freshness: Freshness,
   edited: Iterable<string> = [],
+  added: Iterable<string> = [],
 ): FreshnessScope {
   const hashes = repository.scannedHashes();
 
@@ -48,6 +50,7 @@ export function freshnessScope(
     freshness,
     scanned: hashes.size > 0,
     edited: new Set(edited),
+    added: new Set(added),
   };
 }
 
@@ -57,19 +60,20 @@ export function sensorFreshness(
   scoped: boolean,
 ): SensorFreshness {
   const { freshness, hashes, modules, withFunctions, edited, scanned } = scope;
+  const added = addedInScope(scope);
 
   if (measured === null) {
     return scanned
       ? {
           kind: "known",
-          outOfDate: modules.filter((id) => hashes.has(id)),
+          outOfDate: [...modules.filter((id) => hashes.has(id)), ...added],
           missing: [],
         }
       : { kind: "never-run" };
   }
 
   if (!freshness.valid(measured)) {
-    return { kind: "known", outOfDate: [...modules], missing: [] };
+    return { kind: "known", outOfDate: [...modules, ...added], missing: [] };
   }
 
   const outOfDate: string[] = [];
@@ -89,7 +93,17 @@ export function sensorFreshness(
     }
   }
 
+  for (const id of added) {
+    if (measured.inputs?.[id] === undefined) {
+      missing.push(id);
+    }
+  }
+
   return { kind: "known", outOfDate, missing };
+}
+
+export function addedInScope(scope: FreshnessScope): string[] {
+  return [...scope.added].filter((id) => !scope.hashes.has(id)).sort();
 }
 
 export function sensorStale(

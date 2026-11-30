@@ -114,6 +114,7 @@ export class PlanWorld {
       scope: null,
       changed: [],
       edited: [],
+      added: [],
       ...over,
     };
   }

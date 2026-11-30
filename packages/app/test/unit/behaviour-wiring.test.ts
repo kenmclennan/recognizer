@@ -17,10 +17,17 @@ const BASELINE = join(
   "unit/behaviour-wiring-baseline.txt",
 );
 
-const EXCEPTIONS: Exception[] = [];
+const EXCEPTIONS: Exception[] = [
+  {
+    path: "packages/app/test/unit/settings-modal-port-fake.test.ts",
+    category: "adapter-contract",
+    reason:
+      "the fake applies repository-config edits through the CLI setValue, so its refusals and hash match the CLI",
+  },
+];
 
-const LOOK = ["../look-", "support"].join("");
-const WIRED = `import { showIt } from "${LOOK}";\nexport const g = showIt;\n`;
+const LOOK = "../../src/thing-fake";
+const WIRED = `import { fakeIt } from "${LOOK}";\nexport const g = fakeIt;\n`;
 const CLEAN = `import { pure } from "../../src/pure";\nexport const r = pure;\n`;
 
 function tree(files: Record<string, string>): string {

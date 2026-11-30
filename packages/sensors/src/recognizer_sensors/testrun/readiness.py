@@ -9,9 +9,9 @@ import tempfile
 import time
 from pathlib import Path
 
-from recognizer_sensors.mutation.runner import copy_repository
 from recognizer_sensors.scans import Scan, read_scans
 from recognizer_sensors.settings import Refusal
+from recognizer_sensors.shared.repository_copy import copy_repository
 from recognizer_sensors.testrun.failures import (
     editable_refusal,
     failing_names,

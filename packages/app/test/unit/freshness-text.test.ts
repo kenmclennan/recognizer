@@ -396,6 +396,17 @@ describe("freshness model changed files", () => {
 describe("freshness model sensor gaps and excluded files", () => {
   const MUTATION_NO_RESULT = "Mutation has no result for";
 
+  it("offers an added file the sensors never measured in the update", () => {
+    const model = modelOf(IDS, {
+      scan: scanState([{ path: "new.py", kind: "added" }]),
+      sensors: [ran("crap", IDS, { "a.py": "ha" }), ran("mutation", IDS)],
+    });
+
+    expect(model.update.length).toBeGreaterThan(0);
+    expect(model.update).toContain("new.py");
+    expect(model.action.primary.label).not.toBe("Up to date");
+  });
+
   it("reads a sensor-only gap as behind, not changed, and offers the update", () => {
     const model = modelOf(IDS, {
       sensors: [ran("crap", IDS, { "c.py": "old" }), ran("mutation", IDS)],
