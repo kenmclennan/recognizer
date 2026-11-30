@@ -1,8 +1,5 @@
 packages/cli/test/describe-command.test.ts
 packages/cli/test/describe-concurrent.test.ts
-packages/cli/test/describe-stop.test.ts
-packages/cli/test/detect.test.ts
-packages/cli/test/digest-adapter-duplication-direct.test.ts
 packages/cli/test/digest-adapter-duplication-kotlin-spans.test.ts
 packages/cli/test/doctor-fixes.test.ts
 packages/cli/test/doctor-plugins.test.ts
