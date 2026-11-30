@@ -127,6 +127,44 @@ describe("behaviour tests go through the CLI's root", () => {
     expect(report.timedAndWired).toEqual(["test/timed.test.ts"]);
   });
 
+  it("a file named after an adapter that builds another adapter fails", () => {
+    const root = tree({
+      "src/adapters/git/git-adapter.ts": "export class GitAdapter {}\n",
+      "test/git-adapter-extra.test.ts": `${WIRED}export const o = new Other${"Adapter"}();\n`,
+    });
+    const report = check(root, []);
+
+    expect(report.unlisted).toEqual(["test/git-adapter-extra.test.ts"]);
+    expect(report.excepted).toEqual([]);
+  });
+
+  it("a file that wires through a support helper fails", () => {
+    const root = tree({
+      "test/helper.ts": WIRED,
+      "test/via-helper.test.ts": `import { g } from "./helper.js";\nexport const x = g;\n`,
+      "test/ok.test.ts": CLEAN,
+    });
+    const report = check(root, []);
+
+    expect(report.unlisted).toEqual(["test/via-helper.test.ts"]);
+  });
+
+  it("a file that imports documentValidators fails", () => {
+    const root = tree({
+      "test/validators.test.ts": `import { document${"Validators"} } from "../src/manifest-${"ports"}.js";\nexport const v = 1;\n`,
+    });
+    const report = check(root, []);
+
+    expect(report.unlisted).toEqual(["test/validators.test.ts"]);
+  });
+
+  it("a baselined file that stops wiring must leave the baseline", () => {
+    const root = tree({ "test/fixed.test.ts": CLEAN });
+    const report = check(root, ["test/fixed.test.ts"]);
+
+    expect(report.stale).toEqual(["test/fixed.test.ts"]);
+  });
+
   it("a mixed tree reports the unlisted file and the stale line and passes the rest", () => {
     const root = tree({
       "src/adapters/git/git-adapter.ts": "export class GitAdapter {}\n",
