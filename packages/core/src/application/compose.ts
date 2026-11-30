@@ -119,6 +119,7 @@ import { foldView } from "./visualisation/fold-view.js";
 import type { VisualisationPorts } from "./visualisation/internal/visualisation-ports.js";
 import { listViewFiles } from "./visualisation/list-view-files.js";
 import { listViews } from "./visualisation/list-views.js";
+import { lookUpView } from "./visualisation/look-up-view.js";
 import { noteView } from "./visualisation/note-view.js";
 import { removeFromView } from "./visualisation/remove-from-view.js";
 import { removeView } from "./visualisation/remove-view.js";
@@ -481,6 +482,8 @@ export function visualisationOver(ports: VisualisationPorts) {
       listViewFiles(ports, request),
     listViews: (request: Parameters<typeof listViews>[1]) =>
       listViews(ports, request),
+    lookUpView: (request: Parameters<typeof lookUpView>[1]) =>
+      lookUpView(ports, request),
     noteView: (request: Parameters<typeof noteView>[1]) =>
       noteView(ports, request),
     removeFromView: (request: Parameters<typeof removeFromView>[1]) =>

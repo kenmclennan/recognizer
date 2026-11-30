@@ -536,7 +536,8 @@ fn link_dialog_closed(app: &AppHandle) {
 
 fn route_link(app: &AppHandle, url: &str) -> Result<(), String> {
     let link = link::parse(url)?;
-    let folder = link::validate(&link)?;
+    let checks = views::CoreViews::new(app.state::<CoreClient>().inner().clone());
+    let folder = link::validate(&link, &checks)?;
 
     match app.state::<WindowState>().route(&folder) {
         Route::Existing(label) => {
@@ -1207,12 +1208,20 @@ fn read_recent_views(app: AppHandle, window: WebviewWindow) -> Result<Vec<String
 }
 
 #[tauri::command]
-fn record_recent_view(app: AppHandle, window: WebviewWindow, name: String) -> Result<(), String> {
-    recent_domain::record_recent_view(
-        &recent_views_file(&app)?,
-        &window_folder_path(&app, &window)?,
-        &name,
-    )
+async fn record_recent_view(
+    app: AppHandle,
+    window: WebviewWindow,
+    name: String,
+) -> Result<(), String> {
+    let repository = recent_views_file(&app)?;
+    let folder = window_folder_path(&app, &window)?;
+    let checks = views::CoreViews::new(app.state::<CoreClient>().inner().clone());
+
+    tauri::async_runtime::spawn_blocking(move || {
+        recent_domain::record_recent_view(&repository, &checks, &folder, &name)
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
@@ -1235,8 +1244,13 @@ fn answer_window_drive(
 }
 
 #[tauri::command]
-fn view_link(app: AppHandle, window: WebviewWindow, name: String) -> Result<String, String> {
-    views::view_link(&window_folder_path(&app, &window)?, &name)
+async fn view_link(app: AppHandle, window: WebviewWindow, name: String) -> Result<String, String> {
+    let folder = window_folder_path(&app, &window)?;
+    let checks = views::CoreViews::new(app.state::<CoreClient>().inner().clone());
+
+    tauri::async_runtime::spawn_blocking(move || views::view_link(&folder, &name, &checks))
+        .await
+        .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
