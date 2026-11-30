@@ -3,9 +3,10 @@ import { join } from "node:path";
 import { judgeProtocol as judge, readManifest as read } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import type { Io } from "../src/cli.js";
-import { documentValidators, manifestPorts } from "../src/manifest-ports.js";
+import { manifestPorts } from "../src/manifest-ports.js";
 import { REPO } from "./helpers.js";
 import { fakeIo } from "./scan-helpers.js";
+import { documentValidators } from "./support/index.js";
 
 const CURRENT_PROTOCOL = documentValidators.facts.protocol;
 
