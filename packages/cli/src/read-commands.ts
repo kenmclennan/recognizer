@@ -1,17 +1,20 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
-  type Dependency,
   describerInEffect,
   discoverPlugins,
+  type FileKind,
   type FindingNote,
   findingsByModuleFrom,
   findMatches,
-  type Member,
+  listModules,
+  MODULE_SORTS,
+  type ModuleSort,
   measureFolders,
-  Neighbours,
   publishedPrinciplesOf,
   type Repository,
+  type ShownMemberFacts,
+  showModule,
 } from "@recognizer/core";
 import { PolicyAdapter } from "./adapters/filesystem/policy-adapter.js";
 import { documentKind } from "./adapters/filesystem/scan-translator.js";
@@ -30,13 +33,10 @@ import {
   tokensText,
 } from "./member-tokens.js";
 
-const byId = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-
 interface Loaded {
   root: string;
   json: boolean;
   repository: Repository;
-  modules: string[];
   values: Record<string, string | boolean | undefined>;
   positionals: string[];
 }
@@ -71,7 +71,6 @@ function load(
     root,
     json: values.json === true,
     repository,
-    modules: Neighbours.moduleNames(repository),
     values,
     positionals,
   };
@@ -94,10 +93,8 @@ function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
-function kindOf(repository: Repository, id: string): string {
-  const found = repository.file(id);
-
-  return found === undefined ? "module" : documentKind(found.kind);
+function displayKind(kind: FileKind | undefined): string {
+  return kind === undefined ? "module" : documentKind(kind);
 }
 
 function print(io: Io, loaded: Loaded, document: unknown, text: string[]) {
@@ -153,65 +150,39 @@ interface ShownMember {
   methods?: { signature: string; line?: number; private: boolean }[];
 }
 
-function shownMembers(
-  members: readonly Member[],
-  edges: readonly Dependency[],
-  withPrivate: boolean,
-): { shown: ShownMember[]; hidden: number } {
-  const shown: ShownMember[] = [];
-  let hidden = 0;
+function shownMember(
+  facts: ShownMemberFacts,
+  edges: Parameters<typeof memberHeadTokens>[1],
+): ShownMember {
+  const { member } = facts;
 
-  for (const member of members) {
-    if (!member.exported && !withPrivate) {
-      hidden += 1;
-
-      continue;
-    }
-
-    const fields = (member.fields ?? []).filter(
-      (field) => withPrivate || !field.private,
-    );
-    const methods = (member.methods ?? []).filter(
-      (method) => withPrivate || method.private !== true,
-    );
-
-    hidden +=
-      (member.fields?.length ?? 0) -
-      fields.length +
-      ((member.methods?.length ?? 0) - methods.length);
-
-    shown.push({
-      name: member.name,
-      kind: member.kind,
-      line: member.line,
-      visibility: member.visibility ?? (member.exported ? "public" : "private"),
-      signature: tokensText(
-        memberHeadTokens(member, edges) ?? [
-          { text: member.name, role: "name" },
-        ],
-      ),
-      ...(member.fields === undefined
-        ? {}
-        : {
-            fields: fields.map((field) => ({
-              signature: tokensText(fieldTokens(field)),
-              line: field.line,
-              private: field.private,
-            })),
-          }),
-      ...(member.methods === undefined
-        ? {}
-        : {
-            methods: methods.map((method) => ({
-              signature: tokensText(methodTokens(method)),
-              line: method.line,
-              private: method.private === true,
-            })),
-          }),
-    });
-  }
-
-  return { shown, hidden };
+  return {
+    name: member.name,
+    kind: member.kind,
+    line: member.line,
+    visibility: facts.visibility,
+    signature: tokensText(
+      memberHeadTokens(member, edges) ?? [{ text: member.name, role: "name" }],
+    ),
+    ...(facts.fields === undefined
+      ? {}
+      : {
+          fields: facts.fields.map((field) => ({
+            signature: tokensText(fieldTokens(field)),
+            line: field.line,
+            private: field.private,
+          })),
+        }),
+    ...(facts.methods === undefined
+      ? {}
+      : {
+          methods: facts.methods.map((method) => ({
+            signature: tokensText(methodTokens(method)),
+            line: method.line,
+            private: method.private === true,
+          })),
+        }),
+  };
 }
 
 function tableSignature(member: ShownMember): string {
@@ -258,23 +229,21 @@ export function runShow(argv: string[], io: Io): number {
   });
   const id = loaded.positionals[0] as string;
 
-  if (!loaded.modules.includes(id)) {
+  const shownModule = showModule(
+    loaded.repository,
+    id,
+    loaded.values.private === true,
+  );
+
+  if (shownModule === undefined) {
     return showFolder(loaded, io, id);
   }
 
-  const sets = Neighbours.neighbourSets(
-    loaded.repository.dependencies.filter((one) => one.countsAsEdge),
-    new Set(loaded.modules),
+  const shown = shownModule.members.map((one) =>
+    shownMember(one, shownModule.edges),
   );
-  const counts = Neighbours.moduleCounts(sets, id);
-  const scanned = loaded.repository.file(id);
-  const { shown, hidden } = shownMembers(
-    scanned?.members ?? [],
-    loaded.repository.dependencies
-      .filter((one) => one.countsAsEdge)
-      .filter((edge) => edge.from === id),
-    loaded.values.private === true,
-  );
+  const hidden = shownModule.hidden;
+  const counts = { uses: shownModule.uses, usedBy: shownModule.usedBy };
   const found = describerInEffect(manifestPorts(io));
   const responsibility = describingFor(io).readResponsibility({
     root: loaded.root,
@@ -290,7 +259,7 @@ export function runShow(argv: string[], io: Io): number {
           },
   });
   const findings = findingsOf(loaded, io).get(id) ?? [];
-  const kind = kindOf(loaded.repository, id);
+  const kind = displayKind(shownModule.kind);
   const document = {
     module: id,
     kind,
@@ -353,9 +322,6 @@ export function runShow(argv: string[], io: Io): number {
   return 0;
 }
 
-const SORTS = ["id", "uses", "used-by", "findings"] as const;
-type Sort = (typeof SORTS)[number];
-
 const MODULES_USAGE =
   "recognizer modules [--folder <path>] [--findings] [--min-uses <n>] [--min-used-by <n>] [--sort <id|uses|used-by|findings>] [--reverse] [--limit <n>] [--repository <dir>] [--json]";
 
@@ -385,54 +351,33 @@ export function runModules(argv: string[], io: Io): number {
   const minUses = integer(values["min-uses"], "--min-uses", 0);
   const minUsedBy = integer(values["min-used-by"], "--min-used-by", 0);
   const limit = integer(values.limit, "--limit", 1);
-  const sort = (values.sort ?? "id") as Sort;
+  const sort = (values.sort ?? "id") as ModuleSort;
 
-  if (!SORTS.includes(sort)) {
+  if (!MODULE_SORTS.includes(sort)) {
     throw new InputError([
-      `--sort must be one of ${SORTS.join(", ")}: ${values.sort}`,
+      `--sort must be one of ${MODULE_SORTS.join(", ")}: ${values.sort}`,
     ]);
   }
 
-  const sets = Neighbours.neighbourSets(
-    loaded.repository.dependencies.filter((one) => one.countsAsEdge),
-    new Set(loaded.modules),
-  );
   const findings = findingsOf(loaded, io);
-  const folder = (values.folder as string | undefined)?.replace(/\/+$/, "");
-  const all = loaded.modules.map((id) => ({
-    id,
-    kind: kindOf(loaded.repository, id),
-    uses: Neighbours.moduleCounts(sets, id).uses,
-    usedBy: Neighbours.moduleCounts(sets, id).usedBy,
-    findings: findings.get(id)?.length ?? 0,
+  const listing = listModules(loaded.repository, findings, {
+    folder: values.folder as string | undefined,
+    withFindings: values.findings === true,
+    minUses,
+    minUsedBy,
+    sort,
+    reverse: values.reverse === true,
+    limit,
+  });
+  const rows = listing.rows.map((one) => ({
+    id: one.id,
+    kind: displayKind(one.kind),
+    uses: one.uses,
+    usedBy: one.usedBy,
+    findings: one.findings,
   }));
-  const kept = all.filter(
-    (row) =>
-      (folder === undefined || Neighbours.under(row.id, folder)) &&
-      (values.findings !== true || row.findings > 0) &&
-      (minUses === null || row.uses >= minUses) &&
-      (minUsedBy === null || row.usedBy >= minUsedBy),
-  );
-  const key: Record<Sort, (row: (typeof all)[number]) => number> = {
-    id: () => 0,
-    uses: (row) => row.uses,
-    "used-by": (row) => row.usedBy,
-    findings: (row) => row.findings,
-  };
-
-  kept.sort((a, b) =>
-    sort === "id"
-      ? byId(a.id, b.id)
-      : key[sort](b) - key[sort](a) || byId(a.id, b.id),
-  );
-
-  if (values.reverse === true) {
-    kept.reverse();
-  }
-
-  const rows = limit === null ? kept : kept.slice(0, limit);
   const lines = [
-    `${rows.length} of ${all.length} files`,
+    `${rows.length} of ${listing.total} files`,
     ...rows.map(
       (row) =>
         `${row.id}  ${row.kind}  uses ${row.uses}  used by ${row.usedBy}  findings ${row.findings}`,
@@ -442,7 +387,7 @@ export function runModules(argv: string[], io: Io): number {
   print(
     io,
     loaded,
-    { total: all.length, count: rows.length, modules: rows },
+    { total: listing.total, count: rows.length, modules: rows },
     lines,
   );
 
