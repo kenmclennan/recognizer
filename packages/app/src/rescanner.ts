@@ -184,6 +184,7 @@ export function createRescanner<Carried>(
   ports: RescanPorts<Carried>,
 ): Rescanner {
   let own: Promise<void> | null = null;
+  let queued = false;
   let activeSeen: string | null = null;
   let attachedToOther = false;
   let seenRun: RunView | null = null;
@@ -1382,19 +1383,33 @@ export function createRescanner<Carried>(
 
   const rescanner: Rescanner = {
     run(modules = null, planned) {
-      if (own !== null) {
+      if (own !== null && (queued || rescanner.running())) {
         return own;
       }
 
-      activeSeen = null;
+      const previous = own;
 
-      const started = execute(modules, planned)
+      queued = previous !== null;
+
+      const begin = () => {
+        queued = false;
+        activeSeen = null;
+
+        return execute(modules, planned);
+      };
+
+      const started: Promise<void> = (
+        previous === null ? begin() : previous.then(begin, begin)
+      )
         .catch((error: unknown) => {
           ports.blocked(String(error));
           ports.settled();
         })
         .finally(() => {
-          own = null;
+          if (own === started) {
+            own = null;
+          }
+
           ports.progress(lastUpdate);
         });
 
