@@ -1596,17 +1596,19 @@ describe("scanPanel freshness", () => {
     }
   });
 
-  it("reads a sensor with no findings document as never run and offers to run it", () => {
+  it("reads a sensor with no findings document as out of date over every file and offers to run it", () => {
     const model = scanPanel({
       ...base({}),
       sensors: [{ name: "structure", status: "ran" }, ...others],
     });
 
-    expect(model.freshness.summary.head).toBe("C.R.A.P. has never run");
-    expect(model.rows.find(({ key }) => key === "crap")?.text.text).toBe(
-      "never run",
+    expect(model.freshness.summary.head).toBe(
+      "C.R.A.P. is out of date on 2 files",
     );
-    expect(model.button.label).toBe("Run C.R.A.P.");
+    expect(model.rows.find(({ key }) => key === "crap")?.text.text).toBe(
+      "2 files out of date",
+    );
+    expect(model.button.label).toBe("Update 2 files");
   });
 
   it("scopes the summary to the open view's files", () => {
@@ -1626,6 +1628,39 @@ describe("scanPanel freshness", () => {
 
     expect(model.freshness.summary.head).toBe(
       "Everything on this canvas is current",
+    );
+  });
+
+  it("reads a sensor out of date for a file it measured that the working tree changed", () => {
+    const given = base({ "a.py": "ha", "b.py": "hb" });
+    const model = scanPanel({
+      ...given,
+      scan: {
+        ...SCAN,
+        changes: { files: [{ path: "a.py", kind: "modified" }], moved: null },
+      },
+    });
+    const crapRow = model.rows.find(({ key }) => key === "crap");
+
+    expect(crapRow).toBeDefined();
+    expect(crapRow?.state).toEqual({ kind: "out-of-date", modules: ["a.py"] });
+    expect(model.rows.find(({ key }) => key === "structure")?.state.kind).toBe(
+      "out-of-date",
+    );
+  });
+
+  it("leaves a sensor current after a branch switch that lists no changed file", () => {
+    const given = base({ "a.py": "ha", "b.py": "hb" });
+    const model = scanPanel({
+      ...given,
+      scan: {
+        ...SCAN,
+        changes: { files: [], moved: { branch: "main", commit: "9f8e7d6" } },
+      },
+    });
+
+    expect(model.rows.find(({ key }) => key === "crap")?.state.kind).toBe(
+      "current",
     );
   });
 });

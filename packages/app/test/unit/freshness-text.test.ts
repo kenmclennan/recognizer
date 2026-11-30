@@ -261,7 +261,7 @@ describe("freshness model states", () => {
     });
   });
 
-  it("reads a sensor with no result never run, and one that failed failed with its age", () => {
+  it("reads a sensor with no result out of date on a scanned repository, and one that failed failed with its age", () => {
     const model = modelOf(IDS, {
       sensors: [ran("crap", IDS)],
       run: run({ failures: { crap: "boom" }, ranAt: { crap: NOW - MINUTE } }),
@@ -271,7 +271,7 @@ describe("freshness model states", () => {
       kind: "failed",
       at: NOW - MINUTE,
     });
-    expect(kindOf(model, "mutation")).toBe("never-run");
+    expect(kindOf(model, "mutation")).toBe("out-of-date");
   });
 
   it("reads a row running with its counts, or without them", () => {
@@ -353,13 +353,13 @@ describe("freshness model wording", () => {
 });
 
 describe("freshness model changed files", () => {
-  it("leaves a never-run row out of changed and counts a ticked out-of-date row in update", () => {
+  it("leaves a no-result row out of changed and counts it and a ticked out-of-date row in update", () => {
     const model = modelOf(IDS, {
       sensors: [ran("crap", IDS, { "c.py": "old" })],
     });
 
-    expect(kindOf(model, "mutation")).toBe("never-run");
-    expect(model.update).toEqual(["c.py"]);
+    expect(kindOf(model, "mutation")).toBe("out-of-date");
+    expect(model.update).toEqual(IDS);
     expect(model.changed).toEqual([]);
   });
 
@@ -560,7 +560,7 @@ describe("freshness model sensor gaps and excluded files", () => {
   });
 
   it("says nothing about excluded files when the sensor never ran", () => {
-    const model = modelOf(IDS, { sensors: [ran("crap", IDS)] });
+    const model = modelOf([], { sensors: [ran("crap", [])] });
 
     expect(kindOf(model, "mutation")).toBe("never-run");
     expect(model.noResult).toEqual([]);
@@ -752,17 +752,17 @@ describe("the four situations of the mock", () => {
     expect(model.footer).toBe("Scanning\u2026");
   });
 
-  it("C.R.A.P. failed and Mutation never run: Run C.R.A.P. and Mutation", () => {
+  it("C.R.A.P. failed and Mutation with no result: Update 12 files", () => {
     const model = modelOf(nine, {
       sensors: [ran("crap", nine)],
       run: run({ failures: { crap: "x" }, ranAt: { crap: NOW } }),
     });
 
-    expect(model.summary.head).toBe("C.R.A.P. failed; Mutation has never run");
+    expect(model.summary.head).toBe("C.R.A.P. failed");
     expect(model.summary.line).toBe(
       "Their values and findings are missing. Structure, Structural analysis and Descriptions are current.",
     );
-    expect(model.action.primary.label).toBe("Run C.R.A.P. and Mutation");
+    expect(model.action.primary.label).toBe("Update 12 files");
     expect(model.summary.bar).toBeNull();
   });
 
@@ -827,8 +827,8 @@ describe("the findings line and groups", () => {
   });
 
   it("shows none yet only for sensors with no current result", () => {
-    const model = modelOf(IDS, {
-      sensors: [ran("crap", IDS)],
+    const model = modelOf([], {
+      sensors: [ran("crap", [])],
     });
 
     expect(model.group("crap")).toBe("current");
@@ -841,7 +841,7 @@ describe("the findings line and groups", () => {
   });
 
   it("shows none yet for every sensor when none has a result", () => {
-    const model = modelOf(IDS, { sensors: [] });
+    const model = modelOf([], { sensors: [] });
 
     expect(model.group("crap")).toBe("none-yet");
     expect(model.group("mutation")).toBe("none-yet");
@@ -1069,15 +1069,15 @@ describe("freshness model counts every row, ticked or not", () => {
     expect(model.action.primary).not.toHaveProperty("tick");
   });
 
-  it("reads an unticked never-run sensor as attention", () => {
+  it("reads an unticked sensor with no result as out of date and behind", () => {
     const model = modelOf(IDS, {
       sensors: [ran("crap", IDS)],
       ticks: MUTATION_ONLY,
     });
 
-    expect(model.summary.shape).toBe("attention");
+    expect(model.summary.shape).toBe("behind");
     expect(model.summary.tone).toBe("warn");
-    expect(model.summary.head).toBe("Mutation has never run");
+    expect(model.summary.head).toBe("Mutation is out of date on 3 files");
     expect(model.action.primary.label).toBe("Ticked checks are up to date");
     expect(model.action.primary.disabled).toBe(true);
   });
@@ -1240,9 +1240,9 @@ describe("the button with unregistered sensors and no plan", () => {
 describe("the never-run notice through core's sensor state", () => {
   const neverRan = (settled: boolean) => {
     const planned = plannedInput(
-      IDS,
+      [],
       {
-        sensors: [ran("crap", IDS)],
+        sensors: [ran("crap", [])],
         ticks: {
           describe: true,
           analysis: true,
@@ -1411,7 +1411,7 @@ describe("the Ticked checks are up to date state", () => {
     expect(running.action.primary.label).toBe("Running");
     expect(rescan.action.primary.label).toBe("Rescan 3 files");
     expect(update.action.primary.label).toBe("Update 1 file");
-    expect(run1.action.primary.label).toBe("Run Mutation");
+    expect(run1.action.primary.label).toBe("Update 3 files");
     expect(upToDate.action.primary.label).toBe("Up to date");
   });
 

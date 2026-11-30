@@ -133,6 +133,7 @@ describe("fakeScan plans", () => {
       },
       scope: null,
       changed: [],
+      edited: [],
     };
     const fake = fakeScan();
 
