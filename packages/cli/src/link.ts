@@ -1,8 +1,7 @@
-import type { ViewRepository } from "@recognizer/core";
+import { ViewName, type ViewRepository } from "@recognizer/core";
 import type { Io } from "./cli.js";
 
 const SCHEME = "recognizer://";
-const VIEW_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 
 export interface Link {
   repo: string;
@@ -131,7 +130,7 @@ function parseOrThrow(url: string): Link {
     throw new Error(`repo must be an absolute path: ${values.repo}`);
   }
 
-  if (values.view !== undefined && !VIEW_NAME.test(values.view)) {
+  if (values.view !== undefined && !ViewName.isValid(values.view)) {
     throw new Error(`${JSON.stringify(values.view)} is not a valid view name`);
   }
 

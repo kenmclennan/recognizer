@@ -5,12 +5,13 @@ import {
   type FileChange,
   type HistoricalPorts,
   type MarkedFile,
+  type MemberMarkKind,
+  memberMarks,
   type Repository,
   rangeMembers,
   readChangeRange,
   scansAtCommit,
 } from "@recognizer/core";
-import { type MemberMarkKind, memberMarks } from "../member-marks.js";
 import { repositoryOfScans } from "../structure-read.js";
 import { ArgsError } from "./wire.js";
 

@@ -6,7 +6,9 @@ import {
   parseBaseline,
 } from "../src/adapters/filesystem/baseline-adapter.js";
 import { InputError } from "../src/errors.js";
-import { fakeIo, ROOT } from "./scan-helpers.js";
+import { FakeIo } from "./support/fake-io.js";
+
+const ROOT = "/repo";
 
 const PATH = `${ROOT}/.recognizer/baselines/violations.json`;
 const VALID = `${JSON.stringify({
@@ -16,6 +18,14 @@ const VALID = `${JSON.stringify({
     { from: "c.py", to: "d.py", kind: "depends" },
   ],
 })}\n`;
+
+function withFile(text: string): FakeIo {
+  const io = new FakeIo();
+
+  io.files.writeFile(PATH, text);
+
+  return io;
+}
 
 function thrownBy(run: () => unknown): unknown {
   try {
@@ -29,7 +39,7 @@ function thrownBy(run: () => unknown): unknown {
 
 describe("the baseline adapter", () => {
   it("reads_writes_and_reports_the_baseline_file", () => {
-    const { io } = fakeIo({ files: { [PATH]: VALID } });
+    const io = withFile(VALID);
     const baselines = new BaselineAdapter(io);
 
     expect(baselines.exists(PATH)).toBe(true);
@@ -45,7 +55,7 @@ describe("the baseline adapter", () => {
   });
 
   it("an invalid or unreadable baseline throws the message the check command shows", () => {
-    const { io } = fakeIo({ files: { [PATH]: "{" } });
+    const io = withFile("{");
     const baselines = new BaselineAdapter(io);
 
     expect(() => baselines.read(PATH)).toThrow(/^baseline is not valid JSON: /);
@@ -76,7 +86,7 @@ describe("the baseline adapter", () => {
       ),
       "utf8",
     );
-    const { io } = fakeIo({ files: { [PATH]: text } });
+    const io = withFile(text);
     const entries = new BaselineAdapter(io).read(PATH);
 
     expect(entries.length).toBeGreaterThan(0);

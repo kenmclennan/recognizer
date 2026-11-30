@@ -1,19 +1,20 @@
 import { InvalidRequest } from "../../../domain/invalid-request.js";
 import { RequestRefused } from "../../../domain/request-refused.js";
 import type { View, ViewChange } from "../../../domain/visualisation/view.js";
+import { ViewName } from "../../../domain/visualisation/view-name.js";
 import { ViewRange } from "../../../domain/visualisation/view-range.js";
 import type { VisualisationPorts } from "./visualisation-ports.js";
 
-const NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
-
 export function checkName(name: string | undefined): string {
-  if (name === undefined || !NAME.test(name)) {
+  const parsed = ViewName.parse(name ?? "");
+
+  if (parsed === null) {
     throw new InvalidRequest([
-      `invalid view name: ${name ?? ""} (letters, digits, - and _, starting with a letter or digit, at most 64)`,
+      `invalid view name: ${name ?? ""} (letters, digits, - and _, starting with a letter or digit, at most ${ViewName.MAX_LENGTH})`,
     ]);
   }
 
-  return name;
+  return parsed.value;
 }
 
 export function readView(

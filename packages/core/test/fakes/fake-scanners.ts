@@ -1,6 +1,6 @@
 import type {
   ExtractCall,
-  ExtractionDecision,
+  Extraction,
   ExtractResult,
   InstalledScanner,
   Repository,
@@ -36,6 +36,7 @@ export class FakeScanners implements Scanners {
   readonly extracted: string[] = [];
   readonly log: string[];
   readonly cachedAt = new Map<string, string>();
+  readonly versionProbes: string[] = [];
 
   constructor(
     private readonly structure: FakeStructureRepository,
@@ -59,25 +60,26 @@ export class FakeScanners implements Scanners {
     return [...this.languages.keys()];
   }
 
-  decide(
-    root: string,
-    force: boolean,
-    commit: string | null,
-  ): ExtractionDecision {
-    if (force) {
-      return { run: true, reason: "forced" };
+  cachedExtraction(root: string, language: string): Extraction | null {
+    const scan = this.structure.scans.get(cachePath(root, language));
+    const first = scan?.extractions[0];
+
+    if (first === undefined) {
+      return null;
     }
 
-    for (const language of this.languages.keys()) {
-      if (
-        !this.structure.scans.has(cachePath(root, language)) ||
-        this.cachedAt.get(language) !== commit
-      ) {
-        return { run: true, reason: `no-scan:${language}` };
-      }
-    }
+    return {
+      ...first,
+      commit: this.cachedAt.get(language) ?? null,
+      modified: false,
+      scanner: { ...first.scanner, version: "0" },
+    };
+  }
 
-    return { run: false, commit: commit ?? "" };
+  installedVersion(language: string): string | null {
+    this.versionProbes.push(language);
+
+    return "0";
   }
 
   cachedLanguages(root: string): string[] {

@@ -6,6 +6,7 @@ import {
   discoverPlugins,
   type FindingNote,
   findingsByModuleFrom,
+  findMatches,
   type Member,
   measureFolders,
   Neighbours,
@@ -112,45 +113,12 @@ const FIND_USAGE = "recognizer find <text> [--repository <dir>] [--json]";
 export function runFind(argv: string[], io: Io): number {
   const loaded = load(argv, io, [], FIND_USAGE, 1, {});
   const text = loaded.positionals[0] as string;
-  const needle = text.toLowerCase();
-  const modules: { id: string; kind: string }[] = [];
-  const members: {
-    module: string;
-    name: string;
-    kind?: string;
-    line?: number;
-    exported: boolean;
-  }[] = [];
-  const seen = new Set<string>();
-
-  for (const file of loaded.repository.files) {
-    if (seen.has(file.path)) {
-      continue;
-    }
-
-    seen.add(file.path);
-
-    if (file.path.toLowerCase().includes(needle)) {
-      modules.push({ id: file.path, kind: documentKind(file.kind) });
-    }
-
-    for (const member of file.members) {
-      if (member.name.toLowerCase().includes(needle)) {
-        members.push({
-          module: file.path,
-          name: member.name,
-          kind: member.kind,
-          line: member.line,
-          exported: member.exported,
-        });
-      }
-    }
-  }
-
-  modules.sort((a, b) => byId(a.id, b.id));
-  members.sort(
-    (a, b) => byId(a.module, b.module) || (a.line ?? 0) - (b.line ?? 0),
-  );
+  const found = findMatches(loaded.repository, text);
+  const modules = found.files.map(({ path, kind }) => ({
+    id: path,
+    kind: documentKind(kind),
+  }));
+  const members = found.members;
 
   const lines = [
     `${plural(modules.length, "file")}, ${plural(members.length, "member")} matched`,
