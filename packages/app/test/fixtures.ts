@@ -7,17 +7,15 @@ import {
   analysisLimitsOf,
   DEFAULT_STRUCTURE_SETTINGS,
   Finding,
+  findSensorGaps,
   missedModules,
   Repository,
   type SensorFindings,
 } from "@recognizer/core";
 import {
-  buildFreshness,
   type Config,
   comparePlugins,
   describeGap,
-  freshnessScope,
-  gapOf,
   measuredInputs,
   type PaneDescriber,
   type PaneSensor,
@@ -29,7 +27,6 @@ import {
   planScan,
   resolveStructureSettings,
   type ScanPlanView,
-  sensorFreshness,
   structureSensor,
 } from "recognizer";
 import type { FreshnessModel } from "../src/freshness-text";
@@ -191,28 +188,19 @@ export function planSync(
     {
       readSensorRows: () => facts.sensors,
       readModules: () => all,
-      findSensorGaps: (_root, rows, modules) => {
-        const freshness = buildFreshness(scans, facts.tests);
-        const scope = freshnessScope(modules, scans, freshness);
-        const gaps: Record<string, string[]> = {};
-        const never: string[] = [];
-
-        for (const row of rows.filter(({ registered }) => registered)) {
-          const result = sensorFreshness(
-            scope,
-            facts.measured[row.name] ?? null,
-            row.scoped,
-          );
-
-          gaps[row.name] = gapOf(result, modules);
-
-          if (result.kind === "never-run") {
-            never.push(row.name);
-          }
-        }
-
-        return { gaps, never };
-      },
+      findSensorGaps: (root, rows, modules) =>
+        findSensorGaps(
+          {
+            structure: { read: () => scans },
+            findings: {
+              measuredOf: (_root, name) => facts.measured[name] ?? null,
+            },
+            tests: { current: () => facts.tests },
+          },
+          root,
+          rows,
+          modules,
+        ),
       findDescribeGap: (_root, modules) =>
         facts.describerRegistered
           ? describeGap((id) => facts.lineKinds(id), modules).stale
