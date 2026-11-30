@@ -1191,31 +1191,11 @@ fn watch_responsibilities(app: AppHandle, window: WebviewWindow) -> Result<(), S
     Ok(())
 }
 
-#[tauri::command]
-fn list_views(app: AppHandle, window: WebviewWindow) -> Result<views::ViewList, String> {
-    Ok(views::list_views(&window_folder_path(&app, &window)?))
-}
-
-#[tauri::command]
-fn write_view(
-    app: AppHandle,
-    window: WebviewWindow,
-    name: String,
-    text: String,
-) -> Result<(), String> {
-    views::write_view(&window_folder_path(&app, &window)?, &name, &text)
-}
-
 fn recent_views_file(app: &AppHandle) -> Result<recent::JsonRecentViews, String> {
     app.path()
         .app_config_dir()
         .map(|dir| recent::JsonRecentViews::new(recent::recent_views_file_in(&dir)))
         .map_err(|error| error.to_string())
-}
-
-#[tauri::command]
-fn remove_view(app: AppHandle, window: WebviewWindow, name: String) -> Result<(), String> {
-    views::remove_view(&window_folder_path(&app, &window)?, &name)
 }
 
 #[tauri::command]
@@ -1233,16 +1213,6 @@ fn record_recent_view(app: AppHandle, window: WebviewWindow, name: String) -> Re
         &window_folder_path(&app, &window)?,
         &name,
     )
-}
-
-#[tauri::command]
-fn rename_view(
-    app: AppHandle,
-    window: WebviewWindow,
-    from: String,
-    to: String,
-) -> Result<(), String> {
-    views::rename_view(&window_folder_path(&app, &window)?, &from, &to)
 }
 
 #[tauri::command]
@@ -1392,7 +1362,6 @@ pub fn run() {
             core_call,
             answer_window_drive,
             choose_folder,
-            list_views,
             open_folder_in_editor,
             open_in_editor,
             publish_window_state,
@@ -1401,8 +1370,6 @@ pub fn run() {
             read_settings,
             record_recent_view,
             describer_in_effect,
-            remove_view,
-            rename_view,
             read_recent_views,
             read_scan_ticks,
             take_pending_view,
@@ -1415,7 +1382,6 @@ pub fn run() {
             write_repository_config,
             write_scan_ticks,
             write_settings,
-            write_view
         ])
         .build(context)
         .expect("error while building the application")
@@ -1505,6 +1471,10 @@ mod tests {
             "read_doctor",
             "run_setup_check",
             "apply_setup",
+            "list_views",
+            "write_view",
+            "rename_view",
+            "remove_view",
         ] {
             let hyphenated = name.replace('_', "-");
 

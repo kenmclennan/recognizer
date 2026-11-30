@@ -3,14 +3,24 @@ import { changeAnswers, changeWorld } from "../look-change-answers";
 
 const none = () => undefined;
 
+const savedText = () => ({ ok: { text: "saved\n" } });
+
 const answers = (given: Parameters<typeof changeWorld>[0]) => {
   const world = changeWorld(given);
 
-  return { world, ask: changeAnswers(world, none) };
+  const answer = changeAnswers(world, (command, args) =>
+    command === "core_call" && args.op === "view.save" ? savedText() : none(),
+  );
+
+  return {
+    world,
+    ask: (op: string, args: Record<string, unknown>) =>
+      answer("core_call", { op, args }),
+  };
 };
 
-const renames = (ask: ReturnType<typeof changeAnswers>) =>
-  ask("core_call", { op: "view.renames", args: { commit: "old1234" } });
+const renames = (ask: ReturnType<typeof answers>["ask"]) =>
+  ask("view.renames", { commit: "old1234" });
 
 describe("the shared views answers", () => {
   it("answers view.renames with the seeded pairs and an empty list when unseeded", () => {
@@ -20,25 +30,25 @@ describe("the shared views answers", () => {
     expect(renames(answers({}).ask)).toEqual({ ok: [] });
   });
 
-  it("moves a file on rename_view and records the pair", () => {
+  it("moves a file on view.rename and records the pair", () => {
     const { world, ask } = answers({ files: new Map([["x", "text"]]) });
 
-    expect(ask("rename_view", { from: "x", to: "y" })).toBeNull();
+    expect(ask("view.rename", { from: "x", to: "y" })).toEqual({ ok: null });
     expect([...world.files]).toEqual([["y", "text"]]);
     expect(world.renamed).toEqual([{ from: "x", to: "y" }]);
   });
 
-  it("refuses rename_view for a missing source, leaving the files untouched", () => {
+  it("refuses view.rename for a missing source, leaving the files untouched", () => {
     const { world, ask } = answers({ files: new Map([["x", "text"]]) });
 
-    expect(() => ask("rename_view", { from: "nope", to: "y" })).toThrow(
-      "there is no view named nope",
-    );
+    expect(ask("view.rename", { from: "nope", to: "y" })).toEqual({
+      error: "no such view: nope",
+    });
     expect([...world.files]).toEqual([["x", "text"]]);
     expect(world.renamed).toEqual([]);
   });
 
-  it("refuses rename_view onto a taken name, leaving the files untouched", () => {
+  it("refuses view.rename onto a taken name, leaving the files untouched", () => {
     const { world, ask } = answers({
       files: new Map([
         ["x", "one"],
@@ -46,9 +56,9 @@ describe("the shared views answers", () => {
       ]),
     });
 
-    expect(() => ask("rename_view", { from: "x", to: "y" })).toThrow(
-      "y already exists",
-    );
+    expect(ask("view.rename", { from: "x", to: "y" })).toEqual({
+      error: "view already exists: y",
+    });
     expect([...world.files]).toEqual([
       ["x", "one"],
       ["y", "two"],
@@ -56,27 +66,29 @@ describe("the shared views answers", () => {
     expect(world.renamed).toEqual([]);
   });
 
-  it("throws the writeError from write_view and leaves the files as they were, and writes without it", () => {
+  it("throws the writeError from view.save and leaves the files as they were, and saves without it", () => {
     const failing = answers({
       files: new Map([["x", "text"]]),
       writeError: "disk full",
     });
 
-    expect(() => failing.ask("write_view", { name: "z", text: "new" })).toThrow(
-      "disk full",
-    );
+    expect(failing.ask("view.save", { name: "z", view: {} })).toEqual({
+      error: "disk full",
+    });
     expect([...failing.world.files]).toEqual([["x", "text"]]);
 
     const working = answers({ files: new Map([["x", "text"]]) });
 
-    working.ask("write_view", { name: "z", text: "new" });
-    expect(working.world.files.get("z")).toBe("new");
+    expect(working.ask("view.save", { name: "z", view: {} })).toEqual(
+      savedText(),
+    );
+    expect(working.world.files.get("z")).toBe("saved\n");
   });
 
-  it("throws the listError from list_views, and otherwise lists the files with the refused names as given", () => {
-    expect(() =>
-      answers({ listError: "no folder" }).ask("list_views", {}),
-    ).toThrow("no folder");
+  it("throws the listError from view.list, and otherwise lists the files with the refused names as given", () => {
+    expect(answers({ listError: "no folder" }).ask("view.list", {})).toEqual({
+      error: "no folder",
+    });
 
     const { ask } = answers({
       files: new Map([
@@ -86,12 +98,14 @@ describe("the shared views answers", () => {
       refused: ["views/x.json: unreadable"],
     });
 
-    expect(ask("list_views", {})).toEqual({
-      views: [
-        { name: "a", text: "one" },
-        { name: "b", text: "two" },
-      ],
-      refused: ["views/x.json: unreadable"],
+    expect(ask("view.list", {})).toEqual({
+      ok: {
+        views: [
+          { name: "a", text: "one" },
+          { name: "b", text: "two" },
+        ],
+        refused: ["views/x.json: unreadable"],
+      },
     });
   });
 });

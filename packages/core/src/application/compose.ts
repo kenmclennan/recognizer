@@ -117,12 +117,15 @@ import { diffView } from "./visualisation/diff-view.js";
 import { focusView } from "./visualisation/focus-view.js";
 import { foldView } from "./visualisation/fold-view.js";
 import type { VisualisationPorts } from "./visualisation/internal/visualisation-ports.js";
+import { listViewFiles } from "./visualisation/list-view-files.js";
 import { listViews } from "./visualisation/list-views.js";
 import { noteView } from "./visualisation/note-view.js";
 import { removeFromView } from "./visualisation/remove-from-view.js";
 import { removeView } from "./visualisation/remove-view.js";
+import { renameView } from "./visualisation/rename-view.js";
 import { reorderViewNotes } from "./visualisation/reorder-view-notes.js";
 import { ruleView } from "./visualisation/rule-view.js";
+import { saveView } from "./visualisation/save-view.js";
 import { setView } from "./visualisation/set-view.js";
 import { showView } from "./visualisation/show-view.js";
 
@@ -474,6 +477,8 @@ export function visualisationOver(ports: VisualisationPorts) {
       focusView(ports, request),
     foldView: (request: Parameters<typeof foldView>[1]) =>
       foldView(ports, request),
+    listViewFiles: (request: Parameters<typeof listViewFiles>[1]) =>
+      listViewFiles(ports, request),
     listViews: (request: Parameters<typeof listViews>[1]) =>
       listViews(ports, request),
     noteView: (request: Parameters<typeof noteView>[1]) =>
@@ -482,10 +487,14 @@ export function visualisationOver(ports: VisualisationPorts) {
       removeFromView(ports, request),
     removeView: (request: Parameters<typeof removeView>[1]) =>
       removeView(ports, request),
+    renameView: (request: Parameters<typeof renameView>[1]) =>
+      renameView(ports, request),
     reorderViewNotes: (request: Parameters<typeof reorderViewNotes>[1]) =>
       reorderViewNotes(ports, request),
     ruleView: (request: Parameters<typeof ruleView>[1]) =>
       ruleView(ports, request),
+    saveView: (request: Parameters<typeof saveView>[1]) =>
+      saveView(ports, request),
     setView: (request: Parameters<typeof setView>[1]) =>
       setView(ports, request),
     showView: (request: Parameters<typeof showView>[1]) =>

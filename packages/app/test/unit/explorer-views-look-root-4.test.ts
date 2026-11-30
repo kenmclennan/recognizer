@@ -212,7 +212,7 @@ const drive = async (action, args = []) => {
     const after = closedState(ctx);
     undoNow(ctx);
     await tick();
-    facts.mg.deleteOpen[modify ? "modified" : "plain"] = { after, saved, undone: { name: nameOf(ctx), count: ctx.count(), marker: bar(ctx).marker, has: ctx.world.files.has("a"), same: ctx.world.files.get("a") === mgA } };
+    facts.mg.deleteOpen[modify ? "modified" : "plain"] = { after, saved, undone: { name: nameOf(ctx), count: ctx.count(), marker: bar(ctx).marker, has: ctx.world.files.has("a"), same: (({ schema_version: _v, ...rest }) => JSON.stringify(rest))(JSON.parse(ctx.world.files.get("a"))) === (({ schema_version: _v, ...rest }) => JSON.stringify(rest))(JSON.parse(mgA)) } };
   }
   const dm = await delOpen(false);
   click(dm.ctx.q('.tree .row[data-path="app"] .reye'));

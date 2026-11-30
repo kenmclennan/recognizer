@@ -87,9 +87,9 @@ async function mount(files) {
   const listing = () => [...store].map(([name, text]) => ({ name, text }));
   const pages = pageAnswers(recording, { views: listing() });
   const answer = (command, args) => {
-    if (command === "list_views") return { views: listing(), refused: [] };
-    if (command === "write_view") { store.set(args.name, args.text); fire("views-changed"); return null; }
-    if (command === "rename_view") { store.set(args.to, store.get(args.from)); store.delete(args.from); fire("views-changed"); return null; }
+    if (command === "core_call" && args.op === "view.list") return { ok: { views: listing(), refused: [] } };
+    if (command === "core_call" && args.op === "view.save") { const saved = pages(command, args); store.set(args.args.name, saved.ok.text); fire("views-changed"); return saved; }
+    if (command === "core_call" && args.op === "view.rename") { store.set(args.args.to, store.get(args.args.from)); store.delete(args.args.from); fire("views-changed"); return { ok: null }; }
     return pages(command, args);
   };
   live = await drawRecording(host, recording, { answer });

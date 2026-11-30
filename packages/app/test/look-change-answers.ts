@@ -128,15 +128,6 @@ export function changeAnswers(world: ChangeWorld, pages: Answer): Answer {
 
   return (command, args) => {
     switch (command) {
-      case "list_views":
-        if (world.listError !== undefined) {
-          throw new Error(world.listError);
-        }
-
-        return {
-          views: [...world.files].map(([name, text]) => ({ name, text })),
-          refused: world.refused,
-        };
       case "read_recent_views":
         return world.opened.slice(0, 5);
       case "record_recent_view": {
@@ -148,40 +139,6 @@ export function changeAnswers(world: ChangeWorld, pages: Answer): Answer {
       }
       case "take_pending_view":
         return world.pending.splice(0, 1)[0] ?? null;
-      case "write_view":
-        if (world.writeError !== undefined) {
-          throw new Error(world.writeError);
-        }
-
-        world.files.set(String(args.name), String(args.text));
-
-        return null;
-      case "rename_view": {
-        const from = String(args.from);
-        const to = String(args.to);
-        const text = world.files.get(from);
-
-        if (text === undefined) {
-          throw new Error(`there is no view named ${from}`);
-        }
-
-        if (world.files.has(to)) {
-          throw new Error(`${to} already exists`);
-        }
-
-        world.files.delete(from);
-        world.files.set(to, text);
-        world.renamed.push({ from, to });
-        emit("views-changed");
-
-        return null;
-      }
-      case "remove_view":
-        world.files.delete(String(args.name));
-        world.removed.push(String(args.name));
-        emit("views-changed");
-
-        return null;
       case "view_link":
         return `recognizer://open?repo=%2Frepo&view=${String(args.name)}`;
       case "watch_views":
@@ -197,6 +154,54 @@ export function changeAnswers(world: ChangeWorld, pages: Answer): Answer {
     const request = (args.args ?? {}) as Record<string, string>;
 
     switch (args.op) {
+      case "view.list":
+        if (world.listError !== undefined) {
+          return { error: world.listError };
+        }
+
+        return {
+          ok: {
+            views: [...world.files].map(([name, text]) => ({ name, text })),
+            refused: world.refused,
+          },
+        };
+      case "view.save": {
+        if (world.writeError !== undefined) {
+          return { error: world.writeError };
+        }
+
+        const saved = pages(command, args) as { ok: { text: string } };
+
+        world.files.set(String(request.name), saved.ok.text);
+
+        return saved;
+      }
+      case "view.rename": {
+        const from = String(request.from);
+        const to = String(request.to);
+        const text = world.files.get(from);
+
+        if (text === undefined) {
+          return { error: `no such view: ${from}` };
+        }
+
+        if (world.files.has(to)) {
+          return { error: `view already exists: ${to}` };
+        }
+
+        world.files.delete(from);
+        world.files.set(to, text);
+        world.renamed.push({ from, to });
+        emit("views-changed");
+
+        return { ok: null };
+      }
+      case "view.remove":
+        world.files.delete(String(request.name));
+        world.removed.push(String(request.name));
+        emit("views-changed");
+
+        return { ok: null };
       case "view.author":
         return { ok: "Me" };
       case "view.renames":

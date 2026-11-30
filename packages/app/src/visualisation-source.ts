@@ -26,8 +26,5 @@ export function createVisualisationSource(
         ? { ok: true, view: View.of(reply.view), warnings: reply.warnings }
         : { ok: false, reason: reply.reason };
     },
-    async serialise(view: ViewFields): Promise<string> {
-      return (await ask<{ text: string }>("view.serialise", { view })).text;
-    },
   };
 }

@@ -46,6 +46,58 @@ describe("the views source", () => {
     ]);
   });
 
+  it("routes_view_files_through_core_call", async () => {
+    const calls: { command: string; args: Record<string, unknown> }[] = [];
+    const replies: Record<string, unknown> = {
+      "view.list": { views: [{ name: "a", text: "t" }], refused: ["x: no"] },
+      "view.save": { text: "saved\n" },
+      "view.rename": null,
+      "view.remove": null,
+    };
+    const source = createViewsSource((async (
+      command: string,
+      args: Record<string, unknown> = {},
+    ) => {
+      calls.push({ command, args });
+
+      return { ok: replies[(args.op as string) ?? ""] };
+    }) as never);
+    const view = {
+      schema_version: 4,
+      description: "d",
+      commit: null,
+      steps: [],
+    } as never;
+
+    expect(await source.list()).toEqual(replies["view.list"]);
+    expect(await source.save("a", view)).toBe("saved\n");
+    await source.rename("a", "b");
+    await source.remove("b");
+
+    expect(calls).toEqual([
+      { command: "core_call", args: { op: "view.list", args: {} } },
+      {
+        command: "core_call",
+        args: { op: "view.save", args: { name: "a", view } },
+      },
+      {
+        command: "core_call",
+        args: { op: "view.rename", args: { from: "a", to: "b" } },
+      },
+      {
+        command: "core_call",
+        args: { op: "view.remove", args: { name: "b" } },
+      },
+    ]);
+
+    const refusing = createViewsSource((async () => ({ error: "x" })) as never);
+
+    await expect(refusing.list()).rejects.toThrow("x");
+    await expect(refusing.save("a", view)).rejects.toThrow("x");
+    await expect(refusing.rename("a", "b")).rejects.toThrow("x");
+    await expect(refusing.remove("a")).rejects.toThrow("x");
+  });
+
   it("maps a members reply to the port's snake-case file fields", async () => {
     const source = createViewsSource((async () => ({
       ok: {

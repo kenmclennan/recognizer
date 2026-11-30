@@ -1,6 +1,7 @@
 import {
   Repository as EmptyRepository,
   type Repository,
+  View,
   ViewName,
 } from "@recognizer/core";
 import { changeMarks, classifyOpened, memberMarks } from "recognizer";
@@ -87,7 +88,7 @@ export function fakeViews(
         refused: options.refused ?? [],
       };
     },
-    async write(name, text) {
+    async save(name, view) {
       if (options.writeError !== undefined) {
         throw new Error(options.writeError);
       }
@@ -96,7 +97,11 @@ export function fakeViews(
         throw new Error(`${name} is not a valid view name`);
       }
 
+      const text = `${JSON.stringify(View.of(view).document(), null, 2)}\n`;
+
       files.set(name, text);
+
+      return text;
     },
     async rename(from, to) {
       const text = files.get(from);
@@ -106,11 +111,11 @@ export function fakeViews(
       }
 
       if (text === undefined) {
-        throw new Error(`there is no view named ${from}`);
+        throw new Error(`no such view: ${from}`);
       }
 
       if (files.has(to)) {
-        throw new Error(`${to} already exists`);
+        throw new Error(`view already exists: ${to}`);
       }
 
       files.delete(from);
@@ -119,7 +124,7 @@ export function fakeViews(
     },
     async remove(name) {
       if (!files.has(name)) {
-        throw new Error(`there is no view named ${name}`);
+        throw new Error(`no such view: ${name}`);
       }
 
       files.delete(name);

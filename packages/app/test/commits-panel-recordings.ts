@@ -41,7 +41,7 @@ export const ANSWERS = {
   unwatch_git: null,
   watch_views: null,
   watch_responsibilities: null,
-  write_view: null,
+  "view.save": { ok: { text: "{}\n" } },
 };
 
 const lines = (count: number, tag: string) =>
@@ -452,7 +452,7 @@ const rangeOf = (args) => args.base + ".." + args.head;
 let drawn = null;
 const sentOps = (op) => drawn.sent().filter((one) => one.command === "core_call" && one.args.op === op).map((one) => one.args.args);
 const reads = () => ({ history: sentOps("history.list").length, branches: sentOps("history.branches").length, pullRequests: sentOps("history.pulls").length });
-const sentCount = (command) => drawn.sent().filter((one) => one.command === command).length;
+const sentCount = (command) => drawn.sent().filter((one) => (one.command === "core_call" ? one.args.op : one.command) === command).length;
 const ranges = () => sentOps("view.range").map(rangeOf);
 const draw = async (name, options = {}) => {
   if (drawn) drawn.dispose();

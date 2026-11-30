@@ -10,7 +10,6 @@ const PARSES_JSON = [
   "packages/app/src/look-page.ts",
   "packages/app/src/panel-widths.ts",
   "packages/app/src/setup-source.ts",
-  "packages/app/src/view-file.ts",
   "packages/app/src/window-fake.ts",
   "packages/app/src/window-source.ts",
 ];
@@ -27,6 +26,10 @@ const REMOVED_COMMANDS = [
   "setup_apply",
   "setup_try",
   "stop_setup",
+  "list_views",
+  "write_view",
+  "rename_view",
+  "remove_view",
 ];
 
 const LIBRARY_RULES = [

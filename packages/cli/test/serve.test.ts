@@ -422,6 +422,136 @@ describe("recognizer serve: saved views", () => {
   });
 });
 
+describe("recognizer serve: saved view files", () => {
+  const examples = (folder: string) =>
+    readdirSync(join(REPO, "schema/view-examples", folder)).map((file) => ({
+      name: file.replace(/\.json$/, ""),
+      text: readFileSync(
+        join(REPO, "schema/view-examples", folder, file),
+        "utf8",
+      ),
+    }));
+
+  const listed = async (
+    root: ReturnType<typeof typescriptScenario>["root"],
+    repository: string,
+  ) =>
+    (await root.call("view.list", { repository })).ok as {
+      views: { name: string; text: string }[];
+      refused: string[];
+    };
+
+  it("view_list_returns_every_committed_example_with_its_bytes", async () => {
+    const { root, repository } = typescriptScenario();
+    const all = [...examples("valid"), ...examples("invalid")];
+
+    for (const { name, text } of all) {
+      root.io.files.writeFile(
+        `${repository}/.recognizer/views/${name}.json`,
+        text,
+      );
+    }
+
+    const listing = await listed(root, repository);
+
+    expect(all).toHaveLength(58);
+    expect(listing.views).toHaveLength(58);
+    expect(listing.refused).toEqual([]);
+
+    for (const { name, text } of all) {
+      expect(listing.views.find((view) => view.name === name)?.text).toBe(text);
+    }
+
+    await root.close();
+  });
+
+  it("view_save_writes_the_committed_example_back_to_the_same_bytes", async () => {
+    const { root, repository } = typescriptScenario();
+    const text = readFileSync(
+      join(REPO, "schema/view-examples/valid/version-4-notes.json"),
+      "utf8",
+    );
+    const parsed = await root.call("view.parse", { text });
+    const view = (parsed.ok as { view: Record<string, unknown> }).view;
+    const saved = await root.call("view.save", {
+      repository,
+      name: "copy",
+      view,
+    });
+
+    expect(saved.ok).toEqual({ text });
+    expect(
+      root.io.files.readFile(`${repository}/.recognizer/views/copy.json`),
+    ).toBe(text);
+
+    await root.close();
+  });
+
+  it("view_save_refuses_a_view_the_schema_refuses", async () => {
+    const { root, repository } = typescriptScenario();
+    const view = JSON.parse(
+      readFileSync(
+        join(REPO, "schema/view-examples/invalid/blank-description.json"),
+        "utf8",
+      ),
+    );
+    const saved = await root.call("view.save", {
+      repository,
+      name: "blank",
+      view,
+    });
+
+    expect(JSON.stringify(saved)).toContain("description");
+    expect(saved.ok).toBeUndefined();
+    expect((await listed(root, repository)).views).toEqual([]);
+
+    await root.close();
+  });
+
+  it("view_rename_and_remove_over_the_wire", async () => {
+    const { root, repository } = typescriptScenario();
+    const text = readFileSync(
+      join(REPO, "schema/view-examples/valid/version-4-notes.json"),
+      "utf8",
+    );
+    const view = JSON.parse(text);
+
+    await root.call("view.save", { repository, name: "one", view });
+    await root.call("view.save", { repository, name: "two", view });
+
+    const taken = await root.call("view.rename", {
+      repository,
+      from: "one",
+      to: "two",
+    });
+
+    expect(JSON.stringify(taken)).toContain("view already exists");
+    expect((await listed(root, repository)).views.map((v) => v.name)).toEqual([
+      "one",
+      "two",
+    ]);
+
+    await root.call("view.rename", { repository, from: "one", to: "free" });
+
+    const renamed = (await listed(root, repository)).views;
+
+    expect(renamed.map((v) => v.name)).toEqual(["free", "two"]);
+    expect(renamed[0]?.text).toBe(text);
+
+    await root.call("view.remove", { repository, name: "free" });
+
+    expect((await listed(root, repository)).views.map((v) => v.name)).toEqual([
+      "two",
+    ]);
+
+    const again = await root.call("view.remove", { repository, name: "free" });
+
+    expect(JSON.stringify(again)).toContain("no such view");
+
+    await root.close();
+  });
+});
+
 describe("recognizer serve: starting a scan, in process", () => {
   it("a_locked_repository_is_refused_through_the_service", async () => {
     const { root, repository } = typescriptScenario();

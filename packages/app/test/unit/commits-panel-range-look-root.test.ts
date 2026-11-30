@@ -80,7 +80,7 @@ const BODY = `
   click(rowFor("Newest"));
   click(rowFor("Older"));
   await tick();
-  facts.viewsBefore = sentCount("write_view");
+  facts.viewsBefore = sentCount("view.save");
   await tick();
   facts.rangeCalls = ranges().slice(-1);
   facts.openedOnce = ranges().length - finalBefore;
@@ -97,7 +97,7 @@ const BODY = `
     unsaved: q(".view-unsaved") !== null && !q(".view-unsaved").hidden,
     saveGone: q(".commits-save") === null,
     boxes: all(".box").map((b) => b.dataset.id).sort(),
-    files: sentCount("write_view"),
+    files: sentCount("view.save"),
     recent: sentCount("record_recent_view"),
   };
   facts.countsBeforeBack = ranges().length;
@@ -117,8 +117,8 @@ const BODY = `
   description.dispatchEvent(new Event("input", { bubbles: true }));
   click(q(".view-confirm"));
   await tick();
-  const written = drawn.sent().filter((one) => one.command === "write_view").map((one) => one.args);
-  facts.saved = { file: written.length === 0 ? null : JSON.parse(written[written.length - 1].text), name: q(".view-name-text").textContent, unsaved: !q(".view-unsaved").hidden };
+  const written = drawn.sent().filter((one) => one.command === "core_call" && one.args.op === "view.save").map((one) => one.args.args);
+  facts.saved = { file: written.length === 0 ? null : written[written.length - 1].view, name: q(".view-name-text").textContent, unsaved: !q(".view-unsaved").hidden };
 
   const viewText = JSON.stringify({ schema_version: 4, description: "d", commit: RECS.main.loaded.scans[0].document.commit, steps: [{ kind: "pick", module: "p/a.py" }] }, null, 2) + "\\n";
   await draw("main", { views: [{ name: "v", text: viewText }] });

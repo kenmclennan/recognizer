@@ -1,4 +1,4 @@
-import type { Repository } from "@recognizer/core";
+import type { Repository, ViewFields } from "@recognizer/core";
 import type { Classification } from "./commits-panel-model";
 import type { MarkedFile, MemberMarkKind } from "./head-drawn";
 
@@ -43,7 +43,7 @@ export type ViewsPort = {
   recent(): Promise<string[]>;
   recordOpened(name: string): Promise<void>;
   list(): Promise<ViewListing>;
-  write(name: string, text: string): Promise<void>;
+  save(name: string, view: ViewFields): Promise<string>;
   rename(from: string, to: string): Promise<void>;
   link(name: string): Promise<string>;
   renamesSince(commit: string): Promise<{ from: string; to: string }[]>;
@@ -66,7 +66,7 @@ export const inertViews: ViewsPort = {
   recent: async () => [],
   recordOpened: async () => {},
   list: async () => ({ views: [], refused: [] }),
-  write: async () => {},
+  save: async () => "",
   rename: async () => {},
   link: async (name) => name,
   renamesSince: async () => [],
