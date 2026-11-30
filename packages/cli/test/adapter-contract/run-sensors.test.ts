@@ -1,7 +1,7 @@
 import { measuredInputs, Repository } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { stopEverything } from "../src/cli.js";
-import { repositoryFrom } from "./repository-from.js";
+import { stopEverything } from "../../src/cli.js";
+import { repositoryFrom } from "../repository-from.js";
 import {
   COMMIT,
   event,
@@ -10,7 +10,7 @@ import {
   senseWith,
   setup,
   stagingOnly,
-} from "./run-sensors-plugin.js";
+} from "../run-sensors-plugin.js";
 
 const DIAGNOSIS = {
   code: "tool-missing",

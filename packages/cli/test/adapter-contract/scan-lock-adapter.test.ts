@@ -1,13 +1,13 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
-import { ScanLockAdapter } from "../src/adapters/filesystem/scan-lock-adapter.js";
+import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
+import { ScanLockAdapter } from "../../src/adapters/filesystem/scan-lock-adapter.js";
 import {
   answerPath,
   markerPath,
-} from "../src/adapters/filesystem/scan-run-paths.js";
-import { nodeIo } from "../src/cli.js";
-import { parseMarker } from "../src/scan-marker.js";
+} from "../../src/adapters/filesystem/scan-run-paths.js";
+import { nodeIo } from "../../src/cli.js";
+import { parseMarker } from "../../src/scan-marker.js";
 
 describe("scan lock adapter", () => {
   it("the_held_lock_reports_the_start_the_marker_records", () => {
