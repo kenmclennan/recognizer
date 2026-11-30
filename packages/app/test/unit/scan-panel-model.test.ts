@@ -36,6 +36,7 @@ import { whyOf } from "../../src/scan-why";
 import type { InstalledSensor, InstalledSensors } from "../../src/sensor-run";
 import {
   configOf,
+  descriptionsOf,
   installedSensors,
   plainSensor,
   scanPanelSync as scanPanel,
@@ -92,8 +93,13 @@ const CURRENT: Record<string, ResponsibilityState> = {
   "c.py": { kind: "missing" },
 };
 
-function allCurrent(modules: string[]): PanelInput["lines"] {
-  return { modules, of: () => ({ kind: "current", line: "x" }) };
+function allCurrent(
+  modules: string[],
+): Pick<PanelInput, "lines" | "descriptions"> {
+  return {
+    lines: { modules },
+    descriptions: descriptionsOf(modules, () => "current"),
+  };
 }
 
 function input(over: Partial<PanelInput> = {}): PanelInput {
@@ -103,11 +109,12 @@ function input(over: Partial<PanelInput> = {}): PanelInput {
     registeredSensors: ["crap", "mutation", "alpha", "beta"],
     describerRegistered: true,
     sensors: [],
-    lines: {
-      modules: Object.keys(CURRENT),
-      of: (id) => CURRENT[id] as ResponsibilityState,
-    },
-    describedAt: null,
+    lines: { modules: Object.keys(CURRENT) },
+    descriptions: descriptionsOf(
+      Object.keys(CURRENT),
+      (id) =>
+        (CURRENT[id] as ResponsibilityState).kind as "current" | "missing",
+    ),
     ticks: {
       describe: false,
       analysis: true,
@@ -142,7 +149,8 @@ const states = (model: ReturnType<typeof scanPanel>) =>
   model.rows.map((row) => `${row.name}: ${row.text.text}`);
 
 const fresh = input({
-  lines: { modules: ["a.py"], of: () => ({ kind: "missing" }) },
+  lines: { modules: ["a.py"] },
+  descriptions: descriptionsOf(["a.py"], () => "missing"),
 });
 
 describe("scanPanel rows", () => {
@@ -522,7 +530,7 @@ describe("scanPanel and the structure sensor's duplication check", () => {
       scanPanel(
         input({
           sensors: [{ name: "structure", status: "ran" }],
-          lines: allCurrent([]),
+          ...allCurrent([]),
           ...over,
         }),
       ).rows.find((row) => row.key === "structure")?.note;
@@ -714,8 +722,12 @@ describe("scanPanel row states", () => {
   it("reads Descriptions current with the age from the responsibilities file", () => {
     const model = scanPanel(
       input({
-        describedAt: NOW - 2 * 24 * 60 * MINUTE,
-        lines: allCurrent(["a.py", "b.py"]),
+        ...allCurrent(["a.py", "b.py"]),
+        descriptions: descriptionsOf(
+          ["a.py", "b.py"],
+          () => "current",
+          NOW - 2 * 24 * 60 * MINUTE,
+        ),
       }),
     );
 
@@ -727,7 +739,7 @@ describe("scanPanel row states", () => {
   });
 
   it("drops the age when none is known", () => {
-    const model = scanPanel(input({ lines: allCurrent(["a.py"]) }));
+    const model = scanPanel(input({ ...allCurrent(["a.py"]) }));
 
     expect(rowOf(model, "describe")?.text.text).toBe("current");
   });
@@ -736,15 +748,14 @@ describe("scanPanel row states", () => {
     const modules = Array.from({ length: 40 }, (_, at) => `m${at}.py`);
     const model = scanPanel(
       input({
-        lines: {
-          modules,
-          of: (id) =>
-            id === "m0.py"
-              ? { kind: "out-of-date", line: "x", reasons: ["source"] }
-              : id === "m1.py"
-                ? { kind: "current", line: "x" }
-                : { kind: "missing" },
-        },
+        lines: { modules },
+        descriptions: descriptionsOf(modules, (id) =>
+          id === "m0.py"
+            ? "out-of-date"
+            : id === "m1.py"
+              ? "current"
+              : "missing",
+        ),
       }),
     );
 
@@ -1436,7 +1447,7 @@ describe("scanPanel freshness", () => {
     input({
       sensors: [crap(inputs), ...others],
       scans: repositoryFrom([freshScan]),
-      lines: allCurrent(["a.py", "b.py"]),
+      ...allCurrent(["a.py", "b.py"]),
       ticks: {
         describe: true,
         analysis: true,
@@ -2509,10 +2520,12 @@ describe("scanPanel estimate line", () => {
   it("changes with the mode through the files to describe", () => {
     const base = mutating({
       ticks: { ...mutating().ticks, describe: true },
-      lines: {
-        modules: ["a.py", "b.py", "c.py"],
-        of: (id) => CURRENT[id] as ResponsibilityState,
-      },
+      lines: { modules: ["a.py", "b.py", "c.py"] },
+      descriptions: descriptionsOf(
+        ["a.py", "b.py", "c.py"],
+        (id) =>
+          (CURRENT[id] as ResponsibilityState).kind as "current" | "missing",
+      ),
     });
     const bring = panel(base);
     const full = panel({ ...base, mode: "rescan" });

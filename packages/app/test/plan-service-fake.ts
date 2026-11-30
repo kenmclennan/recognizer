@@ -158,7 +158,17 @@ export function planFactsOf(
     ),
     tests: given.tests ?? null,
     describerRegistered: given.describerRegistered,
-    lineKinds: (id) => given.lines.of(id).kind,
+    lineKinds: (id) => {
+      const lines = given.descriptions;
+
+      if (lines.kind === "unread" || !lines.stale.includes(id)) {
+        return lines.kind === "read" && lines.described.includes(id)
+          ? "current"
+          : "missing";
+      }
+
+      return lines.described.includes(id) ? "out-of-date" : "missing";
+    },
     sensors: sensors.map(({ name, display, runsTests, scoped, suites }) => ({
       name,
       display,

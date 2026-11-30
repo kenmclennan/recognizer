@@ -2,6 +2,7 @@ import {
   ageText,
   type DescribeAsk,
   type DescribeHalt,
+  type DescriptionLines,
   type Diagnosis,
   type DocumentFreshness,
   foldSummary,
@@ -41,12 +42,12 @@ import {
   SCAN_KEY,
   type StateText,
   scopeAdded,
+  scopedIds,
   scopeModules,
   stateText,
   structureChanged,
   wordFreshness,
 } from "./freshness-text";
-import type { ResponsibilityState } from "./responsibility-model";
 import {
   DESCRIBE_KEY,
   type PlannedRun,
@@ -112,8 +113,8 @@ export type PanelInput = {
   uncheckedKinds?: string[];
   uncheckedByLanguage?: LanguageUnchecked[];
   sensors: SensorStatus[];
-  lines: { modules: string[]; of: (id: string) => ResponsibilityState };
-  describedAt: number | null;
+  lines: { modules: string[] };
+  descriptions: DescriptionLines;
   ticks: ScanTicks;
   view?: PanelView | null;
   mode?: ResultsMode;
@@ -356,10 +357,6 @@ export function functionCount(scans: Repository, ids: string[] | null): number {
   }
 
   return count;
-}
-
-function scopedIds(input: PanelInput): string[] | null {
-  return input.ticks.onlyView && input.view ? input.view.modules : null;
 }
 
 function whyFor(name: string, input: PanelInput): ScanWhy | null {

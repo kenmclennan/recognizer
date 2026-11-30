@@ -1,11 +1,8 @@
-import {
-  lineStatus,
-  type Responsibility,
-} from "../../domain/describing/responsibility.js";
+import type { Responsibility } from "../../domain/describing/responsibility.js";
 import { InvalidRequest } from "../../domain/invalid-request.js";
 import type { LineKind } from "../../domain/scan-plan.js";
 import type { StructureRepository } from "../../domain/structure-repository.js";
-import { describeGap } from "./describe-gap.js";
+import { describeGap, lineKindOf } from "./describe-gap.js";
 import type { DescribingPorts } from "./internal/describing-ports.js";
 
 export function findDescribeGap(
@@ -32,24 +29,10 @@ export function findDescribeGap(
     const lines = ports.responsibilities.read(root);
     const hashes = ports.structure.read(root).scannedHashes();
 
-    return describeGap((id): LineKind => {
-      const entry = lines.get(id);
-
-      if (entry === undefined) {
-        return "missing";
-      }
-
-      const hash = hashes.get(id);
-
-      if (hash === undefined) {
-        return "out-of-date";
-      }
-
-      return lineStatus(entry, hash, describer.command, describer.version)
-        .status === "current"
-        ? "current"
-        : "out-of-date";
-    }, modules).stale;
+    return describeGap(
+      (id): LineKind => lineKindOf(lines.get(id), hashes.get(id), describer),
+      modules,
+    ).stale;
   } catch (error) {
     if (!InvalidRequest.is(error)) {
       throw error;

@@ -13,6 +13,7 @@ import type { OpenModel } from "../src/scan-open-model";
 import type { OpenActions, OpenView } from "../src/scan-open-view";
 import { planRequestOf, rowSensors, scanPanel } from "../src/scan-panel-model";
 import type { ShowTarget } from "../src/scan-progress";
+import { descriptionsOf } from "./fixtures";
 import { planFactsOf, planFromFacts } from "./plan-service-fake";
 
 type Listener = (event: { payload: unknown }) => void;
@@ -216,11 +217,8 @@ export function recordingView(): RecordingView {
       registeredSensors: inputs.registeredSensors,
       describerRegistered: false,
       sensors: given.sensors,
-      lines: {
-        modules: given.modules,
-        of: () => ({ kind: "missing" as const }),
-      },
-      describedAt: null,
+      lines: { modules: given.modules },
+      descriptions: descriptionsOf(given.modules, () => "missing"),
       ticks: host.ticks(),
       scans: given.repository,
       run: host.runState(),

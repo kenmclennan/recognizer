@@ -1,3 +1,9 @@
+import {
+  type DescriptionLines,
+  describedIn,
+  staleIn,
+} from "./description-lines.js";
+
 export const SCAN_KEY = "scan";
 
 export const ANALYSIS_KEY = "structure";
@@ -31,8 +37,7 @@ export type ResultInput = {
     changes: { files: readonly { path: string }[]; moved: unknown };
   } | null;
   sensors: readonly ResultSensor[];
-  lines: { of: (id: string) => { kind: string } };
-  describedAt: number | null;
+  descriptions: { lines: DescriptionLines; scope: string[] | null };
   run: {
     running: readonly string[];
     failures: Readonly<Record<string, string>>;
@@ -119,7 +124,7 @@ export function runningState(
 }
 
 export function structureChanged(
-  input: ResultInput,
+  input: Pick<ResultInput, "scan">,
   modules: string[],
   added: readonly string[] = [],
 ): string[] {
@@ -221,13 +226,9 @@ export function describeState(
     return running;
   }
 
-  const stale = input.plan?.view.gaps[DESCRIBE_KEY] ?? [];
+  const stale = staleIn(input.descriptions.lines, input.descriptions.scope);
   const planned = input.plan !== null && input.plan !== undefined;
-  const described = modules.filter((id) => {
-    const kind = input.lines.of(id).kind;
-
-    return kind === "current" || kind === "out-of-date";
-  }).length;
+  const described = describedIn(input.descriptions.lines, modules);
 
   gaps.set(DESCRIBE_KEY, stale);
 
@@ -249,7 +250,11 @@ export function describeState(
 
   return {
     kind: "current",
-    at: input.run.ranAt[DESCRIBE_KEY] ?? input.describedAt,
+    at:
+      input.run.ranAt[DESCRIBE_KEY] ??
+      (input.descriptions.lines.kind === "read"
+        ? input.descriptions.lines.at
+        : null),
   };
 }
 

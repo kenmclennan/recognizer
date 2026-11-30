@@ -195,6 +195,13 @@ function readsDomainFolder(file: string, specifier: string): boolean {
     return false;
   }
 
+  if (
+    file === "describing/read-description-lines.ts" &&
+    specifier === "../../domain/run/description-lines.js"
+  ) {
+    return false;
+  }
+
   const own = file === "compose.ts" ? "run" : file.split("/")[0];
 
   return own !== folder;
@@ -594,6 +601,19 @@ describe("core layers", () => {
       readsDomainFolder(
         "visualisation/range-members.ts",
         "../../domain/history/baseline.js",
+      ),
+    ).toBe(true);
+
+    expect(
+      readsDomainFolder(
+        "describing/read-description-lines.ts",
+        "../../domain/run/description-lines.js",
+      ),
+    ).toBe(false);
+    expect(
+      readsDomainFolder(
+        "describing/read-description-lines.ts",
+        "../../domain/run/scan-request.js",
       ),
     ).toBe(true);
 

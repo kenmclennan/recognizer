@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_STRUCTURE_SETTINGS,
+  type DescriptionLines,
   type LanguageRule,
   NO_CHANGES,
   type RepositoryState,
+  RepositoryStateHolder,
   type RunReport,
   uncheckedKindsOf,
 } from "../../src/index.js";
-import { createFakes } from "../fakes/container.js";
+import {
+  createFakes,
+  repositoryStateDependenciesOf,
+} from "../fakes/container.js";
 import { FIXTURE_LANGUAGES } from "../fakes/fixture-languages.js";
 import {
   fakesWith,
@@ -2390,5 +2395,136 @@ describe("repository state holder outcomes", () => {
     holder.scanChanged({ ...changes, files: [...changes.files] });
 
     expect(holder.current().revision).toBe(before + 1);
+  });
+
+  describe("descriptions", () => {
+    const READ: DescriptionLines = {
+      kind: "read",
+      at: 4,
+      described: ["a.py"],
+      stale: [],
+    };
+
+    function holderReading(
+      fakes: ReturnType<typeof createFakes>,
+      read: () => DescriptionLines,
+    ) {
+      const deps = repositoryStateDependenciesOf(fakes);
+      let calls = 0;
+      const holder = new RepositoryStateHolder(ROOT, {
+        ...deps,
+        descriptions: {
+          read: () => {
+            calls += 1;
+
+            return read();
+          },
+        },
+      });
+
+      return { holder, calls: () => calls };
+    }
+
+    it("descriptions are unread until the lines are read", () => {
+      const { holder } = holderReading(createFakes(), () => {
+        throw new Error("unreadable");
+      });
+
+      holder.refresh();
+
+      expect(holder.current().descriptions).toEqual({ kind: "unread" });
+    });
+
+    it("the lines the reader returns are published", () => {
+      const { holder } = holderReading(createFakes(), () => READ);
+
+      holder.refresh();
+
+      expect(holder.current().descriptions).toEqual(READ);
+    });
+
+    it("an unchanged file is not read again", () => {
+      const { holder, calls } = holderReading(createFakes(), () => READ);
+
+      holder.refresh();
+
+      expect(calls()).toBe(1);
+
+      holder.refresh();
+      holder.refresh();
+
+      expect(calls()).toBe(1);
+    });
+
+    it("a changed responsibilities file is read again and moves the revision once", () => {
+      const fakes = createFakes();
+      let now = READ;
+      const { holder, calls } = holderReading(fakes, () => now);
+
+      holder.refresh();
+
+      const first = holder.current();
+
+      expect(calls()).toBe(1);
+
+      now = { ...READ, stale: ["a.py"] };
+      fakes.responsibilities.textHash = "changed";
+      holder.refresh();
+      holder.refresh();
+
+      expect(calls()).toBe(2);
+      expect(holder.current().descriptions).toEqual(now);
+      expect(holder.current().revision).toBe(first.revision + 1);
+    });
+
+    it("an edited described file publishes stale without reading the lines again", () => {
+      const fakes = createFakes();
+      const { holder, calls } = holderReading(fakes, () => READ);
+
+      holder.scanSeeded();
+
+      const first = holder.current();
+
+      holder.scanChanged({
+        files: [{ path: "a.py", kind: "modified" }],
+        moved: null,
+      });
+
+      expect(holder.current().descriptions).toEqual({
+        ...READ,
+        stale: ["a.py"],
+      });
+      expect(holder.current().revision).toBe(first.revision + 1);
+      expect(calls()).toBe(1);
+
+      holder.scanChanged({ files: [], moved: null });
+
+      expect(holder.current().descriptions).toEqual(READ);
+    });
+
+    it("reinstalling a describer reads the lines again", () => {
+      const { holder, calls } = holderReading(createFakes(), () => READ);
+
+      holder.refresh();
+
+      expect(calls()).toBe(1);
+
+      holder.rereadInstalled();
+
+      expect(calls()).toBe(2);
+    });
+
+    it("the same lines read twice move the revision once", () => {
+      const fakes = createFakes();
+      const { holder } = holderReading(fakes, () => READ);
+
+      holder.refresh();
+
+      const first = holder.current().revision;
+
+      holder.rereadInstalled();
+
+      expect(holder.current().revision).toBe(first);
+    });
   });
 });

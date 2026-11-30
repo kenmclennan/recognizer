@@ -5,7 +5,6 @@ import {
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { NO_CHANGES } from "../../src/footer-scan";
-import type { ResponsibilityState } from "../../src/responsibility-model";
 import {
   NO_RUN,
   type PanelInput,
@@ -15,7 +14,12 @@ import {
 } from "../../src/scan-panel-model";
 import type { InstalledSensors, SensorStatus } from "../../src/sensor-run";
 import { LOOK, lookedFold, lookedState } from "../../src/suite-look";
-import { configOf, plainSensor, scanPanelSync as scanPanel } from "../fixtures";
+import {
+  configOf,
+  descriptionsOf,
+  plainSensor,
+  scanPanelSync as scanPanel,
+} from "../fixtures";
 
 const MINUTE = 60000;
 const HOUR = 60 * MINUTE;
@@ -88,11 +92,8 @@ function panel(over: Partial<PanelInput> = {}) {
     registeredSensors: [],
     describerRegistered: true,
     sensors: [],
-    lines: {
-      modules: ["a.py"],
-      of: () => ({ kind: "missing" }) as ResponsibilityState,
-    },
-    describedAt: null,
+    lines: { modules: ["a.py"] },
+    descriptions: descriptionsOf(["a.py"], () => "missing"),
     ticks: ticks(),
     run: NO_RUN,
     scanning: false,

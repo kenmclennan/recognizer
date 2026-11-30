@@ -41,6 +41,7 @@ export function snapshotOf(
     rows: {},
     outcomes: {},
     structure: { kind: "never-run" },
+    descriptions: { kind: "unread" },
     ...extra,
   };
 }

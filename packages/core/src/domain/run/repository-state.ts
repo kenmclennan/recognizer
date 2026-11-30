@@ -1,3 +1,4 @@
+import type { DescriptionLines } from "./description-lines.js";
 import type { PluginOutcome } from "./plugin-outcome.js";
 import type { FreshnessView } from "./result-freshness.js";
 import type { ResultsView } from "./result-set.js";
@@ -23,4 +24,5 @@ export interface RepositoryState {
   rows: Record<string, SensorRowState>;
   outcomes: Record<string, PluginOutcome>;
   structure: StructureRowState;
+  descriptions: DescriptionLines;
 }

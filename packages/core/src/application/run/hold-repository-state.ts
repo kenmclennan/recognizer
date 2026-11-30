@@ -16,6 +16,10 @@ import type {
   ReadCursor,
 } from "../../domain/run/active-run-repository.js";
 import {
+  type DescriptionLines,
+  descriptionsAfterEdits,
+} from "../../domain/run/description-lines.js";
+import {
   outcomesAfter,
   type PluginOutcome,
 } from "../../domain/run/plugin-outcome.js";
@@ -71,6 +75,7 @@ import type {
   CurrentTests,
   ResponsibilitiesText,
 } from "./ports/current-tests.js";
+import type { DescriptionLinesReader } from "./ports/description-lines.js";
 import type { PublishedRules } from "./ports/published-rules.js";
 import { workOutFreshness } from "./work-out-freshness.js";
 
@@ -90,6 +95,7 @@ export interface RepositoryStateDependencies {
   policy: PolicyRepository;
   baseline: BaselineText;
   responsibilities: ResponsibilitiesText;
+  descriptions: DescriptionLinesReader;
   currentTests: CurrentTests;
   languages: PublishedRules;
   clock: Clock;
@@ -175,6 +181,10 @@ export class RepositoryStateHolder {
   private inputsDigest = "";
   private planInputs = "";
   private configHash: string | null = null;
+  private descriptionLines: DescriptionLines = { kind: "unread" };
+  private descriptions: DescriptionLines = { kind: "unread" };
+  private descriptionsKey: string | null = null;
+  private installedReads = 0;
   private languageRules: LanguageRule[] | null = null;
   private analysis: AnalysisDescriptor = analysisDescriptorOf(
     DEFAULT_STRUCTURE_SETTINGS,
@@ -256,6 +266,7 @@ export class RepositoryStateHolder {
     this.installed = null;
     this.catalogNames = null;
     this.languageRules = null;
+    this.installedReads += 1;
     this.refresh();
   }
 
@@ -279,6 +290,7 @@ export class RepositoryStateHolder {
     this.readResults();
     this.readInputs();
     this.readPlanInputs();
+    this.readDescriptions();
     this.readLanguageRules();
     this.analysis = analysisDescriptorOf(
       this.structureSettings,
@@ -729,6 +741,27 @@ export class RepositoryStateHolder {
     }
   }
 
+  private readDescriptions(): void {
+    const key = [this.planInputs, this.configHash, this.installedReads].join(
+      ":",
+    );
+
+    if (key !== this.descriptionsKey) {
+      this.descriptionsKey = key;
+
+      try {
+        this.descriptionLines = this.deps.descriptions.read(this.root);
+      } catch {
+        this.descriptionLines = { kind: "unread" };
+      }
+    }
+
+    this.descriptions = descriptionsAfterEdits(
+      this.descriptionLines,
+      this.editedPaths(),
+    );
+  }
+
   private replaceFinished(fresh: ReadonlyMap<string, ResultEntry>): void {
     const run = this.run;
 
@@ -971,6 +1004,7 @@ export class RepositoryStateHolder {
       rows: this.rows,
       outcomes: this.outcomes,
       structure: structureRowStateOf(this.scan),
+      descriptions: this.descriptions,
     };
     const text = JSON.stringify(state);
 

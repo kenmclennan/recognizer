@@ -6,6 +6,7 @@ import {
   analysisDescriptorOf,
   analysisLimitsOf,
   DEFAULT_STRUCTURE_SETTINGS,
+  type DescriptionLines,
   Finding,
   findSensorGaps,
   missedModules,
@@ -427,6 +428,23 @@ export function plainSensor(
   };
 }
 
+export function descriptionsOf(
+  modules: string[],
+  kindOf: (id: string) => "current" | "out-of-date" | "missing",
+  at: number | null = null,
+): DescriptionLines {
+  const kinds = modules.map((id) => ({ id, kind: kindOf(id) }));
+
+  return {
+    kind: "read",
+    at,
+    described: kinds
+      .filter(({ kind }) => kind !== "missing")
+      .map(({ id }) => id),
+    stale: kinds.filter(({ kind }) => kind !== "current").map(({ id }) => id),
+  };
+}
+
 export function publishedLimitsOf(config: Config | null): AnalysisLimits {
   return analysisLimitsOf(resolveStructureSettings(config));
 }
@@ -446,6 +464,7 @@ export function publishedAnalysisSensor(): InstalledSensor {
     rows: {},
     outcomes: {},
     structure: { kind: "never-run" },
+    descriptions: { kind: "unread" },
   }) as { status: "ok"; sensors: InstalledSensor[] };
 
   return installed.sensors[0] as InstalledSensor;

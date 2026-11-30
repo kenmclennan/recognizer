@@ -24,6 +24,7 @@ import { NO_RUN, type PanelInput } from "../../src/scan-panel-model";
 import type { InstalledSensors, SensorStatus } from "../../src/sensor-run";
 import {
   configOf,
+  descriptionsOf,
   installedSensors,
   plainSensor,
   publishedAnalysisSensor,
@@ -107,11 +108,8 @@ const panel = (sensors: PanelInput["sensors"]) =>
     registeredSensors: ["crap", "mutation"],
     describerRegistered: false,
     sensors,
-    lines: {
-      modules: ["a.py", "b.py"],
-      of: () => ({ kind: "current", line: "x" }),
-    },
-    describedAt: null,
+    lines: { modules: ["a.py", "b.py"] },
+    descriptions: descriptionsOf(["a.py", "b.py"], () => "current"),
     ticks: {
       describe: false,
       analysis: true,
@@ -1170,11 +1168,8 @@ describe("freshnessNote against the Scan panel model", () => {
         registeredSensors: ["crap", "mutation"],
         describerRegistered: false,
         sensors: [ranWith("crap", partly)],
-        lines: {
-          modules: ["a.py"],
-          of: () => ({ kind: "current", line: "x" }),
-        },
-        describedAt: null,
+        lines: { modules: ["a.py"] },
+        descriptions: descriptionsOf(["a.py"], () => "current"),
         ticks: {
           describe: false,
           analysis: true,
