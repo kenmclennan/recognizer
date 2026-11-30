@@ -70,3 +70,31 @@ Feature: Planning a scan
     When a bring is planned
     Then Tally has no gap
     And Margin has no gap
+
+  Scenario: An added file puts a sensor with a result in the plan with a gap
+    Given a planned repository with three files
+    And Tally and Margin sensors are registered and ticked
+    And Tally is current on every file
+    And Margin is current on every file
+    And n.py has been added since the scan
+    When a bring is planned
+    Then the plan names Tally and Margin
+    And Tally has a gap of n.py
+
+  Scenario: An added file does not appear in the scan's module list
+    Given a planned repository with three files
+    And Tally and Margin sensors are registered and ticked
+    And Tally is current on every file
+    And Margin is current on every file
+    And n.py has been added since the scan
+    When a bring is planned
+    Then the plan names Tally and Margin
+    And the plan has no scan module list
+
+  Scenario: A branch switch with no added files leaves a sensor current
+    Given a planned repository with three files
+    And Tally and Margin sensors are registered and ticked
+    And Tally is current on every file
+    And the branch was switched leaving every file unchanged
+    When a bring is planned
+    Then Tally has no gap
