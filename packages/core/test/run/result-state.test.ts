@@ -13,8 +13,10 @@ function input(over: Partial<ResultInput> = {}): ResultInput {
   return {
     scan: { scannedAt: 5, changes: { files: [], moved: null } },
     sensors: [],
-    lines: { of: () => ({ kind: "current" }) },
-    describedAt: 9,
+    descriptions: {
+      lines: { kind: "read", at: 9, described: ["a", "b"], stale: [] },
+      scope: null,
+    },
     run: { running: [], failures: {}, ranAt: {} },
     scanning: false,
     ...over,
@@ -170,11 +172,76 @@ describe("result state", () => {
   });
 
   it("descriptions with nothing described read never-run", () => {
-    const given = input({ lines: { of: () => ({ kind: "none" }) } });
+    const given = input({
+      descriptions: { lines: { kind: "unread" }, scope: null },
+    });
 
     expect(describeState(given, ["a"], new Map())).toEqual({
       kind: "never-run",
     });
+  });
+
+  it("descriptions out of date name only the stale files in scope", () => {
+    const given = input({
+      descriptions: {
+        lines: {
+          kind: "read",
+          at: 9,
+          described: ["a", "b"],
+          stale: ["a", "b"],
+        },
+        scope: ["b"],
+      },
+      plan: { view: { gaps: {}, never: [] } },
+    });
+
+    expect(describeState(given, ["a", "b"], new Map())).toEqual({
+      kind: "out-of-date",
+      modules: ["b"],
+    });
+  });
+
+  it("descriptions with files described only outside the scope read never-run", () => {
+    const given = input({
+      descriptions: {
+        lines: { kind: "read", at: 9, described: ["a"], stale: [] },
+        scope: ["b"],
+      },
+      plan: { view: { gaps: {}, never: [] } },
+    });
+
+    expect(describeState(given, ["b"], new Map())).toEqual({
+      kind: "never-run",
+    });
+  });
+
+  it("a failure or a running describe beats the published lines", () => {
+    const stale = {
+      lines: {
+        kind: "read" as const,
+        at: 9,
+        described: ["a"],
+        stale: ["a"],
+      },
+      scope: null,
+    };
+    const failed = input({
+      descriptions: stale,
+      run: { running: [], failures: { describe: "x" }, ranAt: { describe: 3 } },
+      plan: { view: { gaps: {}, never: [] } },
+    });
+    const running = input({
+      descriptions: stale,
+      run: { running: ["describe"], failures: {}, ranAt: {} },
+      scanning: true,
+      plan: { view: { gaps: {}, never: [] } },
+    });
+
+    expect(describeState(failed, ["a"], new Map())).toEqual({
+      kind: "failed",
+      at: 3,
+    });
+    expect(describeState(running, ["a"], new Map()).kind).toBe("running");
   });
 
   it("structural analysis from another commit is out of date", () => {

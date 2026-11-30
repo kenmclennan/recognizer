@@ -8,6 +8,7 @@ import { HistoryOps } from "../src/serve/history-ops.js";
 import { OPERATIONS } from "../src/serve/wire.js";
 import {
   event,
+  FAKE_BIN,
   FAKE_REGISTRY,
   FakeFiles,
   FakeRepositories,
@@ -23,6 +24,8 @@ import {
   typescriptScanner,
   typescriptScenario,
 } from "./support/index.js";
+import { describerManifestText } from "./support/manifest-text.js";
+import { scanJson } from "./support/scan-fake-io.js";
 import {
   Digest,
   gaugeProgram,
@@ -1081,6 +1084,99 @@ describe("serve repository watch poll", () => {
       { path: "a.py", kind: "modified" },
     ]);
     expect(stale.structure.at).toBe(current.structure.at);
+
+    await root.call("repository.unwatch", { watch });
+    await root.close();
+  });
+
+  function describedFolder() {
+    const root = serveRoot({
+      programs: {
+        "recognizer-describe-d": () => ({
+          started: true,
+          status: 0,
+          stderr: "",
+          stdout: describerManifestText("v1"),
+        }),
+      },
+    });
+    const folder = "/repo-descriptions";
+    const hash = "1".repeat(64);
+    const lines = (sourceHash: string) =>
+      JSON.stringify({
+        schema_version: 1,
+        modules: {
+          "m0.py": {
+            line: "Places orders.",
+            source_hash: sourceHash,
+            describer: [
+              `${FAKE_BIN}/recognizer-describe-d`,
+              "run",
+              "--model",
+              "{model}",
+              "{request}",
+            ],
+            version: "v1",
+          },
+        },
+      });
+
+    root.io.files.writeFile(
+      `${folder}/.recognizer/cache/scan.python.json`,
+      scanJson(1, 0, { files: [{ path: "m0.py", hash }] }),
+    );
+    root.io.files.writeFile(
+      `${folder}/.recognizer/responsibilities.json`,
+      lines(hash),
+    );
+
+    return { root, folder, lines };
+  }
+
+  it("the_descriptions_row_follows_the_responsibilities_file", async () => {
+    const { root, folder, lines } = describedFolder();
+    const watch = (await root.call("repository.watch", { repository: folder }))
+      .ok;
+
+    const described = await untilState(
+      root,
+      watch,
+      (state) => state.descriptions.kind === "read",
+    );
+
+    expect(described.descriptions.described).toEqual(["m0.py"]);
+    expect(described.descriptions.stale).toEqual([]);
+
+    root.io.files.writeFile(
+      `${folder}/.recognizer/responsibilities.json`,
+      lines("0".repeat(64)),
+    );
+
+    const stale = await untilState(
+      root,
+      watch,
+      (state) => state.descriptions.stale?.length === 1,
+    );
+
+    expect(stale.descriptions.stale).toEqual(["m0.py"]);
+
+    await root.call("repository.unwatch", { watch });
+    await root.close();
+  });
+
+  it("a_broken_responsibilities_file_publishes_unread", async () => {
+    const { root, folder } = describedFolder();
+
+    root.io.files.writeFile(
+      `${folder}/.recognizer/responsibilities.json`,
+      "{ not json",
+    );
+
+    const watch = (await root.call("repository.watch", { repository: folder }))
+      .ok;
+    const first = await untilState(root, watch, (state) => state.revision >= 1);
+
+    expect(first.descriptions).toEqual({ kind: "unread" });
 
     await root.call("repository.unwatch", { watch });
     await root.close();

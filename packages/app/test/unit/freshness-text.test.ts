@@ -21,7 +21,7 @@ import {
   type RowSensor,
   type RunState,
 } from "../../src/scan-panel-model";
-import { configOf, withPlan } from "../fixtures";
+import { configOf, descriptionsOf, withPlan } from "../fixtures";
 import { factsFor } from "../freshness-support";
 import { type DocScan, repositoryFrom } from "./repository-from";
 
@@ -135,8 +135,8 @@ function plannedInput(
     registeredSensors: [],
     describerRegistered: true,
     sensors: [ran("crap", ids), ran("mutation", ids)],
-    lines: { modules: ids, of: () => ({ kind: "current", line: "x" }) },
-    describedAt: NOW - 16 * MINUTE,
+    lines: { modules: ids },
+    descriptions: descriptionsOf(ids, () => "current", NOW - 16 * MINUTE),
     ticks: {
       describe: true,
       analysis: true,
@@ -1038,7 +1038,8 @@ describe("the model over committed content", () => {
       scans: repositoryFrom([scan]),
       freshness: {},
       sensors: [],
-      lines: { modules: ids, of: () => ({ kind: "current", line: "x" }) },
+      lines: { modules: ids },
+      descriptions: descriptionsOf(ids, () => "current"),
       scan: scanState([
         { path: "shop/domain/order.py", kind: "modified" },
         { path: "shop/application/place.py", kind: "modified" },

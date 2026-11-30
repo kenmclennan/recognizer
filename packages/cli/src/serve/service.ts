@@ -69,7 +69,10 @@ import { readInputs, readPolicy } from "./inputs-ops.js";
 import { classifyOpenedOp, viewMarks, viewMembers } from "./marks-ops.js";
 import { quiet } from "./quiet.js";
 import { RepositoryChannel } from "./repository-channel.js";
-import { readResponsibilitiesOp } from "./responsibilities-ops.js";
+import {
+  descriptionLinesOp,
+  readResponsibilitiesOp,
+} from "./responsibilities-ops.js";
 import { clearPlugin, readPluginResults } from "./results-ops.js";
 import type { ScopeFiles, ScopeStaging } from "./scope-staging.js";
 import { sensorWork } from "./sensor-work.js";
@@ -193,6 +196,9 @@ export class Service {
         policy: ports.policy,
         baseline: new BaselineTextAdapter(this.shared),
         responsibilities: new ResponsibilitiesAdapter(this.shared),
+        descriptions: {
+          read: (root) => descriptionLinesOp(this.shared, root),
+        },
         currentTests: new CurrentTestsAdapter(this.shared),
         languages: installedLanguages(this.shared),
         clock: new ClockAdapter(this.shared),

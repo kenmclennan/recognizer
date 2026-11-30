@@ -3,7 +3,7 @@ import { NO_CHANGES } from "../../src/footer-scan";
 import { createPlanAnswers, latestPlanOnly } from "../../src/plan-answers";
 import type { PlanRequest, ScanPlanView } from "../../src/scan-freshness";
 import { NO_RUN, type PanelInput, scanPanel } from "../../src/scan-panel-model";
-import { configOf, plainSensor, planSync } from "../fixtures";
+import { configOf, descriptionsOf, plainSensor, planSync } from "../fixtures";
 import { type LoadedPlanData, planFromFacts } from "../plan-service-fake";
 import { type DocScan, repositoryFrom } from "./repository-from";
 
@@ -64,8 +64,8 @@ function panelInput(plan: PanelInput["plan"]): PanelInput {
     registeredSensors: ["crap"],
     describerRegistered: false,
     sensors: [],
-    lines: { modules: ["a.py"], of: () => ({ kind: "current", line: "x" }) },
-    describedAt: null,
+    lines: { modules: ["a.py"] },
+    descriptions: descriptionsOf(["a.py"], () => "current"),
     ticks: request().ticks,
     run: NO_RUN,
     scanning: false,

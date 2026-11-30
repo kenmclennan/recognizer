@@ -13,6 +13,7 @@ import { untilHolds } from "../app-harness";
 import {
   CURRENT,
   configOf,
+  descriptionsOf,
   fixturePolicy,
   plainSensor,
   scanPanelSync,
@@ -315,8 +316,8 @@ tests:
         registeredSensors: ["crap"],
         describerRegistered: false,
         sensors,
-        lines: { modules: [], of: () => ({ kind: "missing" }) },
-        describedAt: null,
+        lines: { modules: [] },
+        descriptions: descriptionsOf([], () => "missing"),
         ticks: {
           describe: false,
           analysis: true,

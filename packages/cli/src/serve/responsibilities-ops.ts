@@ -1,8 +1,10 @@
 import {
   type Describer,
+  type DescriptionLines,
   InvalidRequest,
   type LocatedDescriber,
   type ResponsibilityStatesView,
+  readDescriptionLines,
   readResponsibilityStates,
 } from "@recognizer/core";
 import { ConfigAdapter } from "../adapters/filesystem/config-adapter.js";
@@ -55,5 +57,16 @@ export function readResponsibilitiesOp(
       responsibilities: new ResponsibilitiesAdapter(io),
     },
     { root, modules },
+  );
+}
+
+export function descriptionLinesOp(io: Io, root: string): DescriptionLines {
+  return readDescriptionLines(
+    {
+      structure: new StructureAdapter(io),
+      describer: new WholeConfigDescriber(io),
+      responsibilities: new ResponsibilitiesAdapter(io),
+    },
+    root,
   );
 }

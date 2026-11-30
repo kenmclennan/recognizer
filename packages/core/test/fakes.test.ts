@@ -28,6 +28,7 @@ describe("fakes", () => {
         (name) =>
           ![
             "describing/ports/describer-ref.ts",
+            "run/ports/description-lines.ts",
             "run/ports/scan.ts",
             "run/ports/published-rules.ts",
           ].includes(name),

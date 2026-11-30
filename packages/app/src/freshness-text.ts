@@ -170,6 +170,10 @@ function isTicked(input: PanelInput, sensors: RowSensor[], key: string) {
   return (input.ticks.ticked ?? plain).includes(key);
 }
 
+export function scopedIds(input: PanelInput): string[] | null {
+  return input.ticks.onlyView && input.view ? input.view.modules : null;
+}
+
 export function scopeModules(input: PanelInput): string[] {
   if (input.ticks.onlyView && input.view) {
     return input.view.modules;
@@ -622,6 +626,7 @@ export function wordFreshness(
     scansCommit:
       input.scans === undefined ? undefined : scansCommit(input.scans),
     finishedInRun: finishedInThisRun(input),
+    descriptions: { lines: input.descriptions, scope: scopedIds(input) },
   };
   const gaps = new Map<string, string[]>();
   const rows: ResultRow[] = [

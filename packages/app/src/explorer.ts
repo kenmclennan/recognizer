@@ -10,6 +10,7 @@ import {
   type ChangeKind,
   type DescribeAsk,
   type DescribeHalt,
+  type DescriptionLines,
   findingsHeader,
   type LanguageUnchecked,
   Neighbours,
@@ -312,6 +313,7 @@ export type Carried = {
 };
 
 export type ScanHost = {
+  descriptions: () => DescriptionLines;
   port: SensorsPort;
   plan: (request: PlanRequest) => Promise<ScanPlanView>;
   revisionKey: () => string;
@@ -340,6 +342,7 @@ export type ScanHost = {
 };
 
 export const inertScanHost: ScanHost = {
+  descriptions: () => ({ kind: "unread" }),
   port: inertSensors,
   plan: (request) => inertScan.plan(request),
   revisionKey: () => "none",
@@ -517,7 +520,6 @@ export function showExplorer(
   let uncheckedKinds: string[] | undefined;
   let uncheckedByLanguage: LanguageUnchecked[] | undefined;
   let catalog: FindingCatalog = buildCatalog(null);
-  let describedAt: number | null = null;
   let scrollTarget: string | null = null;
   let graph: CanvasGraph = emptyGraph();
   let scene: Scene | null = null;
@@ -850,7 +852,6 @@ export function showExplorer(
 
       const read = await responsibilities.read(loaded.modules);
 
-      describedAt = read.describedAtMs;
       responsibilityOf = stateOf(read);
     } catch (error) {
       const reason = String(error);
@@ -3141,8 +3142,8 @@ export function showExplorer(
       ...(uncheckedKinds === undefined ? {} : { uncheckedKinds }),
       ...(uncheckedByLanguage === undefined ? {} : { uncheckedByLanguage }),
       sensors: loaded.sensors,
-      lines: { modules: loaded.modules, of: responsibilityOf },
-      describedAt,
+      lines: { modules: loaded.modules },
+      descriptions: scanHost.descriptions(),
       ticks:
         onlyView === undefined
           ? {

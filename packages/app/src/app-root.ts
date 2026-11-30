@@ -8,7 +8,11 @@ import { settledMessage } from "./holding-settled";
 import type { HoldingView } from "./holding-view";
 import { repositorySource } from "./repository-source";
 import { createRepositoryStateHolder } from "./repository-state-holder";
-import { ranAtOf, structureRowChanged } from "./repository-state-model";
+import {
+  descriptionsChanged,
+  ranAtOf,
+  structureRowChanged,
+} from "./repository-state-model";
 import { repositoryStateSource } from "./repository-state-source";
 import { createRescanner } from "./rescanner";
 import { refreshOnChange } from "./revision-refresh";
@@ -178,6 +182,8 @@ export function composeApp(
     plan: (request) => scanSource.plan(request),
     revisionKey: () => repositoryState.revisionKey(),
     estimate: (request) => scanSource.estimate(request),
+    descriptions: () =>
+      repositoryState.current()?.descriptions ?? { kind: "unread" },
     scan: () => {
       if (scanState === null) {
         throw new Error(
@@ -497,7 +503,7 @@ export function composeApp(
     if (
       before !== null &&
       scanState !== null &&
-      structureRowChanged(before, state)
+      (structureRowChanged(before, state) || descriptionsChanged(before, state))
     ) {
       explorer?.refreshPanel();
     }

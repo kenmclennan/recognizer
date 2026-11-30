@@ -2,7 +2,7 @@ import { createPlanner } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import type { PlanRequest } from "../../src/scan-freshness";
 import type { PanelInput } from "../../src/scan-panel-model";
-import { configOf, plainSensor } from "../fixtures";
+import { configOf, descriptionsOf, plainSensor } from "../fixtures";
 import {
   type LoadedPlanData,
   planFactsOf,
@@ -98,7 +98,8 @@ describe("plan service fake", () => {
         sensors: [{ name: "crap", status }],
         tests: "t1",
         describerRegistered: true,
-        lines: { modules: [], of: () => ({ kind: "current", line: "x" }) },
+        lines: { modules: [] },
+        descriptions: descriptionsOf([], () => "current"),
         config: configOf("sensors:\n  crap: {}\n"),
         installed: { status: "ok", sensors: [plainSensor("crap")] },
         registeredSensors: ["crap"],

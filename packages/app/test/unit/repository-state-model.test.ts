@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import {
   acceptRevision,
   catalogView,
+  descriptionsChanged,
   installedSensorsOf,
   lastFinishedAt,
   panelChanged,
@@ -101,6 +102,7 @@ function snapshot(
     rows: {},
     outcomes: {},
     structure: { kind: "never-run" },
+    descriptions: { kind: "unread" },
     ...extra,
   };
 }
@@ -546,5 +548,27 @@ describe("the run card reads the snapshot's last finished run", () => {
     });
     expect(structureRowChanged(before, same)).toBe(false);
     expect(structureRowChanged(before, after)).toBe(true);
+  });
+
+  it("descriptionsChanged is true only when the published lines differ", () => {
+    const lines = {
+      kind: "read" as const,
+      at: null,
+      described: ["a"],
+      stale: [],
+    };
+    const before = snapshot(1, ["crap"], { descriptions: lines });
+    const same = snapshot(2, ["crap"], { descriptions: { ...lines } });
+    const after = snapshot(2, ["crap"], {
+      descriptions: { ...lines, stale: ["a"] },
+    });
+
+    expect({ ...before, revision: 0, descriptions: null }).toEqual({
+      ...after,
+      revision: 0,
+      descriptions: null,
+    });
+    expect(descriptionsChanged(before, same)).toBe(false);
+    expect(descriptionsChanged(before, after)).toBe(true);
   });
 });
