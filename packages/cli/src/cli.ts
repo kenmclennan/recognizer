@@ -14,7 +14,6 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { ensureCacheIgnore } from "./cache-ignore.js";
 import { COMMANDS } from "./commands.js";
 import { errorText, InputError } from "./errors.js";
 import { commandHelp, shortHelp } from "./help.js";
@@ -395,7 +394,6 @@ export function nodeIo(scope: StopScope = processScope): Io {
     },
     writeFile: (path, content, mode) => {
       mkdirSync(dirname(path), { recursive: true });
-      ensureCacheIgnore(path);
       writeFileSync(path, content, mode === undefined ? undefined : { mode });
     },
     rename: (from, to) => renameSync(from, to),
@@ -529,7 +527,6 @@ export function nodeIo(scope: StopScope = processScope): Io {
     },
     createExclusive: (path, content) => {
       mkdirSync(dirname(path), { recursive: true });
-      ensureCacheIgnore(path);
 
       try {
         writeFileSync(path, content, { flag: "wx" });
@@ -544,7 +541,6 @@ export function nodeIo(scope: StopScope = processScope): Io {
       }
     },
     append: (path, content) => {
-      ensureCacheIgnore(path);
       appendFileSync(path, content);
     },
     stdout: (text) => process.stdout.write(text),

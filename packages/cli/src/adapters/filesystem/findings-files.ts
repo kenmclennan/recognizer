@@ -10,6 +10,7 @@ import {
   type StoredOverlay,
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
+import { ensureCacheIgnore } from "./cache-ignore.js";
 import {
   overlayDocumentOf,
   readSensorFindings,
@@ -112,6 +113,8 @@ export function writeFindings(
   const target = findingsFile(root, findings.sensor.name);
   const temp = `${target}.tmp`;
 
+  ensureCacheIgnore(io, temp);
+
   try {
     io.writeFile(
       temp,
@@ -177,6 +180,8 @@ export function stagePair(
       document.modified,
     );
   }
+
+  ensureCacheIgnore(io, findings);
 
   try {
     io.writeFile(findings, text);

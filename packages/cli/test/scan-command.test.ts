@@ -566,7 +566,10 @@ describe("recognizer scan: stale files", () => {
 
     expect(
       [...fake.files.keys()].some(
-        (key) => key.includes(".recognizer") && !key.includes("scan-running"),
+        (key) =>
+          key.includes(".recognizer") &&
+          !key.includes("scan-running") &&
+          !key.endsWith("/.gitignore"),
       ),
     ).toBe(false);
   });

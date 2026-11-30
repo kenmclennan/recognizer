@@ -9,7 +9,7 @@ import {
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { readFindingsText } from "../src/document-text.js";
-import { readCachedRepository } from "../src/scan-facts.js";
+import { readCachedRepository } from "../src/scan-command.js";
 import { readPolicy } from "../src/serve/inputs-ops.js";
 import { typescriptScenario } from "./support/index.js";
 import { realText } from "./support/serve-state-programs.js";

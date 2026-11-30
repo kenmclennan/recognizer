@@ -10,6 +10,7 @@ import type { Io } from "../../cli.js";
 import { errorText } from "../../errors.js";
 import { refusalText, type ScanRunRecord } from "../../scan-marker.js";
 import { fileLine } from "../../scan-wire.js";
+import { ensureCacheIgnore } from "./cache-ignore.js";
 import {
   acquireMarker,
   awaitDescribeAnswer,
@@ -100,6 +101,8 @@ export class ScanLockAdapter implements ScanLock {
     }
 
     const temporary = `${join(dirname(path), ANSWER_FILE)}.${process.pid}.tmp`;
+
+    ensureCacheIgnore(this.io, temporary);
 
     this.io.writeFile(
       temporary,

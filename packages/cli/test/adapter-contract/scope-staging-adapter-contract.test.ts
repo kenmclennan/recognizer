@@ -103,7 +103,11 @@ describe("Scope staging contract (real adapter)", () => {
 
     expect(files.modules).toBeUndefined();
     expect(files.suites).toBeUndefined();
-    expect(io.files.exists(cache) ? io.files.readDir(cache) : []).toEqual([]);
+    expect(
+      (io.files.exists(cache) ? io.files.readDir(cache) : []).filter(
+        (entry) => entry.name !== ".gitignore",
+      ),
+    ).toEqual([]);
     expect(() => files.remove()).not.toThrow();
   });
 });

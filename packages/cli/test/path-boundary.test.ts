@@ -194,7 +194,7 @@ describe("production code outside a repository adapter does not touch the run-lo
     expect(Object.values(report).flatMap((one) => one.unlisted)).toEqual([]);
     expect(Object.values(report).flatMap((one) => one.stale)).toEqual([]);
     expect(flagged.length).toBe(baseline.length);
-    expect(baseline.length).toBe(11);
+    expect(baseline.length).toBe(7);
   });
 });
 
@@ -360,9 +360,9 @@ describe("production code outside a repository adapter does not touch the other 
       "config-policy": 0,
       "serve-scratch": 0,
       responsibilities: 0,
-      "scan-cache": 3,
+      "scan-cache": 0,
       "view-files": 0,
-      "recognizer-folder": 7,
+      "recognizer-folder": 6,
       "config-file-names": 0,
     });
     expect(report["config-policy"]?.excepted).toEqual([

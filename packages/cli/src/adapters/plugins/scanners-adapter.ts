@@ -20,7 +20,6 @@ import { InputError } from "../../errors.js";
 import { documentValidators } from "../../manifest-ports.js";
 import { type createPluginLimits, prepareCall } from "../../plugin-run.js";
 import { judgeScanVersion, SCAN_SCHEMA_VERSION } from "../../scan.js";
-import { CACHE, cacheFile, readCachedRepository } from "../../scan-facts.js";
 import { extractionNeeded, extractionPrecheck } from "../../scan-phases.js";
 import {
   buildArgs,
@@ -28,6 +27,11 @@ import {
   languageRulesOf,
   type ScannerChoice,
 } from "../../scanners.js";
+import {
+  CACHE,
+  cacheFile,
+  readCachedRepository,
+} from "../filesystem/scan-cache-adapter.js";
 import { readRepository } from "../filesystem/scan-translator.js";
 import { installedScanners } from "./installed-scanners.js";
 import { sinkIo } from "./sink-io.js";

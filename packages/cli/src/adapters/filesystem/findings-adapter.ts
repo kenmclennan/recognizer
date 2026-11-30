@@ -22,6 +22,7 @@ import {
   buildStructureOverlay,
   STRUCTURE_OVERLAY_METRICS,
 } from "../../structure-overlay.js";
+import { ensureCacheIgnore } from "./cache-ignore.js";
 import {
   findingsFile,
   findingsFolder,
@@ -148,6 +149,8 @@ export class FindingsAdapter implements FindingsRepository {
     const target = unitCachePath(root);
     const temp = `${target}.tmp`;
 
+    ensureCacheIgnore(this.io, temp);
+
     try {
       this.io.writeFile(temp, `${JSON.stringify(unitCacheDocument(cache))}\n`);
       this.io.rename(temp, target);
@@ -176,6 +179,8 @@ export class FindingsAdapter implements FindingsRepository {
 
     const target = structureOverlayFile(root);
     const temp = `${target}.tmp`;
+
+    ensureCacheIgnore(this.io, temp);
 
     try {
       this.io.writeFile(temp, `${JSON.stringify(overlay, null, 2)}\n`);
