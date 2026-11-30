@@ -17,6 +17,16 @@ import {
   ScanWorld,
 } from "./scan-world.js";
 
+const HEAD = "abcdef0123456789abcdef0123456789abcdef01";
+const SCANNED = "1111111222222233333334444444555555566666";
+
+function commitScans(world: ScanWorld, commits: (string | null)[]): void {
+  world.scans.scans = world.scans.scans.map((scan, index) => ({
+    ...scan,
+    commit: commits[index] ?? null,
+  }));
+}
+
 function typescriptSample(): { world: ScanWorld } {
   const world = new ScanWorld();
 
@@ -525,5 +535,112 @@ describe("ScanBaseline", () => {
     );
     expect(pending.windows.peek(ROOT)?.origin).toBe(origin);
     expect(pending.windows.peek(ROOT)?.baseline).toBeNull();
+  });
+
+  it("seeding takes the scanned commit as the origin, so a HEAD that moved before the service started is reported", async () => {
+    const world = pythonRepository();
+
+    world.recordScan("python");
+    commitScans(world, [SCANNED]);
+    world.refresh();
+
+    expect(seedScanBaseline(world.ports, world.windows, ROOT, ROOT)).toBe(true);
+
+    const answer = await pollScanChanges(
+      world.ports,
+      world.windows,
+      ROOT,
+      ROOT,
+    );
+
+    expect(answer.changed).toBe(true);
+    expect(answer.changed && answer.changes.files).toEqual([]);
+    expect(answer.changed && answer.changes.moved).toEqual({
+      branch: "main",
+      commit: "abcdef0",
+    });
+  });
+
+  it("seeding with the scanned commit equal to HEAD reports no move", async () => {
+    const world = pythonRepository();
+
+    world.recordScan("python");
+    commitScans(world, [HEAD]);
+    world.refresh();
+
+    expect(seedScanBaseline(world.ports, world.windows, ROOT, ROOT)).toBe(true);
+    expect(
+      await pollScanChanges(world.ports, world.windows, ROOT, ROOT),
+    ).toEqual({ changed: false });
+  });
+
+  it("seeding falls back to HEAD when a scan has no commit or the commits disagree", async () => {
+    const arrangements: (string | null)[][] = [
+      [null],
+      [SCANNED, null],
+      [SCANNED, "9999999999999999999999999999999999999999"],
+    ];
+
+    for (const commits of arrangements) {
+      const world = pythonRepository();
+
+      world.recordScan("python");
+
+      if (commits.length > 1) {
+        world.recordScan("typescript");
+      }
+
+      commitScans(world, commits);
+      world.refresh();
+
+      expect(seedScanBaseline(world.ports, world.windows, ROOT, ROOT)).toBe(
+        true,
+      );
+      expect(world.windows.peek(ROOT)?.baseline?.origin).toEqual({
+        branch: "main",
+        commit: HEAD,
+      });
+      expect(
+        await pollScanChanges(world.ports, world.windows, ROOT, ROOT),
+      ).toEqual({ changed: false });
+    }
+
+    const agreeing = pythonRepository();
+
+    agreeing.recordScan("python");
+    agreeing.recordScan("typescript");
+    commitScans(agreeing, [SCANNED, SCANNED]);
+    agreeing.refresh();
+    seedScanBaseline(agreeing.ports, agreeing.windows, ROOT, ROOT);
+
+    const answer = await pollScanChanges(
+      agreeing.ports,
+      agreeing.windows,
+      ROOT,
+      ROOT,
+    );
+
+    expect(answer.changed && answer.changes.moved).toEqual({
+      branch: "main",
+      commit: "abcdef0",
+    });
+  });
+
+  it("seeding leaves a missing HEAD alone", async () => {
+    const world = pythonRepository();
+
+    world.git.inside = false;
+    world.recordScan("python");
+    commitScans(world, [SCANNED]);
+    world.refresh();
+
+    expect(seedScanBaseline(world.ports, world.windows, ROOT, ROOT)).toBe(true);
+    expect(world.windows.peek(ROOT)?.baseline?.origin).toEqual({
+      branch: null,
+      commit: null,
+    });
+    expect(
+      await pollScanChanges(world.ports, world.windows, ROOT, ROOT),
+    ).toEqual({ changed: false });
   });
 });

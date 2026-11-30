@@ -412,4 +412,56 @@ describe("RecordedScansAdapter", () => {
     expect(scan?.selection.extensions).toContain(".py");
     expect(filesBelow(dir)).toEqual([".recognizer/cache/scan.python.json"]);
   });
+
+  it("recorded scans read the commit, and treat a missing or malformed one as none", () => {
+    const dir = makeTempDir("recognizer-baseline-");
+    const commit = "1111111222222233333334444444555555566666";
+    const { commit: _dropped, ...without } = expectedScan("python");
+
+    write(
+      dir,
+      ".recognizer/cache/scan.a.json",
+      JSON.stringify({ ...without, commit }),
+    );
+    write(
+      dir,
+      ".recognizer/cache/scan.b.json",
+      JSON.stringify({ ...without, commit: null }),
+    );
+    write(dir, ".recognizer/cache/scan.c.json", JSON.stringify(without));
+    write(
+      dir,
+      ".recognizer/cache/scan.d.json",
+      JSON.stringify({ ...without, commit: 7 }),
+    );
+
+    const commits = new RecordedScansAdapter()
+      .read(dir)
+      .map((scan) => scan.commit)
+      .sort((left, right) => String(left).localeCompare(String(right)));
+
+    expect(commits).toEqual([commit, null, null, null]);
+  });
+
+  it("every committed fixture scan reads with the commit its document holds", () => {
+    for (const language of [
+      "python",
+      "typescript",
+      "kotlin",
+      "rust",
+      "csharp",
+    ]) {
+      const dir = makeTempDir("recognizer-baseline-");
+
+      write(
+        dir,
+        `.recognizer/cache/scan.${language}.json`,
+        JSON.stringify(expectedScan(language)),
+      );
+
+      const [scan] = new RecordedScansAdapter().read(dir);
+
+      expect(scan?.commit).toBe(expectedScan(language).commit ?? null);
+    }
+  });
 });
