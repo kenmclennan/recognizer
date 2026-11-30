@@ -55,7 +55,6 @@ export type DrawOptions = {
   hold?: Hold;
   answer?: Answer;
   claimed?: string[];
-  gap?: number;
 };
 
 export function installRecording(
@@ -65,7 +64,6 @@ export function installRecording(
     hold?: Hold;
     answer?: Answer;
     claimed?: string[];
-    gap?: number;
   } = {},
 ): Served {
   const recording = { ...given, events: [...given.events] };
@@ -112,7 +110,6 @@ export function installRecording(
       ? [index]
       : [],
   );
-  const gap = options.gap ?? 25;
   let pending = 0;
   let parked = 0;
   let deferred = 0;
@@ -159,7 +156,7 @@ export function installRecording(
 
     if (listeners.length === 0) {
       dripping = true;
-      setTimeout(drip, 25);
+      setTimeout(drip, 0);
 
       return;
     }
@@ -170,14 +167,14 @@ export function installRecording(
 
     if (stream !== undefined && claimable.has(stream) && !claimed.has(stream)) {
       dripping = true;
-      setTimeout(drip, 25);
+      setTimeout(drip, 0);
 
       return;
     }
 
     if (awaitingStart()) {
       dripping = true;
-      setTimeout(drip, 25);
+      setTimeout(drip, 0);
 
       return;
     }
@@ -185,7 +182,7 @@ export function installRecording(
     if (pending - parked > 0) {
       deferred += 1;
       dripping = true;
-      setTimeout(drip, 5);
+      setTimeout(drip, 0);
 
       return;
     }
@@ -221,7 +218,7 @@ export function installRecording(
 
     dripping = true;
 
-    setTimeout(drip, gap);
+    setTimeout(drip, 0);
   };
 
   (
@@ -298,7 +295,7 @@ export function installRecording(
     if (!started && command === "core_call") {
       started = true;
       dripping = true;
-      setTimeout(drip, 50);
+      setTimeout(drip, 0);
     }
 
     if (held !== undefined) {
@@ -330,7 +327,7 @@ export function installRecording(
   return {
     drained: async () => {
       while (!stopped && served < limit && !awaitingStart()) {
-        await new Promise<void>((resolve) => setTimeout(resolve, 25));
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
       }
     },
     release: (mark) => {
@@ -339,7 +336,7 @@ export function installRecording(
 
       if (!stopped && started && !dripping) {
         dripping = true;
-        setTimeout(drip, 25);
+        setTimeout(drip, 0);
       }
     },
     stop: () => {
@@ -367,7 +364,6 @@ export async function drawRecording(
     ...(options.hold === undefined ? {} : { hold: options.hold }),
     ...(options.answer === undefined ? {} : { answer: options.answer }),
     ...(options.claimed === undefined ? {} : { claimed: options.claimed }),
-    ...(options.gap === undefined ? {} : { gap: options.gap }),
   });
 
   const footerElement =
@@ -416,7 +412,7 @@ export async function drawRecording(
       return drawn;
     }
 
-    await new Promise<void>((resolve) => setTimeout(resolve, 50));
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
   }
 
   throw new Error(

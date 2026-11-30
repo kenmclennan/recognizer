@@ -298,7 +298,7 @@ const AGES = {
 
 const HARNESS = (recordings: unknown) => `
 window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
-import { drawRecording } from ${JSON.stringify(here("../test/look-draw.ts"))};
+import { drawRecording, settle } from ${JSON.stringify(here("../test/look-draw.ts"))};
 import { pageAnswers } from ${JSON.stringify(here("../test/look-answers.ts"))};
 ${FAKE_WORKER}
 
@@ -310,7 +310,7 @@ const clock = { offset: 0 };
 const realNow = Date.now.bind(Date);
 Date.now = () => realNow() + clock.offset;
 
-const tick = () => new Promise((resolve) => setTimeout(resolve, 60));
+const tick = () => settle();
 const click = (node) => { if (!node) throw new Error("click on nothing"); return node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); };
 const host = document.getElementById("content");
 const footerElement = document.getElementById("footer");
