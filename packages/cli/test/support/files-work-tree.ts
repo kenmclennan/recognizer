@@ -16,7 +16,10 @@ export class FilesWorkTree implements WorkTree {
     const path = this.path(root, relative);
 
     return this.files.list(root).includes(path)
-      ? { modified: null, length: this.files.readBytes(path).length }
+      ? {
+          modified: this.files.modified(path),
+          length: this.files.readBytes(path).length,
+        }
       : null;
   }
 
