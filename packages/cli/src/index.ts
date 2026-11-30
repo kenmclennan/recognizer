@@ -75,6 +75,11 @@ export {
   type ManifestRead,
   type Mark,
   type MarkedFile,
+  MEMBER_TEXT_LIMIT,
+  type MemberFile,
+  type MemberMarkKind,
+  type MemberMarksInput,
+  type MemberScan,
   type ModuleAnalysis as Analysis,
   type ModuleMetrics,
   matchKind,
@@ -83,6 +88,7 @@ export {
   measuredModules,
   measureFolders,
   measureModules as analyse,
+  memberMarks,
   modulesWithFunctions,
   type NamedRunRecord,
   narrowViolationRecord,
@@ -235,14 +241,6 @@ export {
   type LinkParse,
   parseLink,
 } from "./link.js";
-export {
-  MEMBER_TEXT_LIMIT,
-  type MemberFile,
-  type MemberMarkKind,
-  type MemberMarksInput,
-  type MemberScan,
-  memberMarks,
-} from "./member-marks.js";
 export {
   classHeadTokens,
   classHeritage,
