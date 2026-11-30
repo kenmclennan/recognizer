@@ -236,6 +236,7 @@ export * from "./domain/history/baseline-repository.js";
 export * from "./domain/history/candidate.js";
 export * from "./domain/history/change-marks.js";
 export * from "./domain/history/git-settle.js";
+export * from "./domain/history/member-marks.js";
 export * from "./domain/history/scan-baseline.js";
 export * from "./domain/history/scan-selection.js";
 export * from "./domain/history/scan-union.js";
