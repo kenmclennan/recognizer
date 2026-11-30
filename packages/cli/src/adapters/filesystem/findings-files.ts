@@ -331,11 +331,16 @@ export function settlePair(
   name: string,
   ending: SettleEnding,
 ): "replaced" | "kept" {
-  const lenient = (staged: string): StagedRead => {
+  const expected =
+    scope.kind === "commit" ? { name, commit: scope.commit } : { name };
+
+  const validated = (staged: string): StagedRead => {
     try {
-      return { facts: JSON.parse(io.readFile(staged)) as CheckpointFacts };
-    } catch {
-      return { facts: {} };
+      return {
+        facts: readSensorFindings(JSON.parse(io.readFile(staged)), expected),
+      };
+    } catch (error) {
+      return { refusal: (error as Error).message };
     }
   };
 
@@ -344,14 +349,14 @@ export function settlePair(
       ? settleStaged(
           io,
           pathsOf(root, scope, name),
-          lenient,
+          validated,
           checkpointReplaces,
           "moves",
         )
       : settleStaged(
           io,
           pathsOf(root, scope, name),
-          () => ({ facts: {} }),
+          validated,
           alwaysReplaces,
           "moves",
         );
