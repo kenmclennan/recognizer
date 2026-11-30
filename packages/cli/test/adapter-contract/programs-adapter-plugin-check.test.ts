@@ -7,9 +7,9 @@ import {
   stopResult as stopPlugin,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { type Io, type RunOptions, run } from "../src/cli.js";
-import { pluginPorts } from "../src/plugins-container.js";
-import { capture, REPO } from "./helpers.js";
+import { type Io, type RunOptions, run } from "../../src/cli.js";
+import { pluginPorts } from "../../src/plugins-container.js";
+import { capture, REPO } from "../helpers.js";
 
 const pluginCheck = (
   io: Io,
