@@ -1,10 +1,10 @@
+import { MEMBER_MARKS_TEXT_LIMIT } from "../../domain/history/member-marks.js";
 import { ViewRange } from "../../domain/visualisation/view-range.js";
 import type { HistoricalPorts } from "./internal/historical-ports.js";
 import { type Failed, notACommit, scanAt } from "./internal/historical-scan.js";
 import type { ScanFileText } from "./ports/scan-cache.js";
 
 export const MEMBER_FILE_LIMIT = 200;
-export const MEMBER_TEXT_LIMIT = 2 * 1024 * 1024;
 
 export interface MemberFileTexts {
   path: string;
@@ -108,9 +108,14 @@ async function membersIn(
         root,
         base,
         basePath,
-        MEMBER_TEXT_LIMIT,
+        MEMBER_MARKS_TEXT_LIMIT,
       ),
-      headText: await ports.git.showText(root, head, path, MEMBER_TEXT_LIMIT),
+      headText: await ports.git.showText(
+        root,
+        head,
+        path,
+        MEMBER_MARKS_TEXT_LIMIT,
+      ),
     });
   }
 
