@@ -1,17 +1,14 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { Changes, ScanOrigin } from "./footer-scan";
+import type { ScanOrigin } from "./footer-scan";
 
 export const repositorySource = {
   windowFolder: () => invoke<string | null>("window_folder"),
   adoptScan: () => invoke<ScanOrigin>("adopt_scan"),
-  watchChanges: () => invoke<void>("watch_changes"),
   chooseFolder: () => invoke<void>("choose_folder"),
   onFolderAssigned: (run: () => void) => listen("folder-assigned", () => run()),
   onRescan: (run: () => void) => listen("rescan", () => run()),
   onOpenSettings: (run: () => void) => listen("open-settings", () => run()),
-  onChanges: (run: (changes: Changes) => void) =>
-    listen<Changes>("changes-changed", (event) => run(event.payload)),
 };
 
 export type RepositorySource = typeof repositorySource;

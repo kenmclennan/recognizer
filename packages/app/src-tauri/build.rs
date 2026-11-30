@@ -19,7 +19,6 @@ fn main() {
         "describer_in_effect",
         "take_pending_view",
         "view_link",
-        "watch_changes",
         "watch_views",
         "window_folder",
         "write_scan_ticks",

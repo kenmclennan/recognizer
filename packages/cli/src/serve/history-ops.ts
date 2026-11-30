@@ -15,8 +15,10 @@ import {
   readRefFacts,
   readWorkingTree,
   type ScanBaselinePorts,
+  type ScanCache,
   takeScanOrigin,
   WindowBaselines,
+  type WorkTree,
 } from "@recognizer/core";
 import { RecordedScansAdapter } from "../adapters/filesystem/recorded-scans-adapter.js";
 import { RepositoryFilesAdapter } from "../adapters/filesystem/repository-files-adapter.js";
@@ -47,14 +49,19 @@ export const HISTORY_OPS: ReadonlySet<string> = new Set([
 export class HistoryOps {
   private readonly ports: ScanBaselinePorts & { forge: ForgeAdapter };
   private readonly windows = new WindowBaselines();
+  private readonly baselines = new WindowBaselines();
+  private readonly taken = new Map<string, string>();
 
-  constructor(io: Io) {
+  constructor(
+    io: Io,
+    adapters: { cache?: ScanCache; workTree?: WorkTree } = {},
+  ) {
     this.ports = {
       git: new GitAdapter(io),
       files: new RepositoryFilesAdapter(io),
       forge: new ForgeAdapter(io),
-      recordedScans: new RecordedScansAdapter(),
-      workTree: new WorkTreeAdapter(),
+      recordedScans: new RecordedScansAdapter(adapters.cache),
+      workTree: adapters.workTree ?? new WorkTreeAdapter(),
       limiter: new Limiter(
         Math.max(1, Math.min(MAX_HISTORY_READS, availableParallelism())),
       ),
@@ -86,33 +93,41 @@ export class HistoryOps {
         );
       case "history.pulls":
         return listPullRequests(this.ports, this.root(args));
-      case "changes.take":
-        return takeScanOrigin(
-          this.ports,
-          this.windows,
-          text(args, "window"),
-          this.root(args),
-        );
-      case "changes.clear":
-        return clearScanOrigin(
-          this.windows,
-          text(args, "window"),
-          args.closed === true,
-        );
-      case "changes.adopt":
-        return adoptScanBaseline(
-          this.ports,
-          this.windows,
-          text(args, "window"),
-          this.root(args),
-        );
-      case "changes.poll":
-        return pollScanChanges(
-          this.ports,
-          this.windows,
-          text(args, "window"),
-          this.root(args),
-        );
+      case "changes.take": {
+        const root = this.root(args);
+
+        this.taken.set(text(args, "window"), root);
+
+        return takeScanOrigin(this.ports, this.baselines, root, root);
+      }
+      case "changes.clear": {
+        const window = text(args, "window");
+
+        if (args.closed === true) {
+          this.taken.delete(window);
+
+          return clearScanOrigin(this.windows, window, true);
+        }
+
+        const root =
+          typeof args.repository === "string"
+            ? resolve(args.repository)
+            : this.taken.get(window);
+
+        return root === undefined
+          ? null
+          : clearScanOrigin(this.baselines, root, false);
+      }
+      case "changes.adopt": {
+        const root = this.root(args);
+
+        return adoptScanBaseline(this.ports, this.baselines, root, root);
+      }
+      case "changes.poll": {
+        const root = this.root(args);
+
+        return pollScanChanges(this.ports, this.baselines, root, root);
+      }
       case "git.begin":
         return beginGitWatch(
           this.ports,

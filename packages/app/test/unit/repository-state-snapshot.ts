@@ -40,6 +40,7 @@ export function snapshotOf(
     analysis: analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
     rows: {},
     outcomes: {},
+    structure: { kind: "never-run" },
     ...extra,
   };
 }

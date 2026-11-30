@@ -171,6 +171,13 @@ export function panelChanged(
   return key(before) !== key(after);
 }
 
+export function structureRowChanged(
+  before: RepositoryState,
+  after: RepositoryState,
+): boolean {
+  return JSON.stringify(before.structure) !== JSON.stringify(after.structure);
+}
+
 export function installedSensorsOf(state: RepositoryState): InstalledSensors {
   const { catalog, entries } = state.registry;
 

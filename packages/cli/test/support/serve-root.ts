@@ -12,6 +12,7 @@ export type Line = Record<string, any>;
 
 export interface ServeRootOptions extends FakeIoOptions {
   polls?: Polls;
+  history?: ServiceOptions["history"];
   repositories?: FakeRepositories;
   adapters?: {
     git?: Git;
@@ -77,6 +78,7 @@ export function serveRoot(options: ServeRootOptions = {}): ServeRoot {
     base: () => io,
     scoped: (scope) => io.withScope(scope),
     polls: options.polls,
+    history: options.history,
     signals: options.signals ?? inertSignals(SENT_SIGNALS),
     backstopMs: options.backstopMs,
     adapters: {

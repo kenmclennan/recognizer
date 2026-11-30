@@ -1,6 +1,9 @@
 import { createHash } from "node:crypto";
 import { vi } from "vitest";
+import { HistoryOps } from "../../cli/src/serve/history-ops";
 import {
+  FilesScanCache,
+  FilesWorkTree,
   type Gate,
   type Program,
   type Line as ServeLine,
@@ -142,8 +145,13 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
   const configText = options.config ?? DEFAULT_CONFIG;
   const registers = (name: string) =>
     new RegExp(`^\\s+${name}:`, "m").test(configText);
+  let history: HistoryOps | undefined;
   const root = serveRoot({
     polls: options.polls ?? pollsFromEnvironment(),
+    history: (op, args) =>
+      op.startsWith("changes.") && history !== undefined
+        ? history.run(op, args)
+        : Promise.resolve(op.startsWith("history.") ? undefined : null),
     programs: {
       "recognizer-scan-typescript": typescriptScanner(),
       ...(registers("crap")
@@ -165,6 +173,11 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
     },
   });
   const files = root.io.files;
+
+  history = new HistoryOps(root.io, {
+    cache: new FilesScanCache(files),
+    workTree: new FilesWorkTree(files),
+  });
 
   files.writeFile(`${REPOSITORY}/api/src/a.ts`, "export const a = 1;\n");
   files.writeFile(`${REPOSITORY}/api/tests/a.test.ts`, "export const t = 1;\n");

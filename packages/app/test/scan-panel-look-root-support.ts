@@ -9,6 +9,7 @@ import { appSensor } from "./in-process-root";
 import {
   type Diagnosis,
   digestOf,
+  editedAfterScan,
   failingProgram,
   Gate,
   heldProgram,
@@ -788,14 +789,10 @@ const SCENARIOS3 = (): Record<string, LookScenario> => ({
   scopeEmpty: made({ ticks: { onlyView: true } }),
   changed: made({
     rest: {
-      hostEvents: [
-        {
-          event: "changes-changed",
-          payload: {
-            files: [{ path: "app/a.py", kind: "modified" }],
-            moved: null,
-          },
-        },
+      changed: ["app/a.py"],
+      stages: [
+        { name: "before", run: async () => {} },
+        editedAfterScan("edited", { "app/a.py": "def f():\n    return 2\n" }),
       ],
     },
   }),
@@ -1031,11 +1028,12 @@ async function draw(name, options = {}) {
   ageTicks.length = 0;
   current = recording;
   alignedRun = false;
+  const ranAt = recording.events.flatMap((e) => [e.state && e.state.structure && e.state.structure.at, e.state && e.state.run && Date.parse(e.state.run.endedAt)]).filter((n) => typeof n === "number" && !Number.isNaN(n));
+  if (options.ranNow && ranAt.length > 0) { clock.pin = Math.max(...ranAt) + 1000; }
   const drawn = await drawRecording(host, recording, {
     answer: (() => { const pages = pageAnswers(recording, options.page ?? {}); const base = options.answer === undefined ? pages : (command, args) => options.answer(command, args) ?? pages(command, args); return options.fail === undefined ? base : (command, args) => command === "core_call" && options.fail.includes(args?.op) ? { error: "estimate failed" } : base(command, args); })(),
     ...(options.until === undefined ? {} : { until: options.until }),
     ...(options.hold === undefined ? {} : { hold: options.hold }),
-    ...(options.hostEvents === undefined ? {} : { hostEvents: options.hostEvents }),
     ...(options.carried === undefined ? {} : { carried: options.carried }),
     ...(options.gap === undefined ? {} : { gap: options.gap }),
   }).catch((e) => { throw new Error(String(e.message).slice(-100) + " REJ " + window.__rej + " DBG " + dbgInfo.slice(0, 80) + " opt " + JSON.stringify(Object.keys(options))); });
@@ -1152,7 +1150,7 @@ await group(["fresh", "long"], async () => {
 });
 
 await group(["scanned", "ticked"], async () => {
-  const b = await draw("plain");
+  const b = await draw("plain", { ranNow: true });
   await b.openScan();
   facts.scanned = b.panel();
   await b.setTick("describe", true);
@@ -1425,11 +1423,12 @@ await group(["moduleFail","missing"], async () => {
 });
 
 await group(["changedBefore","changed"], async () => {
-  const changed = await draw("changed", { hostEvents: "later" });
+  const changed = await draw("changed", { until: "before", ranNow: true });
   clock.offset = 2 * 3600000;
   await changed.openScan();
   facts.changedBefore = changed.panel();
-  changed.drawn.deliverHostEvents();
+  changed.drawn.release("edited");
+  await changed.drawn.drained();
   await tick();
   facts.changed = changed.panel();
   clock.offset = 0;

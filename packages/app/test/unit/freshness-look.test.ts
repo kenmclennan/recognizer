@@ -3,7 +3,13 @@ import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import type { Program } from "../../../cli/test/support/index";
 import { collectFacts, FAKE_WORKER, here, webkit } from "../../src/look-page";
 import { appSensor } from "../in-process-root";
-import { digestOf, lookRoots, scanProgram, testsDigestOf } from "../look-root";
+import {
+  digestOf,
+  editedAfterScan,
+  lookRoots,
+  scanProgram,
+  testsDigestOf,
+} from "../look-root";
 
 const COMMIT = "0123456789abcdef0123456789abcdef01234567";
 const A_TEXT = "def f():\n    return 1\n";
@@ -209,15 +215,8 @@ describe.skipIf(webkit === undefined)(
         changedTests: scenario("export const t = 2;\n"),
         changedModule: scenario("export const t = 1;\n", {
           origin: { branch: "main", commit: "abc1234" },
-          hostEvents: [
-            {
-              event: "changes-changed",
-              payload: {
-                files: [{ path: "app/b.py", kind: "modified" }],
-                moved: null,
-              },
-            },
-          ],
+          changed: ["app/b.py"],
+          stages: [editedAfterScan("edited", { "app/b.py": `${B_TEXT}\n` })],
         }),
       });
       const recordings = Object.fromEntries(

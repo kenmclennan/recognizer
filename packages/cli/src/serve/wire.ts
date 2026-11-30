@@ -47,7 +47,6 @@ export const OPERATIONS = [
   "changes.take",
   "changes.clear",
   "changes.adopt",
-  "changes.poll",
   "git.begin",
   "git.poll",
   "git.end",

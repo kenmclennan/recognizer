@@ -462,7 +462,7 @@ const draw = async (name, options = {}) => {
   try { localStorage.clear(); } catch (e) {}
   const recording = RECS[name];
   const answers = pageAnswers(recording, { views: options.views || [] });
-  drawn = await drawRecording(host, recording, { until: options.until || "base", hostEvents: "later", ...(options.hold ? { hold: options.hold } : {}), answer: options.answer ? (command, args) => { const own = options.answer(command, args); return own === undefined ? answers(command, args) : own; } : answers });
+  drawn = await drawRecording(host, recording, { until: options.until || "base", ...(options.hold ? { hold: options.hold } : {}), answer: options.answer ? (command, args) => { const own = options.answer(command, args); return own === undefined ? answers(command, args) : own; } : answers });
   await tick();
   return drawn;
 };

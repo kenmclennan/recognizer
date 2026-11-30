@@ -445,6 +445,7 @@ export function publishedAnalysisSensor(): InstalledSensor {
     analysis: analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
     rows: {},
     outcomes: {},
+    structure: { kind: "never-run" },
   }) as { status: "ok"; sensors: InstalledSensor[] };
 
   return installed.sensors[0] as InstalledSensor;

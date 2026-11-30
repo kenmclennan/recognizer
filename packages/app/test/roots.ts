@@ -620,22 +620,6 @@ export async function appRoot(options: AppRootOptions = {}) {
     path,
     plugins,
     gates,
-    pollChanges: async () => {
-      const reply = await service.call("changes.poll", {
-        repository,
-        window: "w-1",
-      });
-      const polled = reply.ok as
-        | { changed: boolean; changes?: unknown }
-        | undefined;
-
-      if (polled?.changed === true) {
-        for (const handler of rootBridge.listeners.get("changes-changed") ??
-          []) {
-          handler({ payload: polled.changes });
-        }
-      }
-    },
     testFile: join(repository, "api", "tests", "a.test.ts"),
     sourceFile: join(repository, "api", "src", "a.ts"),
   };

@@ -2,17 +2,16 @@ import { createAwakeClock } from "recognizer";
 import { createBusyGate } from "./busy-gate";
 import { editorSource } from "./editor-source";
 import type { Carried, Explorer, ScanHost } from "./explorer";
-import { NO_CHANGES, type ScanOrigin, type ScanState } from "./footer-scan";
+import { NO_CHANGES, type ScanOrigin } from "./footer-scan";
 import type { FooterView } from "./footer-view";
 import { settledMessage } from "./holding-settled";
 import type { HoldingView } from "./holding-view";
 import { repositorySource } from "./repository-source";
 import { createRepositoryStateHolder } from "./repository-state-holder";
-import { ranAtOf } from "./repository-state-model";
+import { ranAtOf, structureRowChanged } from "./repository-state-model";
 import { repositoryStateSource } from "./repository-state-source";
 import { createRescanner } from "./rescanner";
 import { refreshOnChange } from "./revision-refresh";
-import { createChangesHandler } from "./scan-changes";
 import { OPEN_RUN } from "./scan-freshness";
 import { type Loaded, loadScans } from "./scan-loading";
 import { openProgressModel, STOPPED_MODEL } from "./scan-open-model";
@@ -79,7 +78,7 @@ export function composeApp(
 
   let explorer: Explorer | null = null;
   let folderName = "";
-  let scanState: ScanState | null = null;
+  let scanState: { origin: ScanOrigin; scanning: string | null } | null = null;
   let runningLine: string | null = null;
   let current: Loaded | null = null;
   let releaseFirstScan: () => void = () => {};
@@ -160,7 +159,9 @@ export function composeApp(
 
   const sensed = (loaded: Loaded) => withSensors(loaded, sensorsSource);
 
-  function setScanState(next: ScanState | null) {
+  function setScanState(
+    next: { origin: ScanOrigin; scanning: string | null } | null,
+  ) {
     scanState = next;
 
     if (next === null) {
@@ -169,12 +170,7 @@ export function composeApp(
   }
 
   function adoptedOrigin(origin: ScanOrigin) {
-    setScanState({
-      origin,
-      scannedAt: Date.now(),
-      changes: NO_CHANGES,
-      scanning: runningLine,
-    });
+    setScanState({ origin, scanning: runningLine });
   }
 
   const scanHost: ScanHost = {
@@ -189,9 +185,18 @@ export function composeApp(
         );
       }
 
+      const state = repositoryState.current();
+      const row = state?.structure ?? { kind: "never-run" as const };
+
       return {
         ...scanState,
-        scannedAt: ranAtOf(scanState.scannedAt, repositoryState.current()),
+        changes:
+          row.kind === "out-of-date"
+            ? { files: [...row.changes.files], moved: row.changes.moved }
+            : row.kind === "current" && row.moved !== undefined
+              ? { files: [], moved: row.moved }
+              : NO_CHANGES,
+        scannedAt: ranAtOf(row.kind === "never-run" ? 0 : row.at, state),
       };
     },
     ticks: () => rescanner.ticks(),
@@ -464,7 +469,6 @@ export function composeApp(
     }
 
     (explorer as Explorer).openLinkedView();
-    await repositorySource.watchChanges();
   }
 
   refreshOnChange(repositoryState, async () => {
@@ -483,13 +487,21 @@ export function composeApp(
 
   void repositorySource.onOpenSettings(openSettings);
 
-  void repositorySource.onChanges(
-    createChangesHandler({
-      state: () => scanState,
-      setState: setScanState,
-      refreshPanel: () => explorer?.refreshPanel(),
-    }),
-  );
+  let previousState = repositoryState.current();
+
+  repositoryState.onRevision((state) => {
+    const before = previousState;
+
+    previousState = state;
+
+    if (
+      before !== null &&
+      scanState !== null &&
+      structureRowChanged(before, state)
+    ) {
+      explorer?.refreshPanel();
+    }
+  });
 
   void repositorySource.onFolderAssigned(() => void start());
 

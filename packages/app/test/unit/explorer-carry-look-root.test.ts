@@ -2,7 +2,13 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { collectFacts, FAKE_WORKER, here, webkit } from "../../src/look-page";
 import { untilHolds } from "../app-harness";
-import { digestOf, type LookStage, lookRoot, scanProgram } from "../look-root";
+import {
+  digestOf,
+  editedAfterScan,
+  type LookStage,
+  lookRoot,
+  scanProgram,
+} from "../look-root";
 
 type Root = Parameters<LookStage["run"]>[0];
 
@@ -81,15 +87,7 @@ const staleScenario = () => {
 
   return {
     answers: { watch_views: null },
-    hostEvents: [
-      {
-        event: "changes-changed",
-        payload: {
-          files: [{ path: "app/a.py", kind: "modified" }],
-          moved: null,
-        },
-      },
-    ],
+    changed: ["app/a.py"],
     files: Object.fromEntries(BEFORE.map((id) => [id, TEXT])),
     programs: {
       "recognizer-scan-typescript": programOver(() => current.ids),
@@ -114,6 +112,9 @@ const staleScenario = () => {
           root.repositories.commitAll(root.repository, "second");
         },
       },
+      editedAfterScan("edited", {
+        "lib/e.py": "def f():\n    return 3\n",
+      }),
       {
         name: "newCommit",
         run: async (root: Root) => {
@@ -177,7 +178,7 @@ const facts = {};
   const answer = (command, args) => command === "core_call" && args.op === "view.scans" && args.args.commit === "old1234"
     ? { ok: { ok: true, scans: [{ file: stale.loaded.scans[0].file, document: stale.loaded.scans[0].document }] } }
     : inner(command, args);
-  const drawn = await drawRecording(host, stale, { until: "first", answer, hostEvents: "later" });
+  const drawn = await drawRecording(host, stale, { until: "first", answer });
   await tick();
   const scanCalls = () => drawn.sent().filter((one) => one.command === "core_call" && one.args.op === "view.scans" && one.args.args.commit === "old1234").length;
   click(q(".view-list"));
@@ -188,8 +189,7 @@ const facts = {};
   await rescanned(drawn, "rebuilt");
   const staleSecond = drawn.explorer();
   const afterRebuild = { rows: rows(), scans: scanCalls(), replaced: staleSecond !== staleFirst };
-  drawn.release("committed");
-  drawn.deliverHostEvents();
+  drawn.release("edited");
   await tick();
   await tick();
   await rescanned(drawn, "newCommit");

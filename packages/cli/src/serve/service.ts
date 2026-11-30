@@ -18,6 +18,7 @@ import {
   requestFaults,
   type Scan,
   type ScanCache,
+  type ScanChangesPoll,
   type Scratch,
   type StructureRepository,
   scansAtCommit,
@@ -110,6 +111,7 @@ export interface ServiceOptions {
   base?: () => Io;
   scoped?: (scope: StopScope) => Io;
   polls?: Polls;
+  history?: (op: string, args: Record<string, unknown>) => Promise<unknown>;
   adapters?: {
     git?: Git;
     scratch?: Scratch;
@@ -137,6 +139,16 @@ export class Service {
   private readonly planner: Scan;
   private readonly historical: HistoricalPorts;
   private readonly historyChannel = new HistoryChannel();
+
+  private async history(
+    op: string,
+    args: Record<string, unknown>,
+  ): Promise<unknown> {
+    const own = await this.options.history?.(op, args);
+
+    return own === undefined ? this.historyChannel.call(op, args) : own;
+  }
+
   private readonly backstops = new StopBackstops();
   private readonly repositories: RepositoryChannel;
   private readonly findings: FindingsRepository;
@@ -181,6 +193,10 @@ export class Service {
       { git, limiter, stamp: (path) => this.shared.stamp(path) },
       this.shared,
       this.polls,
+      (repository) =>
+        this.history("changes.poll", {
+          repository,
+        }) as Promise<ScanChangesPoll>,
     );
 
     const scratch = options.adapters?.scratch ?? new ScratchAdapter();
@@ -504,15 +520,21 @@ export class Service {
       case "history.pulls":
       case "changes.take":
       case "changes.clear":
-      case "changes.adopt":
-      case "changes.poll":
       case "git.begin":
       case "git.poll":
       case "git.end":
       case "changes.worktree":
-        reply(await this.historyChannel.call(request.op, args));
+        reply(await this.history(request.op, args));
 
         return;
+      case "changes.adopt": {
+        const adopted = await this.history(request.op, args);
+
+        this.repositories.scanAdopted(resolve(text(args, "repository")));
+        reply(adopted);
+
+        return;
+      }
       case "view.serialise": {
         const fields = args.view;
 

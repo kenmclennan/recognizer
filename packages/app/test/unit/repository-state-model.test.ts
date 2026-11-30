@@ -17,6 +17,7 @@ import {
   runActivity,
   sensorRows,
   storedResultsOf,
+  structureRowChanged,
 } from "../../src/repository-state-model";
 
 function entry(name: string, registered = true, manifest = true) {
@@ -99,6 +100,7 @@ function snapshot(
     analysis: analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
     rows: {},
     outcomes: {},
+    structure: { kind: "never-run" },
     ...extra,
   };
 }
@@ -499,5 +501,21 @@ describe("the run card reads the snapshot's last finished run", () => {
 
     expect(panelChanged(before, same)).toBe(false);
     expect(panelChanged(before, after)).toBe(true);
+  });
+
+  it("structureRowChanged is true only when the structure row differs", () => {
+    const before = snapshot(1, ["crap"], { structure: { kind: "never-run" } });
+    const same = snapshot(2, ["crap"], { structure: { kind: "never-run" } });
+    const after = snapshot(2, ["crap"], {
+      structure: { kind: "current", at: 5 },
+    });
+
+    expect({ ...before, revision: 0, structure: null }).toEqual({
+      ...after,
+      revision: 0,
+      structure: null,
+    });
+    expect(structureRowChanged(before, same)).toBe(false);
+    expect(structureRowChanged(before, after)).toBe(true);
   });
 });

@@ -184,7 +184,6 @@ describe("the app root, timed end to end", () => {
         action: () =>
           appendFileSync(root.sourceFile, "export const edited = 2;\n"),
         until: () => {
-          void root.pollChanges();
           refresh();
 
           return kind === "out-of-date" ? true : undefined;
@@ -271,7 +270,6 @@ describe("the app root, timed end to end", () => {
             "export const added = 1;\n",
           ),
         until: () => {
-          void root.pollChanges();
           refresh();
 
           return kind === "out-of-date" ? true : undefined;
@@ -286,8 +284,6 @@ describe("the app root, timed end to end", () => {
       await untilHolds(
         root.service,
         () => {
-          void root.pollChanges();
-
           if (!started && !pressing) {
             pressing = true;
 
@@ -310,7 +306,6 @@ describe("the app root, timed end to end", () => {
       await untilHolds(
         root.service,
         () => {
-          void root.pollChanges();
           refresh();
 
           return kind === "current" && !host.running() ? true : undefined;

@@ -22,7 +22,6 @@ export type Recording = {
   marks?: Record<string, number>;
   commandMarks?: Record<string, number>;
   holdRunRecords?: boolean;
-  hostEvents?: { event: string; payload: unknown }[];
 };
 
 export function commandKey(

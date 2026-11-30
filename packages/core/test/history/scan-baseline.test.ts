@@ -13,7 +13,6 @@ import {
   pythonWith,
   ROOT,
   ScanWorld,
-  WINDOW,
 } from "./scan-world.js";
 
 function typescriptSample(): { world: ScanWorld } {
@@ -332,10 +331,10 @@ describe("ScanBaseline", () => {
   it("the baseline holds the hashes the scan recorded and the origin taken before", () => {
     const world = pythonRepository();
 
-    takeScanOrigin(world.ports, world.windows, WINDOW, ROOT);
+    takeScanOrigin(world.ports, world.windows, ROOT, ROOT);
     world.recordScan("python");
 
-    const adopted = adoptScanBaseline(world.ports, world.windows, WINDOW, ROOT);
+    const adopted = adoptScanBaseline(world.ports, world.windows, ROOT, ROOT);
     const baseline = world.baseline();
 
     expect([...baseline.hashes.keys()].sort()).toEqual([
@@ -350,8 +349,8 @@ describe("ScanBaseline", () => {
   it("a scan that cannot be read contributes nothing", () => {
     const world = pythonRepository();
 
-    takeScanOrigin(world.ports, world.windows, WINDOW, ROOT);
-    adoptScanBaseline(world.ports, world.windows, WINDOW, ROOT);
+    takeScanOrigin(world.ports, world.windows, ROOT, ROOT);
+    adoptScanBaseline(world.ports, world.windows, ROOT, ROOT);
 
     expect(world.baseline().hashes.size).toBe(0);
     expect(world.baseline().selections).toHaveLength(0);
@@ -377,12 +376,7 @@ describe("ScanBaseline", () => {
     world.write("app/a.py", "a = 2\n");
     world.refresh();
 
-    const first = await pollScanChanges(
-      world.ports,
-      world.windows,
-      WINDOW,
-      ROOT,
-    );
+    const first = await pollScanChanges(world.ports, world.windows, ROOT, ROOT);
 
     expect(first.changed).toBe(true);
     expect(first.changed && first.changes.files.length).toBeGreaterThan(0);
@@ -390,31 +384,50 @@ describe("ScanBaseline", () => {
     const second = await pollScanChanges(
       world.ports,
       world.windows,
-      WINDOW,
+      ROOT,
       ROOT,
     );
 
     expect(second).toEqual({ changed: false });
   });
 
-  it("a poll for a window with no state is not changed", async () => {
+  it("a poll for a repository with no baseline is not changed", async () => {
     const world = pythonRepository();
 
     baselineOf(world, ["python"]);
     world.write("app/a.py", "a = 2\n");
     world.refresh();
-    clearScanOrigin(world.windows, WINDOW, true);
+    clearScanOrigin(world.windows, ROOT, true);
 
     expect(
-      await pollScanChanges(world.ports, world.windows, WINDOW, ROOT),
+      await pollScanChanges(world.ports, world.windows, ROOT, ROOT),
     ).toEqual({ changed: false });
+  });
+
+  it("two windows share one baseline", async () => {
+    const world = pythonRepository();
+
+    baselineOf(world, ["python"]);
+    world.write("app/a.py", "a = 2\n");
+    world.refresh();
+
+    const first = await pollScanChanges(world.ports, world.windows, ROOT, ROOT);
+    const second = await pollScanChanges(
+      world.ports,
+      world.windows,
+      ROOT,
+      ROOT,
+    );
+
+    expect(first.changed).toBe(true);
+    expect(second).toEqual({ changed: false });
   });
 
   it("adopting with no pending origin is refused with the Rust message", () => {
     const world = pythonRepository();
 
     expect(() =>
-      adoptScanBaseline(world.ports, world.windows, WINDOW, ROOT),
+      adoptScanBaseline(world.ports, world.windows, ROOT, ROOT),
     ).toThrow("no scan is waiting to be adopted");
   });
 });

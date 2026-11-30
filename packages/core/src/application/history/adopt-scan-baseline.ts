@@ -8,11 +8,11 @@ import type { ScanBaselinePorts } from "./scan-baseline-ports.js";
 
 export function adoptScanBaseline(
   ports: ScanBaselinePorts,
-  windows: WindowBaselines,
-  window: string,
+  baselines: WindowBaselines,
+  key: string,
   root: string,
 ): ScanOrigin {
-  const state = windows.peek(window);
+  const state = baselines.peek(key);
 
   if (state === undefined || state.origin === null) {
     throw new Error("no scan is waiting to be adopted");

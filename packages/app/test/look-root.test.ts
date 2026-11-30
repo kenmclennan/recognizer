@@ -5,9 +5,10 @@ import { scaledTimeout } from "../../../tools/scripts/pool-scale.mjs";
 import { REGISTRY_FOLDER } from "../../cli/test/registered-plugins";
 import { committedScan, sensorProgram } from "../../cli/test/support/index";
 import { collectFacts, FAKE_WORKER, here, webkit } from "../src/look-page";
-import { bridge, untilHolds } from "./app-harness";
+import { untilHolds } from "./app-harness";
 import { answerFor, reviveLoaded } from "./look-recording";
 import {
+  editedAfterScan,
   failingProgram,
   Gate,
   heldProgram,
@@ -356,15 +357,7 @@ describe("the look root", () => {
     };
     const scanner = scanProgram(documentOf(["app/one.py"]));
     const recording = await lookRoot({
-      hostEvents: [
-        {
-          event: "changes-changed",
-          payload: {
-            files: [{ path: "app/one.py", kind: "modified" }],
-            moved: null,
-          },
-        },
-      ],
+      changed: ["app/one.py"],
       programs: {
         "recognizer-scan-typescript": (call) => {
           if (call.args[0] === "run" && state.failing) {
@@ -399,17 +392,17 @@ describe("the look root", () => {
               "export const changed = 1;\n",
             );
 
-            for (const handler of bridge.listeners.get("changes-changed") ??
-              []) {
-              handler({
-                payload: {
-                  files: [{ path: "app/one.py", kind: "modified" }],
-                  moved: null,
-                },
-              });
-            }
-
-            await root.service.signal(50);
+            await root.service.call("changes.take", {
+              repository: root.repository,
+              window: "w-1",
+            });
+            await root.service.call("changes.adopt", {
+              repository: root.repository,
+              window: "w-1",
+            });
+            await untilHolds(root.service, () =>
+              changed().length > 0 ? true : undefined,
+            );
             state.before = changed();
             host.run(null);
 
@@ -524,8 +517,8 @@ describe("the look root", () => {
       const { state } = await failedScan();
 
       expect(state.began).toBe(true);
-      expect(state.before).toEqual(["app/one.py"]);
-      expect(state.after).toEqual(["app/one.py"]);
+      expect(state.before).toContain("app/one.py");
+      expect(state.after).toEqual(state.before);
     },
     scaledTimeout(180000),
   );
@@ -1036,21 +1029,18 @@ describe("the look root", () => {
         "look-root-sent",
       );
       const { produced: _later, ...laterRecording } = await lookRoot({
-        hostEvents: [
-          {
-            event: "changes-changed",
-            payload: {
-              files: [{ path: "app/a.py", kind: "modified" }],
-              moved: null,
-            },
-          },
+        stages: [
+          { name: "before", run: async () => {} },
+          editedAfterScan("edited", {
+            "api/src/a.ts": "export const a = 2;\n",
+          }),
         ],
       });
 
       delivered = await collectFacts(
         pageHarness(
           laterRecording,
-          `const drawn = await drawRecording(host, recording, { hostEvents: "later" });
+          `const drawn = await drawRecording(host, recording, { until: "before" });
   click(host.querySelector(".rail-scan"));
   await tick();
   let mutations = 0;
@@ -1058,7 +1048,7 @@ describe("the look root", () => {
   watcher.observe(host, { childList: true, subtree: true, characterData: true, attributes: true });
   await tick();
   facts.before = mutations;
-  drawn.deliverHostEvents();
+  drawn.release("edited");
   await tick();
   await tick();
   facts.after = mutations;

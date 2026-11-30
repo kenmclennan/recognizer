@@ -33,7 +33,6 @@ export type Answer = (
 export type Served = {
   drained: () => Promise<void>;
   release: (mark: string) => void;
-  deliverHostEvents: () => void;
   stop: () => void;
   sent: () => Sent[];
   pending: () => number;
@@ -43,7 +42,6 @@ export type Drawn = {
   explorer: () => Explorer | null;
   release: (mark: string) => void;
   dispose: () => void;
-  deliverHostEvents: () => void;
   sent: () => Sent[];
   drained: () => Promise<void>;
   pending: () => number;
@@ -52,7 +50,6 @@ export type Drawn = {
 export type DrawOptions = {
   until?: string;
   carried?: Carried | null;
-  hostEvents?: "later";
   hold?: Hold;
   answer?: Answer;
   claimed?: string[];
@@ -165,7 +162,8 @@ export function installRecording(
       return;
     }
 
-    const payload = recording.events[served];
+    const recorded = recording.events[served];
+    const payload = recorded;
     const stream = (payload as { stream?: string }).stream;
 
     if (stream !== undefined && claimable.has(stream) && !claimed.has(stream)) {
@@ -342,17 +340,6 @@ export function installRecording(
         setTimeout(drip, 25);
       }
     },
-    deliverHostEvents: () => {
-      if (stopped) {
-        return;
-      }
-
-      for (const { event, payload } of recording.hostEvents ?? []) {
-        for (const id of listening.get(event) ?? []) {
-          callbacks.get(id)?.({ event, id, payload });
-        }
-      }
-    },
     stop: () => {
       stopped = true;
     },
@@ -402,10 +389,6 @@ export async function drawRecording(
 
   for (let waited = 0; waited < 20000; waited += 50) {
     if (container.querySelector(".rail-scan") !== null) {
-      if (options.hostEvents !== "later") {
-        served.deliverHostEvents();
-      }
-
       await served.drained();
 
       const drawn: Drawn = {
@@ -418,7 +401,6 @@ export async function drawRecording(
             explorer.dispose();
           }
         },
-        deliverHostEvents: () => served.deliverHostEvents(),
         sent: () => served.sent(),
         drained: () => served.drained(),
         pending: () => served.pending(),

@@ -2,7 +2,13 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { collectFacts, FAKE_WORKER, here, webkit } from "../../src/look-page";
 import { untilHolds } from "../app-harness";
-import { digestOf, type LookStage, lookRoot, scanProgram } from "../look-root";
+import {
+  digestOf,
+  editedAfterScan,
+  type LookStage,
+  lookRoot,
+  scanProgram,
+} from "../look-root";
 
 type Root = Parameters<LookStage["run"]>[0];
 
@@ -61,6 +67,23 @@ const rescanning = (name: string, change: (root: Root) => void): LookStage => ({
 
 const first: LookStage = { name: "first", run: async () => {} };
 
+const withEdits = (stages: LookStage[]): LookStage[] =>
+  stages.flatMap((stage) =>
+    stage === first
+      ? [stage]
+      : [
+          editedAfterScan(`${stage.name}Edited`, { "app/a.py": "X = 2\n" }),
+          {
+            name: stage.name,
+            run: async (root: Root) => {
+              root.io.files.writeFile(`${root.repository}/app/a.py`, TEXT);
+
+              await stage.run(root);
+            },
+          },
+        ],
+  );
+
 const scenario = (
   files: Record<string, string> = {},
   stages: LookStage[] = [first],
@@ -72,7 +95,7 @@ const scenario = (
     ...files,
   },
   programs: { "recognizer-scan-typescript": scanProgram(SCAN, ["python"]) },
-  stages,
+  stages: withEdits(stages),
 });
 
 const remove =
@@ -220,7 +243,8 @@ async function open(name, options = {}) {
     throw new Error("no answer for " + action);
   };
   const rescanned = async (mark) => {
-    fire("changes-changed", { files: [{ path: "app/a.py", kind: "modified" }], moved: null });
+    drawn.release(mark + "Edited");
+    await drawn.drained();
     await tick();
     if (!q(".scan-run")) { click(q(".rail-scan"), "rail-scan"); await tick(); }
     click(q(".scan-run"), "scan-run");
