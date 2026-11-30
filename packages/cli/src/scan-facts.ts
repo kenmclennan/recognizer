@@ -1,3 +1,4 @@
+import { RECOGNIZER_FOLDER } from "@recognizer/core";
 import type { Io } from "./cli.js";
 
 export function resolveCommit(io: Io, root: string): string | null {
@@ -15,7 +16,7 @@ export function dirtyPaths(io: Io, root: string): string[] | null {
     "--porcelain",
     "--",
     ".",
-    ":!.recognizer",
+    `:!${RECOGNIZER_FOLDER}`,
   ]);
 
   if (!result.started || result.status !== 0) {

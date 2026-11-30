@@ -1,6 +1,5 @@
 import type { ExtractionSelection } from "../extraction.js";
-
-const RECOGNIZER_FOLDER = ".recognizer";
+import { RECOGNIZER_FOLDER } from "../recognizer-folder.js";
 
 function nameOf(relative: string): string {
   return relative.slice(relative.lastIndexOf("/") + 1);

@@ -1,4 +1,5 @@
 import { baseName } from "./path.js";
+import { RECOGNIZER_FOLDER } from "./recognizer-folder.js";
 
 export interface TestFileRule {
   extensions: string[];
@@ -30,7 +31,7 @@ export const SKIPPED_DIRECTORIES = new Set([
   "dist",
   "build",
   ".worktrees",
-  ".recognizer",
+  RECOGNIZER_FOLDER,
 ]);
 
 export function matchesGlob(name: string, glob: string): boolean {

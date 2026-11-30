@@ -2,6 +2,7 @@ import {
   type BaselineRepository,
   identityKey,
   type PolicyRule,
+  RECOGNIZER_FOLDER,
   type RepositoryText,
 } from "@recognizer/core";
 import {
@@ -19,8 +20,6 @@ import type { Config } from "../config.js";
 import { parseConfig } from "../config-parse.js";
 import { InputError } from "../errors.js";
 import { describerRegistered, registeredNames } from "./refusals.js";
-
-const RECOGNIZER_FOLDER = ".recognizer";
 
 export interface InputsAnswer {
   configText: string | null;
