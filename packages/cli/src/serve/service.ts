@@ -564,7 +564,6 @@ export class Service {
       case "history.detail":
       case "history.pulls":
       case "changes.take":
-      case "changes.clear":
       case "git.begin":
       case "git.poll":
       case "git.end":
@@ -572,6 +571,14 @@ export class Service {
         reply(await this.history(request.op, args));
 
         return;
+      case "changes.clear": {
+        const cleared = await this.history(request.op, args);
+
+        this.repositories.scanOriginCleared();
+        reply(cleared);
+
+        return;
+      }
       case "changes.adopt": {
         const adopted = await this.history(request.op, args);
 

@@ -1160,6 +1160,50 @@ describe("serve repository watch poll", () => {
     await root.close();
   });
 
+  it("a_refused_seed_followed_by_a_failed_scan_lists_an_edit_made_before_it", async () => {
+    let ops: HistoryOps | undefined;
+    const root = serveRoot({
+      history: (op, args) => (ops as HistoryOps).run(op, args),
+      programs: { "recognizer-sense-gauge": gaugeProgram(new Digest()) },
+    });
+    const folder = recordedScanFolder("serve-structure-row-refused-seed-");
+    const scanFile = join(folder, ".recognizer/cache/scan.python.json");
+
+    root.io.files.writeFile(scanFile, readFileSync(scanFile, "utf8"));
+    root.io.files.writeFile(
+      join(folder, ".recognizer/config.yaml"),
+      "sensors:\n  gauge: {}\n",
+    );
+
+    ops = new HistoryOps(root.io);
+    writeFileSync(join(folder, "a.py"), "a = 2\n");
+
+    await root.call("changes.take", { repository: folder, window: "w-1" });
+
+    const watch = (await root.call("repository.watch", { repository: folder }))
+      .ok;
+
+    await untilState(root, watch, (state) => state.revision === 1);
+    await root.advance(IDLE_MS);
+
+    expect(states(root, watch).at(-1)?.structure.kind).toBe("never-run");
+
+    await root.call("changes.clear", { window: "w-1", repository: folder });
+
+    const listed = await untilState(
+      root,
+      watch,
+      (state) => state.structure.kind === "out-of-date",
+    );
+
+    expect(listed.structure.changes.files).toEqual([
+      { path: "a.py", kind: "modified" },
+    ]);
+
+    await root.call("repository.unwatch", { watch });
+    await root.close();
+  });
+
   it("a_repository_with_no_recorded_scan_stays_never_run_when_watched", async () => {
     let ops: HistoryOps | undefined;
     const root = serveRoot({

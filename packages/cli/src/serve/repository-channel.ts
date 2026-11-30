@@ -17,6 +17,7 @@ interface Held {
   watchers: number;
   adoptions: number;
   seeded: boolean;
+  seedRefused: boolean;
   scanReading: boolean;
   timer: (() => void) | undefined;
 }
@@ -50,6 +51,7 @@ export class RepositoryChannel {
         watchers: 0,
         adoptions: 0,
         seeded: false,
+        seedRefused: false,
         scanReading: false,
         timer: undefined,
       };
@@ -171,16 +173,31 @@ export class RepositoryChannel {
 
     held.seeded = true;
 
+    await this.runSeed(held);
+  }
+
+  private async runSeed(held: Held): Promise<void> {
     const adoptions = held.adoptions;
 
     try {
       const seeded = await this.seedBaseline(held.holder.root);
+
+      held.seedRefused = !seeded;
 
       if (seeded && adoptions === held.adoptions) {
         held.holder.scanSeeded();
       }
     } catch {
       return;
+    }
+  }
+
+  scanOriginCleared(): void {
+    for (const held of this.held.values()) {
+      if (held.seedRefused && held.watchers > 0) {
+        held.seedRefused = false;
+        void this.runSeed(held);
+      }
     }
   }
 
