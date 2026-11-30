@@ -1108,4 +1108,150 @@ describe("serve repository watch poll", () => {
     await root.call("repository.unwatch", { watch });
     await root.close();
   });
+
+  it("watching_a_repository_scanned_in_an_earlier_session_lists_edits_made_since", async () => {
+    let ops: HistoryOps | undefined;
+    const root = serveRoot({
+      history: (op, args) => (ops as HistoryOps).run(op, args),
+      programs: { "recognizer-sense-gauge": gaugeProgram(new Digest()) },
+    });
+    const folder = recordedScanFolder("serve-structure-row-seeded-");
+
+    const scanFile = join(folder, ".recognizer/cache/scan.python.json");
+
+    root.io.files.writeFile(scanFile, readFileSync(scanFile, "utf8"));
+    root.io.files.writeFile(
+      join(folder, ".recognizer/config.yaml"),
+      "sensors:\n  gauge: {}\n",
+    );
+    root.io.files.writeFile(
+      join(folder, ".recognizer/cache/findings/gauge.json"),
+      JSON.stringify({
+        findings_version: 2,
+        sensor: { name: "gauge", version: "1" },
+        commit: "0".repeat(40),
+        modified: false,
+        settings: {},
+        findings: [],
+        inputs: {
+          "a.py": createHash("sha256").update("a = 1\n").digest("hex"),
+        },
+      }),
+    );
+
+    ops = new HistoryOps(root.io);
+    writeFileSync(join(folder, "a.py"), "a = 2\n");
+
+    const watch = (await root.call("repository.watch", { repository: folder }))
+      .ok;
+    const stale = await untilState(
+      root,
+      watch,
+      (state) =>
+        state.structure.kind === "out-of-date" && state.rows.gauge === "stale",
+    );
+
+    expect(stale.structure.at).toBe(0);
+    expect(stale.structure.changes.files).toEqual([
+      { path: "a.py", kind: "modified" },
+    ]);
+
+    await root.call("repository.unwatch", { watch });
+    await root.close();
+  });
+
+  it("a_repository_with_no_recorded_scan_stays_never_run_when_watched", async () => {
+    let ops: HistoryOps | undefined;
+    const root = serveRoot({
+      history: (op, args) => (ops as HistoryOps).run(op, args),
+    });
+    const folder = makeTempDir("serve-structure-row-unscanned-");
+
+    ops = new HistoryOps(root.io);
+    writeFileSync(join(folder, "a.py"), "a = 1\n");
+
+    const watch = (await root.call("repository.watch", { repository: folder }))
+      .ok;
+
+    await untilState(root, watch, (state) => state.revision === 1);
+    await root.advance(IDLE_MS * 3);
+
+    expect(
+      states(root, watch).every(
+        (state) => state.structure.kind === "never-run",
+      ),
+    ).toBe(true);
+
+    await root.call("repository.unwatch", { watch });
+    await root.close();
+  });
+
+  it("an_adoption_that_lands_during_the_seed_wins", async () => {
+    let release: (seeded: boolean) => void = () => {};
+    const answered = new Promise<boolean>((resolve) => {
+      release = resolve;
+    });
+    const root = serveRoot({
+      history: (op) =>
+        op === "changes.seed" ? answered : Promise.resolve(null),
+    });
+    const folder = makeTempDir("serve-structure-row-seed-race-");
+    const watch = (await root.call("repository.watch", { repository: folder }))
+      .ok;
+
+    await untilState(root, watch, (state) => state.revision === 1);
+    await root.advance(IDLE_MS);
+    await root.call("changes.adopt", { repository: folder, window: "w-1" });
+
+    const adopted = await untilState(
+      root,
+      watch,
+      (state) => state.structure.kind === "current",
+    );
+
+    release(true);
+    await root.advance(IDLE_MS);
+
+    expect(states(root, watch).at(-1)?.structure).toEqual(adopted.structure);
+
+    await root.call("repository.unwatch", { watch });
+    await root.close();
+  });
 });
+
+function recordedScanFolder(prefix: string): string {
+  const folder = makeTempDir(prefix);
+
+  writeFileSync(join(folder, "a.py"), "a = 1\n");
+  mkdirSync(join(folder, ".recognizer/cache"), { recursive: true });
+  writeFileSync(
+    join(folder, ".recognizer/cache/scan.python.json"),
+    JSON.stringify({
+      schema_version: 7,
+      scanner: { name: "recognizer-scan-python", version: "0.1.0" },
+      commit: null,
+      modified: null,
+      files: [
+        {
+          path: "a.py",
+          hash: createHash("sha256").update("a = 1\n").digest("hex"),
+        },
+      ],
+      selection: {
+        extensions: [".py"],
+        skip_directory_names: [],
+        skip_directory_prefixes: [],
+        skip_directory_suffixes: [],
+        skip_directories_containing: [],
+        skip_file_globs: [],
+      },
+      modules: [
+        { id: "a.py", language: "python", kind: "module", members: [] },
+      ],
+      edges: [],
+      foreign: [],
+    }),
+  );
+
+  return folder;
+}

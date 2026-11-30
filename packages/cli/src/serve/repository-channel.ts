@@ -16,6 +16,7 @@ interface Held {
   tree: WorkingTreeWatch;
   watchers: number;
   adoptions: number;
+  seeded: boolean;
   scanReading: boolean;
   timer: (() => void) | undefined;
 }
@@ -34,6 +35,7 @@ export class RepositoryChannel {
     private readonly scanChanges: (
       repository: string,
     ) => Promise<ScanChangesPoll>,
+    private readonly seedBaseline: (repository: string) => Promise<boolean>,
   ) {}
 
   private heldFor(repository: string): Held {
@@ -47,6 +49,7 @@ export class RepositoryChannel {
         tree: new WorkingTreeWatch(this.workingTree, repository, holder),
         watchers: 0,
         adoptions: 0,
+        seeded: false,
         scanReading: false,
         timer: undefined,
       };
@@ -154,9 +157,31 @@ export class RepositoryChannel {
       if (held.timer === undefined) {
         this.poll(held);
       }
+
+      void this.seed(held);
     });
 
     return id;
+  }
+
+  private async seed(held: Held): Promise<void> {
+    if (held.seeded) {
+      return;
+    }
+
+    held.seeded = true;
+
+    const adoptions = held.adoptions;
+
+    try {
+      const seeded = await this.seedBaseline(held.holder.root);
+
+      if (seeded && adoptions === held.adoptions) {
+        held.holder.scanSeeded();
+      }
+    } catch {
+      return;
+    }
   }
 
   unwatch(id: string): void {

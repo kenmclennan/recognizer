@@ -2170,6 +2170,40 @@ describe("repository state holder outcomes", () => {
     expect(holder.current().revision).toBe(before.revision);
   });
 
+  it("scanSeeded sets a current row at 0 and does not replace an adopted scan", () => {
+    const fakes = createFakes();
+    const holder = holderOver(fakes);
+    const changes = {
+      files: [{ path: "a.py", kind: "modified" as const }],
+      moved: null,
+    };
+
+    expect(holder.current().structure).toEqual({ kind: "never-run" });
+
+    holder.scanSeeded();
+
+    expect(holder.current().structure).toEqual({ kind: "current", at: 0 });
+
+    holder.scanChanged(changes);
+
+    expect(holder.current().structure).toEqual({
+      kind: "out-of-date",
+      at: 0,
+      changes,
+    });
+
+    const adopted = holderOver(fakes);
+
+    fakes.clock.awake();
+    adopted.scanAdopted();
+    adopted.scanSeeded();
+
+    expect(adopted.current().structure).toEqual({
+      kind: "current",
+      at: fakes.clock.now(),
+    });
+  });
+
   it("adopting a scan publishes current at the wall-clock time", () => {
     const fakes = createFakes();
     const holder = holderOver(fakes);

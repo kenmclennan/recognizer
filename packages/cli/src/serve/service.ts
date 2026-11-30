@@ -199,6 +199,8 @@ export class Service {
         this.history("changes.poll", {
           repository,
         }) as Promise<ScanChangesPoll>,
+      (repository) =>
+        this.history("changes.seed", { repository }) as Promise<boolean>,
     );
 
     const scratch = options.adapters?.scratch ?? new ScratchAdapter();
