@@ -3,7 +3,6 @@ import { run } from "../src/cli.js";
 import { loadKeys } from "../src/config-keys.js";
 import { RETIRED_KEYS } from "../src/config-retired.js";
 import { unsetValue } from "../src/key-text.js";
-import { isDirty } from "../src/scan-command.js";
 import { fakeIo, ROOT, scanJson } from "./scan-helpers.js";
 
 beforeEach(() => {
@@ -140,9 +139,18 @@ describe("a dirty tree is named, not rescanned", () => {
     expect(problem.line).toContain("out of date with the working tree");
   });
 
-  it("keeps isDirty a boolean over the same git call", () => {
-    expect(isDirty(setup().io, ROOT)).toBe(false);
-    expect(isDirty(setup({ status: " M a.py\n" }).io, ROOT)).toBe(true);
+  it("keeps the git adapter's dirty a boolean over the same git call", () => {
+    const stale = scanJson(2, 1, { commit: "old" }, "  ");
+    const lineFor = (status?: string) =>
+      (
+        problems(
+          setup({ policy: "entry:\n  - m*.py\n", cache: stale, status }),
+          "policy",
+        ) as [Problem]
+      )[0].line;
+
+    expect(lineFor()).not.toContain("uncommitted");
+    expect(lineFor(" M a.py\n")).toContain("uncommitted");
   });
 });
 

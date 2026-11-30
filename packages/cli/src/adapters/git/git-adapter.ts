@@ -3,11 +3,11 @@ import {
   type Git,
   type GitText,
   type NameStatusEntry,
+  RECOGNIZER_FOLDER,
   ViewRange,
   type WorkingTreeEntry,
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
-import { dirtyPaths, isDirty, resolveCommit } from "../../scan-facts.js";
 import { parseNameStatus } from "./name-status-parse.js";
 
 function parseRenames(stdout: string): Map<string, string> {
@@ -334,15 +334,34 @@ export class GitAdapter implements Git {
   }
 
   commit(root: string): string | null {
-    return resolveCommit(this.io, root);
+    return this.text(root, ["rev-parse", "HEAD"]);
   }
 
   dirty(root: string): boolean {
-    return isDirty(this.io, root);
+    const paths = this.dirtyPaths(root);
+
+    return paths === null || paths.length > 0;
   }
 
   dirtyPaths(root: string): readonly string[] | null {
-    return dirtyPaths(this.io, root);
+    const result = this.io.run("git", [
+      "-C",
+      root,
+      "status",
+      "--porcelain",
+      "--",
+      ".",
+      `:!${RECOGNIZER_FOLDER}`,
+    ]);
+
+    if (!result.started || result.status !== 0) {
+      return null;
+    }
+
+    return result.stdout
+      .split("\n")
+      .filter((line) => line.trim() !== "")
+      .map((line) => line.slice(3));
   }
 
   resolveRef(root: string, ref: string): string | null {

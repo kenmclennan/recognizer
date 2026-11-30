@@ -43,6 +43,37 @@ function repository(): { root: string; first: string; second: string } {
 }
 
 describe("GitAdapter", () => {
+  it("commit returns HEAD in a repository and null outside one", () => {
+    const { root, second } = repository();
+    const adapter = new GitAdapter(nodeIo());
+
+    expect(adapter.commit(root)).toBe(second);
+    expect(adapter.commit(makeTempDir("recognizer-git-adapter-none-"))).toBe(
+      null,
+    );
+  });
+
+  it("dirtyPaths is empty for a clean tree, lists changes, and leaves out the recognizer folder", () => {
+    const { root } = repository();
+    const adapter = new GitAdapter(nodeIo());
+
+    expect(adapter.dirtyPaths(root)).toEqual([]);
+
+    writeFileSync(join(root, "src/b.txt"), "edited\n");
+    mkdirSync(join(root, ".recognizer"));
+    writeFileSync(join(root, ".recognizer/config.yaml"), "a: 1\n");
+
+    expect(adapter.dirtyPaths(root)).toEqual(["src/b.txt"]);
+  });
+
+  it("dirtyPaths is null where git cannot answer, and dirty is then true", () => {
+    const outside = makeTempDir("recognizer-git-adapter-none-");
+    const adapter = new GitAdapter(nodeIo());
+
+    expect(adapter.dirtyPaths(outside)).toBeNull();
+    expect(adapter.dirty(outside)).toBe(true);
+  });
+
   it("renamesSince reads one entry per renamed file", () => {
     const { root, first } = repository();
 
