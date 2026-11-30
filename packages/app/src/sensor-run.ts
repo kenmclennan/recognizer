@@ -59,7 +59,7 @@ export type FindingsFiles = {
 
 export type OverlayFiles = {
   files: { name: string; overlay: Overlay; modifiedMs: number | null }[];
-  refused: string[];
+  refused: { name: string; reason: string }[];
 };
 
 export type StoredResults = {
