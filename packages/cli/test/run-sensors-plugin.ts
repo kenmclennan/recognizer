@@ -87,6 +87,8 @@ export function stagingOnly(io: Io): FindingsRepository {
   return {
     stage: () => undefined,
     settle: () => "replaced",
+    promote: (root, scope, name, commit) =>
+      real.promote(root, scope, name, commit),
     findingsPath: (root, sensor, scope) =>
       real.findingsPath(root, sensor, scope),
     overlayPathOf: (path) => real.overlayPathOf(path),

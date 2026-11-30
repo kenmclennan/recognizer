@@ -24,105 +24,6 @@ export function fill(
     .join(output);
 }
 
-type Counted = {
-  counts?: { measured?: number };
-  stopped?: { measured?: number };
-  partial?: { measured?: number };
-};
-
-function measuredOf(document: Counted): number | null {
-  const measured =
-    document.counts?.measured ??
-    document.stopped?.measured ??
-    document.partial?.measured;
-
-  return typeof measured === "number" ? measured : null;
-}
-
-function protectsOutput(
-  io: Io,
-  output: string,
-  checkpoint: Counted,
-  validate: (document: unknown, anyCommit?: boolean) => void,
-): boolean {
-  if (!io.exists(output)) {
-    return false;
-  }
-
-  try {
-    const existing = JSON.parse(io.readFile(output)) as Counted | null;
-
-    validate(existing, true);
-
-    if (
-      existing === null ||
-      typeof existing !== "object" ||
-      existing.partial !== undefined ||
-      existing.stopped !== undefined
-    ) {
-      return false;
-    }
-
-    const kept = measuredOf(existing);
-    const incoming = measuredOf(checkpoint);
-
-    return kept !== null && incoming !== null && incoming < kept;
-  } catch {
-    return false;
-  }
-}
-
-function promoteCheckpoint(
-  io: Io,
-  written: string,
-  output: string,
-  validate: (document: unknown, anyCommit?: boolean) => void,
-  companion?: string,
-): void {
-  const staged = companion === undefined ? null : `${companion}.tmp`;
-
-  if (!io.exists(written)) {
-    if (staged !== null) {
-      io.remove(staged);
-    }
-
-    return;
-  }
-
-  try {
-    const document = JSON.parse(io.readFile(written)) as Record<
-      string,
-      unknown
-    > | null;
-
-    validate(document);
-
-    if (
-      document === null ||
-      typeof document !== "object" ||
-      (document.partial === undefined && document.stopped === undefined)
-    ) {
-      throw new Error("not a checkpoint");
-    }
-
-    if (protectsOutput(io, output, document as Counted, validate)) {
-      throw new Error("checkpoint measured less than the complete output");
-    }
-
-    io.rename(written, output);
-
-    if (staged !== null && companion !== undefined && io.exists(staged)) {
-      io.rename(staged, companion);
-    }
-  } catch {
-    io.remove(written);
-
-    if (staged !== null) {
-      io.remove(staged);
-    }
-  }
-}
-
 interface Prepared {
   filled: string[];
   program: string;
@@ -131,17 +32,15 @@ interface Prepared {
 }
 
 function prepare(
-  io: Io,
   root: string,
   command: string[],
   commit: string,
   output: string,
-  validate: (document: unknown, anyCommit?: boolean) => void,
-  companion?: string,
+  promote?: () => void,
 ): Prepared {
   const written = `${output}.tmp`;
 
-  promoteCheckpoint(io, written, output, validate, companion);
+  promote?.();
 
   const filled = command.map((item) => fill(item, root, commit, written));
   const [program, ...rest] = filled as [string, ...string[]];
@@ -160,20 +59,11 @@ export async function runRegisteredAsync(
   options: Omit<RunOptions, "cwd">,
   keepStderr: (stderr: string) => string,
   reports: () => boolean = () => false,
-  companionPath?: string,
+  promote?: () => void,
 ): Promise<RegisteredRun> {
-  const companion = what === "findings" ? companionPath : undefined;
-  const prepared = prepare(
-    io,
-    root,
-    command,
-    commit,
-    output,
-    validate,
-    companion,
-  );
+  const prepared = prepare(root, command, commit, output, promote);
   const unregister = registerPending(() => {
-    promoteCheckpoint(io, prepared.written, output, validate, companion);
+    promote?.();
   });
   let result: RunResult;
 
@@ -194,7 +84,7 @@ export async function runRegisteredAsync(
     what,
     validate,
     reports(),
-    companion,
+    promote,
   );
 }
 
@@ -206,7 +96,7 @@ function conclude(
   what: string,
   validate: (document: unknown, anyCommit?: boolean) => void,
   reported: boolean,
-  companion?: string,
+  promote?: () => void,
 ): RegisteredRun {
   const stderr = result.stderr.trim();
   const ran = (reason: string | null): RegisteredRun => ({
@@ -220,7 +110,7 @@ function conclude(
     !reported &&
     (result.timedOut || !result.started || result.status !== 0)
   ) {
-    promoteCheckpoint(io, written, output, validate, companion);
+    promote?.();
   }
 
   if (result.timedOut) {

@@ -99,7 +99,9 @@ export class SensorsAdapter implements Sensors, Analysis {
       call.env,
       call.reporting,
       call.manifest,
-      call.companion,
+      () => {
+        this.findings.promote(call.root, call.scope, name, commit);
+      },
     );
   }
 }

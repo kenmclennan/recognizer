@@ -4,6 +4,7 @@ import type {
   PluginEvent,
   SuiteDuration,
 } from "../../../domain/plugin-event.js";
+import type { RunScope } from "../../../domain/run-scope.js";
 import type { SensorRequest } from "../../../domain/sensor-request.js";
 import type { SensorReport } from "../../plugins/check-sensor.js";
 import type {
@@ -53,7 +54,7 @@ export interface SpawnCall {
   manifest: string[] | null;
   commit: string;
   output: string;
-  companion: string;
+  scope: RunScope;
   env: Record<string, string>;
   limits: PluginLimits;
   onEvent: (name: string, event: PluginEvent) => void;

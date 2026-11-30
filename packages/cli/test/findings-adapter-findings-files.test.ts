@@ -2,11 +2,16 @@ import {
   existsSync,
   mkdirSync,
   readdirSync,
+  readFileSync,
   utimesSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { readFindingsFiles, type SensorFindings } from "@recognizer/core";
+import {
+  type RunScope,
+  readFindingsFiles,
+  type SensorFindings,
+} from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { FakeFindingsRepository } from "../../core/test/fakes/fake-findings-repository.js";
@@ -478,4 +483,252 @@ describe("the adapter's findings paths and document reader", () => {
       adapter.overlayPathOf(adapter.findingsPath("/r", "tally", commit)),
     );
   });
+});
+
+describe("promote", () => {
+  const sha = "c".repeat(40);
+  const other = "d".repeat(40);
+  const treeScope: RunScope = { kind: "working-tree" };
+  const commitScope: RunScope = { kind: "commit", commit: sha };
+
+  type Extras = Record<string, unknown>;
+
+  interface Row {
+    title: string;
+    staged: Extras | "invalid-json" | null;
+    stagedCommit?: string;
+    stored?: Extras | "invalid" | null;
+    storedCommit?: string;
+    stagedOverlay?: boolean;
+    scope?: RunScope;
+    outcome: "promoted" | "discarded" | "absent";
+    keepsStored: boolean;
+  }
+
+  const checkpoint = (measured: number): Extras => ({
+    partial: { measured, total: 20 },
+  });
+  const complete = (measured: number): Extras => ({
+    counts: { measured, total: measured },
+  });
+
+  const rows: Row[] = [
+    {
+      title: "a checkpoint measuring more than the complete output replaces it",
+      staged: checkpoint(12),
+      stored: complete(10),
+      stagedOverlay: true,
+      outcome: "promoted",
+      keepsStored: false,
+    },
+    {
+      title:
+        "a checkpoint measuring less than the complete output is discarded",
+      staged: checkpoint(9),
+      stored: complete(10),
+      stagedOverlay: true,
+      outcome: "discarded",
+      keepsStored: true,
+    },
+    {
+      title: "a checkpoint measuring exactly as much replaces the output",
+      staged: checkpoint(10),
+      stored: complete(10),
+      outcome: "promoted",
+      keepsStored: false,
+    },
+    {
+      title: "no staged file is absent and a stray staged overlay is removed",
+      staged: null,
+      stored: complete(10),
+      stagedOverlay: true,
+      outcome: "absent",
+      keepsStored: true,
+    },
+    {
+      title: "a staged complete document is discarded",
+      staged: complete(30),
+      stored: complete(10),
+      outcome: "discarded",
+      keepsStored: true,
+    },
+    {
+      title: "a staged checkpoint for another commit is discarded",
+      staged: checkpoint(30),
+      stagedCommit: other,
+      stored: complete(10),
+      outcome: "discarded",
+      keepsStored: true,
+    },
+    {
+      title: "a staged file that is not valid JSON is discarded",
+      staged: "invalid-json",
+      stored: complete(10),
+      outcome: "discarded",
+      keepsStored: true,
+    },
+    {
+      title: "a stored file that is not valid findings is replaced",
+      staged: checkpoint(1),
+      stored: "invalid",
+      outcome: "promoted",
+      keepsStored: false,
+    },
+    {
+      title: "a stored checkpoint is replaced by a smaller checkpoint",
+      staged: checkpoint(0),
+      stored: checkpoint(5),
+      outcome: "promoted",
+      keepsStored: false,
+    },
+    {
+      title: "a complete output of another commit that measured more is kept",
+      staged: checkpoint(1),
+      stored: complete(10),
+      storedCommit: other,
+      outcome: "discarded",
+      keepsStored: true,
+    },
+    {
+      title: "a commit scope promotes under its commit folder",
+      staged: checkpoint(12),
+      stored: complete(10),
+      stagedOverlay: true,
+      scope: commitScope,
+      outcome: "promoted",
+      keepsStored: false,
+    },
+  ];
+
+  const raw = (extras: Extras, commit: string): FindingsDocument =>
+    document({ commit, ...extras } as Partial<FindingsDocument>);
+
+  const fakeDocument = (extras: Extras, commit: string): SensorFindings => {
+    const { findings_version: _version, ...facts } = raw(extras, commit);
+
+    return facts as unknown as SensorFindings;
+  };
+
+  for (const row of rows) {
+    const scope = row.scope ?? treeScope;
+    const stagedCommit = row.stagedCommit ?? sha;
+    const storedCommit = row.storedCommit ?? sha;
+
+    it(`${row.title} (real adapter)`, () => {
+      const root = makeTempDir("findings-promote-");
+      const adapter = new FindingsAdapter(nodeIo());
+      const path = adapter.findingsPath(root, "duplication", scope);
+      const overlay = adapter.overlayPathOf(path);
+
+      mkdirSync(join(path, ".."), { recursive: true });
+      mkdirSync(join(overlay, ".."), { recursive: true });
+
+      if (row.stored === "invalid") {
+        writeFileSync(path, '{"not":"findings"}');
+      } else if (row.stored !== null && row.stored !== undefined) {
+        writeFileSync(path, JSON.stringify(raw(row.stored, storedCommit)));
+        writeFileSync(overlay, "stored overlay");
+      }
+
+      const storedBytes = existsSync(path) ? readFileSync(path, "utf8") : null;
+
+      if (row.keepsStored) {
+        expect(storedBytes).not.toBeNull();
+      }
+
+      let stagedBytes: string | null = null;
+
+      if (row.staged === "invalid-json") {
+        stagedBytes = "{not json";
+      } else if (row.staged !== null) {
+        stagedBytes = JSON.stringify(raw(row.staged, stagedCommit));
+      }
+
+      if (stagedBytes !== null) {
+        writeFileSync(`${path}.tmp`, stagedBytes);
+      }
+
+      if (row.stagedOverlay === true) {
+        writeFileSync(`${overlay}.tmp`, "staged overlay");
+      }
+
+      expect(adapter.promote(root, scope, "duplication", sha)).toBe(
+        row.outcome,
+      );
+      expect(existsSync(`${path}.tmp`)).toBe(false);
+      expect(existsSync(`${overlay}.tmp`)).toBe(false);
+
+      if (row.keepsStored) {
+        expect(readFileSync(path, "utf8")).toBe(storedBytes);
+      } else {
+        expect(readFileSync(path, "utf8")).toBe(stagedBytes);
+      }
+
+      if (row.outcome === "promoted" && row.stagedOverlay === true) {
+        expect(readFileSync(overlay, "utf8")).toBe("staged overlay");
+      }
+    });
+
+    it(`${row.title} (fake repository)`, () => {
+      if (row.staged === "invalid-json") {
+        return;
+      }
+
+      const fake = new FakeFindingsRepository();
+      const heldStored: SensorFindings | null =
+        row.stored === null ||
+        row.stored === undefined ||
+        row.stored === "invalid"
+          ? null
+          : fakeDocument(row.stored, storedCommit);
+
+      if (row.stored === "invalid") {
+        fake.invalidate("duplication");
+      }
+
+      if (heldStored !== null) {
+        const stored = {
+          name: "duplication",
+          status: "read",
+          document: heldStored,
+        } as const;
+
+        if (scope.kind === "commit") {
+          fake.holdCommit(scope.commit, stored);
+        } else {
+          fake.stored.set("duplication", stored);
+        }
+      }
+
+      if (row.staged !== null) {
+        fake.stage(
+          ROOT,
+          scope,
+          fakeDocument(row.staged, stagedCommit),
+          row.stagedOverlay === true ? ({ findings: [] } as never) : null,
+        );
+      }
+
+      const held = (): SensorFindings | null => {
+        const entry =
+          scope.kind === "commit"
+            ? fake.commits.get(scope.commit)?.stored.get("duplication")
+            : fake.stored.get("duplication");
+
+        return entry?.status === "read" ? entry.document : null;
+      };
+      const before = held();
+
+      expect(fake.promote(ROOT, scope, "duplication", sha)).toBe(row.outcome);
+      expect(fake.staged.size).toBe(0);
+
+      if (row.keepsStored) {
+        expect(held()).toBe(before);
+      } else {
+        expect(held()).toEqual(
+          fakeDocument(row.staged as Extras, stagedCommit),
+        );
+      }
+    });
+  }
 });

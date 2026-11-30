@@ -2,7 +2,9 @@ import { basename, dirname, join } from "node:path";
 import {
   type AccumulatedOverlay,
   type CommitResults,
+  checkpointReplaces,
   InvalidEntity,
+  isCheckpoint,
   type RunScope,
   type SensorFindings,
   type SettleEnding,
@@ -338,4 +340,77 @@ export function settlePair(
   }
 
   return "replaced";
+}
+
+export function promotePair(
+  io: Io,
+  root: string,
+  scope: RunScope,
+  name: string,
+  commit: string,
+): "promoted" | "discarded" | "absent" {
+  const findings = findingsFile(root, name, scope);
+  const overlays = overlayFile(root, name, scope);
+  const stagedFindings = `${findings}.tmp`;
+  const stagedOverlay = `${overlays}.tmp`;
+
+  if (!io.exists(stagedFindings)) {
+    io.remove(stagedOverlay);
+
+    return "absent";
+  }
+
+  if (promotes(io, findings, stagedFindings, name, commit)) {
+    io.rename(stagedFindings, findings);
+
+    if (io.exists(stagedOverlay)) {
+      io.rename(stagedOverlay, overlays);
+    }
+
+    return "promoted";
+  }
+
+  io.remove(stagedFindings);
+  io.remove(stagedOverlay);
+
+  return "discarded";
+}
+
+function promotes(
+  io: Io,
+  stored: string,
+  staged: string,
+  name: string,
+  commit: string,
+): boolean {
+  try {
+    const incoming = readSensorFindings(JSON.parse(io.readFile(staged)), {
+      name,
+      commit,
+    });
+
+    if (!isCheckpoint(incoming)) {
+      return false;
+    }
+
+    return checkpointReplaces(storedFindings(io, stored, name), incoming);
+  } catch {
+    return false;
+  }
+}
+
+function storedFindings(
+  io: Io,
+  stored: string,
+  name: string,
+): SensorFindings | null {
+  if (!io.exists(stored)) {
+    return null;
+  }
+
+  try {
+    return readSensorFindings(JSON.parse(io.readFile(stored)), { name });
+  } catch {
+    return null;
+  }
 }
