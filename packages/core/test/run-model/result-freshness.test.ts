@@ -87,4 +87,31 @@ describe("result freshness", () => {
       outOfDate: ["a.py", "b.py"],
     });
   });
+
+  it("an_added_file_turns_a_held_result_stale_and_the_null_structure_ignores_it", () => {
+    const structure = structureOf({ "a.py": "h1" });
+    const entries = entriesFor({ "a.py": "h1" });
+
+    expect(
+      workOutFreshness(entries, structure, false, "t1", [], []).view().state,
+    ).toBe("current");
+
+    const stale = workOutFreshness(
+      entries,
+      structure,
+      false,
+      "t1",
+      [],
+      ["c.py"],
+    ).view();
+
+    expect(stale.state).toBe("stale");
+    expect(stale.outOfDate).toContain("c.py");
+    expect(
+      workOutFreshness([], null, false, null, [], ["c.py"]).view(),
+    ).toEqual(workOutFreshness([], null, false, null, [], []).view());
+    expect(
+      workOutFreshness(entries, null, false, null, [], ["c.py"]).view(),
+    ).toEqual(workOutFreshness(entries, null, false, null, [], []).view());
+  });
 });

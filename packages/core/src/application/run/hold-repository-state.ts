@@ -838,6 +838,16 @@ export class RepositoryStateHolder {
     ].sort();
   }
 
+  private addedPaths(): string[] {
+    return [
+      ...new Set(
+        (this.scan?.changes.files ?? [])
+          .filter((file) => file.kind === "added")
+          .map((file) => file.path),
+      ),
+    ].sort();
+  }
+
   private workOutFreshness(): void {
     if (!this.digestVerified) {
       return;
@@ -845,9 +855,11 @@ export class RepositoryStateHolder {
 
     const currentTests = this.currentTestsDigest();
     const edited = this.editedPaths();
+    const added = this.addedPaths();
     const key = JSON.stringify([
       currentTests,
       edited,
+      added,
       this.registered,
       this.results.view(this.registered),
       this.run?.id ?? null,
@@ -876,6 +888,7 @@ export class RepositoryStateHolder {
           scoped,
           currentTests,
           edited,
+          added,
         ),
       );
     }
@@ -885,6 +898,7 @@ export class RepositoryStateHolder {
       structure ?? Repository.empty,
       currentTests,
       edited,
+      added,
     );
     this.freshnessKey = key;
   }
@@ -893,6 +907,7 @@ export class RepositoryStateHolder {
     structure: Repository,
     currentTests: string | null,
     edited: readonly string[],
+    added: readonly string[],
   ): Record<string, SensorRowState> {
     const rows: Record<string, SensorRowState> = {};
     const scope = freshnessScope(
@@ -900,6 +915,7 @@ export class RepositoryStateHolder {
       structure,
       buildFreshness(structure, currentTests),
       edited,
+      added,
     );
     const registered = new Set(this.registered);
     const names = new Set([

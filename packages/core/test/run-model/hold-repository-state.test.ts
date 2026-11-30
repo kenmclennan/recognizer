@@ -1448,6 +1448,92 @@ describe("repository state holder installed facts", () => {
       expect(holder.current().revision).toBe(before.revision + 1);
     });
 
+    const added = (...paths: string[]) => ({
+      files: paths.map((path) => ({ path, kind: "added" as const })),
+      moved: null,
+    });
+
+    it("an_added_file_turns_the_row_and_the_freshness_stale", () => {
+      const holder = heldOver(["tally"], [{ "a.py": "h1" }]);
+      const before = holder.current();
+
+      expect(before.rows.tally).toBe("ran");
+
+      holder.scanChanged(added("c.py"));
+
+      expect(holder.current().rows.tally).toBe("stale");
+      expect(holder.current().freshness.tally?.state).toBe("stale");
+      expect(holder.current().freshness.tally?.outOfDate).toContain("c.py");
+      expect(holder.current().revision).toBe(before.revision + 1);
+    });
+
+    it("an_added_file_the_sensor_already_measured_leaves_the_row_current", () => {
+      const holder = heldOver(["tally"], [{ "a.py": "h1", "c.py": "h3" }]);
+
+      holder.scanChanged(added("c.py"));
+
+      expect(holder.current().rows.tally).toBe("ran");
+    });
+
+    it("one_added_one_edited_and_one_other_file_are_each_handled", () => {
+      const holder = heldOver(
+        ["tally", "other"],
+        [{ "a.py": "h1" }, { "b.py": "h2" }],
+      );
+
+      holder.scanChanged({
+        files: [
+          { path: "a.py", kind: "modified" },
+          { path: "c.py", kind: "added" },
+        ],
+        moved: null,
+      });
+
+      const state = holder.current();
+
+      expect(state.freshness.tally?.state).toBe("stale");
+      expect([...(state.freshness.tally?.outOfDate ?? [])].sort()).toEqual([
+        "a.py",
+        "c.py",
+      ]);
+      expect(state.freshness.other?.state).toBe("stale");
+      expect(state.freshness.other?.outOfDate).not.toContain("b.py");
+      expect(state.freshness.tally?.outOfDate).not.toContain("b.py");
+    });
+
+    it("a_removed_added_file_turns_the_row_current_again", () => {
+      const holder = heldOver(["tally"], [{ "a.py": "h1" }]);
+
+      holder.scanChanged(added("c.py"));
+      holder.scanChanged({ files: [], moved: null });
+
+      expect(holder.current().rows.tally).toBe("ran");
+      expect(holder.current().freshness.tally?.state).toBe("current");
+    });
+
+    it("an_unchanged_added_list_does_not_advance_the_revision", () => {
+      const holder = heldOver(["tally"], [{ "a.py": "h1" }]);
+      const before = holder.current().revision;
+
+      holder.scanChanged(added("c.py"));
+
+      const first = holder.current().revision;
+
+      expect(first).toBe(before + 1);
+
+      holder.scanChanged({ ...added("c.py") });
+
+      expect(holder.current().revision).toBe(first);
+    });
+
+    it("an_added_path_sharing_a_prefix_with_a_measured_file_is_missing_not_current", () => {
+      const holder = heldOver(["tally"], [{ "a.py": "h1", "c.py": "h3" }]);
+
+      holder.scanChanged(added("c.py", "c.pyi"));
+
+      expect(holder.current().freshness.tally?.outOfDate).toContain("c.pyi");
+    });
+
     it("reverting_the_edit_turns_the_row_current_again", () => {
       const holder = heldOver(["tally"], [{ "a.py": "h1" }]);
 
