@@ -221,7 +221,7 @@ describe("a stopped run through the service", () => {
   );
 
   it(
-    "a_run_stopped_before_its_first_result_keeps_an_earlier_stopped_result",
+    "a_run_stopped_before_its_first_result_replaces_an_earlier_stopped_result",
     async () => {
       const gate = makeTempDir("reported-service-gate-");
       const root = repository();
@@ -261,12 +261,10 @@ describe("a stopped run through the service", () => {
 
         await stopRun("settle");
 
-        expect(readFileSync(file("findings", "crap.json"), "utf8")).toBe(
-          before,
-        );
-        expect(read(root, "overlays", "crap.json").values).toEqual({
-          crap: { full: 7 },
-        });
+        const after = readFileSync(file("findings", "crap.json"), "utf8");
+
+        expect(after).not.toBe(before);
+        expect(JSON.parse(after).stopped).toEqual({ measured: 0, total: 1 });
       } finally {
         await serve.close();
       }

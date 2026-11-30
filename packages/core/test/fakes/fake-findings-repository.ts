@@ -177,7 +177,7 @@ export class FakeFindingsRepository implements FindingsRepository {
     _root: string,
     scope: RunScope,
     name: string,
-    _ending: SettleEnding,
+    ending: SettleEnding,
   ): "replaced" | "kept" {
     const key = `${scopeKey(scope)}::${name}`;
     const staged = this.staged.get(key);
@@ -187,6 +187,18 @@ export class FakeFindingsRepository implements FindingsRepository {
     }
 
     this.staged.delete(key);
+
+    if (ending === "checkpoint") {
+      const held =
+        scope.kind === "commit"
+          ? this.commits.get(scope.commit)?.stored.get(name)
+          : this.stored.get(name);
+      const existing = held?.status === "read" ? held.document : null;
+
+      if (!checkpointReplaces(existing, staged.document)) {
+        return "kept";
+      }
+    }
 
     const text = `overlay of ${name}`;
     const stored: StoredFindings = {
