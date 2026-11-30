@@ -1,6 +1,6 @@
 from conftest import REPOSITORY
 
-from recognizer_sensors.crap.jacoco import merge_coverage, parse_jacoco
+from recognizer_sensors.shared.jacoco import merge_coverage, parse_jacoco
 
 REPORT = (REPOSITORY / "fixtures" / "crap" / "jacoco" / "report.xml").read_text()
 

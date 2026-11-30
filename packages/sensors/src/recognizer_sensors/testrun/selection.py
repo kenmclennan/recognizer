@@ -1,4 +1,4 @@
-from recognizer_sensors.crap.lcov import Coverage
+from recognizer_sensors.shared.lcov import Coverage
 
 Selection = dict[str, dict[int, frozenset[str]]]
 
