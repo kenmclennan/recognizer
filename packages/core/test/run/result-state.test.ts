@@ -226,4 +226,44 @@ describe("result state", () => {
       analysisState(matching([{ path: "a" }, { path: "x" }]), ["a", "b"]),
     ).toEqual({ kind: "out-of-date", modules: ["a"] });
   });
+
+  it("an added file outside the scanned modules is out of date for the scan and structural analysis", () => {
+    const given = input({
+      scan: { scannedAt: 5, changes: { files: [{ path: "n" }], moved: null } },
+    });
+
+    expect(structureChanged(given, ["a", "b"])).toEqual([]);
+    expect(scanState(given, ["a", "b"]).kind).toBe("current");
+    expect(analysisState(matching([{ path: "n" }]), ["a", "b"]).kind).toBe(
+      "current",
+    );
+    expect(structureChanged(given, ["a", "b"], ["n"])).toEqual(["n"]);
+    expect(scanState(given, ["a", "b"], ["n"])).toEqual({
+      kind: "out-of-date",
+      modules: ["n"],
+    });
+    expect(analysisState(matching([{ path: "n" }]), ["a", "b"], ["n"])).toEqual(
+      { kind: "out-of-date", modules: ["n"] },
+    );
+  });
+
+  it("an edited file, an added file and a current file are each listed once", () => {
+    const given = input({
+      scan: { scannedAt: 5, changes: { files: [{ path: "a" }], moved: null } },
+    });
+
+    expect(structureChanged(given, ["a", "b"], ["n"])).toEqual(["a", "n"]);
+  });
+
+  it("an added path that is also a module is listed once", () => {
+    const given = input({
+      scan: { scannedAt: 5, changes: { files: [{ path: "a" }], moved: null } },
+    });
+
+    expect(structureChanged(given, ["a", "b"], ["a"])).toEqual(["a"]);
+  });
+
+  it("an added path sharing a prefix with a module is its own entry", () => {
+    expect(structureChanged(input(), ["a.ts"], ["a.tsx"])).toEqual(["a.tsx"]);
+  });
 });

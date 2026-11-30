@@ -35,12 +35,22 @@ const member = (name: string, line: number) => ({
   params: [],
   returns: "int",
 });
+const REPOSITORY_FILES: Record<string, string> = {
+  "api/package.json": JSON.stringify({ name: "@sample/api", type: "module" }),
+  "api/src/a.ts": "export const a = 1;\n",
+  "package.json": JSON.stringify({ private: true, workspaces: ["api"] }),
+};
+
 const SCAN = {
   commit: "cur1234",
   modified: false,
   files: [
     { path: IDS[0], hash: HA },
     { path: IDS[1], hash: HB },
+    ...Object.entries(REPOSITORY_FILES).map(([path, text]) => ({
+      path,
+      hash: digestOf(text),
+    })),
   ],
   modules: [
     { id: IDS[0], kind: "module", members: [member("f", 1), member("g", 5)] },

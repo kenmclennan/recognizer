@@ -182,6 +182,16 @@ export function scopeModules(input: PanelInput): string[] {
   return input.lines.modules;
 }
 
+export function scopeAdded(input: PanelInput): string[] {
+  if (input.scan === null || (input.ticks.onlyView && input.view)) {
+    return [];
+  }
+
+  return input.scan.changes.files
+    .filter(({ kind }) => kind === "added")
+    .map(({ path }) => path);
+}
+
 function inScopeOrder(modules: string[], ids: Set<string>): string[] {
   return modules.filter((id) => ids.has(id));
 }
@@ -606,6 +616,7 @@ export function wordFreshness(
   sensors: RowSensor[],
 ): FreshnessModel {
   const modules = scopeModules(input);
+  const added = scopeAdded(input);
   const facts = {
     ...input,
     scansCommit:
@@ -617,14 +628,14 @@ export function wordFreshness(
     {
       key: SCAN_KEY,
       name: "Structure",
-      state: scanState(facts, modules),
+      state: scanState(facts, modules, added),
       tickable: false,
       scoped: false,
     },
     {
       key: ANALYSIS_KEY,
       name: input.analysisDisplay ?? STRUCTURAL_ANALYSIS_MANIFEST.display,
-      state: analysisState(facts, modules),
+      state: analysisState(facts, modules, added),
       tickable: true,
       scoped: false,
     },
@@ -664,7 +675,7 @@ export function wordFreshness(
   const update = withUnscanned(modules, wanted);
   const structureSet = new Set(structureIds);
   const sensorKind = new Map(rows.map(({ key, state }) => [key, state.kind]));
-  const changed = inScopeOrder(modules, structureSet);
+  const changed = withUnscanned(modules, structureSet);
   const noResult = noResultOf(input, sensors, rows);
   const runModules = input.runModules ?? 0;
   const whole = !(input.ticks.onlyView && input.view);

@@ -40,6 +40,7 @@ import {
   type ResultState,
   SCAN_KEY,
   type StateText,
+  scopeAdded,
   scopeModules,
   stateText,
   structureChanged,
@@ -180,16 +181,6 @@ function editedFiles(input: PanelInput, modules: string[]): string[] {
   return modules.filter((id) => paths.has(id));
 }
 
-function addedFiles(input: PanelInput): string[] {
-  if (input.scan === null || scopedIds(input) !== null) {
-    return [];
-  }
-
-  return input.scan.changes.files
-    .filter(({ kind }) => kind === "added")
-    .map(({ path }) => path);
-}
-
 export function planRequestOf(given: PanelInput): PlanRequest {
   const input = effectiveInput(given);
 
@@ -198,9 +189,9 @@ export function planRequestOf(given: PanelInput): PlanRequest {
     mode: input.mode ?? "bring",
     ticks: input.ticks,
     scope: scopedIds(input),
-    changed: structureChanged(input, scopeModules(input)),
+    changed: structureChanged(input, scopeModules(input), scopeAdded(input)),
     edited: editedFiles(input, scopeModules(input)),
-    added: addedFiles(input),
+    added: scopeAdded(input),
   };
 }
 

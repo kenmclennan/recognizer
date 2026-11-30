@@ -1675,6 +1675,38 @@ describe("scanPanel freshness", () => {
     });
   });
 
+  it("reads Structural analysis out of date for a file added since the scan", () => {
+    const given = base({ "a.py": "ha", "b.py": "hb" });
+    const withAdded: PanelInput = {
+      ...given,
+      scan: {
+        ...SCAN,
+        changes: { files: [{ path: "new.ts", kind: "added" }], moved: null },
+      },
+    };
+    const row = scanPanel(withAdded).rows.find(
+      ({ key }) => key === "structure",
+    );
+
+    expect(row).toBeDefined();
+    expect(row?.state).toEqual({ kind: "out-of-date", modules: ["new.ts"] });
+    expect(planRequestOf(withAdded).changed).toEqual(["new.ts"]);
+    expect(planRequestOf(withAdded).added).toEqual(["new.ts"]);
+
+    const scoped: PanelInput = {
+      ...withAdded,
+      view: { name: "engine", modules: ["a.py"] },
+      ticks: { ...given.ticks, onlyView: true },
+    };
+    const scopedRow = scanPanel(scoped).rows.find(
+      ({ key }) => key === "structure",
+    );
+
+    expect(scopedRow?.state.kind).toBe("current");
+    expect(planRequestOf(scoped).added).toEqual([]);
+    expect(planRequestOf(scoped).changed).toEqual([]);
+  });
+
   it("leaves a sensor current for an added file when the scope is limited to a view", () => {
     const given = base({ "a.py": "ha", "b.py": "hb" });
     const model = scanPanel({

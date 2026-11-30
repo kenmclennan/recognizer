@@ -121,6 +121,7 @@ export function runningState(
 export function structureChanged(
   input: ResultInput,
   modules: string[],
+  added: readonly string[] = [],
 ): string[] {
   if (input.scan === null) {
     return [];
@@ -130,7 +131,10 @@ export function structureChanged(
 
   const paths = new Set(files.map(({ path }) => path));
 
-  return modules.filter((id) => paths.has(id));
+  const known = new Set(modules);
+  const extra = [...new Set(added)].filter((id) => !known.has(id)).sort();
+
+  return [...modules.filter((id) => paths.has(id)), ...extra];
 }
 
 function currentAt(key: string, input: ResultInput): number | null {
@@ -249,7 +253,11 @@ export function describeState(
   };
 }
 
-export function scanState(input: ResultInput, modules: string[]): ResultState {
+export function scanState(
+  input: ResultInput,
+  modules: string[],
+  added: readonly string[] = [],
+): ResultState {
   const running = runningState(SCAN_KEY, input);
 
   if (running !== null) {
@@ -260,7 +268,7 @@ export function scanState(input: ResultInput, modules: string[]): ResultState {
     return { kind: "never-run" };
   }
 
-  const changed = structureChanged(input, modules);
+  const changed = structureChanged(input, modules, added);
 
   return changed.length > 0
     ? { kind: "out-of-date", modules: changed }
@@ -270,6 +278,7 @@ export function scanState(input: ResultInput, modules: string[]): ResultState {
 export function analysisState(
   input: ResultInput,
   modules: string[],
+  added: readonly string[] = [],
 ): ResultState {
   const running = runningState(ANALYSIS_KEY, input);
 
@@ -304,7 +313,7 @@ export function analysisState(
     return { kind: "checking" };
   }
 
-  const pending = structureChanged(input, modules);
+  const pending = structureChanged(input, modules, added);
 
   if (pending.length > 0) {
     return { kind: "out-of-date", modules: pending };

@@ -84,7 +84,12 @@ When("a bring is planned", async function (this: ScanWorld) {
     ticks: ticksOf({ ticked: this.ticked }),
     edited: edits.get(this) ?? [],
     added: additions.get(this) ?? [],
-    changed: switched.has(this) ? Object.keys(FILES) : (edits.get(this) ?? []),
+    changed: [
+      ...new Set([
+        ...(switched.has(this) ? Object.keys(FILES) : (edits.get(this) ?? [])),
+        ...(additions.get(this) ?? []),
+      ]),
+    ],
   });
 });
 

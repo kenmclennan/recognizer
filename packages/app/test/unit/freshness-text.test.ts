@@ -10,6 +10,7 @@ import {
   type FreshnessModel,
   findingsActionOf,
   type ResultState,
+  scopeAdded,
   stateText,
   wordFreshness,
 } from "../../src/freshness-text";
@@ -420,6 +421,48 @@ describe("freshness model sensor gaps and excluded files", () => {
     expect(model.update.length).toBeGreaterThan(0);
     expect(model.update).toContain("new.py");
     expect(model.action.primary.label).not.toBe("Up to date");
+  });
+
+  it("counts an added file as changed for Structure", () => {
+    const model = modelOf(IDS, {
+      scan: scanState([{ path: "new.py", kind: "added" }]),
+      sensors: [ran("crap", IDS), ran("mutation", IDS)],
+    });
+    const row = model.rows.find(({ key }) => key === "scan");
+
+    expect(row).toBeDefined();
+    expect(row?.state).toEqual({ kind: "out-of-date", modules: ["new.py"] });
+    expect(model.changed).toEqual(["new.py"]);
+    expect(model.summary.head).toBe("1 file changed since it was scanned");
+    expect(model.update).toEqual(["new.py"]);
+    expect(model.action.primary.label).toBe("Update 1 file");
+  });
+
+  it("leaves Structure current for an added file when the scope is limited to a view", () => {
+    const model = modelOf(IDS, {
+      scan: scanState([{ path: "new.py", kind: "added" }]),
+      sensors: [ran("crap", IDS), ran("mutation", IDS)],
+      view: { name: "v", modules: ["a.py"] } as never,
+      ticks: {
+        describe: true,
+        analysis: true,
+        ticked: [],
+        armed: ["crap", "mutation"],
+        onlyView: true,
+        suites: {},
+        folds: [],
+      },
+    });
+    const row = model.rows.find(({ key }) => key === "scan");
+
+    expect(model.changed).toEqual([]);
+    expect(row?.state.kind).toBe("current");
+  });
+
+  it("counts a file listed only by a moved scan as nothing", () => {
+    const given = plannedInput(IDS, { scan: scanState([], true) }, SENSORS);
+
+    expect(scopeAdded(given)).toEqual([]);
   });
 
   it("reads a sensor-only gap as behind, not changed, and offers the update", () => {
