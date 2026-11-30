@@ -104,11 +104,10 @@ const SCENARIOS = (): Record<string, LookScenario> => ({
 
 const HARNESS = (recordings: unknown) => `
 window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
-import { drawRecording } from ${JSON.stringify(here("../test/look-draw.ts"))};
+import { drawRecording, settle } from ${JSON.stringify(here("../test/look-draw.ts"))};
 ${FAKE_WORKER}
 const recordings = ${JSON.stringify(recordings)};
 
-const tick = () => new Promise((resolve) => setTimeout(resolve, 40));
 const click = (node) => node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
 const host = document.getElementById("content");
 const q = (selector) => host.querySelector(selector);
@@ -118,7 +117,7 @@ const cs = (node) => getComputedStyle(node);
 async function open(name, until) {
   host.replaceChildren();
   const drawn = await drawRecording(host, recordings[name], until === undefined ? {} : { until });
-  await tick();
+  await settle();
   return drawn;
 }
 
@@ -130,18 +129,18 @@ const changed = () => {
 async function select(id) {
   if (!q('.tree .row[data-path="' + id + '"]')) {
     click(q('.tree .row[data-path="p"] .name'));
-    await tick();
+    await settle();
   }
   const check = q('.tree .row[data-path="' + id + '"] .reye');
   if (check.getAttribute("aria-pressed") !== "true") {
     click(check);
-    await tick();
+    await settle();
   }
   click(q('.box[data-id="' + id + '"] .box-body'));
-  await tick();
+  await settle();
   if (!q(".inspector-panel .pswitch")) {
     click(q('.selection-bar [aria-label^="Contents"]'));
-    await tick();
+    await settle();
   }
 }
 
@@ -182,24 +181,24 @@ function snap(scope) {
   facts.beforeEdit = snap().present;
   drawn.release("edited");
   changed();
-  await tick();
+  await settle();
   facts.afterEdit = snap();
   drawn.release("invalid");
   changed();
-  await tick();
+  await settle();
   facts.invalid = snap();
   drawn.dispose();
 
   drawn = await open("states");
   await select("p/m.py");
   click(q('.selection-bar [aria-label^="Dependencies"]'));
-  await tick();
+  await settle();
   facts.dependenciesTab = qa(".inspector-panel .responsibility").length;
   click(q('.inspector-panel .row[data-id="p/o.py"][data-follow="uses"]').parentElement.querySelector(".follow"));
-  await tick();
+  await settle();
   for (const panel of qa(".inspector-panel")) {
     const contents = [...panel.querySelectorAll(".itabs button")].find((b) => b.textContent.startsWith("Contents"));
-    if (contents) { click(contents); await tick(); }
+    if (contents) { click(contents); await settle(); }
   }
   facts.trail = qa(".inspector-panel").map((p) => ({ name: p.querySelector(".ih-name").textContent, row: snap(p).text }));
 

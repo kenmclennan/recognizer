@@ -114,13 +114,12 @@ const scenario = (testText: string, extra: Record<string, unknown> = {}) => ({
 
 const HARNESS = (recordings: unknown) => `
 window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
-import { drawRecording } from ${JSON.stringify(here("../test/look-draw.ts"))};
+import { drawRecording, settle } from ${JSON.stringify(here("../test/look-draw.ts"))};
 ${FAKE_WORKER}
 
 const recordings = ${JSON.stringify(recordings)};
 const ids = ["app/a.py", "app/b.py"];
 
-const tick = () => new Promise((resolve) => setTimeout(resolve, 60));
 const click = (node) => node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
 const host = document.getElementById("content");
 const q = (selector) => host.querySelector(selector);
@@ -131,31 +130,31 @@ const barsOf = (id) => qa('.box[data-id="' + id + '"] .metric-bar').length;
 const discOf = (id) => q('.box[data-id="' + id + '"] .disc-fill').getAttribute("class");
 const tablesFor = async (id) => {
   click(q('.box[data-id="' + id + '"] .box-body'));
-  await tick();
+  await settle();
   if (!q(".inspector-panel .pswitch")) {
     click(q('.selection-bar [aria-label^="Contents"]'));
-    await tick();
+    await settle();
   }
-  await tick();
+  await settle();
   return qa(".inspector-panel .fn-metrics").map((row) => [...row.querySelectorAll(".fn-metric")].map((item) => item.firstChild.textContent + " " + item.querySelector("b").textContent));
 };
 
 async function observe(name) {
   host.replaceChildren();
   const drawn = await drawRecording(host, recordings[name]);
-  await tick();
+  await settle();
   click(q('.tree .row[data-path="app"] .name'));
-  await tick();
+  await settle();
   for (const id of ids) {
     click(q('.tree .row[data-path="' + id + '"] .reye'));
-    await tick();
+    await settle();
   }
   click(q(".metrics-toggle"));
-  await tick();
+  await settle();
   const row = q('.metric-row[data-metric="crap/coverage"]');
   const rowDisabled = row.classList.contains("disabled");
   click(row);
-  await tick();
+  await settle();
   const boxHeight = (id) => Number(q('.box[data-id="' + id + '"] .box-body').getAttribute("height"));
   const seen = {
     rowDisabled,
@@ -175,7 +174,7 @@ async function observe(name) {
   seen.tablesB = await tablesFor("app/b.py");
 
   click(q(".rail-findings"));
-  await tick();
+  await settle();
   const line = q(".findings-line");
   seen.line = line === null ? null : line.textContent;
   const stale = q(".findings-fresh-text");

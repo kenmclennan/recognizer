@@ -146,12 +146,11 @@ const scenario = (
 
 const HARNESS = (recordings: unknown) => `
 window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
-import { drawRecording } from ${JSON.stringify(here("../test/look-draw.ts"))};
+import { drawRecording, settle } from ${JSON.stringify(here("../test/look-draw.ts"))};
 ${FAKE_WORKER}
 
 const recordings = ${JSON.stringify(recordings)};
 
-const tick = () => new Promise((resolve) => setTimeout(resolve, 60));
 const click = (node) => node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
 const host = document.getElementById("content");
 const q = (selector) => host.querySelector(selector);
@@ -169,29 +168,29 @@ async function look() {
   if (!q('.box[data-id="app/risk.py"]')) {
     if (!q('.tree .row[data-path="app/risk.py"]')) {
       click(q('.tree .row[data-path="app"] .name'));
-      await tick();
+      await settle();
     }
     click(q('.tree .row[data-path="app/risk.py"] .reye'));
-    await tick();
+    await settle();
   }
   click(q('.box[data-id="app/risk.py"] .box-body'));
-  await tick();
+  await settle();
   if (!q(".inspector-panel .pswitch")) {
     click(q('.selection-bar [aria-label^="Contents"]'));
-    await tick();
+    await settle();
   }
 }
 
 (async () => {
   let drawn = await drawRecording(host, recordings.current);
-  await tick();
+  await settle();
   await look();
   click(q(".metrics-toggle"));
-  await tick();
+  await settle();
   click(q('.metric-row[data-metric="structure/complexity"]'));
-  await tick();
+  await settle();
   click(q('.metric-row[data-metric="crap/coverage"]'));
-  await tick();
+  await settle();
   facts.currentBars = bars();
   facts.currentTables = tables();
   facts.currentFunctions = functionRows();
@@ -201,10 +200,10 @@ async function look() {
   drawn.dispose();
   host.replaceChildren();
   drawn = await drawRecording(host, recordings.stale, { carried });
-  await tick();
+  await settle();
   await look();
   click(q(".metrics-toggle"));
-  await tick();
+  await settle();
   facts.staleBars = bars();
   facts.staleTables = tables();
   facts.staleFunctions = functionRows();
@@ -212,7 +211,7 @@ async function look() {
   facts.staleRows = qa(".metric-row").map((row) => ({ key: row.dataset.metric, disabled: row.classList.contains("disabled") }));
   facts.staleNotes = qa(".metric-note").map((note) => note.textContent);
   click(q('.metric-row[data-metric="structure/complexity"]'));
-  await tick();
+  await settle();
   facts.staleBarsAfterClick = bars();
 
   document.getElementById("out").textContent = btoa(unescape(encodeURIComponent(JSON.stringify(facts))));

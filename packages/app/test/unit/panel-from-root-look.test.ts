@@ -6,20 +6,19 @@ import { lookRoot } from "../look-root";
 function harness(recording: unknown): string {
   return `
 window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
-import { drawRecording } from ${JSON.stringify(here("../test/look-draw.ts"))};
+import { drawRecording, settle } from ${JSON.stringify(here("../test/look-draw.ts"))};
 ${FAKE_WORKER}
 
 const recording = ${JSON.stringify(recording)};
-const tick = () => new Promise((resolve) => setTimeout(resolve, 60));
 
 (async () => {
   const container = document.getElementById("content");
 
   await drawRecording(container, recording);
-  await tick();
+  await settle();
   container.querySelector(".rail-scan").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-  await tick();
-  await tick();
+  await settle();
+  await settle();
 
   const rows = [...container.querySelectorAll(".scan-row")].map((node) => ({ sensor: node.dataset.sensor }));
 
