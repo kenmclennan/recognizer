@@ -9,8 +9,6 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from recognizer_sensors import events
-from recognizer_sensors.crap.jacoco import merge_coverage, parse_jacoco
-from recognizer_sensors.crap.lcov import Coverage, parse_lcov
 from recognizer_sensors.hashes import listed_files
 from recognizer_sensors.history import Tracker
 from recognizer_sensors.mutation import commands
@@ -22,13 +20,15 @@ from recognizer_sensors.mutation.commands import (
 from recognizer_sensors.mutation.runner import (
     STOP,
     StoppedBeforeMutation,
-    copy_repository,
     run_test_command,
 )
-from recognizer_sensors.mutation.test_files import is_test_file
 from recognizer_sensors.parsing import parse
 from recognizer_sensors.scans import Scan
 from recognizer_sensors.settings import MeasurementError, Refusal, diagnose
+from recognizer_sensors.shared.jacoco import merge_coverage, parse_jacoco
+from recognizer_sensors.shared.lcov import Coverage, parse_lcov
+from recognizer_sensors.shared.repository_copy import copy_repository
+from recognizer_sensors.shared.test_files import is_test_file
 from recognizer_sensors.testrun.contexts import PYTHON_DATA, ContextSelection, PythonContexts
 from recognizer_sensors.testrun.failures import (
     carry_could_help,

@@ -11,15 +11,14 @@ from recognizer_sensors.mutation.runner import (
     Mutant,
     MutantCopies,
     ResetFailed,
-    copy_repository,
     new_work_folder,
     remove_stale_work_folders,
     remove_work_folder,
 )
+from recognizer_sensors.shared.repository_copy import copy_repository
 from recognizer_sensors.testrun.suites import Suite
 
 SUITE = Suite("t", "python", ".", "true", None, {}, "cov.info", "lcov", None)
-
 PYPROJECT = '[project]\nname = "t"\nversion = "0"\nrequires-python = ">=3.11"\n'
 
 MODULE = "def f(a):\n    if a:\n        return 1\n    return 2\n\n\ndef g(a):\n    return a\n"

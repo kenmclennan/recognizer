@@ -2,9 +2,9 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from recognizer_sensors.crap.jacoco import merge_coverage, parse_jacoco
-from recognizer_sensors.crap.lcov import Coverage, parse_lcov
 from recognizer_sensors.scans import Scan
+from recognizer_sensors.shared.jacoco import merge_coverage, parse_jacoco
+from recognizer_sensors.shared.lcov import Coverage, parse_lcov
 
 LOG = Path(".recognizer") / "cache" / "coverage" / "last-run.log"
 

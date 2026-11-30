@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from recognizer_sensors.mutation.test_files import (
+from recognizer_sensors.shared.test_files import (
     SCRIPT_EXTENSIONS,
     is_script_test_file,
     is_test_entry,

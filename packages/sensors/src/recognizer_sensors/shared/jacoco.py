@@ -2,7 +2,7 @@ import io
 import sys
 import xml.etree.ElementTree as ElementTree
 
-from recognizer_sensors.crap.lcov import Coverage
+from recognizer_sensors.shared.lcov import Coverage
 
 CONVENTIONAL_ROOTS = ("/src/main/kotlin/", "/src/main/java/", "/src/test/")
 EXAMPLE_LIMIT = 3
