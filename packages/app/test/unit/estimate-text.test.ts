@@ -402,9 +402,7 @@ describe("the Mutation estimate counts the functions it will measure", () => {
 
     expect(parts).toHaveLength(1);
     expect(parts[0]?.ms).toBe(9000);
-    expect(parts[0]?.basis).toBe(
-      "nothing to measure; the baseline and coverage runs only",
-    );
+    expect(parts[0]?.basis).toBe("nothing to measure; the fixed run only");
     expect(line.text).toBe("Under a minute");
   });
 

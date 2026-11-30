@@ -296,8 +296,8 @@ function summarize(
       }
 
       return single
-        ? ` ${sensor} has no result for ${changedList(modules)}: its suite's coverage report does not include it.`
-        : ` ${sensor} has no result for ${changedList(modules)}: their suites' coverage reports do not include them.`;
+        ? ` ${sensor} has no result for ${changedList(modules)}: its suite's results do not include it.`
+        : ` ${sensor} has no result for ${changedList(modules)}: their suites' results do not include them.`;
     })
     .join("");
   const tickedBehind = rows.filter(

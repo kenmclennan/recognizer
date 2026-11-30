@@ -532,7 +532,7 @@ export function openSetupModal(deps: SetupModalDeps): SetupModal {
                   el(
                     "div",
                     "sw-needs",
-                    "Needs your tests, run with coverage. The next step sets that up.",
+                    "Needs your tests run. The next step sets that up.",
                   ),
                 ]
               : []),
@@ -857,7 +857,7 @@ export function openSetupModal(deps: SetupModalDeps): SetupModal {
       el(
         "p",
         "sw-lead-text",
-        `${who.join(" and ")} run${who.length > 1 ? "" : "s"} your tests with coverage turned on. These are the test runners found in the repository, and the command Recognizer will use for each. Change a command, or add environment variables, if your tests need them.`,
+        `${who.join(" and ")} run${who.length > 1 ? "" : "s"} your tests. These are the test runners found in the repository, and the command Recognizer will use for each. Change a command, or add environment variables, if your tests need them.`,
       ),
     );
 
@@ -910,7 +910,7 @@ export function openSetupModal(deps: SetupModalDeps): SetupModal {
             "div",
             "sw-what",
             tried.ok
-              ? "Every command ran and measured coverage"
+              ? "Every command ran and left its results"
               : "Some commands did not get ready",
           ),
           ...tried.runners.flatMap((one) => [

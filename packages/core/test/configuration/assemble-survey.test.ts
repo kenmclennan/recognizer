@@ -327,6 +327,40 @@ describe("assembling the survey answers", () => {
     expect(mixed.notes[0]?.text).toMatch(/sets env, which core writes itself/);
   });
 
+  it("reserves a published suite key's first segment", () => {
+    const keys = [{ key: "tests.<name>.shard", values: ["a", "b"] }];
+    const withSettings = (settings: Record<string, string>) =>
+      assembleRunners(
+        [
+          answered("a", 1, {
+            runners: [runner("x", "x/package.json", { settings })],
+          }),
+        ],
+        ROOT,
+        new Set(),
+        keys,
+      );
+    const unpublished = assembleRunners(
+      [
+        answered("a", 1, {
+          runners: [
+            runner("x", "x/package.json", { settings: { shard: "a" } }),
+          ],
+        }),
+      ],
+      ROOT,
+    );
+
+    expect(withSettings({ shard: "a" }).notes[0]?.text).toMatch(
+      /sets shard, which core writes itself/,
+    );
+    expect(unpublished.runners).toHaveLength(1);
+    expect(withSettings({ runner: "vitest" }).runners).toHaveLength(1);
+    expect(withSettings({ env: "FOO" }).notes[0]?.text).toMatch(
+      /sets env, which core writes itself/,
+    );
+  });
+
   it("carries a tool of any kind through to the survey unchanged", () => {
     const assembled = assembleRunners(
       [
