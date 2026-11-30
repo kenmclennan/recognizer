@@ -1,9 +1,20 @@
-import { copyFileSync, existsSync, readdirSync } from "node:fs";
+import { copyFileSync, existsSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import type { PluginKind } from "@recognizer/core";
+import {
+  type PluginKind,
+  type RegisteredPlugin,
+  registrationFileName,
+  serializeRegistration,
+} from "@recognizer/core";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
-import { PluginRegistrationsAdapter } from "../src/adapters/filesystem/plugin-registrations-adapter.js";
 import { type Io, nodeIo } from "../src/cli.js";
+
+function writeRegistration(folder: string, entry: RegisteredPlugin): void {
+  writeFileSync(
+    join(folder, registrationFileName(entry.kind, entry.name)),
+    serializeRegistration(entry),
+  );
+}
 
 const PROGRAM = /^recognizer-(scan|sense|describe)-([a-z0-9][a-z0-9_-]*)$/;
 const KINDS: Record<string, PluginKind> = {
@@ -73,7 +84,7 @@ export function registerShim(path: string): string | undefined {
   };
 
   for (const folder of [registry, ...(linked.get(dirname(path)) ?? [])]) {
-    new PluginRegistrationsAdapter(registryIo(folder)).register(entry);
+    writeRegistration(folder, entry);
   }
 
   return join(registry);
@@ -104,9 +115,7 @@ export function registerWords(
   name: string,
   command: string[],
 ): void {
-  new PluginRegistrationsAdapter(
-    registryIo(registryFolderFor(directory)),
-  ).register({
+  writeRegistration(registryFolderFor(directory), {
     kind,
     name,
     command,
