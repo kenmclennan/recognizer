@@ -95,6 +95,7 @@ function snapshot(
     freshness: {},
     unreadableReports: 0,
     inputsDigest: "d",
+    planInputsDigest: "p",
     analysis: analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
     rows: {},
     ...extra,
@@ -485,6 +486,15 @@ describe("the run card reads the snapshot's last finished run", () => {
     const after = snapshot(2, ["crap"], { rows: { crap: "stale" } });
 
     expect(panelChanged(before, before)).toBe(false);
+    expect(panelChanged(before, after)).toBe(true);
+  });
+
+  it("a plan inputs digest change alone changes the panel", () => {
+    const before = snapshot(1, ["crap"]);
+    const same = snapshot(1, ["crap"]);
+    const after = snapshot(1, ["crap"], { planInputsDigest: "q" });
+
+    expect(panelChanged(before, same)).toBe(false);
     expect(panelChanged(before, after)).toBe(true);
   });
 });

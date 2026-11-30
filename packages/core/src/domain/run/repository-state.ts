@@ -16,6 +16,7 @@ export interface RepositoryState {
   freshness: Record<string, FreshnessView>;
   unreadableReports: number;
   inputsDigest: string;
+  planInputsDigest: string;
   analysis: AnalysisDescriptor;
   rows: Record<string, SensorRowState>;
 }

@@ -26,6 +26,7 @@ describe("repository state fake", () => {
       freshness: {},
       unreadableReports: 0,
       inputsDigest: "d",
+      planInputsDigest: "p",
       analysis: analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
       rows: {},
     };
@@ -56,6 +57,7 @@ describe("repository state fake", () => {
       freshness: {},
       unreadableReports: 0,
       inputsDigest: "d",
+      planInputsDigest: "p",
       analysis: analysisDescriptorOf(
         DEFAULT_STRUCTURE_SETTINGS,
         headerOf(structureDocument("check", null)),

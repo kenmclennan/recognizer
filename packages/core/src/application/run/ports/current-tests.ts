@@ -5,3 +5,7 @@ export interface CurrentTests {
 export interface BaselineText {
   hash(root: string): string;
 }
+
+export interface ResponsibilitiesText {
+  hash(root: string): string;
+}

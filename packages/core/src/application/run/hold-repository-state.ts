@@ -55,7 +55,11 @@ import type {
 } from "../plugins/installed-sensors.js";
 import { documentFreshness } from "../sensing/freshness.js";
 import type { Clock } from "../shared/ports/clock.js";
-import type { BaselineText, CurrentTests } from "./ports/current-tests.js";
+import type {
+  BaselineText,
+  CurrentTests,
+  ResponsibilitiesText,
+} from "./ports/current-tests.js";
 import type { PublishedRules } from "./ports/published-rules.js";
 import { workOutFreshness } from "./work-out-freshness.js";
 
@@ -74,6 +78,7 @@ export interface RepositoryStateDependencies {
   structure: StructureRepository;
   policy: PolicyRepository;
   baseline: BaselineText;
+  responsibilities: ResponsibilitiesText;
   currentTests: CurrentTests;
   languages: PublishedRules;
   clock: Clock;
@@ -154,6 +159,7 @@ export class RepositoryStateHolder {
   private rows: Record<string, SensorRowState> = {};
   private storedFacts = new Map<string, StoredFacts>();
   private inputsDigest = "";
+  private planInputs = "";
   private configHash: string | null = null;
   private languageRules: LanguageRule[] | null = null;
   private analysis: AnalysisDescriptor = analysisDescriptorOf(
@@ -221,6 +227,7 @@ export class RepositoryStateHolder {
     this.readRegistry();
     this.readResults();
     this.readInputs();
+    this.readPlanInputs();
     this.readLanguageRules();
     this.analysis = analysisDescriptorOf(
       this.structureSettings,
@@ -652,6 +659,25 @@ export class RepositoryStateHolder {
     this.configHash = configHash;
   }
 
+  private readPlanInputs(): void {
+    try {
+      const structure = this.structureOf();
+      const hashes =
+        structure === null
+          ? "none"
+          : ResultSet.inputsDigestOf(
+              Object.fromEntries(structure.scannedHashes()),
+            );
+
+      this.planInputs = [
+        this.deps.responsibilities.hash(this.root),
+        hashes,
+      ].join(":");
+    } catch {
+      return;
+    }
+  }
+
   private replaceFinished(fresh: ReadonlyMap<string, ResultEntry>): void {
     const run = this.run;
 
@@ -851,6 +877,7 @@ export class RepositoryStateHolder {
       ),
       unreadableReports: this.unreadableReports,
       inputsDigest: this.inputsDigest,
+      planInputsDigest: this.planInputs,
       analysis: this.analysis,
       rows: this.rows,
     };

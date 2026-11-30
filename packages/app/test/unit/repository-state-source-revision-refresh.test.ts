@@ -117,4 +117,19 @@ describe("refreshOnChange", () => {
 
     expect(refreshed).toBe(1);
   });
+
+  it("refreshes when only the plan inputs digest moves", async () => {
+    const { holder, publish } = feed();
+    let refreshed = 0;
+
+    refreshOnChange(holder, async () => {
+      refreshed += 1;
+    });
+    await holder.start();
+    publish(snapshotOf(1, ["crap"]));
+    publish(snapshotOf(2, ["crap"], { planInputsDigest: "moved" }));
+    await tick();
+
+    expect(refreshed).toBe(1);
+  });
 });

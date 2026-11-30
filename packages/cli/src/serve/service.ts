@@ -31,6 +31,7 @@ import {
   CurrentTestsAdapter,
 } from "../adapters/filesystem/current-tests-adapter.js";
 import { RepositoryFilesAdapter } from "../adapters/filesystem/repository-files-adapter.js";
+import { ResponsibilitiesAdapter } from "../adapters/filesystem/responsibilities-adapter.js";
 import { ScanCacheAdapter } from "../adapters/filesystem/scan-cache-adapter.js";
 import { ScanLockAdapter } from "../adapters/filesystem/scan-lock-adapter.js";
 import { SourceFilesAdapter } from "../adapters/filesystem/source-files-adapter.js";
@@ -170,6 +171,7 @@ export class Service {
         structure: ports.structure,
         policy: ports.policy,
         baseline: new BaselineTextAdapter(this.shared),
+        responsibilities: new ResponsibilitiesAdapter(this.shared),
         currentTests: new CurrentTestsAdapter(this.shared),
         languages: installedLanguages(this.shared),
         clock: new ClockAdapter(this.shared),
