@@ -4,14 +4,14 @@ import {
   setupReadsOver,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { installedScanners } from "../src/adapters/plugins/installed-scanners.js";
-import { ScannersAdapter } from "../src/adapters/plugins/scanners-adapter.js";
-import { SurveyPluginsAdapter } from "../src/adapters/plugins/survey-plugins-adapter.js";
-import { pluginPorts } from "../src/plugins-container.js";
-import { installedLanguages } from "../src/published-languages.js";
-import { runSetup } from "../src/setup-command.js";
-import { cliScenario } from "./support/cli-scenario.js";
-import { scannerManifestText } from "./support/manifest-text.js";
+import { installedScanners } from "../../src/adapters/plugins/installed-scanners.js";
+import { ScannersAdapter } from "../../src/adapters/plugins/scanners-adapter.js";
+import { SurveyPluginsAdapter } from "../../src/adapters/plugins/survey-plugins-adapter.js";
+import { pluginPorts } from "../../src/plugins-container.js";
+import { installedLanguages } from "../../src/published-languages.js";
+import { runSetup } from "../../src/setup-command.js";
+import { cliScenario } from "../support/cli-scenario.js";
+import { scannerManifestText } from "../support/manifest-text.js";
 
 const FOLDER = "/plugins/user";
 
