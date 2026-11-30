@@ -8,9 +8,6 @@ packages/cli/test/cache-ignore.test.ts
 packages/cli/test/ceiling-run.test.ts
 packages/cli/test/cli.test.ts
 packages/cli/test/scan-translator-committed-scans.test.ts
-packages/cli/test/config-command.test.ts
-packages/cli/test/config-scanners.test.ts
-packages/cli/test/config-sections.test.ts
 packages/cli/test/describe-command.test.ts
 packages/cli/test/describe-concurrent.test.ts
 packages/cli/test/detect.test.ts

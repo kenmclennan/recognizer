@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import {
   type InstalledRead,
   type Manifest,
@@ -13,16 +11,9 @@ import {
 import { ProgramsAdapter } from "../src/adapters/plugins/programs-adapter.js";
 import { nodeIo } from "../src/cli.js";
 import { documentValidators } from "../src/manifest-ports.js";
-import { REPO } from "./helpers.js";
+import { exampleManifest } from "./support/manifest-text.js";
 
-export function exampleManifest(name: string): Manifest {
-  return JSON.parse(
-    readFileSync(
-      join(REPO, `schema/manifest-examples/valid/sensor-${name}.json`),
-      "utf8",
-    ),
-  ) as Manifest;
-}
+export { exampleManifest };
 
 export function examplePorts(names: readonly string[] = ["crap", "mutation"]) {
   const plugins = names.map((name) => ({

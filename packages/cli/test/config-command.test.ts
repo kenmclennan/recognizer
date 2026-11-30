@@ -9,7 +9,7 @@ import {
   OFFICIAL_ON_PATH,
   type ProgramEffect,
   ROOT,
-} from "./scan-helpers.js";
+} from "./support/scan-fake-io.js";
 
 const CONFIG = `${ROOT}/.recognizer/config.yaml`;
 
