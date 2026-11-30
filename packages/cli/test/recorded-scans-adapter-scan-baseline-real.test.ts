@@ -248,6 +248,17 @@ describe("ScanBaseline over a real git repository", () => {
     expect((await compare(dir, baseline)).files).toEqual([]);
   });
 
+  it("an untracked new file git does not ignore is listed added", async () => {
+    const dir = repo();
+    const baseline = await baselineOf(dir, ["python"]);
+
+    write(dir, "app/new.py", "n = 1\n");
+
+    expect(listed(await compare(dir, baseline))).toEqual([
+      ["app/new.py", "added"],
+    ]);
+  });
+
   it("a tracked file that a gitignore pattern matches counts", async () => {
     const dir = repo();
 
