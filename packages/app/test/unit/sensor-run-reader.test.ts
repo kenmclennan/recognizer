@@ -268,6 +268,92 @@ describe("senseRepository over the row states core publishes", () => {
   });
 });
 
+describe("the structure row's time and the unreadable published state", () => {
+  const empty = {
+    modules: [],
+    scans: [],
+    repository: Repository.empty,
+    policy: null,
+    notices: [],
+    findings: [],
+    split: {},
+    standing: {},
+    selections: emptySelectionStandings(),
+    measured: {},
+    sensors: [],
+  };
+  const stored = structureDocument("check", policy);
+  const structureText = documentText(stored as unknown as SensorFindings);
+
+  const withFile = (modifiedMs: number | null) => {
+    const reader = readerOf({ structure: structureText });
+
+    return {
+      readResults: async () => {
+        const read = await reader.readResults();
+
+        return {
+          ...read,
+          findings: {
+            ...read.findings,
+            files: read.findings.files.map((file) => ({ ...file, modifiedMs })),
+          },
+        };
+      },
+    };
+  };
+
+  it("takes the structure row's modified time from the published status", async () => {
+    const run = await senseRepository(
+      scans,
+      NO_INPUTS,
+      withFile(7),
+      analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS, stored, [], 99),
+      {},
+    );
+
+    expect(statusOf(run, "structure")).toMatchObject({
+      status: "ran",
+      modifiedMs: 99,
+    });
+  });
+
+  it("builds no structure status when the published analysis cannot be read", async () => {
+    const loaded = await withSensors(empty, {
+      ...inertSensors,
+      ...withFile(7),
+      analysis: async () => {
+        throw new Error("the service is gone");
+      },
+    });
+
+    expect(loaded.sensors.some(({ name }) => name === "structure")).toBe(false);
+    expect(loaded.split.structure).toBeDefined();
+  });
+
+  it("builds the failed structure row when the analysis cannot be read but rows say failed", async () => {
+    const reader = withFile(7);
+    const loaded = await withSensors(empty, {
+      ...inertSensors,
+      readResults: async () => ({
+        ...(await reader.readResults()),
+        findings: {
+          files: [],
+          refused: [{ name: "structure", reason: "bad json" }],
+        },
+      }),
+      analysis: async () => {
+        throw new Error("the service is gone");
+      },
+      rows: async () => ({ structure: "failed" }),
+    });
+
+    expect(loaded.sensors.filter(({ name }) => name === "structure")).toEqual([
+      { name: "structure", status: "failed", reason: "bad json" },
+    ]);
+  });
+});
+
 describe("withSensors tests hash without a listing", () => {
   const empty = {
     modules: [],

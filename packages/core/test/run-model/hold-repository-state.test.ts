@@ -948,6 +948,83 @@ describe("repository state holder", () => {
     expect(holder.current().analysis.status).toEqual({ status: "off" });
   });
 
+  it("a_ran_structure_status_carries_the_files_modified_time", () => {
+    const fakes = fakesWith("tally");
+    const holder = holderOver(fakes);
+
+    holder.refresh();
+
+    expect(holder.current().analysis.status).toEqual({ status: "not run" });
+
+    fakes.findings.stamp("structure", 1234);
+    fakes.findings.save(ROOT, findingsOf("structure", {}));
+    holder.refresh();
+
+    const first = holder.current();
+
+    expect(first.analysis.status).toMatchObject({
+      status: "ran",
+      modifiedMs: 1234,
+    });
+
+    fakes.findings.stamp("structure", 5678);
+    holder.refresh();
+
+    expect(holder.current().analysis.status).toMatchObject({
+      status: "ran",
+      modifiedMs: 5678,
+    });
+    expect(holder.current().revision).toBe(first.revision + 1);
+
+    holder.refresh();
+
+    expect(holder.current().revision).toBe(first.revision + 1);
+  });
+
+  it("an_unstamped_structure_file_publishes_a_null_modified_time", () => {
+    const fakes = fakesWith("tally");
+    const holder = holderOver(fakes);
+
+    fakes.findings.save(ROOT, findingsOf("structure", {}));
+    holder.refresh();
+
+    expect(holder.current().analysis.status).toMatchObject({
+      status: "ran",
+      modifiedMs: null,
+    });
+
+    fakes.findings.stamp("structure", 99);
+    fakes.findings.modifiedMs = () => {
+      throw new Error("stat failed");
+    };
+    holder.refresh();
+
+    expect(holder.current().analysis.status).toMatchObject({
+      status: "ran",
+      modifiedMs: null,
+    });
+  });
+
+  it("an_invalid_structure_file_carries_no_modified_time", () => {
+    const fakes = fakesWith("tally");
+    const holder = holderOver(fakes);
+
+    fakes.findings.stamp("structure", 1234);
+    fakes.findings.invalidate("structure");
+    holder.refresh();
+
+    expect(holder.current().analysis.status).toEqual({ status: "not run" });
+    expect(holder.current().rows.structure).toBe("failed");
+
+    fakes.findings.save(ROOT, findingsOf("structure", {}));
+    holder.refresh();
+
+    expect(holder.current().analysis.status).toMatchObject({
+      status: "ran",
+      modifiedMs: 1234,
+    });
+  });
+
   it("judges_the_structure_sensor_on_defaults_when_the_config_cannot_be_parsed", () => {
     const fakes = fakesWith("tally");
     const holder = holderOver(fakes);

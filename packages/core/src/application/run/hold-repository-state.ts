@@ -192,6 +192,7 @@ export class RepositoryStateHolder {
   private structureSettings: StructureSettings | "off" =
     DEFAULT_STRUCTURE_SETTINGS;
   private structureDocument: SensorFindingsHeader | null = null;
+  private structureModifiedMs: number | null = null;
   private testsDigest: string | null | undefined = undefined;
   private lastGoodTestsDigest: string | null = null;
   private unknownDigestReads = 0;
@@ -296,6 +297,7 @@ export class RepositoryStateHolder {
       this.structureSettings,
       this.structureDocument,
       this.languageRules ?? [],
+      this.structureModifiedMs,
     );
     this.workOutFreshness();
     this.publish();
@@ -508,6 +510,18 @@ export class RepositoryStateHolder {
     );
   }
 
+  private readStructureModifiedMs(): number | null {
+    if (this.structureDocument === null) {
+      return null;
+    }
+
+    try {
+      return this.deps.findings.modifiedMs(this.root, "structure");
+    } catch {
+      return null;
+    }
+  }
+
   private readResults(): void {
     let stored: StoredFindings[];
 
@@ -523,6 +537,7 @@ export class RepositoryStateHolder {
       structure !== undefined && structure.status !== "invalid"
         ? structure.document
         : null;
+    this.structureModifiedMs = this.readStructureModifiedMs();
 
     const invalidOverlays = this.readOverlays();
     const unreadable = unreadableFindingsOf(stored);

@@ -34,7 +34,12 @@ describe("the published structure status", () => {
   it("is ran with the commit and no unknownFiles key when the document has none", () => {
     expect(
       analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS, document()).status,
-    ).toEqual({ status: "ran", commit: "c0ffee", modified: false });
+    ).toEqual({
+      status: "ran",
+      commit: "c0ffee",
+      modified: false,
+      modifiedMs: null,
+    });
   });
 
   it("carries a modified document", () => {
@@ -43,7 +48,12 @@ describe("the published structure status", () => {
         DEFAULT_STRUCTURE_SETTINGS,
         document({ modified: true }),
       ).status,
-    ).toEqual({ status: "ran", commit: "c0ffee", modified: true });
+    ).toEqual({
+      status: "ran",
+      commit: "c0ffee",
+      modified: true,
+      modifiedMs: null,
+    });
   });
 
   it("carries the unknown files the document names", () => {
@@ -57,7 +67,35 @@ describe("the published structure status", () => {
       status: "ran",
       commit: "c0ffee",
       modified: false,
+      modifiedMs: null,
       unknownFiles,
     });
+  });
+
+  it("carries the file's modified time", () => {
+    expect(
+      analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS, document(), [], 1234)
+        .status,
+    ).toMatchObject({ status: "ran", modifiedMs: 1234 });
+  });
+
+  it("a modified time of zero is kept", () => {
+    const status = analysisDescriptorOf(
+      DEFAULT_STRUCTURE_SETTINGS,
+      document(),
+      [],
+      0,
+    ).status;
+
+    expect(status).toMatchObject({ status: "ran", modifiedMs: 0 });
+  });
+
+  it("off and not run carry no modified time", () => {
+    expect(analysisDescriptorOf("off", document(), [], 5).status).toEqual({
+      status: "off",
+    });
+    expect(
+      analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS, null, [], 5).status,
+    ).toEqual({ status: "not run" });
   });
 });

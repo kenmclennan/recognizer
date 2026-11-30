@@ -1007,7 +1007,7 @@ describe("createRescanner", () => {
     expect(failed.root.view.progress.at(-1)).toBeNull();
   });
 
-  it("loads the explorer once for a two-sensor scan with describe on, whatever the number of sense entries", async () => {
+  it("loads the explorer once for a two-sensor scan with describe on and once more for the structure file's new time, whatever the number of sense entries", async () => {
     const { root, opened, host } = await begin(
       { alpha: {}, beta: {} },
       {
@@ -1030,7 +1030,7 @@ describe("createRescanner", () => {
     records.release(endedRecord);
     await root.service.signal(1500);
 
-    expect((root.view.explorer()?.loads.length ?? 0) - loaded).toBe(1);
+    expect((root.view.explorer()?.loads.length ?? 0) - loaded).toBe(2);
     expect(
       root.view.tray.posted.filter((one) =>
         /^Describe wrote 15 lines/.test(one.input.text),
@@ -1121,7 +1121,7 @@ describe("createRescanner", () => {
     await reaches(root, postedText(root, /^Scan complete/));
 
     expect(adopted).toEqual(["adopt_scan"]);
-    expect(root.view.explorer()?.loads).toHaveLength(2);
+    expect(root.view.explorer()?.loads).toHaveLength(3);
     expect(root.view.tray.posted.map((one) => one.input.text)).toEqual([
       "Scan started - Alpha",
       expect.stringMatching(/^Scan complete/),
