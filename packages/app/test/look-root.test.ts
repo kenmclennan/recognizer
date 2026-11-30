@@ -21,7 +21,7 @@ import {
 const SHAPE = `
 window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message); });
 import { invoke } from "@tauri-apps/api/core";
-import { installRecording } from ${JSON.stringify(here("../test/look-draw.ts"))};
+import { installRecording, settle } from ${JSON.stringify(here("../test/look-draw.ts"))};
 ${FAKE_WORKER}
 `;
 
@@ -126,7 +126,7 @@ function pageHarness(recording: unknown, body: string): string {
   return `${SHAPE}
 import { drawRecording } from ${JSON.stringify(here("../test/look-draw.ts"))};
 const recording = ${JSON.stringify(recording)};
-const tick = () => new Promise((resolve) => setTimeout(resolve, 60));
+const tick = () => settle();
 const host = document.getElementById("content");
 const click = (node) => node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
 const unregistered = () => 1 - host.querySelectorAll('.scan-row[data-sensor="mutation"]').length;
@@ -144,7 +144,7 @@ function replayHarness(recording: unknown, body: string): string {
   return `${SHAPE}
 const recording = ${JSON.stringify(recording)};
 const encode = (value) => btoa(unescape(encodeURIComponent(JSON.stringify(value))));
-const wait = async (ready, what) => { for (let waited = 0; !ready(); waited += 5) { if (waited >= 20000) throw new Error("timed out waiting for " + what); await new Promise((resolve) => setTimeout(resolve, 5)); } };
+const wait = async (ready, what) => { for (let waited = 0; !ready(); waited += 1) { if (waited >= 20000) throw new Error("timed out waiting for " + what); await new Promise((resolve) => setTimeout(resolve, 0)); } };
 const dbg = () => JSON.parse(window.__lookDbg());
 
 (async () => {
@@ -761,7 +761,7 @@ describe("the look root", () => {
       during: { served: number; settling: number; deferred: number };
     };
     let runList = null as unknown as { runEvents: string[]; starts: number };
-    let zeroGap = null as unknown as { served: number; received: number };
+    let twoEvents = null as unknown as { served: number; received: number };
     let counted = null as unknown as {
       plain: number;
       held: number;
@@ -831,7 +831,7 @@ describe("the look root", () => {
   const handler = internals.transformCallback(() => { received += 1; });
   await internals.invoke("plugin:event|listen", { event: "core-event", handler });
   const reply = internals.invoke("core_call", { op: "scan.start", args: {} });
-  await new Promise((resolve) => setTimeout(resolve, 150));
+  for (let turn = 0; turn < 20; turn += 1) await new Promise((resolve) => setTimeout(resolve, 0));
   facts.during = dbg();
   release();
   await reply;
@@ -895,7 +895,7 @@ describe("the look root", () => {
               },
             ],
           ),
-          `installRecording(recording, { gap: 0 });
+          `installRecording(recording);
   const internals = window.__TAURI_INTERNALS__;
   const handler = internals.transformCallback(() => {});
   await internals.invoke("plugin:event|listen", { event: "core-event", handler });
@@ -906,10 +906,10 @@ describe("the look root", () => {
         ),
         "look-root-run-events",
       );
-      zeroGap = await collectFacts(
+      twoEvents = await collectFacts(
         replayHarness(
           REPLAY([{ n: 1 }, { n: 2 }]),
-          `installRecording(recording, { gap: 0 });
+          `installRecording(recording);
   const internals = window.__TAURI_INTERNALS__;
   let received = 0;
   const handler = internals.transformCallback(() => { received += 1; });
@@ -919,7 +919,7 @@ describe("the look root", () => {
   facts.served = dbg().served;
   facts.received = received;`,
         ),
-        "look-root-zero-gap",
+        "look-root-two-events",
       );
       counted = await collectFacts(
         replayHarness(
@@ -1003,8 +1003,7 @@ describe("the look root", () => {
     hold: (command, args) => (command === "core_call" && args.op === "scan.start" ? gate : undefined),
   });
   try {
-    await tick();
-    await tick();
+    for (let turn = 0; turn < 100; turn += 1) await new Promise((resolve) => setTimeout(resolve, 0));
     facts.before = host.querySelectorAll(".rail-scan").length;
   } finally {
     release();
@@ -1172,9 +1171,9 @@ describe("the look root", () => {
       expect(heldNoDefer.during.deferred).toBe(0);
     });
 
-    it("a zero gap serves two events without the 25 ms spacing", () => {
-      expect(zeroGap.served).toBe(2);
-      expect(zeroGap.received).toBe(2);
+    it("two recorded events are both served and received", () => {
+      expect(twoEvents.served).toBe(2);
+      expect(twoEvents.received).toBe(2);
     });
 
     it("lists each served run event and counts the starts (non-gating)", () => {
