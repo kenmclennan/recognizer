@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { unpublishedValues } from "../../src/index.js";
 
@@ -78,5 +81,65 @@ describe("unpublishedValues", () => {
   it("ignores a document with no tests", () => {
     expect(unpublishedValues({}, KEYS)).toEqual([]);
     expect(unpublishedValues(null, KEYS)).toEqual([]);
+  });
+
+  it("checks a published enum field the code never named", () => {
+    const keys = [...KEYS, { key: "tests.<name>.shard", values: ["a", "b"] }];
+
+    const messages = unpublishedValues(
+      { tests: [{ name: "x", shard: "c" }] },
+      keys,
+    );
+
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toMatch(/^config\/tests\/0\/shard c is not allowed/);
+  });
+
+  it("lists only the refused of several fields", () => {
+    const keys = [...KEYS, { key: "tests.<name>.shard", values: ["a", "b"] }];
+
+    expect(
+      unpublishedValues(
+        {
+          tests: [
+            { name: "x", language: "python", runner: "mocha", shard: "c" },
+          ],
+        },
+        keys,
+      ).map((message) => message.split(" ")[0]),
+    ).toEqual(["config/tests/0/runner", "config/tests/0/shard"]);
+    expect(
+      unpublishedValues(
+        { tests: [{ name: "x", language: "python", shard: "a" }] },
+        keys,
+      ),
+    ).toEqual([]);
+    expect(unpublishedValues({ tests: [{ name: "x" }] }, keys)).toEqual([]);
+  });
+
+  it("refuses a language the committed keys do not publish", () => {
+    const keys = JSON.parse(
+      readFileSync(
+        join(
+          dirname(fileURLToPath(import.meta.url)),
+          "..",
+          "..",
+          "..",
+          "..",
+          "fixtures",
+          "sensors",
+          "config-keys.json",
+        ),
+        "utf8",
+      ),
+    );
+
+    const messages = unpublishedValues(
+      { tests: [{ name: "x", language: "cobol" }] },
+      keys.keys,
+    );
+
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toMatch(/^config\/tests\/0\/language cobol/);
   });
 });

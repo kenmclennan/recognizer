@@ -442,7 +442,7 @@ describe("freshness model sensor gaps and excluded files", () => {
     expect(model.summary.shape).toBe("current");
     expect(
       model.summary.line.endsWith(
-        `${MUTATION_NO_RESULT} a.py: its suite's coverage report does not include it.`,
+        `${MUTATION_NO_RESULT} a.py: its suite's results do not include it.`,
       ),
     ).toBe(true);
   });
@@ -487,7 +487,7 @@ describe("freshness model sensor gaps and excluded files", () => {
     });
 
     expect(model.summary.line).toContain(
-      "Mutation has no result for a.py and b.py: their suites' coverage reports do not include them.",
+      "Mutation has no result for a.py and b.py: their suites' results do not include them.",
     );
   });
 
@@ -549,8 +549,8 @@ describe("freshness model sensor gaps and excluded files", () => {
 
     const line = model.summary.line;
 
-    expect(line.indexOf("coverage report")).toBeGreaterThan(-1);
-    expect(line.indexOf("coverage report")).toBeLessThan(
+    expect(line.indexOf("results do not include")).toBeGreaterThan(-1);
+    expect(line.indexOf("results do not include")).toBeLessThan(
       line.indexOf("no test suite in"),
     );
   });

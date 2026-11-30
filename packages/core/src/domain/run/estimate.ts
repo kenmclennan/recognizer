@@ -197,8 +197,7 @@ function secondsText(ms: number): string {
     : String(Math.round(seconds * 10) / 10);
 }
 
-const NOTHING_TO_MEASURE =
-  "nothing to measure; the baseline and coverage runs only";
+const NOTHING_TO_MEASURE = "nothing to measure; the fixed run only";
 
 function workFigure(
   samples: SenseSample[],

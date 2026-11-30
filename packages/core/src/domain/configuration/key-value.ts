@@ -88,44 +88,38 @@ export function outOfBounds(
   return null;
 }
 
-export interface SuiteValues {
-  language?: unknown;
-  runner?: unknown;
-  format?: unknown;
-}
+export type SuiteValues = Record<string, unknown>;
 
 export interface RefusedValue {
-  field: "language" | "runner" | "coverage format";
+  field: string;
   value: string;
   allowed: string[];
   reason: string;
   path: string;
 }
 
-const SUITE_FIELDS = [
-  { field: "language", leaf: "language", path: "language" },
-  { field: "runner", leaf: "runner", path: "runner" },
-  {
-    field: "coverage format",
-    leaf: "coverage.format",
-    path: "coverage/format",
-  },
-] as const;
+const SUITE_KEY_PREFIX = "tests.<name>.";
+
+type PublishedKeys = readonly { key: string; values?: string[] }[];
+
+export function suiteLeaves(keys: PublishedKeys): string[] {
+  return keys
+    .filter(
+      (entry) =>
+        entry.key.startsWith(SUITE_KEY_PREFIX) && entry.values !== undefined,
+    )
+    .map((entry) => entry.key.slice(SUITE_KEY_PREFIX.length))
+    .filter((leaf) => !leaf.includes("<"));
+}
 
 export function refusedSuiteValues(
   suite: SuiteValues,
-  keys: readonly { key: string; values?: string[] }[],
+  keys: PublishedKeys,
 ): RefusedValue[] {
-  const given = {
-    language: suite.language,
-    runner: suite.runner,
-    "coverage format": suite.format,
-  };
-
-  return SUITE_FIELDS.flatMap(({ field, leaf, path }) => {
-    const value = given[field];
+  return suiteLeaves(keys).flatMap((leaf) => {
+    const value = suite[leaf];
     const published = keys.find(
-      (entry) => entry.key === `tests.<name>.${leaf}`,
+      (entry) => entry.key === `${SUITE_KEY_PREFIX}${leaf}`,
     )?.values;
 
     if (typeof value !== "string" || published === undefined) {
@@ -138,14 +132,36 @@ export function refusedSuiteValues(
     );
 
     return "reason" in typed
-      ? [{ field, value, allowed: published, reason: typed.reason, path }]
+      ? [
+          {
+            field: leaf.replaceAll(".", " "),
+            value,
+            allowed: published,
+            reason: typed.reason,
+            path: leaf.replaceAll(".", "/"),
+          },
+        ]
       : [];
   });
 }
 
+function leafValue(record: Record<string, unknown>, leaf: string): unknown {
+  let current: unknown = record;
+
+  for (const segment of leaf.split(".")) {
+    if (typeof current !== "object" || current === null) {
+      return undefined;
+    }
+
+    current = (current as Record<string, unknown>)[segment];
+  }
+
+  return current;
+}
+
 export function unpublishedValues(
   document: unknown,
-  keys: readonly { key: string; values?: string[] }[],
+  keys: PublishedKeys,
 ): string[] {
   const tests = (document as { tests?: unknown } | null)?.tests;
 
@@ -153,23 +169,20 @@ export function unpublishedValues(
     return [];
   }
 
+  const leaves = suiteLeaves(keys);
+
   return tests.flatMap((suite, index) => {
     if (typeof suite !== "object" || suite === null) {
       return [];
     }
 
     const record = suite as Record<string, unknown>;
-    const coverage = record.coverage as { format?: unknown } | undefined;
     const name = typeof record.name === "string" ? record.name : String(index);
+    const given = Object.fromEntries(
+      leaves.map((leaf) => [leaf, leafValue(record, leaf)]),
+    );
 
-    return refusedSuiteValues(
-      {
-        language: record.language,
-        runner: record.runner,
-        format: coverage?.format,
-      },
-      keys,
-    ).map(
+    return refusedSuiteValues(given, keys).map(
       (refused) =>
         `config/tests/${index}/${refused.path} ${refused.reason} (suite ${name})`,
     );

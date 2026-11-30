@@ -1,5 +1,5 @@
 import { baseName } from "../path.js";
-import { refusedSuiteValues } from "./key-value.js";
+import { refusedSuiteValues, suiteLeaves } from "./key-value.js";
 import type { SurveyNote, SurveyRunner, SurveyTool } from "./setup-survey.js";
 
 export const ANSWER_PLACEHOLDERS = ["up", "slug"] as const;
@@ -130,7 +130,7 @@ function runnerTexts(runner: AnsweredRunner): string[] {
   ];
 }
 
-const RESERVED_SETTINGS = [
+const TYPED_ANSWER_FIELDS: readonly (keyof AnsweredRunner)[] = [
   "language",
   "directory",
   "command",
@@ -138,6 +138,23 @@ const RESERVED_SETTINGS = [
   "env",
   "coverage",
 ];
+
+function reservedSettings(keys: PublishedValues | null): Set<string> {
+  const published = (keys === null ? [] : suiteLeaves(keys))
+    .map((leaf) => leaf.split(".")[0] ?? leaf)
+    .filter((first) => first !== "runner");
+
+  return new Set<string>([...TYPED_ANSWER_FIELDS, ...published]);
+}
+
+function suiteValuesOf(runner: AnsweredRunner): Record<string, unknown> {
+  return {
+    language: runner.language,
+    runner: runner.settings?.runner,
+    "coverage.path": runner.coverage.path,
+    "coverage.format": runner.coverage.format,
+  };
+}
 
 export type PublishedValues = readonly {
   key: string;
@@ -150,6 +167,7 @@ function refusalOf(
   keys: PublishedValues | null,
 ): string | null {
   const froms = new Set<string>();
+  const reserved = reservedSettings(keys);
 
   for (const runner of answer.runners) {
     if (froms.has(runner.from)) {
@@ -161,14 +179,7 @@ function refusalOf(
     const refused =
       keys === null
         ? undefined
-        : refusedSuiteValues(
-            {
-              language: runner.language,
-              runner: runner.settings?.runner,
-              format: runner.coverage.format,
-            },
-            keys,
-          )[0];
+        : refusedSuiteValues(suiteValuesOf(runner), keys)[0];
 
     if (refused !== undefined) {
       return `a runner of ${runner.from} answers ${refused.field} ${refused.value}, which no installed sensor reads (they read: ${refused.allowed.join(", ")})`;
@@ -181,7 +192,7 @@ function refusalOf(
     }
 
     for (const [key, value] of Object.entries(runner.settings ?? {})) {
-      if (RESERVED_SETTINGS.includes(key)) {
+      if (reserved.has(key)) {
         return `a runner of ${runner.from} sets ${key}, which core writes itself`;
       }
 
