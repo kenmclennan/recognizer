@@ -5,6 +5,7 @@ import {
   clearScanOrigin,
   compareScanBaseline,
   pollScanChanges,
+  seedScanBaseline,
   takeScanOrigin,
 } from "../../src/index.js";
 import { sha256 } from "../fakes/fake-work-tree.js";
@@ -463,5 +464,66 @@ describe("ScanBaseline", () => {
       files: [{ path: "a.py", kind: "modified" }],
       moved: { branch: "main", commit: "c2abcde" },
     });
+  });
+
+  it("seeding with a recorded scan adopts it and publishes the edits", async () => {
+    const world = pythonRepository();
+
+    world.recordScan("python");
+    world.write("app/a.py", "a = 2\n");
+    world.refresh();
+
+    expect(seedScanBaseline(world.ports, world.windows, ROOT, ROOT)).toBe(true);
+
+    const answer = await pollScanChanges(
+      world.ports,
+      world.windows,
+      ROOT,
+      ROOT,
+    );
+
+    expect(answer.changed).toBe(true);
+    expect(answer.changed && answer.changes.files).toEqual([
+      { path: "app/a.py", kind: "modified" },
+    ]);
+  });
+
+  it("seeding changes nothing when there is nothing to seed", () => {
+    const none = pythonRepository();
+
+    expect(seedScanBaseline(none.ports, none.windows, ROOT, ROOT)).toBe(false);
+    expect(none.windows.peek(ROOT)).toBeUndefined();
+
+    const empty = pythonRepository();
+
+    empty.recordScan("python", []);
+
+    expect(seedScanBaseline(empty.ports, empty.windows, ROOT, ROOT)).toBe(
+      false,
+    );
+    expect(empty.windows.peek(ROOT)).toBeUndefined();
+
+    const adopted = pythonRepository();
+    const baseline = baselineOf(adopted, ["python"]);
+    const published = adopted.windows.peek(ROOT)?.published;
+
+    expect(seedScanBaseline(adopted.ports, adopted.windows, ROOT, ROOT)).toBe(
+      false,
+    );
+    expect(adopted.windows.peek(ROOT)?.baseline).toBe(baseline);
+    expect(adopted.windows.peek(ROOT)?.published).toBe(published);
+
+    const pending = pythonRepository();
+
+    pending.recordScan("python");
+    takeScanOrigin(pending.ports, pending.windows, ROOT, ROOT);
+
+    const origin = pending.windows.peek(ROOT)?.origin;
+
+    expect(seedScanBaseline(pending.ports, pending.windows, ROOT, ROOT)).toBe(
+      false,
+    );
+    expect(pending.windows.peek(ROOT)?.origin).toBe(origin);
+    expect(pending.windows.peek(ROOT)?.baseline).toBeNull();
   });
 });

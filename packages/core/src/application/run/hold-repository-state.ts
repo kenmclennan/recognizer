@@ -221,6 +221,15 @@ export class RepositoryStateHolder {
     this.refresh();
   }
 
+  scanSeeded(): void {
+    if (this.scan !== null) {
+      return;
+    }
+
+    this.scan = { at: 0, changes: NO_STRUCTURE_CHANGES };
+    this.refresh();
+  }
+
   scanChanged(changes: StructureRowChanges): void {
     if (this.scan === null) {
       return;

@@ -16,6 +16,7 @@ import {
   readWorkingTree,
   type ScanBaselinePorts,
   type ScanCache,
+  seedScanBaseline,
   takeScanOrigin,
   WindowBaselines,
   type WorkTree,
@@ -40,6 +41,7 @@ export const HISTORY_OPS: ReadonlySet<string> = new Set([
   "changes.clear",
   "changes.adopt",
   "changes.poll",
+  "changes.seed",
   "git.begin",
   "git.poll",
   "git.end",
@@ -127,6 +129,11 @@ export class HistoryOps {
         const root = this.root(args);
 
         return pollScanChanges(this.ports, this.baselines, root, root);
+      }
+      case "changes.seed": {
+        const root = this.root(args);
+
+        return seedScanBaseline(this.ports, this.baselines, root, root);
       }
       case "git.begin":
         return beginGitWatch(
