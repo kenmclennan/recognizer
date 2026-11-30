@@ -1,14 +1,13 @@
 import { join } from "node:path";
 import {
   type ExtractCall,
-  type ExtractionDecision,
+  type Extraction,
   type ExtractResult,
   entryFrom,
   type InstalledPlugin,
   type PluginEvent,
   type PluginProgress,
   type Repository,
-  type RunEntry,
   type ScannerQueries,
   type Scanners,
   type SyncScanners,
@@ -20,7 +19,6 @@ import { InputError } from "../../errors.js";
 import { documentValidators } from "../../manifest-ports.js";
 import { type createPluginLimits, prepareCall } from "../../plugin-run.js";
 import { judgeScanVersion, SCAN_SCHEMA_VERSION } from "../../scan.js";
-import { extractionNeeded, extractionPrecheck } from "../../scan-phases.js";
 import {
   buildArgs,
   chooseScanner,
@@ -294,50 +292,6 @@ function installedVersion(io: Io, choice: ScannerChoice): string | null {
   return result.started && result.status === 0 ? result.stdout.trim() : null;
 }
 
-function decideExtraction(
-  io: Io,
-  root: string,
-  detected: Language[],
-  choices: Map<Language, ScannerChoice>,
-  force: boolean,
-  commit: string | null,
-  dirty: boolean,
-) {
-  const languages = detected.map((language) => {
-    const cached = readCachedRepository(io, root, language)?.extractions[0];
-
-    return {
-      language,
-      cachedScan:
-        cached === undefined
-          ? null
-          : {
-              commit: cached.commit,
-              modified: cached.modified !== false,
-              scannerVersion: cached.scanner.version,
-            },
-    };
-  });
-  const early = extractionPrecheck({ force, commit, dirty, languages });
-
-  if (early !== null) {
-    return early;
-  }
-
-  return extractionNeeded({
-    force,
-    commit,
-    dirty,
-    languages: languages.map((one) => ({
-      ...one,
-      installedVersion: installedVersion(
-        io,
-        choices.get(one.language) as ScannerChoice,
-      ),
-    })),
-  });
-}
-
 function resultOf(language: string, scanned: Scanned): ExtractResult {
   const { outcome } = scanned;
   const entry = entryFrom(language, {
@@ -392,20 +346,16 @@ class ScannerQueriesAdapter implements ScannerQueries {
     return [...this.detected];
   }
 
-  decide(
-    root: string,
-    force: boolean,
-    commit: string | null,
-    dirty: boolean,
-  ): ExtractionDecision {
-    return decideExtraction(
+  cachedExtraction(root: string, language: string): Extraction | null {
+    return (
+      readCachedRepository(this.io, root, language)?.extractions[0] ?? null
+    );
+  }
+
+  installedVersion(language: string): string | null {
+    return installedVersion(
       this.io,
-      root,
-      this.detected,
-      this.choices,
-      force,
-      commit,
-      dirty,
+      this.choices.get(language) as ScannerChoice,
     );
   }
 
