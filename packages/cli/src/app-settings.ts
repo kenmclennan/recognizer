@@ -1,12 +1,14 @@
 import { join } from "node:path";
 import {
-  describingProblem,
   describingValues,
+  InvalidRequest,
   type Prices,
   publishedModel,
   readManifestOf,
   splitAtRun,
+  storedDescribing,
 } from "@recognizer/core";
+import { AppSettingsAdapter } from "./adapters/filesystem/app-settings-adapter.js";
 import type { Io } from "./cli.js";
 import { InputError } from "./errors.js";
 import { manifestPorts } from "./manifest-ports.js";
@@ -35,40 +37,16 @@ export function appConfigDir(io: Io): string {
   );
 }
 
-function parseObject(text: string, file: string): Record<string, unknown> {
-  let value: unknown;
-
-  try {
-    value = JSON.parse(text);
-  } catch (error) {
-    throw new InputError([
-      `${file} is not valid JSON: ${(error as Error).message}`,
-    ]);
-  }
-
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new InputError([`${file} must be a JSON object`]);
-  }
-
-  return value as Record<string, unknown>;
-}
-
 function readStored(io: Io): Record<string, unknown> {
-  const file = join(appConfigDir(io), "config.json");
-  const object = io.exists(file) ? parseObject(io.readFile(file), file) : {};
-  const stored = object.describing;
+  try {
+    return storedDescribing(new AppSettingsAdapter(io).load());
+  } catch (error) {
+    if (error instanceof InvalidRequest) {
+      throw new InputError(error.messages);
+    }
 
-  if (stored === undefined || stored === null) {
-    return {};
+    throw error;
   }
-
-  const problem = describingProblem(stored);
-
-  if (problem !== null) {
-    throw new InputError([problem.replace(/^(\S+)/, "$1 in config.json")]);
-  }
-
-  return stored as Record<string, unknown>;
 }
 
 export function readDescribing(

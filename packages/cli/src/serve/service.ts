@@ -1,7 +1,6 @@
 import { availableParallelism } from "node:os";
 import { resolve } from "node:path";
 import {
-  appSettingsProblem,
   createScan,
   discoverPlugins,
   type FindingsRepository,
@@ -66,8 +65,8 @@ import { readResponsibilitiesOp } from "./responsibilities-ops.js";
 import { clearPlugin, readPluginResults } from "./results-ops.js";
 import type { ScopeFiles, ScopeStaging } from "./scope-staging.js";
 import { sensorWork } from "./sensor-work.js";
+import { settingsReadReply, settingsWriteReply } from "./settings-ops.js";
 import { settingsPanesReply } from "./settings-panes.js";
-import { settingsValuesReply } from "./settings-values.js";
 import {
   parseSetup,
   runSetupAction,
@@ -251,17 +250,12 @@ export class Service {
 
         return;
       }
-      case "settings.validate":
-        reply({
-          problem: appSettingsProblem({
-            describing: args.describing,
-            setup: args.setup,
-          }),
-        });
+      case "settings.read":
+        reply(settingsReadReply(this.shared, args));
 
         return;
-      case "settings.values":
-        reply(settingsValuesReply(this.shared, args));
+      case "settings.write":
+        reply(settingsWriteReply(this.shared, args));
 
         return;
       case "config.keys":

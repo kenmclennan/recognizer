@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
@@ -135,10 +135,6 @@ pub fn clean_output(stdout: &str) -> String {
     strip_escapes(body)
 }
 
-pub fn config_file_in(config_dir: &Path) -> PathBuf {
-    config_dir.join("config.json")
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -214,13 +210,5 @@ mod tests {
             describer_in_effect_from(Ok(serde_json::json!({}))),
             DescriberInEffect::Unavailable { .. }
         ));
-    }
-
-    #[test]
-    fn config_file_sits_in_the_config_directory() {
-        assert_eq!(
-            config_file_in(Path::new("/cfg")),
-            PathBuf::from("/cfg/config.json")
-        );
     }
 }

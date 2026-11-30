@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::ops::Deref;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, Mutex, MutexGuard};
@@ -80,6 +80,18 @@ where
         runner
             .command(&command)
             .map_err(|fault| command_unavailable(&fault))
+    })
+}
+
+pub const CONFIG_DIR_ENV: &str = "RECOGNIZER_APP_CONFIG_DIR";
+
+pub fn with_config_folder(launcher: Launcher, folder: PathBuf) -> Launcher {
+    Box::new(move || {
+        let mut command = launcher()?;
+
+        command.env(CONFIG_DIR_ENV, &folder);
+
+        Ok(command)
     })
 }
 
@@ -1537,6 +1549,31 @@ done
             assert!(Instant::now() < deadline, "timed out waiting for {what}");
             std::thread::sleep(Duration::from_millis(20));
         }
+    }
+
+    #[test]
+    fn the_service_is_started_with_the_app_config_folder() {
+        let dir = TempDir::new().unwrap();
+        let log = dir.path().join("log");
+        let folder = dir.path().join("config-folder");
+        let log_path = log.clone();
+        let launcher: Launcher = Box::new(move || {
+            let mut command = Command::new("/bin/sh");
+
+            command
+                .arg("-c")
+                .arg(format!("echo \"${CONFIG_DIR_ENV}\" > \"$LOG\""))
+                .env("LOG", &log_path);
+
+            Ok(command)
+        });
+        let mut command = with_config_folder(launcher, folder.clone())().unwrap();
+
+        assert!(command.status().unwrap().success());
+        assert_eq!(
+            fs::read_to_string(&log).unwrap().trim(),
+            folder.display().to_string()
+        );
     }
 
     #[test]

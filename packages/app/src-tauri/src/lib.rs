@@ -18,8 +18,6 @@ pub mod scan_run;
 pub mod scan_ticks;
 pub mod scan_ticks_domain;
 pub mod sensors;
-pub mod settings;
-pub mod settings_domain;
 pub mod shutdown;
 pub mod socket;
 pub mod tool_runner;
@@ -431,29 +429,6 @@ fn start_socket(app: &AppHandle) -> Option<socket::Server> {
     }
 }
 
-fn config_file(app: &AppHandle) -> Result<settings::JsonSettingsFile, String> {
-    app.path()
-        .app_config_dir()
-        .map(|dir| settings::JsonSettingsFile::new(repository::config_file_in(&dir)))
-        .map_err(|error| error.to_string())
-}
-
-fn settings_check(core: CoreClient) -> impl Fn(&settings_domain::Settings) -> Result<(), String> {
-    move |settings| {
-        let reply = core.call(
-            "settings",
-            None,
-            "settings.validate",
-            serde_json::json!({
-                "describing": settings_domain::describing_json(&settings.describing),
-                "setup": { "model": settings.setup.model },
-            }),
-        )?;
-
-        service_problem(&reply).map(|_| ())
-    }
-}
-
 fn service_problem(reply: &serde_json::Value) -> Result<&serde_json::Value, String> {
     match reply.pointer("/ok/problem") {
         Some(serde_json::Value::Null) => Ok(reply),
@@ -466,42 +441,33 @@ fn service_problem(reply: &serde_json::Value) -> Result<&serde_json::Value, Stri
     }
 }
 
-fn read_with(
-    core: &CoreClient,
-    config: &dyn settings_domain::SettingsRepository,
-    with_model_default: bool,
-) -> Result<settings_domain::Settings, String> {
-    let stored = settings_domain::read(config)?;
+fn service_settings(reply: &serde_json::Value) -> Result<serde_json::Value, String> {
+    service_problem(reply)?
+        .pointer("/ok/settings")
+        .cloned()
+        .ok_or_else(|| "the service answered without settings".to_string())
+}
+
+fn read_with(core: &CoreClient, with_model_default: bool) -> Result<serde_json::Value, String> {
     let reply = core.call(
         "settings",
         None,
-        "settings.values",
-        serde_json::json!({
-            "describing": stored.describing,
-            "setup": stored.setup,
-            "with_model_default": with_model_default,
-        }),
+        "settings.read",
+        serde_json::json!({ "with_model_default": with_model_default }),
     )?;
-    let reply = service_problem(&reply)?;
 
-    settings_domain::from_values(
-        stored.editor,
-        reply
-            .pointer("/ok/values")
-            .unwrap_or(&serde_json::Value::Null),
-    )
-}
-
-fn read_checked(app: &AppHandle) -> Result<settings_domain::Settings, String> {
-    let core = app.state::<CoreClient>().inner().clone();
-
-    read_with(&core, &config_file(app)?, false)
+    service_settings(&reply)
 }
 
 fn launch_in_editor(app: &AppHandle, target: &Path, line: Option<u32>) -> Result<(), String> {
-    let editor = read_checked(app)?.editor;
+    let core = app.state::<CoreClient>().inner().clone();
+    let settings = read_with(&core, false)?;
+    let editor = settings
+        .pointer("/editor")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or("");
 
-    editor::launch(&editor, target, line)
+    editor::launch(editor, target, line)
 }
 
 fn focus_latest(app: &AppHandle) {
@@ -925,11 +891,14 @@ async fn core_call(
     let folder = app.state::<WindowState>().folder_of(&window_label(&window));
     let label = window_label(&window);
     let core = app.state::<CoreClient>().inner().clone();
-    let config = config_file(&app)?;
-
     tauri::async_runtime::spawn_blocking(move || {
         if op == "setup.start" {
-            let model = read_with(&core, &config, false)?.setup.model;
+            let settings = read_with(&core, false)?;
+            let model = settings
+                .pointer("/setup/model")
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("")
+                .to_string();
 
             core.call_setup(&label, folder.as_deref(), args, setup_environment(), &model)
         } else {
@@ -1006,24 +975,23 @@ fn write_scan_ticks(
 }
 
 #[tauri::command]
-fn read_settings(app: AppHandle) -> Result<settings_domain::Settings, String> {
+fn read_settings(app: AppHandle) -> Result<serde_json::Value, String> {
     let core = app.state::<CoreClient>().inner().clone();
 
-    read_with(&core, &config_file(&app)?, true)
+    read_with(&core, true)
 }
 
 #[tauri::command]
-fn write_settings(app: AppHandle, settings: settings_domain::Settings) -> Result<(), String> {
+fn write_settings(app: AppHandle, settings: serde_json::Value) -> Result<(), String> {
     let core = app.state::<CoreClient>().inner().clone();
-    let config = config_file(&app)?;
-    let baseline = read_with(&core, &config, true)?;
-
-    settings_domain::save(
-        &config,
-        &settings,
-        &baseline,
-        &settings_check(app.state::<CoreClient>().inner().clone()),
+    let reply = core.call(
+        "settings",
+        None,
+        "settings.write",
+        serde_json::json!({ "settings": settings }),
     )?;
+
+    service_problem(&reply)?;
 
     let _ = app.emit("settings-changed", ());
 
@@ -1031,8 +999,11 @@ fn write_settings(app: AppHandle, settings: settings_domain::Settings) -> Result
 }
 
 #[tauri::command]
-fn read_describing(app: AppHandle) -> Result<settings_domain::Describing, String> {
-    Ok(read_settings(app)?.describing)
+fn read_describing(app: AppHandle) -> Result<serde_json::Value, String> {
+    Ok(read_settings(app)?
+        .pointer("/describing")
+        .cloned()
+        .unwrap_or(serde_json::Value::Null))
 }
 
 #[tauri::command]
@@ -1437,8 +1408,15 @@ pub fn run() {
             let handle = app.handle().clone();
 
             app.manage(WindowState::default());
+            let launcher =
+                core_client::runner_launcher(tool_runner::runner(), repository::RECOGNIZER_COMMAND);
+            let launcher = match handle.path().app_config_dir() {
+                Ok(folder) => core_client::with_config_folder(launcher, folder),
+                Err(_) => launcher,
+            };
+
             app.manage(CoreClient::new(
-                core_client::runner_launcher(tool_runner::runner(), repository::RECOGNIZER_COMMAND),
+                launcher,
                 Arc::new(WindowSink(handle.clone())),
             ));
             app.manage(Snapshots::default());
@@ -1552,7 +1530,9 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::{folder_title, git_watch_continues, title_for, APP_TITLE};
+    use super::{
+        folder_title, git_watch_continues, service_problem, service_settings, title_for, APP_TITLE,
+    };
     use crate::windows::WindowState;
     use tempfile::TempDir;
 
@@ -1666,5 +1646,20 @@ mod tests {
             folder_title(&state.folder_of("w-2").unwrap())
         );
         assert_ne!(before, title_for(state.folder_of("w-2")));
+    }
+
+    #[test]
+    fn a_service_problem_is_an_error_and_a_null_problem_returns_the_settings() {
+        let refused = serde_json::json!({"ok": {"problem": "x", "settings": null}});
+        let accepted = serde_json::json!({"ok": {"problem": null, "settings": {"editor": "code"}}});
+        let failed = serde_json::json!({"error": "boom"});
+
+        assert_eq!(service_problem(&refused), Err("x".to_string()));
+        assert_eq!(service_settings(&refused), Err("x".to_string()));
+        assert_eq!(
+            service_settings(&accepted),
+            Ok(serde_json::json!({"editor": "code"}))
+        );
+        assert_eq!(service_settings(&failed), Err("boom".to_string()));
     }
 }

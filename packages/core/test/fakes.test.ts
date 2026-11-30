@@ -83,6 +83,7 @@ describe("fakes", () => {
       [
         "active",
         "analysis",
+        "appSettings",
         "assistant",
         "baseline",
         "catalog",
