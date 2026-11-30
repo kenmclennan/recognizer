@@ -6,6 +6,7 @@ import type { ScanWorld } from "../fakes/world.js";
 const FILES = { "a.py": "ha", "b.py": "hb", "c.py": "hc" };
 
 const edits = new WeakMap<ScanWorld, string[]>();
+const additions = new WeakMap<ScanWorld, string[]>();
 const switched = new WeakSet<ScanWorld>();
 
 const lower = (word: string): string => word.toLowerCase();
@@ -57,6 +58,13 @@ Given(
 );
 
 Given(
+  "{word} has been added since the scan",
+  function (this: ScanWorld, path: string) {
+    additions.set(this, [...(additions.get(this) ?? []), path]);
+  },
+);
+
+Given(
   "the branch was switched leaving every file unchanged",
   function (this: ScanWorld) {
     switched.add(this);
@@ -75,6 +83,7 @@ When("a bring is planned", async function (this: ScanWorld) {
     mode: "bring",
     ticks: ticksOf({ ticked: this.ticked }),
     edited: edits.get(this) ?? [],
+    added: additions.get(this) ?? [],
     changed: switched.has(this) ? Object.keys(FILES) : (edits.get(this) ?? []),
   });
 });
@@ -138,6 +147,10 @@ Then(
 
 Then(/^(\w+) has no gap$/, function (this: ScanWorld, name: string) {
   assert.deepEqual(view(this).gaps[lower(name)], []);
+});
+
+Then("the plan has no scan module list", function (this: ScanWorld) {
+  assert.equal(view(this).intent.modules, null);
 });
 
 Then("the plan lists no sensor as never run", function (this: ScanWorld) {

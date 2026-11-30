@@ -1649,6 +1649,41 @@ describe("scanPanel freshness", () => {
     );
   });
 
+  it("reads a sensor out of date for a file added since the scan that it never measured", () => {
+    const given = base({ "a.py": "ha", "b.py": "hb" });
+    const model = scanPanel({
+      ...given,
+      scan: {
+        ...SCAN,
+        changes: { files: [{ path: "new.ts", kind: "added" }], moved: null },
+      },
+    });
+    const crapRow = model.rows.find(({ key }) => key === "crap");
+
+    expect(crapRow).toBeDefined();
+    expect(crapRow?.state).toEqual({
+      kind: "out-of-date",
+      modules: ["new.ts"],
+    });
+  });
+
+  it("leaves a sensor current for an added file when the scope is limited to a view", () => {
+    const given = base({ "a.py": "ha", "b.py": "hb" });
+    const model = scanPanel({
+      ...given,
+      scan: {
+        ...SCAN,
+        changes: { files: [{ path: "new.ts", kind: "added" }], moved: null },
+      },
+      view: { name: "engine", modules: ["a.py"] },
+      ticks: { ...given.ticks, onlyView: true },
+    });
+    const crapRow = model.rows.find(({ key }) => key === "crap");
+
+    expect(crapRow).toBeDefined();
+    expect(crapRow?.state.kind).toBe("current");
+  });
+
   it("leaves a sensor current after a branch switch that lists no changed file", () => {
     const given = base({ "a.py": "ha", "b.py": "hb" });
     const model = scanPanel({

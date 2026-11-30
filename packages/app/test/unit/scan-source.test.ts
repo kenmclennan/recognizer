@@ -344,6 +344,7 @@ describe("scan source", () => {
       scope: null,
       changed: [],
       edited: [],
+      added: [],
     };
 
     expect(await source.plan(request)).toEqual(view);
