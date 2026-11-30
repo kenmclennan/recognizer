@@ -3205,7 +3205,7 @@ export function showExplorer(
     return scanPanel({
       ...worked,
       estimate: estimates.answerFor(second.estimateRequest, estimateStamp),
-      estimateFailed: estimates.hasFailed(
+      estimateFailed: estimates.hasNoneToShow(
         second.estimateRequest,
         estimateStamp,
       ),

@@ -196,6 +196,95 @@ describe("the app root, timed end to end", () => {
   );
 
   it(
+    "an uncommitted source edit turns the published C.R.A.P. row stale within the limit",
+    async () => {
+      const root = await appRoot({ stamped: true });
+
+      const host = await untilHolds(
+        root.service,
+        () => root.view.explorer()?.host,
+        SCAN_CEILING_MS,
+        "the explorer host",
+      );
+
+      await untilHolds(
+        root.service,
+        () => {
+          if (
+            root.service.started.some(
+              (start) =>
+                Array.isArray(start.sense) && start.sense.includes("crap"),
+            )
+          ) {
+            return true;
+          }
+
+          if (!host.running()) {
+            host.run(null);
+          }
+
+          return undefined;
+        },
+        SCAN_CEILING_MS,
+        "a scan that senses crap to start",
+      );
+
+      let kind: string | undefined;
+
+      let asking = false;
+
+      const refresh = () => {
+        if (asking) {
+          return;
+        }
+
+        asking = true;
+
+        void root.view
+          .publishedRowOf("crap")
+          .then((next) => {
+            kind = next;
+          })
+          .finally(() => {
+            asking = false;
+          });
+      };
+
+      await untilHolds(
+        root.service,
+        () => {
+          refresh();
+
+          return kind === "ran" ? true : undefined;
+        },
+        SCAN_CEILING_MS,
+        "the crap row to read current",
+      );
+
+      const found = findFile(join(root.repository, ".recognizer"), "crap.json");
+
+      expect(found).not.toBeNull();
+      expect(
+        Object.keys(JSON.parse(readFileSync(found as string, "utf8")).inputs),
+      ).toContain("api/src/a.ts");
+
+      const { elapsedMs, limitMs } = await timeEndToEnd(root.service, {
+        limitMs: EDIT_LIMIT_MS,
+        action: () =>
+          appendFileSync(root.sourceFile, "export const edited = 2;\n"),
+        until: () => {
+          refresh();
+
+          return kind === "stale" ? true : undefined;
+        },
+      });
+
+      expect(elapsedMs).toBeLessThan(limitMs);
+    },
+    LOADED_TEST_TIMEOUT,
+  );
+
+  it(
     "a file added after the scan turns the C.R.A.P. row out of date, and an update clears it",
     async () => {
       const root = await appRoot({ stamped: true });

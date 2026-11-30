@@ -27,6 +27,7 @@ export function workOutFreshness(
   structure: Repository | null,
   scoped: boolean,
   currentTests: string | null = null,
+  edited: readonly string[] = [],
 ): ResultFreshness {
   const held = latest(entries);
 
@@ -56,6 +57,7 @@ export function workOutFreshness(
         structure,
         currentTests ?? held?.result.testsDigest ?? null,
       ),
+      edited,
     ),
     measured,
     scoped,

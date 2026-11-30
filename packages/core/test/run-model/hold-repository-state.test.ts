@@ -1413,6 +1413,108 @@ describe("repository state holder installed facts", () => {
       expect(holder.current().revision).toBe(ran.revision + 1);
     });
 
+    function heldOver(names: string[], measured: Record<string, string>[]) {
+      const fakes = fakesWith(...names);
+      const holder = holderOver(fakes);
+
+      fakes.structure.save(
+        ROOT,
+        "python",
+        structureOf({ "a.py": "h1", "b.py": "h2" }),
+      );
+      names.forEach((name, index) => {
+        fakes.findings.save(ROOT, findingsOf(name, measured[index] ?? {}));
+      });
+      holder.refresh();
+      holder.scanAdopted();
+
+      return holder;
+    }
+
+    it("an_edited_measured_file_turns_the_row_and_the_freshness_stale", () => {
+      const holder = heldOver(["tally"], [{ "a.py": "h1" }]);
+      const before = holder.current();
+
+      expect(before.rows.tally).toBe("ran");
+      expect(before.freshness.tally?.state).toBe("current");
+
+      holder.scanChanged({
+        files: [{ path: "a.py", kind: "modified" }],
+        moved: null,
+      });
+
+      expect(holder.current().rows.tally).toBe("stale");
+      expect(holder.current().freshness.tally?.state).toBe("stale");
+      expect(holder.current().revision).toBe(before.revision + 1);
+    });
+
+    it("reverting_the_edit_turns_the_row_current_again", () => {
+      const holder = heldOver(["tally"], [{ "a.py": "h1" }]);
+
+      holder.scanChanged({
+        files: [{ path: "a.py", kind: "modified" }],
+        moved: null,
+      });
+      holder.scanChanged({ files: [], moved: null });
+
+      expect(holder.current().rows.tally).toBe("ran");
+      expect(holder.current().freshness.tally?.state).toBe("current");
+    });
+
+    it("a_branch_switch_alone_leaves_the_row_current", () => {
+      const holder = heldOver(["tally"], [{ "a.py": "h1" }]);
+
+      holder.scanChanged({
+        files: [],
+        moved: { branch: "b", commit: "abc1234" },
+      });
+
+      expect(holder.current().rows.tally).toBe("ran");
+    });
+
+    it("an_edited_file_the_sensor_did_not_measure_leaves_the_row_current", () => {
+      const holder = heldOver(["tally"], [{ "a.py": "h1" }]);
+
+      holder.scanChanged({
+        files: [{ path: "b.py", kind: "modified" }],
+        moved: null,
+      });
+
+      expect(holder.current().rows.tally).toBe("ran");
+      expect(holder.current().freshness.tally?.state).toBe("current");
+    });
+
+    it("one_sensor_goes_stale_and_the_other_stays_current", () => {
+      const holder = heldOver(
+        ["tally", "other"],
+        [{ "a.py": "h1" }, { "b.py": "h2" }],
+      );
+
+      holder.scanChanged({
+        files: [{ path: "a.py", kind: "modified" }],
+        moved: null,
+      });
+
+      expect(holder.current().rows.tally).toBe("stale");
+      expect(holder.current().rows.other).toBe("ran");
+    });
+
+    it("an_unchanged_edited_list_does_not_advance_the_revision", () => {
+      const holder = heldOver(["tally"], [{ "a.py": "h1" }]);
+      const changes = {
+        files: [{ path: "a.py", kind: "modified" as const }],
+        moved: null,
+      };
+
+      holder.scanChanged(changes);
+
+      const revision = holder.current().revision;
+
+      holder.scanChanged({ ...changes });
+
+      expect(holder.current().revision).toBe(revision);
+    });
+
     it("a_finished_run_with_a_current_document_reads_ran_not_stale", () => {
       const fakes = fakesWith("tally");
       const holder = holderOver(fakes);
