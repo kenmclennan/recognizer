@@ -171,16 +171,6 @@ function effectiveInput(given: PanelInput): PanelInput {
   };
 }
 
-function editedFiles(input: PanelInput, modules: string[]): string[] {
-  if (input.scan === null) {
-    return [];
-  }
-
-  const paths = new Set(input.scan.changes.files.map(({ path }) => path));
-
-  return modules.filter((id) => paths.has(id));
-}
-
 export function planRequestOf(given: PanelInput): PlanRequest {
   const input = effectiveInput(given);
 
@@ -190,7 +180,6 @@ export function planRequestOf(given: PanelInput): PlanRequest {
     ticks: input.ticks,
     scope: scopedIds(input),
     changed: structureChanged(input, scopeModules(input), scopeAdded(input)),
-    edited: editedFiles(input, scopeModules(input)),
     added: scopeAdded(input),
   };
 }

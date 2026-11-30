@@ -67,7 +67,6 @@ const REQUEST: PlanRequest = {
   },
   scope: null,
   changed: ["a.py", "b.py"],
-  edited: [],
   added: [],
 };
 
@@ -83,8 +82,8 @@ describe("plan service fake", () => {
       modules: ["a.py", "b.py"],
     });
     expect(view.gaps).toEqual({
-      crap: [],
-      mutation: ["b.py"],
+      crap: ["a.py", "b.py"],
+      mutation: ["a.py", "b.py"],
       describe: ["a.py"],
     });
     expect(view.never).toEqual([]);

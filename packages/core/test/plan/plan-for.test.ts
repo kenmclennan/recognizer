@@ -219,7 +219,7 @@ describe("a plan", () => {
     expect(planned.intent.modules).toEqual(["a.py"]);
     expect(planned.work).toEqual({ crap: 3, mutation: 1 });
     expect(planned.idle).toBe(false);
-    expect(planned.gaps).toEqual({ crap: [], mutation: [] });
+    expect(planned.gaps).toEqual({ crap: ["a.py"], mutation: ["a.py"] });
   });
 
   it("a_bring_with_no_edit_stays_idle", async () => {

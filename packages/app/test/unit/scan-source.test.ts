@@ -343,7 +343,6 @@ describe("scan source", () => {
       },
       scope: null,
       changed: [],
-      edited: [],
       added: [],
     };
 

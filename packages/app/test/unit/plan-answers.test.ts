@@ -21,7 +21,6 @@ const request = (changed: string[] = []): PlanRequest => ({
   },
   scope: null,
   changed,
-  edited: [],
   added: [],
 });
 
