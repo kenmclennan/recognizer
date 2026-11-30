@@ -152,4 +152,9 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     expect(f.moduleFail.header).toContain("a.py");
     expect(f.moduleFail.reason).toBe("no describer");
   });
+
+  it("shows no text and no Describe button when a file has no line", () => {
+    expect(f.missing.text).toBe("");
+    expect(f.missing.describe).toBe(0);
+  });
 });

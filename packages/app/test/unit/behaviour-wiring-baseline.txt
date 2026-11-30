@@ -1,7 +1,6 @@
 packages/app/test/unit/look-support.test.ts
 packages/app/test/unit/repository-state-fake.test.ts
 packages/app/test/unit/scan-fake.test.ts
-packages/app/test/unit/scan-panel-look.test.ts
 packages/app/test/unit/sensors-fake.test.ts
 packages/app/test/unit/settings-modal-port-fake.test.ts
 packages/app/test/unit/visualisation-fake.test.ts
