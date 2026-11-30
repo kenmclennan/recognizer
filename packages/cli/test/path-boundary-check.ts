@@ -198,7 +198,7 @@ const RESPONSIBILITIES_SPELLING = [
 ];
 
 const SCAN_CACHE_HELPERS = {
-  "scan-facts": ["CACHE", "cacheFile", "readCachedRepository"],
+  "scan-cache-adapter": ["CACHE", "cacheFile", "readCachedRepository"],
   "cache-ignore": ["cacheFolderOf", "ensureCacheIgnore"],
 };
 
@@ -241,11 +241,12 @@ function entityRule(
   id: string,
   spelling: RegExp[],
   helpers: Record<string, string[]>,
+  home?: string,
 ): Rule {
   return {
     id,
     scope: SCOPE,
-    allowed: inAdapter,
+    allowed: (path) => inAdapter(path) || path === home,
     violates: (text) =>
       spelling.some((pattern) => pattern.test(text)) ||
       importsAny(text, helpers),
@@ -267,7 +268,12 @@ export const RULES: Rule[] = [
   entityRule("responsibilities", RESPONSIBILITIES_SPELLING, {}),
   entityRule("scan-cache", SCAN_CACHE_SPELLING, SCAN_CACHE_HELPERS),
   entityRule("view-files", VIEW_FILES_SPELLING, {}),
-  entityRule("recognizer-folder", RECOGNIZER_FOLDER_SPELLING, {}),
+  entityRule(
+    "recognizer-folder",
+    RECOGNIZER_FOLDER_SPELLING,
+    {},
+    "packages/core/src/domain/recognizer-folder.ts",
+  ),
   entityRule("config-file-names", CONFIG_FILE_NAMES_SPELLING, {}),
 ];
 

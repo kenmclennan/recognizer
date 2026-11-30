@@ -137,6 +137,7 @@ export type RecordingView = AppView & {
   loaded(): Loaded | null;
   freshnessOf(name: string): string | undefined;
   rowKindOf(name: string): Promise<string | undefined>;
+  update(): Promise<boolean>;
   rows(): Promise<ReturnType<typeof rowSensors>>;
 };
 
@@ -199,6 +200,43 @@ export function recordingView(): RecordingView {
     return last === null ? null : (last.loads[last.loads.length - 1] ?? null);
   };
 
+  const panelOf = async () => {
+    const host = explorer()?.host;
+    const given = loaded();
+
+    if (host === undefined || given === null) {
+      return undefined;
+    }
+
+    const inputs = await host.port.inputs();
+    const input = {
+      scan: host.scan(),
+      config: inputs.config,
+      registeredSensors: inputs.registeredSensors,
+      describerRegistered: false,
+      sensors: given.sensors,
+      lines: {
+        modules: given.modules,
+        of: () => ({ kind: "missing" as const }),
+      },
+      describedAt: null,
+      ticks: host.ticks(),
+      scans: given.repository,
+      run: host.runState(),
+      scanning: host.running(),
+      now: Date.now(),
+      installed: await host.port.sensorList(),
+      ...(given.freshness === undefined ? {} : { freshness: given.freshness }),
+      tests: given.tests ?? null,
+    };
+    const plan = await planFromFacts(planRequestOf(input), planFactsOf(input));
+
+    return scanPanel({
+      ...input,
+      plan: { view: plan, settled: true },
+    });
+  };
+
   return {
     footer,
     explorers,
@@ -221,46 +259,24 @@ export function recordingView(): RecordingView {
 
       return facts.stale ? "stale" : "current";
     },
-    rowKindOf: async (name) => {
+    rowKindOf: async (name) =>
+      (await panelOf())?.rows.find((row) => row.key === name)?.state.kind,
+    update: async () => {
       const host = explorer()?.host;
-      const given = loaded();
+      const panel = await panelOf();
 
-      if (host === undefined || given === null) {
-        return undefined;
+      if (
+        host === undefined ||
+        panel === undefined ||
+        panel.planned === null ||
+        panel.button.disabled
+      ) {
+        return false;
       }
 
-      const inputs = await host.port.inputs();
-      const input = {
-        scan: host.scan(),
-        config: inputs.config,
-        registeredSensors: inputs.registeredSensors,
-        describerRegistered: false,
-        sensors: given.sensors,
-        lines: {
-          modules: given.modules,
-          of: () => ({ kind: "missing" as const }),
-        },
-        describedAt: null,
-        ticks: host.ticks(),
-        scans: given.repository,
-        run: host.runState(),
-        scanning: host.running(),
-        now: Date.now(),
-        installed: await host.port.sensorList(),
-        ...(given.freshness === undefined
-          ? {}
-          : { freshness: given.freshness }),
-        tests: given.tests ?? null,
-      };
-      const plan = await planFromFacts(
-        planRequestOf(input),
-        planFactsOf(input),
-      );
+      host.run(panel.planned.plan.modules, panel.planned);
 
-      return scanPanel({
-        ...input,
-        plan: { view: plan, settled: true },
-      }).rows.find((row) => row.key === name)?.state.kind;
+      return true;
     },
     rows: async () => {
       const host = explorer()?.host;

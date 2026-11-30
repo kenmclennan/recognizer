@@ -245,6 +245,12 @@ export async function lookRoot(
         ({ path }) => path,
       ) ?? [],
   );
+  const addedPaths = (scenario.hostEvents ?? []).flatMap(
+    ({ payload }) =>
+      (payload as { files?: { path: string; kind?: string }[] }).files
+        ?.filter(({ kind }) => kind === "added")
+        .map(({ path }) => path) ?? [],
+  );
   const planArgs = {
     repository: root.repository,
     mode: "bring",
@@ -260,6 +266,7 @@ export async function lookRoot(
     scope: null,
     changed: changedPaths,
     edited: changedPaths,
+    added: addedPaths,
   };
 
   const recordPlans = async () => {
@@ -280,7 +287,7 @@ export async function lookRoot(
         ...(variant.scope === undefined ? {} : { scope: variant.scope }),
         ...(variant.changed === undefined
           ? {}
-          : { changed: variant.changed, edited: variant.changed }),
+          : { changed: variant.changed, edited: variant.changed, added: [] }),
       };
 
       commands.push({

@@ -186,6 +186,13 @@ function inScopeOrder(modules: string[], ids: Set<string>): string[] {
   return modules.filter((id) => ids.has(id));
 }
 
+function withUnscanned(modules: string[], ids: Set<string>): string[] {
+  const known = new Set(modules);
+  const extra = [...ids].filter((id) => !known.has(id)).sort();
+
+  return [...inScopeOrder(modules, ids), ...extra];
+}
+
 function shortModule(id: string): string {
   return File.nameOf(id);
 }
@@ -654,7 +661,7 @@ export function wordFreshness(
     }
   }
 
-  const update = inScopeOrder(modules, wanted);
+  const update = withUnscanned(modules, wanted);
   const structureSet = new Set(structureIds);
   const sensorKind = new Map(rows.map(({ key, state }) => [key, state.kind]));
   const changed = inScopeOrder(modules, structureSet);

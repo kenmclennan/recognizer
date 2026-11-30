@@ -10,6 +10,7 @@ export type PlanRequest = {
   scope: string[] | null;
   changed: string[];
   edited: string[];
+  added: string[];
 };
 
 export type ScanPlanView = {

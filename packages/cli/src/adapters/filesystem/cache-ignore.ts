@@ -1,7 +1,8 @@
 import { join, sep } from "node:path";
+import { RECOGNIZER_FOLDER } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 
-const MARKER = `${sep}.recognizer${sep}cache`;
+const MARKER = `${sep}${RECOGNIZER_FOLDER}${sep}cache`;
 
 export function cacheFolderOf(path: string): string | null {
   const index = path.indexOf(`${MARKER}${sep}`);

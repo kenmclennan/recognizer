@@ -1113,6 +1113,7 @@ export function createRescanner<Carried>(
           scope: modules,
           changed: [],
           edited: [],
+          added: [],
         })
       ).intent;
     } catch (error) {

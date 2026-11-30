@@ -197,6 +197,134 @@ describe("the app root, timed end to end", () => {
   );
 
   it(
+    "a file added after the scan turns the C.R.A.P. row out of date, and an update clears it",
+    async () => {
+      const root = await appRoot({ stamped: true });
+
+      const host = await untilHolds(
+        root.service,
+        () => root.view.explorer()?.host,
+        SCAN_CEILING_MS,
+        "the explorer host",
+      );
+
+      await untilHolds(
+        root.service,
+        () => {
+          if (
+            root.service.started.some(
+              (start) =>
+                Array.isArray(start.sense) && start.sense.includes("crap"),
+            )
+          ) {
+            return true;
+          }
+
+          if (!host.running()) {
+            host.run(null);
+          }
+
+          return undefined;
+        },
+        SCAN_CEILING_MS,
+        "a scan that senses crap to start",
+      );
+
+      let kind: string | undefined;
+      let asking = false;
+
+      const refresh = () => {
+        if (asking) {
+          return;
+        }
+
+        asking = true;
+
+        void root.view
+          .rowKindOf("crap")
+          .then((next) => {
+            kind = next;
+          })
+          .finally(() => {
+            asking = false;
+          });
+      };
+
+      await untilHolds(
+        root.service,
+        () => {
+          refresh();
+
+          return kind === "current" ? true : undefined;
+        },
+        SCAN_CEILING_MS,
+        "the crap row to read current",
+      );
+
+      expect(kind).toBe("current");
+
+      const { elapsedMs, limitMs } = await timeEndToEnd(root.service, {
+        limitMs: EDIT_LIMIT_MS,
+        action: () =>
+          writeFileSync(
+            join(root.repository, "api", "src", "added.ts"),
+            "export const added = 1;\n",
+          ),
+        until: () => {
+          void root.pollChanges();
+          refresh();
+
+          return kind === "out-of-date" ? true : undefined;
+        },
+      });
+
+      expect(elapsedMs).toBeLessThan(limitMs);
+
+      let started = false;
+      let pressing = false;
+
+      await untilHolds(
+        root.service,
+        () => {
+          void root.pollChanges();
+
+          if (!started && !pressing) {
+            pressing = true;
+
+            void root.view
+              .update()
+              .then((pressed) => {
+                started = pressed;
+              })
+              .finally(() => {
+                pressing = false;
+              });
+          }
+
+          return started ? true : undefined;
+        },
+        SCAN_CEILING_MS,
+        "the Update to start a scan",
+      );
+
+      await untilHolds(
+        root.service,
+        () => {
+          void root.pollChanges();
+          refresh();
+
+          return kind === "current" && !host.running() ? true : undefined;
+        },
+        SCAN_CEILING_MS,
+        "the crap row to read current after the update",
+      );
+
+      expect(kind).toBe("current");
+    },
+    LOADED_TEST_TIMEOUT,
+  );
+
+  it(
     "the scan panel stops reading running once the run has ended",
     async () => {
       const root = await appRoot({ stamped: true });
