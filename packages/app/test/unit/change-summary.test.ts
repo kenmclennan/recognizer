@@ -4,6 +4,7 @@ import type {
   PullDetail,
   ViewChange,
 } from "@recognizer/core";
+import { ViewName } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import {
   type ChangeSummaryFacts,
@@ -14,7 +15,6 @@ import {
   summariseChange,
   viewNameFrom,
 } from "../../src/change-summary";
-import { VIEW_NAME } from "../../src/views-port";
 
 const sha = (letter: string) => letter.repeat(40);
 const EPOCH = 1794933540;
@@ -169,7 +169,7 @@ describe("viewNameFrom", () => {
     expect(viewNameFrom("!!!")).toBe("");
   });
 
-  it("always passes VIEW_NAME or is empty", () => {
+  it("always passes ViewName or is empty", () => {
     for (const title of [
       "x ".repeat(80),
       "Ünïcode título longer than sixty four characters, surely, yes it is",
@@ -177,7 +177,7 @@ describe("viewNameFrom", () => {
     ]) {
       const name = viewNameFrom(title);
 
-      expect(name === "" || VIEW_NAME.test(name)).toBe(true);
+      expect(name === "" || ViewName.isValid(name)).toBe(true);
     }
   });
 });

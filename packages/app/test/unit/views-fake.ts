@@ -1,14 +1,14 @@
 import {
   Repository as EmptyRepository,
   type Repository,
+  ViewName,
 } from "@recognizer/core";
 import { changeMarks, classifyOpened, memberMarks } from "recognizer";
-import {
-  type ChangeRange,
-  type RangeChange,
-  type RangeMembers,
-  VIEW_NAME,
-  type ViewsPort,
+import type {
+  ChangeRange,
+  RangeChange,
+  RangeMembers,
+  ViewsPort,
 } from "../../src/views-port";
 import { type DocScan, repositoryFrom } from "./repository-from";
 
@@ -92,7 +92,7 @@ export function fakeViews(
         throw new Error(options.writeError);
       }
 
-      if (!VIEW_NAME.test(name)) {
+      if (!ViewName.isValid(name)) {
         throw new Error(`${name} is not a valid view name`);
       }
 
@@ -101,7 +101,7 @@ export function fakeViews(
     async rename(from, to) {
       const text = files.get(from);
 
-      if (!VIEW_NAME.test(from) || !VIEW_NAME.test(to)) {
+      if (!ViewName.isValid(from) || !ViewName.isValid(to)) {
         throw new Error("not a valid view name");
       }
 
@@ -151,7 +151,7 @@ export function fakeViews(
       opened.unshift(name);
     },
     async link(name) {
-      if (!VIEW_NAME.test(name)) {
+      if (!ViewName.isValid(name)) {
         throw new Error(`${name} is not a valid view name`);
       }
 

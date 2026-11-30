@@ -1,0 +1,78 @@
+[
+  {
+    "name": "overview",
+    "ok": true
+  },
+  {
+    "name": "a_b-1",
+    "ok": true
+  },
+  {
+    "name": "A",
+    "ok": true
+  },
+  {
+    "name": "0",
+    "ok": true
+  },
+  {
+    "name": "9-lives_Rule",
+    "ok": true
+  },
+  {
+    "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "ok": true
+  },
+  {
+    "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "ok": false
+  },
+  {
+    "name": "",
+    "ok": false
+  },
+  {
+    "name": "-lead",
+    "ok": false
+  },
+  {
+    "name": "_lead",
+    "ok": false
+  },
+  {
+    "name": "a/b",
+    "ok": false
+  },
+  {
+    "name": "../x",
+    "ok": false
+  },
+  {
+    "name": "..",
+    "ok": false
+  },
+  {
+    "name": "dot.json",
+    "ok": false
+  },
+  {
+    "name": "a b",
+    "ok": false
+  },
+  {
+    "name": "a\n",
+    "ok": false
+  },
+  {
+    "name": "é",
+    "ok": false
+  },
+  {
+    "name": "aé",
+    "ok": false
+  },
+  {
+    "name": "Ａ",
+    "ok": false
+  }
+]

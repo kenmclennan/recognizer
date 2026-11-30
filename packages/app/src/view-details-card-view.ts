@@ -1,13 +1,13 @@
+import { ViewName } from "@recognizer/core";
 import { button, el } from "./dom";
-import { VIEW_NAME } from "./views-port";
 
 export function nameProblem(name: string, existing: string[]): string | null {
   if (name === "") {
     return "A view needs a name";
   }
 
-  if (!VIEW_NAME.test(name)) {
-    return "Use letters, digits, - and _, starting with a letter or digit (64 at most)";
+  if (!ViewName.isValid(name)) {
+    return `Use letters, digits, - and _, starting with a letter or digit (${ViewName.MAX_LENGTH} at most)`;
   }
 
   return existing.includes(name) ? `${name} already exists` : null;
