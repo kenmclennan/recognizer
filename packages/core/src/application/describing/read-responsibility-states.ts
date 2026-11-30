@@ -21,7 +21,7 @@ export interface ResponsibilityStatesView {
 export interface ResponsibilityStatePorts {
   structure: Pick<StructureRepository, "read">;
   describer: Pick<Describer, "locate">;
-  responsibilities: Pick<DescribingPorts["responsibilities"], "read">;
+  responsibilities: Pick<DescribingPorts["responsibilities"], "readWithTime">;
 }
 
 export function readResponsibilityStates(
@@ -29,14 +29,17 @@ export function readResponsibilityStates(
   request: {
     root: string;
     modules: string[];
-    describedAtMs: number | null;
   },
 ): ResponsibilityStatesView {
-  const { root, modules, describedAtMs } = request;
+  const { root, modules } = request;
   const states: Record<string, ResponsibilityStateView> = {};
+  let describedAtMs: number | null = null;
 
   try {
-    const lines = ports.responsibilities.read(root);
+    const stamped = ports.responsibilities.readWithTime(root);
+    const lines = stamped.responsibilities;
+
+    describedAtMs = stamped.modifiedAtMs;
     const describer = ports.describer.locate(root).describer;
     const hashes = ports.structure.read(root).scannedHashes();
 
