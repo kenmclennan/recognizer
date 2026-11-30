@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import {
   type AccumulatedOverlay,
+  type CheckpointFacts,
   type CommitResults,
   checkpointReplaces,
   InvalidEntity,
@@ -200,37 +201,6 @@ export function stagePair(
   }
 }
 
-type Counted = {
-  counts?: { measured?: number };
-  stopped?: { measured?: number };
-  partial?: { measured?: number };
-};
-
-function measuredOf(document: Counted): number | null {
-  const measured =
-    document.counts?.measured ??
-    document.stopped?.measured ??
-    document.partial?.measured;
-
-  return typeof measured === "number" ? measured : null;
-}
-
-function protects(io: Io, output: string, staged: Counted): boolean {
-  if (!io.exists(output)) {
-    return false;
-  }
-
-  try {
-    const existing = JSON.parse(io.readFile(output)) as Counted;
-    const kept = measuredOf(existing);
-    const incoming = measuredOf(staged);
-
-    return kept !== null && incoming !== null && incoming < kept;
-  } catch {
-    return false;
-  }
-}
-
 function isCommitFolder(name: string): boolean {
   return COMMIT_ID.test(name);
 }
@@ -311,13 +281,13 @@ export function settlePair(
   }
 
   if (ending === "checkpoint") {
-    let staged: Counted = {};
+    let staged: CheckpointFacts = {};
 
     try {
-      staged = JSON.parse(io.readFile(stagedFindings)) as Counted;
+      staged = JSON.parse(io.readFile(stagedFindings)) as CheckpointFacts;
     } catch {}
 
-    if (protects(io, findings, staged)) {
+    if (!checkpointReplaces(storedFindings(io, findings, name), staged)) {
       io.remove(stagedFindings);
       io.remove(stagedOverlay);
 

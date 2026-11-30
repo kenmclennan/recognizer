@@ -730,3 +730,188 @@ describe("promote", () => {
     });
   }
 });
+
+describe("settle agrees with promote", () => {
+  const sha = "c".repeat(40);
+  const scope: RunScope = { kind: "working-tree" };
+
+  type Extras = Record<string, unknown>;
+
+  const partial = (measured: number): Extras => ({
+    partial: { measured, total: 20 },
+  });
+  const stopped = (measured: number): Extras => ({
+    stopped: { measured, total: 20 },
+  });
+  const complete = (measured: number): Extras => ({
+    counts: { measured, total: measured },
+  });
+
+  const raw = (extras: Extras): FindingsDocument =>
+    document({ commit: sha, ...extras } as Partial<FindingsDocument>);
+
+  const fakeDocument = (extras: Extras): SensorFindings => {
+    const { findings_version: _version, ...facts } = raw(extras);
+
+    return facts as unknown as SensorFindings;
+  };
+
+  interface Row {
+    title: string;
+    stored: Extras | null;
+    staged: Extras;
+    replaced: boolean;
+    fake: boolean;
+  }
+
+  const rows: Row[] = [
+    {
+      title: "a stored partial output is replaced by a smaller partial one",
+      stored: partial(5),
+      staged: partial(0),
+      replaced: true,
+      fake: true,
+    },
+    {
+      title: "a stored stopped output is replaced by a smaller partial one",
+      stored: stopped(5),
+      staged: partial(0),
+      replaced: true,
+      fake: false,
+    },
+    {
+      title: "a stored partial output is replaced by a smaller stopped one",
+      stored: partial(5),
+      staged: stopped(0),
+      replaced: true,
+      fake: false,
+    },
+    {
+      title:
+        "a stored complete output that measured more is kept over a partial",
+      stored: complete(10),
+      staged: partial(9),
+      replaced: false,
+      fake: true,
+    },
+    {
+      title:
+        "a stored complete output that measured more is kept over a stopped",
+      stored: complete(10),
+      staged: stopped(9),
+      replaced: false,
+      fake: false,
+    },
+    {
+      title:
+        "a partial output measuring exactly as much replaces a complete one",
+      stored: complete(10),
+      staged: partial(10),
+      replaced: true,
+      fake: true,
+    },
+    {
+      title: "a partial output with no stored file is stored",
+      stored: null,
+      staged: partial(3),
+      replaced: true,
+      fake: false,
+    },
+  ];
+
+  for (const row of rows) {
+    it(`${row.title} (real adapter)`, () => {
+      const run = (verb: "settle" | "promote") => {
+        const root = makeTempDir(`findings-${verb}-`);
+        const adapter = new FindingsAdapter(nodeIo());
+        const path = adapter.findingsPath(root, "duplication", scope);
+
+        mkdirSync(join(path, ".."), { recursive: true });
+
+        if (row.stored !== null) {
+          writeFileSync(path, JSON.stringify(raw(row.stored)));
+        }
+
+        const storedBytes = existsSync(path)
+          ? readFileSync(path, "utf8")
+          : null;
+
+        if (!row.replaced) {
+          expect(storedBytes).not.toBeNull();
+        }
+
+        const stagedBytes = JSON.stringify(raw(row.staged));
+
+        writeFileSync(`${path}.tmp`, stagedBytes);
+
+        const outcome =
+          verb === "settle"
+            ? adapter.settle(root, scope, "duplication", "checkpoint")
+            : adapter.promote(root, scope, "duplication", sha);
+
+        expect(existsSync(`${path}.tmp`)).toBe(false);
+
+        const after = readFileSync(path, "utf8");
+
+        expect(after).toBe(row.replaced ? stagedBytes : storedBytes);
+
+        return { outcome, after };
+      };
+
+      const settled = run("settle");
+      const promoted = run("promote");
+
+      expect(settled.outcome).toBe(row.replaced ? "replaced" : "kept");
+      expect(promoted.outcome).toBe(row.replaced ? "promoted" : "discarded");
+      expect(settled.after).toBe(promoted.after);
+    });
+
+    if (row.fake) {
+      it(`${row.title} (fake repository)`, () => {
+        const fake = new FakeFindingsRepository();
+        const before = row.stored === null ? null : fakeDocument(row.stored);
+
+        if (before !== null) {
+          fake.stored.set("duplication", {
+            name: "duplication",
+            status: "read",
+            document: before,
+          });
+        }
+
+        fake.stage(ROOT, scope, fakeDocument(row.staged), null);
+
+        expect(fake.settle(ROOT, scope, "duplication", "checkpoint")).toBe(
+          row.replaced ? "replaced" : "kept",
+        );
+
+        const entry = fake.stored.get("duplication");
+        const held = entry?.status === "read" ? entry.document : null;
+
+        if (row.replaced) {
+          expect(held).toEqual(fakeDocument(row.staged));
+        } else {
+          expect(held).toBe(before);
+        }
+      });
+    }
+  }
+
+  it("a complete ending replaces a stored complete output that measured more", () => {
+    const root = makeTempDir("findings-settle-complete-");
+    const adapter = new FindingsAdapter(nodeIo());
+    const path = adapter.findingsPath(root, "duplication", scope);
+
+    mkdirSync(join(path, ".."), { recursive: true });
+    writeFileSync(path, JSON.stringify(raw(complete(10))));
+
+    const stagedBytes = JSON.stringify(raw(complete(9)));
+
+    writeFileSync(`${path}.tmp`, stagedBytes);
+
+    expect(adapter.settle(root, scope, "duplication", "complete")).toBe(
+      "replaced",
+    );
+    expect(readFileSync(path, "utf8")).toBe(stagedBytes);
+  });
+});
