@@ -1,5 +1,6 @@
 import {
   retiredSettings,
+  unpublishedSuiteKeys,
   unpublishedValues,
 } from "../../domain/configuration/key-value.js";
 import type { PublishedKeyValues } from "../../domain/configuration/published-keys.js";
@@ -217,6 +218,13 @@ export function unpublishedValuesIn(
   keys: PublishedValues,
 ): string[] {
   return unpublishedValues(document, keys);
+}
+
+export function unpublishedSuiteKeysIn(
+  document: unknown,
+  keys: PublishedValues,
+): string[] {
+  return unpublishedSuiteKeys(document, keys);
 }
 
 export function toleratedMigration(

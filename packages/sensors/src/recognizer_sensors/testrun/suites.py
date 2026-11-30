@@ -30,8 +30,6 @@ FORMATS = ("lcov", "jacoco")
 
 RUNNERS = ("vitest", "jest")
 
-KEYS = {"name", "language", "directory", "command", "activate", "env", "coverage", "runner"}
-
 ENV_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 DEFAULT_SHELL = "/bin/zsh"
@@ -62,11 +60,6 @@ def parse_suite(position: int, raw: object) -> Suite:
         raise SettingsError(f"tests[{position}] must be an object")
 
     name = text_of(f"tests[{position}].name", raw.get("name"))
-    unknown = sorted(set(raw) - KEYS)
-
-    if unknown:
-        raise SettingsError(f"test suite {name}: unknown key: {', '.join(unknown)}")
-
     language = raw.get("language")
 
     if language not in LANGUAGES:

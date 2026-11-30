@@ -17,6 +17,7 @@ import { REPO } from "./helpers.js";
 const KEYS = [
   { key: "tests.<name>.language", values: ["python", "typescript"] },
   { key: "tests.<name>.runner", values: ["vitest", "jest"] },
+  { key: "tests.<name>.coverage.path" },
   { key: "tests.<name>.coverage.format", values: ["lcov", "jacoco"] },
 ];
 
@@ -142,6 +143,19 @@ describe("the doctor's config check against published values", () => {
     expect(
       problemsOf(example("tests-bad-coverage-format.yaml"), published),
     ).toEqual([]);
+  });
+
+  it("gives a suite key no plugin publishes one config-invalid problem naming it", () => {
+    const problems = problemsOf(example("tests-unknown-key.yaml"), KEYS);
+
+    expect(problems.map((problem) => problem.code)).toEqual(["config-invalid"]);
+    expect(problems[0]?.line).toContain("config/tests/0/timeout");
+  });
+
+  it("gives no problem for a suite without coverage, which only the sensors require", () => {
+    expect(problemsOf(example("tests-missing-coverage.yaml"), KEYS)).toEqual(
+      [],
+    );
   });
 
   it("checks nothing for a key no sensor publishes", () => {
