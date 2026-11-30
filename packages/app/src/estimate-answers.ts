@@ -4,6 +4,7 @@ export type EstimateAnswers = {
   ask(request: EstimateRequest, stamp?: string): void;
   answerFor(request: EstimateRequest, stamp?: string): EstimateAnswer | null;
   hasFailed(request: EstimateRequest, stamp?: string): boolean;
+  hasNoneToShow(request: EstimateRequest, stamp?: string): boolean;
 };
 
 const KEPT = 32;
@@ -20,6 +21,7 @@ export function createEstimateAnswers(
   const asked = new Set<string>();
   const failed = new Set<string>();
   let last: EstimateAnswer | null = null;
+  let lastFailed = false;
 
   return {
     ask(request, stamp = "") {
@@ -35,6 +37,7 @@ export function createEstimateAnswers(
         .then((answer) => {
           answers.set(key, answer);
           last = answer;
+          lastFailed = false;
 
           if (answers.size > KEPT) {
             const oldest = answers.keys().next().value as string;
@@ -47,6 +50,7 @@ export function createEstimateAnswers(
         })
         .catch(() => {
           failed.add(key);
+          lastFailed = true;
 
           if (last === null) {
             changed();
@@ -65,6 +69,11 @@ export function createEstimateAnswers(
     },
     hasFailed(request, stamp = "") {
       return failed.has(keyOf(request, stamp));
+    },
+    hasNoneToShow(request, stamp = "") {
+      const key = keyOf(request, stamp);
+
+      return failed.has(key) || (lastFailed && !answers.has(key));
     },
   };
 }

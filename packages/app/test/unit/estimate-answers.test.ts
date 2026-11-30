@@ -104,6 +104,18 @@ describe("createEstimateAnswers", () => {
     expect(changes.count).toBe(1);
   });
 
+  it("reads a new stamp as having nothing to show while no estimate has ever been worked out", async () => {
+    const { answers } = failing();
+
+    expect(answers.hasNoneToShow(REQUEST, "b")).toBe(false);
+
+    answers.ask(REQUEST, "a");
+    await flush();
+
+    expect(answers.hasNoneToShow(REQUEST, "a")).toBe(true);
+    expect(answers.hasNoneToShow(REQUEST, "b")).toBe(true);
+  });
+
   it("asks again when the stamp changes after a failure", async () => {
     const { calls, answers } = failing();
 

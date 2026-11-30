@@ -137,6 +137,7 @@ export type RecordingView = AppView & {
   loaded(): Loaded | null;
   freshnessOf(name: string): string | undefined;
   rowKindOf(name: string): Promise<string | undefined>;
+  publishedRowOf(name: string): Promise<string | undefined>;
   update(): Promise<boolean>;
   rows(): Promise<ReturnType<typeof rowSensors>>;
 };
@@ -261,6 +262,15 @@ export function recordingView(): RecordingView {
     },
     rowKindOf: async (name) =>
       (await panelOf())?.rows.find((row) => row.key === name)?.state.kind,
+    publishedRowOf: async (name) => {
+      const host = explorer()?.host;
+
+      if (host === undefined) {
+        return undefined;
+      }
+
+      return (await host.port.rows())[name];
+    },
     update: async () => {
       const host = explorer()?.host;
       const panel = await panelOf();
