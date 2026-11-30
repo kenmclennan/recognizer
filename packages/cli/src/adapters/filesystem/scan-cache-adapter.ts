@@ -1,8 +1,11 @@
 import { lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { ScanCache, ScanFileText } from "@recognizer/core";
+import type { Repository, ScanCache, ScanFileText } from "@recognizer/core";
+import type { Io } from "../../cli.js";
+import type { Language } from "../../detect.js";
+import { readRepository } from "./scan-translator.js";
 
-const CACHE = join(".recognizer", "cache");
+export const CACHE = join(".recognizer", "cache");
 const SCAN_FILE = /^scan\.[^/]+\.json$/;
 
 export class ScanCacheAdapter implements ScanCache {
@@ -28,5 +31,26 @@ export class ScanCacheAdapter implements ScanCache {
     }
 
     return files;
+  }
+}
+
+export function cacheFile(root: string, language: Language): string {
+  return join(root, CACHE, `scan.${language}.json`);
+}
+
+export function readCachedRepository(
+  io: Io,
+  root: string,
+  language: Language,
+): Repository | null {
+  try {
+    return readRepository([
+      {
+        language,
+        document: JSON.parse(io.readFile(cacheFile(root, language))),
+      },
+    ]);
+  } catch {
+    return null;
   }
 }

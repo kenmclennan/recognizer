@@ -14,6 +14,7 @@ import {
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import { askedBy, type RunRecord } from "../../run-log.js";
+import { ensureCacheIgnore } from "./cache-ignore.js";
 import { runDocumentOf } from "./run-record-translator.js";
 
 const RUN_LOG_FOLDER = [".recognizer", "cache", "log"];
@@ -54,6 +55,8 @@ export function placeRunLog(io: Io, root: string, record: RunRecord): string {
 
 export function writeAtomic(io: Io, file: string, record: RunRecord): void {
   const temp = `${file}.tmp`;
+
+  ensureCacheIgnore(io, temp);
 
   io.writeFile(temp, `${JSON.stringify(record, null, 2)}\n`);
   io.rename(temp, file);

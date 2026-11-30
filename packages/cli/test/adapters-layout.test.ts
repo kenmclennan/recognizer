@@ -10,6 +10,7 @@ const expected: Record<string, string[]> = {
   filesystem: [
     "active-run-adapter.ts",
     "baseline-adapter.ts",
+    "cache-ignore.ts",
     "config-adapter.ts",
     "config-files.ts",
     "config-keys-adapter.ts",

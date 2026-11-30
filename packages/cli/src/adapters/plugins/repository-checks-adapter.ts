@@ -13,7 +13,6 @@ import type { Io } from "../../cli.js";
 import { schemaMessages, sensorSettingsOf } from "../../config-parse.js";
 import { detectLanguages } from "../../detect.js";
 import { InputError } from "../../errors.js";
-import { readCachedRepository } from "../../scan-facts.js";
 import { languageRulesOf } from "../../scanners.js";
 import {
   configFile,
@@ -21,6 +20,7 @@ import {
   readConfig,
 } from "../filesystem/config-files.js";
 import { parsePolicy } from "../filesystem/policy-translator.js";
+import { readCachedRepository } from "../filesystem/scan-cache-adapter.js";
 import { SourceFilesAdapter } from "../filesystem/source-files-adapter.js";
 import { GitAdapter } from "../git/git-adapter.js";
 import { KeyOwnersAdapter } from "./key-owners-adapter.js";

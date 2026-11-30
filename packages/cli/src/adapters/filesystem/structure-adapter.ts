@@ -3,7 +3,12 @@ import type { StructureRepository } from "@recognizer/core";
 import { Repository } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import type { Language } from "../../detect.js";
-import { CACHE, cacheFile, readCachedRepository } from "../../scan-facts.js";
+import { ensureCacheIgnore } from "./cache-ignore.js";
+import {
+  CACHE,
+  cacheFile,
+  readCachedRepository,
+} from "./scan-cache-adapter.js";
 import { scanFileText } from "./scan-translator.js";
 
 export class StructureAdapter implements StructureRepository {
@@ -27,6 +32,8 @@ export class StructureAdapter implements StructureRepository {
         `cannot save ${language}: the repository holds ${scanned.extractions.map((one) => one.language).join(", ") || "no extraction"}`,
       );
     }
+
+    ensureCacheIgnore(this.io, cacheFile(root, language as Language));
 
     this.io.writeFile(
       cacheFile(root, language as Language),

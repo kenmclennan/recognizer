@@ -3,8 +3,12 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
-import { cacheFolderOf } from "../src/cache-ignore.js";
+import {
+  cacheFolderOf,
+  ensureCacheIgnore,
+} from "../src/adapters/filesystem/cache-ignore.js";
 import { nodeIo } from "../src/cli.js";
+import { FakeIo } from "./support/fake-io.js";
 
 function root(): string {
   return makeTempDir("recognizer-cache-ignore-");
@@ -23,47 +27,23 @@ describe("cacheFolderOf", () => {
   });
 });
 
-describe("the real Io's cache writes", () => {
-  it("writeFile leaves the cache gitignore", () => {
+describe("ensureCacheIgnore", () => {
+  it("a path under the cache leaves the cache gitignore", () => {
     const base = root();
     const target = join(base, ".recognizer/cache/findings/x.json");
 
-    nodeIo().writeFile(target, "{}");
+    ensureCacheIgnore(nodeIo(), target);
 
-    expect(existsSync(target)).toBe(true);
     expect(
       readFileSync(join(base, ".recognizer/cache/.gitignore"), "utf8"),
     ).toBe("*\n");
   });
 
-  it("createExclusive leaves the cache gitignore", () => {
-    const base = root();
-    const target = join(base, ".recognizer/cache/marker.json");
-
-    expect(nodeIo().createExclusive(target, "{}")).toBe(true);
-    expect(
-      readFileSync(join(base, ".recognizer/cache/.gitignore"), "utf8"),
-    ).toBe("*\n");
-  });
-
-  it("append leaves the cache gitignore", () => {
-    const base = root();
-    const folder = join(base, ".recognizer/cache");
-    const target = join(folder, "progress.log");
-
-    mkdirSync(folder, { recursive: true });
-    nodeIo().append(target, "x\n");
-
-    expect(existsSync(target)).toBe(true);
-    expect(readFileSync(join(folder, ".gitignore"), "utf8")).toBe("*\n");
-  });
-
-  it("a write outside the cache creates no cache folder", () => {
+  it("a path outside the cache creates no cache folder", () => {
     const base = root();
 
-    nodeIo().writeFile(join(base, ".recognizer/policy.yaml"), "x");
+    ensureCacheIgnore(nodeIo(), join(base, ".recognizer/policy.yaml"));
 
-    expect(existsSync(join(base, ".recognizer/policy.yaml"))).toBe(true);
     expect(existsSync(join(base, ".recognizer/cache"))).toBe(false);
   });
 
@@ -73,17 +53,21 @@ describe("the real Io's cache writes", () => {
 
     mkdirSync(folder, { recursive: true });
     writeFileSync(join(folder, ".gitignore"), "custom\n");
-    nodeIo().writeFile(join(folder, "x.json"), "{}");
+    ensureCacheIgnore(nodeIo(), join(folder, "x.json"));
 
     expect(readFileSync(join(folder, ".gitignore"), "utf8")).toBe("custom\n");
   });
 
-  it("git status shows nothing under the cache", () => {
+  it("git status shows nothing under the cache after a cache write", () => {
     const base = root();
+    const target = join(base, ".recognizer/cache/findings/x.json");
 
     expect(spawnSync("git", ["init", "-q"], { cwd: base }).status).toBe(0);
 
-    nodeIo().writeFile(join(base, ".recognizer/cache/findings/x.json"), "{}");
+    ensureCacheIgnore(nodeIo(), target);
+    nodeIo().writeFile(target, "{}");
+
+    expect(existsSync(target)).toBe(true);
 
     const status = spawnSync("git", ["status", "--porcelain", "-uall"], {
       cwd: base,
@@ -92,5 +76,26 @@ describe("the real Io's cache writes", () => {
 
     expect(status.status).toBe(0);
     expect(status.stdout).not.toContain(".recognizer/cache");
+  });
+
+  it("works through a fake Io and leaves the real disk alone", () => {
+    const io = new FakeIo();
+
+    ensureCacheIgnore(io, "/r/.recognizer/cache/x.json");
+
+    expect(io.readFile("/r/.recognizer/cache/.gitignore")).toBe("*\n");
+    expect(existsSync("/r/.recognizer")).toBe(false);
+  });
+});
+
+describe("the real Io", () => {
+  it("no longer creates the cache gitignore", () => {
+    const base = root();
+    const target = join(base, ".recognizer/cache/findings/x.json");
+
+    nodeIo().writeFile(target, "{}");
+
+    expect(existsSync(target)).toBe(true);
+    expect(existsSync(join(base, ".recognizer/cache/.gitignore"))).toBe(false);
   });
 });

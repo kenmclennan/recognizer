@@ -39,6 +39,12 @@ const EXCEPTIONS: Exception[] = [
       "its subject is what the structure, findings and responsibilities adapters read from the cached files, so it constructs them by design",
   },
   {
+    path: "packages/cli/test/cache-writers-ignore.test.ts",
+    category: "adapter-contract",
+    reason:
+      "its subject is that each adapter writing under the cache leaves the cache gitignore, so it constructs them by design",
+  },
+  {
     path: "packages/cli/test/working-tree-watch.test.ts",
     category: "adapter-contract",
     reason:

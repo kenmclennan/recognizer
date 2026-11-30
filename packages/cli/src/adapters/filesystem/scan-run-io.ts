@@ -13,6 +13,7 @@ import {
   type ScanRunRecord,
 } from "../../scan-marker.js";
 import { processScope } from "../../stop-scope.js";
+import { ensureCacheIgnore } from "./cache-ignore.js";
 import { answerPath, markerPath, progressPath } from "./scan-run-paths.js";
 
 const GENERIC_REASON = "the scan ended on an error";
@@ -53,6 +54,9 @@ export function acquireMarker(
   const scope = io.scope ?? processScope;
   const path = markerPath(root);
   const progress = progressPath(root);
+
+  ensureCacheIgnore(io, path);
+
   let record: ScanRunRecord = {
     version: 5,
     run_id: randomUUID(),
@@ -265,6 +269,8 @@ export function settleKilledMarker(
     ended_at: endedAtFor(io, root, current),
   };
   const temporary = `${path}.settle.tmp`;
+
+  ensureCacheIgnore(io, temporary);
 
   io.writeFile(temporary, `${JSON.stringify(settled, null, 2)}\n`);
   io.rename(temporary, path);
