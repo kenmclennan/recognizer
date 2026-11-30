@@ -140,6 +140,8 @@ export function typedInputs(given: Partial<FakeInputs>): SensorInputs {
     configText: texts.config,
     config: config.value,
     configProblem: config.problem,
+    configDisplayName: "the config file",
+    policyDisplayName: "the policy file",
     registeredSensors: texts.registeredSensors ?? [],
     describerRegistered: describerOf(texts) !== undefined,
     policy: policy.value,

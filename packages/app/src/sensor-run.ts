@@ -70,6 +70,8 @@ export type SensorInputs = {
   configText: string | null;
   config: Config | null;
   configProblem: string | null;
+  configDisplayName: string;
+  policyDisplayName: string;
   registeredSensors: string[];
   describerRegistered: boolean;
   policy: PolicyRule[] | null;
@@ -162,6 +164,8 @@ export const NO_INPUTS: SensorInputs = {
   configText: null,
   config: null,
   configProblem: null,
+  configDisplayName: "",
+  policyDisplayName: "",
   registeredSensors: [],
   describerRegistered: false,
   policy: null,
@@ -207,7 +211,12 @@ export async function senseRepository(
   _scans: LoadedScan[],
   inputs: Pick<
     SensorInputs,
-    "config" | "configProblem" | "policyProblem" | "registeredSensors"
+    | "config"
+    | "configProblem"
+    | "configDisplayName"
+    | "policyDisplayName"
+    | "policyProblem"
+    | "registeredSensors"
   >,
   port: Pick<SensorsPort, "readResults">,
   analysis: Pick<AnalysisDescriptor, "status" | "unmeasured">,
@@ -217,7 +226,7 @@ export async function senseRepository(
 
   if (inputs.configProblem !== null) {
     statuses.push({
-      name: "config.yaml",
+      name: inputs.configDisplayName,
       status: "failed",
       reason: inputs.configProblem,
     });
@@ -225,7 +234,7 @@ export async function senseRepository(
 
   if (inputs.policyProblem !== null) {
     statuses.push({
-      name: "policy.yaml",
+      name: inputs.policyDisplayName,
       status: "failed",
       reason: inputs.policyProblem,
     });

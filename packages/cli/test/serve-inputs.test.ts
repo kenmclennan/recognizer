@@ -76,6 +76,15 @@ describe("the inputs reply reports the describer from the registry", () => {
   });
 });
 
+describe("the inputs reply names its input files", () => {
+  it("carries the service's display names for the config and the policy", () => {
+    const answer = readInputs(registry(false), repositoryWith(null));
+
+    expect(answer.configDisplayName).toBe(".recognizer/config.yaml");
+    expect(answer.policyDisplayName).toBe(".recognizer/policy.yaml");
+  });
+});
+
 function withBaseline(text: string | null): string {
   const root = repositoryWith(null);
 
