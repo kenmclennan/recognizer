@@ -1,4 +1,3 @@
-import { join } from "node:path";
 import {
   type Describer,
   InvalidRequest,
@@ -49,23 +48,12 @@ export function readResponsibilitiesOp(
   root: string,
   modules: string[],
 ): ResponsibilityStatesView {
-  const modified = io.modified?.(
-    join(root, ".recognizer", "responsibilities.json"),
-  );
-
   return readResponsibilityStates(
     {
       structure: new StructureAdapter(io),
       describer: new WholeConfigDescriber(io),
       responsibilities: new ResponsibilitiesAdapter(io),
     },
-    {
-      root,
-      modules,
-      describedAtMs:
-        modified === undefined || modified === null
-          ? null
-          : Math.floor(modified),
-    },
+    { root, modules },
   );
 }

@@ -1,4 +1,10 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+} from "node:fs";
 import { join } from "node:path";
 import { InvalidRequest, Responsibilities } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
@@ -26,6 +32,25 @@ describe("the responsibilities adapter", () => {
     const adapter = new ResponsibilitiesAdapter(nodeIo());
 
     expect(adapter.read(rootWith(null)).ids()).toEqual([]);
+  });
+
+  it("reports no modified time when the file is absent", () => {
+    const stamped = new ResponsibilitiesAdapter(nodeIo()).readWithTime(
+      rootWith(null),
+    );
+
+    expect(stamped.modifiedAtMs).toBeNull();
+  });
+
+  it("reports the modified time of the file it read", () => {
+    const root = rootWith(
+      readFileSync(join(EXAMPLES, "valid", "one.json"), "utf8"),
+    );
+    const file = join(root, ".recognizer/responsibilities.json");
+    const stamped = new ResponsibilitiesAdapter(nodeIo()).readWithTime(root);
+
+    expect(stamped.responsibilities.ids()).toHaveLength(1);
+    expect(stamped.modifiedAtMs).toBe(Math.floor(statSync(file).mtimeMs));
   });
 
   it.each(readdirSync(join(EXAMPLES, "valid")))("reads %s", (file) => {

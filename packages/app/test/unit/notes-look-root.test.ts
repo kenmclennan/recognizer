@@ -1,54 +1,25 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
-import { collectFacts, here, webkit } from "../../src/look-page";
+import { collectFacts, webkit } from "../../src/look-page";
+import { notesScenario, PRELUDE } from "../look-notes-support";
+import { lookRoot } from "../look-root";
 
-const HARNESS = `
-window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
-import { loadedOf, mountExplorer } from ${JSON.stringify(here("../test/unit/look-support.ts"))};
-import { fakeViews } from ${JSON.stringify(here("../test/unit/views-fake.ts"))};
+const IDS = ["app/hub.py", "app/a.py", "lib/c.py", "lib/d.py", "lib/e.py"];
 
-window.__fakeWorker = () => {
-  const listeners = [];
-  return {
-    addEventListener: (type, listener) => listeners.push(listener),
-    postMessage(request) {
-      if (request.cmd !== "layout") return;
-      let row = 0;
-      const place = (node, depth) => {
-        for (const child of node.children || []) {
-          child.x = 10 + depth * 20 + (row % 3) * 200;
-          child.y = 40 + row * 70;
-          row += 1;
-          place(child, depth + 1);
-        }
-      };
-      const graph = JSON.parse(JSON.stringify(request.graph));
-      place(graph, 0);
-      for (const listener of listeners) listener({ data: { id: request.id, data: graph } });
-    },
-  };
-};
+const scenario = () =>
+  notesScenario(IDS, [
+    ["lib/c.py", "app/a.py"],
+    ["app/hub.py", "app/a.py"],
+    ["app/hub.py", "lib/c.py"],
+    ["app/hub.py", "lib/d.py"],
+    ["app/hub.py", "lib/e.py"],
+  ]);
 
-const edge = (from, to) => ({ from, to, kind: "depends", line: 1, names: ["X"] });
-const ids = ["app/hub.py", "app/a.py", "lib/c.py", "lib/d.py", "lib/e.py"];
-const nowScan = {
-  commit: "cur1234",
-  modules: ids.map((id) => ({ id, kind: "module" })),
-  edges: [edge("lib/c.py", "app/a.py"), edge("app/hub.py", "app/a.py"), edge("app/hub.py", "lib/c.py"), edge("app/hub.py", "lib/d.py"), edge("app/hub.py", "lib/e.py")],
-  foreign: [],
-};
-const thenScan = {
-  commit: "old1234",
-  modules: [...ids, "lib/deleted.py"].map((id) => ({ id, kind: "module" })),
-  edges: [edge("lib/c.py", "app/a.py"), edge("app/hub.py", "app/a.py"), edge("app/hub.py", "lib/e.py")],
-  foreign: [],
-};
-const loaded = loadedOf({ modules: ids, scans: [{ file: "scan.json", scan: nowScan }] });
-
+const HARNESS = (recording: unknown) => `${PRELUDE(recording)}
 const HUB = "app/hub.py";
 const A = "app/a.py";
 const GONE = "lib/gone.py";
-const make = (steps, notes) => JSON.stringify({ schema_version: notes ? 4 : 1, description: "d", commit: "cur1234", ...(notes ? { notes } : {}), steps }, null, 2) + "\\n";
+const make = (steps, notes) => JSON.stringify({ schema_version: notes ? 4 : 1, description: "d", commit, ...(notes ? { notes } : {}), steps }, null, 2) + "\\n";
 const pick = (module) => ({ kind: "pick", module });
 const PICKS = [pick(HUB), pick(A), pick("lib/c.py")];
 const NOTES = [
@@ -56,49 +27,33 @@ const NOTES = [
   { module: "app/", text: "Folder note", by: "Claude" },
   { module: GONE, text: "Lost note", by: "Ken" },
 ];
-const tick = () => new Promise((resolve) => setTimeout(resolve, 40));
-const click = (node) => node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
 const typeInto = (input, value) => { input.value = value; input.dispatchEvent(new Event("input", { bubbles: true })); };
-const press = (key, extra = {}, target = document.body) => target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...extra }));
 
-function mount(files, author) {
-  const host = document.createElement("div");
-  host.style.cssText = "width:1400px;height:800px;display:flex;flex-direction:column";
-  document.body.append(host);
-  const port = fakeViews(files);
-  if (author) port.authorName = author;
-  const lines = [];
-  const post = (input) => { if (input.action && input.action.label === "Undo") lines.push({ text: input.text, onUndo: input.action.run }); return lines.length; };
-  const withdraw = () => lines.push(null);
-  mountExplorer({ container: host, loaded, title: "demo", views: port, post, withdraw });
-  const q = (selector) => host.querySelector(selector);
-  const all = (selector) => [...host.querySelectorAll(selector)];
-  const saved = (name) => JSON.parse(port.files.get(name));
-  const shown = (selector) => { const node = q(selector); return node !== null && getComputedStyle(node).display !== "none"; };
-  const openView = async (index = 0) => { click(q(".view-list")); click(all(".view-item")[index]); await tick(); press("Escape"); await tick(); };
-  const clickBox = async (id) => { if (!q('.box[data-id="' + id + '"] .box-body')) throw new Error("no box " + id); click(q('.box[data-id="' + id + '"] .box-body')); await tick(); };
-  const rect = (selector) => q(selector).getBoundingClientRect();
-  const marks = () => all(".note-mark").map((n) => n.dataset.noteMark).sort();
-  const bubbles = () => all(".note-layer:not([hidden]) .note-bubble");
-  const bubbleText = () => (q(".note-bubble .note-text") || {}).textContent;
-  const field = () => q(".note-bubble textarea");
-  const button = (label) => all(".note-bubble button").find((b) => b.textContent === label);
-  const noted = () => (saved("order").notes || []).map((n) => [n.module, n.text, n.by]);
-  const world = () => q(".world").getAttribute("transform");
-  return { host, port, lines, q, all, saved, shown, openView, clickBox, rect, marks, bubbles, bubbleText, field, button, noted, world };
+async function open(files) {
+  const m = await mount(files);
+  const { q, all } = m;
+  m.shown = (selector) => { const node = q(selector); return node !== null && getComputedStyle(node).display !== "none"; };
+  m.openView = async (index = 0) => { click(q(".view-list")); click(all(".view-item")[index]); await tick(3); press("Escape"); await tick(); };
+  m.clickBox = async (id) => { if (!q('.box[data-id="' + id + '"] .box-body')) throw new Error("no box " + id); click(q('.box[data-id="' + id + '"] .box-body')); await tick(); };
+  m.rect = (selector) => q(selector).getBoundingClientRect();
+  m.marks = () => all(".note-mark").map((n) => n.dataset.noteMark).sort();
+  m.bubbles = () => all(".note-layer:not([hidden]) .note-bubble");
+  m.bubbleText = () => (q(".note-bubble .note-text") || {}).textContent;
+  m.field = () => q(".note-bubble textarea");
+  m.button = (label) => all(".note-bubble button").find((b) => b.textContent === label);
+  m.noted = () => (m.saved("order").notes || []).map((n) => [n.module, n.text, n.by]);
+  m.viewport = () => q(".world").getAttribute("transform");
+  return m;
 }
 
 (async () => {
-  await tick();
   const facts = {};
 
-  const bare = mount({ order: make(PICKS) }, "Ken");
-  await tick();
+  const bare = await open({ order: make(PICKS) });
   await bare.openView();
   const bareWidth = bare.rect('.box[data-id="' + HUB + '"] .box-body').width;
 
-  const none = mount({});
-  await tick();
+  const none = await open({});
   click(none.q(".rail-notes"));
   await tick();
   facts.noView = {
@@ -114,8 +69,7 @@ function mount(files, author) {
   await tick();
   facts.noViewN = { bubbles: none.bubbles().length, barButtons: none.all(".bar-notes").length };
 
-  const m = mount({ order: make(PICKS, NOTES) }, "Ken");
-  await tick();
+  const m = await open({ order: make(PICKS, NOTES) });
   await m.openView();
   const hubMark = () => m.q('.box[data-id="' + HUB + '"] .note-mark');
   facts.rail = {
@@ -237,7 +191,7 @@ function mount(files, author) {
 
   click(hubMark());
   await tick();
-  const worldBefore = m.world();
+  const worldBefore = m.viewport();
   click(m.q(".note-bubble .note-text"));
   await tick();
   facts.edit = { field: m.field() !== null, value: m.field().value, focused: document.activeElement === m.field() };
@@ -256,7 +210,7 @@ function mount(files, author) {
     saved: m.noted().filter((n) => n[0] === HUB),
     text: m.bubbleText(),
     by: m.q(".note-bubble .note-by").textContent,
-    sameViewport: m.world() === worldBefore,
+    sameViewport: m.viewport() === worldBefore,
     total: m.noted().length,
   };
 
@@ -266,10 +220,9 @@ function mount(files, author) {
     saved: m.noted().map((n) => n[0]),
     marks: m.marks(),
     bubbles: m.bubbles().length,
-    line: m.lines.at(-1) === null ? null : m.lines.at(-1).text,
+    line: m.undoRow() === null ? null : m.undoRow().querySelector(".msg-text").textContent,
   };
-  m.lines.at(-1).onUndo();
-  await tick();
+  await m.undo();
   facts.undo = { saved: m.noted().filter((n) => n[0] === HUB), marks: m.marks() };
 
   click(hubMark());
@@ -285,22 +238,6 @@ function mount(files, author) {
   facts.backForward = { saved: m.noted().map((n) => n[0]), marks: m.marks() };
   click(m.q(".view-back"));
   await tick();
-
-  const notified = [];
-  const host = document.createElement("div");
-  host.style.cssText = "width:1400px;height:800px;display:flex;flex-direction:column";
-  document.body.append(host);
-  const legacyPort = fakeViews({ legacy: make(PICKS, [{ module: HUB, text: "first", by: "Ken" }, { module: HUB, text: "second", by: "Claude" }]) });
-  mountExplorer({ container: host, loaded, title: "demo", views: legacyPort, post: (input) => { notified.push(input.text); return null; } });
-  await tick();
-  click(host.querySelector(".view-list"));
-  click(host.querySelector(".view-item"));
-  await tick();
-  facts.legacy = {
-    marks: host.querySelectorAll(".note-mark").length,
-    text: (host.querySelector(".note-bubble .note-text") || {}).textContent,
-    notified,
-  };
 
   click(m.q(".rail-notes"));
   await tick();
@@ -332,7 +269,7 @@ function mount(files, author) {
   await m.clickBox(A);
   facts.dropOnOther = { bubbles: m.bubbles().length, activeRows: m.all(".notes-panel .note-row.active").length };
 
-  const walker = mount({ order: make(PICKS, NOTES) }, "Ken");
+  const walker = await open({ order: make(PICKS, NOTES) });
   await tick();
   await walker.openView();
   click(walker.q(".rail-notes"));
@@ -352,7 +289,7 @@ function mount(files, author) {
   const end = activeText();
   facts.walk = { domOrder, j1, j2, k1, end };
 
-  const remover = mount({ order: make(PICKS, NOTES) }, "Ken");
+  const remover = await open({ order: make(PICKS, NOTES) });
   await tick();
   await remover.openView();
   click(remover.q(".rail-notes"));
@@ -369,18 +306,28 @@ function mount(files, author) {
   await tick();
   facts.removeOff = { after: (remover.saved("order").notes || []).length, off: remover.all(".note-row.off").length };
 
-  const live = mount({ plain: make(PICKS, [{ module: A, text: "Old", by: "Ken" }]) }, "Ken");
+  const agent = await open({ plain: make(PICKS, [{ module: A, text: "Old", by: "Ken" }]) });
   await tick();
-  await live.openView();
-  click(live.q('.box[data-id="' + A + '"] .note-mark'));
+  await agent.openView();
+  click(agent.q('.box[data-id="' + A + '"] .note-mark'));
   await tick();
-  const liveWorld = live.world();
-  live.port.edit("plain", make(PICKS, [{ module: A, text: "Agent says", by: "agent" }]));
+  const liveWorld = agent.viewport();
+  agent.world.edit("plain", make(PICKS, [{ module: A, text: "Agent says", by: "agent" }]));
   await tick();
   facts.live = {
-    text: live.bubbleText(),
-    by: live.q(".note-bubble .note-by").textContent,
-    sameViewport: live.world() === liveWorld,
+    text: agent.bubbleText(),
+    by: agent.q(".note-bubble .note-by").textContent,
+    sameViewport: agent.viewport() === liveWorld,
+  };
+
+  const legacy = await open({ legacy: make(PICKS, [{ module: HUB, text: "first", by: "Ken" }, { module: HUB, text: "second", by: "Claude" }]) });
+  click(legacy.q(".view-list"));
+  click(legacy.q(".view-item"));
+  await tick(3);
+  facts.legacy = {
+    marks: legacy.all(".note-mark").length,
+    text: legacy.bubbleText(),
+    notified: legacy.rows().map((row) => row.querySelector(".msg-text").textContent).filter((text) => text.startsWith("legacy:")),
   };
 
   document.getElementById("out").textContent = btoa(unescape(encodeURIComponent(JSON.stringify(facts))));
@@ -388,15 +335,13 @@ function mount(files, author) {
 `;
 type Facts = ReturnType<typeof JSON.parse>;
 
-async function collect(): Promise<Facts> {
-  return collectFacts<Facts>(HARNESS, "notes-look", "app");
-}
-
 describe.skipIf(webkit === undefined)("notes in the explorer", () => {
   let f = null as unknown as Facts;
 
   beforeAll(async () => {
-    f = await collect();
+    const { produced: _produced, ...recording } = await lookRoot(scenario());
+
+    f = await collectFacts<Facts>(HARNESS(recording), "notes-look");
   }, scaledTimeout(180000));
 
   it("draws one untinted speech-bubble mark after a noted box's name and at a noted frame's corner, without growing the box", () => {
