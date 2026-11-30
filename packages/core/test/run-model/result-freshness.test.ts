@@ -15,7 +15,7 @@ function entriesFor(inputs: Record<string, string> | null) {
 }
 
 describe("result freshness", () => {
-  it("current_stale_never_run_and_checking", () => {
+  it("current_stale_unmeasured_and_checking", () => {
     const structure = structureOf({ "a.py": "h1", "b.py": "h2" });
 
     expect(
@@ -32,9 +32,10 @@ describe("result freshness", () => {
         false,
       ).view(),
     ).toEqual({ state: "stale", outOfDate: ["b.py"] });
-    expect(workOutFreshness([], structure, false).view().state).toBe(
-      "never-run",
-    );
+    expect(workOutFreshness([], structure, false).view()).toEqual({
+      state: "stale",
+      outOfDate: ["a.py", "b.py"],
+    });
     expect(ResultFreshness.checking().view().state).toBe("checking");
   });
 

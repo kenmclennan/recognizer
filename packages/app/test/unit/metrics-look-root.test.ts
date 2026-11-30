@@ -799,7 +799,7 @@ describe.skipIf(webkit === undefined)("metric bars on the canvas", () => {
     expect(state.perMember).toBe(false);
   });
 
-  it("shows a sensor that never ran as disabled with a muted note", () => {
+  it("shows a sensor with no result as disabled with an out-of-date note", () => {
     const state = f.neverRunState;
 
     expect(state.headers.map((h: { title: string }) => h.title)).toEqual([
@@ -812,12 +812,14 @@ describe.skipIf(webkit === undefined)("metric bars on the canvas", () => {
     );
     expect(state.notes.map((n: { text: string }) => n.text)).toEqual([
       "Never run. Run Structural analysis from the Scan panel.",
-      "Never run. Run C.R.A.P. from the Scan panel.",
-      "Never run. Run Mutation from the Scan panel.",
+      "3 files out of date. Run C.R.A.P. from the Scan panel.",
+      "3 files out of date. Run Mutation from the Scan panel.",
     ]);
-    expect(
-      state.notes.every((n: { cls: string }) => n.cls === "metric-note muted"),
-    ).toBe(true);
+    expect(state.notes.map((n: { cls: string }) => n.cls)).toEqual([
+      "metric-note muted",
+      "metric-note warn",
+      "metric-note warn",
+    ]);
     expect(state.rows.every((r: { disabled: boolean }) => r.disabled)).toBe(
       true,
     );

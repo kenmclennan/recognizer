@@ -11,8 +11,9 @@ import type { MessageAction, MessageInput } from "../src/message-tray";
 import type { Loaded } from "../src/scan-loading";
 import type { OpenModel } from "../src/scan-open-model";
 import type { OpenActions, OpenView } from "../src/scan-open-view";
-import { rowSensors } from "../src/scan-panel-model";
+import { planRequestOf, rowSensors, scanPanel } from "../src/scan-panel-model";
 import type { ShowTarget } from "../src/scan-progress";
+import { planFactsOf, planFromFacts } from "./plan-service-fake";
 
 type Listener = (event: { payload: unknown }) => void;
 
@@ -104,6 +105,7 @@ export type RecordingView = AppView & {
   explorer(): RecordedExplorer | null;
   loaded(): Loaded | null;
   freshnessOf(name: string): string | undefined;
+  rowKindOf(name: string): Promise<string | undefined>;
   rows(): Promise<ReturnType<typeof rowSensors>>;
 };
 
@@ -187,6 +189,47 @@ export function recordingView(): RecordingView {
       }
 
       return facts.stale ? "stale" : "current";
+    },
+    rowKindOf: async (name) => {
+      const host = explorer()?.host;
+      const given = loaded();
+
+      if (host === undefined || given === null) {
+        return undefined;
+      }
+
+      const inputs = await host.port.inputs();
+      const input = {
+        scan: host.scan(),
+        config: inputs.config,
+        registeredSensors: inputs.registeredSensors,
+        describerRegistered: false,
+        sensors: given.sensors,
+        lines: {
+          modules: given.modules,
+          of: () => ({ kind: "missing" as const }),
+        },
+        describedAt: null,
+        ticks: host.ticks(),
+        scans: given.repository,
+        run: host.runState(),
+        scanning: host.running(),
+        now: Date.now(),
+        installed: await host.port.sensorList(),
+        ...(given.freshness === undefined
+          ? {}
+          : { freshness: given.freshness }),
+        tests: given.tests ?? null,
+      };
+      const plan = await planFromFacts(
+        planRequestOf(input),
+        planFactsOf(input),
+      );
+
+      return scanPanel({
+        ...input,
+        plan: { view: plan, settled: true },
+      }).rows.find((row) => row.key === name)?.state.kind;
     },
     rows: async () => {
       const host = explorer()?.host;

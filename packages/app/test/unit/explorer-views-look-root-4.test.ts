@@ -1,96 +1,25 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
-import { collectFacts, here, webkit } from "../../src/look-page";
+import { collectFacts, webkit } from "../../src/look-page";
+import { lookRoot } from "../look-root";
+import { PRELUDE, scenario } from "../look-views-support";
 
-const HARNESS = `
-window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
-import { loadedOf, mountExplorer } from ${JSON.stringify(here("../test/unit/look-support.ts"))};
-import { buildFooter } from ${JSON.stringify(here("footer-view.ts"))};
-import { fakeViews } from ${JSON.stringify(here("../test/unit/views-fake.ts"))};
-import { fakeWindow } from ${JSON.stringify(here("window-fake.ts"))};
-import { parseViewFile } from ${JSON.stringify(here("view-file.ts"))};
-
-window.__fakeWorker = () => {
-  const listeners = [];
-  return {
-    addEventListener: (type, listener) => listeners.push(listener),
-    postMessage(request) {
-      if (request.cmd !== "layout") return;
-      let row = 0;
-      const place = (node, depth) => {
-        for (const child of node.children || []) {
-          child.x = 10 + depth * 20 + (row % 3) * 200;
-          child.y = 40 + row * 70;
-          row += 1;
-          place(child, depth + 1);
-        }
-      };
-      const graph = JSON.parse(JSON.stringify(request.graph));
-      place(graph, 0);
-      for (const listener of listeners) listener({ data: { id: request.id, data: graph } });
-    },
-  };
+const HARNESS = (recording: unknown) => `${PRELUDE(recording)}
+const facts = { commit };
+const OLDER = { old1234: [OLD_DOCUMENT] };
+const footerOf = () => document.getElementById("footer");
+const drive = async (action, args = []) => {
+  const request = 1000 + (drive.n = (drive.n || 0) + 1);
+  const bridge = window.__lookBridge;
+  for (const id of bridge.listening.get("window-drive") || []) bridge.callbacks.get(id)({ event: "window-drive", id, payload: { request, action, args, options: {}, by: "Claude" } });
+  for (let i = 0; i < 40; i++) {
+    if (live.sent().some((c) => c.command === "answer_window_drive" && c.args.request === request)) return;
+    await frame();
+  }
+  throw new Error("no answer for " + action);
 };
-
-const edge = (from, to) => ({ from, to, kind: "depends", line: 1, names: ["X"] });
-const ids = ["app/hub.py", "app/a.py", "lib/c.py", "lib/d.py", "lib/e.py"];
-const nowScan = {
-  commit: "cur1234",
-  modules: ids.map((id) => ({ id, kind: "module" })),
-  edges: [edge("lib/c.py", "app/a.py"), edge("app/hub.py", "app/a.py"), edge("app/hub.py", "lib/c.py"), edge("app/hub.py", "lib/d.py"), edge("app/hub.py", "lib/e.py")],
-  foreign: [],
-};
-const thenScan = {
-  commit: "old1234",
-  modules: [...ids, "lib/deleted.py"].map((id) => ({ id, kind: "module" })),
-  edges: [edge("lib/c.py", "app/a.py"), edge("app/hub.py", "app/a.py"), edge("app/hub.py", "lib/e.py")],
-  foreign: [],
-};
-const loaded = loadedOf({ modules: ids, scans: [{ file: "scan.json", scan: nowScan }] });
-
-const viewText = (steps, commit, description = "d", extra) => JSON.stringify({ schema_version: extra ? 2 : 1, description, commit, ...(extra || {}), steps }, null, 2) + "\\n";
-const pick = (module) => ({ kind: "pick", module });
-const tick = () => new Promise((resolve) => setTimeout(resolve, 40));
-const click = (node) => node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-const key = (k) => document.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
-const typeInto = (input, value) => { input.value = value; input.dispatchEvent(new Event("input", { bubbles: true })); };
-
-function mount(files, options, comparisons) {
-  const footerEl = document.createElement("footer");
-  footerEl.className = "footer";
-  document.body.append(footerEl);
-  const footer = buildFooter(footerEl);
-  const host = document.createElement("div");
-  host.style.cssText = "width:1400px;height:800px;display:flex;flex-direction:column";
-  document.body.append(host);
-  const port = fakeViews(files, options);
-  port.scansByCommit.set("old1234", [thenScan]);
-  const calls = { scans: [], renames: [] };
-  const scansAt = port.scansAt;
-  const renamesSince = port.renamesSince;
-  port.scansAt = (commit) => { calls.scans.push(commit); return scansAt(commit); };
-  port.renamesSince = (commit) => { calls.renames.push(commit); return renamesSince(commit); };
-  const win = fakeWindow();
-  const state = { count: "" };
-  const notes = [];
-  const explorer = mountExplorer({ container: host, loaded, title: "demo", onCount: (text) => { state.count = text; }, views: port, post: (input) => { notes.push(input.text); return footer.post(input); }, withdraw: footer.withdraw, reconcileMessages: footer.reconcile, windowPort: win, comparisons });
-  const q = (selector) => host.querySelector(selector);
-  const all = (selector) => [...host.querySelectorAll(selector)];
-  const count = () => Number(/^(\\d+) of/.exec(state.count)[1]);
-  const lastCurrent = () => win.last();
-  const tray = () => [...footerEl.querySelectorAll(".message-list .msg")].map((row) => ({ text: row.querySelector(".msg-text").textContent, actions: [...row.querySelectorAll(".msg-act")].map((n) => n.textContent) }));
-  const update = () => click(footerEl.querySelector(".message-list .msg-act"));
-  const canvasKids = () => q(".canvas").children.length;
-  const badge = () => ({ hidden: footerEl.querySelector(".bell-badge").hidden, count: footerEl.querySelector(".bell-badge").textContent });
-  const selected = () => all(".box.selected").map((n) => n.dataset.id);
-  return { explorer, footerEl, host, port, win, state, notes, q, all, count, lastCurrent, tray, update, canvasKids, badge, calls, selected };
-}
-
-const facts = {};
 
 (async () => {
-  await tick();
-
   const openFirst = async (ctx) => {
     click(ctx.q(".view-list"));
     click(ctx.q(".view-item"));
@@ -106,18 +35,18 @@ const facts = {};
   const prompt = (ctx) => { const scrim = ctx.q(".unsaved-dialog-scrim"); const node = ctx.q(".unsaved-dialog"); return { shown: scrim !== null && !scrim.hidden, heading: node && node.querySelector(".unsaved-dialog-heading").textContent, body: node && node.querySelector(".unsaved-dialog-body").textContent, buttons: node ? [...node.querySelectorAll("button")].map((b) => b.textContent) : [], focused: node !== null && document.activeElement === node.querySelector(".unsaved-dialog-save"), inCanvas: scrim !== null && ctx.q(".canvas").contains(scrim), inExplorer: scrim !== null && ctx.q(".explorer").contains(scrim) }; };
   const choose = (ctx, name) => click(ctx.q(".unsaved-dialog-" + name));
   const modifiedView = async (files, options) => {
-    const ctx = mount(files, options);
+    const ctx = await mount(files, options);
     await tick();
     await openFirst(ctx);
     toggleLib(ctx);
     await tick();
     return ctx;
   };
-  const text0 = viewText([pick("app/hub.py")], "cur1234");
+  const text0 = viewText([pick("app/hub.py")], commit);
 
   facts.mg = {};
-  const mgA = viewText([pick("app/hub.py")], "cur1234");
-  const mgB = viewText([pick("app/a.py")], "cur1234");
+  const mgA = viewText([pick("app/hub.py")], commit);
+  const mgB = viewText([pick("app/a.py")], commit);
   const nameOf = (ctx) => ctx.q(".view-name").textContent.trim();
   const showPanel = async (ctx) => { click(ctx.q(".rail-views")); await tick(); };
   const rowOf = (ctx, n) => ctx.all(".views-row").find((r) => r.dataset.view === n) || null;
@@ -125,11 +54,11 @@ const facts = {};
   const cardOf = (ctx) => ctx.q(".views-panel .view-details");
   const fill = (ctx, field, value) => typeInto(cardOf(ctx).querySelector(".view-details-" + field), value);
   const problemOf = (ctx) => { const n = cardOf(ctx) && cardOf(ctx).querySelector(".view-details-problem"); return n && !n.hidden ? n.textContent : null; };
-  const undoNow = (ctx) => click([...ctx.footerEl.querySelectorAll(".message-list .msg-act")].find((n) => n.textContent === "Undo"));
-  const parsedOf = (ctx, n) => { const r = parseViewFile(ctx.port.files.get(n)); return r.ok ? r.view : null; };
-  const warned = (ctx) => ctx.notes.some((t) => t.includes("was deleted from"));
+  const undoNow = (ctx) => click([...footerOf().querySelectorAll(".message-list .msg-act")].find((n) => n.textContent === "Undo"));
+  const parsedOf = (ctx, n) => { const r = parseViewFile(ctx.world.files.get(n)); return r.ok ? r.view : null; };
+  const warned = (ctx) => ctx.posted().some((t) => t.includes("was deleted from"));
 
-  const mr = mount({ a: mgA, b: mgB, bad: "{nope" });
+  const mr = await mount({ a: mgA, b: mgB, bad: "{nope" });
   await tick();
   await showPanel(mr);
   const footOf = (ctx, n) => { const r = rowOf(ctx, n); const foot = r.querySelector(".views-row-foot"); return foot && { classes: [...foot.children].map((c) => c.className), labels: [...foot.querySelectorAll("button")].map((b) => b.textContent), aria: [...foot.querySelectorAll("button")].map((b) => b.getAttribute("aria-label")), buttonsShown: [...foot.querySelectorAll("button")].every((b) => getComputedStyle(b).display !== "none"), tag: r.tagName, role: r.getAttribute("role"), tabindex: r.getAttribute("tabindex") }; };
@@ -143,26 +72,26 @@ const facts = {};
   click(rowOf(mr, "b"));
   await tick();
   facts.mg.rows.clickRow = nameOf(mr);
-  const mrEnter = mount({ a: mgA, b: mgB });
+  const mrEnter = await mount({ a: mgA, b: mgB });
   await tick();
   await showPanel(mrEnter);
   rowOf(mrEnter, "b").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
   await tick();
   facts.mg.rows.enter = nameOf(mrEnter);
-  const mrEdit = mount({ a: mgA, b: mgB });
+  const mrEdit = await mount({ a: mgA, b: mgB });
   await tick();
   await showPanel(mrEdit);
   act(mrEdit, "b", "views-edit");
   await tick();
   facts.mg.rows.editDoesNotOpen = { name: nameOf(mrEdit), card: cardOf(mrEdit) !== null };
-  const mrDel = mount({ a: mgA, b: mgB });
+  const mrDel = await mount({ a: mgA, b: mgB });
   await tick();
   await showPanel(mrDel);
   act(mrDel, "b", "views-delete");
   await tick();
   facts.mg.rows.deleteDoesNotOpen = nameOf(mrDel);
 
-  const me = mount({ a: mgA, b: mgB });
+  const me = await mount({ a: mgA, b: mgB });
   await tick();
   await openFirst(me);
   const meCount = me.count();
@@ -179,13 +108,13 @@ const facts = {};
   fill(me, "description", "edited description");
   click(cardOf(me).querySelector(".view-details-save"));
   await tick();
-  facts.mg.edit.saved = { title: parsedOf(me, "b").title, description: parsedOf(me, "b").description, aSame: me.port.files.get("a") === mgA, open: nameOf(me), count: me.count() === meCount, note: me.notes[me.notes.length - 1], card: cardOf(me) !== null, row: rowOf(me, "b") !== null };
+  facts.mg.edit.saved = { title: parsedOf(me, "b").title, description: parsedOf(me, "b").description, aSame: me.world.files.get("a") === mgA, open: nameOf(me), count: me.count() === meCount, note: me.posted()[me.posted().length - 1], card: cardOf(me) !== null, row: rowOf(me, "b") !== null };
   act(me, "b", "views-edit");
   await tick();
   fill(me, "name", "c");
   click(cardOf(me).querySelector(".view-details-save"));
   await tick();
-  facts.mg.edit.renamed = { files: [...me.port.files.keys()].sort(), renamed: me.port.renamed, notes: me.notes.filter((t) => t.startsWith("Renamed")), open: nameOf(me) };
+  facts.mg.edit.renamed = { files: [...me.world.files.keys()].sort(), renamed: me.world.renamed, notes: me.tray().map((row) => row.text).filter((t) => t.startsWith("Renamed")), open: nameOf(me) };
 
   const mo = await modifiedView({ a: mgA, b: mgB });
   const moCount = mo.count();
@@ -198,7 +127,7 @@ const facts = {};
   await tick();
   facts.mg.editOpen = { heading: mo.q(".view-heading-title") && mo.q(".view-heading-title").textContent, marker: bar(mo).marker, count: mo.count() === moCount, savedTitle: parsedOf(mo, "a").title, savedSteps: parsedOf(mo, "a").steps.length };
 
-  const mn = mount({ a: mgA, b: mgB });
+  const mn = await mount({ a: mgA, b: mgB });
   await tick();
   await openFirst(mn);
   click(mn.q(".view-list"));
@@ -218,7 +147,7 @@ const facts = {};
   await tick();
   facts.mg.renameOpen = { name: mnName, back: mnBack, forward: nameOf(mn) };
 
-  const mf = mount({ a: mgA, b: mgB }, { writeError: "disk full" });
+  const mf = await mount({ a: mgA, b: mgB }, { writeError: "disk full" });
   await tick();
   await showPanel(mf);
   act(mf, "b", "views-edit");
@@ -226,9 +155,9 @@ const facts = {};
   fill(mf, "description", "will not save");
   click(cardOf(mf).querySelector(".view-details-save"));
   await tick();
-  facts.mg.editFails = { card: cardOf(mf) !== null, problem: problemOf(mf), row: rowOf(mf, "b") !== null, saved: mf.notes.some((t) => t.startsWith("Saved")), file: mf.port.files.get("b") === mgB };
+  facts.mg.editFails = { card: cardOf(mf) !== null, problem: problemOf(mf), row: rowOf(mf, "b") !== null, saved: mf.posted().some((t) => t.startsWith("Saved")), file: mf.world.files.get("b") === mgB };
 
-  const ms = mount({ a: mgA, b: mgB });
+  const ms = await mount({ a: mgA, b: mgB });
   await tick();
   await showPanel(ms);
   act(ms, "b", "views-edit");
@@ -238,7 +167,7 @@ const facts = {};
   toggleLib(ms);
   await tick();
   facts.mg.survives = { same: cardOf(ms) === msCard, value: cardOf(ms).querySelector(".view-details-title").value };
-  ms.port.edit("b", null);
+  ms.world.edit("b", null);
   await tick();
   facts.mg.survives.goneWithRow = cardOf(ms) === null;
   act(ms, "a", "views-edit");
@@ -247,43 +176,43 @@ const facts = {};
   facts.mg.survives.cancelled = cardOf(ms) === null;
   act(ms, "a", "views-edit");
   await tick();
-  ms.port.edit("c", mgB);
+  ms.world.edit("c", mgB);
   await tick();
   facts.mg.survives.otherRowKeeps = cardOf(ms) !== null;
   cardOf(ms).querySelector(".view-details-title").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
   facts.mg.survives.escape = cardOf(ms) === null;
 
-  const dn = mount({ a: mgA, b: mgB });
+  const dn = await mount({ a: mgA, b: mgB });
   await tick();
   await openFirst(dn);
   await showPanel(dn);
   act(dn, "b", "views-delete");
   await tick();
-  facts.mg.deleteOther = { gone: !dn.port.files.has("b"), dialog: prompt(dn).shown, tray: dn.tray(), open: nameOf(dn), row: rowOf(dn, "b") !== null };
+  facts.mg.deleteOther = { gone: !dn.world.files.has("b"), dialog: prompt(dn).shown, tray: dn.tray(), open: nameOf(dn), row: rowOf(dn, "b") !== null };
   undoNow(dn);
   await tick();
-  facts.mg.deleteOther.undone = { has: dn.port.files.has("b"), row: rowOf(dn, "b") !== null, open: nameOf(dn) };
+  facts.mg.deleteOther.undone = { has: dn.world.files.has("b"), row: rowOf(dn, "b") !== null, open: nameOf(dn) };
 
   const delOpen = async (modify) => {
-    const ctx = mount({ a: mgA, b: mgB });
+    const ctx = await mount({ a: mgA, b: mgB });
     await tick();
     await openFirst(ctx);
     const saved = ctx.count();
     if (modify) { toggleLib(ctx); await tick(); }
     await showPanel(ctx);
-    const filesBefore = [...ctx.port.files.keys()];
+    const filesBefore = [...ctx.world.files.keys()];
     act(ctx, "a", "views-delete");
     await tick();
     return { ctx, saved, filesBefore };
   };
-  const closedState = (ctx) => ({ name: nameOf(ctx), count: ctx.count(), save: bar(ctx).save, copy: !ctx.q(".view-copy").disabled, warned: warned(ctx), files: [...ctx.port.files.keys()].sort(), steps: ctx.port.files.get("b") === mgB });
+  const closedState = (ctx) => ({ name: nameOf(ctx), count: ctx.count(), save: bar(ctx).save, copy: !ctx.q(".view-copy").disabled, warned: warned(ctx), files: [...ctx.world.files.keys()].sort(), steps: ctx.world.files.get("b") === mgB });
   facts.mg.deleteOpen = {};
   for (const modify of [false, true]) {
     const { ctx, saved } = await delOpen(modify);
     const after = closedState(ctx);
     undoNow(ctx);
     await tick();
-    facts.mg.deleteOpen[modify ? "modified" : "plain"] = { after, saved, undone: { name: nameOf(ctx), count: ctx.count(), marker: bar(ctx).marker, has: ctx.port.files.has("a"), same: ctx.port.files.get("a") === mgA } };
+    facts.mg.deleteOpen[modify ? "modified" : "plain"] = { after, saved, undone: { name: nameOf(ctx), count: ctx.count(), marker: bar(ctx).marker, has: ctx.world.files.has("a"), same: ctx.world.files.get("a") === mgA } };
   }
   const dm = await delOpen(false);
   click(dm.ctx.q('.tree .row[data-path="app"] .reye'));
@@ -291,7 +220,7 @@ const facts = {};
   const dmCount = dm.ctx.count();
   undoNow(dm.ctx);
   await tick();
-  facts.mg.deleteOpen.busy = { has: dm.ctx.port.files.has("a"), name: nameOf(dm.ctx), count: dm.ctx.count() === dmCount };
+  facts.mg.deleteOpen.busy = { has: dm.ctx.world.files.has("a"), name: nameOf(dm.ctx), count: dm.ctx.count() === dmCount };
   const dh = await delOpen(false);
   const dhBack = await (async () => { click(dh.ctx.q(".view-back")); await tick(); return nameOf(dh.ctx); })();
   facts.mg.deleteOpen.history = dhBack;
@@ -299,16 +228,16 @@ const facts = {};
   const guardOpen = async (ctx, entry) => {
     if (entry === "panel") { await showPanel(ctx); click(rowOf(ctx, "b").querySelector(".views-row-title")); }
     else if (entry === "menu") { click(ctx.q(".view-list")); click(ctx.all(".view-item").find((n) => n.textContent.startsWith("b"))); }
-    else { ctx.port.pending.push("b"); ctx.explorer.openLinkedView(); }
+    else { ctx.world.pending.push("b"); live.explorer().openLinkedView(); }
     await tick();
   };
   const guarded = async (entry, choice, options) => {
     const ctx = await modifiedView({ a: mgA, b: mgB }, options);
     const count = ctx.count();
-    const notesBefore = ctx.notes.length;
+    const notesBefore = ctx.posted().length;
     await guardOpen(ctx, entry);
     const asked = { ...prompt(ctx), name: nameOf(ctx) };
-    const written = ctx.port.files.get("a") === mgA;
+    const written = ctx.world.files.get("a") === mgA;
     if (choice === "escape") {
       ctx.q(".unsaved-dialog").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
     } else if (choice === "enter") {
@@ -317,7 +246,7 @@ const facts = {};
       choose(ctx, choice);
     }
     await tick();
-    return { asked, askedClean: written, after: { shown: prompt(ctx).shown, name: nameOf(ctx), marker: bar(ctx).marker, same: ctx.port.files.get("a") === mgA, steps: JSON.parse(ctx.port.files.get("a")).steps.length, count: ctx.count() === count, notes: ctx.notes.slice(notesBefore) } };
+    return { asked, askedClean: written, after: { shown: prompt(ctx).shown, name: nameOf(ctx), marker: bar(ctx).marker, same: ctx.world.files.get("a") === mgA, steps: JSON.parse(ctx.world.files.get("a")).steps.length, count: ctx.count() === count, notes: ctx.posted().slice(notesBefore) } };
   };
   facts.mg.guard = {};
   for (const entry of ["panel", "menu", "link"]) {
@@ -332,13 +261,13 @@ const facts = {};
     return { shown: prompt(ctx).shown, name: nameOf(ctx) };
   };
   facts.mg.noGuard = {
-    unmodified: await unguarded(async () => { const c = mount({ a: mgA, b: mgB }); await tick(); await openFirst(c); await guardOpen(c, "menu"); return c; }),
-    untitled: await unguarded(async () => { const c = mount({ a: mgA, b: mgB }); await tick(); click(c.q('.tree .row[data-path="app"] .reye')); await tick(); await guardOpen(c, "menu"); return c; }),
+    unmodified: await unguarded(async () => { const c = await mount({ a: mgA, b: mgB }); await tick(); await openFirst(c); await guardOpen(c, "menu"); return c; }),
+    untitled: await unguarded(async () => { const c = await mount({ a: mgA, b: mgB }); await tick(); click(c.q('.tree .row[data-path="app"] .reye')); await tick(); await guardOpen(c, "menu"); return c; }),
     same: await unguarded(async () => { const c = await modifiedView({ a: mgA, b: mgB }); click(c.q(".view-list")); click(c.all(".view-item").find((n) => n.textContent.startsWith("a"))); await tick(); return c; }),
-    socket: await unguarded(async () => { const c = await modifiedView({ a: mgA, b: mgB }); await c.win.drive({ action: "open-view", args: ["b"], options: {}, by: "Claude" }); await tick(); return c; }),
-    back: await unguarded(async () => { const c = mount({ a: mgA, b: mgB }); await tick(); await openFirst(c); await guardOpen(c, "menu"); toggleLib(c); await tick(); click(c.q(".view-back")); await tick(); return c; }),
+    socket: await unguarded(async () => { const c = await modifiedView({ a: mgA, b: mgB }); await drive("open-view", ["b"]); await tick(); return c; }),
+    back: await unguarded(async () => { const c = await mount({ a: mgA, b: mgB }); await tick(); await openFirst(c); await guardOpen(c, "menu"); toggleLib(c); await tick(); click(c.q(".view-back")); await tick(); return c; }),
   };
-  const nb = mount({ a: mgA, b: mgB });
+  const nb = await mount({ a: mgA, b: mgB });
   await tick();
   await openFirst(nb);
   await guardOpen(nb, "menu");
@@ -352,7 +281,7 @@ const facts = {};
 
   const trayUpdate = async (choice) => {
     const staleB = viewText([pick("app/hub.py"), pick("lib/c.py"), pick("lib/deleted.py")], "old1234");
-    const ctx = mount({ a: mgA, b: staleB });
+    const ctx = await mount({ a: mgA, b: staleB }, { documents: OLDER });
     await tick();
     click(ctx.q(".view-list"));
     click(ctx.all(".view-item").find((n) => n.textContent.startsWith("b")));
@@ -368,7 +297,7 @@ const facts = {};
     const asked = { ...prompt(ctx), name: nameOf(ctx) };
     choose(ctx, choice);
     await tick();
-    return { trayBefore, asked, after: { shown: prompt(ctx).shown, name: nameOf(ctx), commit: JSON.parse(ctx.port.files.get("b")).commit, aSame: ctx.port.files.get("a") === mgA, tray: ctx.tray() } };
+    return { trayBefore, asked, after: { shown: prompt(ctx).shown, name: nameOf(ctx), commit: JSON.parse(ctx.world.files.get("b")).commit, aSame: ctx.world.files.get("a") === mgA, tray: ctx.tray() } };
   };
   facts.mg.trayUpdate = { cancel: await trayUpdate("cancel"), discard: await trayUpdate("discard"), save: await trayUpdate("save") };
 
@@ -390,12 +319,12 @@ const facts = {};
   ];
   const planText = (plan) => JSON.stringify({ schema_version: 4, description: "d", commit: "old1234", ...(plan ? { plan: true } : {}), notes: planNotes, ...(plan ? { proposed: PLAN_PROPOSED } : {}), steps: [pick("app/hub.py"), pick("app/a.py"), pick("lib/c.py")] }, null, 2) + "\\n";
   const planFacts = async (plan) => {
-    const ctx = mount({ plan: planText(plan) });
+    const ctx = await mount({ plan: planText(plan) }, { documents: OLDER });
     await tick();
     await openFirst(ctx);
     const stages = {};
     const read = (stage) => {
-      const text = ctx.port.files.get("plan");
+      const text = ctx.world.files.get("plan");
       const parsed = parseViewFile(text);
       const file = JSON.parse(text);
       stages[stage] = { ok: parsed.ok, plan: file.plan, proposed: file.proposed, picks: file.steps.filter((step) => step.kind === "pick").map((step) => step.module), notes: (file.notes || []).map((n) => n.module), title: file.title, commit: file.commit };
@@ -431,30 +360,29 @@ const facts = {};
     const start = handle.getBoundingClientRect();
     const fire = (type, clientY) => handle.dispatchEvent(new PointerEvent(type, { pointerId: 1, bubbles: true, clientX: start.left + 30, clientY }));
     fire("pointerdown", start.top + start.height / 2);
-    for (let i = 1; i <= 5; i += 1) { fire("pointermove", start.top + (((lastRow.bottom - 2) - start.top) * i) / 5); await tick(10); }
+    for (let i = 1; i <= 5; i += 1) { fire("pointermove", start.top + (((lastRow.bottom - 2) - start.top) * i) / 5); await tick(); }
     fire("pointerup", lastRow.bottom - 2);
-    await tick(80);
+    await tick(2);
     read("reorder");
     return stages;
   };
   facts.planSaves = await planFacts(true);
   facts.plainSaves = await planFacts(false);
 
+  live.dispose();
   document.getElementById("out").textContent = btoa(unescape(encodeURIComponent(JSON.stringify(facts))));
 })().catch((e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + e.stack); });
 `;
 
 type Facts = ReturnType<typeof JSON.parse>;
 
-async function collect(): Promise<Facts> {
-  return collectFacts<Facts>(HARNESS, "explorer-views", "app");
-}
-
 describe.skipIf(webkit === undefined)("saved views in the explorer", () => {
   let f = null as unknown as Facts;
 
   beforeAll(async () => {
-    f = await collect();
+    const { produced: _produced, ...recording } = await lookRoot(scenario());
+
+    f = await collectFacts<Facts>(HARNESS(recording), "explorer-views-root-4");
   }, scaledTimeout(180000));
 
   it("shows Edit and Delete on a live row's bottom line, Delete only on a stale row and neither on an invalid one", () => {
@@ -627,7 +555,7 @@ describe.skipIf(webkit === undefined)("saved views in the explorer", () => {
       aSame: true,
     });
     for (const choice of ["discard", "save"]) {
-      expect(t[choice].after).toMatchObject({ name: "b", commit: "cur1234" });
+      expect(t[choice].after).toMatchObject({ name: "b", commit: f.commit });
       expect(
         t[choice].after.tray.flatMap(
           (row: { actions: string[] }) => row.actions,
@@ -698,7 +626,7 @@ describe.skipIf(webkit === undefined)("saved views in the explorer", () => {
       expect(saved.picks, stage).not.toContain("lib/m.py");
     }
 
-    expect(f.planSaves.update.commit).toBe("cur1234");
+    expect(f.planSaves.update.commit).toBe(f.commit);
     expect(f.planSaves.save.picks).toContain("lib/e.py");
     expect(f.planSaves.details.title).toBe("A title");
     expect(f.planSaves.note.notes).toContain("app/fresh.py");

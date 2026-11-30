@@ -26,6 +26,7 @@ export interface PlanPhases {
     root: string,
     rows: SensorRow[],
     modules: string[],
+    edited: string[],
   ): { gaps: Record<string, string[]>; never: string[] };
   findDescribeGap(root: string, modules: string[]): string[] | null;
   findMissedModules(
@@ -224,7 +225,12 @@ export function planScan(
   const rows = phases.readSensorRows(root);
   const all = phases.readModules(root);
   const modules = request.scope ?? all;
-  const { gaps, never } = phases.findSensorGaps(root, rows, modules);
+  const { gaps, never } = phases.findSensorGaps(
+    root,
+    rows,
+    modules,
+    request.edited,
+  );
   const missed = phases.findMissedModules(root, rows, {
     scope: modules,
     gaps,

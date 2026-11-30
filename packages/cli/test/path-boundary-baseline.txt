@@ -1,5 +1,4 @@
 baselines packages/cli/src/check-command.ts
-config-file-names packages/app/src/sensor-run.ts
 recognizer-folder packages/cli/src/cache-ignore.ts
 recognizer-folder packages/cli/src/check-command.ts
 recognizer-folder packages/cli/src/scan-facts.ts

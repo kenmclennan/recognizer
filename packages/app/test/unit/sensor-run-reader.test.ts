@@ -58,13 +58,19 @@ describe("senseRepository over an unreadable config", () => {
     const stored = structureDocument("check", policy);
     const run = await senseRepository(
       scans,
-      { ...NO_INPUTS, configProblem: "sensors: [ is not valid" },
+      {
+        ...NO_INPUTS,
+        configProblem: "sensors: [ is not valid",
+        configDisplayName: ".recognizer/config.yaml",
+      },
       readerOf({ structure: documentText(stored) }),
       analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS, stored),
       {},
     );
 
-    expect(statusOf(run, "config.yaml")).toMatchObject({ status: "failed" });
+    expect(statusOf(run, ".recognizer/config.yaml")).toMatchObject({
+      status: "failed",
+    });
     expect(statusOf(run, "structure")).toMatchObject({ status: "ran" });
   });
 });

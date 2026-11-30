@@ -18,6 +18,7 @@ export function findSensorGaps(
   root: string,
   rows: readonly SensorRow[],
   modules: string[],
+  edited: readonly string[] = [],
 ): SensorGaps {
   const repository = ports.structure.read(root);
   const registered = rows.filter(({ registered }) => registered);
@@ -29,7 +30,7 @@ export function findSensorGaps(
     ? ports.tests.current(root)
     : null;
   const freshness = buildFreshness(repository, digest);
-  const scope = freshnessScope(modules, repository, freshness);
+  const scope = freshnessScope(modules, repository, freshness, edited);
   const gaps: Record<string, string[]> = {};
   const never: string[] = [];
 
