@@ -77,14 +77,49 @@ const OVERLAY = JSON.stringify({
 
 type Root = Parameters<NonNullable<LookScenario["warm"]>>[0];
 
+const settled = async (
+  root: { service: Parameters<typeof untilHolds>[0] },
+  promise: Promise<unknown>,
+  limitMs = 600_000,
+  label = "the call to settle",
+) => {
+  let done = false;
+
+  void promise.then(() => {
+    done = true;
+  });
+  await untilHolds(
+    root.service,
+    () => (done ? true : undefined),
+    limitMs,
+    label,
+  );
+};
+
 const unregisteredAfter = {
   stages: [
     {
       name: "first",
       run: async (root: Root) => {
-        while ((await root.view.rows()).length !== 2) {
-          await root.service.signal(50);
-        }
+        let count = 0;
+        let reading = false;
+
+        await untilHolds(
+          root.service,
+          () => {
+            if (!reading) {
+              reading = true;
+              void root.view.rows().then((rows) => {
+                count = rows.length;
+                reading = false;
+              });
+            }
+
+            return count === 2 ? true : undefined;
+          },
+          60_000,
+          "the rows to reach 2",
+        );
       },
     },
     {
@@ -102,9 +137,12 @@ const unregisteredAfter = {
           CRAP_ONLY,
         );
 
-        while (events() === before) {
-          await root.service.signal(50);
-        }
+        await untilHolds(
+          root.service,
+          () => (events() === before ? undefined : true),
+          60_000,
+          "an unnumbered line",
+        );
       },
     },
   ],
@@ -298,15 +336,7 @@ describe("the look root", () => {
               () => root.view.explorer()?.host,
             );
 
-            host.run(null);
-
-            await untilHolds(root.service, () =>
-              host.running() ? true : undefined,
-            );
-
-            while (host.running()) {
-              await root.service.signal(50);
-            }
+            await settled(root, host.run(null));
           },
         },
       ],
@@ -420,15 +450,7 @@ describe("the look root", () => {
               changed().length > 0 ? true : undefined,
             );
             state.before = changed();
-            host.run(null);
-
-            await untilHolds(root.service, () =>
-              host.running() ? true : undefined,
-            );
-
-            while (host.running()) {
-              await root.service.signal(50);
-            }
+            await settled(root, host.run(null));
 
             state.after = changed();
           },
@@ -719,15 +741,13 @@ describe("the look root", () => {
                 () => root.view.explorer()?.host,
               );
 
-              host.run(null);
+              const ran = host.run(null);
 
               await untilHolds(root.service, () => (began ? true : undefined));
 
-              host.stop();
+              const stopped = host.stop();
 
-              while (host.running()) {
-                await root.service.signal(50);
-              }
+              await settled(root, Promise.all([stopped, ran]));
             },
           },
         ],
@@ -1113,15 +1133,11 @@ describe("the look root", () => {
                 () => root.view.explorer()?.host,
               );
 
-              host.run(null);
+              await settled(root, host.run(null));
 
               await untilHolds(root.service, () =>
                 root.service.started.length > 0 ? true : undefined,
               );
-
-              for (let i = 0; i < 20; i += 1) {
-                await root.service.signal(50);
-              }
             },
           },
         ],

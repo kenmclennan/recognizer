@@ -21,6 +21,25 @@ import {
 
 export type Root = Parameters<LookStage["run"]>[0];
 
+const settled = async (
+  root: { service: Parameters<typeof untilHolds>[0] },
+  promise: Promise<unknown>,
+  limitMs = 600_000,
+  label = "the call to settle",
+) => {
+  let done = false;
+
+  void promise.then(() => {
+    done = true;
+  });
+  await untilHolds(
+    root.service,
+    () => (done ? true : undefined),
+    limitMs,
+    label,
+  );
+};
+
 const A_TEXT = "def f():\n    return 1\n\n\ndef g():\n    return 2\n";
 const B_TEXT = "def h():\n    return 3\n";
 const HA = digestOf(A_TEXT);
@@ -256,9 +275,12 @@ const rewriteConfig = (name: string, text: string): LookStage => ({
 
     root.io.files.writeFile(`${root.repository}/.recognizer/config.yaml`, text);
 
-    while (events() === before) {
-      await root.service.signal(50);
-    }
+    await untilHolds(
+      root.service,
+      () => (events() === before ? undefined : true),
+      60_000,
+      "an unnumbered line",
+    );
   },
 });
 
@@ -346,15 +368,14 @@ const ALL_CURRENT = {
 const runToEnd = async (root: Root) => {
   const host = await untilHolds(root.service, () => root.view.explorer()?.host);
 
-  host.run(null);
-
-  for (let round = 0; round < 400; round += 1) {
-    await root.service.signal(1000);
-
-    if (round > 2 && !host.running()) {
-      break;
-    }
-  }
+  await settled(root, host.run(null));
+  await untilHolds(
+    root.service,
+    () => (host.running() ? undefined : true),
+    400_000,
+    "the run to end",
+  );
+  await linger(root);
 };
 
 const RAN: LookStage[] = [
@@ -362,17 +383,30 @@ const RAN: LookStage[] = [
   { name: "ran", run: runToEnd },
 ];
 
-const failingRun = (key: string, gate: Gate): LookStage[] => [
+const failingRun = (key: string, gate: Gate, reason?: string): LookStage[] => [
   { name: "idle", run: async () => {} },
   {
     name: "ran",
     run: async (root: Root) => {
       const host = await hostOf(root);
 
-      host.run(null);
+      const ran = host.run(null);
+
       await untilPlugin(root, key, "running");
       gate.open();
-      await finish(root, host);
+      await finish(root, host, ran);
+
+      if (reason !== undefined) {
+        await untilHolds(
+          root.service,
+          () =>
+            root.lines.some((line) => JSON.stringify(line).includes(reason))
+              ? true
+              : undefined,
+          60_000,
+          `the failure reason "${reason}" to be recorded`,
+        );
+      }
     },
   },
 ];
@@ -388,7 +422,7 @@ const failing = (
 
   return {
     ticks: { ticked: [name] },
-    rest: { stages: failingRun(name, gate) },
+    rest: { stages: failingRun(name, gate, reason) },
     ...(name === "crap" || name === "mutation"
       ? {
           programs: {
@@ -438,19 +472,25 @@ const scannerFailing = (): Made => {
               `${root.repository}/app/a.py`,
               "def f():\n    return 9\n",
             );
-            await root.service.signal(200);
-            gate.hold();
-            host.run(null);
-            for (let round = 0; round < 600; round += 1) {
-              if (pluginsOf(root).some((one) => one.state === "running")) {
-                break;
-              }
+            const seen = new Set(runRecords(root).map((one) => one.run_id));
 
-              await root.service.signal(100);
-            }
+            gate.hold();
+
+            const ran = host.run(null);
 
             gate.open();
-            await finish(root, host);
+            await finish(root, host, ran);
+            await untilHolds(
+              root.service,
+              () =>
+                runRecords(root).some(
+                  (one) => !seen.has(one.run_id) && one.phase !== "running",
+                )
+                  ? true
+                  : undefined,
+              60_000,
+              "the failed run's record",
+            );
           },
         },
       ],
@@ -517,25 +557,63 @@ const pluginsOf = (root: Root): { name: string; state: string }[] => {
 };
 
 const untilPlugin = async (root: Root, name: string, state: string) => {
-  for (let round = 0; round < 600; round += 1) {
-    if (
+  await untilHolds(
+    root.service,
+    () =>
       pluginsOf(root).some((one) => one.name === name && one.state === state)
-    ) {
-      return;
-    }
-
-    await root.service.signal(1000);
-  }
-  throw new Error(`${name} never reached ${state}`);
+        ? true
+        : undefined,
+    600_000,
+    `${name} to reach ${state}`,
+  );
 };
 
 const hostOf = (root: Root) =>
   untilHolds(root.service, () => root.view.explorer()?.host);
 
-const finish = async (root: Root, host: { running(): boolean }) => {
-  for (let round = 0; round < 600 && host.running(); round += 1) {
-    await root.service.signal(1000);
+const finish = async (
+  root: Root,
+  host: { running(): boolean },
+  pending?: Promise<void>,
+) => {
+  if (pending !== undefined) {
+    await settled(root, pending);
   }
+
+  await untilHolds(
+    root.service,
+    () => (host.running() ? undefined : true),
+    600_000,
+    "the run to end",
+  );
+  await linger(root);
+};
+
+const runRecords = (root: Root) =>
+  (root.lines as Record<string, unknown>[])
+    .map((line) => line.run)
+    .filter(
+      (run): run is { run_id: string; phase?: string } =>
+        typeof run === "object" && run !== null && "run_id" in run,
+    );
+
+const linger = (root: Root) =>
+  untilHolds(
+    root.service,
+    () => {
+      const records = runRecords(root);
+      const last = records[records.length - 1];
+
+      return last !== undefined && last.phase !== "running" ? true : undefined;
+    },
+    60_000,
+    "the run record to show the run ended",
+  );
+
+const begun = new WeakMap<Root, Promise<void>>();
+
+const begin = (root: Root, host: { run(modules: null): Promise<void> }) => {
+  begun.set(root, host.run(null));
 };
 
 const describerHolding =
@@ -593,7 +671,7 @@ const heldRun = () => {
         {
           name: "describing",
           run: async (root) => {
-            (await hostOf(root)).run(null);
+            begin(root, await hostOf(root));
             await untilPlugin(root, "describe", "running");
           },
         },
@@ -639,7 +717,7 @@ const heldRun = () => {
           name: "done",
           run: async (root) => {
             tally.open();
-            await finish(root, await hostOf(root));
+            await finish(root, await hostOf(root), begun.get(root));
           },
         },
       ],
@@ -659,7 +737,7 @@ const stopping = () => {
         {
           name: "describing",
           run: async (root) => {
-            (await hostOf(root)).run(null);
+            begin(root, await hostOf(root));
             await untilPlugin(root, "describe", "running");
           },
         },
@@ -667,9 +745,13 @@ const stopping = () => {
           name: "stopped",
           run: async (root) => {
             const host = await hostOf(root);
+            const stopped = host.stop();
 
-            host.stop();
-            await finish(root, host);
+            await finish(
+              root,
+              host,
+              Promise.all([stopped, begun.get(root)]).then(() => {}),
+            );
           },
         },
       ],
