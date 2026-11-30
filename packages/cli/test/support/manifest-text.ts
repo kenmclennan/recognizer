@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Manifest } from "@recognizer/core";
 import { REPO } from "../helpers.js";
 
 const LANGUAGE_RULES = JSON.parse(
@@ -49,4 +50,13 @@ export function describerManifestText(promptVersion: string): string {
   );
 
   return `${JSON.stringify({ ...manifest, prompt_version: promptVersion })}\n`;
+}
+
+export function exampleManifest(name: string): Manifest {
+  return JSON.parse(
+    readFileSync(
+      join(REPO, `schema/manifest-examples/valid/sensor-${name}.json`),
+      "utf8",
+    ),
+  ) as Manifest;
 }

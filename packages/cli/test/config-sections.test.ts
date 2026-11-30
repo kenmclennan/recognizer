@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { run } from "../src/cli.js";
+import { describerManifestText } from "./support/manifest-text.js";
 import {
-  describerManifestText,
   fakeIo,
   OFFICIAL_ON_PATH,
   PYTHON,
   ROOT,
   scanJson,
-} from "./scan-helpers.js";
+} from "./support/scan-fake-io.js";
 
 const COMMIT = "abc123";
 const CONFIG = `${ROOT}/.recognizer/config.yaml`;

@@ -5,9 +5,12 @@ import {
   serializeRegistration,
 } from "@recognizer/core";
 import type { DirEntry, Io, RequestResult, RunResult } from "../../src/cli.js";
-import { exampleManifest } from "../installed-read.js";
 import { REGISTRY_FOLDER } from "../registered-plugins.js";
-import { describerManifestText, scannerManifestText } from "./manifest-text.js";
+import {
+  describerManifestText,
+  exampleManifest,
+  scannerManifestText,
+} from "./manifest-text.js";
 
 export interface ScannerBehaviour {
   status?: number;
