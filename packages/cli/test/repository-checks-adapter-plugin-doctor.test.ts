@@ -17,12 +17,12 @@ import {
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
-import { parsePolicy } from "../src/adapters/filesystem/policy-translator.js";
 import { schemaMessages } from "../src/config-parse.js";
 import { reportJson, reportText } from "../src/doctor.js";
 import { InputError } from "../src/errors.js";
-import { documentValidators } from "../src/manifest-ports.js";
+import { parsePolicy } from "../src/index.js";
 import { manifestFor } from "./plugin-path.js";
+import { documentValidators } from "./support/document-validators.js";
 
 type DoctorFacts = Context & {
   registered: RegisteredPlugin[];

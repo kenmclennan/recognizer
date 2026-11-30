@@ -3,7 +3,6 @@ packages/cli/test/git-adapter-history.test.ts
 packages/cli/test/plugin-run.test.ts
 packages/cli/test/plugin-stop.test.ts
 packages/cli/test/roots.ts
-packages/cli/test/run-sensors.test.ts
 packages/cli/test/sensors-adapter-reported-results.test.ts
 packages/cli/test/sensors-adapter-run-sensors.test.ts
 packages/cli/test/serve-harness.ts
