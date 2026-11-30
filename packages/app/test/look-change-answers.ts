@@ -28,6 +28,11 @@ export type ChangeWorld = {
   details: Map<string, ChangeDetailReply>;
   detailCalls: string[];
   present: Repository;
+  renames: { from: string; to: string }[];
+  renamed: { from: string; to: string }[];
+  refused: string[];
+  listError?: string;
+  writeError?: string;
   edit(name: string, text: string | null): void;
 };
 
@@ -41,6 +46,10 @@ const repositoryOf = (documents: unknown[]) =>
   );
 
 function emit(event: string) {
+  if (typeof window === "undefined") {
+    return;
+  }
+
   const bridge = (
     window as unknown as {
       __lookBridge?: {
@@ -71,6 +80,9 @@ export function changeWorld(given: Partial<ChangeWorld>): ChangeWorld {
     details: new Map(),
     detailCalls: [],
     present: undefined as unknown as Repository,
+    renames: [],
+    renamed: [],
+    refused: [],
     edit(name, text) {
       if (text === null) {
         world.files.delete(name);
@@ -117,9 +129,13 @@ export function changeAnswers(world: ChangeWorld, pages: Answer): Answer {
   return (command, args) => {
     switch (command) {
       case "list_views":
+        if (world.listError !== undefined) {
+          throw new Error(world.listError);
+        }
+
         return {
           views: [...world.files].map(([name, text]) => ({ name, text })),
-          refused: [],
+          refused: world.refused,
         };
       case "read_recent_views":
         return world.opened.slice(0, 5);
@@ -133,9 +149,33 @@ export function changeAnswers(world: ChangeWorld, pages: Answer): Answer {
       case "take_pending_view":
         return world.pending.splice(0, 1)[0] ?? null;
       case "write_view":
+        if (world.writeError !== undefined) {
+          throw new Error(world.writeError);
+        }
+
         world.files.set(String(args.name), String(args.text));
 
         return null;
+      case "rename_view": {
+        const from = String(args.from);
+        const to = String(args.to);
+        const text = world.files.get(from);
+
+        if (text === undefined) {
+          throw new Error(`there is no view named ${from}`);
+        }
+
+        if (world.files.has(to)) {
+          throw new Error(`${to} already exists`);
+        }
+
+        world.files.delete(from);
+        world.files.set(to, text);
+        world.renamed.push({ from, to });
+        emit("views-changed");
+
+        return null;
+      }
       case "remove_view":
         world.files.delete(String(args.name));
         world.removed.push(String(args.name));
@@ -160,7 +200,7 @@ export function changeAnswers(world: ChangeWorld, pages: Answer): Answer {
       case "view.author":
         return { ok: "Me" };
       case "view.renames":
-        return { ok: [] };
+        return { ok: world.renames };
       case "view.range":
         return {
           ok: world.ranges.get(`${request.base}..${request.head}`) ?? null,
