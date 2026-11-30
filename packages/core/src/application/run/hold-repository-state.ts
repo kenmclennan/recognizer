@@ -461,7 +461,7 @@ export class RepositoryStateHolder {
     const facts = new Map<string, StoredFacts>();
 
     for (const one of stored) {
-      if (one.name !== ANALYSIS_KEY) {
+      if (one.name !== ANALYSIS_KEY || one.status === "invalid") {
         facts.set(
           one.name,
           unreadable.has(one.name) || one.status === "invalid"
