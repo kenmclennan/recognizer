@@ -1,4 +1,8 @@
-import type { SensorFindings, Violation } from "@recognizer/core";
+import type {
+  SelectionStandings,
+  SensorFindings,
+  Violation,
+} from "@recognizer/core";
 import {
   type FindingNote,
   type PolicyProblem,
@@ -19,6 +23,7 @@ export type Health = {
   disc: (id: string) => Disc;
   lines: (id: string) => string[];
   findings: (id: string) => FindingNote[];
+  selections: SelectionStandings;
   notices: string[];
   policyProblems: PolicyProblem[];
 };
@@ -35,7 +40,7 @@ export function violationLine(violation: Violation): string {
 export function computeHealth(
   loaded: Pick<
     Loaded,
-    "repository" | "policy" | "findings" | "split" | "standing"
+    "repository" | "policy" | "findings" | "split" | "standing" | "selections"
   > &
     Partial<Pick<Loaded, "baselineProblem">>,
 ): Health {
@@ -72,6 +77,7 @@ export function computeHealth(
     disc: (id) => loaded.standing[id]?.disc ?? "grey",
     lines: linesOf,
     findings: findingsOf,
+    selections: loaded.selections,
     notices,
     policyProblems: policyProblems(loaded.repository, loaded.policy),
   };

@@ -3501,10 +3501,7 @@ export function showExplorer(
       kind: selection.kind,
       dependencies: counts.uses + counts.usedBy,
       notes: selectionNotes(selection),
-      findings: findingsTone(selection, {
-        findings: health.findings,
-        modules: loaded.modules,
-      }),
+      findings: findingsTone(health.selections.byPath[selection.id]),
       files:
         selection.kind === "folder"
           ? { open: graph.openIn(selection.id), held: graph.held(selection.id) }
@@ -5276,7 +5273,7 @@ export function showExplorer(
       panel: leftPanel,
       notes: noteTotal,
       scanFailed: scanModelNow.mark,
-      findings: badge(allFindings),
+      findings: badge(health.selections.repository),
       setup: { problems: setupProblems },
     });
     renderTree(filtered, selection);
@@ -5381,7 +5378,7 @@ export function showExplorer(
       panel: leftPanel,
       notes: noteTotalOf(openViewValue()),
       scanFailed: scanModelNow.mark,
-      findings: badge(allFindings),
+      findings: badge(health.selections.repository),
       setup: { problems: setupProblems },
     });
 
@@ -5431,7 +5428,7 @@ export function showExplorer(
       panel: leftPanel,
       notes: noteTotalOf(openViewValue()),
       scanFailed: scanModelNow.mark,
-      findings: badge(allFindings),
+      findings: badge(health.selections.repository),
       setup: { problems: setupProblems },
     });
     renderTree(filterTree(root, filter, context), state.selection());

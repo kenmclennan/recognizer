@@ -357,10 +357,17 @@ describe("the installed sensors and stored results the app reads from a snapshot
   });
 
   it("splits texts into findings and overlay files, flags a problem as refused and stamps the reported time", () => {
+    const selections = {
+      repository: { count: 4, violations: 1, level: "violation" as const },
+      byPath: {
+        a: { count: 2, violations: 1, level: "violation" as const },
+      },
+    };
     const stored = storedResultsOf({
       revision: 2,
       documentOrder: ["crap"],
       modules: { "a.py": { disc: "green", findings: [] } },
+      selections,
       refusals: {},
       lastRun: null,
       plugins: {
@@ -440,6 +447,7 @@ describe("the installed sensors and stored results the app reads from a snapshot
         ],
       },
     ]);
+    expect(stored.selections).toBe(selections);
     expect(stored.standing).toEqual({
       "a.py": { disc: "green", findings: [] },
     });

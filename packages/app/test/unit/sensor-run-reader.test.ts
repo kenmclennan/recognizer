@@ -1,6 +1,7 @@
 import {
   analysisDescriptorOf,
   DEFAULT_STRUCTURE_SETTINGS,
+  emptySelectionStandings,
   Repository,
   type SensorFindings,
 } from "@recognizer/core";
@@ -49,6 +50,7 @@ function readerOf(files: Record<string, string>) {
       overlays: { files: [], refused: [] },
       documentOrder: Object.keys(files),
       standing: {},
+      selections: emptySelectionStandings(),
       refusals: {},
       freshness: {},
       lastRun: null,
@@ -276,6 +278,7 @@ describe("withSensors tests hash without a listing", () => {
     findings: [],
     split: {},
     standing: {},
+    selections: emptySelectionStandings(),
     measured: {},
     sensors: [],
   };
@@ -323,6 +326,7 @@ describe("withSensors over answered lists", () => {
         overlays: { files: [], refused: [] },
         documentOrder: ["lint"],
         standing: {},
+        selections: emptySelectionStandings(),
         refusals: {},
         freshness: {},
         lastRun: null,
@@ -341,6 +345,7 @@ describe("withSensors over answered lists", () => {
         findings: [],
         split: {},
         standing: {},
+        selections: emptySelectionStandings(),
         measured: {},
         sensors: [],
       },
@@ -398,6 +403,7 @@ describe("withSensors passes the documents in the order the answer gives", () =>
     findings: [],
     split: {},
     standing: {},
+    selections: emptySelectionStandings(),
     measured: {},
     sensors: [],
   };
@@ -409,6 +415,7 @@ describe("withSensors passes the documents in the order the answer gives", () =>
       overlays: { files: [], refused: [] },
       documentOrder,
       standing: {},
+      selections: emptySelectionStandings(),
       refusals: {},
       freshness: {},
       lastRun: null,

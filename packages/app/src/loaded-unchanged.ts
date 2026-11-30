@@ -4,6 +4,7 @@ function sensed(loaded: Loaded): string {
   return JSON.stringify([
     loaded.policy,
     loaded.standing,
+    loaded.selections,
     loaded.baselineProblem ?? null,
     loaded.findings,
     loaded.split,

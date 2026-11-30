@@ -5,6 +5,7 @@ import {
   moduleStandings,
   Repository,
   type SensorFindingsHeader,
+  selectionStandings,
   splitDocument,
   suiteStandings,
   visibleFindings,
@@ -269,6 +270,40 @@ describe("results.read answers the files each document measured", () => {
   });
 });
 
+describe("selectionStandings over the committed structure example", () => {
+  it("reads one violation among four records and turns the violating module's folders red", () => {
+    const document = readFindingsText(
+      realText(
+        join(REPO, "schema", "findings-examples", "valid", "structure.json"),
+      ),
+      "structure",
+    );
+    const modules = [
+      ...new Set(document.findings.flatMap((finding) => finding.files)),
+    ];
+    const standings = moduleStandings({
+      modules,
+      documents: [document],
+      measured: new Set(),
+      published: [],
+    });
+    const result = selectionStandings({
+      modules,
+      standings,
+      visible: [document.findings],
+    });
+
+    expect(result.repository).toEqual({
+      count: 4,
+      violations: 1,
+      level: "violation",
+    });
+    expect(result.byPath["shop/domain/order.py"]?.level).toBe("violation");
+    expect(result.byPath["shop/domain"]?.level).toBe("violation");
+    expect(result.byPath.shop?.level).toBe("violation");
+  });
+});
+
 describe("results.read answers each plugin's suite standings", () => {
   const write = (
     root: ReturnType<typeof typescriptScenario>["root"],
@@ -523,6 +558,88 @@ describe("results.read answers each plugin's visible findings and each module's 
       }),
     );
     expect(held.visible).toEqual(visibleFindings(held.shown, new Set()));
+    await root.close();
+  });
+
+  it("answers each folder's and the repository's standing from the visible records", async () => {
+    const { root, repository, structure, paths } = await scanned(["crap"]);
+    const [from, to] = paths as [string, string];
+
+    writeDocument(root, repository, structure, "structure", [
+      violationRecord(from, to),
+    ]);
+
+    const ok = (await root.call("results.read", { repository })).ok;
+    const held = ok.plugins.structure;
+
+    expect(Object.keys(ok.selections.byPath).length).toBeGreaterThan(0);
+    expect(ok.selections).toEqual(
+      selectionStandings({
+        modules: paths,
+        standings: ok.modules,
+        visible: [held.visible],
+      }),
+    );
+    expect(ok.selections.repository).toEqual({
+      count: 1,
+      violations: 1,
+      level: "violation",
+    });
+    await root.close();
+  });
+
+  it("leaves a baselined violation out of the repository standing and every folder above it", async () => {
+    const { root, repository, structure, paths } = await scanned(["crap"]);
+    const [from, to] = paths as [string, string];
+
+    writeDocument(root, repository, structure, "structure", [
+      violationRecord(from, to),
+    ]);
+
+    const before = (await root.call("results.read", { repository })).ok;
+
+    expect(before.selections.repository.violations).toBe(1);
+    expect(
+      Object.values(before.selections.byPath).some(
+        (one) => one.level === "violation",
+      ),
+    ).toBe(true);
+
+    writeBaseline(root, repository, from, to);
+
+    const ok = (await root.call("results.read", { repository })).ok;
+
+    expect(ok.plugins.structure.shown.length).toBe(1);
+    expect(ok.selections.repository.violations).toBe(0);
+    expect(
+      Object.values(ok.selections.byPath).some(
+        (one) => one.level === "violation",
+      ),
+    ).toBe(false);
+    await root.close();
+  });
+
+  it("counts only the readable plugin's records in the repository standing", async () => {
+    const { root, repository, structure, paths } = await scanned([
+      "crap",
+      "mutation",
+    ]);
+    const [from, to] = paths as [string, string];
+
+    writeDocument(root, repository, structure, "structure", [
+      violationRecord(from, to),
+    ]);
+    root.io.files.writeFile(
+      `${repository}/.recognizer/cache/findings/crap.json`,
+      "not json",
+    );
+
+    const ok = (await root.call("results.read", { repository })).ok;
+
+    expect(ok.plugins.crap.visible).toBeNull();
+    expect(ok.selections.repository.count).toBe(
+      ok.plugins.structure.visible.length,
+    );
     await root.close();
   });
 

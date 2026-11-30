@@ -1,9 +1,11 @@
 import {
   coreSentenceOf,
+  emptySelectionStandings,
   type Finding,
   findingsDocumentOrderOf,
   type ModuleStanding,
   type RepositoryState,
+  type SelectionStandings,
 } from "@recognizer/core";
 import type {
   PluginResults,
@@ -16,6 +18,7 @@ export type FakeRepositoryState = RepositoryStatePort & {
   publish(state: RepositoryState, stream?: string): void;
   setResults(plugin: string, texts: Partial<PluginResults>): void;
   setStandings(modules: Record<string, ModuleStanding>): void;
+  setSelections(selections: SelectionStandings): void;
   readonly cleared: string[];
   readonly watching: number;
 };
@@ -67,6 +70,7 @@ export function fakeRepositoryState(
   const texts = new Map<string, PluginResults>();
   const cleared: string[] = [];
   let standings: Record<string, ModuleStanding> = {};
+  let selections: SelectionStandings = emptySelectionStandings();
   let latest = initial;
 
   return {
@@ -86,6 +90,10 @@ export function fakeRepositoryState(
     },
     setStandings(modules) {
       standings = modules;
+    },
+
+    setSelections(next) {
+      selections = next;
     },
     async watch(handler) {
       handlers.add(handler);
@@ -116,6 +124,7 @@ export function fakeRepositoryState(
             .map(([name]) => name),
         }),
         modules: standings,
+        selections,
         refusals: {},
         lastRun: null,
       };

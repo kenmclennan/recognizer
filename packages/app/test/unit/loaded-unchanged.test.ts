@@ -1,4 +1,4 @@
-import { Repository } from "@recognizer/core";
+import { emptySelectionStandings, Repository } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { loadedUnchanged, sameStructure } from "../../src/loaded-unchanged";
 import type { Loaded } from "../../src/scan-loading";
@@ -10,6 +10,7 @@ const BASE: Loaded = {
   repository: Repository.empty,
   policy: [],
   standing: { a: { disc: "red", findings: [] } },
+  selections: emptySelectionStandings(),
   notices: [],
   findings: [],
   split: {},
@@ -34,6 +35,15 @@ describe("loadedUnchanged", () => {
   it.each([
     ["policy", { policy: null }],
     ["standing", { standing: { a: { disc: "amber" as const, findings: [] } } }],
+    [
+      "selections",
+      {
+        selections: {
+          repository: { count: 1, violations: 1, level: "violation" as const },
+          byPath: {},
+        },
+      },
+    ],
     ["baselineProblem", { baselineProblem: "unreadable" }],
     [
       "split",
