@@ -8,6 +8,7 @@ import { collectFacts, FAKE_WORKER, here, webkit } from "../src/look-page";
 import { untilHolds } from "./app-harness";
 import { answerFor, reviveLoaded } from "./look-recording";
 import {
+  digestOf,
   editedAfterScan,
   failingProgram,
   Gate,
@@ -53,6 +54,12 @@ const documentOf = (ids: string[]) => ({
   edges: [],
   foreign: [],
 });
+
+const DEFAULT_REPOSITORY_FILES: Record<string, string> = {
+  "api/package.json": JSON.stringify({ name: "@sample/api", type: "module" }),
+  "api/src/a.ts": "export const a = 1;\n",
+  "package.json": JSON.stringify({ private: true, workspaces: ["api"] }),
+};
 
 const CRAP_ONLY = "sensors:\n  crap: {}\n";
 const OVERLAY_PATH = ".recognizer/cache/overlays/crap.json";
@@ -355,7 +362,16 @@ describe("the look root", () => {
       before: [] as string[],
       after: [] as string[],
     };
-    const scanner = scanProgram(documentOf(["app/one.py"]));
+    const scanner = scanProgram({
+      ...documentOf(["app/one.py"]),
+      files: [
+        { path: "app/one.py", hash: HASH },
+        ...Object.entries(DEFAULT_REPOSITORY_FILES).map(([path, text]) => ({
+          path,
+          hash: digestOf(text),
+        })),
+      ],
+    });
     const recording = await lookRoot({
       changed: ["app/one.py"],
       programs: {

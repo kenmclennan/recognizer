@@ -146,6 +146,26 @@ describe("a plan", () => {
     }
   });
 
+  it("an_added_path_in_changed_makes_the_plan_not_idle", async () => {
+    const current = world();
+
+    current.measure("crap", CURRENT);
+    current.measure("mutation", CURRENT);
+    current.describeLines({
+      "a.py": "current",
+      "b.py": "current",
+      "c.py": "current",
+    });
+
+    const quiet = await current.plan({ ticks, changed: [] });
+
+    expect(quiet.idle).toBe(true);
+
+    const added = await current.plan({ ticks, changed: ["n.py"] });
+
+    expect(added.idle).toBe(false);
+  });
+
   it("idle_needs_no_phase_no_gap_and_no_changed_file", async () => {
     const current = world();
 
