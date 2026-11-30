@@ -19,6 +19,7 @@ import { FindingsAdapter } from "../src/adapters/filesystem/findings-adapter.js"
 import type { FindingsDocument } from "../src/adapters/filesystem/findings-document-types.js";
 import {
   findingsFile,
+  overlayFile,
   readStoredFindings,
 } from "../src/adapters/filesystem/findings-files.js";
 import { type Io, nodeIo } from "../src/cli.js";
@@ -436,7 +437,7 @@ describe("the adapter's findings paths and document reader", () => {
         "tally.json",
       ),
     );
-    expect(adapter.overlayPathOf(adapter.findingsPath(root, "tally"))).toBe(
+    expect(overlayFile(root, "tally", { kind: "working-tree" })).toBe(
       join(root, ".recognizer", "cache", "overlays", "tally.json"),
     );
     expect(() =>
@@ -478,9 +479,6 @@ describe("the adapter's findings paths and document reader", () => {
     );
     expect(fake.findingsPath("/r", "tally", commit)).toBe(
       adapter.findingsPath("/r", "tally", commit),
-    );
-    expect(fake.overlayPathOf(fake.findingsPath("/r", "tally", commit))).toBe(
-      adapter.overlayPathOf(adapter.findingsPath("/r", "tally", commit)),
     );
   });
 });
@@ -618,7 +616,7 @@ describe("promote", () => {
       const root = makeTempDir("findings-promote-");
       const adapter = new FindingsAdapter(nodeIo());
       const path = adapter.findingsPath(root, "duplication", scope);
-      const overlay = adapter.overlayPathOf(path);
+      const overlay = overlayFile(root, "duplication", scope);
 
       mkdirSync(join(path, ".."), { recursive: true });
       mkdirSync(join(overlay, ".."), { recursive: true });

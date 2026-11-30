@@ -285,7 +285,7 @@ describe("the fake repositories read", () => {
 describe("the fake findings repository paths and document", () => {
   const sha = "a".repeat(40);
 
-  it("names the findings and overlay paths the adapter does", () => {
+  it("names the findings paths the adapter does", () => {
     const fake = new FakeFindingsRepository();
 
     expect(fake.findingsPath("/r", "tally")).toBe(
@@ -294,9 +294,6 @@ describe("the fake findings repository paths and document", () => {
     expect(
       fake.findingsPath("/r", "tally", { kind: "commit", commit: sha }),
     ).toBe(`/r/.recognizer/cache/commits/${sha}/findings/tally.json`);
-    expect(fake.overlayPathOf("/r/.recognizer/cache/findings/tally.json")).toBe(
-      "/r/.recognizer/cache/overlays/tally.json",
-    );
   });
 
   it("reads a held document and throws for a missing or invalid one", () => {

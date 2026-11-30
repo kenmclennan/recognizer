@@ -91,7 +91,6 @@ export function stagingOnly(io: Io): FindingsRepository {
       real.promote(root, scope, name, commit),
     findingsPath: (root, sensor, scope) =>
       real.findingsPath(root, sensor, scope),
-    overlayPathOf: (path) => real.overlayPathOf(path),
     readDocument: (root, sensor) => real.readDocument(root, sensor),
     save: (root, document) => real.save(root, document),
   } as unknown as FindingsRepository;

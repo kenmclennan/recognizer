@@ -1,4 +1,4 @@
-import { basename, dirname, join } from "node:path";
+import { join } from "node:path";
 import {
   type AccumulatedOverlay,
   type CommitResults,
@@ -71,10 +71,6 @@ export function overlayFile(
   scope: RunScope = { kind: "working-tree" },
 ): string {
   return join(overlayFolder(root, scope), `${name}.json`);
-}
-
-export function overlayOfFindings(findings: string): string {
-  return join(dirname(dirname(findings)), "overlays", basename(findings));
 }
 
 export function readStoredOverlays(
