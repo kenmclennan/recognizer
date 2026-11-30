@@ -126,11 +126,7 @@ export function structureChanged(
     return [];
   }
 
-  const { files, moved } = input.scan.changes;
-
-  if (moved !== null) {
-    return [...modules];
-  }
+  const { files } = input.scan.changes;
 
   const paths = new Set(files.map(({ path }) => path));
 

@@ -24,6 +24,7 @@ import {
   opensScanPanel,
   type PanelInput,
   plannedMsOf,
+  planRequestOf,
   type RunState,
   registeredDespiteError,
   rowSensors,
@@ -1704,6 +1705,31 @@ describe("scanPanel freshness", () => {
     expect(model.rows.find(({ key }) => key === "crap")?.state.kind).toBe(
       "current",
     );
+  });
+
+  it("plans no changed file for a branch switch alone and only the listed file when one differs", () => {
+    const given = base({ "a.py": "ha", "b.py": "hb" });
+    const moved = { branch: "main", commit: "9f8e7d6" };
+    const switched = {
+      ...given,
+      scan: { ...SCAN, changes: { files: [], moved } },
+    };
+    const edited = {
+      ...given,
+      scan: {
+        ...SCAN,
+        changes: {
+          files: [{ path: "a.py", kind: "modified" as const }],
+          moved,
+        },
+      },
+    };
+
+    expect(planRequestOf(switched).changed).toEqual([]);
+    expect(planRequestOf(edited).changed).toEqual(["a.py"]);
+
+    expect(scanPanel(edited).planned?.modules).toBe(1);
+    expect(scanPanel(switched).planned?.modules).toBe(0);
   });
 });
 

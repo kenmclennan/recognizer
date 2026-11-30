@@ -312,10 +312,25 @@ describe("freshness model states", () => {
     expect(model.changed).toEqual(["b.py"]);
   });
 
-  it("reads Structure out of date for every in-scope file when the commit moved", () => {
+  it("reads Structure current when the commit moved and no file differs", () => {
     const model = modelOf(IDS, { scan: scanState([], true) });
 
-    expect(model.changed).toEqual(IDS);
+    expect(model.changed).toEqual([]);
+    expect(model.rows[0].state.kind).toBe("current");
+  });
+
+  it("reads the Structural analysis row out of date for the one file a moved commit changed", () => {
+    const model = modelOf(IDS, {
+      scan: scanState([{ path: "b.py", kind: "modified" }], true),
+    });
+
+    expect(model.changed).toEqual(["b.py"]);
+    const structure = model.rows.find((row) => row.key === "structure");
+
+    expect(structure?.state).toEqual({
+      kind: "out-of-date",
+      modules: ["b.py"],
+    });
   });
 });
 
