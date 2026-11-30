@@ -93,12 +93,7 @@ export async function viewMembers(
     marked: marked.files,
     base: baseScans,
     head: headScans,
-    files: members.files.map((file) => ({
-      path: file.path,
-      base_path: file.basePath,
-      base_text: file.baseText,
-      head_text: file.headText,
-    })),
+    files: members.files,
   });
 
   return {

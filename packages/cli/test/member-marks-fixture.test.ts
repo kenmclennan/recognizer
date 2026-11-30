@@ -63,7 +63,7 @@ describe("memberMarks over the committed python sample", () => {
       marked: [{ id: MODULE, mark: "modified", box: "current" }],
       base: withMembers(baseMembers, { commit: null }),
       head: withMembers(headMembers, { commit: HEAD, modified: false }),
-      files: [{ path: MODULE, base_text: baseText, head_text: headText }],
+      files: [{ path: MODULE, baseText: baseText, headText: headText }],
     });
 
     expect(marks.get(MODULE)).toEqual(

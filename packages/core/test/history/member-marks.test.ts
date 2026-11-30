@@ -75,9 +75,9 @@ const marked = (...ids: string[]): MarkedFile[] =>
 
 const file = (
   path: string,
-  base_text: string | null,
-  head_text: string | null,
-): MemberFile => ({ path, base_text, head_text });
+  baseText: string | null,
+  headText: string | null,
+): MemberFile => ({ path, baseText, headText });
 
 const START = [
   "def f():",
@@ -582,13 +582,13 @@ describe("memberMarks on a renamed file", () => {
       marked: renamed,
       base: scan({ [OLD]: [F_START, G_START] }, { commit: null }),
       head: scan({ [NEW]: [F_START, G_START] }),
-      files: [{ path: NEW, base_path: OLD, base_text: START, head_text: head }],
+      files: [{ path: NEW, basePath: OLD, baseText: START, headText: head }],
     });
 
     expect(result.get(NEW)).toEqual(new Map([["g", "modified"]]));
   });
 
-  it("memberMarks treats a modified file without base_path as before", () => {
+  it("memberMarks treats a modified file without basePath as before", () => {
     const head = START.replace("    d", "    D");
 
     expect(run([F_START, G_START], [F_START, G_START], head)).toEqual(
@@ -601,9 +601,7 @@ describe("memberMarks on a renamed file", () => {
       marked: renamed,
       base: scan({ "m/other.py": [F_START] }, { commit: null }),
       head: scan({ [NEW]: [F_START, G_START] }),
-      files: [
-        { path: NEW, base_path: OLD, base_text: START, head_text: START },
-      ],
+      files: [{ path: NEW, basePath: OLD, baseText: START, headText: START }],
     });
 
     expect(result.get(NEW)).toBeNull();
