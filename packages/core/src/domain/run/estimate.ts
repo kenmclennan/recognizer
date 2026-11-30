@@ -12,7 +12,7 @@ type EstimateEntry = {
 type EstimateRecord = {
   kind: string;
   outcome: string;
-  structure_ms?: number;
+  analysis_ms?: number;
   phases?: { phase: string; entries: EstimateEntry[]; duration_ms?: number }[];
 };
 
@@ -110,8 +110,8 @@ export function scanHistory(files: readonly NamedRunRecord[]): ScanHistory {
 
     history.lastRun ??= name;
 
-    if (history.structureMs === null && record.structure_ms !== undefined) {
-      history.structureMs = record.structure_ms;
+    if (history.structureMs === null && record.analysis_ms !== undefined) {
+      history.structureMs = record.analysis_ms;
     }
 
     for (const phase of record.phases ?? []) {
