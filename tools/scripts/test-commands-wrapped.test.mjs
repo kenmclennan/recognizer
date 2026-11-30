@@ -49,6 +49,27 @@ describe("findViolations", () => {
     expect(violations[1]).toContain("x.yml");
   });
 
+  it("names an unwrapped runner in a script not named test, and ignores other commands", () => {
+    const violations = findViolations({
+      scripts: [
+        {
+          name: "a",
+          scripts: {
+            "check:ratchets": "npm run build && vitest run --config c.ts",
+            "test:core": "cucumber-js",
+            lint: "biome check vitest.config.ts",
+            build: "tsc",
+          },
+        },
+      ],
+      workflowLines: [],
+    });
+
+    expect(violations).toHaveLength(2);
+    expect(violations[0]).toContain("a script check:ratchets");
+    expect(violations[1]).toContain("a script test:core");
+  });
+
   it("returns none when every runner is wrapped", () => {
     expect(
       findViolations({
