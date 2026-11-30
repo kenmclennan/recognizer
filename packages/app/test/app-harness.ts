@@ -17,6 +17,20 @@ import { planFactsOf, planFromFacts } from "./plan-service-fake";
 
 type Listener = (event: { payload: unknown }) => void;
 
+export type Bridge = {
+  invoke: (command: string, args?: Record<string, unknown>) => Promise<unknown>;
+  listeners: Map<string, Set<(event: { payload: unknown }) => void>>;
+  transient: WeakSet<object>;
+};
+
+export function createBridge(): Bridge {
+  return {
+    invoke: async () => undefined,
+    listeners: new Map(),
+    transient: new WeakSet(),
+  };
+}
+
 const hoisted = vi.hoisted(() => ({
   invoke: async (_command: string, _args?: Record<string, unknown>) =>
     undefined as unknown,
@@ -24,46 +38,63 @@ const hoisted = vi.hoisted(() => ({
   transient: new WeakSet<object>(),
 }));
 
-export const bridge = hoisted;
+export const bridge: Bridge = hoisted;
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: (command: string, args?: Record<string, unknown>) =>
-    hoisted.invoke(command, args),
-}));
-vi.mock("@tauri-apps/api/webviewWindow", () => ({
-  getCurrentWebviewWindow: () => ({
-    label: "w-1",
+function coreModule(target: Bridge) {
+  return {
+    invoke: (command: string, args?: Record<string, unknown>) =>
+      target.invoke(command, args),
+  };
+}
+
+function webviewWindowModule(target: Bridge) {
+  return {
+    getCurrentWebviewWindow: () => ({
+      label: "w-1",
+      listen: async (event: string, handler: Listener) => {
+        const set = target.listeners.get(event) ?? new Set();
+
+        set.add(handler);
+        target.listeners.set(event, set);
+
+        return () => set.delete(handler);
+      },
+    }),
+  };
+}
+
+function eventModule(target: Bridge) {
+  return {
     listen: async (event: string, handler: Listener) => {
-      const set = hoisted.listeners.get(event) ?? new Set();
+      const set = target.listeners.get(event) ?? new Set();
 
       set.add(handler);
-      hoisted.listeners.set(event, set);
+      target.transient.add(handler);
+      target.listeners.set(event, set);
 
       return () => set.delete(handler);
     },
-  }),
-}));
-vi.mock("@tauri-apps/api/event", () => ({
-  listen: async (event: string, handler: Listener) => {
-    const set = hoisted.listeners.get(event) ?? new Set();
+  };
+}
 
-    set.add(handler);
-    hoisted.transient.add(handler);
-    hoisted.listeners.set(event, set);
+vi.mock("@tauri-apps/api/core", () => coreModule(hoisted));
+vi.mock("@tauri-apps/api/webviewWindow", () => webviewWindowModule(hoisted));
+vi.mock("@tauri-apps/api/event", () => eventModule(hoisted));
 
-    return () => set.delete(handler);
-  },
-}));
+export function bindBridge(target: Bridge) {
+  vi.doMock("@tauri-apps/api/core", () => coreModule(target));
+  vi.doMock("@tauri-apps/api/webviewWindow", () => webviewWindowModule(target));
+  vi.doMock("@tauri-apps/api/event", () => eventModule(target));
+}
 
-export function attachedCoreListeners(): number {
-  const handlers = hoisted.listeners.get("core-event");
+export function attachedCoreListeners(from: Bridge = bridge): number {
+  const handlers = from.listeners.get("core-event");
 
   if (!handlers) {
     return 0;
   }
 
-  return [...handlers].filter((handler) => !hoisted.transient.has(handler))
-    .length;
+  return [...handlers].filter((handler) => !from.transient.has(handler)).length;
 }
 
 export type Line = Record<string, unknown>;
