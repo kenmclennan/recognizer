@@ -6,14 +6,14 @@ import {
   measureDuplication,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { analysisPortsOf, sayOf } from "./analysis-ports.js";
+import { analysisPortsOf, sayOf } from "../analysis-ports.js";
 import {
   allParsers,
   GRAMMAR_RULES,
   measuredFixture,
   ROOT,
   ruleNamed,
-} from "./duplication-helpers.js";
+} from "../duplication-helpers.js";
 
 async function measure(directory: string) {
   const { fake, scans } = measuredFixture(
