@@ -181,6 +181,13 @@ function readsDomainFolder(file: string, specifier: string): boolean {
     return false;
   }
 
+  if (
+    file === "visualisation/range-members.ts" &&
+    specifier === "../../domain/history/member-marks.js"
+  ) {
+    return false;
+  }
+
   const own = file === "compose.ts" ? "run" : file.split("/")[0];
 
   return own !== folder;
@@ -570,6 +577,18 @@ describe("core layers", () => {
       readsDomainFolder("compose.ts", "../domain/sensing/tick-state.js"),
     ).toBe(true);
     expect(readsDomainFolder("run/x.ts", "../../domain/gap.js")).toBe(false);
+    expect(
+      readsDomainFolder(
+        "visualisation/range-members.ts",
+        "../../domain/history/member-marks.js",
+      ),
+    ).toBe(false);
+    expect(
+      readsDomainFolder(
+        "visualisation/range-members.ts",
+        "../../domain/history/baseline.js",
+      ),
+    ).toBe(true);
 
     expect(filesUnder(application).length).toBeGreaterThan(0);
     expect(offencesOutside(() => false, readsDomainFolder)).toEqual([]);

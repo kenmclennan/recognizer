@@ -75,7 +75,7 @@ export {
   type ManifestRead,
   type Mark,
   type MarkedFile,
-  MEMBER_TEXT_LIMIT,
+  MEMBER_MARKS_TEXT_LIMIT,
   type MemberFile,
   type MemberMarkKind,
   type MemberMarksInput,

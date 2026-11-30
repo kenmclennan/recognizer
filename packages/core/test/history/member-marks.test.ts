@@ -3,7 +3,6 @@ import {
   File,
   type MarkedFile,
   MEMBER_MARKS_TEXT_LIMIT,
-  MEMBER_TEXT_LIMIT,
   Member,
   type MemberFile,
   memberMarks,
@@ -372,7 +371,7 @@ describe("memberMarks absence and scope", () => {
   });
 
   it("leaves exactly the module over the size limit unknown", () => {
-    const big = "x".repeat(MEMBER_TEXT_LIMIT + 1);
+    const big = "x".repeat(MEMBER_MARKS_TEXT_LIMIT + 1);
     const result = memberMarks(
       input({
         marked: marked(MOD, OTHER),
@@ -605,11 +604,5 @@ describe("memberMarks on a renamed file", () => {
     });
 
     expect(result.get(NEW)).toBeNull();
-  });
-});
-
-describe("memberMarks size limit", () => {
-  it("its size limit equals the range reader's", () => {
-    expect(MEMBER_MARKS_TEXT_LIMIT).toBe(MEMBER_TEXT_LIMIT);
   });
 });
