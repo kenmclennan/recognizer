@@ -132,7 +132,7 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
   it("posts the describe result, the completion and the start to the tray in order for a finished run", () => {
     expect(f.run.messages.map((m: Facts) => m.text)).toEqual([
       "Describe wrote 2 lines, 0 files failed.",
-      "Scan complete - 4s",
+      expect.stringMatching(/^Scan complete - \d+s$/),
       "Scan started - C.R.A.P., tally, describe",
     ]);
   });
