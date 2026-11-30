@@ -15,7 +15,6 @@ packages/cli/test/doctor-fixes.test.ts
 packages/cli/test/doctor.test.ts
 packages/cli/test/duplication-bodies.test.ts
 packages/cli/test/duplication-csharp.test.ts
-packages/cli/test/digest-adapter-duplication-direct.test.ts
 packages/cli/test/duplication-extractable.test.ts
 packages/cli/test/parsing-adapter-duplication-functions.test.ts
 packages/cli/test/parsing-adapter-duplication-grammars.test.ts

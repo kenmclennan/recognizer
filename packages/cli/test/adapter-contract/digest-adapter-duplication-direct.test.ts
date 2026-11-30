@@ -12,8 +12,8 @@ import {
   vocabularyOf,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { DigestAdapter } from "../src/adapters/system/digest-adapter.js";
-import { analysisPortsOf, sayOf } from "./analysis-ports.js";
+import { DigestAdapter } from "../../src/adapters/system/digest-adapter.js";
+import { analysisPortsOf, sayOf } from "../analysis-ports.js";
 import {
   allParsers,
   GRAMMAR_RULES,
@@ -21,7 +21,7 @@ import {
   ROOT,
   ruleNamed,
   scansOf,
-} from "./duplication-helpers.js";
+} from "../duplication-helpers.js";
 
 const BODY = (name: string) =>
   `def ${name}(items, rate):\n    total = 0\n    for item in items:\n        if item.price > 0:\n            total += item.price * item.quantity\n    return total + rate\n`;

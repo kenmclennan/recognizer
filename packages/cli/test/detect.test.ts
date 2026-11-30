@@ -6,7 +6,7 @@ import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { nodeIo } from "../src/cli.js";
 import { detectLanguages, type LanguageRule } from "../src/detect.js";
 import { REPO } from "./helpers.js";
-import { fakeIo, ROOT } from "./scan-helpers.js";
+import { fakeIo, ROOT } from "./support/scan-fake-io.js";
 
 const RULES = JSON.parse(
   readFileSync(join(REPO, "fixtures/plugins/languages.json"), "utf8"),

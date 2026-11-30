@@ -2,8 +2,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { REPO } from "./helpers.js";
-import { repositoryFrom } from "./repository-from.js";
-
 import {
   type CliScenario,
   cliScenario,
@@ -19,8 +17,9 @@ const scanText = readFileSync(
   join(REPO, "fixtures/python/expected-scan.json"),
   "utf8",
 );
-const scan = repositoryFrom(JSON.parse(scanText));
-const IDS = scan.files.map((file) => file.path).sort();
+const IDS = (JSON.parse(scanText).files as { path: string }[])
+  .map((file) => file.path)
+  .sort();
 
 const APP_CONFIG = "/app-config";
 const REPOSITORY = "/repo";
