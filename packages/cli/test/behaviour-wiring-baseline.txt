@@ -45,7 +45,6 @@ packages/cli/test/link.test.ts
 packages/cli/test/log-command.test.ts
 packages/cli/test/long-function-body.test.ts
 packages/cli/test/member-marks-fixture.test.ts
-packages/cli/test/member-marks.test.ts
 packages/cli/test/module-source.test.ts
 packages/cli/test/neighbours.test.ts
 packages/cli/test/open-command.test.ts
