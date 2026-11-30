@@ -1,12 +1,13 @@
 const WRAPPER = "assert-clean-tmpdir.mjs";
 
-const BARE_RUNNERS = /(^|[\s;&|])(vitest|pytest|cargo test)([\s]|$)/;
+const BARE_RUNNERS =
+  /(^|[\s;&|])(vitest|cucumber-js|pytest|cargo test)([\s]|$)/;
 
 export function unwrappedRunners(command) {
   return command
     .split("&&")
     .map((part) => part.trim())
-    .filter((part) => part.length > 0 && !part.includes(WRAPPER));
+    .filter((part) => BARE_RUNNERS.test(part) && !part.includes(WRAPPER));
 }
 
 export function findViolations({ scripts, workflowLines }) {
@@ -14,10 +15,6 @@ export function findViolations({ scripts, workflowLines }) {
 
   for (const { name, scripts: byName } of scripts) {
     for (const [script, command] of Object.entries(byName)) {
-      if (script !== "test" && !script.startsWith("test:")) {
-        continue;
-      }
-
       for (const runner of unwrappedRunners(command)) {
         violations.push(`${name} script ${script} runs "${runner}" unwrapped`);
       }
