@@ -194,7 +194,7 @@ describe("production code outside a repository adapter does not touch the run-lo
     expect(Object.values(report).flatMap((one) => one.unlisted)).toEqual([]);
     expect(Object.values(report).flatMap((one) => one.stale)).toEqual([]);
     expect(flagged.length).toBe(baseline.length);
-    expect(baseline.length).toBe(7);
+    expect(baseline.length).toBe(1);
   });
 });
 
@@ -362,7 +362,7 @@ describe("production code outside a repository adapter does not touch the other 
       responsibilities: 0,
       "scan-cache": 0,
       "view-files": 0,
-      "recognizer-folder": 6,
+      "recognizer-folder": 0,
       "config-file-names": 0,
     });
     expect(report["config-policy"]?.excepted).toEqual([
@@ -385,7 +385,7 @@ describe("production code outside a repository adapter does not spell the cache,
       "scan-cache",
       `export const c = join(root, ".recognizer", "cache", "scan.python.json");\n`,
     ],
-    ["scan-cache", `import { cacheFile } from "./scan-facts.js";\n`],
+    ["scan-cache", `import { cacheFile } from "./scan-cache-adapter.js";\n`],
     [
       "view-files",
       "export const u = `${repo}/.recognizer/views/${view}.json`;\n",
@@ -415,7 +415,7 @@ describe("production code outside a repository adapter does not spell the cache,
     ).toEqual([]);
     expect(flaggedBy(`export const t = "my.recognizer";\n`)).toEqual([]);
     expect(
-      flaggedBy(`import type { CACHE } from "./scan-facts.js";\n`),
+      flaggedBy(`import type { CACHE } from "./scan-cache-adapter.js";\n`),
     ).toEqual([]);
   });
 

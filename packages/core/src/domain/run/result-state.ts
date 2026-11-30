@@ -172,9 +172,17 @@ export function sensorState(
       : (status.measured ?? {});
 
   if (input.freshness === undefined) {
-    return measured === null
-      ? { kind: "never-run" }
-      : { kind: "current", at: currentAt(name, input) };
+    if (measured !== null) {
+      return { kind: "current", at: currentAt(name, input) };
+    }
+
+    if (input.scan === null) {
+      return { kind: "never-run" };
+    }
+
+    gaps.set(name, [...modules]);
+
+    return { kind: "out-of-date", modules: [...modules] };
   }
 
   const answer = input.plan?.view;

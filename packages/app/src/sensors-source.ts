@@ -51,11 +51,14 @@ export function createSensorsSource(deps: SensorsSourceDeps): SensorsPort {
     analysis: async () => (await deps.state.latest()).analysis,
     rows: async () => {
       const state = await deps.state.latest();
+      const read = (await deps.results.readResults(null)).plugins;
 
       return Object.fromEntries(
         Object.entries(state.rows).filter(
           ([name, row]) =>
-            row !== "stale" || (state.results[name]?.results.length ?? 0) > 0,
+            row !== "stale" ||
+            (state.results[name]?.results.length ?? 0) > 0 ||
+            read[name]?.findings == null,
         ),
       );
     },

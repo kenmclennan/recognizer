@@ -699,14 +699,14 @@ describe("scanPanel row states", () => {
   const rowOf = (model: ReturnType<typeof scanPanel>, key: string) =>
     model.rows.find((row) => row.key === key);
 
-  it("reads never run for every sensor that has not run on a scanned repository", () => {
+  it("reads Descriptions never run and a sensor with no result out of date on a scanned repository", () => {
     expect(states(scanPanel(fresh))).toEqual([
       "Structural analysis: 27m",
       "Descriptions: never run",
-      "C.R.A.P.: never run",
-      "Mutation: never run",
-      "alpha: never run",
-      "beta: never run",
+      "C.R.A.P.: 1 file out of date",
+      "Mutation: 1 file out of date",
+      "alpha: 1 file out of date",
+      "beta: 1 file out of date",
     ]);
   });
 
@@ -1054,7 +1054,7 @@ describe("scanPanel row states", () => {
 
     expect(rowOf(model, "crap")?.state.kind).toBe("running");
     expect(rowOf(model, "alpha")?.state.kind).toBe("running");
-    expect(rowOf(model, "mutation")?.text.text).toBe("never run");
+    expect(rowOf(model, "mutation")?.text.text).toBe("3 files out of date");
   });
 
   it("falls through to current for a planned row that finished in this scan", () => {
@@ -1374,7 +1374,7 @@ describe("scanPanel only this view", () => {
     expect(row(other, "describe")?.state.kind).toBe("never-run");
   });
 
-  it("leaves the other rows alone when the scope changes", () => {
+  it("reads a sensor with no result out of date over the scope's files when the scope changes", () => {
     const off = scanPanel(
       input({ scans: repositoryFrom(SCANS), ticks: ticked(false) }),
     );
@@ -1382,8 +1382,15 @@ describe("scanPanel only this view", () => {
       input({ view, scans: repositoryFrom(SCANS), ticks: ticked(true) }),
     );
 
-    expect(row(on, "crap")?.state).toEqual(row(off, "crap")?.state);
-    expect(row(on, "alpha")?.state).toEqual(row(off, "alpha")?.state);
+    expect(row(off, "crap")?.state).toEqual({
+      kind: "out-of-date",
+      modules: ["a.py", "b.py", "c.py"],
+    });
+    expect(row(on, "crap")?.state).toEqual({
+      kind: "out-of-date",
+      modules: ["a.py"],
+    });
+    expect(row(on, "alpha")?.state).toEqual(row(on, "crap")?.state);
   });
 
   it("ignores the stored switch when no view is open", () => {

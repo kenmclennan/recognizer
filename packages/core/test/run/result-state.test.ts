@@ -42,11 +42,15 @@ describe("result state", () => {
     expect(structureChanged(given, ["a", "b"])).toEqual(["a", "b"]);
   });
 
-  it("a sensor that never ran reads never-run and one that ran reads current", () => {
+  it("a sensor with no result reads never-run before a scan and out-of-date after one, and one that ran reads current", () => {
     const gaps = new Map<string, string[]>();
 
-    expect(sensorState("crap", input(), ["a"], gaps)).toEqual({
+    expect(sensorState("crap", input({ scan: null }), ["a"], gaps)).toEqual({
       kind: "never-run",
+    });
+    expect(sensorState("crap", input(), ["a"], gaps)).toEqual({
+      kind: "out-of-date",
+      modules: ["a"],
     });
     expect(
       sensorState(
