@@ -17,7 +17,12 @@ import {
   repositoryFrom,
   validatedRepository as validateScan,
 } from "./repository-from.js";
-import { fakeIo, hashedScan, ROOT, TYPESCRIPT } from "./scan-helpers.js";
+import {
+  fakeIo,
+  hashedScan,
+  ROOT,
+  TYPESCRIPT,
+} from "./support/scan-fake-io.js";
 
 function fixture(name: string) {
   const dir = join(REPO, "fixtures", name);

@@ -5,7 +5,7 @@ import { run } from "../src/cli.js";
 import { validateFindings } from "../src/findings-document.js";
 import { runScanSync } from "../src/scan-command.js";
 import { REPO } from "./helpers.js";
-import { fakeIo, PYTHON, ROOT, scanJson } from "./scan-helpers.js";
+import { fakeIo, PYTHON, ROOT, scanJson } from "./support/scan-fake-io.js";
 
 const COMMIT = "abc123";
 const HASH = "0".repeat(64);
