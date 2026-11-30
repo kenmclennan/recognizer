@@ -20,7 +20,15 @@ import {
   registerShim,
   registryFolderFor,
 } from "../../cli/test/plugin-registry-shim";
-import { bridge, cleanups, type Line, recordingView } from "./app-harness";
+import {
+  type Bridge,
+  bindBridge,
+  bridge,
+  cleanups,
+  createBridge,
+  type Line,
+  recordingView,
+} from "./app-harness";
 
 export * from "./app-harness";
 
@@ -107,8 +115,10 @@ export class Serve {
           this.pending.get(line.id)?.(line);
           this.pending.delete(line.id);
         } else {
-          for (const handler of bridge.listeners.get("core-event") ?? []) {
-            handler({ payload: line });
+          for (const sink of this.sinks) {
+            for (const handler of sink.listeners.get("core-event") ?? []) {
+              handler({ payload: line });
+            }
           }
         }
 
@@ -117,6 +127,16 @@ export class Serve {
         }
       },
     );
+  }
+
+  readonly sinks = new Set<Bridge>();
+
+  attach(target: Bridge): void {
+    this.sinks.add(target);
+  }
+
+  detach(target: Bridge): void {
+    this.sinks.delete(target);
   }
 
   call(op: string, args: Record<string, unknown>): Promise<Line> {
@@ -514,21 +534,27 @@ export async function appRoot(options: AppRootOptions = {}) {
     }
   };
 
+  const rootBridge = createBridge();
+
+  service.attach(rootBridge);
+
   if (own) {
     cleanups.push(() => {
       service.stop();
       finish();
+      bindBridge(bridge);
     });
   } else {
     onTestFinished(() => {
       finish();
-      bridge.listeners.clear();
+      service.detach(rootBridge);
+      bindBridge(bridge);
     });
   }
 
   const folder = { known: options.folderKnown ?? true };
 
-  bridge.invoke = async (command, args = {}) => {
+  rootBridge.invoke = async (command, args = {}) => {
     switch (command) {
       case "core_call": {
         const request = { ...(args.args as Record<string, unknown>) };
@@ -569,9 +595,8 @@ export async function appRoot(options: AppRootOptions = {}) {
     }
   };
 
+  bindBridge(rootBridge);
   vi.resetModules();
-
-  bridge.listeners.clear();
 
   const { composeApp } = await import("../src/app-root");
   const view = recordingView();
@@ -580,7 +605,7 @@ export async function appRoot(options: AppRootOptions = {}) {
   const assignFolder = () => {
     folder.known = true;
 
-    for (const handler of bridge.listeners.get("folder-assigned") ?? []) {
+    for (const handler of rootBridge.listeners.get("folder-assigned") ?? []) {
       handler({ payload: null });
     }
   };
@@ -588,6 +613,7 @@ export async function appRoot(options: AppRootOptions = {}) {
   return {
     app,
     view,
+    bridge: rootBridge,
     assignFolder,
     service,
     repository,
@@ -604,7 +630,8 @@ export async function appRoot(options: AppRootOptions = {}) {
         | undefined;
 
       if (polled?.changed === true) {
-        for (const handler of bridge.listeners.get("changes-changed") ?? []) {
+        for (const handler of rootBridge.listeners.get("changes-changed") ??
+          []) {
           handler({ payload: polled.changes });
         }
       }
