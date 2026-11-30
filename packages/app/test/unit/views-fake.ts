@@ -201,7 +201,12 @@ export function fakeViews(
             marked: marked.ok ? marked.value.files : [],
             base: baseScans,
             head: headScans,
-            files: found.files,
+            files: found.files.map((file) => ({
+              path: file.path,
+              basePath: file.base_path,
+              baseText: file.base_text,
+              headText: file.head_text,
+            })),
           }),
         },
       };

@@ -8,9 +8,9 @@ export type MemberScan = Repository;
 
 export type MemberFile = {
   path: string;
-  base_path?: string;
-  base_text: string | null;
-  head_text: string | null;
+  basePath?: string;
+  baseText: string | null;
+  headText: string | null;
 };
 
 export type MemberMarksInput = {
@@ -268,17 +268,17 @@ export function memberMarks(
     const file = (input.files ?? []).find((f) => f.path === entry.id);
     const baseId =
       entry.mark === "renamed"
-        ? (file?.base_path ?? entry.from ?? entry.id)
+        ? (file?.basePath ?? entry.from ?? entry.id)
         : entry.id;
     const startMembers = membersOf(input.base as MemberScan, baseId);
     const endMembers = membersOf(input.head as MemberScan, entry.id);
 
     if (
       file === undefined ||
-      file.base_text === null ||
-      file.head_text === null ||
-      file.base_text.length > MEMBER_MARKS_TEXT_LIMIT ||
-      file.head_text.length > MEMBER_MARKS_TEXT_LIMIT ||
+      file.baseText === null ||
+      file.headText === null ||
+      file.baseText.length > MEMBER_MARKS_TEXT_LIMIT ||
+      file.headText.length > MEMBER_MARKS_TEXT_LIMIT ||
       startMembers === null ||
       endMembers === null
     ) {
@@ -290,8 +290,8 @@ export function memberMarks(
     result.set(
       entry.id,
       compare(
-        collect(startMembers, linesOf(file.base_text)),
-        collect(endMembers, linesOf(file.head_text)),
+        collect(startMembers, linesOf(file.baseText)),
+        collect(endMembers, linesOf(file.headText)),
       ),
     );
   }
