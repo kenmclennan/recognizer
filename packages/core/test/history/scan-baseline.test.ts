@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ScanBaseline } from "../../src/domain/history/scan-baseline.js";
 import {
   adoptScanBaseline,
   clearScanOrigin,
@@ -429,5 +430,38 @@ describe("ScanBaseline", () => {
     expect(() =>
       adoptScanBaseline(world.ports, world.windows, ROOT, ROOT),
     ).toThrow("no scan is waiting to be adopted");
+  });
+
+  it("a moved head lists the changed file and the move", () => {
+    const baseline = new ScanBaseline(
+      [
+        {
+          files: [{ path: "a.py", hash: "ha" }],
+          selection: {
+            extensions: [".py"],
+            skipDirectoryNames: [],
+            skipDirectoryPrefixes: [],
+            skipDirectorySuffixes: [],
+            skipDirectoriesContaining: [],
+            skipFileGlobs: [],
+          },
+        },
+      ],
+      { branch: "main", commit: "c1" },
+    );
+
+    expect(
+      baseline.compare({
+        missing: new Set(),
+        modified: new Set(["a.py"]),
+        listing: ["a.py"],
+        present: new Set(["a.py"]),
+        appearing: new Set(),
+        head: { branch: "main", commit: "c2abcdef0" },
+      }),
+    ).toEqual({
+      files: [{ path: "a.py", kind: "modified" }],
+      moved: { branch: "main", commit: "c2abcde" },
+    });
   });
 });

@@ -34,12 +34,34 @@ describe("result state", () => {
     });
   });
 
-  it("a moved scan changes every module in scope", () => {
+  it("a moved scan with no changed file changes no module in scope", () => {
     const given = input({
       scan: { scannedAt: 5, changes: { files: [], moved: {} } },
     });
 
-    expect(structureChanged(given, ["a", "b"])).toEqual(["a", "b"]);
+    expect(structureChanged(given, ["a", "b"])).toEqual([]);
+    expect(scanState(given, ["a", "b"])).toEqual({
+      kind: "current",
+      at: 5,
+    });
+  });
+
+  it("a moved scan with one changed file lists only that file", () => {
+    const given = input({
+      scan: { scannedAt: 5, changes: { files: [{ path: "a" }], moved: {} } },
+    });
+
+    expect(structureChanged(given, ["a", "b"])).toEqual(["a"]);
+  });
+
+  it("a moved scan with no changed file leaves analysis current", () => {
+    const given = input({
+      scan: { scannedAt: 5, changes: { files: [], moved: {} } },
+      sensors: [{ name: "structure", status: "ran", modified: false }],
+      plan: { view: { gaps: {}, never: [] } },
+    });
+
+    expect(analysisState(given, ["a"]).kind).toBe("current");
   });
 
   it("a sensor with no result reads never-run before a scan and out-of-date after one, and one that ran reads current", () => {
