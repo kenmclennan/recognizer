@@ -97,6 +97,7 @@ function snapshot(
     inputsDigest: "d",
     analysis: analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
     rows: {},
+    outcomes: {},
     ...extra,
   };
 }
