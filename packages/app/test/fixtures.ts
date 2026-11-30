@@ -311,7 +311,7 @@ export function plannedRun(
   all: string[],
 ): PlannedRun {
   const view = planFor(
-    { mode, ticks, scope, changed: model.update },
+    { mode, ticks, scope, changed: model.update, added: [] },
     rows,
     {
       gaps: model.gaps,
