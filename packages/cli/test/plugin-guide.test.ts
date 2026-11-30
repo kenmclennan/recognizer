@@ -5,9 +5,9 @@ import { describe, expect, it } from "vitest";
 import { run } from "../src/cli.js";
 import { COMMANDS } from "../src/commands.js";
 import { shortHelp } from "../src/help.js";
-import { documentValidators } from "../src/manifest-ports.js";
 import { pluginGuide } from "../src/plugin-guide.js";
 import { capture, REPO } from "./helpers.js";
+import { documentValidators } from "./support/index.js";
 
 const CURRENT_PROTOCOL = documentValidators.facts.protocol;
 
