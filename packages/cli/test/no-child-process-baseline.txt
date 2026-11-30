@@ -29,7 +29,6 @@ packages/cli/test/parsing-adapter-grammar-provenance.test.ts
 packages/cli/test/installed-sensors-read.test.ts
 packages/cli/test/sensor-catalog-adapter-installed-sensors-real.test.ts
 packages/cli/test/isolated-path.ts
-packages/cli/test/key-owners-adapter-key-edit-real.test.ts
 packages/cli/test/key-owners-adapter-key-owners.test.ts
 packages/cli/test/library-load.test.ts
 packages/cli/test/link.test.ts

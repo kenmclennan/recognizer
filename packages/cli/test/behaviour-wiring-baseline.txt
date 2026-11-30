@@ -1,4 +1,3 @@
-packages/cli/test/key-owners-adapter-key-edit-real.test.ts
 packages/cli/test/plugin-events.test.ts
 packages/cli/test/plugin-guide.test.ts
 packages/cli/test/plugin-init.test.ts

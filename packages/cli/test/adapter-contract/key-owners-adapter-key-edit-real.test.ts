@@ -1,14 +1,14 @@
 import { cpSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { scaledTimeout } from "../../../tools/scripts/pool-scale.mjs";
-import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
-import { nodeIo } from "../src/cli.js";
-import { configurationFor } from "../src/configuration-composition.js";
-import { REPO } from "./helpers.js";
-import { isolatedPath } from "./isolated-path.js";
-import { registryFolderFor } from "./plugin-registry-shim.js";
-import { typescriptLaunchers } from "./serve-harness.js";
+import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
+import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
+import { nodeIo } from "../../src/cli.js";
+import { configurationFor } from "../../src/configuration-composition.js";
+import { REPO } from "../helpers.js";
+import { isolatedPath } from "../isolated-path.js";
+import { registryFolderFor } from "../plugin-registry-shim.js";
+import { typescriptLaunchers } from "../serve-harness.js";
 
 const TIMEOUT = scaledTimeout(120_000);
 
