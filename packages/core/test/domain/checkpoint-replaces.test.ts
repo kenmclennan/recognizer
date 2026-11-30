@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  alwaysReplaces,
   type CheckpointFacts,
   checkpointReplaces,
   isCheckpoint,
@@ -74,5 +75,16 @@ describe("isCheckpoint", () => {
     ["an empty document", {}, false],
   ])("is decided for %s", (_title, document, expected) => {
     expect(isCheckpoint(document)).toBe(expected);
+  });
+});
+
+describe("alwaysReplaces", () => {
+  it.each<[string, CheckpointFacts | null, CheckpointFacts]>([
+    ["no existing output", null, complete(1)],
+    ["a stored complete 10 against an incoming 0", complete(10), complete(0)],
+    ["a stored checkpoint", partial(5), complete(0)],
+    ["an incoming empty document", complete(10), {}],
+  ])("replaces for %s", (_title, existing, incoming) => {
+    expect(alwaysReplaces(existing, incoming)).toBe(true);
   });
 });
