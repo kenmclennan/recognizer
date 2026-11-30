@@ -2,6 +2,7 @@ import type {
   AccumulatedDocument,
   AccumulatedOverlay,
   CommitResults,
+  CompletedRun,
   FindingsRepository,
   Measured,
   ReportedFindings,
@@ -277,6 +278,50 @@ export class FakeFindingsRepository implements FindingsRepository {
     }
 
     return "promoted";
+  }
+
+  conclude(
+    _root: string,
+    scope: RunScope,
+    name: string,
+    commit: string,
+  ): CompletedRun {
+    const key = `${scopeKey(scope)}::${name}`;
+    const staged = this.staged.get(key);
+
+    if (staged === undefined) {
+      return { status: "absent" };
+    }
+
+    this.staged.delete(key);
+
+    if (staged.document.sensor.name !== name) {
+      return {
+        status: "invalid",
+        reason: `findings are for ${staged.document.sensor.name}, not ${name}`,
+      };
+    }
+
+    if (staged.document.commit !== commit) {
+      return {
+        status: "invalid",
+        reason: `findings are for commit ${staged.document.commit}, not ${commit}`,
+      };
+    }
+
+    const stored: StoredFindings = {
+      name,
+      status: "read",
+      document: staged.document,
+    };
+
+    if (scope.kind === "commit") {
+      this.holdCommit(scope.commit, stored);
+    } else {
+      this.stored.set(name, stored);
+    }
+
+    return { status: "stored" };
   }
 
   readCommits(): CommitResults[] {

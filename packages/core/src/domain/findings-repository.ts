@@ -41,6 +41,11 @@ export interface ReportedFindings {
 
 export type SettleEnding = "complete" | "checkpoint";
 
+export type CompletedRun =
+  | { status: "stored" }
+  | { status: "absent" }
+  | { status: "invalid"; reason: string };
+
 export interface CommitResults {
   commit: string;
   stored: StoredFindings[];
@@ -83,6 +88,12 @@ export interface FindingsRepository {
     name: string,
     commit: string,
   ): "promoted" | "discarded" | "absent";
+  conclude(
+    root: string,
+    scope: RunScope,
+    name: string,
+    commit: string,
+  ): CompletedRun;
   readCommits(root: string): CommitResults[];
   removeCommit(root: string, commit: string): void;
 }

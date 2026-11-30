@@ -89,6 +89,8 @@ export function stagingOnly(io: Io): FindingsRepository {
     settle: () => "replaced",
     promote: (root, scope, name, commit) =>
       real.promote(root, scope, name, commit),
+    conclude: (root, scope, name, commit) =>
+      real.conclude(root, scope, name, commit),
     findingsPath: (root, sensor, scope) =>
       real.findingsPath(root, sensor, scope),
     readDocument: (root, sensor) => real.readDocument(root, sensor),
