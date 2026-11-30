@@ -24,7 +24,6 @@ packages/cli/test/findings.test.ts
 packages/cli/test/freshness.test.ts
 packages/cli/test/git-adapter-history.test.ts
 packages/cli/test/git-adapter-refs.test.ts
-packages/cli/test/git-adapter.test.ts
 packages/cli/test/git-adapter-git-fake-conformance.test.ts
 packages/cli/test/parsing-adapter-grammar-provenance.test.ts
 packages/cli/test/installed-sensors-read.test.ts
