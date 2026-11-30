@@ -1,34 +1,118 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
+import { sensorProgram } from "../../../cli/test/support/index";
 import { collectFacts, FAKE_WORKER, here, webkit } from "../../src/look-page";
+import {
+  digestOf,
+  type LookScenario,
+  lookRoots,
+  scanProgram,
+} from "../look-root";
 
-const HARNESS = `
-window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
-import { loadedOf, mountExplorer, scanHostOf } from ${JSON.stringify(here("../test/unit/look-support.ts"))};
-import { fakeViews } from ${JSON.stringify(here("../test/unit/views-fake.ts"))};
-import { fakeCommits } from ${JSON.stringify(here("commits-fake.ts"))};
-import { fakeWindow } from ${JSON.stringify(here("window-fake.ts"))};
-import { parseBranches, parseHistory, parsePullRequests } from "@recognizer/core";
-${FAKE_WORKER}
+const TEXT = "def f():\n    return 1\n";
+const HASH = digestOf(TEXT);
+const BEFORE = ["app/hub.py", "lib/a.py", "lib/b.py", "lib/c.py", "lib/d.py"];
+const AFTER = ["app/hub.py", "lib/a.py", "lib/b.py", "lib/c.py"];
+const MANY = [
+  "app/hub.py",
+  ...Array.from(
+    { length: 90 },
+    (_, i) => `big/f${String(i).padStart(2, "0")}.py`,
+  ),
+];
+const FEWER = MANY.slice(0, 40);
 
-const edge = (from, to, name) => ({ from, to, kind: "depends", line: 1, names: [name] });
-const HASH = "1".repeat(64);
-const before = ["app/hub.py", "lib/a.py", "lib/b.py", "lib/c.py", "lib/d.py"];
-const after = ["app/hub.py", "lib/a.py", "lib/b.py", "lib/c.py"];
-const scanOf = (ids) => ({
-  commit: "cur1234",
+const EDGES = [
+  ["app/hub.py", "lib/a.py", "A"],
+  ["app/hub.py", "lib/b.py", "B"],
+  ["lib/a.py", "lib/c.py", "C"],
+];
+
+const scanOf = (ids: string[]) => ({
   files: ids.map((path) => ({ path, hash: HASH })),
-  modules: ids.map((id) => ({ id, kind: "module" })),
-  edges: [edge("app/hub.py", "lib/a.py", "A"), edge("app/hub.py", "lib/b.py", "B"), edge("lib/a.py", "lib/c.py", "C")],
+  modules: ids.map((id) => ({ id, kind: "module", members: [] })),
+  edges: EDGES.filter(
+    ([from, to]) => ids.includes(from) && ids.includes(to),
+  ).map(([from, to, name]) => ({
+    from,
+    to,
+    kind: "depends",
+    line: 1,
+    names: [name],
+  })),
   foreign: [],
 });
-const cycle = { id: "cycle:a,c", kind: "cycle", severity: "warning", principle: "levelization", summary: "cycle of 2 modules", fix_pattern: "break-cycle", evidence: { modules: ["lib/a.py", "lib/c.py"], edges: [{ from: "lib/a.py", to: "lib/c.py" }, { from: "lib/c.py", to: "lib/a.py" }] } };
-const style = { id: "style:b", kind: "style", severity: "warning", principle: "name-your-constants", summary: "magic numbers", evidence: { modules: ["lib/b.py"] } };
-const doc = (ids, findings) => ({ findings_version: 1, sensor: { name: "structure", version: "1" }, commit: "cur1234", modified: false, settings: {}, inputs: Object.fromEntries(ids.map((id) => [id, HASH])), findings });
-const loadedFor = (ids, findings) => loadedOf({ modules: ids, scans: [{ file: "scan.json", scan: scanOf(ids) }], findings: [doc(ids, findings)], sensors: [{ name: "structure", status: "ran" }] });
-const make = (picks) => JSON.stringify({ schema_version: 4, description: "d", commit: "cur1234", steps: picks.map((module) => ({ kind: "pick", module })) }, null, 2) + "\\n";
 
-const tick = (ms = 60) => new Promise((resolve) => setTimeout(resolve, ms));
+const cycle = {
+  id: "cycle:a,c",
+  kind: "cycle",
+  severity: "warning",
+  principle: "levelization",
+  summary: "cycle of 2 modules",
+  fix_pattern: "break-cycle",
+  evidence: {
+    modules: ["lib/a.py", "lib/c.py"],
+    edges: [
+      { from: "lib/a.py", to: "lib/c.py" },
+      { from: "lib/c.py", to: "lib/a.py" },
+    ],
+  },
+};
+const style = {
+  id: "style:b",
+  kind: "style",
+  severity: "warning",
+  principle: "name-your-constants",
+  summary: "magic numbers",
+  evidence: { modules: ["lib/b.py"] },
+};
+
+const findingsDoc = (ids: string[], findings: unknown[]) => (commit: string) =>
+  JSON.stringify({
+    findings_version: 1,
+    sensor: { name: "alpha", version: "1" },
+    commit,
+    modified: false,
+    settings: {},
+    inputs: Object.fromEntries(ids.map((id) => [id, HASH])),
+    findings,
+  });
+
+const made = (ids: string[], findings: unknown[] = []): LookScenario => ({
+  config: "sensors:\n  structure: off\n  alpha: {}\n",
+  answers: { watch_responsibilities: null, watch_views: null },
+  files: {
+    ...Object.fromEntries(ids.map((id) => [id, TEXT])),
+    ".recognizer/cache/findings/alpha.json": findingsDoc(ids, findings),
+  },
+  programs: {
+    "recognizer-scan-typescript": scanProgram(scanOf(ids), ["python"]),
+    "recognizer-sense-alpha": sensorProgram("alpha"),
+  },
+});
+
+const SCENARIOS = (): Record<string, LookScenario> => ({
+  before: made(BEFORE),
+  after: made(AFTER),
+  findingsBefore: made(BEFORE, [cycle, style]),
+  findingsAfter: made(AFTER, [cycle, style]),
+  findingsGone: made(AFTER, [style]),
+  many: made(MANY),
+  fewer: made(FEWER),
+});
+
+const HARNESS = (recordings: unknown) => `
+window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
+import { drawRecording } from ${JSON.stringify(here("../test/look-draw.ts"))};
+import { pageAnswers } from ${JSON.stringify(here("../test/look-answers.ts"))};
+import { changeAnswers, changeWorld } from ${JSON.stringify(here("../test/look-change-answers.ts"))};
+import { reviveLoaded } from ${JSON.stringify(here("../test/look-recording.ts"))};
+import { parseBranches, parseHistory, parsePullRequests } from "@recognizer/core";
+${FAKE_WORKER}
+const recordings = ${JSON.stringify(recordings)};
+
+const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+const tick = async (rounds = 1) => { for (let i = 0; i < 6 * rounds; i++) { await frame(); } };
 const click = (node) => (node || (() => { throw new Error("null click, facts so far " + Object.keys(window.__facts || {}).join(",")); })()).dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
 const clickSel = (sel) => { const n = q(sel); if (!n) throw new Error("missing " + sel); click(n); };
 const typeInto = (input, value) => { input.value = value; input.dispatchEvent(new Event("input", { bubbles: true })); };
@@ -38,30 +122,35 @@ document.getElementById("content").append(host);
 const q = (selector) => host.querySelector(selector);
 const all = (selector) => [...host.querySelectorAll(selector)];
 
-const SHA = (c) => c.repeat(40);
-const commitsFake = () => fakeCommits({
+const make = (picks, name) => JSON.stringify({ schema_version: 4, description: "d", commit: recordings[name].loaded.scans[0].document.commit, steps: picks.map((module) => ({ kind: "pick", module })) }, null, 2) + "\\n";
+const worldFor = (name, files = {}) => changeWorld({
+  files: new Map(Object.entries(files)),
+  present: reviveLoaded(recordings[name].loaded).repository,
   history: { branch: "main", ...parseHistory("") },
   branches: { defaultRef: "origin/main", total: 0, ...parseBranches("") },
   pullRequests: { status: "ok", detail: "", ...parsePullRequests("[]") },
 });
 
-let live = null;
-function start(ids, findings, options = {}) {
-  if (live) live.explorer.dispose();
+async function start(name, world, carried) {
   host.replaceChildren();
-  const win = fakeWindow();
-  const explorer = mountExplorer({ container: host, loaded: loadedFor(ids, findings), title: "demo", views: options.views || fakeViews({}), commits: options.commits || commitsFake(), windowPort: win, storage: { getItem: () => null, setItem: () => {} }, post: () => null, ...(options.carried ? { carried: options.carried } : {}) });
-  live = { explorer, win };
-  return live;
+  document.getElementById("footer").replaceChildren();
+  const drawn = await drawRecording(host, recordings[name], { answer: changeAnswers(world, pageAnswers(recordings[name])), ...(carried ? { carried } : {}) });
+  await tick();
+  return drawn;
 }
 
-async function rebuild(from, ids, findings, options = {}) {
-  const carried = from.explorer.carry();
-  from.explorer.dispose();
-  const next = start(ids, findings, { ...options, carried });
+async function rebuild(from, name, world) {
+  const carried = from.explorer().carry();
+  from.dispose();
+  const next = await start(name, world, carried);
   await tick();
-  return { ...next, carried };
+  return next;
 }
+
+const published = (drawn) => {
+  const sent = drawn.sent().filter((one) => one.command === "publish_window_state");
+  return sent.length === 0 ? null : sent[sent.length - 1].args.state.inspector;
+};
 
 async function select(id) {
   const folder = id.slice(0, id.lastIndexOf("/"));
@@ -83,8 +172,8 @@ async function select(id) {
   window.__facts = facts;
 
   {
-    const first = start(before, []);
-    await tick();
+    const world = worldFor("before");
+    const first = await start("before", world);
     const expandedRows = () => all('.tree .row[data-path^="lib/"]').length;
     const rowsBefore = expandedRows();
     clickSel('.tree .row[data-path="lib"] .name');
@@ -94,7 +183,7 @@ async function select(id) {
     click(all(".filters .toggle")[1]);
     await tick();
     const filterNow = { text: q(".find").value, pressed: all(".filters .toggle").map((b) => b.classList.contains("on") || b.getAttribute("aria-pressed") === "true") };
-    const second = await rebuild(first, after, []);
+    await rebuild(first, "after", world);
     const filterAfter = { text: q(".find").value, pressed: all(".filters .toggle").map((b) => b.classList.contains("on") || b.getAttribute("aria-pressed") === "true") };
     clickSel(".filters .toggle:nth-of-type(2)");
     typeInto(q(".find"), "");
@@ -103,24 +192,23 @@ async function select(id) {
   }
 
   {
-    const first = start(before, []);
-    await tick();
+    const world = worldFor("before");
+    const first = await start("before", world);
     await select("app/hub.py");
     clickSel('.selection-bar [aria-label^="Dependencies"]');
     await tick();
     const panels = () => all(".inspector-panel");
     click(panels()[0].querySelector('.row[data-id="lib/a.py"][data-follow="uses"]').parentElement.querySelector(".follow"));
     await tick();
-    const snap = (win) => ({ open: q(".inspector-open") !== null, tab: all(".itabs button.on").map((b) => b.textContent), panels: panels().length, published: win.last().inspector });
-    facts.inspectorBefore = snap(first.win);
-    const second = await rebuild(first, after, []);
-    facts.inspectorAfter = snap(second.win);
+    const snap = (drawn) => ({ open: q(".inspector-open") !== null, tab: all(".itabs button.on").map((b) => b.textContent), panels: panels().length, published: published(drawn) });
+    facts.inspectorBefore = snap(first);
+    const second = await rebuild(first, "after", world);
+    facts.inspectorAfter = snap(second);
   }
 
   {
-    const views = fakeViews({ order: make(["app/hub.py", "lib/a.py"]) });
-    const first = start(before, [], { views });
-    await tick();
+    const world = worldFor("before", { order: make(["app/hub.py", "lib/a.py"], "before") });
+    const first = await start("before", world);
     clickSel(".view-list");
     click(all(".view-item")[0]);
     await tick();
@@ -131,15 +219,14 @@ async function select(id) {
     typeInto(field(), "half a thought");
     await tick();
     facts.noteBefore = { open: all(".note-layer:not([hidden]) .note-bubble").length, text: field() === null ? null : field().value };
-    const second = await rebuild(first, after, [], { views });
-    facts.noteAfter = { open: all(".note-layer:not([hidden]) .note-bubble").length, text: field() === null ? null : field().value, notes: JSON.parse(views.files.get("order")).notes ?? null, };
+    await rebuild(first, "after", world);
+    facts.noteAfter = { open: all(".note-layer:not([hidden]) .note-bubble").length, text: field() === null ? null : field().value, notes: JSON.parse(world.files.get("order")).notes ?? null };
   }
 
   {
-    const run = async (ids, findings, afterIds, afterFindings) => {
-      const views = fakeViews({ order: make(["app/hub.py", "lib/a.py", "lib/c.py", "lib/b.py"]) });
-      const first = start(ids, findings, { views });
-      await tick();
+    const run = async (afterName) => {
+      const world = worldFor("findingsBefore", { order: make(["app/hub.py", "lib/a.py", "lib/c.py", "lib/b.py"], "findingsBefore") });
+      const first = await start("findingsBefore", world);
       clickSel(".view-list");
       click(all(".view-item")[0]);
       await tick();
@@ -153,64 +240,61 @@ async function select(id) {
       await tick();
       const snap = () => ({ groups: all(".finding-group.open").length, scoped: q(".findings-scope-canvas") && q(".findings-scope-canvas").getAttribute("aria-pressed"), focused: all(".finding-card.open").map((n) => n.dataset.id) });
       const beforeSnap = snap();
-      const second = await rebuild(first, afterIds, afterFindings, { views });
+      await rebuild(first, afterName, world);
       return { before: beforeSnap, after: snap() };
     };
-    facts.findings = await run(before, [cycle, style], after, [cycle, style]);
-    facts.findingsGone = await run(before, [cycle, style], after, [style]);
+    facts.findings = await run("findingsAfter");
+    facts.findingsGone = await run("findingsGone");
   }
 
   {
-    const first = start(before, []);
-    await tick();
+    const world = worldFor("before");
+    const first = await start("before", world);
     clickSel(".rail-scan");
     await tick();
     clickSel(".scan-run-mode-full");
     await tick();
     const pressed = () => q(".scan-run-mode-full") && q(".scan-run-mode-full").getAttribute("aria-pressed");
     const beforePressed = pressed();
-    const second = await rebuild(first, after, []);
+    await rebuild(first, "after", world);
     clickSel(".rail-scan");
     await tick();
     facts.scanMode = { before: beforePressed, after: pressed(), panelOpen: q(".scan-panel") !== null };
   }
 
   {
-    const commits = commitsFake();
-    const first = start(before, [], { commits });
-    await tick();
+    const world = worldFor("before");
+    const first = await start("before", world);
     clickSel(".rail-commits");
-    await tick(100);
+    await tick(2);
     const tabNamed = (name) => all(".commits-tab").find((t) => t.textContent === name);
     click(tabNamed("Pull requests"));
-    await tick(100);
+    await tick(2);
     clickSel(".commits-hide");
     await tick();
     const snap = () => ({ tab: all(".commits-tab.on, .commits-tab[aria-selected='true']").map((t) => t.textContent), hide: q(".commits-hide") && q(".commits-hide").getAttribute("aria-checked") });
     facts.commitsBefore = snap();
-    const second = await rebuild(first, after, [], { commits });
-    await tick(100);
+    await rebuild(first, "after", world);
+    await tick(2);
     facts.commitsAfter = snap();
   }
 
   {
-    const many = ["app/hub.py", ...Array.from({ length: 90 }, (_, i) => "big/f" + String(i).padStart(2, "0") + ".py")];
-    const fewer = many.slice(0, 40);
-    const run = async (afterIds) => {
-      const first = start(many, []);
-      await tick();
+    const run = async (afterName) => {
+      const world = worldFor("many");
+      const first = await start("many", world);
       clickSel('.tree .row[data-path="big"] .name');
       await tick();
       const rows = q(".tree .rows");
       rows.scrollTop = 300;
       await tick();
       const beforeTop = rows.scrollTop;
-      await rebuild(first, afterIds, []);
+      await rebuild(first, afterName, world);
       const next = q(".tree .rows");
       return { before: beforeTop, after: next.scrollTop, max: next.scrollHeight - next.clientHeight };
     };
-    facts.scrollKept = await run(many);
-    facts.scrollClamped = await run(fewer);
+    facts.scrollKept = await run("many");
+    facts.scrollClamped = await run("fewer");
   }
 
   document.getElementById("out").textContent = btoa(unescape(encodeURIComponent(JSON.stringify(facts))));
@@ -225,7 +309,14 @@ describe.skipIf(webkit === undefined)(
     let f = null as unknown as Facts;
 
     beforeAll(async () => {
-      f = await collectFacts<Facts>(HARNESS, "explorer-rebuild");
+      const recordings = await lookRoots(SCENARIOS());
+      const plain = Object.fromEntries(
+        Object.entries(recordings).map(
+          ([name, { produced: _produced, ...rest }]) => [name, rest],
+        ),
+      );
+
+      f = await collectFacts<Facts>(HARNESS(plain), "explorer-rebuild");
     }, scaledTimeout(180000));
 
     it("keeps the expanded folders and the tree filter", () => {
