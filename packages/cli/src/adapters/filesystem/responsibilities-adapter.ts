@@ -3,6 +3,7 @@ import {
   InvalidRequest,
   Responsibilities,
   type ResponsibilitiesRepository,
+  type StampedResponsibilities,
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import { InputError } from "../../errors.js";
@@ -20,12 +21,18 @@ export class ResponsibilitiesAdapter implements ResponsibilitiesRepository {
   constructor(private readonly io: Io) {}
 
   read(root: string): Responsibilities {
+    return this.readWithTime(root).responsibilities;
+  }
+
+  readWithTime(root: string): StampedResponsibilities {
     const file = responsibilitiesFile(root);
     const held = new Responsibilities();
 
     if (!this.io.exists(file)) {
-      return held;
+      return { responsibilities: held, modifiedAtMs: null };
     }
+
+    const modified = this.io.modified?.(file);
 
     try {
       const { modules } = validateResponsibilities(
@@ -36,7 +43,13 @@ export class ResponsibilitiesAdapter implements ResponsibilitiesRepository {
         held.set(id, toResponsibility(entry));
       }
 
-      return held;
+      return {
+        responsibilities: held,
+        modifiedAtMs:
+          modified === undefined || modified === null
+            ? null
+            : Math.floor(modified),
+      };
     } catch (error) {
       if (error instanceof InputError) {
         throw new InvalidRequest(error.messages);

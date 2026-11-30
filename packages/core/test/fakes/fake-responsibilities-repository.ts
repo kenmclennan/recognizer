@@ -3,6 +3,7 @@ import {
   Responsibilities,
   type ResponsibilitiesRepository,
   type Responsibility,
+  type StampedResponsibilities,
 } from "../../src/index.js";
 
 function copyOf(source: Responsibilities): Responsibilities {
@@ -20,6 +21,7 @@ export class FakeResponsibilitiesRepository
 {
   readonly stored = new Map<string, Responsibilities>();
   readonly invalid = new Map<string, string>();
+  readonly modified = new Map<string, number>();
   writes = 0;
 
   read(root: string): Responsibilities {
@@ -32,6 +34,13 @@ export class FakeResponsibilitiesRepository
     const held = this.stored.get(root);
 
     return held === undefined ? new Responsibilities() : copyOf(held);
+  }
+
+  readWithTime(root: string): StampedResponsibilities {
+    return {
+      responsibilities: this.read(root),
+      modifiedAtMs: this.modified.get(root) ?? null,
+    };
   }
 
   write(root: string, responsibilities: Responsibilities): void {

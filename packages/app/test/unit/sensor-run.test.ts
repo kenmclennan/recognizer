@@ -727,7 +727,12 @@ describe("withSensors", () => {
         { name: "extra", overlay: JSON.parse(EMPTY_OVERLAY), modifiedMs: null },
         { name: "other", overlay: JSON.parse(EMPTY_OVERLAY), modifiedMs: null },
       ]);
-      expect(loaded.overlaysUnreadable).toContain("evil");
+      const evil = (loaded.overlaysUnreadable ?? []).find(
+        ({ name }) => name === "evil",
+      );
+
+      expect(evil?.reason).not.toBe("");
+      expect(evil?.reason).toBeDefined();
     },
     TIMEOUT,
   );

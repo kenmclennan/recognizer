@@ -1378,6 +1378,58 @@ describe("repository state holder installed facts", () => {
       });
     });
 
+    it("an_invalid_structure_file_is_a_failed_structure_row", () => {
+      const fakes = fakesWith("tally");
+      const holder = holderOver(fakes);
+
+      holder.refresh();
+
+      expect(holder.current().rows).not.toHaveProperty("structure");
+
+      const before = holder.current().revision;
+
+      fakes.findings.invalidate("structure");
+      holder.refresh();
+
+      expect(holder.current().rows.structure).toBe("failed");
+      expect(holder.current().revision).toBe(before + 1);
+
+      fakes.findings.save(ROOT, findingsOf("structure", {}));
+      holder.refresh();
+
+      expect(holder.current().rows).not.toHaveProperty("structure");
+    });
+
+    it("a_failed_structure_row_is_published_beside_other_sensors_rows", () => {
+      const fakes = fakesWith("tally", "margin");
+      const holder = holderOver(fakes);
+
+      fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
+      fakes.findings.invalidate("structure");
+      fakes.findings.invalidate("tally");
+      fakes.findings.save(ROOT, findingsOf("margin", { "a.py": "h1" }));
+      holder.refresh();
+
+      expect(holder.current().rows).toEqual({
+        margin: "ran",
+        structure: "failed",
+        tally: "failed",
+      });
+    });
+
+    it("an_invalid_structure_file_is_failed_when_the_sensor_is_off", () => {
+      const fakes = fakesWith("tally");
+      const holder = holderOver(fakes);
+
+      fakes.config.held = "sensors:\n  structure: off\n";
+      fakes.config.settings = "off";
+      fakes.findings.invalidate("structure");
+      holder.refresh();
+
+      expect(holder.current().rows.structure).toBe("failed");
+      expect(holder.current().analysis.status).toEqual({ status: "off" });
+    });
+
     it("an_invalid_findings_file_is_failed_even_with_no_entry_held", () => {
       const fakes = fakesWith("tally");
       const holder = holderOver(fakes);
