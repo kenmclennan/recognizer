@@ -1,4 +1,5 @@
 import {
+  ANALYSIS_KEY,
   type AnalysisDescriptor,
   type AnalysisLimits,
   analysisDescriptorOf,
@@ -8,11 +9,9 @@ import {
   type Finding,
   type PolicyRule,
   type Principle,
-  type SensorExclusion,
   type SensorFindingsHeader,
   type SensorRowState,
   type SuiteStanding,
-  type UnknownFiles,
 } from "@recognizer/core";
 import type { Config, FindingEntry, Overlay } from "recognizer";
 import type { PlannedWork } from "./estimate-text";
@@ -31,9 +30,6 @@ export type SensorStatus = {
   modified?: boolean;
   stopped?: { measured: number; total: number };
   partial?: { measured: number; total: number };
-  excluded?: SensorExclusion;
-  unowned?: SensorExclusion;
-  unknownFiles?: UnknownFiles;
   diagnosis?: Diagnosis;
   refusal?: Refusal;
   measured?: { inputs?: Record<string, string>; tests?: string };
@@ -58,7 +54,7 @@ export type FindingsFiles = {
 
 export type OverlayFiles = {
   files: { name: string; overlay: Overlay; modifiedMs: number | null }[];
-  refused: string[];
+  refused: { name: string; reason: string }[];
 };
 
 export type StoredResults = {
@@ -239,12 +235,9 @@ export async function senseRepository(
   const structureFile = read.files.find(({ name }) => name === "structure");
   const { status } = analysis;
 
-  const structureRefusal = read.refused.find(
-    ({ name }) => name === "structure",
-  );
-  const structureUnreadable = structureRefusal !== undefined;
+  const structureFailed = rows[ANALYSIS_KEY] === "failed";
 
-  if (!structureUnreadable && status.status === "ran") {
+  if (!structureFailed && status.status === "ran") {
     statuses.push({
       name: "structure",
       status: "ran",
@@ -254,11 +247,8 @@ export async function senseRepository(
       ...(analysis.unmeasured.length > 0
         ? { notMeasured: [...analysis.unmeasured] }
         : {}),
-      ...(status.unknownFiles === undefined
-        ? {}
-        : { unknownFiles: status.unknownFiles }),
     });
-  } else if (!structureUnreadable) {
+  } else if (!structureFailed) {
     statuses.push({ name: "structure", status: status.status });
   }
 
@@ -278,14 +268,6 @@ export async function senseRepository(
       reason:
         read.refused.find((one) => one.name === name)?.reason ??
         "could not be read",
-    });
-  }
-
-  if (structureRefusal !== undefined) {
-    statuses.push({
-      name: "structure",
-      status: "failed",
-      reason: structureRefusal.reason,
     });
   }
 
@@ -312,12 +294,6 @@ export async function senseRepository(
           : {}),
         ...(document.partial !== undefined
           ? { partial: document.partial }
-          : {}),
-        ...(document.excluded !== undefined
-          ? { excluded: document.excluded }
-          : {}),
-        ...(document.unowned !== undefined
-          ? { unowned: document.unowned }
           : {}),
         ...(document.diagnosis !== undefined
           ? { diagnosis: document.diagnosis }

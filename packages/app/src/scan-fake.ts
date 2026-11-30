@@ -45,6 +45,7 @@ export const EMPTY_PLAN: ScanPlanView = {
   work: {},
   gaps: {},
   never: [],
+  missed: [],
 };
 
 export type FakeSummary = {

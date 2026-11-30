@@ -1440,6 +1440,58 @@ describe("repository state holder installed facts", () => {
       });
     });
 
+    it("an_invalid_structure_file_is_a_failed_structure_row", () => {
+      const fakes = fakesWith("tally");
+      const holder = holderOver(fakes);
+
+      holder.refresh();
+
+      expect(holder.current().rows).not.toHaveProperty("structure");
+
+      const before = holder.current().revision;
+
+      fakes.findings.invalidate("structure");
+      holder.refresh();
+
+      expect(holder.current().rows.structure).toBe("failed");
+      expect(holder.current().revision).toBe(before + 1);
+
+      fakes.findings.save(ROOT, findingsOf("structure", {}));
+      holder.refresh();
+
+      expect(holder.current().rows).not.toHaveProperty("structure");
+    });
+
+    it("a_failed_structure_row_is_published_beside_other_sensors_rows", () => {
+      const fakes = fakesWith("tally", "margin");
+      const holder = holderOver(fakes);
+
+      fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
+      fakes.findings.invalidate("structure");
+      fakes.findings.invalidate("tally");
+      fakes.findings.save(ROOT, findingsOf("margin", { "a.py": "h1" }));
+      holder.refresh();
+
+      expect(holder.current().rows).toEqual({
+        margin: "ran",
+        structure: "failed",
+        tally: "failed",
+      });
+    });
+
+    it("an_invalid_structure_file_is_failed_when_the_sensor_is_off", () => {
+      const fakes = fakesWith("tally");
+      const holder = holderOver(fakes);
+
+      fakes.config.held = "sensors:\n  structure: off\n";
+      fakes.config.settings = "off";
+      fakes.findings.invalidate("structure");
+      holder.refresh();
+
+      expect(holder.current().rows.structure).toBe("failed");
+      expect(holder.current().analysis.status).toEqual({ status: "off" });
+    });
+
     it("an_invalid_findings_file_is_failed_even_with_no_entry_held", () => {
       const fakes = fakesWith("tally");
       const holder = holderOver(fakes);
@@ -1756,5 +1808,248 @@ describe("an unreadable findings file is judged once", () => {
     expect(flags("commit")).toEqual([1, 0]);
     expect(state.results.bare?.results).toEqual([]);
     expect(state.results.commit?.results[0]?.findingsUnreadable).toBe(true);
+  });
+});
+
+describe("repository state holder outcomes", () => {
+  const DIAGNOSIS = { code: "no-tests", line: "no tests ran" };
+
+  function failed(name: string, reason = "it broke"): RunReport {
+    return {
+      kind: "plugin-ended",
+      name,
+      state: "failed",
+      failure: { reason, diagnosis: DIAGNOSIS },
+    };
+  }
+
+  function first(...names: string[]) {
+    const fakes = fakesWith(...names);
+    const holder = holderOver(fakes);
+
+    fakes.active.start({ sensors: names, phase: "running" });
+    holder.refresh();
+
+    return { fakes, holder };
+  }
+
+  it("records a failed sense plugin's reason, diagnosis and finish time when it ends", () => {
+    const { fakes, holder } = first("crap");
+
+    fakes.active.report(started("crap"));
+    holder.refresh();
+    fakes.clock.advance(5_000);
+    fakes.active.report(failed("crap"));
+    holder.refresh();
+
+    expect(holder.current().outcomes.crap).toEqual({
+      failure: { reason: "it broke", diagnosis: DIAGNOSIS },
+      finishedAt: fakes.clock.now(),
+    });
+  });
+
+  it("keeps a failure when a later run does not include the plugin", () => {
+    const { fakes, holder } = first("crap", "lint");
+
+    fakes.active.report(started("crap"), failed("crap"));
+    holder.refresh();
+
+    expect(holder.current().outcomes.crap).toBeDefined();
+
+    fakes.active.start({ runId: "run-2", sensors: ["lint"], phase: "running" });
+    fakes.active.report(started("lint"), ended("lint"));
+    holder.refresh();
+
+    expect(holder.current().outcomes.crap?.failure?.reason).toBe("it broke");
+    expect(holder.current().outcomes.lint?.failure).toBeNull();
+  });
+
+  it("clears a failure when the plugin later finishes ok and stamps the new time", () => {
+    const { fakes, holder } = first("crap");
+
+    fakes.active.report(started("crap"), failed("crap"));
+    holder.refresh();
+    fakes.clock.advance(9_000);
+    fakes.active.start({ runId: "run-2", sensors: ["crap"], phase: "running" });
+    fakes.active.report(started("crap"), ended("crap"));
+    holder.refresh();
+
+    expect(holder.current().outcomes.crap).toEqual({
+      failure: null,
+      finishedAt: fakes.clock.now(),
+    });
+  });
+
+  it("leaves outcomes alone for a stopped plugin", () => {
+    const { fakes, holder } = first("crap", "lint");
+
+    fakes.active.report(started("crap"), failed("crap"));
+    holder.refresh();
+
+    const before = holder.current().outcomes;
+
+    fakes.active.start({
+      runId: "run-2",
+      sensors: ["crap", "lint"],
+      phase: "running",
+    });
+    fakes.active.report(
+      started("crap"),
+      { kind: "plugin-ended", name: "crap", state: "stopped" },
+      started("lint"),
+      { kind: "plugin-ended", name: "lint", state: "stopped" },
+    );
+    holder.refresh();
+
+    expect(holder.current().outcomes).toEqual(before);
+    expect(holder.current().outcomes.lint).toBeUndefined();
+  });
+
+  it("records nothing for a plugin already ended when the holder first reads the run", () => {
+    const fakes = fakesWith("crap");
+    const holder = holderOver(fakes);
+
+    fakes.active.start({ sensors: ["crap"], phase: "running" });
+    fakes.active.report(started("crap"), failed("crap"));
+    holder.refresh();
+
+    expect(holder.current().outcomes).toEqual({});
+  });
+
+  it("records exactly one outcome for a plugin seen running and then failed", () => {
+    const { fakes, holder } = first("crap");
+
+    fakes.active.report(started("crap"));
+    holder.refresh();
+
+    expect(holder.current().outcomes).toEqual({});
+
+    fakes.active.report(failed("crap"));
+    holder.refresh();
+
+    expect(Object.keys(holder.current().outcomes)).toEqual(["crap"]);
+
+    const recorded = holder.current().outcomes.crap;
+
+    fakes.clock.advance(1_000);
+    holder.refresh();
+
+    expect(holder.current().outcomes.crap).toEqual(recorded);
+  });
+
+  it("keeps outcomes when the run marker is removed", () => {
+    const { fakes, holder } = first("crap");
+
+    fakes.active.report(started("crap"), failed("crap"));
+    holder.refresh();
+
+    const recorded = holder.current().outcomes;
+
+    expect(recorded.crap).toBeDefined();
+
+    fakes.active.clear();
+    holder.refresh();
+
+    expect(holder.current().run).toBeNull();
+    expect(holder.current().outcomes).toEqual(recorded);
+  });
+
+  it("records a failed describe plugin under describe with the tally's first failure", () => {
+    const fakes = fakesWith();
+    const holder = holderOver(fakes);
+
+    fakes.active.start({ describe: true, phase: "running" });
+    holder.refresh();
+    fakes.active.report(
+      {
+        kind: "plugin-started",
+        name: "describe",
+        phase: "describe",
+        progress: { done: 0, total: 2, unit: "files" },
+      },
+      ...["a.py", "b.py"].map(
+        (name): RunReport => ({
+          kind: "plugin-item",
+          name: "describe",
+          phase: "describe",
+          item: name,
+          ok: false,
+          reason: `${name} broke`,
+        }),
+      ),
+    );
+    holder.refresh();
+
+    expect(holder.current().outcomes.describe?.failure?.reason).toBe(
+      "a.py broke",
+    );
+  });
+
+  it("records a halted describe whose every file failed as failed, and one with some described as ok", () => {
+    const halt = {
+      cause: "failures" as const,
+      reason: "too many",
+      described: 0,
+      notDescribed: 2,
+      threshold: 1,
+    };
+
+    function halted(oks: boolean[]) {
+      const fakes = fakesWith();
+      const holder = holderOver(fakes);
+
+      fakes.active.start({ describe: true, phase: "running" });
+      holder.refresh();
+      fakes.active.report(
+        {
+          kind: "plugin-started",
+          name: "describe",
+          phase: "describe",
+          progress: { done: 0, total: 5, unit: "files" },
+        },
+        ...oks.map(
+          (ok, at): RunReport => ({
+            kind: "plugin-item",
+            name: "describe",
+            phase: "describe",
+            item: `f${at}.py`,
+            ok,
+            reason: ok ? "" : `f${at}.py broke`,
+          }),
+        ),
+        { kind: "describe-halted", halt },
+      );
+      holder.refresh();
+
+      return { fakes, holder };
+    }
+
+    expect(
+      halted([false, false]).holder.current().outcomes.describe?.failure,
+    ).not.toBeNull();
+
+    const mixed = halted([true, false]);
+
+    expect(mixed.holder.current().outcomes.describe?.failure).toBeNull();
+  });
+
+  it("keeps partial results as separate entries when a run ends crap failed, lint ok and mutation stopped", () => {
+    const { fakes, holder } = first("crap", "lint", "mutation");
+
+    fakes.active.report(
+      started("crap"),
+      failed("crap"),
+      started("lint"),
+      ended("lint"),
+      started("mutation"),
+      { kind: "plugin-ended", name: "mutation", state: "stopped" },
+    );
+    holder.refresh();
+
+    const { outcomes } = holder.current();
+
+    expect(outcomes.crap?.failure?.reason).toBe("it broke");
+    expect(outcomes.lint?.failure).toBeNull();
+    expect(outcomes.mutation).toBeUndefined();
   });
 });

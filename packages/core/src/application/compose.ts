@@ -87,6 +87,7 @@ import type {
 } from "./scanning/ports/scanners.js";
 import { readScannerSetup } from "./scanning/read-scanner-setup.js";
 import { findCommitGaps } from "./sensing/find-commit-gaps.js";
+import { findMissedModules } from "./sensing/find-missed-modules.js";
 import { findProgramGaps } from "./sensing/find-program-gaps.js";
 import { findReadinessGaps } from "./sensing/find-readiness-gaps.js";
 import { findSensorGaps } from "./sensing/find-sensor-gaps.js";
@@ -215,7 +216,10 @@ export interface PlanningPorts {
   structure: Pick<StructureRepository, "read">;
   describer: Pick<Describer, "locate">;
   responsibilities: Parameters<typeof findDescribeGap>[0]["responsibilities"];
-  findings: Pick<FindingsRepository, "measuredOf">;
+  findings: Pick<
+    FindingsRepository,
+    "measuredOf" | "readAll" | "readStructure"
+  >;
   tests: { current(root: string): string | null };
   sensors: { registered(root: string): SensorRow[] };
 }
@@ -244,6 +248,8 @@ function planPhasesOver(ports: PlanningPorts): PlanPhases {
     findSensorGaps: (root, rows, modules) =>
       findSensorGaps(ports, root, rows, modules),
     findDescribeGap: (root, modules) => findDescribeGap(ports, root, modules),
+    findMissedModules: (root, rows, found) =>
+      findMissedModules(ports, root, rows, found),
   };
 }
 

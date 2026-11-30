@@ -288,11 +288,15 @@ export function fakeSensors(
       }
 
       for (const name of new Set([...registered, ...stored.keys()])) {
+        const one = stored.get(name);
+
         if (name === "structure") {
+          if (one?.unreadable === true) {
+            rows[name] = "failed";
+          }
+
           continue;
         }
-
-        const one = stored.get(name);
 
         if (one === undefined && !registered.has(name)) {
           continue;
@@ -321,7 +325,10 @@ export function fakeSensors(
       };
       const overlays: StoredResults["overlays"] = {
         files: [],
-        refused: [...fake.overlaysRefused],
+        refused: fake.overlaysRefused.map((name) => ({
+          name,
+          reason: "could not be read",
+        })),
       };
       const freshness: StoredResults["freshness"] = {};
 
@@ -389,8 +396,8 @@ export function fakeSensors(
             overlay: readOverlayText(text),
             modifiedMs: fake.modifiedOverlays.get(name) ?? null,
           });
-        } catch {
-          overlays.refused.push(name);
+        } catch (error) {
+          overlays.refused.push({ name, reason: problemOf(error) });
         }
       }
 

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { ViewRepository } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { checkLink, isLink, parseLink } from "../src/link.js";
 import { fakeIo } from "./scan-helpers.js";
@@ -57,27 +58,29 @@ describe("isLink", () => {
 
 describe("checkLink", () => {
   const repo = "/work/app";
-  const io = fakeIo({
-    files: { [`${repo}/.recognizer/views/overview.json`]: "{}" },
-  }).io;
+  const io = fakeIo({ files: { [`${repo}/marker`]: "" } }).io;
+  const views = {
+    exists: (root: string, name: string) =>
+      root === repo && name === "overview",
+  } as unknown as ViewRepository;
 
   it("accepts a folder with the saved view", () => {
-    expect(checkLink({ repo, view: "overview" }, io)).toBeNull();
+    expect(checkLink({ repo, view: "overview" }, io, views)).toBeNull();
   });
 
   it("accepts a link with no view for an existing folder", () => {
-    expect(checkLink({ repo, view: null }, io)).toBeNull();
+    expect(checkLink({ repo, view: null }, io, views)).toBeNull();
   });
 
   it("refuses a missing folder", () => {
-    expect(checkLink({ repo: "/nowhere", view: null }, io)).toContain(
+    expect(checkLink({ repo: "/nowhere", view: null }, io, views)).toContain(
       "/nowhere",
     );
   });
 
   it("refuses a view that is not saved there, naming it, while the saved one passes", () => {
-    expect(checkLink({ repo, view: "overview" }, io)).toBeNull();
-    expect(checkLink({ repo, view: "other" }, io)).toContain(
+    expect(checkLink({ repo, view: "overview" }, io, views)).toBeNull();
+    expect(checkLink({ repo, view: "other" }, io, views)).toContain(
       "other is not a saved view",
     );
   });

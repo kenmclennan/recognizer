@@ -200,6 +200,20 @@ describe("fakeSensors suite standings", () => {
   });
 });
 
+describe("fakeSensors structure row", () => {
+  it("publishes a failed structure row only for an unreadable structure file", async () => {
+    const broken = fakeSensors({ structure: "{not json" });
+    const readable = fakeSensors({
+      structure: documentText(structureDocument("check", null)),
+    });
+    const none = fakeSensors({});
+
+    expect(await broken.rows()).toEqual({ structure: "failed" });
+    expect(await readable.rows()).not.toHaveProperty("structure");
+    expect(await none.rows()).not.toHaveProperty("structure");
+  });
+});
+
 describe("fakeSensors document order", () => {
   const lint = documentText(secondSensorDocument("shop/main.py"));
 
@@ -225,6 +239,22 @@ describe("fakeSensors document order", () => {
     fake.refused = ["injected"];
 
     const { refused } = (await fake.readResults()).findings;
+    const parsed = refused.find(({ name }) => name === "broken");
+
+    expect(parsed?.reason).not.toBe("");
+    expect(parsed?.reason).not.toBe("could not be read");
+    expect(refused.find(({ name }) => name === "injected")).toEqual({
+      name: "injected",
+      reason: "could not be read",
+    });
+  });
+
+  it("gives a refused overlay its parse error and an injected name the could-not-be-read reason", async () => {
+    const fake = fakeSensors({}, {}, { broken: "{not json" });
+
+    fake.overlaysRefused = ["injected"];
+
+    const { refused } = (await fake.readResults()).overlays;
     const parsed = refused.find(({ name }) => name === "broken");
 
     expect(parsed?.reason).not.toBe("");

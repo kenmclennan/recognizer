@@ -251,7 +251,7 @@ export function storedResultsOf(documents: ResultDocuments): StoredResults {
     }
 
     if (one.overlayProblem !== null) {
-      overlays.refused.push(name);
+      overlays.refused.push({ name, reason: one.overlayProblem });
     } else if (one.overlay !== null) {
       overlays.files.push({ name, overlay: one.overlay, modifiedMs });
     }

@@ -39,10 +39,25 @@ describe("loadedUnchanged", () => {
     ["findings", { findings: [{ sensor: "x" } as never] }],
     ["sensors", { sensors: [{ name: "x" } as never] }],
     ["overlays", { overlays: [] }],
-    ["overlaysUnreadable", { overlaysUnreadable: ["x"] }],
+    [
+      "overlaysUnreadable",
+      { overlaysUnreadable: [{ name: "x", reason: "r" }] },
+    ],
     ["tests", { tests: "x" }],
   ])("is false when %s differs", (_name, change) => {
     expect(loadedUnchanged(BASE, { ...BASE, ...change })).toBe(false);
+  });
+});
+
+describe("loadedUnchanged overlay reasons", () => {
+  const unreadable = (reason: string) => ({
+    ...BASE,
+    overlaysUnreadable: [{ name: "x", reason }],
+  });
+
+  it("is false when only the reason differs", () => {
+    expect(loadedUnchanged(unreadable("r"), unreadable("r"))).toBe(true);
+    expect(loadedUnchanged(unreadable("r"), unreadable("s"))).toBe(false);
   });
 });
 

@@ -39,6 +39,7 @@ export function snapshotOf(
     planInputsDigest: "p",
     analysis: analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
     rows: {},
+    outcomes: {},
     ...extra,
   };
 }

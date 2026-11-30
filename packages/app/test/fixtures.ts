@@ -7,16 +7,15 @@ import {
   analysisLimitsOf,
   DEFAULT_STRUCTURE_SETTINGS,
   Finding,
+  findSensorGaps,
+  missedModules,
   Repository,
   type SensorFindings,
 } from "@recognizer/core";
 import {
-  buildFreshness,
   type Config,
   comparePlugins,
   describeGap,
-  freshnessScope,
-  gapOf,
   measuredInputs,
   type PaneDescriber,
   type PaneSensor,
@@ -28,7 +27,6 @@ import {
   planScan,
   resolveStructureSettings,
   type ScanPlanView,
-  sensorFreshness,
   structureSensor,
 } from "recognizer";
 import type { FreshnessModel } from "../src/freshness-text";
@@ -190,32 +188,65 @@ export function planSync(
     {
       readSensorRows: () => facts.sensors,
       readModules: () => all,
-      findSensorGaps: (_root, rows, modules) => {
-        const freshness = buildFreshness(scans, facts.tests);
-        const scope = freshnessScope(modules, scans, freshness);
-        const gaps: Record<string, string[]> = {};
-        const never: string[] = [];
-
-        for (const row of rows.filter(({ registered }) => registered)) {
-          const result = sensorFreshness(
-            scope,
-            facts.measured[row.name] ?? null,
-            row.scoped,
-          );
-
-          gaps[row.name] = gapOf(result, modules);
-
-          if (result.kind === "never-run") {
-            never.push(row.name);
-          }
-        }
-
-        return { gaps, never };
-      },
+      findSensorGaps: (root, rows, modules) =>
+        findSensorGaps(
+          {
+            structure: { read: () => scans },
+            findings: {
+              measuredOf: (_root, name) => facts.measured[name] ?? null,
+            },
+            tests: { current: () => facts.tests },
+          },
+          root,
+          rows,
+          modules,
+        ),
       findDescribeGap: (_root, modules) =>
         facts.describerRegistered
           ? describeGap((id) => facts.lineKinds(id), modules).stale
           : null,
+      findMissedModules: (_root, rows, found) => {
+        const { extractions } = scans;
+        const registered = new Set(
+          rows.filter(({ registered }) => registered).map(({ name }) => name),
+        );
+
+        return missedModules({
+          scope: found.scope,
+          scanned: new Set(scans.scannedHashes().keys()),
+          gaps: found.gaps,
+          never: found.never,
+          changed: found.changed,
+          structure: {
+            document:
+              facts.structure === null
+                ? null
+                : {
+                    commit: (extractions[0]?.commit ?? null) as string,
+                    modified: extractions.some(
+                      (extraction) => extraction.modified !== false,
+                    ),
+                    ...(facts.structure.unknownFiles === undefined
+                      ? {}
+                      : { unknownFiles: facts.structure.unknownFiles }),
+                  },
+            commit: extractions[0]?.commit ?? null,
+            modified: extractions.some(
+              (extraction) => extraction.modified !== false,
+            ),
+            languageOf: new Map(
+              scans.files.map(({ path, language }) => [path, language]),
+            ),
+          },
+          sensors: rows
+            .filter(({ name }) => registered.has(name))
+            .flatMap(({ name }) =>
+              name in facts.documents
+                ? [{ name, ...facts.documents[name] }]
+                : [],
+            ),
+        });
+      },
     },
     request,
   );
@@ -228,6 +259,7 @@ export function withPlan(
     input.installed,
     input.registeredSensors,
   ),
+  stored: Parameters<typeof planFactsOf>[2] = {},
 ): PanelInput {
   const tests =
     input.tests ??
@@ -258,7 +290,7 @@ export function withPlan(
   return {
     ...input,
     plan: {
-      view: planSync(planRequestOf(given), planFactsOf(given, sensors)),
+      view: planSync(planRequestOf(given), planFactsOf(given, sensors, stored)),
       settled: true,
     },
   };
@@ -410,6 +442,7 @@ export function publishedAnalysisSensor(): InstalledSensor {
     planInputsDigest: "p",
     analysis: analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
     rows: {},
+    outcomes: {},
   }) as { status: "ok"; sensors: InstalledSensor[] };
 
   return installed.sensors[0] as InstalledSensor;

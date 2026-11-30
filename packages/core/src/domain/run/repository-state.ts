@@ -1,3 +1,4 @@
+import type { PluginOutcome } from "./plugin-outcome.js";
 import type { FreshnessView } from "./result-freshness.js";
 import type { ResultsView } from "./result-set.js";
 import type { RunView } from "./run.js";
@@ -19,4 +20,5 @@ export interface RepositoryState {
   planInputsDigest: string;
   analysis: AnalysisDescriptor;
   rows: Record<string, SensorRowState>;
+  outcomes: Record<string, PluginOutcome>;
 }

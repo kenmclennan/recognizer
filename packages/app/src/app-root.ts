@@ -267,6 +267,7 @@ export function composeApp(
     port: scanSource,
     snapshot: {
       run: () => repositoryState.current()?.run ?? null,
+      outcomes: () => repositoryState.current()?.outcomes ?? {},
       onRun: (handler) =>
         repositoryState.onRevision((state) => handler(state.run)),
     },
