@@ -932,6 +932,22 @@ const estimateScenario = (): LookScenario => {
 const SCENARIOS4 = (): Record<string, LookScenario> => ({
   bare: made({ config: "sensors: {}\n" }),
   timed: estimateScenario(),
+  partlyChecked: made({
+    programs: { "recognizer-scan-typescript": scanProgram(SCAN, ["python"]) },
+  }),
+  typescriptOnly: made({
+    programs: {
+      "recognizer-scan-typescript": scanProgram(SCAN, ["typescript"]),
+    },
+  }),
+  edited: made({
+    rest: {
+      stages: [
+        { name: "idle", run: async () => {} },
+        rewriteConfig("edited", `${CONFIG}# touched\n`),
+      ],
+    },
+  }),
 });
 
 export const SCENARIOS = (): Record<string, LookScenario> => ({
@@ -1735,6 +1751,49 @@ await group(["secondScanWaitsForRun"], async () => {
   await waits.go("ran");
   await idle(waits);
   facts.secondScanWaitsForRun = { duringRun, afterRun: { run: waits.q(".scan-run") !== null, stop: waits.q(".scan-stop") !== null } };
+});
+`;
+
+export const GROUPS_ANALYSIS = `
+await group(["unknownKinds"], async () => {
+  const summaryOf = async (name, options) => {
+    const m = await draw(name, options);
+    await m.openScan();
+    await tick(); await tick();
+    return m.q(".summary-line")?.textContent ?? null;
+  };
+  facts.unknownKinds = {
+    read: await summaryOf("typescriptOnly"),
+    failed: await summaryOf("typescriptOnly", { fail: ["repository.watch"] }),
+  };
+});
+
+await group(["partlyChecked"], async () => {
+  const rowOf = async (name, options) => {
+    const m = await draw(name, options);
+    await m.openScan();
+    await tick(); await tick();
+    return { row: [...(m.q('.scan-row[data-sensor="structure"]')?.querySelectorAll("[title]") ?? [])].map((n) => n.title).join("|"), summary: m.q(".summary-line")?.textContent ?? null };
+  };
+  facts.partlyChecked = {
+    published: await rowOf("partlyChecked"),
+    unset: await rowOf("typescriptOnly"),
+    failed: await rowOf("partlyChecked", { fail: ["repository.watch"] }),
+  };
+});
+
+await group(["revisionAsks"], async () => {
+  const m = await draw("edited", { until: "idle" });
+  await m.openScan();
+  await tick(); await tick();
+  const asks = () => m.drawn.sent().filter((one) => one.command === "core_call" && one.args.op === "scan.plan").length;
+  const first = asks();
+  m.drawn.explorer().refreshPanel();
+  await tick(); await tick();
+  const unchanged = asks();
+  await m.go("edited");
+  await tick(); await tick();
+  facts.revisionAsks = { first, unchanged, changed: asks() };
 });
 `;
 

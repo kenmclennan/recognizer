@@ -117,4 +117,15 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     expect(f.freshComplete.button).toBe("Up to date");
     expect(f.freshComplete.disabled).toBe(true);
   });
+
+  it("makes Full the mode toggle: it only relabels the primary, never runs, and swaps back", () => {
+    expect(f.freshRescan.button).toBe("Rescan 2 files");
+    expect(f.freshRescan.disabled).toBe(false);
+    expect(f.freshRescan.secondary).toBe(0);
+    expect(f.freshRescan.mode).toBe("Full");
+    expect(f.freshRescan.ranBefore).toBe(0);
+    expect(f.freshBack.button).toBe("Up to date");
+    expect(f.freshBack.secondary).toBe(0);
+    expect(f.freshBack.mode).toBe("Incremental");
+  });
 });
