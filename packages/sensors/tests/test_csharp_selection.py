@@ -358,11 +358,19 @@ def dotnet_runs() -> bool:
         return False
 
 
+def stop_dotnet_build_servers() -> None:
+    subprocess.run(["dotnet", "build-server", "shutdown"], capture_output=True, timeout=60)
+
+
 @pytest.mark.skipif(not dotnet_runs(), reason="needs a .NET SDK and NuGet access")
-def test_real_dotnet_selection_on_the_committed_fixture(tmp_path, monkeypatch):
+def test_real_dotnet_selection_on_the_committed_fixture(tmp_path, monkeypatch, request):
     dotnet_scratch = tmp_path / "dotnet-tmp"
     dotnet_scratch.mkdir()
     monkeypatch.setenv("TMPDIR", str(dotnet_scratch))
+    monkeypatch.setenv("UseSharedCompilation", "false")
+    monkeypatch.setenv("MSBUILDDISABLENODEREUSE", "1")
+    monkeypatch.setenv("DOTNET_CLI_USE_MSBUILD_SERVER", "0")
+    request.addfinalizer(stop_dotnet_build_servers)
     root = tmp_path / "c"
     shutil.copytree(Path(__file__).parents[3] / "fixtures" / "mutation" / "csharp", root)
     git_commit(root)

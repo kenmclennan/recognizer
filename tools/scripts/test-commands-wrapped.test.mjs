@@ -69,6 +69,19 @@ describe("findViolations", () => {
     ).toEqual([]);
   });
 
+  it("wraps the app cargo test in check-rust", () => {
+    const source = readFileSync(
+      join(root, "packages", "app", "scripts", "check-rust.mjs"),
+      "utf8",
+    );
+    const unwrapped = source
+      .split("\n")
+      .filter((line) => /run\(\s*"cargo",\s*\["test"/.test(line));
+
+    expect(unwrapped).toEqual([]);
+    expect(source).toMatch(/run\("node", \[wrapper, "cargo", "test"/);
+  });
+
   it("real repository has no unwrapped test command", () => {
     expect(findViolations(realInput())).toEqual([]);
   });

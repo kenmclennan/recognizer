@@ -8,6 +8,9 @@ export default defineConfig({
       "test/unit/layout-worker-build.test.ts",
       "test/unit/lightcycle-shaped-graph.test.ts",
     ],
-    setupFiles: ["../../tools/scripts/vitest-remove-temp-dirs.mjs"],
+    setupFiles: [
+      "../../tools/scripts/vitest-test-file.mjs",
+      "../../tools/scripts/vitest-remove-temp-dirs.mjs",
+    ],
   }),
 });

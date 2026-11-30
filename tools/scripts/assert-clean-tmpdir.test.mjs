@@ -21,13 +21,13 @@ process.stdout.write("ready " + process.env.TMPDIR + " " + grandchild.pid + "\\n
 setInterval(() => {}, 1000);
 `;
 
-function startWrapper(source, tmp) {
+function startWrapper(source, tmp, errors = "ignore") {
   const child = spawn(
     process.execPath,
     [wrapper, process.execPath, "-e", source],
     {
       env: { ...process.env, TMPDIR: tmp },
-      stdio: ["ignore", "pipe", "ignore"],
+      stdio: ["ignore", "pipe", errors],
     },
   );
   const ready = new Promise((resolve) => {
@@ -43,8 +43,16 @@ function startWrapper(source, tmp) {
       }
     });
   });
+  let stderr = "";
+
+  child.stderr?.on("data", (chunk) => {
+    stderr += chunk;
+  });
+
   const exited = new Promise((resolve) =>
-    child.on("close", (code, name) => resolve({ code, name })),
+    child.on("close", (code, name) =>
+      resolve({ code, name, stderr: () => stderr }),
+    ),
   );
 
   return { child, ready, exited };
@@ -139,22 +147,136 @@ describe("wrapper lifecycle", () => {
     scaledTimeout(30_000),
   );
 
-  it(
-    "stops a process the command left running",
-    async () => {
-      const source = `
+  const leaker = (
+    grandchildSource,
+    options = "stdio: 'ignore', env: process.env, detached: true",
+  ) => `
 const { spawn } = require("node:child_process");
-const g = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { detached: true, stdio: "ignore", env: process.env });
+const g = spawn(process.execPath, ["-e", ${JSON.stringify(grandchildSource)}], { ${options} });
 g.unref();
 console.log("ready " + process.env.TMPDIR + " " + g.pid);
 `;
-      const { ready, exited } = startWrapper(source, makeTempDir("ac-orphan-"));
-      const { scratch, grandchild } = await ready;
-      const { code } = await exited;
 
-      expect(code).toBe(0);
+  it(
+    "fails the run and names a process the command left running",
+    async () => {
+      const { ready, exited } = startWrapper(
+        leaker("setInterval(() => {}, 1000)"),
+        makeTempDir("ac-orphan-"),
+        "pipe",
+      );
+      const { scratch, grandchild } = await ready;
+      const { code, stderr } = await exited;
+
+      expect(code).toBe(1);
+      expect(stderr()).toContain(`left process ${grandchild} running`);
+      expect(stderr()).toContain("assert-clean-tmpdir.test.mjs");
       expect(existsSync(scratch)).toBe(false);
       expect(isDead(grandchild)).toBe(true);
+    },
+    scaledTimeout(30_000),
+  );
+
+  it(
+    "kills a process that ignores SIGTERM and names it",
+    async () => {
+      const { ready, exited } = startWrapper(
+        leaker("process.on('SIGTERM', () => {}); setInterval(() => {}, 1000)"),
+        makeTempDir("ac-stubborn-"),
+        "pipe",
+      );
+      const { grandchild } = await ready;
+      const { code, stderr } = await exited;
+
+      expect(code).toBe(1);
+      expect(stderr()).toContain(`left process ${grandchild} running`);
+      expect(isDead(grandchild)).toBe(true);
+    },
+    scaledTimeout(30_000),
+  );
+
+  it(
+    "keeps the command status and names the leak",
+    async () => {
+      const { ready, exited } = startWrapper(
+        `${leaker("setInterval(() => {}, 1000)")}\nprocess.exitCode = 3;`,
+        makeTempDir("ac-failing-"),
+        "pipe",
+      );
+      const { grandchild } = await ready;
+      const { code, stderr } = await exited;
+
+      expect(code).toBe(3);
+      expect(stderr()).toContain(`left process ${grandchild} running`);
+      expect(isDead(grandchild)).toBe(true);
+    },
+    scaledTimeout(30_000),
+  );
+
+  it(
+    "reports only the process that outlives the settle window",
+    async () => {
+      const source = `
+const { spawn } = require("node:child_process");
+const options = { detached: true, stdio: "ignore", env: process.env };
+const brief = spawn(process.execPath, ["-e", "setTimeout(() => {}, 300)"], options);
+const stuck = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], options);
+brief.unref();
+stuck.unref();
+console.log("ready " + process.env.TMPDIR + " " + stuck.pid);
+`;
+      const { ready, exited } = startWrapper(
+        source,
+        makeTempDir("ac-mixed-"),
+        "pipe",
+      );
+      const { grandchild } = await ready;
+      const { code, stderr } = await exited;
+      const named = stderr().match(/left process \d+ running/g) ?? [];
+
+      expect(code).toBe(1);
+      expect(named).toEqual([`left process ${grandchild} running`]);
+    },
+    scaledTimeout(30_000),
+  );
+
+  it(
+    "does not claim a process that dropped the marker from its environment",
+    async () => {
+      const { ready, exited } = startWrapper(
+        leaker(
+          "setInterval(() => {}, 1000)",
+          "stdio: 'ignore', env: { PATH: process.env.PATH }, detached: true",
+        ),
+        makeTempDir("ac-unmarked-"),
+        "pipe",
+      );
+      const { grandchild } = await ready;
+      const { code, stderr } = await exited;
+
+      try {
+        expect(code).toBe(0);
+        expect(stderr()).not.toContain("left process");
+      } finally {
+        try {
+          process.kill(grandchild, "SIGKILL");
+        } catch {}
+      }
+    },
+    scaledTimeout(30_000),
+  );
+
+  it(
+    "passes when the command waits for its own child",
+    async () => {
+      const { leaked, status } = await runWithCleanTmpdir(
+        ...node(
+          "require('node:child_process').spawnSync(process.execPath, ['-e', ''], { env: process.env })",
+        ),
+      );
+
+      expect(status).toBe(0);
+      expect(leaked).toEqual([]);
     },
     scaledTimeout(30_000),
   );

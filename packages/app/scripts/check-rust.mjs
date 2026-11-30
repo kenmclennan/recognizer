@@ -5,6 +5,9 @@ import { withCargoTarget } from "../../../tools/scripts/cargo-target.mjs";
 
 const root = fileURLToPath(new URL("../../..", import.meta.url));
 const environment = withCargoTarget(root);
+const wrapper = fileURLToPath(
+  new URL("../../../tools/scripts/assert-clean-tmpdir.mjs", import.meta.url),
+);
 const manifest = "packages/app/src-tauri/Cargo.toml";
 
 function available(command) {
@@ -46,7 +49,7 @@ if (!available("cargo")) {
     recursive: true,
   });
 
-  run("cargo", ["test", "--manifest-path", manifest]);
+  run("node", [wrapper, "cargo", "test", "--manifest-path", manifest]);
   run("cargo", ["fmt", "--manifest-path", manifest, "--check"]);
   run("cargo", [
     "clippy",
@@ -60,17 +63,7 @@ if (!available("cargo")) {
 
   run(
     "node",
-    [
-      fileURLToPath(
-        new URL(
-          "../../../tools/scripts/assert-clean-tmpdir.mjs",
-          import.meta.url,
-        ),
-      ),
-      "cargo",
-      "test",
-      "--locked",
-    ],
+    [wrapper, "cargo", "test", "--locked"],
     fileURLToPath(new URL("../../scanners/rust", import.meta.url)),
   );
 }
