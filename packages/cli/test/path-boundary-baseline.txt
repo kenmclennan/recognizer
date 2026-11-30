@@ -10,4 +10,3 @@ recognizer-folder packages/core/src/domain/language-rule.ts
 scan-cache packages/cli/src/cache-ignore.ts
 scan-cache packages/cli/src/cli.ts
 scan-cache packages/cli/src/scan-facts.ts
-view-files packages/cli/src/link.ts

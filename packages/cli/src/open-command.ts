@@ -1,5 +1,6 @@
 import { isAbsolute, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { ViewAdapter } from "./adapters/filesystem/view-adapter.js";
 import type { Io } from "./cli.js";
 import { InputError } from "./errors.js";
 import { checkLink, isLink, parseLink } from "./link.js";
@@ -40,7 +41,7 @@ function validatedLink(argument: string, io: Io): string {
     throw new InputError([`link refused: ${parsed.reason}`]);
   }
 
-  const problem = checkLink(parsed.link, io);
+  const problem = checkLink(parsed.link, io, new ViewAdapter(io));
 
   if (problem !== null) {
     throw new InputError([`link refused: ${problem}`]);

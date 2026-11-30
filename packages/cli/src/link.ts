@@ -1,3 +1,4 @@
+import type { ViewRepository } from "@recognizer/core";
 import type { Io } from "./cli.js";
 
 const SCHEME = "recognizer://";
@@ -145,19 +146,18 @@ export function parseLink(url: string): LinkParse {
   }
 }
 
-export function checkLink(link: Link, io: Io): string | null {
+export function checkLink(
+  link: Link,
+  io: Io,
+  views: ViewRepository,
+): string | null {
   try {
     io.readDir(link.repo);
   } catch {
     return `folder not found or not a directory: ${link.repo}`;
   }
 
-  if (
-    link.view !== null &&
-    !io.exists(
-      `${link.repo.replace(/\/$/, "")}/.recognizer/views/${link.view}.json`,
-    )
-  ) {
+  if (link.view !== null && !views.exists(link.repo, link.view)) {
     return `${link.view} is not a saved view in ${link.repo}`;
   }
 
