@@ -230,9 +230,11 @@ describe("survey answer", () => {
     ]);
 
     for (const runner of answer.runners) {
-      expect(runner.coverage.path).toBe(
+      expect(runner).not.toHaveProperty("coverage");
+      expect(runner.settings?.["coverage.path"]).toBe(
         ".recognizer/cache/coverage/{slug}/lcov.info",
       );
+      expect(runner.settings?.["coverage.format"]).toBe("lcov");
       expect(runner.command).toContain("{up}.recognizer/cache/coverage/{slug}");
     }
   });
@@ -298,7 +300,7 @@ describe("a vitest suite behind an npm run chain", () => {
     expect(web).not.toHaveProperty("env");
 
     for (const runner of answer.runners) {
-      expect(runner.settings).toEqual({ runner: runner.runner });
+      expect(runner.settings?.runner).toBe(runner.runner);
     }
 
     expect(
@@ -473,9 +475,11 @@ describe("against the real committed content", () => {
     ]);
 
     for (const runner of answer.runners) {
-      expect(runner.coverage.path).toBe(
+      expect(runner).not.toHaveProperty("coverage");
+      expect(runner.settings?.["coverage.path"]).toBe(
         ".recognizer/cache/coverage/{slug}/lcov.info",
       );
+      expect(runner.settings?.["coverage.format"]).toBe("lcov");
       expect(runner.command).toContain(
         "--coverage.reportsDirectory={up}.recognizer/cache/coverage/{slug}",
       );

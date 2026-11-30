@@ -23,7 +23,7 @@ function runner(directory: string): Record<string, unknown> {
     directory,
     from: `${directory}/package.json`,
     command: "npx vitest run",
-    coverage: { path: "c/lcov.info", format: "lcov" },
+    settings: { "coverage.path": "c/lcov.info", "coverage.format": "lcov" },
     tool: null,
   };
 }

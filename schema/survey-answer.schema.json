@@ -22,7 +22,6 @@
           "directory",
           "from",
           "command",
-          "coverage",
           "tool"
         ],
         "properties": {
@@ -46,24 +45,6 @@
             "type": "string",
             "minLength": 1
           },
-          "coverage": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "path",
-              "format"
-            ],
-            "properties": {
-              "path": {
-                "type": "string",
-                "minLength": 1
-              },
-              "format": {
-                "type": "string",
-                "minLength": 1
-              }
-            }
-          },
           "tool": {
             "type": [
               "string",
@@ -86,7 +67,7 @@
           "settings": {
             "type": "object",
             "propertyNames": {
-              "pattern": "^[a-z][a-z0-9_]*$"
+              "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$"
             },
             "additionalProperties": {
               "type": "string",

@@ -158,9 +158,9 @@ describe("buildChanges", () => {
           directory: ".",
           from: "build.gradle.kts",
           command: "./gradlew cleanTest test jacocoTestReport",
-          coverage: {
-            path: "build/reports/jacoco/test/jacocoTestReport.xml",
-            format: "jacoco",
+          settings: {
+            "coverage.path": "build/reports/jacoco/test/jacocoTestReport.xml",
+            "coverage.format": "jacoco",
           },
           tool: null,
         },
@@ -173,14 +173,15 @@ describe("buildChanges", () => {
     });
     const orders = changes.find((change) => change.id === "tests-orders");
 
+    expect(orders?.steps.length).toBeGreaterThan(0);
     expect(
       orders?.steps.map((step) => step.argv.slice(2, 4).join(" ")),
     ).toEqual([
       "tests.orders.language kotlin",
       "tests.orders.directory .",
       expect.stringContaining("tests.orders.command"),
-      "tests.orders.coverage.path build/reports/jacoco/test/jacocoTestReport.xml",
       "tests.orders.coverage.format jacoco",
+      "tests.orders.coverage.path build/reports/jacoco/test/jacocoTestReport.xml",
     ]);
   });
 
@@ -195,7 +196,10 @@ describe("buildChanges", () => {
           directory: "tools/x",
           from: "tools/x/requirements-dev.txt",
           command: "pytest --cov",
-          coverage: { path: "c/lcov.info", format: "lcov" },
+          settings: {
+            "coverage.path": "c/lcov.info",
+            "coverage.format": "lcov",
+          },
           tool: "pytest-cov",
           activate: "source .venv/bin/activate",
         },
@@ -241,14 +245,15 @@ describe("buildChanges", () => {
     const { changes } = buildChanges(survey, all);
     const app = changes.find((change) => change.id === "tests-app");
 
+    expect(app?.steps.length).toBeGreaterThan(0);
     expect(app?.steps.map((step) => step.argv.slice(2, 4).join(" "))).toEqual([
       "tests.app.language typescript",
       "tests.app.directory app",
       expect.stringContaining("tests.app.command"),
+      "tests.app.coverage.format lcov",
+      "tests.app.coverage.path .recognizer/cache/coverage/app/lcov.info",
       "tests.app.runner vitest",
       "tests.app.env.NODE_ENV test",
-      "tests.app.coverage.path .recognizer/cache/coverage/app/lcov.info",
-      "tests.app.coverage.format lcov",
     ]);
 
     const tauri = changes.find((change) => change.id === "tests-tauri");

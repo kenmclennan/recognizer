@@ -49,13 +49,16 @@ def test_a_python_runner_with_a_requirements_file_and_no_venv_builds_an_environm
     tool = answer["tools"][0]
 
     assert len(answer["runners"]) == 1
-    assert "settings" not in runner
+    assert "coverage" not in runner
     assert runner["directory"] == "tools/x"
     assert runner["from"] == "tools/x/requirements-dev.txt"
     assert runner["command"] == (
         "pytest --cov --cov-report=lcov:{up}.recognizer/cache/coverage/{slug}/lcov.info"
     )
-    assert runner["coverage"]["path"] == ".recognizer/cache/coverage/{slug}/lcov.info"
+    assert runner["settings"] == {
+        "coverage.path": ".recognizer/cache/coverage/{slug}/lcov.info",
+        "coverage.format": "lcov",
+    }
     assert runner["activate"] == f"source {CACHE}/bin/activate"
     assert len(answer["tools"]) == 1
     assert tool["installed"] is False

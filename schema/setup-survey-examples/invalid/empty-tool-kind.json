@@ -90,11 +90,11 @@
       "directory": "engine",
       "from": "engine/package.json",
       "command": "npx vitest run --coverage --coverage.reporter=lcov --coverage.reportsDirectory=coverage",
-      "coverage": {
-        "path": "coverage/lcov.info",
-        "format": "lcov"
-      },
-      "tool": "@vitest/coverage-v8"
+      "tool": "@vitest/coverage-v8",
+      "settings": {
+        "coverage.path": "coverage/lcov.info",
+        "coverage.format": "lcov"
+      }
     },
     {
       "name": "app",
@@ -103,11 +103,11 @@
       "directory": "app",
       "from": "app/package.json",
       "command": "npx vitest run --coverage --coverage.reporter=lcov --coverage.reportsDirectory=coverage",
-      "coverage": {
-        "path": "coverage/lcov.info",
-        "format": "lcov"
-      },
-      "tool": "@vitest/coverage-v8"
+      "tool": "@vitest/coverage-v8",
+      "settings": {
+        "coverage.path": "coverage/lcov.info",
+        "coverage.format": "lcov"
+      }
     },
     {
       "name": "tauri",
@@ -116,11 +116,11 @@
       "directory": "app/src-tauri",
       "from": "app/src-tauri/Cargo.toml",
       "command": "cargo llvm-cov --lcov --output-path target/lcov.info",
-      "coverage": {
-        "path": "target/lcov.info",
-        "format": "lcov"
-      },
-      "tool": "cargo-llvm-cov"
+      "tool": "cargo-llvm-cov",
+      "settings": {
+        "coverage.path": "target/lcov.info",
+        "coverage.format": "lcov"
+      }
     }
   ],
   "tools": [

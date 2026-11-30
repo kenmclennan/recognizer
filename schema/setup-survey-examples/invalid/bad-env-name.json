@@ -90,13 +90,13 @@
       "directory": "server",
       "from": "server/package.json",
       "command": "npx vitest run --coverage --coverage.reporter=lcov --coverage.reportsDirectory=../.recognizer/cache/coverage/server",
-      "coverage": {
-        "path": ".recognizer/cache/coverage/server/lcov.info",
-        "format": "lcov"
-      },
       "tool": "@vitest/coverage-v8",
       "env": {
         "1BAD": "x"
+      },
+      "settings": {
+        "coverage.path": ".recognizer/cache/coverage/server/lcov.info",
+        "coverage.format": "lcov"
       }
     },
     {
@@ -106,11 +106,11 @@
       "directory": "web",
       "from": "web/package.json",
       "command": "npx vitest run --coverage --coverage.reporter=lcov --coverage.reportsDirectory=../.recognizer/cache/coverage/web",
-      "coverage": {
-        "path": ".recognizer/cache/coverage/web/lcov.info",
-        "format": "lcov"
-      },
-      "tool": "@vitest/coverage-v8"
+      "tool": "@vitest/coverage-v8",
+      "settings": {
+        "coverage.path": ".recognizer/cache/coverage/web/lcov.info",
+        "coverage.format": "lcov"
+      }
     }
   ],
   "tools": [

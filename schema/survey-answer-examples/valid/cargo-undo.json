@@ -1,5 +1,18 @@
 {
-  "runners": [],
+  "runners": [
+    {
+      "language": "rust",
+      "runner": "cargo",
+      "settings": {
+        "coverage.path": ".recognizer/cache/coverage/{slug}/lcov.info",
+        "coverage.format": "lcov"
+      },
+      "directory": ".",
+      "from": "Cargo.toml",
+      "command": "cargo llvm-cov --lcov --output-path {up}.recognizer/cache/coverage/{slug}/lcov.info",
+      "tool": "cargo-llvm-cov"
+    }
+  ],
   "tools": [
     {
       "name": "cargo-llvm-cov",

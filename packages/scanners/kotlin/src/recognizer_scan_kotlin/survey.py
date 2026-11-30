@@ -141,11 +141,11 @@ def gradle_reading(
                 "directory": directory,
                 "from": source,
                 "command": escaped(f"{wrapper or './gradlew'} cleanTest test jacocoTestReport"),
-                "coverage": {
-                    "path": escaped(
+                "settings": {
+                    "coverage.path": escaped(
                         report["path"] if report["kind"] == "literal" else DEFAULT_JACOCO_REPORT
                     ),
-                    "format": "jacoco",
+                    "coverage.format": "jacoco",
                 },
                 "tool": None,
             }

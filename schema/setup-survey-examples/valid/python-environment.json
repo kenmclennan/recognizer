@@ -1,7 +1,10 @@
 {
   "survey_version": 1,
   "version": "0.1.0",
-  "language_display": { "typescript": "TypeScript", "python": "Python" },
+  "language_display": {
+    "typescript": "TypeScript",
+    "python": "Python"
+  },
   "repository": "/Users/example/saga",
   "configured": false,
   "files": [
@@ -92,12 +95,12 @@
       "directory": "tools/x",
       "from": "tools/x/requirements-dev.txt",
       "command": "pytest --cov --cov-report=lcov:../../.recognizer/cache/coverage/x/lcov.info",
-      "coverage": {
-        "path": ".recognizer/cache/coverage/x/lcov.info",
-        "format": "lcov"
-      },
       "tool": "pytest-cov",
-      "activate": "source ../../.recognizer/cache/python/x/bin/activate"
+      "activate": "source ../../.recognizer/cache/python/x/bin/activate",
+      "settings": {
+        "coverage.path": ".recognizer/cache/coverage/x/lcov.info",
+        "coverage.format": "lcov"
+      }
     }
   ],
   "tools": [

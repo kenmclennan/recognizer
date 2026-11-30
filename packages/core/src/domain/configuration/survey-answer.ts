@@ -1,5 +1,5 @@
 import { baseName } from "../path.js";
-import { refusedSuiteValues, suiteLeaves } from "./key-value.js";
+import { refusedSuiteValues } from "./key-value.js";
 import type { SurveyNote, SurveyRunner, SurveyTool } from "./setup-survey.js";
 
 export const ANSWER_PLACEHOLDERS = ["up", "slug"] as const;
@@ -16,7 +16,6 @@ export interface AnsweredRunner {
   directory: string;
   from: string;
   command: string;
-  coverage: { path: string; format: string };
   tool: string | null;
   env?: Record<string, string>;
   activate?: string;
@@ -125,8 +124,8 @@ function toolTexts(tool: AnsweredTool): string[] {
 function runnerTexts(runner: AnsweredRunner): string[] {
   return [
     runner.command,
-    runner.coverage.path,
     ...(runner.activate === undefined ? [] : [runner.activate]),
+    ...Object.values(runner.settings ?? {}),
   ];
 }
 
@@ -136,24 +135,30 @@ const TYPED_ANSWER_FIELDS: readonly (keyof AnsweredRunner)[] = [
   "command",
   "activate",
   "env",
-  "coverage",
 ];
 
-function reservedSettings(keys: PublishedValues | null): Set<string> {
-  const published = (keys === null ? [] : suiteLeaves(keys))
-    .map((leaf) => leaf.split(".")[0] ?? leaf)
-    .filter((first) => first !== "runner");
+function reservedSettings(): Set<string> {
+  return new Set<string>(TYPED_ANSWER_FIELDS);
+}
 
-  return new Set<string>([...TYPED_ANSWER_FIELDS, ...published]);
+function prefixedKeys(
+  settings: Record<string, string>,
+): [string, string] | null {
+  const keys = Object.keys(settings).sort();
+
+  for (const key of keys) {
+    const longer = keys.find((other) => other.startsWith(`${key}.`));
+
+    if (longer !== undefined) {
+      return [key, longer];
+    }
+  }
+
+  return null;
 }
 
 function suiteValuesOf(runner: AnsweredRunner): Record<string, unknown> {
-  return {
-    language: runner.language,
-    runner: runner.settings?.runner,
-    "coverage.path": runner.coverage.path,
-    "coverage.format": runner.coverage.format,
-  };
+  return { language: runner.language, ...runner.settings };
 }
 
 export type PublishedValues = readonly {
@@ -167,7 +172,7 @@ function refusalOf(
   keys: PublishedValues | null,
 ): string | null {
   const froms = new Set<string>();
-  const reserved = reservedSettings(keys);
+  const reserved = reservedSettings();
 
   for (const runner of answer.runners) {
     if (froms.has(runner.from)) {
@@ -191,14 +196,16 @@ function refusalOf(
       }
     }
 
-    for (const [key, value] of Object.entries(runner.settings ?? {})) {
+    for (const key of Object.keys(runner.settings ?? {})) {
       if (reserved.has(key)) {
         return `a runner of ${runner.from} sets ${key}, which core writes itself`;
       }
+    }
 
-      if (/[{}]/.test(value)) {
-        return `a runner of ${runner.from} holds a brace that is not a placeholder`;
-      }
+    const prefixed = prefixedKeys(runner.settings ?? {});
+
+    if (prefixed !== null) {
+      return `a runner of ${runner.from} sets ${prefixed[0]} and ${prefixed[1]}, which cannot both be keys`;
     }
   }
 
@@ -305,16 +312,21 @@ export function assembleRunners(
         directory: runner.directory,
         from: runner.from,
         command: fill(runner.command),
-        coverage: {
-          path: fill(runner.coverage.path),
-          format: runner.coverage.format,
-        },
         tool: runner.tool,
         ...(runner.env === undefined ? {} : { env: runner.env }),
         ...(runner.activate === undefined
           ? {}
           : { activate: fill(runner.activate) }),
-        ...(runner.settings === undefined ? {} : { settings: runner.settings }),
+        ...(runner.settings === undefined
+          ? {}
+          : {
+              settings: Object.fromEntries(
+                Object.entries(runner.settings).map(([key, value]) => [
+                  key,
+                  fill(value),
+                ]),
+              ),
+            }),
       };
 
       byFrom.set(runner.from, named);

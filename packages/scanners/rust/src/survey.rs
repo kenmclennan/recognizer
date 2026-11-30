@@ -103,9 +103,9 @@ pub fn answer(request: &Value) -> Result<Value, String> {
                 "directory": one.directory,
                 "from": one.from,
                 "command": format!("cargo llvm-cov --lcov --output-path {REPORT_ROOT}/lcov.info"),
-                "coverage": {
-                    "path": ".recognizer/cache/coverage/{slug}/lcov.info",
-                    "format": "lcov",
+                "settings": {
+                    "coverage.path": ".recognizer/cache/coverage/{slug}/lcov.info",
+                    "coverage.format": "lcov",
                 },
                 "tool": TOOL,
             })

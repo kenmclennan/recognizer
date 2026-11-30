@@ -99,7 +99,7 @@ fn a_package_manifest_gives_a_cargo_runner_with_the_placeholders_and_an_undo() {
     let runner = &answer["runners"][0];
     let tool = &answer["tools"][0];
 
-    assert!(runner.get("settings").is_none());
+    assert!(runner.get("coverage").is_none());
     assert_eq!(froms(&answer), ["core/Cargo.toml"]);
     assert_eq!(runner["directory"], "core");
     assert_eq!(
@@ -107,9 +107,10 @@ fn a_package_manifest_gives_a_cargo_runner_with_the_placeholders_and_an_undo() {
         "cargo llvm-cov --lcov --output-path {up}.recognizer/cache/coverage/{slug}/lcov.info"
     );
     assert_eq!(
-        runner["coverage"]["path"],
+        runner["settings"]["coverage.path"],
         ".recognizer/cache/coverage/{slug}/lcov.info"
     );
+    assert_eq!(runner["settings"]["coverage.format"], "lcov");
     assert_eq!(tool["name"], "cargo-llvm-cov");
     assert_eq!(tool["needed_by"], json!(["core/Cargo.toml"]));
     assert_eq!(

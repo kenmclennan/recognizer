@@ -1,7 +1,9 @@
 {
   "survey_version": 1,
   "version": "0.1.0",
-  "language_display": { "kotlin": "Kotlin" },
+  "language_display": {
+    "kotlin": "Kotlin"
+  },
   "repository": "/Users/example/orders",
   "configured": false,
   "files": null,
@@ -87,11 +89,11 @@
       "directory": ".",
       "from": "build.gradle.kts",
       "command": "./gradlew cleanTest test jacocoTestReport",
-      "coverage": {
-        "path": "build/reports/jacoco/test/jacocoTestReport.xml",
-        "format": "jacoco"
-      },
-      "tool": null
+      "tool": null,
+      "settings": {
+        "coverage.path": "build/reports/jacoco/test/jacocoTestReport.xml",
+        "coverage.format": "jacoco"
+      }
     }
   ],
   "notes": [
