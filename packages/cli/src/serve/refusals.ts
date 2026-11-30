@@ -16,10 +16,6 @@ export function readRunRecordFiles(io: Io, root: string): NamedRunFile[] {
   return new RunLogAdapter(io).recent(root);
 }
 
-export function readRunRecords(io: Io, root: string): RunRecord[] {
-  return readRunRecordFiles(io, root).map(({ record }) => record);
-}
-
 function senseEntries(record: RunRecord) {
   if (record.kind === "sense") {
     return record.entries ?? [];

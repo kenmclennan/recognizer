@@ -5,8 +5,6 @@ packages/app/test/scan-panel-look-root-support.ts
 packages/app/test/setup-fake.ts
 packages/app/test/unit/commits-panel-look.test.ts
 packages/app/test/unit/explorer-health-principles.test.ts
-packages/app/test/unit/explorer-progress-look.test.ts
-packages/app/test/unit/explorer-rebuild-look.test.ts
 packages/app/test/unit/explorer-update-look.test.ts
 packages/app/test/unit/explorer-views-look.test.ts
 packages/app/test/unit/findings-panel-look-root.test.ts
@@ -23,4 +21,3 @@ packages/app/test/unit/scan-panel-look.test.ts
 packages/app/test/unit/scan-panel-state-look.test.ts
 packages/app/test/unit/setup-modal-look.test.ts
 packages/app/test/unit/setup-model.test.ts
-packages/app/test/unit/view-heading-look.test.ts
