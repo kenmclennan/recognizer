@@ -1,6 +1,6 @@
 import type { Repository } from "../../domain/repository.js";
 import type { Measured } from "../../domain/scan-plan.js";
-import { buildFreshness, type Freshness } from "./freshness.js";
+import type { Freshness } from "./freshness.js";
 
 export type SensorFreshness =
   | { kind: "never-run" }
@@ -121,23 +121,6 @@ export function sensorStale(
     (measured !== null && !scope.freshness.valid(measured)) ||
     result.outOfDate.length > 0 ||
     result.missing.length > 0
-  );
-}
-
-export function storedSensorStale(
-  structure: Repository,
-  currentTests: string | null,
-  measured: Measured,
-  scoped: boolean,
-): boolean {
-  return sensorStale(
-    freshnessScope(
-      [...structure.scannedHashes().keys()],
-      structure,
-      buildFreshness(structure, currentTests),
-    ),
-    measured,
-    scoped,
   );
 }
 
