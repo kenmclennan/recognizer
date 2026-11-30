@@ -29,9 +29,9 @@ function request(text: string): "all" | SensorRequest[] {
 }
 
 function ports(world: ScanWorld) {
-  const { sensors, config, clock, catalog, files } = world.fakes;
+  const { sensors, config, clock, catalog, files, findings } = world.fakes;
 
-  return { sensors, config, clock, catalog, files };
+  return { sensors, config, clock, catalog, files, findings };
 }
 
 function attempt(world: ScanWorld, work: () => void): void {

@@ -1,12 +1,16 @@
 import type { ConfigDocument } from "../../../domain/config-document.js";
-import type { Repository } from "../../../domain/repository.js";
-import type { RunEntry } from "../../../domain/run-record.js";
-import type { RunScope } from "../../../domain/run-scope.js";
-import type { PluginProgress } from "../../../domain/scan-event.js";
+import type { Diagnosis } from "../../../domain/diagnosis.js";
+import type {
+  PluginEvent,
+  SuiteDuration,
+} from "../../../domain/plugin-event.js";
 import type { SensorRequest } from "../../../domain/sensor-request.js";
 import type { SensorReport } from "../../plugins/check-sensor.js";
-import type { InstalledRead } from "../../plugins/installed-sensors.js";
-import type { PluginLimits, Say } from "../../shared/ports/process.js";
+import type {
+  InstalledRead,
+  ManifestCommandReader,
+} from "../../plugins/installed-sensors.js";
+import type { PluginLimits } from "../../shared/ports/process.js";
 
 export interface SensorSelectionInput {
   root: string;
@@ -42,18 +46,29 @@ export interface SensorPlan {
   chosen: Record<string, string[]>;
 }
 
-export interface SenseCall {
+export interface SpawnCall {
   root: string;
-  selected: (PlannedSensor & { modules?: number })[];
+  name: string;
+  command: string[];
+  manifest: string[] | null;
   commit: string;
-  scope: RunScope;
-  modified: boolean | null;
-  repository: Repository;
+  output: string;
+  companion: string;
+  env: Record<string, string>;
   limits: PluginLimits;
-  onStart: (name: string) => void;
-  onEvent: (name: string, event: PluginProgress) => void;
-  onEntry: (entry: RunEntry) => void;
-  say: Say;
+  onEvent: (name: string, event: PluginEvent) => void;
+  reporting: () => boolean;
+}
+
+export interface Spawned {
+  reason: string | null;
+  stopped?: boolean;
+  command: string[];
+  status: number | null;
+  stderr: string;
+  diagnosis: Diagnosis | null;
+  firstWorked: number | null;
+  suites: SuiteDuration[];
 }
 
 export interface Sensors {
@@ -66,5 +81,9 @@ export interface Sensors {
     sensors: { name: string; command: string[]; manifest?: string[] }[],
     limits: PluginLimits,
   ): SensorReport[];
-  run(call: SenseCall): Promise<void>;
+  readManifest(
+    limits: PluginLimits,
+    command: string[],
+  ): ReturnType<ManifestCommandReader>;
+  spawn(call: SpawnCall): Promise<Spawned>;
 }

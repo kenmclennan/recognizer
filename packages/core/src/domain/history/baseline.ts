@@ -52,7 +52,7 @@ export function identityKey(entry: BaselineEntry): string {
 
 export function narrowViolationRecord(
   record: Finding,
-  accepted: Set<string>,
+  accepted: ReadonlySet<string>,
 ): Finding | null {
   const edges = record.dependencies ?? [];
 

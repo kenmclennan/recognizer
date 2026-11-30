@@ -15,8 +15,7 @@ from recognizer_sensors.findings import (
     write_atomically,
 )
 from recognizer_sensors.hashes import inputs_map, scan_hashes
-from recognizer_sensors.mutation.runner import STOPPED_STATUS
-from recognizer_sensors.outcome import Outcome
+from recognizer_sensors.outcome import STOPPED_STATUS, Outcome
 from recognizer_sensors.registry import SHIPPED
 from recognizer_sensors.scans import read_scans
 from recognizer_sensors.settings import MeasurementError, Refusal, SettingsError

@@ -7,7 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from recognizer_sensors.crap.lcov import parse_lcov
+from recognizer_sensors.shared.lcov import parse_lcov
 from recognizer_sensors.crap.sensor import measure_file
 
 ROOT = Path(__file__).resolve().parents[3]

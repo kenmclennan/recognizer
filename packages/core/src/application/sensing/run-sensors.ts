@@ -6,6 +6,7 @@ import type { ScopeFile } from "../../domain/sensor-request.js";
 import type { PluginLimits } from "../shared/ports/process.js";
 import type { SensingPorts } from "./internal/sensing-ports.js";
 import type { PlannedSensor } from "./ports/sensors.js";
+import { senseOne } from "./sense-one.js";
 
 export interface RunSensorsInput {
   root: string;
@@ -24,7 +25,7 @@ export async function runSensors(
   ports: SensingPorts,
   input: RunSensorsInput,
 ): Promise<void> {
-  const { sensors, clock } = ports;
+  const { clock } = ports;
   const {
     root,
     selected,
@@ -65,30 +66,30 @@ export async function runSensors(
     }
   }
 
-  await sensors.run({
-    root,
-    selected: runnable.map((one) => ({
-      ...one,
-      ...(scope !== undefined && one.scoped
-        ? { modules: scope.names.length }
-        : {}),
-    })),
-    commit: commit ?? "",
-    scope: runScope,
-    modified,
-    repository,
-    limits,
-    onStart: (name) => {
-      sink.emit({ type: "start", phase: "sense", name });
-    },
-    onEvent: (name, data) => {
-      sink.emit({ type: "plugin", phase: "sense", name, data });
-    },
-    onEntry: (entry) => {
-      recorder.entry(phase, entry);
-    },
-    say: sink.say,
-  });
+  for (const one of runnable) {
+    sink.emit({ type: "start", phase: "sense", name: one.name });
+
+    const entry = await senseOne(
+      ports,
+      {
+        root,
+        commit: commit ?? "",
+        runScope,
+        modified,
+        repository,
+        limits,
+        sink,
+      },
+      {
+        ...one,
+        ...(scope !== undefined && one.scoped
+          ? { modules: scope.names.length }
+          : {}),
+      },
+    );
+
+    recorder.entry(phase, entry);
+  }
 
   if (sink.stopped) {
     return;

@@ -11,13 +11,13 @@ from jsonschema import Draft202012Validator
 from recognizer_sensors import hashes
 from recognizer_sensors.cli import main
 from recognizer_sensors.crap.complexity import cyclomatic_complexity
-from recognizer_sensors.crap.lcov import function_coverage, parse_lcov, read_lcov
 from recognizer_sensors.crap.sensor import parse_settings
 from recognizer_sensors.functions import find_functions
 from recognizer_sensors.identity import assign_identities
 from recognizer_sensors.parsing import parse
 from recognizer_sensors.scans import read_scans
 from recognizer_sensors.settings import SettingsError
+from recognizer_sensors.shared.lcov import function_coverage, parse_lcov, read_lcov
 
 FIXTURE = REPOSITORY / "fixtures" / "crap" / "sample"
 FINDINGS_SCHEMA = REPOSITORY / "schema" / "findings.schema.json"

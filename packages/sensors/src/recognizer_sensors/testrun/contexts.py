@@ -6,8 +6,8 @@ from pathlib import Path
 from coverage import CoverageData
 from coverage.exceptions import CoverageException
 
-from recognizer_sensors.crap.lcov import normalise_path
 from recognizer_sensors.hashes import listed_files
+from recognizer_sensors.shared.lcov import normalise_path
 
 PYTHON_DATA = ".recognizer/cache/coverage/python.data"
 

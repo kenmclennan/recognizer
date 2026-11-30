@@ -1,6 +1,8 @@
 from dataclasses import dataclass, field
 from pathlib import Path
 
+STOPPED_STATUS = 143
+
 
 @dataclass(frozen=True)
 class Overlay:

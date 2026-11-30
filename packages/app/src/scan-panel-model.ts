@@ -180,6 +180,16 @@ function editedFiles(input: PanelInput, modules: string[]): string[] {
   return modules.filter((id) => paths.has(id));
 }
 
+function addedFiles(input: PanelInput): string[] {
+  if (input.scan === null || scopedIds(input) !== null) {
+    return [];
+  }
+
+  return input.scan.changes.files
+    .filter(({ kind }) => kind === "added")
+    .map(({ path }) => path);
+}
+
 export function planRequestOf(given: PanelInput): PlanRequest {
   const input = effectiveInput(given);
 
@@ -190,6 +200,7 @@ export function planRequestOf(given: PanelInput): PlanRequest {
     scope: scopedIds(input),
     changed: structureChanged(input, scopeModules(input)),
     edited: editedFiles(input, scopeModules(input)),
+    added: addedFiles(input),
   };
 }
 

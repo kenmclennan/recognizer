@@ -279,15 +279,19 @@ const setBaseline = (root: Root, ids: string[]) =>
   root.io.files.writeFile(
     `${root.repository}/.recognizer/baselines/violations.json`,
     JSON.stringify({
-      schema_version: 1,
-      violations: ids.map((id) => ({ id })),
+      schema_version: ids[0],
+      violations: [],
     }),
   );
 
-const entry = (id: string) => `\u0000id\u0000${id}`;
+const entry = (id: string) => `baseline schema_version ${id} is not supported`;
 
 const baselines = (root: Root) =>
-  root.view.explorers.flatMap((one) => one.loads.map((load) => load.baseline));
+  root.view.explorers.flatMap((one) =>
+    one.loads.map((load) =>
+      load.baselineProblem == null ? null : [load.baselineProblem],
+    ),
+  );
 
 const loadsReach = (root: Root, count: number) => () =>
   baselines(root).length >= count ? true : undefined;

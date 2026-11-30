@@ -1,3 +1,4 @@
+import { ExtractionRule } from "../../../domain/extraction-rule.js";
 import type { PhaseRecorder } from "../../../domain/phase-recorder.js";
 import { Repository } from "../../../domain/repository.js";
 import type { ScanSink } from "../../../domain/scan-sink.js";
@@ -32,12 +33,25 @@ export function* extractProcess(
 ): Generator<ExtractCall, ExtractOutcome, ExtractResult> {
   const { scanners, structure } = ports;
   const { root, commit, modified, detected, limits, sink, recorder } = input;
-  const decision = scanners.decide(
-    root,
-    input.force,
+  const rule = ExtractionRule.of({
+    force: input.force,
     commit,
-    modified === true,
-  );
+    dirty: modified === true,
+    languages: detected.map((language) => ({
+      language,
+      cached: scanners.cachedExtraction(root, language),
+    })),
+  });
+  const decision =
+    rule.precheck() ??
+    rule.conclude(
+      new Map(
+        detected.map((language) => [
+          language,
+          scanners.installedVersion(language),
+        ]),
+      ),
+    );
   const extract = recorder.start("extract");
 
   sink.emit({

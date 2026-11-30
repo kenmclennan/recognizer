@@ -31,8 +31,9 @@ function syncOver(fakes: ReturnType<typeof createFakes>) {
     discover: () => fakes.scanners.discover(),
     installedPlugins: () => fakes.scanners.installedPlugins(),
     detect: (root, named) => fakes.scanners.detect(root, named),
-    decide: (root, force, commit, dirty) =>
-      fakes.scanners.decide(root, force, commit, dirty),
+    cachedExtraction: (root, language) =>
+      fakes.scanners.cachedExtraction(root, language),
+    installedVersion: (language) => fakes.scanners.installedVersion(language),
     cachedLanguages: (root) => fakes.scanners.cachedLanguages(root),
     readCached: (root, language) => fakes.scanners.readCached(root, language),
     scanFile: (root, language) => fakes.scanners.scanFile(root, language),

@@ -1,9 +1,12 @@
 import { join } from "node:path";
-import type { View, ViewRead, ViewRepository } from "@recognizer/core";
+import {
+  type View,
+  ViewName,
+  type ViewRead,
+  type ViewRepository,
+} from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import { readViewText, serialiseView } from "./view-translator.js";
-
-const NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 
 export class ViewAdapter implements ViewRepository {
   constructor(private readonly io: Io) {}
@@ -16,7 +19,7 @@ export class ViewAdapter implements ViewRepository {
           (entry) => entry.kind === "file" && entry.name.endsWith(".json"),
         )
         .map((entry) => entry.name.slice(0, -".json".length))
-        .filter((name) => NAME.test(name))
+        .filter((name) => ViewName.isValid(name))
         .sort((a, b) => a.localeCompare(b));
     } catch {
       return [];

@@ -16,7 +16,7 @@ from recognizer_sensors.mutation.record import (
     with_conftests,
 )
 from recognizer_sensors.mutation.runner import failed_files
-from recognizer_sensors.mutation.test_files import is_test_entry
+from recognizer_sensors.shared.test_files import is_test_entry
 
 
 def written(root, names):

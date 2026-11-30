@@ -68,6 +68,7 @@ const REQUEST: PlanRequest = {
   scope: null,
   changed: ["a.py", "b.py"],
   edited: [],
+  added: [],
 };
 
 describe("plan service fake", () => {

@@ -17,6 +17,20 @@ import { planFactsOf, planFromFacts } from "./plan-service-fake";
 
 type Listener = (event: { payload: unknown }) => void;
 
+export type Bridge = {
+  invoke: (command: string, args?: Record<string, unknown>) => Promise<unknown>;
+  listeners: Map<string, Set<(event: { payload: unknown }) => void>>;
+  transient: WeakSet<object>;
+};
+
+export function createBridge(): Bridge {
+  return {
+    invoke: async () => undefined,
+    listeners: new Map(),
+    transient: new WeakSet(),
+  };
+}
+
 const hoisted = vi.hoisted(() => ({
   invoke: async (_command: string, _args?: Record<string, unknown>) =>
     undefined as unknown,
@@ -24,46 +38,63 @@ const hoisted = vi.hoisted(() => ({
   transient: new WeakSet<object>(),
 }));
 
-export const bridge = hoisted;
+export const bridge: Bridge = hoisted;
 
-vi.mock("@tauri-apps/api/core", () => ({
-  invoke: (command: string, args?: Record<string, unknown>) =>
-    hoisted.invoke(command, args),
-}));
-vi.mock("@tauri-apps/api/webviewWindow", () => ({
-  getCurrentWebviewWindow: () => ({
-    label: "w-1",
+function coreModule(target: Bridge) {
+  return {
+    invoke: (command: string, args?: Record<string, unknown>) =>
+      target.invoke(command, args),
+  };
+}
+
+function webviewWindowModule(target: Bridge) {
+  return {
+    getCurrentWebviewWindow: () => ({
+      label: "w-1",
+      listen: async (event: string, handler: Listener) => {
+        const set = target.listeners.get(event) ?? new Set();
+
+        set.add(handler);
+        target.listeners.set(event, set);
+
+        return () => set.delete(handler);
+      },
+    }),
+  };
+}
+
+function eventModule(target: Bridge) {
+  return {
     listen: async (event: string, handler: Listener) => {
-      const set = hoisted.listeners.get(event) ?? new Set();
+      const set = target.listeners.get(event) ?? new Set();
 
       set.add(handler);
-      hoisted.listeners.set(event, set);
+      target.transient.add(handler);
+      target.listeners.set(event, set);
 
       return () => set.delete(handler);
     },
-  }),
-}));
-vi.mock("@tauri-apps/api/event", () => ({
-  listen: async (event: string, handler: Listener) => {
-    const set = hoisted.listeners.get(event) ?? new Set();
+  };
+}
 
-    set.add(handler);
-    hoisted.transient.add(handler);
-    hoisted.listeners.set(event, set);
+vi.mock("@tauri-apps/api/core", () => coreModule(hoisted));
+vi.mock("@tauri-apps/api/webviewWindow", () => webviewWindowModule(hoisted));
+vi.mock("@tauri-apps/api/event", () => eventModule(hoisted));
 
-    return () => set.delete(handler);
-  },
-}));
+export function bindBridge(target: Bridge) {
+  vi.doMock("@tauri-apps/api/core", () => coreModule(target));
+  vi.doMock("@tauri-apps/api/webviewWindow", () => webviewWindowModule(target));
+  vi.doMock("@tauri-apps/api/event", () => eventModule(target));
+}
 
-export function attachedCoreListeners(): number {
-  const handlers = hoisted.listeners.get("core-event");
+export function attachedCoreListeners(from: Bridge = bridge): number {
+  const handlers = from.listeners.get("core-event");
 
   if (!handlers) {
     return 0;
   }
 
-  return [...handlers].filter((handler) => !hoisted.transient.has(handler))
-    .length;
+  return [...handlers].filter((handler) => !from.transient.has(handler)).length;
 }
 
 export type Line = Record<string, unknown>;
@@ -106,6 +137,7 @@ export type RecordingView = AppView & {
   loaded(): Loaded | null;
   freshnessOf(name: string): string | undefined;
   rowKindOf(name: string): Promise<string | undefined>;
+  update(): Promise<boolean>;
   rows(): Promise<ReturnType<typeof rowSensors>>;
 };
 
@@ -168,6 +200,43 @@ export function recordingView(): RecordingView {
     return last === null ? null : (last.loads[last.loads.length - 1] ?? null);
   };
 
+  const panelOf = async () => {
+    const host = explorer()?.host;
+    const given = loaded();
+
+    if (host === undefined || given === null) {
+      return undefined;
+    }
+
+    const inputs = await host.port.inputs();
+    const input = {
+      scan: host.scan(),
+      config: inputs.config,
+      registeredSensors: inputs.registeredSensors,
+      describerRegistered: false,
+      sensors: given.sensors,
+      lines: {
+        modules: given.modules,
+        of: () => ({ kind: "missing" as const }),
+      },
+      describedAt: null,
+      ticks: host.ticks(),
+      scans: given.repository,
+      run: host.runState(),
+      scanning: host.running(),
+      now: Date.now(),
+      installed: await host.port.sensorList(),
+      ...(given.freshness === undefined ? {} : { freshness: given.freshness }),
+      tests: given.tests ?? null,
+    };
+    const plan = await planFromFacts(planRequestOf(input), planFactsOf(input));
+
+    return scanPanel({
+      ...input,
+      plan: { view: plan, settled: true },
+    });
+  };
+
   return {
     footer,
     explorers,
@@ -190,46 +259,24 @@ export function recordingView(): RecordingView {
 
       return facts.stale ? "stale" : "current";
     },
-    rowKindOf: async (name) => {
+    rowKindOf: async (name) =>
+      (await panelOf())?.rows.find((row) => row.key === name)?.state.kind,
+    update: async () => {
       const host = explorer()?.host;
-      const given = loaded();
+      const panel = await panelOf();
 
-      if (host === undefined || given === null) {
-        return undefined;
+      if (
+        host === undefined ||
+        panel === undefined ||
+        panel.planned === null ||
+        panel.button.disabled
+      ) {
+        return false;
       }
 
-      const inputs = await host.port.inputs();
-      const input = {
-        scan: host.scan(),
-        config: inputs.config,
-        registeredSensors: inputs.registeredSensors,
-        describerRegistered: false,
-        sensors: given.sensors,
-        lines: {
-          modules: given.modules,
-          of: () => ({ kind: "missing" as const }),
-        },
-        describedAt: null,
-        ticks: host.ticks(),
-        scans: given.repository,
-        run: host.runState(),
-        scanning: host.running(),
-        now: Date.now(),
-        installed: await host.port.sensorList(),
-        ...(given.freshness === undefined
-          ? {}
-          : { freshness: given.freshness }),
-        tests: given.tests ?? null,
-      };
-      const plan = await planFromFacts(
-        planRequestOf(input),
-        planFactsOf(input),
-      );
+      host.run(panel.planned.plan.modules, panel.planned);
 
-      return scanPanel({
-        ...input,
-        plan: { view: plan, settled: true },
-      }).rows.find((row) => row.key === name)?.state.kind;
+      return true;
     },
     rows: async () => {
       const host = explorer()?.host;

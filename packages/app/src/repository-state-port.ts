@@ -1,6 +1,7 @@
 import type {
   DocumentFreshness,
   Finding,
+  ModuleStanding,
   RepositoryState,
   SensorFindingsHeader,
   SuiteStanding,
@@ -23,6 +24,7 @@ export type PluginResults = {
   measured: string[] | null;
   shown: Finding[] | null;
   hidden: Finding[] | null;
+  visible: Finding[] | null;
   sentences: Record<string, string> | null;
   suites: SuiteStanding[] | null;
 };
@@ -31,6 +33,7 @@ export type ResultDocuments = {
   revision: number;
   plugins: Record<string, PluginResults>;
   documentOrder: string[];
+  modules: Record<string, ModuleStanding>;
   refusals: Record<string, Refusal>;
   lastRun: string | null;
 };

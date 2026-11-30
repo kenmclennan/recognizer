@@ -22,7 +22,7 @@ import {
   secondSensorDocument,
   structureDocument,
 } from "../fixtures";
-import { measuredFor, splitFor } from "../freshness-support";
+import { measuredFor, splitFor, standingFor } from "../freshness-support";
 import { type DocScan, repositoryFrom } from "./repository-from";
 
 function parsedOrNull<T>(
@@ -61,25 +61,24 @@ function healthFor(
     parseBaseline(text).map(identityKey),
   );
 
+  const accepted = new Set(parsedBaseline.value ?? []);
+
   return {
-    health: computeHealth(
-      {
-        repository: loaded.repository,
-        policy: parsedPolicy.value,
-        modules: ids,
-        baseline: parsedBaseline.value,
-        baselineProblem: parsedBaseline.problem,
+    health: computeHealth({
+      repository: loaded.repository,
+      policy: parsedPolicy.value,
+      baselineProblem: parsedBaseline.problem,
+      findings,
+      split: splitFor(loaded.repository, findings, null, accepted),
+      standing: standingFor(
+        loaded.repository,
         findings,
-        split: splitFor(loaded.repository, findings, null),
-        measured: measuredFor(
-          loaded.repository,
-          findings,
-          null,
-          parsedPolicy.value,
-        ),
-      },
-      published,
-    ),
+        accepted,
+        measuredFor(loaded.repository, findings, null, parsedPolicy.value),
+        published,
+        ids,
+      ),
+    }),
     ids,
   };
 }
@@ -622,18 +621,21 @@ describe("computeHealth judged per file", () => {
   }
 
   const healthOfDocument = (document: SensorFindings, tests = T) =>
-    computeHealth(
-      {
-        repository: repositoryFrom([scan]),
-        policy: null,
-        modules: ["a.py", "b.py"],
-        baseline: null,
-        findings: [document],
-        split: splitFor(repositoryFrom([scan]), [document], tests),
-        measured: measuredFor(repositoryFrom([scan]), [document], tests),
-      },
-      [],
-    );
+    computeHealth({
+      repository: repositoryFrom([scan]),
+      policy: null,
+      findings: [document],
+      split: splitFor(repositoryFrom([scan]), [document], tests),
+      standing: standingFor(
+        repositoryFrom([scan]),
+        [document],
+        new Set(),
+        measuredFor(repositoryFrom([scan]), [document], tests),
+        [],
+        ["a.py", "b.py"],
+        tests,
+      ),
+    });
 
   it("shows exactly the answered shown list and hides the answered hidden list", () => {
     const document = crap({ "a.py": H1, "b.py": H0 });
@@ -641,23 +643,19 @@ describe("computeHealth judged per file", () => {
 
     expect(document.findings.length).toBeGreaterThan(2);
 
-    const health = computeHealth(
-      {
-        repository: repositoryFrom([scan]),
-        policy: null,
-        modules: ["a.py", "b.py"],
-        baseline: null,
-        findings: [document],
-        split: {
-          crap: {
-            shown: [third as Finding],
-            hidden: [first as Finding, second as Finding],
-          },
+    const health = computeHealth({
+      repository: repositoryFrom([scan]),
+      policy: null,
+      findings: [document],
+      split: {
+        crap: {
+          shown: [third as Finding],
+          hidden: [first as Finding, second as Finding],
+          visible: [third as Finding],
         },
-        measured: {},
       },
-      [],
-    );
+      standing: {},
+    });
 
     expect(health.documents[0]?.findings.map((f) => f.id)).toEqual([third?.id]);
     expect(health.hidden[0]?.findings.map((f) => f.id)).toEqual([
@@ -695,18 +693,20 @@ describe("computeHealth judged per file", () => {
 
     expect(Object.values(measured).flat().length).toBeGreaterThan(0);
 
-    const health = computeHealth(
-      {
-        repository: repositoryFrom([scan]),
-        policy: null,
-        modules: ["a.py", "b.py"],
-        baseline: null,
-        findings: [],
-        split: {},
+    const health = computeHealth({
+      repository: repositoryFrom([scan]),
+      policy: null,
+      findings: [],
+      split: {},
+      standing: standingFor(
+        repositoryFrom([scan]),
+        [],
+        new Set(),
         measured,
-      },
-      [],
-    );
+        [],
+        ["a.py", "b.py"],
+      ),
+    });
 
     expect(health.disc("a.py")).toBe("green");
     expect(health.disc("b.py")).toBe("grey");
@@ -714,18 +714,21 @@ describe("computeHealth judged per file", () => {
 
   it("leaves every file grey when nothing is listed measured though the inputs match", () => {
     const document = { ...crap({ "a.py": H1, "b.py": H2 }), findings: [] };
-    const health = computeHealth(
-      {
-        repository: repositoryFrom([scan]),
-        policy: null,
-        modules: ["a.py", "b.py"],
-        baseline: null,
-        findings: [document],
-        split: splitFor(repositoryFrom([scan]), [document], T),
-        measured: {},
-      },
-      [],
-    );
+    const health = computeHealth({
+      repository: repositoryFrom([scan]),
+      policy: null,
+      findings: [document],
+      split: splitFor(repositoryFrom([scan]), [document], T),
+      standing: standingFor(
+        repositoryFrom([scan]),
+        [document],
+        new Set(),
+        {},
+        [],
+        ["a.py", "b.py"],
+        T,
+      ),
+    });
 
     expect(health.disc("a.py")).toBe("grey");
     expect(health.disc("b.py")).toBe("grey");
@@ -782,5 +785,66 @@ describe("computeHealth policy problems", () => {
   it("gives none without a policy and none for a policy that does not parse", () => {
     expect(problemsFor(null)).toEqual([]);
     expect(problemsFor("entry: [unbalanced")).toEqual([]);
+  });
+});
+
+describe("computeHealth reads the answered standing", () => {
+  const document = structureDocument("check", fixturePolicy("check"));
+
+  it("takes a disc from the answer, never from the findings", () => {
+    const { repository } = fixtureScan("check", "scan.json", CURRENT);
+    const [named, other] = repository.files.map((file) => file.path);
+    const health = computeHealth({
+      repository,
+      policy: null,
+      findings: [],
+      split: {},
+      standing: { [named as string]: { disc: "red", findings: [] } },
+    });
+
+    expect(repository.files.length).toBeGreaterThan(1);
+    expect(health.disc(named as string)).toBe("red");
+    expect(health.disc(other as string)).toBe("grey");
+  });
+
+  it("leaves every disc grey when the answer holds no standing", () => {
+    const { repository: checked } = fixtureScan("check", "scan.json", CURRENT);
+    const shown = splitFor(checked, [document], null);
+    const health = computeHealth({
+      repository: checked,
+      policy: null,
+      findings: [document],
+      split: shown,
+      standing: {},
+    });
+
+    expect(shown.structure?.shown.length).toBeGreaterThan(0);
+    expect(checked.files.length).toBeGreaterThan(0);
+
+    for (const file of checked.files) {
+      expect(health.disc(file.path)).toBe("grey");
+    }
+  });
+
+  it("draws documents from the visible list and hidden from the hidden list", () => {
+    const { repository: checked } = fixtureScan("check", "scan.json", CURRENT);
+    const [first, second] = document.findings;
+    const health = computeHealth({
+      repository: checked,
+      policy: null,
+      findings: [document],
+      split: {
+        structure: {
+          shown: [first as Finding, second as Finding],
+          hidden: [second as Finding],
+          visible: [first as Finding],
+        },
+      },
+      standing: {},
+    });
+
+    expect(document.findings.length).toBeGreaterThan(1);
+    expect(health.documents[0]?.findings).toEqual([first]);
+    expect(health.hidden[0]?.findings).toEqual([second]);
   });
 });

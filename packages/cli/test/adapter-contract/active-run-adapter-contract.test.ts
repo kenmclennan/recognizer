@@ -10,21 +10,21 @@ import {
 import { join } from "node:path";
 import { Run } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
-import { ActiveRunAdapter } from "../src/adapters/filesystem/active-run-adapter.js";
-import { RunLogAdapter } from "../src/adapters/filesystem/run-log-adapter.js";
+import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
+import { ActiveRunAdapter } from "../../src/adapters/filesystem/active-run-adapter.js";
+import { RunLogAdapter } from "../../src/adapters/filesystem/run-log-adapter.js";
 import {
   logDirectory,
   openPhasedRunLog,
-} from "../src/adapters/filesystem/run-log-files.js";
+} from "../../src/adapters/filesystem/run-log-files.js";
 import {
   markerPath,
   progressPath,
-} from "../src/adapters/filesystem/scan-run-paths.js";
-import { nodeIo } from "../src/cli.js";
-import { validateRunRecord } from "../src/log-document.js";
-import { parseMarker, type ScanRunRecord } from "../src/scan-marker.js";
-import { REPO } from "./helpers.js";
+} from "../../src/adapters/filesystem/scan-run-paths.js";
+import { nodeIo } from "../../src/cli.js";
+import { validateRunRecord } from "../../src/log-document.js";
+import { parseMarker, type ScanRunRecord } from "../../src/scan-marker.js";
+import { REPO } from "../helpers.js";
 
 const RUN_ID = "11111111-2222-3333-4444-555555555555";
 

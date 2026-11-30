@@ -181,6 +181,7 @@ function bindDecisions(
     clock: ports.clock,
     catalog: ports.catalog,
     files: ports.files,
+    findings: ports.findings,
   };
   const describing: DescribingPorts = {
     describer: ports.describer,
@@ -245,8 +246,8 @@ function planPhasesOver(ports: PlanningPorts): PlanPhases {
     readSensorRows: (root) => ports.sensors.registered(root),
     readModules: (root) =>
       ports.structure.read(root).files.map(({ path }) => path),
-    findSensorGaps: (root, rows, modules, edited) =>
-      findSensorGaps(ports, root, rows, modules, edited),
+    findSensorGaps: (root, rows, modules, edited, added) =>
+      findSensorGaps(ports, root, rows, modules, edited, added),
     findDescribeGap: (root, modules) => findDescribeGap(ports, root, modules),
     findMissedModules: (root, rows, found) =>
       findMissedModules(ports, root, rows, found),

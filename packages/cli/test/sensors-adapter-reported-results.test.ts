@@ -10,7 +10,7 @@ import {
 } from "../src/adapters/filesystem/findings-files.js";
 import { nodeIo } from "../src/cli.js";
 import { createPluginLimits } from "../src/plugin-run.js";
-import { runSensors } from "../src/run-sensors.js";
+import { senseWith } from "./run-sensors-plugin.js";
 
 const COMMIT = "abc123";
 
@@ -126,7 +126,7 @@ async function go(
   onEvent?: (name: string, event: { event: string }) => void,
 ) {
   const file = pluginFile(root, script);
-  const entries = await runSensors({
+  const entries = await senseWith({
     io,
     root,
     commit: COMMIT,
@@ -463,7 +463,7 @@ fs.writeFileSync(output, JSON.stringify({
 `,
     );
 
-    const [entry] = await runSensors({
+    const [entry] = await senseWith({
       io,
       root,
       commit: COMMIT,

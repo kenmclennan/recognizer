@@ -3,7 +3,8 @@ import type { Loaded } from "./scan-loading";
 function sensed(loaded: Loaded): string {
   return JSON.stringify([
     loaded.policy,
-    loaded.baseline,
+    loaded.standing,
+    loaded.baselineProblem ?? null,
     loaded.findings,
     loaded.split,
     loaded.measured,

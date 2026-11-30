@@ -9,7 +9,7 @@ const BASE: Loaded = {
   scans: [],
   repository: Repository.empty,
   policy: [],
-  baseline: ["b"],
+  standing: { a: { disc: "red", findings: [] } },
   notices: [],
   findings: [],
   split: {},
@@ -33,8 +33,16 @@ describe("loadedUnchanged", () => {
 
   it.each([
     ["policy", { policy: null }],
-    ["baseline", { baseline: null }],
-    ["split", { split: { x: { shown: [{ id: "a" } as never], hidden: [] } } }],
+    ["standing", { standing: { a: { disc: "amber" as const, findings: [] } } }],
+    ["baselineProblem", { baselineProblem: "unreadable" }],
+    [
+      "split",
+      {
+        split: {
+          x: { shown: [{ id: "a" } as never], hidden: [], visible: [] },
+        },
+      },
+    ],
     ["measured", { measured: { x: ["a"] } }],
     ["findings", { findings: [{ sensor: "x" } as never] }],
     ["sensors", { sensors: [{ name: "x" } as never] }],
@@ -92,7 +100,6 @@ describe("sameStructure", () => {
       sameStructure(WITH_SCAN, {
         ...WITH_SCAN,
         policy: null,
-        baseline: null,
         findings: [{ sensor: "x" } as never],
         sensors: [{ name: "x" } as never],
         overlays: [],

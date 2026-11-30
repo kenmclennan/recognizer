@@ -1,0 +1,208 @@
+import { describe, expect, it } from "vitest";
+import {
+  Finding,
+  moduleStandings,
+  type Principle,
+  type SensorFindings,
+  visibleFindings,
+} from "../../src/index.js";
+
+const MODULES = ["a.py", "b.py", "c.py", "d.py"];
+
+function violation(from: string, to: string): Finding {
+  return Finding.stored({
+    id: `violation:${from}->${to}`,
+    kind: "rule-violation",
+    severity: "violation",
+    principle: "dependency-rule",
+    summary: `depends on ${to} at line 1`,
+    files: [from],
+    dependencies: [
+      {
+        from,
+        to,
+        kind: "depends",
+        lines: [1],
+        rules: [{ type: "forbid", pattern: `${from}->${to}` }],
+      },
+    ],
+  });
+}
+
+function grouped(from: string, targets: string[]): Finding {
+  return Finding.stored({
+    id: `violation:${from}->group`,
+    kind: "rule-violation",
+    severity: "violation",
+    principle: "dependency-rule",
+    summary: targets.join("; "),
+    files: [from],
+    dependencies: targets.map((to) => ({
+      from,
+      to,
+      kind: "depends",
+      lines: [1],
+      rules: [{ type: "forbid", pattern: `${from}->${to}` }],
+    })),
+  });
+}
+
+function warning(file: string, principle = "reduce-risk"): Finding {
+  return Finding.stored({
+    id: `warning:${file}:${principle}`,
+    kind: "crap",
+    severity: "warning",
+    principle,
+    summary: `${file} is risky`,
+    files: [file],
+  });
+}
+
+function documentOf(name: string, findings: Finding[]): SensorFindings {
+  return {
+    sensor: { name, version: "1" },
+    commit: "c",
+    modified: false,
+    settings: {},
+    findings,
+  };
+}
+
+const key = (from: string, to: string) => `${from}\u0000${to}\u0000depends`;
+
+describe("visibleFindings", () => {
+  it("keeps a warning and an unlisted violation and drops a listed one", () => {
+    const listed = violation("a.py", "b.py");
+    const unlisted = violation("c.py", "d.py");
+    const risky = warning("a.py");
+    const accepted = new Set([key("a.py", "b.py")]);
+
+    expect(accepted.size).toBeGreaterThan(0);
+    expect(visibleFindings([listed, unlisted, risky], accepted)).toEqual([
+      unlisted,
+      risky,
+    ]);
+  });
+
+  it("keeps only the unlisted imports of a grouped finding", () => {
+    const accepted = new Set([key("a.py", "b.py")]);
+    const [kept] = visibleFindings(
+      [grouped("a.py", ["b.py", "c.py"])],
+      accepted,
+    );
+
+    expect(accepted.size).toBeGreaterThan(0);
+    expect(kept?.dependencies?.map((edge) => edge.to)).toEqual(["c.py"]);
+  });
+});
+
+describe("moduleStandings", () => {
+  const measured = new Set(["a.py", "b.py", "c.py"]);
+  const standings = (
+    findings: Finding[],
+    extra: Partial<Parameters<typeof moduleStandings>[0]> = {},
+  ) =>
+    moduleStandings({
+      modules: MODULES,
+      documents: [documentOf("structure", findings)],
+      measured,
+      published: [],
+      ...extra,
+    });
+
+  it("is red for a violation, amber for a warning, green when measured and clean", () => {
+    const result = standings([violation("a.py", "b.py"), warning("b.py")]);
+
+    expect(result["a.py"]?.disc).toBe("red");
+    expect(result["b.py"]?.disc).toBe("amber");
+    expect(result["c.py"]).toEqual({ disc: "green", findings: [] });
+  });
+
+  it("leaves out a module that is unmeasured with no findings", () => {
+    const result = standings([]);
+
+    expect(Object.keys(result).length).toBeGreaterThan(0);
+    expect(result["d.py"]).toBeUndefined();
+  });
+
+  it("is amber with only the warning when the violation is baselined", () => {
+    const accepted = new Set([key("a.py", "b.py")]);
+    const visible = visibleFindings(
+      [violation("a.py", "b.py"), warning("a.py")],
+      accepted,
+    );
+    const result = standings(visible);
+
+    expect(accepted.size).toBeGreaterThan(0);
+    expect(result["a.py"]?.disc).toBe("amber");
+    expect(result["a.py"]?.findings.map((note) => note.severity)).toEqual([
+      "warning",
+    ]);
+  });
+
+  it("is green when measured and absent when not, once a lone violation is baselined", () => {
+    const accepted = new Set([key("a.py", "b.py"), key("d.py", "a.py")]);
+    const visible = visibleFindings(
+      [violation("a.py", "b.py"), violation("d.py", "a.py")],
+      accepted,
+    );
+    const result = standings(visible);
+
+    expect(accepted.size).toBeGreaterThan(0);
+    expect(result["a.py"]).toEqual({ disc: "green", findings: [] });
+    expect(result["d.py"]).toBeUndefined();
+  });
+
+  it("gives no entry to a finding on an id outside the modules", () => {
+    const result = standings([warning("elsewhere.py")]);
+
+    expect(result["elsewhere.py"]).toBeUndefined();
+    expect(Object.keys(result)).not.toContain("elsewhere.py");
+    expect(MODULES.length).toBeGreaterThan(0);
+  });
+
+  it("lists violations before warnings, in document order across documents", () => {
+    const result = moduleStandings({
+      modules: MODULES,
+      documents: [
+        documentOf("lint", [warning("a.py", "first")]),
+        documentOf("structure", [
+          warning("a.py", "second"),
+          violation("a.py", "b.py"),
+        ]),
+      ],
+      measured,
+      published: [],
+    });
+
+    expect(result["a.py"]?.findings.map((note) => note.severity)).toEqual([
+      "violation",
+      "warning",
+      "warning",
+    ]);
+    expect(result["a.py"]?.findings.map((note) => note.why).slice(1)).toEqual([
+      "first",
+      "second",
+    ]);
+  });
+
+  it("names a warning by the published principle, else by its id", () => {
+    const published: Principle[] = [{ id: "custom", name: "Custom name" }];
+    const named = standings([warning("a.py", "custom")], { published });
+    const unnamed = standings([warning("a.py", "custom")]);
+
+    expect(named["a.py"]?.findings[0]?.why).toBe("Custom name");
+    expect(unnamed["a.py"]?.findings[0]?.why).toBe("custom");
+  });
+
+  it("is empty with no documents and nothing measured", () => {
+    expect(
+      moduleStandings({
+        modules: MODULES,
+        documents: [],
+        measured: new Set(),
+        published: [],
+      }),
+    ).toEqual({});
+  });
+});

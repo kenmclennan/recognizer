@@ -7,6 +7,7 @@ import {
   type Diagnosis,
   type DocumentFreshness,
   type Finding,
+  type ModuleStanding,
   type PolicyRule,
   type Principle,
   type SensorFindingsHeader,
@@ -45,6 +46,7 @@ export type FindingsFiles = {
     modifiedMs: number | null;
     shown: Finding[];
     hidden: Finding[];
+    visible: Finding[];
     sentences?: Record<string, string> | null;
     measured: string[];
     suites?: SuiteStanding[] | null;
@@ -61,6 +63,7 @@ export type StoredResults = {
   findings: FindingsFiles;
   overlays: OverlayFiles;
   documentOrder: string[];
+  standing: Record<string, ModuleStanding>;
   refusals: Record<string, Refusal>;
   freshness: Record<string, DocumentFreshness>;
   lastRun: string | null;
@@ -180,6 +183,7 @@ export const inertSensors: SensorsPort = {
     findings: { files: [], refused: [] },
     overlays: { files: [], refused: [] },
     documentOrder: [],
+    standing: {},
     refusals: {},
     freshness: {},
     lastRun: null,
@@ -345,8 +349,8 @@ export async function senseRepository(
 function splitOf(files: FindingsFiles["files"]): Loaded["split"] {
   const split: Loaded["split"] = {};
 
-  for (const { name, shown, hidden, sentences } of files) {
-    split[name] = { shown, hidden, sentences: sentences ?? {} };
+  for (const { name, shown, hidden, visible, sentences } of files) {
+    split[name] = { shown, hidden, visible, sentences: sentences ?? {} };
   }
 
   return split;
@@ -397,8 +401,8 @@ export async function withSensors(
   return {
     ...loaded,
     policy: inputs.policy,
-    baseline: inputs.baseline,
     baselineProblem: inputs.baselineProblem,
+    standing: stored.standing,
     findings: findingsOf(stored),
     sensors: run.statuses.map((status) =>
       status.status !== "failed" && refusals[status.name] !== undefined

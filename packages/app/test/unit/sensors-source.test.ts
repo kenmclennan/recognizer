@@ -66,6 +66,7 @@ describe("sensorsSource", () => {
       findings: {} as never,
       shown: [],
       hidden: [],
+      visible: [],
       measured: [],
       overlay: {} as never,
     });

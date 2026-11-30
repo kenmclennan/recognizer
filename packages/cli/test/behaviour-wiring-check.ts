@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { basename, join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 
 export type ExceptionCategory = "pure-domain" | "adapter-contract";
 
@@ -28,12 +28,25 @@ const WIRING_MODULES = [
 ];
 
 const IMPORT_PATH = /(?:from|import\(|mock\()\s*["']([^"']+)["']/g;
-const ADAPTER_CONSTRUCTION = /new [A-Z][A-Za-z]*Adapter\(/;
+const ADAPTER_CONSTRUCTION = /new ([A-Z][A-Za-z]*Adapter)\(/g;
 const TIMING_CALL = /\btimeEndToEnd\(/;
+const MANIFEST_VALIDATORS =
+  /import\s*\{[^}]*\bdocumentValidators\b[^}]*\}\s*from\s*["'][^"']*manifest-ports(?:\.js)?["']/;
+const SANCTIONED_SUPPORT = /(^|\/)(roots|support\/[^"']*)$/;
 
-export function wiredByHand(text: string): boolean {
-  if (ADAPTER_CONSTRUCTION.test(text)) {
-    return true;
+function kebab(name: string): string {
+  return name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+}
+
+export function wiringOf(text: string): Set<string> {
+  const wired = new Set<string>();
+
+  for (const match of text.matchAll(ADAPTER_CONSTRUCTION)) {
+    wired.add(kebab(match[1] ?? ""));
+  }
+
+  if (MANIFEST_VALIDATORS.test(text)) {
+    wired.add("manifest-ports");
   }
 
   for (const match of text.matchAll(IMPORT_PATH)) {
@@ -44,15 +57,87 @@ export function wiredByHand(text: string): boolean {
     }
 
     if (path.includes("src/adapters/")) {
-      return true;
+      wired.add(basename(path));
     }
 
     if (WIRING_MODULES.some((module) => path.endsWith(module))) {
-      return true;
+      wired.add(`wiring:${basename(path)}`);
     }
   }
 
-  return false;
+  return wired;
+}
+
+export function wiredByHand(text: string): boolean {
+  return wiringOf(text).size > 0;
+}
+
+function helperImports(
+  repositoryRoot: string,
+  testDirectory: string,
+  file: string,
+  text: string,
+): string[] {
+  const found: string[] = [];
+
+  for (const match of text.matchAll(IMPORT_PATH)) {
+    const raw = (match[1] ?? "").replace(/\.js$/, "");
+
+    if (!raw.startsWith(".")) {
+      continue;
+    }
+
+    const target = join(dirname(file), raw);
+
+    if (
+      !target.startsWith(`${testDirectory}/`) ||
+      SANCTIONED_SUPPORT.test(raw) ||
+      SANCTIONED_SUPPORT.test(target.slice(testDirectory.length + 1))
+    ) {
+      continue;
+    }
+
+    const candidate = `${target}.ts`;
+
+    if (
+      !candidate.endsWith(".test.ts") &&
+      existsSync(join(repositoryRoot, candidate))
+    ) {
+      found.push(candidate);
+    }
+  }
+
+  return found;
+}
+
+export function wiringThroughHelpers(
+  repositoryRoot: string,
+  testDirectory: string,
+  file: string,
+): Set<string> {
+  const wired = new Set<string>();
+  const seen = new Set<string>();
+  const queue = [file];
+
+  while (queue.length > 0) {
+    const current = queue.pop() as string;
+
+    if (seen.has(current)) {
+      continue;
+    }
+
+    seen.add(current);
+
+    const text = readFileSync(join(repositoryRoot, current), "utf8");
+
+    for (const item of wiringOf(text)) {
+      wired.add(item);
+    }
+
+    queue.push(...helperImports(repositoryRoot, testDirectory, current, text));
+  }
+
+  return wired;
 }
 
 export function callsTimingHelper(text: string): boolean {
@@ -126,14 +211,20 @@ export function adapterStems(adaptersDirectory: string): Set<string> {
   );
 }
 
+const CONTRACT_FOLDERS = /(^|\/)(adapter-contract|end-to-end)\//;
+
 export function adapterContractReason(
   file: string,
   stems: Set<string>,
+  wired: Set<string>,
 ): string | null {
   const stem = basename(file).replace(/\.test\.ts$/, "");
 
   for (const known of stems) {
-    if (stem === known || stem.startsWith(`${known}-`)) {
+    if (
+      (stem === known || stem.startsWith(`${known}-`)) &&
+      [...wired].every((item) => item === known)
+    ) {
       return `its subject is the adapter ${known}, so it constructs it by design`;
     }
   }
@@ -147,18 +238,24 @@ export function checkWiring(options: {
   baseline: string[];
   exceptions: Exception[];
   stems: Set<string>;
-  detect?: (text: string) => boolean;
 }): WiringReport {
-  const detect = options.detect ?? wiredByHand;
   const files = listTestFiles(options.repositoryRoot, options.testDirectory);
   const flagged: string[] = [];
   const timedAndWired: string[] = [];
+  const wiredOf = new Map<string, Set<string>>();
 
   for (const file of files) {
     const text = readFileSync(join(options.repositoryRoot, file), "utf8");
 
-    if (detect(text)) {
+    const wired = wiringThroughHelpers(
+      options.repositoryRoot,
+      options.testDirectory,
+      file,
+    );
+
+    if (wired.size > 0) {
       flagged.push(file);
+      wiredOf.set(file, wired);
 
       if (callsTimingHelper(text)) {
         timedAndWired.push(file);
@@ -170,7 +267,13 @@ export function checkWiring(options: {
   const baseline = new Set(options.baseline);
   const excepted = flagged.filter(
     (file) =>
-      named.has(file) || adapterContractReason(file, options.stems) !== null,
+      named.has(file) ||
+      CONTRACT_FOLDERS.test(file) ||
+      adapterContractReason(
+        file,
+        options.stems,
+        wiredOf.get(file) ?? new Set(),
+      ) !== null,
   );
   const unlisted = flagged.filter(
     (file) => !excepted.includes(file) && !baseline.has(file),
