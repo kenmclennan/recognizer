@@ -163,6 +163,24 @@ mod tests {
     use super::*;
     use tempfile::TempDir;
 
+    #[test]
+    fn every_case_in_the_shared_view_name_table_agrees_with_valid_name() {
+        let text = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../../fixtures/view-names/syntax.json"
+        ))
+        .unwrap();
+        let cases: Vec<serde_json::Value> = serde_json::from_str(&text).unwrap();
+
+        assert!(cases.len() > 18);
+
+        for case in cases {
+            let name = case["name"].as_str().unwrap();
+
+            assert_eq!(valid_name(name), case["ok"].as_bool().unwrap(), "{name:?}");
+        }
+    }
+
     fn repo() -> TempDir {
         let dir = TempDir::new().unwrap();
 

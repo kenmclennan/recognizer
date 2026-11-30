@@ -289,6 +289,7 @@ The words recognizer's code, docs and interface use. A term is added here before
 | Rail | The thin strip of icons at the window's far left, one per left-hand panel; an icon opens its panel, or closes it when it is open. |
 | Files panel | The rail's panel holding the tree. |
 | Saved view | A named view committed at `.recognizer/views/<name>.json`: its title, its description, the commit it was saved at, its steps and its notes. |
+| View name | The name a saved view's file carries: an ASCII letter or digit, then letters, digits, `-` and `_`, 64 characters at most. Core's `ViewName` is its one TypeScript definition and `valid_name` in the app's Rust its one copy, held equal by `fixtures/view-names/syntax.json`. |
 | Modified view | A saved view whose canvas contents differ from its saved file, shown by the muted "modified" beside its name; panning and zooming do not count. |
 | Revert | The view bar's button that restores a modified saved view's saved contents and camera, with Undo, or only the camera when that is all that moved. |
 | Unsaved-changes dialog | The dialog, centred over the window on a dimmed backdrop, that asks whether to save a modified view before Clear or opening another view closes it. |

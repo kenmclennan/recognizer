@@ -1,6 +1,9 @@
-import type { View, ViewRead, ViewRepository } from "../../src/index.js";
-
-const NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
+import {
+  type View,
+  ViewName,
+  type ViewRead,
+  type ViewRepository,
+} from "../../src/index.js";
 
 export class FakeViewRepository implements ViewRepository {
   readonly views = new Map<string, View>();
@@ -10,7 +13,7 @@ export class FakeViewRepository implements ViewRepository {
 
   names(): string[] {
     return [...this.views.keys(), ...this.invalid.keys()]
-      .filter((name) => NAME.test(name))
+      .filter((name) => ViewName.isValid(name))
       .sort((a, b) => a.localeCompare(b));
   }
 

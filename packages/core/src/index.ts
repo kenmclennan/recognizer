@@ -326,6 +326,7 @@ export * from "./domain/violation.js";
 export * from "./domain/visualisation/caller-index.js";
 export * from "./domain/visualisation/stale-reason.js";
 export * from "./domain/visualisation/view.js";
+export * from "./domain/visualisation/view-name.js";
 export * from "./domain/visualisation/view-notes.js";
 export * from "./domain/visualisation/view-range.js";
 export * from "./domain/visualisation/view-repository.js";
