@@ -74,7 +74,9 @@ describe("sensorsSource", () => {
     const stored = await source.readResults();
 
     expect(stored.findings.files.map(({ name }) => name)).toEqual(["crap"]);
-    expect(stored.findings.refused).toEqual(["mutation"]);
+    expect(stored.findings.refused).toEqual([
+      { name: "mutation", reason: "bad json" },
+    ]);
     expect(stored.overlays.files.map(({ name }) => name)).toEqual(["crap"]);
     expect(results.cleared).toEqual([]);
   });

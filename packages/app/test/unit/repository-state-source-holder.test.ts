@@ -32,6 +32,38 @@ describe("repository state holder", () => {
     expect((await holder.latest()).revision).toBe(2);
   });
 
+  it("keys the held revision by stream and revision, and has none before any state", async () => {
+    const { source, emit } = scriptedBridge();
+    const holder = createRepositoryStateHolder(source);
+
+    expect(holder.revisionKey()).toBe("none");
+
+    await holder.start();
+
+    expect(holder.revisionKey()).toBe("none");
+
+    emit({ stream: "r1", window: "w-1", state: snapshotOf(5, ["crap"]) });
+
+    const first = holder.revisionKey();
+
+    expect(first).not.toBe("none");
+
+    emit({ stream: "r1", window: "w-1", state: snapshotOf(5, ["crap"]) });
+
+    expect(holder.revisionKey()).toBe(first);
+
+    emit({ stream: "r1", window: "w-1", state: snapshotOf(6, ["crap"]) });
+
+    const second = holder.revisionKey();
+
+    expect(second).not.toBe(first);
+
+    emit({ stream: "r2", window: "w-1", state: snapshotOf(1, ["crap"]) });
+
+    expect(holder.revisionKey()).not.toBe(second);
+    expect(holder.revisionKey()).not.toBe(first);
+  });
+
   it("ignores a revision older than the one it holds", async () => {
     const { holder, publish } = holderOver();
 

@@ -268,9 +268,12 @@ describe("senseRepository", () => {
         ({ name }) => name === "structure",
       );
 
-      expect(rows).toEqual([
-        { name: "structure", status: "failed", reason: "could not be read" },
-      ]);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ name: "structure", status: "failed" });
+      expect((rows[0] as { reason: string }).reason).not.toBe("");
+      expect((rows[0] as { reason: string }).reason).not.toBe(
+        "could not be read",
+      );
     },
     TIMEOUT,
   );
@@ -285,6 +288,12 @@ describe("senseRepository", () => {
       const sensors = await statusesOf(root);
 
       expect(statusOf(sensors, "crap")).toMatchObject({ status: "failed" });
+
+      const crapReason = (statusOf(sensors, "crap") as { reason: string })
+        .reason;
+
+      expect(crapReason).not.toBe("");
+      expect(crapReason).not.toBe("could not be read");
 
       const config = configOf(`sensors:
   crap: {}

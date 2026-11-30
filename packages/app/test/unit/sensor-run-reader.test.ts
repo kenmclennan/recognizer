@@ -73,7 +73,7 @@ describe("senseRepository over the row states core publishes", () => {
   const statusesFor = async (
     files: Record<string, string>,
     rows: Parameters<typeof senseRepository>[4],
-    refused: string[] = [],
+    refused: { name: string; reason: string }[] = [],
     registeredSensors: string[] = [],
   ) => {
     const reader = readerOf(files);
@@ -108,18 +108,52 @@ describe("senseRepository over the row states core publishes", () => {
     expect(stale.find(({ name }) => name === "lint")?.status).toBe("stale");
   });
 
-  it("builds a failed row with the could-not-be-read reason from a published failed state, and one from a refused name core does not list", async () => {
-    const statuses = await statusesFor({}, { broken: "failed" }, ["skewed"]);
+  it("builds a failed row from a published failed state with the file's own reason, and none from a refused name core does not list", async () => {
+    const statuses = await statusesFor({}, { broken: "failed" }, [
+      { name: "broken", reason: "bad json" },
+      { name: "skewed", reason: "bad json" },
+    ]);
+
+    expect(statuses.find(({ name }) => name === "broken")).toEqual({
+      name: "broken",
+      status: "failed",
+      reason: "bad json",
+    });
+    expect(statuses.find(({ name }) => name === "skewed")).toBeUndefined();
+  });
+
+  it("falls back to the could-not-be-read reason when no file error is available", async () => {
+    const statuses = await statusesFor({}, { broken: "failed" }, []);
 
     expect(statuses.find(({ name }) => name === "broken")).toEqual({
       name: "broken",
       status: "failed",
       reason: "could not be read",
     });
-    expect(statuses.find(({ name }) => name === "skewed")).toMatchObject({
-      status: "failed",
-      reason: "could not be read",
-    });
+  });
+
+  it("shows a refused name as ran when core's row says ran and the file is readable", async () => {
+    const statuses = await statusesFor(lint, { lint: "ran" }, [
+      { name: "lint", reason: "x" },
+    ]);
+
+    expect(statuses.find(({ name }) => name === "lint")?.status).toBe("ran");
+    expect(
+      statuses.some(
+        ({ name, status }) => name === "lint" && status === "failed",
+      ),
+    ).toBe(false);
+  });
+
+  it("builds one failed structure row with its own reason from a refused structure file", async () => {
+    const statuses = await statusesFor({}, {}, [
+      { name: "structure", reason: "bad json" },
+    ]);
+    const rows = statuses.filter(({ name }) => name === "structure");
+
+    expect(rows).toEqual([
+      { name: "structure", status: "failed", reason: "bad json" },
+    ]);
   });
 
   it("builds a not run row from a published not run state and from a registered name core does not list", async () => {
