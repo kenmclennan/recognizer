@@ -47,6 +47,7 @@ import {
 } from "../../domain/run/structural-analysis.js";
 import { unreadableFindingsOf } from "../../domain/run/unreadable-findings.js";
 import type { RunLogRepository } from "../../domain/run-log-repository.js";
+import type { Measured } from "../../domain/scan-plan.js";
 import type { SensorFindingsHeader } from "../../domain/sensor-findings.js";
 import type { StructureRepository } from "../../domain/structure-repository.js";
 import {
@@ -57,7 +58,8 @@ import type {
   InstalledRead,
   SensorInEffect,
 } from "../plugins/installed-sensors.js";
-import { documentFreshness } from "../sensing/freshness.js";
+import { buildFreshness } from "../sensing/freshness.js";
+import { freshnessScope, sensorStale } from "../sensing/sensor-freshness.js";
 import type { Clock } from "../shared/ports/clock.js";
 import type { BaselineText, CurrentTests } from "./ports/current-tests.js";
 import type { PublishedRules } from "./ports/published-rules.js";
@@ -824,6 +826,11 @@ export class RepositoryStateHolder {
     currentTests: string | null,
   ): Record<string, SensorRowState> {
     const rows: Record<string, SensorRowState> = {};
+    const scope = freshnessScope(
+      [...structure.scannedHashes().keys()],
+      structure,
+      buildFreshness(structure, currentTests),
+    );
     const registered = new Set(this.registered);
     const names = new Set([
       ...this.registry.entries
@@ -835,21 +842,23 @@ export class RepositoryStateHolder {
     for (const name of [...names].sort()) {
       const stored = this.storedFacts.get(name);
 
+      const scoped =
+        this.registry.entries.find((entry) => entry.name === name)?.manifest
+          ?.scoped ?? false;
+      const measured: Measured | null =
+        stored === undefined || stored.unreadable === true
+          ? null
+          : {
+              ...(stored.inputs === undefined ? {} : { inputs: stored.inputs }),
+              ...(stored.tests === undefined ? {} : { tests: stored.tests }),
+            };
+
       rows[name] = sensorRowStateOf({
+        scanned: scope.scanned,
         registered: registered.has(name),
         unreadable: stored?.unreadable === true,
         read: stored !== undefined && !stored.unreadable,
-        stale:
-          stored !== undefined &&
-          !stored.unreadable &&
-          documentFreshness(
-            structure,
-            {
-              ...(stored.inputs === undefined ? {} : { inputs: stored.inputs }),
-              ...(stored.tests === undefined ? {} : { tests: stored.tests }),
-            },
-            currentTests,
-          ).stale,
+        stale: measured !== null && sensorStale(scope, measured, scoped),
       });
     }
 

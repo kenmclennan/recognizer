@@ -118,7 +118,8 @@ describe("a plan", () => {
 
     expect(never.intent.sense).toEqual(["mutation"]);
     expect(never.intent.modules).toEqual(MODULES);
-    expect(never.never).toEqual(["crap", "mutation"]);
+    expect(never.never).toEqual([]);
+    expect(never.gaps.crap).toEqual(MODULES);
 
     const rescanned = await world().plan({
       mode: "rescan",
@@ -313,7 +314,8 @@ describe("a plan", () => {
 
     expect(planned.gaps.crap).toEqual(MODULES);
     expect(planned.gaps.structure).toEqual([]);
-    expect(planned.never).toEqual(["mutation"]);
+    expect(planned.never).toEqual([]);
+    expect(planned.gaps.mutation).toEqual(MODULES);
   });
 
   it("the_first_result_in_order_no_longer_decides", async () => {

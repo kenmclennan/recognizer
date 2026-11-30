@@ -113,6 +113,7 @@ export class PlanWorld {
       ticks: ticksOf(),
       scope: null,
       changed: [],
+      edited: [],
       ...over,
     };
   }

@@ -21,8 +21,12 @@ const FRESH = buildFreshness(SCAN, "t1");
 const SCOPE = freshnessScope(MODULES, SCAN, FRESH);
 
 describe("sensorFreshness", () => {
-  it("is never-run without a findings document", () => {
-    expect(sensorFreshness(SCOPE, null, false)).toEqual({ kind: "never-run" });
+  it("is never-run without a findings document on an unscanned repository", () => {
+    const unscanned = freshnessScope([], scanOf({}, []), FRESH);
+
+    expect(sensorFreshness(unscanned, null, false)).toEqual({
+      kind: "never-run",
+    });
     expect(gapOf({ kind: "never-run" }, MODULES)).toEqual(MODULES);
   });
 

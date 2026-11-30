@@ -1,6 +1,6 @@
 import type { Repository } from "../../domain/repository.js";
 import type { Measured } from "../../domain/scan-plan.js";
-import type { Freshness } from "./freshness.js";
+import { buildFreshness, type Freshness } from "./freshness.js";
 
 export type SensorFreshness =
   | { kind: "never-run" }
@@ -11,6 +11,8 @@ export type FreshnessScope = {
   hashes: ReadonlyMap<string, string>;
   withFunctions: ReadonlySet<string>;
   freshness: Freshness;
+  scanned: boolean;
+  edited: ReadonlySet<string>;
 };
 
 export function modulesWithFunctions(repository: Repository): Set<string> {
@@ -35,12 +37,17 @@ export function freshnessScope(
   modules: string[],
   repository: Repository,
   freshness: Freshness,
+  edited: Iterable<string> = [],
 ): FreshnessScope {
+  const hashes = repository.scannedHashes();
+
   return {
     modules,
-    hashes: repository.scannedHashes(),
+    hashes,
     withFunctions: modulesWithFunctions(repository),
     freshness,
+    scanned: hashes.size > 0,
+    edited: new Set(edited),
   };
 }
 
@@ -49,11 +56,17 @@ export function sensorFreshness(
   measured: Measured | null,
   scoped: boolean,
 ): SensorFreshness {
-  if (measured === null) {
-    return { kind: "never-run" };
-  }
+  const { freshness, hashes, modules, withFunctions, edited, scanned } = scope;
 
-  const { freshness, hashes, modules, withFunctions } = scope;
+  if (measured === null) {
+    return scanned
+      ? {
+          kind: "known",
+          outOfDate: modules.filter((id) => hashes.has(id)),
+          missing: [],
+        }
+      : { kind: "never-run" };
+  }
 
   if (!freshness.valid(measured)) {
     return { kind: "known", outOfDate: [...modules], missing: [] };
@@ -68,7 +81,7 @@ export function sensorFreshness(
     }
 
     if (measured.inputs?.[id] !== undefined) {
-      if (!freshness.current(measured, id)) {
+      if (!freshness.current(measured, id) || edited.has(id)) {
         outOfDate.push(id);
       }
     } else if (scoped && withFunctions.has(id)) {
@@ -77,6 +90,45 @@ export function sensorFreshness(
   }
 
   return { kind: "known", outOfDate, missing };
+}
+
+export function sensorStale(
+  scope: FreshnessScope,
+  measured: Measured | null,
+  scoped: boolean,
+): boolean {
+  const result = sensorFreshness(scope, measured, scoped);
+
+  if (result.kind === "never-run") {
+    return false;
+  }
+
+  return (
+    (measured !== null && !scope.freshness.valid(measured)) ||
+    result.outOfDate.length > 0 ||
+    result.missing.length > 0
+  );
+}
+
+export function storedSensorStale(
+  structure: Repository,
+  currentTests: string | null,
+  measured: Measured,
+  scoped: boolean,
+): boolean {
+  return sensorStale(
+    freshnessScope(
+      [...structure.scannedHashes().keys()],
+      structure,
+      buildFreshness(structure, currentTests),
+    ),
+    measured,
+    scoped,
+  );
+}
+
+export function structureScanned(structure: Repository): boolean {
+  return structure.scannedHashes().size > 0;
 }
 
 export function staleModules(

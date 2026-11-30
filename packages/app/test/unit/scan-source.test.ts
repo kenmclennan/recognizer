@@ -343,6 +343,7 @@ describe("scan source", () => {
       },
       scope: null,
       changed: [],
+      edited: [],
     };
 
     expect(await source.plan(request)).toEqual(view);

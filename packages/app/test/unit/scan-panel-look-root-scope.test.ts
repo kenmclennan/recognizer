@@ -35,13 +35,14 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     expect(f.scopeRan.after.disabled).toBe(false);
   });
 
-  it("reads Descriptions and a ticked Mutation row as never run under either scope and leaves the other rows alone", () => {
+  it("reads Descriptions as never run under either scope and a sensor with no result as out of date over the scope's files", () => {
     expect(f.scopeOff.describe).toBe("never run");
-    expect(f.scopeOff.mutation).toBe("never run");
     expect(f.scopeOn.describe).toBe("never run");
-    expect(f.scopeOn.mutation).toBe("never run");
-    expect(f.scopeOn.crap).toBe(f.scopeOff.crap);
-    expect(f.scopeOn.duplication).toBe(f.scopeOff.duplication);
+    expect(f.scopeOff.mutation).toBe("2 files out of date");
+    expect(f.scopeOn.mutation).toBe("1 file out of date");
+    expect(f.scopeOff.crap).toBe("2 files out of date");
+    expect(f.scopeOn.crap).toBe("1 file out of date");
+    expect(f.scopeOn.duplication).toBe(f.scopeOn.crap);
   });
 
   it("lays out the rows, then the scope toggle, the mode toggle, the primary, with the primary full width and nothing clipped", () => {

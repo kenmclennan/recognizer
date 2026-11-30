@@ -826,9 +826,10 @@ describe("recognizer serve: plans", () => {
       })
     ).ok;
 
-    expect(plan.never).toEqual(shipped);
+    expect(plan.never).toEqual([]);
 
     for (const name of shipped) {
+      expect(plan.gaps[name]).toHaveLength(expected.modules.length);
       expect(plan.work[name]).toBe(expected.modules.length);
     }
 

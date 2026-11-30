@@ -21,6 +21,7 @@ const request = (changed: string[] = []): PlanRequest => ({
   },
   scope: null,
   changed,
+  edited: [],
 });
 
 const view = (modules: number): ScanPlanView => ({

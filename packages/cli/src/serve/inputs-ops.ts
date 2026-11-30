@@ -13,6 +13,7 @@ import {
 import { ConfigAdapter } from "../adapters/filesystem/config-adapter.js";
 import { PolicyAdapter } from "../adapters/filesystem/policy-adapter.js";
 import { parsePolicy } from "../adapters/filesystem/policy-translator.js";
+import { RepositoryChecksAdapter } from "../adapters/plugins/repository-checks-adapter.js";
 import type { Io } from "../cli.js";
 import type { Config } from "../config.js";
 import { parseConfig } from "../config-parse.js";
@@ -25,6 +26,8 @@ export interface InputsAnswer {
   configText: string | null;
   config: Config | null;
   configProblem: string | null;
+  configDisplayName: string;
+  policyDisplayName: string;
   registeredSensors: string[];
   describerRegistered: boolean;
   policy: PolicyRule[] | null;
@@ -105,6 +108,7 @@ export function readPolicy(io: Io, root: string): PolicyRule[] | null {
 
 export function readInputs(io: Io, root: string): InputsAnswer {
   const refused: string[] = [];
+  const checks = new RepositoryChecksAdapter(io);
   const configText = readInput(
     () => new ConfigAdapter(io, "all").text(root),
     `${RECOGNIZER_FOLDER}/config.yaml`,
@@ -127,6 +131,8 @@ export function readInputs(io: Io, root: string): InputsAnswer {
     configText,
     config: config.value,
     configProblem: config.problem,
+    configDisplayName: checks.configDisplayName,
+    policyDisplayName: checks.policyDisplayName,
     registeredSensors: registeredNames(io, root),
     describerRegistered: describerRegistered(io),
     policy: policy.value,

@@ -49,7 +49,16 @@ export function createSensorsSource(deps: SensorsSourceDeps): SensorsPort {
     },
     sensorList: async () => installedSensorsOf(await deps.state.latest()),
     analysis: async () => (await deps.state.latest()).analysis,
-    rows: async () => (await deps.state.latest()).rows,
+    rows: async () => {
+      const state = await deps.state.latest();
+
+      return Object.fromEntries(
+        Object.entries(state.rows).filter(
+          ([name, row]) =>
+            row !== "stale" || (state.results[name]?.results.length ?? 0) > 0,
+        ),
+      );
+    },
     rereadSensors: async () => {
       coreReply<null>(
         await invoke<unknown>("core_call", {

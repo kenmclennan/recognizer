@@ -5,6 +5,9 @@ import type { ScanWorld } from "../fakes/world.js";
 
 const FILES = { "a.py": "ha", "b.py": "hb", "c.py": "hc" };
 
+const edits = new WeakMap<ScanWorld, string[]>();
+const switched = new WeakSet<ScanWorld>();
+
 const lower = (word: string): string => word.toLowerCase();
 
 function view(world: ScanWorld) {
@@ -46,6 +49,20 @@ Given("Ghost is ticked but no sensor registers it", function (this: ScanWorld) {
   this.ticked = [...this.ticked, "ghost"];
 });
 
+Given(
+  "{word} has been edited since the scan",
+  function (this: ScanWorld, path: string) {
+    edits.set(this, [...(edits.get(this) ?? []), path]);
+  },
+);
+
+Given(
+  "the branch was switched leaving every file unchanged",
+  function (this: ScanWorld) {
+    switched.add(this);
+  },
+);
+
 When("a rescan is planned", async function (this: ScanWorld) {
   this.view = await this.plans.plan({
     mode: "rescan",
@@ -57,6 +74,8 @@ When("a bring is planned", async function (this: ScanWorld) {
   this.view = await this.plans.plan({
     mode: "bring",
     ticks: ticksOf({ ticked: this.ticked }),
+    edited: edits.get(this) ?? [],
+    changed: switched.has(this) ? Object.keys(FILES) : (edits.get(this) ?? []),
   });
 });
 
@@ -105,4 +124,22 @@ Then("{word} is dropped", function (this: ScanWorld, name: string) {
 
 Then("the plan is idle", function (this: ScanWorld) {
   assert.equal(view(this).idle, true);
+});
+
+Then(
+  /^(\w+) has a gap of (.+)$/,
+  function (this: ScanWorld, name: string, files: string) {
+    assert.deepEqual(
+      view(this).gaps[lower(name)],
+      files.split(/, | and /).filter((file) => file !== ""),
+    );
+  },
+);
+
+Then(/^(\w+) has no gap$/, function (this: ScanWorld, name: string) {
+  assert.deepEqual(view(this).gaps[lower(name)], []);
+});
+
+Then("the plan lists no sensor as never run", function (this: ScanWorld) {
+  assert.deepEqual(view(this).never, []);
 });
