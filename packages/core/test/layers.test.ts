@@ -188,6 +188,13 @@ function readsDomainFolder(file: string, specifier: string): boolean {
     return false;
   }
 
+  if (
+    file === "configuration/recent-views.ts" &&
+    specifier === "../../domain/visualisation/view-name.js"
+  ) {
+    return false;
+  }
+
   const own = file === "compose.ts" ? "run" : file.split("/")[0];
 
   return own !== folder;

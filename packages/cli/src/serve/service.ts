@@ -55,6 +55,13 @@ import { scanPorts } from "../scan-container.js";
 import { liveScopes, processScope, StopScope } from "../stop-scope.js";
 import { readStructure, typedHistorical } from "../structure-read.js";
 import { visualisationFor } from "../visualisation-container.js";
+import {
+  recentFoldersReply,
+  recentViewsReadReply,
+  recentViewsRecordReply,
+  ticksReadReply,
+  ticksWriteReply,
+} from "./app-state-ops.js";
 import { configKeys, configWrite } from "./config-run.js";
 import { estimateRequestOf, readEstimate } from "./estimate-ops.js";
 import { HistoryChannel } from "./history-channel.js";
@@ -274,6 +281,38 @@ export class Service {
         return;
       case "settings.write":
         reply(settingsWriteReply(this.shared, args));
+
+        return;
+      case "recent.folders.read":
+        reply(recentFoldersReply(this.shared, "read", args));
+
+        return;
+      case "recent.folders.record":
+        reply(recentFoldersReply(this.shared, "record", args));
+
+        return;
+      case "recent.folders.forget":
+        reply(recentFoldersReply(this.shared, "forget", args));
+
+        return;
+      case "recent.folders.clear":
+        reply(recentFoldersReply(this.shared, "clear", args));
+
+        return;
+      case "recent.views.read":
+        reply(recentViewsReadReply(this.shared, args));
+
+        return;
+      case "recent.views.record":
+        reply(recentViewsRecordReply(this.shared, args));
+
+        return;
+      case "ticks.read":
+        reply(ticksReadReply(this.shared, args));
+
+        return;
+      case "ticks.write":
+        reply(ticksWriteReply(this.shared, args));
 
         return;
       case "config.keys":

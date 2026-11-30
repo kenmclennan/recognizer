@@ -35,6 +35,8 @@ import { FakePolicyRepository } from "./fake-policy-repository.js";
 import { FakeProcess } from "./fake-process.js";
 import { FakePrograms } from "./fake-programs.js";
 import { FakePublishedLanguages } from "./fake-published-languages.js";
+import { FakeRecentFolders } from "./fake-recent-folders.js";
+import { FakeRecentViews } from "./fake-recent-views.js";
 import { FakeRecordedScans } from "./fake-recorded-scans.js";
 import { FakeRepositoryChecks } from "./fake-repository-checks.js";
 import { FakeRepositoryFiles } from "./fake-repository-files.js";
@@ -42,6 +44,7 @@ import { FakeResponsibilitiesRepository } from "./fake-responsibilities-reposito
 import { FakeRunLogRepository } from "./fake-run-log-repository.js";
 import { FakeScanCache } from "./fake-scan-cache.js";
 import { FakeScanLock } from "./fake-scan-lock.js";
+import { FakeScanTicks } from "./fake-scan-ticks.js";
 import { FakeScanners } from "./fake-scanners.js";
 import { FakeScratch } from "./fake-scratch.js";
 import { FakeSelectionFiles } from "./fake-selection-files.js";
@@ -61,6 +64,9 @@ import { FIXTURE_LANGUAGES } from "./fixture-languages.js";
 export interface Fakes {
   active: FakeActiveRunRepository;
   appSettings: FakeAppSettings;
+  recentFolders: FakeRecentFolders;
+  recentViews: FakeRecentViews;
+  scanTicks: FakeScanTicks;
   scanners: FakeScanners;
   analysis: FakeAnalysis;
   sensors: FakeSensors;
@@ -126,6 +132,9 @@ export function createFakes(commit: string | null = "c0ffee"): Fakes {
   return {
     active: new FakeActiveRunRepository(),
     appSettings: new FakeAppSettings(),
+    recentFolders: new FakeRecentFolders(),
+    recentViews: new FakeRecentViews(),
+    scanTicks: new FakeScanTicks(),
     scanners: new FakeScanners(structure, log),
     analysis: new FakeAnalysis(),
     sensors,
