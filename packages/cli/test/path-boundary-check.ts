@@ -198,7 +198,7 @@ const RESPONSIBILITIES_SPELLING = [
 ];
 
 const SCAN_CACHE_HELPERS = {
-  "scan-facts": ["CACHE", "cacheFile", "readCachedRepository"],
+  "scan-cache-adapter": ["CACHE", "cacheFile", "readCachedRepository"],
   "cache-ignore": ["cacheFolderOf", "ensureCacheIgnore"],
 };
 
