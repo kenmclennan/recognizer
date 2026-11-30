@@ -9,7 +9,6 @@ export type PlanRequest = {
   ticks: ScanTicks;
   scope: string[] | null;
   changed: string[];
-  edited: string[];
   added: string[];
 };
 

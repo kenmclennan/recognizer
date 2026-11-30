@@ -231,7 +231,7 @@ export function planScan(
     root,
     rows,
     modules,
-    request.edited,
+    request.changed,
     request.added,
   );
   const missed = phases.findMissedModules(root, rows, {

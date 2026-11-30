@@ -331,7 +331,6 @@ export async function lookRoot(
     },
     scope: null,
     changed: changedPaths,
-    edited: changedPaths,
     added: [],
   };
 
@@ -353,7 +352,7 @@ export async function lookRoot(
         ...(variant.scope === undefined ? {} : { scope: variant.scope }),
         ...(variant.changed === undefined
           ? {}
-          : { changed: variant.changed, edited: variant.changed, added: [] }),
+          : { changed: variant.changed, added: [] }),
       };
 
       commands.push({

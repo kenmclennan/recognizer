@@ -82,11 +82,10 @@ When("a bring is planned", async function (this: ScanWorld) {
   this.view = await this.plans.plan({
     mode: "bring",
     ticks: ticksOf({ ticked: this.ticked }),
-    edited: edits.get(this) ?? [],
     added: additions.get(this) ?? [],
     changed: [
       ...new Set([
-        ...(switched.has(this) ? Object.keys(FILES) : (edits.get(this) ?? [])),
+        ...(switched.has(this) ? [] : (edits.get(this) ?? [])),
         ...(additions.get(this) ?? []),
       ]),
     ],
