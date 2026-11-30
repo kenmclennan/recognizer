@@ -11,6 +11,8 @@ import {
   FAKE_REGISTRY,
   FakeFiles,
   FakeRepositories,
+  FilesScanCache,
+  FilesWorkTree,
   Gate,
   type Line,
   type Program,
@@ -624,6 +626,59 @@ describe("serve repository state", () => {
         IDLE_MS,
       ),
     ).toBeLessThanOrEqual(IDLE_MS);
+    await root.close();
+  });
+
+  it("a_source_file_added_after_the_scan_turns_the_result_stale_within_the_poll", async () => {
+    const digest = new Digest();
+    let ops: HistoryOps | undefined;
+    const { root, repository } = typescriptScenario({
+      registered: ["gauge"],
+      history: (op, args) => (ops as HistoryOps).run(op, args),
+      programs: { "recognizer-sense-gauge": gaugeProgram(digest) },
+    });
+
+    ops = new HistoryOps(root.io, {
+      cache: new FilesScanCache(root.io.files),
+      workTree: new FilesWorkTree(root.io.files),
+    });
+    digest.value = (await root.call("tests.hash", { repository, known: {} }))
+      .ok as string;
+
+    const started = await start(root, repository, ["gauge"]);
+
+    expect((await root.outcome(started.ok)).status).toBe("finished");
+
+    const watch = (await root.call("repository.watch", { repository })).ok;
+
+    await untilState(
+      root,
+      watch,
+      (state) => freshnessOf(state, "gauge") === "current",
+    );
+
+    root.io.files.writeFile(
+      `${repository}/src/added.ts`,
+      "export const a = 1;\n",
+    );
+
+    expect(
+      await reportedWithin(
+        root,
+        watch,
+        states(root, watch).length,
+        (state) => freshnessOf(state, "gauge") === "stale",
+        IDLE_MS,
+      ),
+    ).toBeLessThanOrEqual(IDLE_MS);
+    expect(states(root, watch).at(-1)?.structure).toEqual({
+      kind: "out-of-date",
+      at: 0,
+      changes: {
+        files: [{ path: "src/added.ts", kind: "added" }],
+        moved: null,
+      },
+    });
     await root.close();
   });
 
