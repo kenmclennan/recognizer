@@ -272,6 +272,7 @@ export * from "./domain/plugins/sentence.js";
 export * from "./domain/policy-repository.js";
 export * from "./domain/policy-rule.js";
 export * from "./domain/principles.js";
+export * from "./domain/recognizer-folder.js";
 export * from "./domain/reported-overlay.js";
 export * from "./domain/repository.js";
 export * from "./domain/repository-text.js";
