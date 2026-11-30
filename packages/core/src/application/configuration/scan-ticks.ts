@@ -138,6 +138,10 @@ function loadedTicks(
   return all;
 }
 
+function visibleTicked(held: HeldTicks): string[] {
+  return held.sensors === false ? [] : held.stored.ticked;
+}
+
 export function readScanTicks(
   repository: ScanTicksRepository,
   folder: string,
@@ -154,12 +158,12 @@ export function readScanTicks(
     return NONE;
   }
 
-  const { stored, sensors } = held;
+  const { stored } = held;
 
   return {
     describe: stored.describe,
     analysis: stored.analysis,
-    ticked: sensors === false ? [] : stored.ticked,
+    ticked: visibleTicked(held),
     onlyView: stored.only_view,
     remembered: true,
     suites: stored.suites,
@@ -175,7 +179,7 @@ export function writeScanTicks(
   const all: Record<string, StoredTicks> = {};
 
   for (const [key, held] of Object.entries(loadedTicks(repository))) {
-    all[key] = held.stored;
+    all[key] = { ...held.stored, ticked: visibleTicked(held) };
   }
 
   all[folder] = {
