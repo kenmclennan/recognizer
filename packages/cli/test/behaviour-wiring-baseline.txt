@@ -1,6 +1,3 @@
-packages/cli/test/duplication-csharp.test.ts
-packages/cli/test/duplication-extractable.test.ts
-packages/cli/test/findings-adapter-duplication-reuse.test.ts
 packages/cli/test/findings-adapter-findings-files.test.ts
 packages/cli/test/findings-translator-structure-sensor.test.ts
 packages/cli/test/findings.test.ts

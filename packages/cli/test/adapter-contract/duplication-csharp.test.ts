@@ -3,13 +3,13 @@ import {
   measureDuplication,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { analysisPortsOf, sayOf } from "./analysis-ports.js";
+import { analysisPortsOf, sayOf } from "../analysis-ports.js";
 import {
   allParsers,
   GRAMMAR_RULES,
   measuredFixture,
   ROOT,
-} from "./duplication-helpers.js";
+} from "../duplication-helpers.js";
 
 describe("duplication", () => {
   it("measures C# fixtures without dotnet installed", async () => {

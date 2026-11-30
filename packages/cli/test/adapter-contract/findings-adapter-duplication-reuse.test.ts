@@ -8,14 +8,14 @@ import {
   readUnitCache,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { unitCachePath } from "../src/adapters/filesystem/findings-adapter.js";
-import { analysisPortsOf, sayOf } from "./analysis-ports.js";
+import { unitCachePath } from "../../src/adapters/filesystem/findings-adapter.js";
+import { analysisPortsOf, sayOf } from "../analysis-ports.js";
 import {
   allParsers,
   GRAMMAR_RULES,
   measuredFixture,
   ROOT,
-} from "./duplication-helpers.js";
+} from "../duplication-helpers.js";
 
 function hashed(
   repository: Repository,

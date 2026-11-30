@@ -13,12 +13,9 @@ packages/cli/test/describe-concurrent.test.ts
 packages/cli/test/detect.test.ts
 packages/cli/test/doctor-fixes.test.ts
 packages/cli/test/doctor.test.ts
-packages/cli/test/duplication-csharp.test.ts
-packages/cli/test/duplication-extractable.test.ts
 packages/cli/test/parsing-adapter-duplication-functions.test.ts
 packages/cli/test/parsing-adapter-duplication-grammars.test.ts
 packages/cli/test/duplication-helpers.ts
-packages/cli/test/findings-adapter-duplication-reuse.test.ts
 packages/cli/test/duplication-scan.test.ts
 packages/cli/test/duplication-settings.test.ts
 packages/cli/test/duplication-shapes.test.ts
