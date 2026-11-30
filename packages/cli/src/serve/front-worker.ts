@@ -10,6 +10,7 @@ import { parseRequest } from "./wire.js";
 const STDIN = 0;
 const STDOUT = 1;
 const RETRY_PAUSE_MS = 5;
+const SERVICE_HELD = new Set(["changes.take", "changes.adopt"]);
 
 function pause(): void {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, RETRY_PAUSE_MS);
@@ -76,7 +77,10 @@ lines.on("line", (line) => {
 
   const { id, op, args } = parsed.request;
 
-  if (!HISTORY_OPS.has(op)) {
+  const serviceHeld =
+    SERVICE_HELD.has(op) || (op === "changes.clear" && args.closed !== true);
+
+  if (!HISTORY_OPS.has(op) || serviceHeld) {
     parentPort?.postMessage({ request: parsed.request });
 
     return;

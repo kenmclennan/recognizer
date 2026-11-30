@@ -5,6 +5,7 @@ import type { RunView } from "./run.js";
 import type { SensorRegistryView } from "./sensor-registry.js";
 import type { SensorRowState } from "./sensor-row-state.js";
 import type { AnalysisDescriptor } from "./structural-analysis.js";
+import type { StructureRowState } from "./structure-row-state.js";
 
 export type { FreshnessView, ResultsView, RunView, SensorRegistryView };
 
@@ -21,4 +22,5 @@ export interface RepositoryState {
   analysis: AnalysisDescriptor;
   rows: Record<string, SensorRowState>;
   outcomes: Record<string, PluginOutcome>;
+  structure: StructureRowState;
 }

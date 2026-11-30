@@ -2,6 +2,7 @@ import {
   type RepositoryState,
   type RepositoryStateDependencies,
   RepositoryStateHolder,
+  type ScanChangesPoll,
 } from "@recognizer/core";
 import type { Io } from "../cli.js";
 import type { Polls } from "./watch.js";
@@ -14,6 +15,8 @@ interface Held {
   holder: RepositoryStateHolder;
   tree: WorkingTreeWatch;
   watchers: number;
+  adoptions: number;
+  scanReading: boolean;
   timer: (() => void) | undefined;
 }
 
@@ -28,6 +31,9 @@ export class RepositoryChannel {
     private readonly workingTree: WorkingTreePorts,
     private readonly io: Io,
     private readonly polls: Polls,
+    private readonly scanChanges: (
+      repository: string,
+    ) => Promise<ScanChangesPoll>,
   ) {}
 
   private heldFor(repository: string): Held {
@@ -40,6 +46,8 @@ export class RepositoryChannel {
         holder,
         tree: new WorkingTreeWatch(this.workingTree, repository, holder),
         watchers: 0,
+        adoptions: 0,
+        scanReading: false,
         timer: undefined,
       };
       this.held.set(repository, found);
@@ -63,6 +71,13 @@ export class RepositoryChannel {
     return holder.current();
   }
 
+  scanAdopted(repository: string): void {
+    const held = this.heldFor(repository);
+
+    held.adoptions += 1;
+    held.holder.scanAdopted();
+  }
+
   reread(repository: string): void {
     this.heldFor(repository).holder.rereadInstalled();
   }
@@ -71,10 +86,33 @@ export class RepositoryChannel {
     return held.holder.active() ? this.polls.activeMs : this.polls.idleMs;
   }
 
+  private async readScanChanges(held: Held): Promise<void> {
+    if (held.holder.active() || held.scanReading) {
+      return;
+    }
+
+    held.scanReading = true;
+
+    const adoptions = held.adoptions;
+
+    try {
+      const answer = await this.scanChanges(held.holder.root);
+
+      if (answer.changed && adoptions === held.adoptions) {
+        held.holder.scanChanged(answer.changes);
+      }
+    } catch {
+      return;
+    } finally {
+      held.scanReading = false;
+    }
+  }
+
   private poll(held: Held): void {
     const tick = () => {
       held.holder.refresh();
       void held.tree.tick().catch(() => undefined);
+      void this.readScanChanges(held);
       held.timer = this.io.after(this.interval(held), tick);
     };
 

@@ -1,14 +1,14 @@
 import type { WindowBaselines } from "../../domain/history/window-baselines.js";
 
 export function clearScanOrigin(
-  windows: WindowBaselines,
-  window: string,
+  baselines: WindowBaselines,
+  key: string,
   closed = false,
 ): null {
   if (closed) {
-    windows.drop(window);
+    baselines.drop(key);
   } else {
-    const state = windows.peek(window);
+    const state = baselines.peek(key);
 
     if (state !== undefined) {
       state.origin = null;

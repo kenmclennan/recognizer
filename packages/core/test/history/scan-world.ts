@@ -20,7 +20,6 @@ import { FakeSetupFiles } from "../fakes/fake-setup-files.js";
 import { FakeWorkTree, sha256 } from "../fakes/fake-work-tree.js";
 
 export const ROOT = "/work/repository";
-export const WINDOW = "w-1";
 
 const fixtures = resolve(
   dirname(fileURLToPath(import.meta.url)),
@@ -136,14 +135,14 @@ export class ScanWorld {
   }
 
   adopt(): ScanBaseline {
-    takeScanOrigin(this.ports, this.windows, WINDOW, ROOT);
-    adoptScanBaseline(this.ports, this.windows, WINDOW, ROOT);
+    takeScanOrigin(this.ports, this.windows, ROOT, ROOT);
+    adoptScanBaseline(this.ports, this.windows, ROOT, ROOT);
 
     return this.baseline();
   }
 
   baseline(): ScanBaseline {
-    return this.windows.peek(WINDOW)?.baseline as ScanBaseline;
+    return this.windows.peek(ROOT)?.baseline as ScanBaseline;
   }
 
   refresh(): void {
@@ -177,13 +176,13 @@ export function baselineOf(
   world: ScanWorld,
   languages: string[],
 ): ScanBaseline {
-  takeScanOrigin(world.ports, world.windows, WINDOW, ROOT);
+  takeScanOrigin(world.ports, world.windows, ROOT, ROOT);
 
   for (const language of languages) {
     world.recordScan(language);
   }
 
-  adoptScanBaseline(world.ports, world.windows, WINDOW, ROOT);
+  adoptScanBaseline(world.ports, world.windows, ROOT, ROOT);
 
   return world.baseline();
 }
@@ -199,9 +198,9 @@ export function pythonWith(world: ScanWorld, extra: Json): ScanBaseline {
     ...extra,
   });
 
-  takeScanOrigin(world.ports, world.windows, WINDOW, ROOT);
+  takeScanOrigin(world.ports, world.windows, ROOT, ROOT);
   world.scans.scans = [{ files: [], selection }];
-  adoptScanBaseline(world.ports, world.windows, WINDOW, ROOT);
+  adoptScanBaseline(world.ports, world.windows, ROOT, ROOT);
 
   return world.baseline();
 }

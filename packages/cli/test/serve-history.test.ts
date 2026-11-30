@@ -17,7 +17,7 @@ import {
 
 const TIMEOUT = scaledTimeout(120_000);
 
-const TWELVE = [
+const ELEVEN = [
   "history.list",
   "history.branches",
   "history.facts",
@@ -26,7 +26,6 @@ const TWELVE = [
   "changes.take",
   "changes.clear",
   "changes.adopt",
-  "changes.poll",
   "git.begin",
   "git.poll",
   "git.end",
@@ -85,14 +84,14 @@ function repository(): string {
 }
 
 describe("serve history", () => {
-  it("lists the twelve operations", () => {
-    for (const name of TWELVE) {
+  it("lists the eleven operations", () => {
+    for (const name of ELEVEN) {
       expect(OPERATIONS).toContain(name);
     }
   });
 
   it(
-    "replies to every operation and keeps two windows on one repository apart",
+    "replies to every operation and shares one baseline between two windows",
     async () => {
       const serve = new Serve("/nonexistent-launchers");
       const root = repository();
@@ -148,31 +147,20 @@ describe("serve history", () => {
         expect(adopted.ok.branch).toBe("main");
         expect(adopted.ok.commit).toHaveLength(7);
 
-        writeFileSync(join(root, "a.py"), "a = 2\n");
-
-        const first = await serve.call("changes.poll", {
-          repository: root,
-          window: "w-1",
-        });
-
-        expect(first.ok.changed).toBe(true);
-        expect(first.ok.changes.files).toEqual([
-          { path: "a.py", kind: "modified" },
-        ]);
-
-        const other = await serve.call("changes.poll", {
+        const second = await serve.call("changes.take", {
           repository: root,
           window: "w-2",
         });
 
-        expect(other.ok).toEqual({ changed: false });
-
-        const again = await serve.call("changes.poll", {
-          repository: root,
-          window: "w-1",
-        });
-
-        expect(again.ok).toEqual({ changed: false });
+        expect(second.ok).toBeNull();
+        expect(
+          (
+            await serve.call("changes.adopt", {
+              repository: root,
+              window: "w-2",
+            })
+          ).ok.branch,
+        ).toBe("main");
 
         const cleared = await serve.call("changes.clear", {
           repository: root,
@@ -181,14 +169,22 @@ describe("serve history", () => {
         });
 
         expect(cleared.ok).toBeNull();
-        expect(
-          (
-            await serve.call("changes.poll", {
-              repository: root,
-              window: "w-1",
-            })
-          ).ok,
-        ).toEqual({ changed: false });
+
+        const stillShared = await serve.call("changes.adopt", {
+          repository: root,
+          window: "w-1",
+        });
+
+        expect(stillShared.error).toBe("no scan is waiting to be adopted");
+
+        const poll = await serve.call("changes.poll", {
+          repository: root,
+          window: "w-1",
+        });
+
+        expect(poll.error).toMatch(/changes\.poll/);
+
+        writeFileSync(join(root, "a.py"), "a = 2\n");
 
         await serve.call("git.begin", { repository: root, window: "w-1" });
 

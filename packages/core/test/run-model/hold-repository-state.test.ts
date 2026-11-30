@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_STRUCTURE_SETTINGS,
   type LanguageRule,
+  NO_CHANGES,
   type RepositoryState,
   type RunReport,
   uncheckedKindsOf,
@@ -2051,5 +2052,121 @@ describe("repository state holder outcomes", () => {
     expect(outcomes.crap?.failure?.reason).toBe("it broke");
     expect(outcomes.lint?.failure).toBeNull();
     expect(outcomes.mutation).toBeUndefined();
+  });
+
+  it("structure row is never-run before a scan is adopted", () => {
+    const holder = holderOver(createFakes());
+    const before = holder.current();
+
+    holder.scanChanged({
+      files: [{ path: "a.py", kind: "modified" }],
+      moved: null,
+    });
+
+    expect(before.structure).toEqual({ kind: "never-run" });
+    expect(holder.current().structure).toEqual({ kind: "never-run" });
+    expect(holder.current().revision).toBe(before.revision);
+  });
+
+  it("adopting a scan publishes current at the wall-clock time", () => {
+    const fakes = createFakes();
+    const holder = holderOver(fakes);
+
+    expect(holder.current().structure.kind).toBe("never-run");
+
+    fakes.clock.awake();
+    holder.scanAdopted();
+
+    expect(holder.current().structure).toEqual({
+      kind: "current",
+      at: fakes.clock.now(),
+    });
+    expect(fakes.clock.awake()).not.toBe(fakes.clock.now() - 1);
+  });
+
+  it("changes make the row out-of-date and carry them", () => {
+    const fakes = createFakes();
+    const holder = holderOver(fakes);
+    const changes = {
+      files: [{ path: "a.py", kind: "modified" as const }],
+      moved: null,
+    };
+    const moved = {
+      files: [],
+      moved: { branch: "main", commit: "abc1234" },
+    };
+
+    holder.scanAdopted();
+    holder.scanChanged(changes);
+
+    expect(holder.current().structure).toEqual({
+      kind: "out-of-date",
+      at: fakes.clock.now(),
+      changes,
+    });
+
+    holder.scanChanged(moved);
+
+    expect(holder.current().structure).toEqual({
+      kind: "current",
+      at: fakes.clock.now(),
+      moved: moved.moved,
+    });
+  });
+
+  it("no changes after changes returns to current at the same time", () => {
+    const fakes = createFakes();
+    const holder = holderOver(fakes);
+
+    holder.scanAdopted();
+
+    const adoptedAt = fakes.clock.now();
+
+    holder.scanChanged({
+      files: [{ path: "a.py", kind: "added" }],
+      moved: null,
+    });
+    fakes.clock.advance(5_000);
+    holder.scanChanged(NO_CHANGES);
+
+    expect(holder.current().structure).toEqual({
+      kind: "current",
+      at: adoptedAt,
+    });
+  });
+
+  it("a second adoption replaces the first", () => {
+    const fakes = createFakes();
+    const holder = holderOver(fakes);
+
+    holder.scanAdopted();
+    holder.scanChanged({
+      files: [{ path: "a.py", kind: "deleted" }],
+      moved: null,
+    });
+    fakes.clock.advance(7_000);
+    holder.scanAdopted();
+
+    expect(holder.current().structure).toEqual({
+      kind: "current",
+      at: fakes.clock.now(),
+    });
+  });
+
+  it("the same changes published twice move the revision once", () => {
+    const holder = holderOver(createFakes());
+    const changes = {
+      files: [{ path: "a.py", kind: "modified" as const }],
+      moved: null,
+    };
+
+    holder.scanAdopted();
+
+    const before = holder.current().revision;
+
+    holder.scanChanged(changes);
+    holder.scanChanged({ ...changes, files: [...changes.files] });
+
+    expect(holder.current().revision).toBe(before + 1);
   });
 });

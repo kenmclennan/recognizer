@@ -8,6 +8,7 @@ export * from "../../../core/test/fakes/fake-setup-files.js";
 export * from "./cli-scenario.js";
 export * from "./fake-io.js";
 export * from "./files-scan-cache.js";
+export * from "./files-work-tree.js";
 export * from "./forge-program.js";
 export * from "./git-program.js";
 export * from "./io/files.js";

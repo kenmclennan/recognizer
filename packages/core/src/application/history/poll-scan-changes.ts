@@ -156,11 +156,11 @@ export async function compareScanBaseline(
 
 export async function pollScanChanges(
   ports: ScanBaselinePorts,
-  windows: WindowBaselines,
-  window: string,
+  baselines: WindowBaselines,
+  key: string,
   root: string,
 ): Promise<ScanChangesPoll> {
-  const state = windows.peek(window);
+  const state = baselines.peek(key);
   const baseline = state?.baseline ?? null;
 
   if (state === undefined || baseline === null) {

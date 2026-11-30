@@ -1,7 +1,10 @@
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { registrationFileName } from "@recognizer/core";
+import { registrationFileName, type ScanChangesPoll } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
+import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
+import { HistoryOps } from "../src/serve/history-ops.js";
 import { OPERATIONS } from "../src/serve/wire.js";
 import {
   event,
@@ -966,6 +969,143 @@ describe("serve repository watch poll", () => {
 
     gate.open();
     await root.outcome(started.ok);
+    await root.close();
+  });
+
+  it("the_structure_row_is_out_of_date_after_a_file_the_scan_read_is_edited", async () => {
+    let ops: HistoryOps | undefined;
+    const root = serveRoot({
+      history: (op, args) => (ops as HistoryOps).run(op, args),
+    });
+    const folder = makeTempDir("serve-structure-row-");
+
+    ops = new HistoryOps(root.io);
+    writeFileSync(join(folder, "a.py"), "a = 1\n");
+    mkdirSync(join(folder, ".recognizer/cache"), { recursive: true });
+    writeFileSync(
+      join(folder, ".recognizer/cache/scan.python.json"),
+      JSON.stringify({
+        files: [
+          {
+            path: "a.py",
+            hash: createHash("sha256").update("a = 1\n").digest("hex"),
+          },
+        ],
+        selection: {
+          extensions: [".py"],
+          skip_directory_names: [],
+          skip_directory_prefixes: [],
+          skip_directory_suffixes: [],
+          skip_directories_containing: [],
+          skip_file_globs: [],
+        },
+      }),
+    );
+
+    const watch = (await root.call("repository.watch", { repository: folder }))
+      .ok;
+
+    await root.call("changes.take", { repository: folder, window: "w-1" });
+    await root.call("changes.adopt", { repository: folder, window: "w-1" });
+
+    const current = await untilState(
+      root,
+      watch,
+      (state) => state.structure.kind === "current",
+    );
+
+    writeFileSync(join(folder, "a.py"), "a = 2\n");
+
+    const stale = await untilState(
+      root,
+      watch,
+      (state) => state.structure.kind === "out-of-date",
+    );
+
+    expect(stale.structure.changes.files).toEqual([
+      { path: "a.py", kind: "modified" },
+    ]);
+    expect(stale.structure.at).toBe(current.structure.at);
+
+    await root.call("repository.unwatch", { watch });
+    await root.close();
+  });
+
+  it("a_poll_answer_that_began_before_an_adoption_is_dropped", async () => {
+    let release: (answer: ScanChangesPoll) => void = () => {};
+    const answered = new Promise<ScanChangesPoll>((resolve) => {
+      release = resolve;
+    });
+    let asked = 0;
+    const root = serveRoot({
+      history: (op) => {
+        if (op !== "changes.poll") {
+          return Promise.resolve(null);
+        }
+
+        asked += 1;
+
+        return asked === 1 ? answered : Promise.resolve({ changed: false });
+      },
+    });
+    const folder = makeTempDir("serve-structure-row-race-");
+    const watch = (await root.call("repository.watch", { repository: folder }))
+      .ok;
+    const adopt = () =>
+      root.call("changes.adopt", { repository: folder, window: "w-1" });
+
+    await adopt();
+    await untilState(
+      root,
+      watch,
+      (state) => state.structure.kind === "current",
+    );
+    await root.advance(IDLE_MS);
+    await root.until(() => (asked === 1 ? true : undefined));
+    await adopt();
+    release({
+      changed: true,
+      changes: { files: [{ path: "a.py", kind: "modified" }], moved: null },
+    });
+    await root.advance(IDLE_MS);
+
+    const seen = states(root, watch);
+
+    expect(seen.at(-1)?.structure.kind).toBe("current");
+    expect(seen.some((state) => state.structure.kind === "out-of-date")).toBe(
+      false,
+    );
+
+    await root.call("repository.unwatch", { watch });
+    await root.close();
+  });
+
+  it("a_failing_scan_changes_poll_leaves_the_row_as_it_was", async () => {
+    const root = serveRoot({
+      history: (op) =>
+        op === "changes.poll"
+          ? Promise.reject(new Error("the worker is gone"))
+          : Promise.resolve(null),
+    });
+    const folder = makeTempDir("serve-structure-row-failing-");
+    const watch = (await root.call("repository.watch", { repository: folder }))
+      .ok;
+
+    await root.call("changes.adopt", { repository: folder, window: "w-1" });
+    await untilState(
+      root,
+      watch,
+      (state) => state.structure.kind === "current",
+    );
+
+    const before = states(root, watch).length;
+
+    await root.advance(IDLE_MS * 3);
+
+    expect(states(root, watch)).toHaveLength(before);
+    expect(states(root, watch).at(-1)?.structure.kind).toBe("current");
+
+    await root.call("repository.unwatch", { watch });
     await root.close();
   });
 });

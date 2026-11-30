@@ -41,9 +41,86 @@ export type LookScenario = {
     scope?: string[] | null;
     changed?: string[];
   }[];
-  hostEvents?: { event: string; payload: unknown }[];
+  changed?: string[];
   stages?: LookStage[];
 };
+
+export function editedAfterScan(
+  name: string,
+  edits: Record<string, string>,
+): LookStage {
+  return {
+    name,
+    run: async (root) => {
+      const structureOf = (line: unknown) =>
+        (
+          line as {
+            state?: {
+              structure?: {
+                kind?: string;
+                changes?: { files: { path: string }[] };
+              };
+            };
+          }
+        ).state?.structure;
+      const reached = (from: number) =>
+        root.lines
+          .slice(from)
+          .some(
+            (line) =>
+              structureOf(line)?.kind === "out-of-date" &&
+              Object.keys(edits).every((path) =>
+                structureOf(line)?.changes?.files.some(
+                  (file) => file.path === path,
+                ),
+              ),
+          )
+          ? true
+          : undefined;
+
+      await root.service.call("changes.take", {
+        repository: root.repository,
+        window: "w-1",
+      });
+      const adoptedAt = root.lines.length;
+
+      await root.service.call("changes.adopt", {
+        repository: root.repository,
+        window: "w-1",
+      });
+
+      await untilHolds(
+        root.service,
+        () => {
+          const last = [...root.lines]
+            .reverse()
+            .map((line) => structureOf(line)?.kind)
+            .find((kind) => kind !== undefined);
+          const republished = root.lines
+            .slice(adoptedAt)
+            .some((line) => structureOf(line)?.kind === "out-of-date");
+
+          return last === "current" || republished ? true : undefined;
+        },
+        60_000,
+        "the structure row to be adopted",
+      );
+
+      const seen = root.lines.length;
+
+      for (const [path, text] of Object.entries(edits)) {
+        root.io.files.writeFile(`${root.repository}/${path}`, text);
+      }
+
+      await untilHolds(
+        root.service,
+        () => reached(seen),
+        60_000,
+        "the structure row to go out of date",
+      );
+    },
+  };
+}
 
 export type Diagnosis = { code: string; line: string; fix?: string };
 
@@ -239,18 +316,7 @@ export async function lookRoot(
 
   await recordResponsibilities();
 
-  const changedPaths = (scenario.hostEvents ?? []).flatMap(
-    ({ payload }) =>
-      (payload as { files?: { path: string }[] }).files?.map(
-        ({ path }) => path,
-      ) ?? [],
-  );
-  const addedPaths = (scenario.hostEvents ?? []).flatMap(
-    ({ payload }) =>
-      (payload as { files?: { path: string; kind?: string }[] }).files
-        ?.filter(({ kind }) => kind === "added")
-        .map(({ path }) => path) ?? [],
-  );
+  const changedPaths = scenario.changed ?? [];
   const planArgs = {
     repository: root.repository,
     mode: "bring",
@@ -266,7 +332,7 @@ export async function lookRoot(
     scope: null,
     changed: changedPaths,
     edited: changedPaths,
-    added: addedPaths,
+    added: [],
   };
 
   const recordPlans = async () => {
@@ -335,7 +401,6 @@ export async function lookRoot(
     answers: scenario.answers ?? {},
     marks,
     commandMarks,
-    hostEvents: scenario.hostEvents ?? [],
     produced,
   };
 }

@@ -92,7 +92,7 @@ const BODY = `
   drawn.dispose();
   host.replaceChildren();
   footer.replaceChildren();
-  drawn = await drawRecording(host, RECS.main, { until: "base", hostEvents: "later", answer: pageAnswers(RECS.main) });
+  drawn = await drawRecording(host, RECS.main, { until: "base", answer: pageAnswers(RECS.main) });
   localStorage.setItem("recognizer.panel-widths", keptWidths);
   await tick();
   await openPanel();

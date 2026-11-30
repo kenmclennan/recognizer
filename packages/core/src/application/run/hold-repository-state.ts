@@ -45,6 +45,11 @@ import {
   type AnalysisDescriptor,
   analysisDescriptorOf,
 } from "../../domain/run/structural-analysis.js";
+import {
+  NO_STRUCTURE_CHANGES,
+  type StructureRowChanges,
+  structureRowStateOf,
+} from "../../domain/run/structure-row-state.js";
 import { unreadableFindingsOf } from "../../domain/run/unreadable-findings.js";
 import type { RunLogRepository } from "../../domain/run-log-repository.js";
 import type { Measured } from "../../domain/scan-plan.js";
@@ -150,6 +155,7 @@ function factsOf(read: InstalledRead): InstalledFacts {
 export class RepositoryStateHolder {
   private revision = 0;
   private published: RepositoryState | null = null;
+  private scan: { at: number; changes: StructureRowChanges } | null = null;
   private serialised: string | null = null;
   private readonly listeners = new Set<StateListener>();
   private run: Run | null = null;
@@ -208,6 +214,20 @@ export class RepositoryStateHolder {
 
   expectPlan(planned: PlannedEstimates | null): void {
     this.pendingPlan = planned;
+  }
+
+  scanAdopted(): void {
+    this.scan = { at: this.deps.clock.now(), changes: NO_STRUCTURE_CHANGES };
+    this.refresh();
+  }
+
+  scanChanged(changes: StructureRowChanges): void {
+    if (this.scan === null) {
+      return;
+    }
+
+    this.scan = { at: this.scan.at, changes };
+    this.refresh();
   }
 
   active(): boolean {
@@ -910,6 +930,7 @@ export class RepositoryStateHolder {
       analysis: this.analysis,
       rows: this.rows,
       outcomes: this.outcomes,
+      structure: structureRowStateOf(this.scan),
     };
     const text = JSON.stringify(state);
 

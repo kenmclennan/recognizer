@@ -8,6 +8,7 @@ import { untilHolds } from "../app-harness";
 import { appSensor } from "../in-process-root";
 import {
   digestOf,
+  editedAfterScan,
   failingProgram,
   Gate,
   type LookScenario,
@@ -195,6 +196,37 @@ const reporting =
     })();
   };
 
+const idle: LookStage = { name: "idle", run: async () => {} };
+
+const edited = editedAfterScan("edited", {
+  "app/b.py": "def f():\n    return 3\n",
+});
+
+const withEdit = (stages: LookStage[]): LookStage[] =>
+  stages.flatMap((stage, at) => {
+    if (stage === idle) {
+      return [idle, edited];
+    }
+
+    if (stages[at - 1] !== idle) {
+      return [stage];
+    }
+
+    return [
+      {
+        name: stage.name,
+        run: async (root: Root) => {
+          root.io.files.writeFile(
+            `${root.repository}/app/b.py`,
+            TEXTS["app/b.py"] as string,
+          );
+
+          await stage.run(root);
+        },
+      },
+    ];
+  });
+
 const SENSOR = appSensor("crap", false, false, () => "");
 
 const scenario = (
@@ -214,20 +246,11 @@ const scenario = (
       "recognizer-sense-crap": SENSOR,
     },
     ticks: { describe: false, analysis: true, ticked: ["crap"] },
-    hostEvents: [
-      {
-        event: "changes-changed",
-        payload: {
-          files: [{ path: "app/b.py", kind: "modified" }],
-          moved: null,
-        },
-      },
-    ],
+    changed: ["app/b.py"],
     ...more,
+    ...(more.stages === undefined ? {} : { stages: withEdit(more.stages) }),
   };
 };
-
-const idle: LookStage = { name: "idle", run: async () => {} };
 
 const sequence = (): LookScenario => {
   const scanner = { first: held(), second: held() };
@@ -308,6 +331,9 @@ const sequence = (): LookScenario => {
           await finish(root);
         },
       },
+      editedAfterScan("editedAgain", {
+        "app/b.py": "def f():\n    return 4\n",
+      }),
     ],
   });
 };
@@ -417,7 +443,7 @@ async function mount(name, until) {
   host.replaceChildren();
   document.getElementById("footer").replaceChildren();
   const recording = recordings[name];
-  const drawn = await drawRecording(host, recording, { until, hostEvents: "later", answer: pageAnswers(recording) });
+  const drawn = await drawRecording(host, recording, { until, answer: pageAnswers(recording) });
   await tick();
   return drawn;
 }
@@ -486,7 +512,7 @@ const changedOf = () => qa(".changed-label").length + "|" + qa(".disc-fill.grey"
   const loaded = reviveLoaded(recordings.sequence.loaded);
 
   const drawn = await mount("sequence", "idle");
-  drawn.deliverHostEvents();
+  drawn.release("edited");
   await tick();
   await openEverything();
 
@@ -538,7 +564,7 @@ const changedOf = () => qa(".changed-label").length + "|" + qa(".disc-fill.grey"
     await drawn.drained();
     await tick();
     if (name === "settled") {
-      drawn.deliverHostEvents();
+      drawn.release("editedAgain");
       await tick();
     }
     await step(drawn, name, facts, loaded);
@@ -547,7 +573,7 @@ const changedOf = () => qa(".changed-label").length + "|" + qa(".disc-fill.grey"
 
   for (const name of ["describing", "failing"]) {
     const one = await mount(name, "idle");
-    one.deliverHostEvents();
+    one.release("edited");
     await tick();
     await openEverything();
     await run();

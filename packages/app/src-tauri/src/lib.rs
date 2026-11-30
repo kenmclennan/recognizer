@@ -44,7 +44,6 @@ use windows::{
 
 const APP_TITLE: &str = "Recognizer";
 const RECENT_PREFIX: &str = "recent:";
-const CHANGES_POLL: Duration = Duration::from_secs(2);
 
 fn open_window(app: &AppHandle, label: &str, title: &str) -> tauri::Result<WebviewWindow> {
     let anchor = cascade_anchor(app);
@@ -1049,65 +1048,6 @@ async fn adopt_scan(app: AppHandle, window: WebviewWindow) -> Result<serde_json:
         .map_err(|error| error.to_string())?
 }
 
-#[tauri::command]
-fn watch_changes(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
-    let folder = window_folder_path(&app, &window)?;
-    let label = window_label(&window);
-
-    let first = WATCHING_CHANGES
-        .lock()
-        .map_err(|error| error.to_string())?
-        .get_or_insert_with(HashSet::new)
-        .insert(label.clone());
-
-    if !first {
-        return Ok(());
-    }
-
-    std::thread::spawn(move || {
-        let core = app.state::<CoreClient>().inner().clone();
-
-        loop {
-            std::thread::sleep(CHANGES_POLL);
-
-            if app.get_webview_window(&label).is_none() {
-                break;
-            }
-
-            let polled = core
-                .call(&label, Some(&folder), "changes.poll", serde_json::json!({}))
-                .ok()
-                .and_then(|reply| core_ok(reply).ok());
-            let Some(polled) = polled else {
-                continue;
-            };
-
-            if polled["changed"] == true
-                && app
-                    .emit_to(&label, "changes-changed", &polled["changes"])
-                    .is_err()
-            {
-                break;
-            }
-        }
-
-        if let Ok(mut watching) = WATCHING_CHANGES.lock() {
-            if let Some(set) = watching.as_mut() {
-                set.remove(&label);
-            }
-        }
-
-        let _ = core.call(
-            &label,
-            Some(&folder),
-            "changes.clear",
-            serde_json::json!({ "closed": true }),
-        );
-    });
-
-    Ok(())
-}
-
 fn window_folder_path(app: &AppHandle, window: &WebviewWindow) -> Result<PathBuf, String> {
     app.state::<WindowState>()
         .folder_of(&window_label(window))
@@ -1115,7 +1055,6 @@ fn window_folder_path(app: &AppHandle, window: &WebviewWindow) -> Result<PathBuf
 }
 
 static WATCHING: Mutex<Option<HashSet<String>>> = Mutex::new(None);
-static WATCHING_CHANGES: Mutex<Option<HashSet<String>>> = Mutex::new(None);
 static WATCHING_RESPONSIBILITIES: Mutex<Option<HashSet<String>>> = Mutex::new(None);
 static WATCHING_GIT: Mutex<Option<HashMap<String, u64>>> = Mutex::new(None);
 static GIT_GENERATION: AtomicU64 = AtomicU64::new(0);
@@ -1469,7 +1408,6 @@ pub fn run() {
             take_pending_view,
             unwatch_git,
             view_link,
-            watch_changes,
             watch_git,
             watch_responsibilities,
             watch_views,
