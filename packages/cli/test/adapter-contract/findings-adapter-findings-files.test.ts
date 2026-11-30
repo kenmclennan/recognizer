@@ -916,7 +916,7 @@ describe("settle agrees with promote", () => {
   });
 });
 
-describe("settle reads its staged file leniently", () => {
+describe("settle validates its staged file", () => {
   const sha = "c".repeat(40);
   const tree: RunScope = { kind: "working-tree" };
 
@@ -941,24 +941,25 @@ describe("settle reads its staged file leniently", () => {
     return { root, adapter, path };
   }
 
-  it("a staged file that is not JSON replaces a stored complete output", () => {
-    const { root, adapter, path } = seed(tree, raw(complete(10)), "not json");
+  for (const ending of ["checkpoint", "complete"] as const) {
+    it(`a staged file that is not JSON is discarded and keeps a stored complete output on a ${ending} ending`, () => {
+      const stored = raw(complete(10));
+      const { root, adapter, path } = seed(tree, stored, "not json");
 
-    expect(adapter.settle(root, tree, "duplication", "checkpoint")).toBe(
-      "replaced",
-    );
-    expect(readFileSync(path, "utf8")).toBe("not json");
-  });
+      expect(adapter.settle(root, tree, "duplication", ending)).toBe("kept");
+      expect(readFileSync(path, "utf8")).toBe(stored);
+      expect(existsSync(`${path}.tmp`)).toBe(false);
+    });
 
-  it("a staged document that is not findings replaces a stored complete output", () => {
-    const staged = '{"not":"findings"}';
-    const { root, adapter, path } = seed(tree, raw(complete(10)), staged);
+    it(`a staged document that is not findings is discarded and keeps a stored complete output on a ${ending} ending`, () => {
+      const stored = raw(complete(10));
+      const { root, adapter, path } = seed(tree, stored, '{"not":"findings"}');
 
-    expect(adapter.settle(root, tree, "duplication", "checkpoint")).toBe(
-      "replaced",
-    );
-    expect(readFileSync(path, "utf8")).toBe(staged);
-  });
+      expect(adapter.settle(root, tree, "duplication", ending)).toBe("kept");
+      expect(readFileSync(path, "utf8")).toBe(stored);
+      expect(existsSync(`${path}.tmp`)).toBe(false);
+    });
+  }
 
   it("a staged complete document replaces a stored partial output", () => {
     const staged = raw(complete(3));
@@ -971,7 +972,11 @@ describe("settle reads its staged file leniently", () => {
   });
 
   it("a staged overlay is moved over the stored overlay on a replace", () => {
-    const { root, adapter, path } = seed(tree, raw(complete(10)), "not json");
+    const { root, adapter, path } = seed(
+      tree,
+      raw(complete(10)),
+      raw(complete(10)),
+    );
     const overlay = overlayFile(root, "duplication", tree);
 
     mkdirSync(join(overlay, ".."), { recursive: true });
