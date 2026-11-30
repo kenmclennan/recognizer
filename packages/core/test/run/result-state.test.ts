@@ -171,14 +171,28 @@ describe("result state", () => {
     });
   });
 
-  it("descriptions with nothing described read never-run", () => {
+  it("descriptions with nothing described read never-run before a scan", () => {
     const given = input({
+      scan: null,
       descriptions: { lines: { kind: "unread" }, scope: null },
     });
 
     expect(describeState(given, ["a"], new Map())).toEqual({
       kind: "never-run",
     });
+  });
+
+  it("descriptions with nothing described read out of date over the scope's files after a scan", () => {
+    const given = input({
+      descriptions: { lines: { kind: "unread" }, scope: null },
+    });
+    const gaps = new Map<string, string[]>();
+
+    expect(describeState(given, ["a", "b"], gaps)).toEqual({
+      kind: "out-of-date",
+      modules: ["a", "b"],
+    });
+    expect(gaps.get("describe")).toEqual(["a", "b"]);
   });
 
   it("descriptions out of date name only the stale files in scope", () => {
@@ -201,7 +215,7 @@ describe("result state", () => {
     });
   });
 
-  it("descriptions with files described only outside the scope read never-run", () => {
+  it("descriptions with files described only outside the scope read out of date over the scope's files after a scan", () => {
     const given = input({
       descriptions: {
         lines: { kind: "read", at: 9, described: ["a"], stale: [] },
@@ -211,7 +225,8 @@ describe("result state", () => {
     });
 
     expect(describeState(given, ["b"], new Map())).toEqual({
-      kind: "never-run",
+      kind: "out-of-date",
+      modules: ["b"],
     });
   });
 
