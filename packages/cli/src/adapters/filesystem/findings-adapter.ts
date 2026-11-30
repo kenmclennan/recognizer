@@ -3,6 +3,7 @@ import {
   type AccumulatedDocument,
   type AccumulatedOverlay,
   type CommitResults,
+  type CompletedRun,
   type FindingsRepository,
   type Measured,
   type ReportedFindings,
@@ -25,6 +26,7 @@ import {
 } from "../../structure-overlay.js";
 import { ensureCacheIgnore } from "./cache-ignore.js";
 import {
+  concludePair,
   findingsFile,
   findingsFolder,
   overlayFile,
@@ -225,6 +227,15 @@ export class FindingsAdapter implements FindingsRepository {
     commit: string,
   ): "promoted" | "discarded" | "absent" {
     return promotePair(this.io, root, scope, name, commit);
+  }
+
+  conclude(
+    root: string,
+    scope: RunScope,
+    name: string,
+    commit: string,
+  ): CompletedRun {
+    return concludePair(this.io, root, scope, name, commit);
   }
 
   readCommits(root: string): CommitResults[] {

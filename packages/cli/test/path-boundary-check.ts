@@ -125,6 +125,7 @@ const FINDINGS_HELPERS = {
     "stagePair",
     "settlePair",
     "promotePair",
+    "concludePair",
     "removeCommit",
     "overlayFile",
     "overlayFolder",

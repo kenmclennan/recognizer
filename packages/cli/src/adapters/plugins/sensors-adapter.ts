@@ -22,7 +22,6 @@ import { type createPluginLimits, runPlugin } from "../../plugin-run.js";
 import { warnPolicyProblems } from "../../policy-problems.js";
 import { resolveStructureSettings } from "../../structure-sensor.js";
 import { policyFile } from "../filesystem/config-files.js";
-import { readSensorFindings } from "../filesystem/findings-translator.js";
 
 type Limits = ReturnType<typeof createPluginLimits>;
 
@@ -90,10 +89,7 @@ export class SensorsAdapter implements Sensors, Analysis {
       call.command,
       commit,
       call.output,
-      "findings",
-      (document, anyCommit) => {
-        readSensorFindings(document, anyCommit ? { name } : { name, commit });
-      },
+      () => this.findings.conclude(call.root, call.scope, name, commit),
       name,
       call.onEvent,
       call.env,

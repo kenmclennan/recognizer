@@ -1,6 +1,6 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { PluginEvent } from "@recognizer/core";
+import type { CompletedRun, PluginEvent } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../tools/scripts/pool-scale.mjs";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
@@ -76,10 +76,24 @@ function harness(graceMs = 100) {
   return { directory, io, limits };
 }
 
+function fileConclude(output: string): () => CompletedRun {
+  return () => {
+    if (!existsSync(`${output}.tmp`)) {
+      return { status: "absent" };
+    }
+
+    renameSync(`${output}.tmp`, output);
+
+    return { status: "stored" };
+  };
+}
+
 function run(
   h: ReturnType<typeof harness>,
   command: string[],
   onEvent?: (name: string, event: PluginEvent) => void,
+  conclude?: () => CompletedRun,
+  reports?: () => boolean,
 ) {
   return runPlugin(
     h.io,
@@ -88,10 +102,11 @@ function run(
     command,
     "abc",
     join(h.directory, "out.json"),
-    "findings",
-    () => {},
+    conclude ?? fileConclude(join(h.directory, "out.json")),
     "fallback",
     onEvent,
+    undefined,
+    reports,
   );
 }
 
@@ -151,6 +166,72 @@ describe("runPlugin events", () => {
     },
     scaledTimeout(20_000),
   );
+});
+
+describe("runPlugin completed runs", () => {
+  const writes = (h: ReturnType<typeof harness>) =>
+    plugin(
+      h.directory,
+      `fs.writeFileSync(process.argv[4], '{}'); process.exit(0);`,
+    );
+
+  it("reports a run that wrote no findings file", async () => {
+    const h = harness();
+    const result = await run(
+      h,
+      plugin(h.directory, `process.exit(0);`),
+      undefined,
+      () => ({ status: "absent" }),
+    );
+
+    expect(result.reason).toBe("command wrote no findings file");
+  });
+
+  it("reports the reason a staged findings file was refused", async () => {
+    const h = harness();
+    const result = await run(h, writes(h), undefined, () => ({
+      status: "invalid",
+      reason: "findings are for commit x, not abc",
+    }));
+
+    expect(result.reason).toBe("findings are for commit x, not abc");
+    expect(result.status).toBe(0);
+  });
+
+  it("calls conclude once for a run that completed", async () => {
+    const h = harness();
+    let calls = 0;
+    const result = await run(h, writes(h), undefined, () => {
+      calls += 1;
+
+      return { status: "stored" };
+    });
+
+    expect(calls).toBe(1);
+    expect(result.reason).toBeNull();
+  });
+
+  it("does not conclude a run that failed or reported", async () => {
+    const h = harness();
+    let calls = 0;
+    const counted = (): CompletedRun => {
+      calls += 1;
+
+      return { status: "stored" };
+    };
+
+    const failed = await run(
+      h,
+      plugin(h.directory, `process.exit(3);`),
+      undefined,
+      counted,
+    );
+    const reported = await run(h, writes(h), undefined, counted, () => true);
+
+    expect(failed.reason).toBe("command exited with status 3");
+    expect(reported.reason).toBeNull();
+    expect(calls).toBe(0);
+  });
 });
 
 describe("runPlugin time limits", () => {
@@ -297,8 +378,7 @@ describe("runPlugin time limits", () => {
         ),
         "abc",
         output,
-        "findings",
-        () => {},
+        fileConclude(output),
         "fallback",
       );
 

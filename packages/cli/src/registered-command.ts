@@ -1,3 +1,4 @@
+import type { CompletedRun } from "@recognizer/core";
 import type { Io, RunOptions, RunResult } from "./cli.js";
 import { registerPending } from "./pending-checkpoints.js";
 
@@ -28,7 +29,6 @@ interface Prepared {
   filled: string[];
   program: string;
   rest: string[];
-  written: string;
 }
 
 function prepare(
@@ -45,7 +45,7 @@ function prepare(
   const filled = command.map((item) => fill(item, root, commit, written));
   const [program, ...rest] = filled as [string, ...string[]];
 
-  return { filled, program, rest, written };
+  return { filled, program, rest };
 }
 
 export async function runRegisteredAsync(
@@ -54,10 +54,9 @@ export async function runRegisteredAsync(
   command: string[],
   commit: string,
   output: string,
-  what: string,
-  validate: (document: unknown, anyCommit?: boolean) => void,
   options: Omit<RunOptions, "cwd">,
   keepStderr: (stderr: string) => string,
+  conclude: () => CompletedRun,
   reports: () => boolean = () => false,
   promote?: () => void,
 ): Promise<RegisteredRun> {
@@ -76,26 +75,20 @@ export async function runRegisteredAsync(
     unregister();
   }
 
-  return conclude(
-    io,
+  return concludeRun(
     prepared,
     { ...result, stderr: keepStderr(result.stderr) },
-    output,
-    what,
-    validate,
     reports(),
+    conclude,
     promote,
   );
 }
 
-function conclude(
-  io: Io,
-  { filled, program, written }: Prepared,
+function concludeRun(
+  { filled, program }: Prepared,
   result: RunResult,
-  output: string,
-  what: string,
-  validate: (document: unknown, anyCommit?: boolean) => void,
   reported: boolean,
+  conclude: () => CompletedRun,
   promote?: () => void,
 ): RegisteredRun {
   const stderr = result.stderr.trim();
@@ -135,29 +128,11 @@ function conclude(
     return ran(null);
   }
 
-  if (!io.exists(written)) {
-    return ran(`command wrote no ${what} file`);
+  const completed = conclude();
+
+  if (completed.status === "absent") {
+    return ran("command wrote no findings file");
   }
 
-  let document: unknown;
-
-  try {
-    document = JSON.parse(io.readFile(written));
-  } catch (error) {
-    io.remove(written);
-
-    return ran(`${what} is not valid JSON: ${(error as Error).message}`);
-  }
-
-  try {
-    validate(document);
-  } catch (error) {
-    io.remove(written);
-
-    return ran((error as Error).message);
-  }
-
-  io.rename(written, output);
-
-  return ran(null);
+  return ran(completed.status === "invalid" ? completed.reason : null);
 }

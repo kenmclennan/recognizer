@@ -3,6 +3,7 @@ import {
   type AccumulatedOverlay,
   type CheckpointFacts,
   type CommitResults,
+  type CompletedRun,
   checkpointReplaces,
   InvalidEntity,
   isCheckpoint,
@@ -340,6 +341,46 @@ export function promotePair(
   io.remove(stagedOverlay);
 
   return "discarded";
+}
+
+export function concludePair(
+  io: Io,
+  root: string,
+  scope: RunScope,
+  name: string,
+  commit: string,
+): CompletedRun {
+  const findings = findingsFile(root, name, scope);
+  const staged = `${findings}.tmp`;
+
+  if (!io.exists(staged)) {
+    return { status: "absent" };
+  }
+
+  let document: unknown;
+
+  try {
+    document = JSON.parse(io.readFile(staged));
+  } catch (error) {
+    io.remove(staged);
+
+    return {
+      status: "invalid",
+      reason: `findings is not valid JSON: ${(error as Error).message}`,
+    };
+  }
+
+  try {
+    readSensorFindings(document, { name, commit });
+  } catch (error) {
+    io.remove(staged);
+
+    return { status: "invalid", reason: (error as Error).message };
+  }
+
+  io.rename(staged, findings);
+
+  return { status: "stored" };
 }
 
 function promotes(

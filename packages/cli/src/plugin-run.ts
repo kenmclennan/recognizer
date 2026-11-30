@@ -1,4 +1,5 @@
 import {
+  type CompletedRun,
   createEventReader,
   type Diagnosis,
   type EventReader,
@@ -179,8 +180,7 @@ export async function runPlugin(
   command: string[],
   commit: string,
   output: string,
-  what: string,
-  validate: (document: unknown, anyCommit?: boolean) => void,
+  conclude: () => CompletedRun,
   fallbackName: string,
   onEvent?: (name: string, event: PluginEvent) => void,
   env?: Record<string, string>,
@@ -203,10 +203,9 @@ export async function runPlugin(
     command,
     commit,
     output,
-    what,
-    validate,
     call.options,
     call.reader.keep,
+    conclude,
     reports,
     promote,
   );
