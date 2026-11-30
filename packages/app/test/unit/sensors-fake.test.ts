@@ -219,6 +219,22 @@ describe("fakeSensors document order", () => {
     ]);
   });
 
+  it("gives a refused file its parse error and an injected name the could-not-be-read reason", async () => {
+    const fake = fakeSensors({ broken: "{not json" });
+
+    fake.refused = ["injected"];
+
+    const { refused } = (await fake.readResults()).findings;
+    const parsed = refused.find(({ name }) => name === "broken");
+
+    expect(parsed?.reason).not.toBe("");
+    expect(parsed?.reason).not.toBe("could not be read");
+    expect(refused.find(({ name }) => name === "injected")).toEqual({
+      name: "injected",
+      reason: "could not be read",
+    });
+  });
+
   it("leaves structure out when analysis is off", async () => {
     const fake = fakeSensors(
       { lint, structure: documentText(structureDocument("check", null)) },

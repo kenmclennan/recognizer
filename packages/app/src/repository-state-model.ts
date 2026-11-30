@@ -226,7 +226,7 @@ export function storedResultsOf(documents: ResultDocuments): StoredResults {
     const { modifiedMs } = one;
 
     if (one.findingsProblem !== null) {
-      findings.refused.push(name);
+      findings.refused.push({ name, reason: one.findingsProblem });
     } else if (
       one.findings !== null &&
       one.shown !== null &&

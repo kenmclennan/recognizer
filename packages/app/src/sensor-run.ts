@@ -53,7 +53,7 @@ export type FindingsFiles = {
     measured: string[];
     suites?: SuiteStanding[] | null;
   }[];
-  refused: string[];
+  refused: { name: string; reason: string }[];
 };
 
 export type OverlayFiles = {
@@ -239,7 +239,10 @@ export async function senseRepository(
   const structureFile = read.files.find(({ name }) => name === "structure");
   const { status } = analysis;
 
-  const structureUnreadable = read.refused.includes("structure");
+  const structureRefusal = read.refused.find(
+    ({ name }) => name === "structure",
+  );
+  const structureUnreadable = structureRefusal !== undefined;
 
   if (!structureUnreadable && status.status === "ran") {
     statuses.push({
@@ -261,18 +264,29 @@ export async function senseRepository(
 
   const registered = inputs.registeredSensors;
 
-  const failed = new Set([
-    ...Object.entries(rows)
-      .filter(
-        ([name, state]) =>
-          state === "failed" && !read.files.some((file) => file.name === name),
-      )
-      .map(([name]) => name),
-    ...read.refused,
-  ]);
+  const failed = Object.entries(rows)
+    .filter(
+      ([name, state]) =>
+        state === "failed" && !read.files.some((file) => file.name === name),
+    )
+    .map(([name]) => name);
 
   for (const name of failed) {
-    statuses.push({ name, status: "failed", reason: "could not be read" });
+    statuses.push({
+      name,
+      status: "failed",
+      reason:
+        read.refused.find((one) => one.name === name)?.reason ??
+        "could not be read",
+    });
+  }
+
+  if (structureRefusal !== undefined) {
+    statuses.push({
+      name: "structure",
+      status: "failed",
+      reason: structureRefusal.reason,
+    });
   }
 
   for (const file of read.files) {

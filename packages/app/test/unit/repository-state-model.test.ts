@@ -418,7 +418,9 @@ describe("the installed sensors and stored results the app reads from a snapshot
         ],
       },
     ]);
-    expect(stored.findings.refused).toEqual(["mutation"]);
+    expect(stored.findings.refused).toEqual([
+      { name: "mutation", reason: "bad" },
+    ]);
     expect(stored.overlays.files.map(({ name }) => name)).toEqual(["crap"]);
     expect(stored.overlays.refused).toEqual(["mutation"]);
   });
