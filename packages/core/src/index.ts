@@ -158,6 +158,7 @@ export * from "./application/visualisation/internal/visualisation-ports.js";
 export * from "./application/visualisation/list-renames-since.js";
 export * from "./application/visualisation/list-view-files.js";
 export * from "./application/visualisation/list-views.js";
+export * from "./application/visualisation/look-up-view.js";
 export * from "./application/visualisation/memoised-comparisons.js";
 export * from "./application/visualisation/note-view.js";
 export * from "./application/visualisation/ports/changes.js";

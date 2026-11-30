@@ -118,7 +118,7 @@ pub fn labels(list: &[PathBuf]) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::recent_domain::tests::contract;
+    use crate::recent_domain::tests::{contract, NameChecks};
     use crate::recent_domain::{
         forget, read_recent_views, recent_folders, record, record_recent_view,
     };
@@ -150,17 +150,17 @@ mod tests {
         let two = Path::new("/two");
 
         for name in ["a", "b", "c", "d", "e", "f", "c"] {
-            record_recent_view(&repository, one, name).unwrap();
+            record_recent_view(&repository, &NameChecks::accepting(), one, name).unwrap();
         }
 
-        record_recent_view(&repository, two, "z").unwrap();
+        record_recent_view(&repository, &NameChecks::accepting(), two, "z").unwrap();
 
         assert_eq!(
             read_recent_views(&repository, one),
             ["c", "f", "e", "d", "b"]
         );
         assert_eq!(read_recent_views(&repository, two), ["z"]);
-        assert!(record_recent_view(&repository, one, "../x").is_err());
+        assert!(record_recent_view(&repository, &NameChecks::accepting(), one, "../x").is_err());
     }
 
     #[test]
@@ -173,8 +173,13 @@ mod tests {
                 let repository = &repository;
 
                 scope.spawn(move || {
-                    record_recent_view(repository, Path::new(&format!("/repo-{round}")), "v")
-                        .unwrap();
+                    record_recent_view(
+                        repository,
+                        &NameChecks::accepting(),
+                        Path::new(&format!("/repo-{round}")),
+                        "v",
+                    )
+                    .unwrap();
                 });
             }
         });
@@ -198,7 +203,13 @@ mod tests {
         fs::write(&file, "not json").unwrap();
 
         assert!(read_recent_views(&repository, Path::new("/one")).is_empty());
-        record_recent_view(&repository, Path::new("/one"), "a").unwrap();
+        record_recent_view(
+            &repository,
+            &NameChecks::accepting(),
+            Path::new("/one"),
+            "a",
+        )
+        .unwrap();
         assert_eq!(read_recent_views(&repository, Path::new("/one")), ["a"]);
         assert!(fs::read_to_string(&file).unwrap().ends_with("}\n"));
     }

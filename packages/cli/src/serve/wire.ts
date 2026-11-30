@@ -37,6 +37,7 @@ export const OPERATIONS = [
   "view.save",
   "view.rename",
   "view.remove",
+  "view.lookup",
   "view.range",
   "view.renames",
   "view.author",

@@ -472,6 +472,22 @@ export class Service {
 
         return;
       }
+      case "view.lookup": {
+        const root = resolve(text(args, "repository"));
+
+        if (typeof args.name !== "string") {
+          throw new ArgsError(["name must be a string"]);
+        }
+
+        reply(
+          visualisationFor(this.shared, root).lookUpView({
+            root,
+            name: args.name,
+          }),
+        );
+
+        return;
+      }
       case "view.range":
         reply(
           readChangeRange(

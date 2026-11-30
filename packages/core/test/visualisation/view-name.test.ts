@@ -14,7 +14,7 @@ const root = join(
 );
 
 const table: { name: string; ok: boolean }[] = JSON.parse(
-  readFileSync(join(root, "fixtures", "view-names", "syntax.json"), "utf8"),
+  readFileSync(join(root, "fixtures/view-names/syntax.json"), "utf8"),
 );
 
 describe("ViewName", () => {

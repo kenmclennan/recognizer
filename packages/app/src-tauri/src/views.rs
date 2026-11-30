@@ -1,27 +1,58 @@
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::UNIX_EPOCH;
+
+use serde_json::{json, Value};
+
+use crate::core_client::CoreClient;
 
 const VIEWS: &str = ".recognizer/views";
 
 pub type Snapshot = Vec<(String, u128, u64)>;
 
-pub fn valid_name(name: &str) -> bool {
-    let mut characters = name.chars();
-
-    name.len() <= 64
-        && characters
-            .next()
-            .is_some_and(|first| first.is_ascii_alphanumeric())
-        && characters.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ViewLookup {
+    pub valid: bool,
+    pub exists: bool,
 }
 
-pub fn view_file(folder: &Path, name: &str) -> PathBuf {
-    folder.join(VIEWS).join(format!("{name}.json"))
+pub trait ViewChecks {
+    fn look_up(&self, folder: &Path, name: &str) -> Result<ViewLookup, String>;
 }
 
-pub fn view_link(folder: &Path, name: &str) -> Result<String, String> {
-    if !valid_name(name) {
+pub struct CoreViews {
+    core: CoreClient,
+}
+
+impl CoreViews {
+    pub fn new(core: CoreClient) -> Self {
+        CoreViews { core }
+    }
+}
+
+impl ViewChecks for CoreViews {
+    fn look_up(&self, folder: &Path, name: &str) -> Result<ViewLookup, String> {
+        let reply = self.core.call(
+            "views",
+            Some(folder),
+            "view.lookup",
+            json!({ "name": name }),
+        )?;
+        let flag = |pointer: &str| reply.pointer(pointer).and_then(Value::as_bool);
+
+        match (flag("/ok/valid"), flag("/ok/exists")) {
+            (Some(valid), Some(exists)) => Ok(ViewLookup { valid, exists }),
+            _ => Err(["/unavailable/hint", "/unavailable/reason", "/error"]
+                .iter()
+                .find_map(|pointer| reply.pointer(pointer).and_then(Value::as_str))
+                .unwrap_or("the service could not look up the view")
+                .to_string()),
+        }
+    }
+}
+
+pub fn view_link(folder: &Path, name: &str, checks: &dyn ViewChecks) -> Result<String, String> {
+    if !checks.look_up(folder, name)?.valid {
         return Err(format!("{name:?} is not a valid view name"));
     }
 
@@ -61,25 +92,11 @@ pub fn snapshot_changed(previous: &Snapshot, next: &Snapshot) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core_client::{Launcher, Sink};
+    use std::cell::RefCell;
+    use std::process::Command;
+    use std::sync::Arc;
     use tempfile::TempDir;
-
-    #[test]
-    fn every_case_in_the_shared_view_name_table_agrees_with_valid_name() {
-        let text = std::fs::read_to_string(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../../fixtures/view-names/syntax.json"
-        ))
-        .unwrap();
-        let cases: Vec<serde_json::Value> = serde_json::from_str(&text).unwrap();
-
-        assert!(cases.len() > 18);
-
-        for case in cases {
-            let name = case["name"].as_str().unwrap();
-
-            assert_eq!(valid_name(name), case["ok"].as_bool().unwrap(), "{name:?}");
-        }
-    }
 
     fn repo() -> TempDir {
         let dir = TempDir::new().unwrap();
@@ -89,27 +106,84 @@ mod tests {
         dir
     }
 
-    #[test]
-    fn names_that_could_leave_the_views_folder_are_rejected() {
-        assert!(valid_name("overview"));
-        assert!(valid_name("a_b-1"));
-        assert!(valid_name(&"a".repeat(64)));
-        assert!(!valid_name("../x"));
-        assert!(!valid_name("a/b"));
-        assert!(!valid_name(""));
-        assert!(!valid_name(&"a".repeat(65)));
-        assert!(!valid_name("-leading"));
-        assert!(!valid_name("dot.json"));
+    struct Recording {
+        asked: RefCell<Vec<String>>,
+    }
+
+    impl ViewChecks for Recording {
+        fn look_up(&self, _folder: &Path, name: &str) -> Result<ViewLookup, String> {
+            self.asked.borrow_mut().push(name.to_string());
+
+            Ok(ViewLookup {
+                valid: name != "../x",
+                exists: false,
+            })
+        }
     }
 
     #[test]
     fn view_link_names_the_folder_and_validates_the_view() {
         let dir = repo();
-        let link = view_link(dir.path(), "overview").unwrap();
+        let checks = Recording {
+            asked: RefCell::new(Vec::new()),
+        };
+        let link = view_link(dir.path(), "overview", &checks).unwrap();
 
         assert!(link.starts_with("recognizer://open?repo=%2F"));
         assert!(link.ends_with("&view=overview"));
-        assert!(view_link(dir.path(), "../x").is_err());
+
+        let refused = view_link(dir.path(), "../x", &checks).unwrap_err();
+
+        assert!(refused.contains("is not a valid view name"), "{refused}");
+        assert_eq!(*checks.asked.borrow(), ["overview", "../x"]);
+    }
+
+    struct Silent;
+
+    impl Sink for Silent {
+        fn emit(&self, _label: &str, _item: &Value) {}
+    }
+
+    fn core_answering(reply: &str) -> CoreClient {
+        let body = format!(
+            r#"while read -r line; do
+  id=${{line#*\"id\":}}
+  id=${{id%%,*}}
+  echo "{{\"id\":$id,{reply}}}"
+done"#
+        );
+        let launcher: Launcher = Box::new(move || {
+            let mut command = Command::new("/bin/sh");
+
+            command.arg("-c").arg(&body);
+
+            Ok(command)
+        });
+
+        CoreClient::new(launcher, Arc::new(Silent))
+    }
+
+    #[test]
+    fn core_views_reads_the_service_reply() {
+        let views = CoreViews::new(core_answering(
+            r#"\"ok\":{\"valid\":true,\"exists\":false}"#,
+        ));
+
+        assert_eq!(
+            views.look_up(Path::new("/r"), "a"),
+            Ok(ViewLookup {
+                valid: true,
+                exists: false
+            })
+        );
+    }
+
+    #[test]
+    fn core_views_returns_the_service_error() {
+        let views = CoreViews::new(core_answering(r#"\"error\":\"boom\""#));
+        let error = views.look_up(Path::new("/r"), "a").unwrap_err();
+
+        assert!(error.contains("boom"), "{error}");
     }
 
     #[test]

@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use crate::views::valid_name;
+use crate::views::ViewChecks;
 
 pub const LIMIT: usize = 10;
 
@@ -91,10 +91,11 @@ static RECENT_VIEWS_LOCK: Mutex<()> = Mutex::new(());
 
 pub fn record_recent_view(
     repository: &dyn RecentViewsRepository,
+    checks: &dyn ViewChecks,
     folder: &Path,
     name: &str,
 ) -> Result<(), String> {
-    if !valid_name(name) {
+    if !checks.look_up(folder, name)?.valid {
         return Err(format!("{name:?} is not a valid view name"));
     }
 
@@ -114,7 +115,31 @@ pub fn record_recent_view(
 #[cfg(test)]
 pub mod tests {
     use super::*;
+    use crate::views::ViewLookup;
     use std::cell::{Cell, RefCell};
+
+    pub struct NameChecks {
+        pub error: Option<String>,
+    }
+
+    impl NameChecks {
+        pub fn accepting() -> Self {
+            NameChecks { error: None }
+        }
+    }
+
+    impl ViewChecks for NameChecks {
+        fn look_up(&self, _folder: &Path, name: &str) -> Result<ViewLookup, String> {
+            if let Some(error) = &self.error {
+                return Err(error.clone());
+            }
+
+            Ok(ViewLookup {
+                valid: name != "../x",
+                exists: false,
+            })
+        }
+    }
 
     pub mod contract {
         use super::*;
@@ -297,10 +322,12 @@ pub mod tests {
     fn a_view_name_that_is_not_valid_is_refused_and_nothing_is_stored() {
         let fake = FakeViews::default();
 
-        record_recent_view(&fake, Path::new("/one"), "a").unwrap();
+        record_recent_view(&fake, &NameChecks::accepting(), Path::new("/one"), "a").unwrap();
 
         assert_eq!(fake.stores.get(), 1);
-        assert!(record_recent_view(&fake, Path::new("/one"), "../x").is_err());
+        assert!(
+            record_recent_view(&fake, &NameChecks::accepting(), Path::new("/one"), "../x").is_err()
+        );
         assert_eq!(fake.stores.get(), 1);
         assert_eq!(read_recent_views(&fake, Path::new("/one")), ["a"]);
     }
@@ -310,7 +337,7 @@ pub mod tests {
         let fake = FakeViews::default();
 
         for name in ["a", "b", "c", "d", "e", "f"] {
-            record_recent_view(&fake, Path::new("/one"), name).unwrap();
+            record_recent_view(&fake, &NameChecks::accepting(), Path::new("/one"), name).unwrap();
         }
 
         let list = read_recent_views(&fake, Path::new("/one"));
@@ -324,12 +351,26 @@ pub mod tests {
         let fake = FakeViews::default();
 
         for name in ["a", "b", "a"] {
-            record_recent_view(&fake, Path::new("/one"), name).unwrap();
+            record_recent_view(&fake, &NameChecks::accepting(), Path::new("/one"), name).unwrap();
         }
 
-        record_recent_view(&fake, Path::new("/two"), "z").unwrap();
+        record_recent_view(&fake, &NameChecks::accepting(), Path::new("/two"), "z").unwrap();
 
         assert_eq!(read_recent_views(&fake, Path::new("/one")), ["a", "b"]);
         assert_eq!(read_recent_views(&fake, Path::new("/two")), ["z"]);
+    }
+
+    #[test]
+    fn a_view_check_that_errors_stores_nothing() {
+        let fake = FakeViews::default();
+        let checks = NameChecks {
+            error: Some("down".to_string()),
+        };
+
+        assert_eq!(
+            record_recent_view(&fake, &checks, Path::new("/one"), "a"),
+            Err("down".to_string())
+        );
+        assert_eq!(fake.stores.get(), 0);
     }
 }

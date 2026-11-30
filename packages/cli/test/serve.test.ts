@@ -547,6 +547,64 @@ describe("recognizer serve: saved view files", () => {
   });
 });
 
+describe("recognizer serve: view.lookup", () => {
+  it("view_lookup_agrees_with_every_row_of_the_shared_name_table", async () => {
+    const { root, repository } = typescriptScenario();
+    const rows: { name: string; ok: boolean }[] = JSON.parse(
+      readFileSync(join(REPO, "fixtures/view-names/syntax.json"), "utf8"),
+    );
+
+    expect(rows).toHaveLength(19);
+
+    for (const row of rows) {
+      const answer = await root.call("view.lookup", {
+        repository,
+        name: row.name,
+      });
+
+      expect((answer.ok as { valid: boolean }).valid, row.name).toBe(row.ok);
+    }
+
+    await root.close();
+  });
+
+  it("view_lookup_reports_a_saved_view", async () => {
+    const { root, repository } = typescriptScenario();
+    const text = readFileSync(
+      join(REPO, "schema/view-examples/valid/version-4-notes.json"),
+      "utf8",
+    );
+
+    await root.call("view.save", {
+      repository,
+      name: "saved",
+      view: JSON.parse(text),
+    });
+
+    expect(
+      (await root.call("view.lookup", { repository, name: "saved" })).ok,
+    ).toEqual({ valid: true, exists: true });
+    expect(
+      (await root.call("view.lookup", { repository, name: "unsaved" })).ok,
+    ).toEqual({ valid: true, exists: false });
+
+    await root.close();
+  });
+
+  it("view_lookup_without_a_name_or_repository_is_refused", async () => {
+    const { root, repository } = typescriptScenario();
+
+    for (const args of [{ repository }, { name: "a" }]) {
+      const answer = await root.call("view.lookup", args);
+
+      expect(answer.ok).toBeUndefined();
+      expect(answer.error).toBeDefined();
+    }
+
+    await root.close();
+  });
+});
+
 describe("recognizer serve: starting a scan, in process", () => {
   it("a_locked_repository_is_refused_through_the_service", async () => {
     const { root, repository } = typescriptScenario();

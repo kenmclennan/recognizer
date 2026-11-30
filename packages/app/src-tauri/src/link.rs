@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use percent_encoding::{percent_encode, AsciiSet, NON_ALPHANUMERIC};
 
-use crate::views;
+use crate::views::ViewChecks;
 
 const SCHEME: &str = "recognizer://";
 const ENCODED: &AsciiSet = &NON_ALPHANUMERIC
@@ -122,19 +122,13 @@ pub fn parse(url: &str) -> Result<Link, String> {
         return Err(format!("repo must be an absolute path: {repo}"));
     }
 
-    if let Some(name) = &view {
-        if !views::valid_name(name) {
-            return Err(format!("{name:?} is not a valid view name"));
-        }
-    }
-
     Ok(Link {
         repo: PathBuf::from(repo),
         view,
     })
 }
 
-pub fn validate(link: &Link) -> Result<PathBuf, String> {
+pub fn validate(link: &Link, checks: &dyn ViewChecks) -> Result<PathBuf, String> {
     let folder = std::fs::canonicalize(&link.repo)
         .map_err(|_| format!("folder not found: {}", link.repo.display()))?;
 
@@ -143,7 +137,13 @@ pub fn validate(link: &Link) -> Result<PathBuf, String> {
     }
 
     if let Some(name) = &link.view {
-        if !views::view_file(&folder, name).is_file() {
+        let found = checks.look_up(&folder, name)?;
+
+        if !found.valid {
+            return Err(format!("{name:?} is not a valid view name"));
+        }
+
+        if !found.exists {
             return Err(format!(
                 "{name} is not a saved view in {}",
                 link.repo.display()
@@ -157,6 +157,7 @@ pub fn validate(link: &Link) -> Result<PathBuf, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::views::ViewLookup;
     use serde_json::Value;
     use tempfile::TempDir;
 
@@ -170,9 +171,45 @@ mod tests {
         serde_json::from_str(&text).unwrap()
     }
 
+    struct Checks {
+        saved: Vec<&'static str>,
+        outcome: Result<(), String>,
+    }
+
+    impl Checks {
+        fn seeded() -> Self {
+            Checks {
+                saved: vec!["overview"],
+                outcome: Ok(()),
+            }
+        }
+    }
+
+    impl ViewChecks for Checks {
+        fn look_up(&self, _folder: &Path, name: &str) -> Result<ViewLookup, String> {
+            self.outcome.clone()?;
+
+            let valid = name
+                .chars()
+                .next()
+                .is_some_and(|first| first.is_ascii_alphanumeric())
+                && name.len() <= 64
+                && name
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
+
+            Ok(ViewLookup {
+                valid,
+                exists: valid && self.saved.contains(&name),
+            })
+        }
+    }
+
     #[test]
     fn every_case_in_the_shared_syntax_table_parses_or_is_refused() {
         let cases = table();
+        let folder = TempDir::new().unwrap();
+        let mut by_view_name = 0;
 
         assert!(cases.len() > 30);
 
@@ -189,10 +226,25 @@ mod tests {
                     }),
                     "{link}"
                 );
+            } else if case["refusedBy"].as_str() == Some("view-name") {
+                by_view_name += 1;
+
+                let mut accepted = parsed.unwrap_or_else(|error| panic!("{link}: {error}"));
+
+                accepted.repo = folder.path().to_path_buf();
+
+                let refused = validate(&accepted, &Checks::seeded()).unwrap_err();
+
+                assert!(
+                    refused.contains("is not a valid view name"),
+                    "{link}: {refused}"
+                );
             } else {
                 assert!(parsed.is_err(), "{link} should be refused");
             }
         }
+
+        assert_eq!(by_view_name, 5);
     }
 
     #[test]
@@ -244,7 +296,7 @@ mod tests {
         let dir = repo_with_view();
 
         assert_eq!(
-            validate(&link_to(dir.path(), Some("overview"))),
+            validate(&link_to(dir.path(), Some("overview")), &Checks::seeded()),
             Ok(std::fs::canonicalize(dir.path()).unwrap())
         );
     }
@@ -253,13 +305,14 @@ mod tests {
     fn a_link_with_no_view_validates_for_any_folder() {
         let dir = TempDir::new().unwrap();
 
-        assert!(validate(&link_to(dir.path(), None)).is_ok());
+        assert!(validate(&link_to(dir.path(), None), &Checks::seeded()).is_ok());
     }
 
     #[test]
     fn a_missing_folder_is_refused() {
         let dir = TempDir::new().unwrap();
-        let error = validate(&link_to(&dir.path().join("gone"), None)).unwrap_err();
+        let error =
+            validate(&link_to(&dir.path().join("gone"), None), &Checks::seeded()).unwrap_err();
 
         assert!(error.starts_with("folder not found"), "{error}");
     }
@@ -271,7 +324,7 @@ mod tests {
 
         std::fs::write(&file, "x").unwrap();
 
-        let error = validate(&link_to(&file, None)).unwrap_err();
+        let error = validate(&link_to(&file, None), &Checks::seeded()).unwrap_err();
 
         assert!(error.contains("is not a folder"), "{error}");
     }
@@ -279,13 +332,28 @@ mod tests {
     #[test]
     fn a_view_not_saved_in_the_folder_is_refused_naming_it() {
         let dir = repo_with_view();
-        let accepted = validate(&link_to(dir.path(), Some("overview")));
-        let refused = validate(&link_to(dir.path(), Some("other"))).unwrap_err();
+        let checks = Checks::seeded();
+        let accepted = validate(&link_to(dir.path(), Some("overview")), &checks);
+        let refused = validate(&link_to(dir.path(), Some("other")), &checks).unwrap_err();
 
         assert!(accepted.is_ok());
         assert!(
             refused.starts_with("other is not a saved view"),
             "{refused}"
+        );
+    }
+
+    #[test]
+    fn a_view_check_that_errors_refuses_the_link() {
+        let dir = repo_with_view();
+        let checks = Checks {
+            saved: Vec::new(),
+            outcome: Err("down".to_string()),
+        };
+
+        assert_eq!(
+            validate(&link_to(dir.path(), Some("overview")), &checks),
+            Err("down".to_string())
         );
     }
 }
