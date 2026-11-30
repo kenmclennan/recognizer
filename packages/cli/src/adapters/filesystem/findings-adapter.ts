@@ -28,7 +28,6 @@ import {
   findingsFile,
   findingsFolder,
   overlayFile,
-  overlayOfFindings,
   promotePair,
   readCommits,
   readStoredFindings,
@@ -56,10 +55,6 @@ export class FindingsAdapter implements FindingsRepository {
 
   findingsPath(root: string, sensor: string, scope?: RunScope): string {
     return findingsFile(root, sensor, scope ?? { kind: "working-tree" });
-  }
-
-  overlayPathOf(findingsPath: string): string {
-    return overlayOfFindings(findingsPath);
   }
 
   readDocument(root: string, sensor: string): SensorFindings {

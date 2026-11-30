@@ -65,15 +65,6 @@ export class FakeFindingsRepository implements FindingsRepository {
       : `${root}/.recognizer/cache/findings/${sensor}.json`;
   }
 
-  overlayPathOf(findingsPath: string): string {
-    const parts = findingsPath.split("/");
-    const file = parts.pop() as string;
-
-    parts.pop();
-
-    return `${parts.join("/")}/overlays/${file}`;
-  }
-
   readDocument(_root: string, sensor: string): SensorFindings {
     const held = this.stored.get(sensor);
 
