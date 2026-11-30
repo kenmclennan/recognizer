@@ -11,11 +11,10 @@ import { lookRoot } from "../look-root";
 function harness(recording: unknown): string {
   return `
 window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
-import { drawRecording } from ${JSON.stringify(here("../test/look-draw.ts"))};
+import { drawRecording, settle } from ${JSON.stringify(here("../test/look-draw.ts"))};
 ${FAKE_WORKER}
 
 const recording = ${JSON.stringify(recording)};
-const tick = (ms = 60) => new Promise((resolve) => setTimeout(resolve, ms));
 const click = (node) => node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
 const host = document.createElement("div");
 host.style.cssText = "width:1500px;height:500px;display:flex;flex-direction:column";
@@ -27,29 +26,29 @@ const pin = (node, height) => { node.style.flex = "none"; node.style.height = he
   const facts = {};
 
   await drawRecording(host, recording);
-  await tick();
+  await settle();
 
   click(q(".rail-commits"));
-  await tick(150);
+  await settle();
   click(q(".commits-hide"));
-  await tick();
+  await settle();
   pin(q(".commits-list"), "120px");
   q(".commits-list").scrollTop = 400;
-  await tick();
+  await settle();
   const before = q(".commits-list").scrollTop;
 
   click(q(".rail-scan"));
-  await tick(150);
+  await settle();
   const scanShown = q(".scan-panel") !== null;
   click(q(".rail-commits"));
-  await tick(200);
+  await settle();
   pin(q(".commits-list"), "120px");
-  await tick();
+  await settle();
 
   facts.commits = { before, scanShown, after: q(".commits-list").scrollTop };
 
   click(q(".rail-scan"));
-  await tick(150);
+  await settle();
   pin(q(".scan-panel"), "40px");
   const filler = document.createElement("div");
   filler.style.height = "600px";
@@ -57,9 +56,9 @@ const pin = (node, height) => { node.style.flex = "none"; node.style.height = he
   q(".scan-panel").scrollTop = 120;
   const scanBefore = q(".scan-panel").scrollTop;
   click(q(".rail-commits"));
-  await tick(150);
+  await settle();
   click(q(".rail-scan"));
-  await tick(150);
+  await settle();
   facts.scan = { before: scanBefore, after: q(".scan-panel").scrollTop };
 
   document.getElementById("out").textContent = btoa(unescape(encodeURIComponent(JSON.stringify(facts))));

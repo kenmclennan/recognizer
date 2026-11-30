@@ -32,6 +32,7 @@ export type Answer = (
 
 export type Served = {
   drained: () => Promise<void>;
+  quiet: () => boolean;
   release: (mark: string) => void;
   stop: () => void;
   sent: () => Sent[];
@@ -44,6 +45,7 @@ export type Drawn = {
   dispose: () => void;
   sent: () => Sent[];
   drained: () => Promise<void>;
+  quiet: () => boolean;
   pending: () => number;
 };
 
@@ -345,6 +347,8 @@ export function installRecording(
     },
     sent: () => [...sent],
     pending: () => pending,
+    quiet: () =>
+      pending - parked === 0 && (stopped || served >= limit || awaitingStart()),
   };
 }
 
@@ -403,6 +407,7 @@ export async function drawRecording(
         },
         sent: () => served.sent(),
         drained: () => served.drained(),
+        quiet: () => served.quiet(),
         pending: () => served.pending(),
       };
 
@@ -417,4 +422,36 @@ export async function drawRecording(
   throw new Error(
     `the recording never drew an explorer: ${container.innerHTML.slice(0, 300)}`,
   );
+}
+
+export async function settle(
+  drawn: Drawn | null = live,
+  turns = 20000,
+): Promise<void> {
+  if (drawn === null) {
+    throw new Error("there is no drawn recording to settle");
+  }
+
+  let calm = 0;
+  let seen = drawn.sent().length;
+
+  for (let turn = 0; turn < turns; turn += 1) {
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+    const count = drawn.sent().length;
+
+    if (drawn.quiet() && count === seen) {
+      calm += 1;
+
+      if (calm >= 3) {
+        return;
+      }
+    } else {
+      calm = 0;
+    }
+
+    seen = count;
+  }
+
+  throw new Error("the page never settled");
 }

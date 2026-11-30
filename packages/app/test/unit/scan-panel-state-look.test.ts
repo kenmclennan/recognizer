@@ -40,11 +40,10 @@ const CONFIG = [
 
 const HARNESS = (recording: unknown) => `
 window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
-import { drawRecording } from ${JSON.stringify(here("../test/look-draw.ts"))};
+import { drawRecording, settle } from ${JSON.stringify(here("../test/look-draw.ts"))};
 ${FAKE_WORKER}
 
 const recording = ${JSON.stringify(recording)};
-const tick = () => new Promise((resolve) => setTimeout(resolve, 60));
 const host = document.getElementById("content");
 const qa = (selector) => [...host.querySelectorAll(selector)];
 const facts = {};
@@ -55,20 +54,20 @@ const panel = () => ({
 
 (async () => {
   let drawn = await drawRecording(host, recording, { until: "idle" });
-  await tick();
+  await settle();
   drawn.release("running");
-  await tick();
-  await tick();
+  await settle();
+  await settle();
   facts.before = panel();
 
   const carried = drawn.explorer().carry();
   drawn.dispose();
   host.replaceChildren();
   drawn = await drawRecording(host, recording, { until: "idle", carried });
-  await tick();
+  await settle();
   drawn.release("running");
-  await tick();
-  await tick();
+  await settle();
+  await settle();
   facts.after = panel();
 
   document.getElementById("out").textContent = btoa(unescape(encodeURIComponent(JSON.stringify(facts))));
