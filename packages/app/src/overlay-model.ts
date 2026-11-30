@@ -22,7 +22,7 @@ export type OverlayFileInput = {
 export type OverlayContext = {
   sensors: readonly SensorStatus[];
   installed: InstalledSensors | null;
-  unreadable?: readonly string[];
+  unreadable?: readonly { name: string; reason: string }[];
 };
 
 export type GroupNote = { text: string; tone: "warn" | "muted" };
@@ -58,7 +58,7 @@ export type OverlayGroup = {
 export type OverlayModel = {
   groups: OverlayGroup[];
   metrics: MetricDescriptor[];
-  unreadable: string[];
+  unreadable: { name: string; reason: string }[];
 };
 
 export type ModuleValue = { value: MetricValue; member: string | null };
@@ -199,7 +199,9 @@ export function buildOverlayModel(
   context: OverlayContext = { sensors: [], installed: null },
 ): OverlayModel {
   const built = new Map<string, OverlayGroup>();
-  const unreadable = [...(context.unreadable ?? [])].sort(compare);
+  const unreadable = [...(context.unreadable ?? [])].sort((a, b) =>
+    compare(a.name, b.name),
+  );
   const installed =
     context.installed?.status === "ok" ? context.installed.sensors : [];
   const display = new Map(
@@ -249,7 +251,10 @@ export function buildOverlayModel(
   }
 
   const groups: OverlayGroup[] = [];
-  const present = new Set([...files.map((file) => file.name), ...unreadable]);
+  const present = new Set([
+    ...files.map((file) => file.name),
+    ...unreadable.map((one) => one.name),
+  ]);
 
   for (const sensor of installed) {
     if (sensor.metrics.length === 0) {
@@ -435,4 +440,10 @@ export function currentMetricNamed(
   }
 
   return metrics.find((metric) => metric.label === name) ?? null;
+}
+
+export function unreadableOverlayText(name: string, reason: string): string {
+  return reason.trim() === ""
+    ? `Overlay ${name} could not be read`
+    : `Overlay ${name} could not be read: ${reason}`;
 }

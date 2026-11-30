@@ -1,3 +1,4 @@
+import type { MissedModules } from "../../domain/missed-modules.js";
 import { DESCRIBE_KEY } from "../../domain/run/result-state.js";
 import type { PlanRequest, ScanPlanView } from "../../domain/run/scan-plan.js";
 import type {
@@ -27,6 +28,16 @@ export interface PlanPhases {
     modules: string[],
   ): { gaps: Record<string, string[]>; never: string[] };
   findDescribeGap(root: string, modules: string[]): string[] | null;
+  findMissedModules(
+    root: string,
+    rows: SensorRow[],
+    found: {
+      scope: string[];
+      gaps: Record<string, string[]>;
+      never: string[];
+      changed: string[];
+    },
+  ): MissedModules[];
 }
 
 export function tickedPhases(
@@ -150,6 +161,7 @@ export function planFor(
         scopedNames,
       ),
       ...seen,
+      missed: [],
     };
   }
 
@@ -200,6 +212,7 @@ export function planFor(
       scopedNames,
     ),
     ...seen,
+    missed: [],
   };
 }
 
@@ -212,6 +225,12 @@ export function planScan(
   const all = phases.readModules(root);
   const modules = request.scope ?? all;
   const { gaps, never } = phases.findSensorGaps(root, rows, modules);
+  const missed = phases.findMissedModules(root, rows, {
+    scope: modules,
+    gaps,
+    never,
+    changed: request.changed,
+  });
   const describeGap = phases.findDescribeGap(root, modules);
   const found = new Map(Object.entries(gaps));
 
@@ -219,5 +238,8 @@ export function planScan(
     found.set(DESCRIBE_KEY, describeGap);
   }
 
-  return planFor(request, rows, { gaps: found, never: new Set(never) }, all);
+  return {
+    ...planFor(request, rows, { gaps: found, never: new Set(never) }, all),
+    missed,
+  };
 }

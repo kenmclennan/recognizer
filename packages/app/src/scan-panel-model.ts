@@ -156,6 +156,7 @@ const NO_PLAN: ScanPlanView = {
   work: {},
   gaps: {},
   never: [],
+  missed: [],
 };
 
 function pendingIntent(input: PanelInput): ScanPlanView["intent"] {

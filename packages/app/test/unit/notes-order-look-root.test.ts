@@ -1,52 +1,33 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
-import { collectFacts, FAKE_WORKER, here, webkit } from "../../src/look-page";
-
-const HARNESS = `
-window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
-import { loadedOf, mountExplorer } from ${JSON.stringify(here("../test/unit/look-support.ts"))};
-import { fakeViews } from ${JSON.stringify(here("../test/unit/views-fake.ts"))};
-${FAKE_WORKER}
-Element.prototype.setPointerCapture = () => {};
-Element.prototype.releasePointerCapture = () => {};
+import { collectFacts, webkit } from "../../src/look-page";
+import { notesScenario, PRELUDE } from "../look-notes-support";
+import { lookRoot } from "../look-root";
 
 const IDS = ["p/a.py", "p/b.py", "p/c.py", "p/d.py"];
-const edge = { from: "p/a.py", to: "p/b.py", kind: "depends", line: 1, names: ["f"] };
-const scan = { commit: "cur1234", modules: IDS.map((id) => ({ id, kind: "module" })), edges: [edge], foreign: [] };
-const loaded = loadedOf({ modules: IDS, scans: [{ file: "scan.json", scan }] });
 
+const scenario = () => notesScenario(IDS, [["p/a.py", "p/b.py"]]);
+
+const HARNESS = (recording: unknown) => `${PRELUDE(recording)}
+const IDS = ${JSON.stringify(IDS)};
 const NOTES = [
   { module: "p/c.py", text: "First stop", by: "Ken" },
   { module: "p/a.py", text: "Second stop", by: "Ken" },
   { module: "p/b.py", text: "Third stop", by: "Ken" },
 ];
-const make = (extra) => JSON.stringify({ schema_version: 4, description: "d", commit: "cur1234", ...extra, notes: NOTES, steps: IDS.map((module) => ({ kind: "pick", module })) }, null, 2) + "\\n";
+const make = (extra) => JSON.stringify({ schema_version: 4, description: "d", commit, ...extra, notes: NOTES, steps: IDS.map((module) => ({ kind: "pick", module })) }, null, 2) + "\\n";
 
-const tick = (ms = 40) => new Promise((resolve) => setTimeout(resolve, ms));
-const click = (node) => node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-const press = (key) => document.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
-
-async function mount(text) {
-  const host = document.createElement("div");
-  host.style.cssText = "width:1400px;height:800px;display:flex;flex-direction:column";
-  document.body.append(host);
-  const port = fakeViews({ order: text });
-  const lines = [];
-  const post = (input) => { if (input.action && input.action.label === "Undo") lines.push({ text: input.text, onUndo: input.action.run }); return lines.length; };
-  const withdraw = () => lines.push(null);
-  mountExplorer({ container: host, loaded, title: "demo", views: port, post, withdraw });
-  const q = (selector) => host.querySelector(selector);
-  const all = (selector) => [...host.querySelectorAll(selector)];
-  const m = { host, port, lines, q, all };
-  m.saved = () => JSON.parse(port.files.get("order"));
-  m.order = () => (m.saved().notes || []).map((n) => n.module);
+async function open(text) {
+  const m = await mount({ order: text });
+  const { q, all } = m;
+  m.order = () => (m.saved("order").notes || []).map((n) => n.module);
   m.rows = () => all(".note-row").map((n) => n.dataset.path);
   m.numberCount = () => all(".note-row .note-number").length;
   m.bubble = () => q(".note-layer:not([hidden]) .note-bubble:not(.idle)");
   m.bubblePos = () => { const r = m.bubble().getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; };
   m.marks = () => all("[data-note-mark]").map((n) => [n.dataset.noteMark, n.querySelectorAll("svg.i path").length, n.textContent.trim(), n.classList.contains("active")]);
-  m.open = async () => { click(q(".view-list")); click(all(".view-item")[0]); await tick(); };
-  m.notesPanel = async () => { click(q('[data-label="Notes"]') || all(".rail button").find((b) => b.getAttribute("data-label") === "Notes")); await tick(); };
+  m.open = async () => { click(q(".view-list")); click(all(".view-item")[0]); await tick(3); };
+  m.notesPanel = async () => { click(q(".rail-notes")); await tick(); };
   m.drag = async (from, toRow, below) => {
     const handle = all(".note-row")[from];
     const target = all(".note-row")[toRow].getBoundingClientRect();
@@ -54,17 +35,15 @@ async function mount(text) {
     const y = below ? target.bottom - 2 : target.top + 2;
     const fire = (type, clientY) => handle.dispatchEvent(new PointerEvent(type, { pointerId: 1, bubbles: true, clientX: start.left + 30, clientY }));
     fire("pointerdown", start.top + start.height / 2);
-    for (let i = 1; i <= 5; i += 1) { fire("pointermove", start.top + ((y - start.top) * i) / 5); await tick(10); }
+    for (let i = 1; i <= 5; i += 1) { fire("pointermove", start.top + ((y - start.top) * i) / 5); await frame(); }
     return { fire, y };
   };
-  await tick();
   return m;
 }
 
 const facts = {};
 (async () => {
-
-  const m = await mount(make({}));
+  const m = await open(make({}));
   await m.open();
   facts.landing = { text: m.bubble() && m.bubble().querySelector(".note-text").textContent, position: m.bubble() && m.bubble().querySelector(".note-position").textContent };
   await m.notesPanel();
@@ -73,39 +52,38 @@ const facts = {};
 
   const drag = await m.drag(0, 2, true);
   drag.fire("pointerup", drag.y);
-  await tick(80);
+  await tick();
   facts.dragged = { rows: m.rows(), file: m.order(), numbers: m.numberCount() };
-  m.lines.at(-1).onUndo();
-  await tick(80);
+  await m.undo();
   facts.undone = { rows: m.rows(), file: m.order() };
 
   const cancel = await m.drag(0, 2, true);
   press("Escape");
   cancel.fire("pointerup", cancel.y);
-  await tick(80);
+  await tick();
   facts.escaped = { rows: m.rows(), file: m.order() };
 
   const same = await m.drag(1, 1, false);
   same.fire("pointerup", same.y);
-  await tick(80);
+  await tick();
   facts.sameSpot = m.order();
 
-  const w = await mount(make({}));
+  const w = await open(make({}));
   await w.open();
   facts.step = { first: w.bubble().querySelector(".note-position").textContent, prevDisabled: w.bubble().querySelector(".note-previous").disabled };
   const before = w.bubblePos();
   click(w.bubble().querySelector(".note-next"));
-  let after = null;
-  for (let i = 0; i < 20; i += 1) { await tick(50); after = w.bubblePos(); }
+  await tick(10);
+  const after = w.bubblePos();
   facts.step.second = w.bubble().querySelector(".note-position").textContent;
   facts.step.text = w.bubble().querySelector(".note-text").textContent;
   facts.step.stayed = [before, after];
   press("ArrowRight");
-  for (let i = 0; i < 20; i += 1) await tick(50);
+  await tick(10);
   facts.step.third = w.bubble().querySelector(".note-position").textContent;
   facts.step.nextDisabled = w.bubble().querySelector(".note-next").disabled;
   press("ArrowLeft");
-  for (let i = 0; i < 20; i += 1) await tick(50);
+  await tick(10);
   facts.step.back = w.bubble().querySelector(".note-position").textContent;
   facts.step.marks = w.marks();
 
@@ -119,7 +97,9 @@ describe.skipIf(webkit === undefined)("notes in order", () => {
   let f = null as unknown as Facts;
 
   beforeAll(async () => {
-    f = await collectFacts<Facts>(HARNESS, "notes-order");
+    const { produced: _produced, ...recording } = await lookRoot(scenario());
+
+    f = await collectFacts<Facts>(HARNESS(recording), "notes-order");
   }, scaledTimeout(240000));
 
   it("lands on note 1 with its bubble open when a view with notes opens", () => {

@@ -3,7 +3,9 @@ import { NO_CHANGES } from "../../src/footer-scan";
 import { createPlanAnswers, latestPlanOnly } from "../../src/plan-answers";
 import type { PlanRequest, ScanPlanView } from "../../src/scan-freshness";
 import { NO_RUN, type PanelInput, scanPanel } from "../../src/scan-panel-model";
-import { configOf, plainSensor } from "../fixtures";
+import { configOf, plainSensor, planSync } from "../fixtures";
+import { type LoadedPlanData, planFromFacts } from "../plan-service-fake";
+import { type DocScan, repositoryFrom } from "./repository-from";
 
 const request = (changed: string[] = []): PlanRequest => ({
   repository: ".",
@@ -35,6 +37,7 @@ const view = (modules: number): ScanPlanView => ({
   work: {},
   gaps: {},
   never: [],
+  missed: [],
 });
 
 function deferred<T>() {
@@ -165,5 +168,50 @@ describe("plan answers", () => {
     answers.ask(request(), "t");
 
     expect(asked).toHaveLength(3);
+  });
+});
+
+describe("the plan fixture and core", () => {
+  it("agree_on_the_missed_modules_over_the_same_seeded_facts", async () => {
+    const scans = repositoryFrom([
+      {
+        modules: ["a.py", "b.py", "c.py"].map((id) => ({
+          id,
+          members: [{ kind: "function" }],
+        })),
+        edges: [],
+        files: [
+          { path: "a.py", hash: "ha" },
+          { path: "b.py", hash: "hb" },
+          { path: "c.py", hash: "hc" },
+        ],
+      } as unknown as DocScan,
+    ]);
+    const facts: LoadedPlanData = {
+      scans,
+      measured: { crap: { inputs: { "a.py": "ha", "b.py": "x" } } },
+      tests: null,
+      describerRegistered: false,
+      lineKinds: () => "current",
+      sensors: [
+        {
+          name: "crap",
+          display: "C.R.A.P.",
+          runsTests: false,
+          scoped: false,
+          registered: true,
+        },
+      ],
+      documents: {
+        crap: { excluded: ["a.py", "b.py", "gone.py"], unowned: ["a.py"] },
+      },
+      structure: { unknownFiles: { languages: ["python"], files: ["c.py"] } },
+    };
+    const asked = request(["c.py"]);
+    const fake = planSync({ ...asked, changed: [] }, facts);
+    const real = await planFromFacts({ ...asked, changed: [] }, facts);
+
+    expect(real.missed.length).toBeGreaterThan(0);
+    expect(fake.missed).toEqual(real.missed);
   });
 });

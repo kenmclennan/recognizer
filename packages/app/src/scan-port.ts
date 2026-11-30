@@ -90,6 +90,7 @@ export const inertScan: ScanPort = {
     work: {},
     gaps: {},
     never: [],
+    missed: [],
   }),
   estimate: async () => ({
     lastRun: null,

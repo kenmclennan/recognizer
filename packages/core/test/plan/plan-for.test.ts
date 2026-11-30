@@ -329,4 +329,37 @@ describe("a plan", () => {
     expect(planned.gaps.crap).toEqual([]);
     expect(planned.gaps.mutation).toEqual(MODULES);
   });
+
+  it("names_the_files_a_stored_document_excludes_beside_the_gaps", async () => {
+    const planned = world();
+
+    planned.measure("crap", CURRENT);
+    planned.seedDocument("crap", {
+      excluded: { functions: 2, files: ["a.py", "b.py"] },
+    });
+
+    const whole = await planned.plan({ ticks });
+
+    expect(Object.keys(whole.gaps)).toContain("crap");
+    expect(whole.missed).toEqual([
+      { sensor: "crap", reason: "excluded", modules: ["a.py", "b.py"] },
+    ]);
+
+    const narrowed = await planned.plan({ ticks, scope: ["b.py", "c.py"] });
+
+    expect(narrowed.missed).toEqual([
+      { sensor: "crap", reason: "excluded", modules: ["b.py"] },
+    ]);
+  });
+
+  it("names_nothing_when_no_document_is_stored", async () => {
+    const planned = world();
+
+    planned.measure("crap", CURRENT);
+
+    const answer = await planned.plan({ ticks });
+
+    expect(Object.keys(answer.gaps)).toContain("crap");
+    expect(answer.missed).toEqual([]);
+  });
 });

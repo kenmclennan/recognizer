@@ -1,3 +1,4 @@
+import type { MissedModules } from "../missed-modules.js";
 import type { ScanIntent, ScanTicks } from "../scan-plan.js";
 
 export type PlanMode = "bring" | "rescan";
@@ -18,4 +19,5 @@ export type ScanPlanView = {
   work: Record<string, number>;
   gaps: Record<string, string[]>;
   never: string[];
+  missed: MissedModules[];
 };
