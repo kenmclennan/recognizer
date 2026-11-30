@@ -31,7 +31,8 @@ function recordedOf(text: string): RecordedScan | null {
     return null;
   }
 
-  const { files, selection } = value as {
+  const { files, selection, commit } = value as {
+    commit?: unknown;
     files?: unknown;
     selection?: Record<string, unknown>;
   };
@@ -63,6 +64,7 @@ function recordedOf(text: string): RecordedScan | null {
   return {
     files: recorded,
     selection: selectionOf(selection as unknown as DocumentSelection),
+    commit: typeof commit === "string" && commit !== "" ? commit : null,
   };
 }
 
