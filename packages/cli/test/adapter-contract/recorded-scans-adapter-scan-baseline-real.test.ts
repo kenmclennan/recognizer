@@ -20,18 +20,18 @@ import {
   WindowBaselines,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
-import { RecordedScansAdapter } from "../src/adapters/filesystem/recorded-scans-adapter.js";
-import { RepositoryFilesAdapter } from "../src/adapters/filesystem/repository-files-adapter.js";
-import type { DocumentSelection } from "../src/adapters/filesystem/scan-document-types.js";
-import { selectionOf } from "../src/adapters/filesystem/scan-translator.js";
-import { WorkTreeAdapter } from "../src/adapters/filesystem/work-tree-adapter.js";
-import { GitAdapter } from "../src/adapters/git/git-adapter.js";
-import { nodeIo } from "../src/cli.js";
+import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
+import { RecordedScansAdapter } from "../../src/adapters/filesystem/recorded-scans-adapter.js";
+import { RepositoryFilesAdapter } from "../../src/adapters/filesystem/repository-files-adapter.js";
+import type { DocumentSelection } from "../../src/adapters/filesystem/scan-document-types.js";
+import { selectionOf } from "../../src/adapters/filesystem/scan-translator.js";
+import { WorkTreeAdapter } from "../../src/adapters/filesystem/work-tree-adapter.js";
+import { GitAdapter } from "../../src/adapters/git/git-adapter.js";
+import { nodeIo } from "../../src/cli.js";
 
 const fixtures = resolve(
   dirname(fileURLToPath(import.meta.url)),
-  "../../../fixtures",
+  "../../../../fixtures",
 );
 const WINDOW = "w-1";
 
