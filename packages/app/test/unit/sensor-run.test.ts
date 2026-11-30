@@ -557,7 +557,7 @@ tests:
       });
       const statuses = await statusesOf(root);
 
-      expect(statusOf(statuses, "policy.yaml")).toMatchObject({
+      expect(statusOf(statuses, ".recognizer/policy.yaml")).toMatchObject({
         status: "failed",
       });
       expect(statusOf(statuses, "structure")).toMatchObject({ status: "ran" });
