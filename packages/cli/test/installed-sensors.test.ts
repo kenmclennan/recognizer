@@ -381,8 +381,6 @@ describe("the tests list", () => {
 
   it.each([
     "invalid/tests-empty.yaml",
-    "invalid/tests-missing-coverage.yaml",
-    "invalid/tests-unknown-key.yaml",
     "invalid/tests-absolute-directory.yaml",
     "invalid/sensors-crap-test-command.yaml",
   ])("rejects %s", (path) => {
@@ -392,6 +390,8 @@ describe("the tests list", () => {
   it.each([
     "unpublished/tests-unknown-language.yaml",
     "unpublished/tests-bad-coverage-format.yaml",
+    "unpublished/tests-missing-coverage.yaml",
+    "unpublished/tests-unknown-key.yaml",
   ])(
     "reads %s, leaving the published values to survey and the doctor",
     (path) => {
@@ -418,11 +418,14 @@ describe("the tests list", () => {
       "runner",
       'tests:\n  - name: a\n    language: python\n    directory: .\n    command: x\n    runner: ""\n    coverage:\n      path: c\n      format: lcov\n',
     ],
-    [
-      "coverage format",
-      'tests:\n  - name: a\n    language: python\n    directory: .\n    command: x\n    coverage:\n      path: c\n      format: ""\n',
-    ],
   ])("refuses an empty %s", (_, text) => {
+    expect(() => parseConfig(text)).toThrow(InputError);
+  });
+
+  it("refuses a suite key that is not a lowercase word", () => {
+    const text =
+      "tests:\n  - name: a\n    language: python\n    directory: .\n    command: x\n    Bad-Key: 1\n    coverage:\n      path: c\n      format: lcov\n";
+
     expect(() => parseConfig(text)).toThrow(InputError);
   });
 

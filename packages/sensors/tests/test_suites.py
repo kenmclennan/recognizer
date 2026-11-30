@@ -84,10 +84,10 @@ def test_a_valid_suite_parses_for_every_language(language):
         (raw("typescript", runner=None), "needs a runner"),
         (raw("python", runner="jest"), "typescript suites only"),
         (raw(coverage={"path": "x", "format": "cobertura"}), "lcov or jacoco"),
+        (raw(coverage={"path": "x", "format": ""}), "lcov or jacoco"),
         (raw(directory="/abs"), "relative path"),
         (raw(directory="a/../../b"), "relative path"),
         (raw(language="ruby"), "language must be one of"),
-        (raw(extra=1), "unknown key"),
         (raw(env={"bad name": "x"}), "env must map"),
         (raw(coverage={"path": "x"}), "coverage must hold"),
     ],
@@ -98,6 +98,21 @@ def test_a_bad_suite_is_refused_naming_it(item, needle):
 
     assert "api" in str(error.value)
     assert needle in str(error.value)
+
+
+def test_a_suite_without_coverage_is_refused():
+    item = raw()
+    del item["coverage"]
+
+    with pytest.raises(SettingsError, match="coverage must hold"):
+        parse_suites([item])
+
+
+def test_a_key_no_sensor_owns_is_ignored():
+    suite = parse_suites([raw(extra=1)])[0]
+
+    assert suite.name == "api"
+    assert not hasattr(suite, "extra")
 
 
 def test_a_duplicate_suite_name_is_refused_naming_it():

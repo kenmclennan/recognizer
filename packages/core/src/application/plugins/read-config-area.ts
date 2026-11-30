@@ -17,6 +17,7 @@ import {
   retiredSensorsIn,
   retiredSettingsIn,
   toleratedMigration,
+  unpublishedSuiteKeysIn,
   unpublishedValuesIn,
   withoutEmptySections,
   withoutFaultySensorSettings,
@@ -259,7 +260,7 @@ export function readConfigArea(
     ...duplicationFaultsIn(document).map((fault) => fault.message),
     ...schema,
     ...(schema.length === 0 && hasSuites(cleaned)
-      ? unpublishedValuesIn(cleaned, repository.publishedKeys(root))
+      ? unpublishedMessages(cleaned, repository.publishedKeys(root))
       : []),
   ];
 
@@ -279,4 +280,14 @@ export function readConfigArea(
   const record = (cleaned ?? {}) as Record<string, unknown>;
 
   return { problems, registered: registeredFrom(registrations, record) };
+}
+
+function unpublishedMessages(
+  document: unknown,
+  keys: Parameters<typeof unpublishedValuesIn>[1],
+): string[] {
+  return [
+    ...unpublishedValuesIn(document, keys),
+    ...unpublishedSuiteKeysIn(document, keys),
+  ];
 }

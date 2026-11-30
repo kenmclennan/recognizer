@@ -281,13 +281,15 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "additionalProperties": false,
+        "additionalProperties": {},
+        "propertyNames": {
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
         "required": [
           "name",
           "language",
           "directory",
-          "command",
-          "coverage"
+          "command"
         ],
         "properties": {
           "name": {
@@ -327,34 +329,6 @@
             },
             "additionalProperties": {
               "type": "string"
-            }
-          },
-          "coverage": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "path",
-              "format"
-            ],
-            "properties": {
-              "path": {
-                "type": "string",
-                "minLength": 1,
-                "not": {
-                  "anyOf": [
-                    {
-                      "pattern": "^/"
-                    },
-                    {
-                      "pattern": "(^|/)\\.\\.(/|$)"
-                    }
-                  ]
-                }
-              },
-              "format": {
-                "type": "string",
-                "minLength": 1
-              }
             }
           },
           "runner": {

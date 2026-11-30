@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { PROBLEM_TITLES } from "@recognizer/core";
+import { PROBLEM_TITLES, unpublishedSuiteKeys } from "@recognizer/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { parse } from "yaml";
 import { run } from "../src/cli.js";
 import { loadKeys } from "../src/config-keys.js";
 import { RETIRED_KEYS } from "../src/config-retired.js";
@@ -1058,6 +1059,19 @@ describe("real content", () => {
   it("finds no config problem in the committed .recognizer/config.yaml", () => {
     expect(
       empty(join(REPO, ".recognizer/config.yaml")).areas[0].problems,
+    ).toEqual([]);
+  });
+
+  it("covers every suite key in the committed config with the shipped sensors' published keys", () => {
+    const published = JSON.parse(
+      readFileSync(join(REPO, "fixtures/sensors/config-keys.json"), "utf8"),
+    ).keys;
+
+    expect(
+      unpublishedSuiteKeys(
+        parse(readFileSync(join(REPO, ".recognizer/config.yaml"), "utf8")),
+        published,
+      ),
     ).toEqual([]);
   });
 

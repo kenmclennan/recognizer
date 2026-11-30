@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { unpublishedValues } from "../../src/index.js";
+import { unpublishedSuiteKeys, unpublishedValues } from "../../src/index.js";
 
 const KEYS = [
   { key: "tests.<name>.language", values: ["python", "typescript"] },
@@ -141,5 +141,71 @@ describe("unpublishedValues", () => {
 
     expect(messages).toHaveLength(1);
     expect(messages[0]).toMatch(/^config\/tests\/0\/language cobol/);
+  });
+});
+
+describe("unpublishedSuiteKeys", () => {
+  const keys = [
+    { key: "tests.<name>.coverage.path" },
+    { key: "tests.<name>.coverage.format" },
+  ];
+
+  const base = {
+    name: "api",
+    language: "python",
+    directory: ".",
+    command: "x",
+  };
+  const coverage = { path: "c", format: "lcov" };
+
+  it("gives no message for a suite holding only published keys", () => {
+    expect(
+      unpublishedSuiteKeys({ tests: [{ ...base, coverage }] }, keys),
+    ).toEqual([]);
+  });
+
+  it("names a key no plugin publishes, and its suite", () => {
+    expect(
+      unpublishedSuiteKeys(
+        { tests: [{ ...base, coverage, timeout: 60 }] },
+        keys,
+      ),
+    ).toEqual([
+      "config/tests/0/timeout is not a key any registered plugin publishes (suite api)",
+    ]);
+  });
+
+  it("surfaces only the unpublished leaf when others are covered", () => {
+    expect(
+      unpublishedSuiteKeys(
+        { tests: [{ ...base, coverage: { ...coverage, extra: 1 } }] },
+        keys,
+      ),
+    ).toEqual([
+      "config/tests/0/coverage/extra is not a key any registered plugin publishes (suite api)",
+    ]);
+  });
+
+  it("leaves the user's env variable names alone", () => {
+    expect(
+      unpublishedSuiteKeys(
+        { tests: [{ ...base, coverage, env: { X: "1" } }] },
+        keys,
+      ),
+    ).toEqual([]);
+  });
+
+  it("checks nothing when no plugin publishes a suite key", () => {
+    const document = { tests: [{ ...base, timeout: 60 }] };
+
+    expect(unpublishedSuiteKeys(document, [])).toEqual([]);
+    expect(
+      unpublishedSuiteKeys(document, [{ key: "sensors.crap.threshold" }]),
+    ).toEqual([]);
+  });
+
+  it("ignores a document with no tests", () => {
+    expect(unpublishedSuiteKeys({}, keys)).toEqual([]);
+    expect(unpublishedSuiteKeys(null, keys)).toEqual([]);
   });
 });

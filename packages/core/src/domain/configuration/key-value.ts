@@ -189,6 +189,48 @@ export function unpublishedValues(
   });
 }
 
+const TYPED_SUITE_KEYS = new Set([
+  "name",
+  "language",
+  "directory",
+  "command",
+  "activate",
+  "env",
+  "runner",
+]);
+
+export function unpublishedSuiteKeys(
+  document: unknown,
+  keys: PublishedKeys,
+): string[] {
+  const tests = (document as { tests?: unknown } | null)?.tests;
+  const published = keys
+    .filter((entry) => entry.key.startsWith(SUITE_KEY_PREFIX))
+    .map((entry) => entry.key.slice(SUITE_KEY_PREFIX.length));
+
+  if (!Array.isArray(tests) || published.length === 0) {
+    return [];
+  }
+
+  return tests.flatMap((suite, index) => {
+    if (typeof suite !== "object" || suite === null) {
+      return [];
+    }
+
+    const record = suite as Record<string, unknown>;
+    const name = typeof record.name === "string" ? record.name : String(index);
+
+    return Object.entries(record)
+      .filter(([key]) => !TYPED_SUITE_KEYS.has(key))
+      .flatMap(([key, value]) => leafKeys(value, [key]))
+      .filter((leaf) => !published.some((entry) => covers(entry, leaf)))
+      .map(
+        (leaf) =>
+          `config/tests/${index}/${leaf.replaceAll(".", "/")} is not a key any registered plugin publishes (suite ${name})`,
+      );
+  });
+}
+
 export interface RetiredSetting {
   key: string;
   reason: string;

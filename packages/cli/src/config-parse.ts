@@ -63,8 +63,8 @@ export interface TestSuite {
   command: string;
   activate?: string;
   env?: Record<string, string>;
-  coverage: { path: string; format: string };
   runner?: string;
+  [key: string]: unknown;
 }
 
 export interface Config {

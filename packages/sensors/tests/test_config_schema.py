@@ -210,7 +210,7 @@ def assert_key_matches(key, name, property_schema):
         assert key.get(bound) == target.get(bound), (name, bound)
 
 
-def test_every_test_suite_property_has_a_published_key_of_equal_type_enum_and_bounds():
+def test_every_typed_test_suite_property_has_a_published_key_of_equal_type_enum_and_bounds():
     config = json.loads(CONFIG_SCHEMA.read_text())
     properties = config["properties"]["tests"]["items"]["properties"]
     keys = published()
@@ -227,25 +227,17 @@ def test_every_test_suite_property_has_a_published_key_of_equal_type_enum_and_bo
 
             continue
 
-        if name == "coverage":
-            for inner, inner_schema in schema["properties"].items():
-                assert_key_matches(
-                    keys.get(f"tests.<name>.coverage.{inner}"), f"coverage.{inner}", inner_schema
-                )
-                seen.append(f"coverage.{inner}")
-
-            continue
-
         assert_key_matches(keys.get(f"tests.<name>.{name}"), name, schema)
         seen.append(name)
 
-    assert len(seen) >= 8
+    assert len(seen) >= 6
 
     published_tests = {key for key in keys if key.startswith("tests.")}
     expected = {
         "tests.<name>.env.<variable>",
-        *{f"tests.<name>.{name}" for name in properties if name not in ("name", "env", "coverage")},
-        *{f"tests.<name>.coverage.{name}" for name in properties["coverage"]["properties"]},
+        *{f"tests.<name>.{name}" for name in properties if name not in ("name", "env")},
+        "tests.<name>.coverage.path",
+        "tests.<name>.coverage.format",
     }
 
     assert published_tests == expected
