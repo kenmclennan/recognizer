@@ -12,6 +12,8 @@ import {
 } from "../../src/views-port";
 import { type DocScan, repositoryFrom } from "./repository-from";
 
+export { changeMarks, classifyOpened };
+
 function asRepository(value: Repository | DocScan[]): Repository {
   return Array.isArray(value) ? repositoryFrom(value) : value;
 }

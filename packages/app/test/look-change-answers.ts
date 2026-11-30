@@ -1,0 +1,241 @@
+import type { Repository } from "@recognizer/core";
+import {
+  type BranchesReply,
+  type ChangeDetailReply,
+  type HistoryReply,
+  NO_CHANGE_DETAIL,
+  nullFacts,
+  type PullRequestsReply,
+  type RefFacts,
+} from "../src/commits-port";
+import { readRepositoryFiles } from "../src/scan-loading";
+import type { ChangeRange } from "../src/views-port";
+import type { Answer } from "./look-draw";
+import { changeMarks, classifyOpened } from "./unit/views-fake";
+
+export type ChangeWorld = {
+  files: Map<string, string>;
+  ranges: Map<string, ChangeRange | null>;
+  documents: Map<string, unknown[]>;
+  reasons: Map<string, string>;
+  pending: string[];
+  opened: string[];
+  removed: string[];
+  history: HistoryReply;
+  branches: BranchesReply;
+  pullRequests: PullRequestsReply;
+  facts: Map<string, RefFacts>;
+  details: Map<string, ChangeDetailReply>;
+  detailCalls: string[];
+  present: Repository;
+  edit(name: string, text: string | null): void;
+};
+
+type ChangeStatus = "A" | "M" | "D" | "T" | "R";
+
+const COUNTED = ["A", "M", "D", "T", "R"];
+
+const repositoryOf = (documents: unknown[]) =>
+  readRepositoryFiles(
+    documents.map((document) => ({ file: "scan.python.json", document })),
+  );
+
+function emit(event: string) {
+  const bridge = (
+    window as unknown as {
+      __lookBridge?: {
+        callbacks: Map<number, (event: unknown) => void>;
+        listening: Map<string, number[]>;
+      };
+    }
+  ).__lookBridge;
+
+  for (const id of bridge?.listening.get(event) ?? []) {
+    bridge?.callbacks.get(id)?.({ event, id, payload: null });
+  }
+}
+
+export function changeWorld(given: Partial<ChangeWorld>): ChangeWorld {
+  const world: ChangeWorld = {
+    files: new Map(),
+    ranges: new Map(),
+    documents: new Map(),
+    reasons: new Map(),
+    pending: [],
+    opened: [],
+    removed: [],
+    history: { branch: null, rows: [], skipped: 0 },
+    branches: { defaultRef: null, total: 0, rows: [], skipped: 0 },
+    pullRequests: { status: "ok", detail: "", rows: [], skipped: 0 },
+    facts: new Map(),
+    details: new Map(),
+    detailCalls: [],
+    present: undefined as unknown as Repository,
+    edit(name, text) {
+      if (text === null) {
+        world.files.delete(name);
+      } else {
+        world.files.set(name, text);
+      }
+
+      emit("views-changed");
+    },
+    ...given,
+  };
+
+  return world;
+}
+
+export function changeAnswers(world: ChangeWorld, pages: Answer): Answer {
+  const at = (commit: string | null) => {
+    const found = commit === null ? undefined : world.documents.get(commit);
+
+    return found === undefined ? null : repositoryOf(found);
+  };
+
+  const marksOf = (base: string, head: string) => {
+    const found = world.ranges.get(`${base}..${head}`);
+
+    if (found === undefined || found === null) {
+      return { ok: false, reason: "the change could not be read" };
+    }
+
+    const files = found.changes.filter((change) =>
+      COUNTED.includes(change.status),
+    ) as { status: ChangeStatus; path: string; from?: string }[];
+
+    return {
+      ok: true,
+      ...changeMarks(
+        files,
+        at(found.headCommit) ?? world.present,
+        at(found.baseCommit),
+      ),
+    };
+  };
+
+  return (command, args) => {
+    switch (command) {
+      case "list_views":
+        return {
+          views: [...world.files].map(([name, text]) => ({ name, text })),
+          refused: [],
+        };
+      case "read_recent_views":
+        return world.opened.slice(0, 5);
+      case "record_recent_view": {
+        const name = String(args.name);
+
+        world.opened = [name, ...world.opened.filter((one) => one !== name)];
+
+        return null;
+      }
+      case "take_pending_view":
+        return world.pending.splice(0, 1)[0] ?? null;
+      case "write_view":
+        world.files.set(String(args.name), String(args.text));
+
+        return null;
+      case "remove_view":
+        world.files.delete(String(args.name));
+        world.removed.push(String(args.name));
+        emit("views-changed");
+
+        return null;
+      case "view_link":
+        return `recognizer://open?repo=%2Frepo&view=${String(args.name)}`;
+      case "watch_views":
+      case "watch_git":
+      case "unwatch_git":
+        return null;
+      case "core_call":
+        break;
+      default:
+        return pages(command, args);
+    }
+
+    const request = (args.args ?? {}) as Record<string, string>;
+
+    switch (args.op) {
+      case "view.author":
+        return { ok: "Me" };
+      case "view.renames":
+        return { ok: [] };
+      case "view.range":
+        return {
+          ok: world.ranges.get(`${request.base}..${request.head}`) ?? null,
+        };
+      case "view.scans": {
+        const found = world.documents.get(request.commit as string);
+
+        return {
+          ok:
+            found === undefined
+              ? {
+                  ok: false,
+                  reason: world.reasons.get(request.commit as string),
+                }
+              : {
+                  ok: true,
+                  scans: found.map((document) => ({
+                    file: "scan.python.json",
+                    document,
+                  })),
+                },
+        };
+      }
+      case "view.marks": {
+        const reply = marksOf(request.base as string, request.head as string);
+
+        return {
+          ok: reply.ok
+            ? reply
+            : {
+                ok: false,
+                reason:
+                  world.reasons.get(`${request.base}..${request.head}`) ??
+                  reply.reason,
+              },
+        };
+      }
+      case "view.classify":
+        return {
+          ok: classifyOpened(
+            (
+              request.changes as unknown as {
+                status: string;
+                path: string;
+                from?: string;
+              }[]
+            ).filter((change) => COUNTED.includes(change.status)) as {
+              status: ChangeStatus;
+              path: string;
+              from?: string;
+            }[],
+            request.marked as never,
+          ),
+        };
+      case "history.list":
+        return { ok: world.history };
+      case "history.branches":
+        return { ok: world.branches };
+      case "history.pulls":
+        return { ok: world.pullRequests };
+      case "history.facts":
+        return {
+          ok: (request.refs as unknown as string[]).map(
+            (ref) => world.facts.get(ref) ?? nullFacts(ref),
+          ),
+        };
+      case "history.detail": {
+        const key = `${request.kind}:${request.reference}`;
+
+        world.detailCalls.push(key);
+
+        return { ok: world.details.get(key) ?? NO_CHANGE_DETAIL };
+      }
+      default:
+        return pages(command, args);
+    }
+  };
+}
