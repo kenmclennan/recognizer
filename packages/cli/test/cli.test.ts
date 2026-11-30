@@ -1,34 +1,18 @@
 import { spawnSync } from "node:child_process";
-import {
-  cpSync,
-  existsSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Violation } from "@recognizer/core";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
-import { run } from "../src/cli.js";
+import { describe, expect, it } from "vitest";
 import {
   check,
   parseBaseline,
   parsePolicy,
   validateScan,
 } from "../src/index.js";
-import { capture, checkArgs, copyFixture, FIXTURE, REPO } from "./helpers.js";
-import { useScannerShim } from "./scan-helpers.js";
-
-let restorePath: () => void;
-
-beforeAll(() => {
-  restorePath = useScannerShim("python");
-});
-
-afterAll(() => {
-  restorePath();
-});
+import { checkArgs, FIXTURE, REPO } from "./helpers.js";
+import { cliRoot } from "./roots.js";
+import { FakeIo } from "./support/fake-io.js";
+import { languageScanner } from "./support/serve-programs.js";
 
 const expected = JSON.parse(
   readFileSync(join(FIXTURE, "expected.json"), "utf8"),
@@ -43,18 +27,40 @@ function printed(violation: Violation & { grown?: true }) {
   };
 }
 
-function execute(args: string[]) {
-  const captured = capture();
-  const code = run(args, captured.io);
+const WORK = "/work";
 
-  return { code, out: captured.out(), err: captured.err() };
+function world(fixture: string = FIXTURE, into: string = WORK) {
+  const io = new FakeIo({
+    programs: { "recognizer-scan-python": languageScanner("python") },
+  });
+
+  io.files.seedFrom(fixture, into);
+
+  return { io, dir: into };
+}
+
+type World = ReturnType<typeof world>;
+
+function contentOf(at: World, path: string) {
+  return at.io.files.readFile(path);
+}
+
+function put(at: World, path: string, content: string) {
+  at.io.files.writeFile(path, content);
+}
+
+async function execute(args: string[], at: World = world()) {
+  const cli = cliRoot({ over: at.io });
+  const code = await cli.run(args);
+
+  return { code, out: cli.out(), err: cli.err() };
 }
 
 const BASELINE = ".recognizer/baselines/violations.json";
 
 describe("check against the fixture", () => {
-  it("prints expected.json on stdout and exits 1", () => {
-    const { code, out, err } = execute(checkArgs(FIXTURE));
+  it("prints expected.json on stdout and exits 1", async () => {
+    const { code, out, err } = await execute(checkArgs(WORK));
     const actual = JSON.parse(out);
 
     delete actual.baseline.path;
@@ -64,7 +70,7 @@ describe("check against the fixture", () => {
     expect(err).toContain("violations: 4, new: 4, fixed: 1");
   });
 
-  it("agrees with the library", () => {
+  it("agrees with the library", async () => {
     const scan = JSON.parse(readFileSync(join(FIXTURE, "scan.json"), "utf8"));
     const policy = parsePolicy(
       readFileSync(join(FIXTURE, ".recognizer/policy.yaml"), "utf8"),
@@ -85,7 +91,7 @@ describe("check against the fixture", () => {
     });
   });
 
-  it("runs as a built child process", () => {
+  it("runs as a built child process", async () => {
     const child = spawnSync(
       process.execPath,
       [join(REPO, "packages/cli/dist/bin.js"), ...checkArgs(FIXTURE)],
@@ -96,10 +102,12 @@ describe("check against the fixture", () => {
     expect(JSON.parse(child.stdout).violations).toHaveLength(4);
   });
 
-  it("treats a missing baseline as empty and says so", () => {
-    const dir = copyFixture();
-    const { out } = execute(
+  it("treats a missing baseline as empty and says so", async () => {
+    const at = world();
+    const dir = at.dir;
+    const { out } = await execute(
       checkArgs(dir, "--baseline", join(dir, "nope.json")),
+      at,
     );
     const result = JSON.parse(out);
 
@@ -107,28 +115,33 @@ describe("check against the fixture", () => {
     expect(result.new).toHaveLength(4);
   });
 
-  it("exits 0 when everything is ignored", () => {
-    const dir = copyFixture();
+  it("exits 0 when everything is ignored", async () => {
+    const at = world();
+    const dir = at.dir;
     const policyPath = join(dir, ".recognizer/policy.yaml");
-    writeFileSync(policyPath, 'ignore: ["**"]\n');
+    put(at, policyPath, 'ignore: ["**"]\n');
 
-    expect(execute(checkArgs(dir)).code).toBe(0);
+    expect((await execute(checkArgs(dir), at)).code).toBe(0);
   });
 });
 
 describe("--update-baseline", () => {
-  it("writes nothing and exits 1 while a new violation exists", () => {
-    const dir = copyFixture();
-    const before = readFileSync(join(dir, BASELINE), "utf8");
+  it("writes nothing and exits 1 while a new violation exists", async () => {
+    const at = world();
+    const dir = at.dir;
+    const before = contentOf(at, join(dir, BASELINE));
 
-    expect(execute(checkArgs(dir, "--update-baseline")).code).toBe(1);
-    expect(readFileSync(join(dir, BASELINE), "utf8")).toBe(before);
+    expect((await execute(checkArgs(dir, "--update-baseline"), at)).code).toBe(
+      1,
+    );
+    expect(contentOf(at, join(dir, BASELINE))).toBe(before);
   });
 
-  it("removes exactly the fixed entry once nothing is new", () => {
-    const dir = copyFixture();
+  it("removes exactly the fixed entry once nothing is new", async () => {
+    const at = world();
+    const dir = at.dir;
     const scanPath = join(dir, "scan.json");
-    const scan = JSON.parse(readFileSync(scanPath, "utf8"));
+    const scan = JSON.parse(contentOf(at, scanPath));
     scan.edges = scan.edges.filter(
       (e: { from: string; to: string }) =>
         !(
@@ -140,13 +153,16 @@ describe("--update-baseline", () => {
         ) &&
         e.from !== "shop/adapters/sql_store.py",
     );
-    writeFileSync(scanPath, JSON.stringify(scan));
+    put(at, scanPath, JSON.stringify(scan));
 
-    const { code, out } = execute(checkArgs(dir, "--update-baseline"));
+    const { code, out } = await execute(
+      checkArgs(dir, "--update-baseline"),
+      at,
+    );
 
     expect(code).toBe(0);
     expect(JSON.parse(out).baseline.action).toBe("shrunk");
-    expect(parseBaseline(readFileSync(join(dir, BASELINE), "utf8"))).toEqual([
+    expect(parseBaseline(contentOf(at, join(dir, BASELINE)))).toEqual([
       {
         from: "shop/domain/order.py",
         to: "shop/adapters/memory_store.py",
@@ -155,102 +171,119 @@ describe("--update-baseline", () => {
     ]);
   });
 
-  it("leaves the file byte-identical when nothing is fixed", () => {
-    const dir = copyFixture();
+  it("leaves the file byte-identical when nothing is fixed", async () => {
+    const at = world();
+    const dir = at.dir;
     const baselinePath = join(dir, BASELINE);
-    writeFileSync(
+    put(
+      at,
       baselinePath,
       JSON.stringify({
         schema_version: 1,
-        violations: parseBaseline(readFileSync(baselinePath, "utf8")).filter(
-          (e) => e.from.includes("domain"),
+        violations: parseBaseline(contentOf(at, baselinePath)).filter((e) =>
+          e.from.includes("domain"),
         ),
       }),
     );
     const scanPath = join(dir, "scan.json");
-    const scan = JSON.parse(readFileSync(scanPath, "utf8"));
+    const scan = JSON.parse(contentOf(at, scanPath));
     scan.edges = scan.edges.filter(
       (e: { from: string }) =>
         e.from === "shop/domain/order.py" || e.from.includes("application"),
     );
-    writeFileSync(scanPath, JSON.stringify(scan));
-    const before = readFileSync(baselinePath, "utf8");
+    put(at, scanPath, JSON.stringify(scan));
+    const before = contentOf(at, baselinePath);
 
-    execute(checkArgs(dir, "--update-baseline"));
+    await execute(checkArgs(dir, "--update-baseline"), at);
 
-    expect(readFileSync(baselinePath, "utf8")).toBe(before);
+    expect(contentOf(at, baselinePath)).toBe(before);
   });
 
-  it("exits 2 without a baseline file", () => {
-    const dir = copyFixture();
+  it("exits 2 without a baseline file", async () => {
+    const at = world();
+    const dir = at.dir;
 
     expect(
-      execute(
-        checkArgs(
-          dir,
-          "--update-baseline",
-          "--baseline",
-          join(dir, "nope.json"),
-        ),
+      (
+        await execute(
+          checkArgs(
+            dir,
+            "--update-baseline",
+            "--baseline",
+            join(dir, "nope.json"),
+          ),
+          at,
+        )
       ).code,
     ).toBe(2);
   });
 });
 
 describe("--init-baseline", () => {
-  it("creates the baseline with every current violation and refuses a second run", () => {
-    const dir = copyFixture();
+  it("creates the baseline with every current violation and refuses a second run", async () => {
+    const at = world();
+    const dir = at.dir;
     const baselinePath = join(dir, "fresh/violations.json");
 
-    const first = execute(
+    const first = await execute(
       checkArgs(dir, "--init-baseline", "--baseline", baselinePath),
+      at,
     );
 
     expect(first.code).toBe(0);
-    expect(parseBaseline(readFileSync(baselinePath, "utf8"))).toHaveLength(5);
+    expect(parseBaseline(contentOf(at, baselinePath))).toHaveLength(5);
 
-    const before = readFileSync(baselinePath, "utf8");
-    const second = execute(
+    const before = contentOf(at, baselinePath);
+    const second = await execute(
       checkArgs(dir, "--init-baseline", "--baseline", baselinePath),
+      at,
     );
 
     expect(second.code).toBe(2);
-    expect(readFileSync(baselinePath, "utf8")).toBe(before);
+    expect(contentOf(at, baselinePath)).toBe(before);
   });
 
-  it("creates an empty baseline for a clean scan", () => {
-    const dir = copyFixture();
-    writeFileSync(join(dir, ".recognizer/policy.yaml"), "forbid: []\n");
+  it("creates an empty baseline for a clean scan", async () => {
+    const at = world();
+    const dir = at.dir;
+    put(at, join(dir, ".recognizer/policy.yaml"), "forbid: []\n");
     const baselinePath = join(dir, "clean/violations.json");
 
     expect(
-      execute(checkArgs(dir, "--init-baseline", "--baseline", baselinePath))
-        .code,
+      (
+        await execute(
+          checkArgs(dir, "--init-baseline", "--baseline", baselinePath),
+          at,
+        )
+      ).code,
     ).toBe(0);
-    expect(parseBaseline(readFileSync(baselinePath, "utf8"))).toEqual([]);
+    expect(parseBaseline(contentOf(at, baselinePath))).toEqual([]);
   });
 
-  it("is exit 2 together with --update-baseline", () => {
+  it("is exit 2 together with --update-baseline", async () => {
     expect(
-      execute(checkArgs(FIXTURE, "--init-baseline", "--update-baseline")).code,
+      (await execute(checkArgs(WORK, "--init-baseline", "--update-baseline")))
+        .code,
     ).toBe(2);
   });
 });
 
 describe("bad input", () => {
-  const dir = FIXTURE;
+  const dir = WORK;
   const policy = join(dir, ".recognizer/policy.yaml");
   const scan = join(dir, "scan.json");
 
-  function bad(args: string[], writeTo?: { path: string; content: string }) {
-    const tmp = copyFixture();
-    const mapped = args.map((a) => a.replace(dir, tmp));
+  async function bad(
+    args: string[],
+    writeTo?: { path: string; content: string },
+  ) {
+    const at = world();
 
     if (writeTo) {
-      writeFileSync(writeTo.path.replace(dir, tmp), writeTo.content);
+      put(at, writeTo.path, writeTo.content);
     }
 
-    const result = execute(mapped);
+    const result = await execute(args, at);
 
     expect(result.code).toBe(2);
     expect(result.out).toBe("");
@@ -285,21 +318,24 @@ describe("bad input", () => {
   it("rejects a missing subcommand", () =>
     bad(["--scan", scan, "--policy", policy]));
 
-  it("does not create the baseline when input is bad", () => {
-    const tmp = copyFixture();
-    const target = join(tmp, "never/violations.json");
-    execute([
-      "check",
-      "--scan",
-      "/nonexistent.json",
-      "--policy",
-      policy,
-      "--init-baseline",
-      "--baseline",
-      target,
-    ]);
+  it("does not create the baseline when input is bad", async () => {
+    const at = world();
+    const target = join(at.dir, "never/violations.json");
+    await execute(
+      [
+        "check",
+        "--scan",
+        "/nonexistent.json",
+        "--policy",
+        policy,
+        "--init-baseline",
+        "--baseline",
+        target,
+      ],
+      at,
+    );
 
-    expect(existsSync(target)).toBe(false);
+    expect(at.io.files.exists(target)).toBe(false);
   });
 });
 
@@ -309,8 +345,8 @@ describe("check against the migrated uses-form fixture", () => {
     readFileSync(join(USES, "expected.json"), "utf8"),
   );
 
-  it("prints expected.json, exits 1 and summarises the forbid rule", () => {
-    const { code, out, err } = execute(checkArgs(USES));
+  it("prints expected.json, exits 1 and summarises the forbid rule", async () => {
+    const { code, out, err } = await execute(checkArgs(WORK), world(USES));
     const actual = JSON.parse(out);
 
     delete actual.baseline.path;
@@ -320,7 +356,7 @@ describe("check against the migrated uses-form fixture", () => {
     expect(err).toContain("forbid app/orders/** -> app/billing/**");
   });
 
-  it("agrees with the library", () => {
+  it("agrees with the library", async () => {
     const result = check(
       JSON.parse(readFileSync(join(USES, "scan.json"), "utf8")),
       parsePolicy(readFileSync(join(USES, ".recognizer/policy.yaml"), "utf8")),
@@ -330,7 +366,7 @@ describe("check against the migrated uses-form fixture", () => {
     expect(result.violations.map(printed)).toEqual(usesExpected.violations);
   });
 
-  it("has a scan that validates against the schema", () => {
+  it("has a scan that validates against the schema", async () => {
     expect(() =>
       validateScan(JSON.parse(readFileSync(join(USES, "scan.json"), "utf8"))),
     ).not.toThrow();
@@ -342,8 +378,8 @@ describe("warnings fixture", () => {
   const read = (name: string) =>
     JSON.parse(readFileSync(join(WARN, name), "utf8"));
 
-  it("matches expected-policy.json with a policy and exits 0", () => {
-    const { code, out, err } = execute(checkArgs(WARN));
+  it("matches expected-policy.json with a policy and exits 0", async () => {
+    const { code, out, err } = await execute(checkArgs(WORK), world(WARN));
     const actual = JSON.parse(out);
 
     delete actual.baseline.path;
@@ -354,19 +390,18 @@ describe("warnings fixture", () => {
     expect(err).toContain("warnings: 5");
   });
 
-  it("matches expected-no-policy.json without a policy and exits 0", () => {
-    const { code, out, err } = execute([
-      "check",
-      "--scan",
-      join(WARN, "scan.json"),
-    ]);
+  it("matches expected-no-policy.json without a policy and exits 0", async () => {
+    const { code, out, err } = await execute(
+      ["check", "--scan", join(WORK, "scan.json")],
+      world(WARN),
+    );
 
     expect(code).toBe(0);
     expect(JSON.parse(out)).toEqual(read("expected-no-policy.json"));
     expect(err).toContain("warnings: 5");
   });
 
-  it("has the hand-derived metrics and warning order", () => {
+  it("has the hand-derived metrics and warning order", async () => {
     const { metrics, warnings } = read("expected-no-policy.json");
 
     expect(warnings.map((w: { id: string }) => w.id)).toEqual([
@@ -398,7 +433,7 @@ describe("warnings fixture", () => {
     ]);
   });
 
-  it("runs the built binary without a policy", () => {
+  it("runs the built binary without a policy", async () => {
     const child = spawnSync(
       process.execPath,
       [
@@ -414,12 +449,12 @@ describe("warnings fixture", () => {
     expect(JSON.parse(child.stdout).warnings).toHaveLength(5);
   });
 
-  it("exits 1 for a new violation even with warnings, and 0 when baselined", () => {
-    const dir = makeTempDir("recognizer-warn-");
-    cpSync(WARN, dir, { recursive: true });
-    rmSync(join(dir, BASELINE));
+  it("exits 1 for a new violation even with warnings, and 0 when baselined", async () => {
+    const at = world(WARN);
 
-    const fresh = execute(checkArgs(dir));
+    at.io.files.remove(join(at.dir, BASELINE));
+
+    const fresh = await execute(checkArgs(at.dir), at);
 
     expect(fresh.code).toBe(1);
     expect(JSON.parse(fresh.out).warnings).toHaveLength(5);
@@ -427,10 +462,17 @@ describe("warnings fixture", () => {
 
   it.each(["design-example.json", "all-kinds.json"])(
     "analyses schema/examples/valid/%s without a policy",
-    (name) => {
+    async (name) => {
       const path = join(REPO, "schema/examples/valid", name);
       const scan = JSON.parse(readFileSync(path, "utf8"));
-      const { code, out } = execute(["check", "--scan", path]);
+      const at = world(FIXTURE);
+
+      at.io.files.writeFile(`${WORK}/${name}`, readFileSync(path, "utf8"));
+
+      const { code, out } = await execute(
+        ["check", "--scan", `${WORK}/${name}`],
+        at,
+      );
       const result = JSON.parse(out);
 
       expect(code).toBe(0);
@@ -445,16 +487,19 @@ describe("--version", () => {
     readFileSync(join(REPO, "packages/cli/package.json"), "utf8"),
   ) as { version: string };
 
-  it.each(["--version", "-V"])("%s prints the package version", (flag) => {
-    expect(execute([flag])).toEqual({
-      code: 0,
-      out: `${manifest.version}\n`,
-      err: "",
-    });
-  });
+  it.each(["--version", "-V"])(
+    "%s prints the package version",
+    async (flag) => {
+      expect(await execute([flag])).toEqual({
+        code: 0,
+        out: `${manifest.version}\n`,
+        err: "",
+      });
+    },
+  );
 
-  it("is not special-cased beside other arguments", () => {
-    const result = execute(["--version", "check"]);
+  it("is not special-cased beside other arguments", async () => {
+    const result = await execute(["--version", "check"]);
 
     expect(result.code).toBe(2);
     expect(result.out).toBe("");

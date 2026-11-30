@@ -8,16 +8,16 @@ import {
   type Parsers,
 } from "@recognizer/core";
 import { beforeAll, describe, expect, it } from "vitest";
-import { analysisPortsOf, sayOf } from "./analysis-ports.js";
+import { analysisPortsOf, sayOf } from "../analysis-ports.js";
 import {
   allParsers,
   GRAMMAR_RULES,
   measuredSources,
   ROOT,
   readJson,
-} from "./duplication-helpers.js";
-import { REPO } from "./helpers.js";
-import { BEHAVIOUR } from "./language-behaviour-fixture.js";
+} from "../duplication-helpers.js";
+import { REPO } from "../helpers.js";
+import { BEHAVIOUR } from "../language-behaviour-fixture.js";
 
 interface CrapCase {
   finding_id: string;

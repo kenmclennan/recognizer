@@ -1,17 +1,17 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { run } from "../src/cli.js";
 import { COMMANDS } from "../src/commands.js";
 import { fullHelp, shortHelp } from "../src/help.js";
-import { capture, REPO } from "./helpers.js";
-import { fakeIo } from "./scan-helpers.js";
+import { REPO } from "./helpers.js";
+import { cliRoot } from "./roots.js";
+import { FakeIo } from "./support/fake-io.js";
 
-function call(argv: string[]) {
-  const fake = fakeIo();
-  const code = run(argv, fake.io);
+async function call(argv: string[]) {
+  const cli = cliRoot({ over: new FakeIo() });
+  const code = await cli.run(argv);
 
-  return { code, out: fake.out(), err: fake.err() };
+  return { code, out: cli.out(), err: cli.err() };
 }
 
 describe("command table", () => {
@@ -48,8 +48,8 @@ describe("command table", () => {
     },
   );
 
-  it("scan help lists --suites and --confirm-above", () => {
-    const { code, out } = call(["scan", "--help"]);
+  it("scan help lists --suites and --confirm-above", async () => {
+    const { code, out } = await call(["scan", "--help"]);
 
     expect(code).toBe(0);
     expect(out).toContain("--suites <file>");
@@ -57,7 +57,7 @@ describe("command table", () => {
     expect(out).toContain("--ignore-retired-config");
   });
 
-  it("lists every command once, in table order, in the short help", () => {
+  it("lists every command once, in table order, in the short help", async () => {
     const lines = shortHelp().split("\n");
     const listed = lines
       .filter((line) => line.startsWith("  "))
@@ -66,7 +66,7 @@ describe("command table", () => {
     expect(listed).toEqual(COMMANDS.map((command) => command.name));
   });
 
-  it("holds the commands the CLI offers", () => {
+  it("holds the commands the CLI offers", async () => {
     expect(COMMANDS.map((command) => command.name)).toEqual([
       "check",
       "scan",
@@ -99,31 +99,38 @@ describe("command table", () => {
 
   it.each(
     COMMANDS.map((command) => command.name).filter((name) => name !== "agents"),
-  )("%s: help <name> and <name> --help print the table's entry", (name) => {
-    const command = COMMANDS.find((entry) => entry.name === name);
-    const expected = fullHelp(command as (typeof COMMANDS)[number]);
+  )(
+    "%s: help <name> and <name> --help print the table's entry",
+    async (name) => {
+      const command = COMMANDS.find((entry) => entry.name === name);
+      const expected = fullHelp(command as (typeof COMMANDS)[number]);
 
-    const printed = (out: string) =>
-      name === "config" || name === "policy"
-        ? out.slice(0, expected.length)
-        : out;
-    const help = call(["help", name]);
-    const flagged = call([name, "--help"]);
+      const printed = (out: string) =>
+        name === "config" || name === "policy"
+          ? out.slice(0, expected.length)
+          : out;
+      const help = await call(["help", name]);
+      const flagged = await call([name, "--help"]);
 
-    expect({ code: help.code, out: printed(help.out), err: help.err }).toEqual({
-      code: 0,
-      out: expected,
-      err: "",
-    });
-    expect({
-      code: flagged.code,
-      out: printed(flagged.out),
-      err: flagged.err,
-    }).toEqual({ code: 0, out: expected, err: "" });
-    expect(printed(call([name, "-h"]).out)).toBe(expected);
-  });
+      expect({
+        code: help.code,
+        out: printed(help.out),
+        err: help.err,
+      }).toEqual({
+        code: 0,
+        out: expected,
+        err: "",
+      });
+      expect({
+        code: flagged.code,
+        out: printed(flagged.out),
+        err: flagged.err,
+      }).toEqual({ code: 0, out: expected, err: "" });
+      expect(printed((await call([name, "-h"])).out)).toBe(expected);
+    },
+  );
 
-  it("config help prints the table's entry followed by the published keys", () => {
+  it("config help prints the table's entry followed by the published keys", async () => {
     const command = COMMANDS.find((entry) => entry.name === "config");
     const expected = fullHelp(command as (typeof COMMANDS)[number]);
 
@@ -132,7 +139,7 @@ describe("command table", () => {
       ["config", "--help"],
       ["config", "-h"],
     ]) {
-      const { code, out, err } = call(argv);
+      const { code, out, err } = await call(argv);
 
       expect(code).toBe(0);
       expect(err).toBe("");
@@ -141,11 +148,11 @@ describe("command table", () => {
     }
   });
 
-  it("agents --help prints the table's entry", () => {
+  it("agents --help prints the table's entry", async () => {
     const command = COMMANDS.find((entry) => entry.name === "agents");
     const expected = fullHelp(command as (typeof COMMANDS)[number]);
 
-    expect(call(["agents", "--help"])).toEqual({
+    expect(await call(["agents", "--help"])).toEqual({
       code: 0,
       out: expected,
       err: "",
@@ -154,7 +161,7 @@ describe("command table", () => {
 
   it.each(COMMANDS.map((command) => command.name))(
     "%s: dispatch reaches the table's run",
-    (name) => {
+    async (name) => {
       const command = COMMANDS.find((entry) => entry.name === name);
       const original = (command as (typeof COMMANDS)[number]).run;
       const seen: string[][] = [];
@@ -166,7 +173,7 @@ describe("command table", () => {
       };
 
       try {
-        expect(call([name, "x", "y"]).code).toBe(7);
+        expect((await call([name, "x", "y"])).code).toBe(7);
         expect(seen).toEqual([["x", "y"]]);
       } finally {
         (command as (typeof COMMANDS)[number]).run = original;
@@ -174,31 +181,37 @@ describe("command table", () => {
     },
   );
 
-  it("prints the short help and exits 0 for --help", () => {
-    expect(call(["--help"])).toEqual({ code: 0, out: shortHelp(), err: "" });
+  it("prints the short help and exits 0 for --help", async () => {
+    expect(await call(["--help"])).toEqual({
+      code: 0,
+      out: shortHelp(),
+      err: "",
+    });
   });
 
-  it("prints the short help on stderr and exits 2 with no arguments", () => {
-    expect(call([])).toEqual({ code: 2, out: "", err: shortHelp() });
+  it("prints the short help on stderr and exits 2 with no arguments", async () => {
+    expect(await call([])).toEqual({ code: 2, out: "", err: shortHelp() });
   });
 
-  it("names diagnosis in the entry shape of log --json", () => {
-    expect(call(["help", "log"]).out).toContain("reason?, diagnosis?, stderr");
+  it("names diagnosis in the entry shape of log --json", async () => {
+    expect((await call(["help", "log"])).out).toContain(
+      "reason?, diagnosis?, stderr",
+    );
   });
 
-  it("lists every command for help with no name", () => {
-    expect(call(["help"]).out).toBe(shortHelp());
+  it("lists every command for help with no name", async () => {
+    expect((await call(["help"])).out).toBe(shortHelp());
   });
 
-  it("exits 2 for help of an unknown command", () => {
-    const result = call(["help", "nope"]);
+  it("exits 2 for help of an unknown command", async () => {
+    const result = await call(["help", "nope"]);
 
     expect(result.code).toBe(2);
     expect(result.err).toContain("no such command: nope");
   });
 
-  it("exits 2 with the short help for an unknown word", () => {
-    const result = call(["frobnicate"]);
+  it("exits 2 with the short help for an unknown word", async () => {
+    const result = await call(["frobnicate"]);
 
     expect(result.code).toBe(2);
     expect(result.err).toBe(shortHelp());
@@ -211,16 +224,16 @@ describe("the scan --modules help", () => {
       join(REPO, "packages/cli/src/commands.ts"),
       "utf8",
     );
-    const captured = capture();
+    const help = await call(["help", "scan"]);
 
-    expect(await run(["help", "scan"], captured.io)).toBe(0);
+    expect(help.code).toBe(0);
 
-    for (const text of [source, captured.out()]) {
+    for (const text of [source, help.out]) {
       expect(text).not.toContain("mutation sensor");
       expect(text).not.toContain("no other sensor takes it");
     }
 
     expect(source).toContain("whose manifest declares it scoped");
-    expect(captured.out()).toContain("whose manifest declares it scoped");
+    expect(help.out).toContain("whose manifest declares it scoped");
   });
 });

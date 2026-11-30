@@ -1,31 +1,11 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import {
   DEFAULT_DUPLICATION_SETTINGS,
   STRUCTURE_SENSOR_VERSION,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { run } from "../src/cli.js";
-import { loadFindings } from "../src/load-findings.js";
-import { REPO } from "./helpers.js";
-import { repositoryFrom } from "./repository-from.js";
-import {
-  fakeIo,
-  hashedScan,
-  mountedModules,
-  PYTHON,
-  ROOT,
-} from "./scan-helpers.js";
+import { checkScenario } from "./support/check-scenario.js";
 
-const COMMIT = "abc123";
-const STRUCTURE = `${ROOT}/.recognizer/cache/findings/structure.json`;
-const checkScan = JSON.parse(
-  readFileSync(join(REPO, "fixtures/check/scan.json"), "utf8"),
-);
-const policy = readFileSync(
-  join(REPO, "fixtures/check/.recognizer/policy.yaml"),
-  "utf8",
-);
+const STRUCTURE = ".recognizer/cache/findings/structure.json";
 
 function duplicate(id: string) {
   return {
@@ -47,19 +27,7 @@ function duplicate(id: string) {
   };
 }
 
-function baseFiles(extra: Record<string, string> = {}) {
-  return {
-    [`${ROOT}/shop/a.py`]: "",
-    ...mountedModules(checkScan),
-    [`${ROOT}/.recognizer/cache/scan.python.json`]: JSON.stringify(
-      hashedScan(checkScan, COMMIT),
-    ),
-    [`${ROOT}/.recognizer/policy.yaml`]: policy,
-    ...extra,
-  };
-}
-
-function seeded(
+async function seeded(
   options: {
     version?: string;
     duplication?: boolean;
@@ -67,11 +35,11 @@ function seeded(
     findings?: ReturnType<typeof duplicate>[];
   } = {},
 ) {
-  const probe = fakeIo({ commit: COMMIT, files: baseFiles() });
+  const probe = checkScenario();
 
-  run(["check", "--json", "--repository", ROOT], probe.io);
+  await probe.check(["--json"]);
 
-  const document = JSON.parse(probe.files.get(STRUCTURE) as string);
+  const document = JSON.parse(probe.read(STRUCTURE));
 
   document.sensor.version = options.version ?? STRUCTURE_SENSOR_VERSION;
 
@@ -85,19 +53,16 @@ function seeded(
 
   document.findings = [...document.findings, ...(options.findings ?? [])];
 
-  return fakeIo({
-    commit: COMMIT,
-    files: baseFiles({ [STRUCTURE]: JSON.stringify(document) }),
-    scanners: {
-      [PYTHON]: { output: JSON.stringify(hashedScan(checkScan, COMMIT)) },
-    },
-  });
+  return checkScenario({ files: { [STRUCTURE]: JSON.stringify(document) } });
 }
 
-function check(fake: ReturnType<typeof fakeIo>, ...argv: string[]) {
-  const code = run(["check", ...argv, "--repository", ROOT], fake.io);
+async function check(
+  scenario: Awaited<ReturnType<typeof seeded>>,
+  ...argv: string[]
+) {
+  const { exit, out, err } = await scenario.check(argv);
 
-  return { code, out: fake.out(), err: fake.err() };
+  return { code: exit, out, err };
 }
 
 function structureStatus(out: string) {
@@ -107,18 +72,18 @@ function structureStatus(out: string) {
 }
 
 describe("check never reports unmeasured parts as measured", () => {
-  it("reports partial when a stored document of another version held zero duplication", () => {
-    const fake = seeded({ version: "20", complexity: true });
-    const { out, err } = check(fake, "--json");
+  it("reports partial when a stored document of another version held zero duplication", async () => {
+    const fake = await seeded({ version: "20", complexity: true });
+    const { out, err } = await check(fake, "--json");
 
     expect(structureStatus(out).status).toBe("partial");
     expect(structureStatus(out).not_measured).toContain("duplication");
     expect(err).toContain("duplication not measured since the last scan");
   });
 
-  it("stays ran for a measured zero at the current version", () => {
-    const fake = seeded();
-    const { out, err } = check(fake, "--json");
+  it("stays ran for a measured zero at the current version", async () => {
+    const fake = await seeded();
+    const { out, err } = await check(fake, "--json");
 
     expect(structureStatus(out).status).toBe("ran");
     expect(structureStatus(out)).not.toHaveProperty("not_measured");
@@ -126,34 +91,38 @@ describe("check never reports unmeasured parts as measured", () => {
     expect(err).toBe("");
   });
 
-  it("drops duplication findings stored by another version", () => {
-    const fake = seeded({
+  it("drops duplication findings stored by another version", async () => {
+    const fake = await seeded({
       version: "20",
       findings: [duplicate("duplication:x"), duplicate("duplication:y")],
     });
-    const { out } = check(fake, "--json");
+    const { out } = await check(fake, "--json");
 
     expect(structureStatus(out).status).toBe("partial");
     expect(out).not.toContain("duplication:x");
     expect(out).not.toContain("duplication:y");
   });
 
-  it("keeps duplication findings stored by the current version", () => {
-    const fake = seeded({
+  it("keeps duplication findings stored by the current version", async () => {
+    const fake = await seeded({
       findings: [duplicate("duplication:x"), duplicate("duplication:y")],
     });
-    const { out } = check(fake, "--json");
+    const { out } = await check(fake, "--json");
 
     expect(structureStatus(out).status).toBe("ran");
     expect(out).toContain("duplication:x");
     expect(out).toContain("duplication:y");
   });
 
-  it("reports exactly the unmeasured parts", () => {
-    const onlyComplexity = check(seeded({ complexity: false }), "--json").out;
-    const both = check(
-      seeded({ duplication: false, complexity: false }),
-      "--json",
+  it("reports exactly the unmeasured parts", async () => {
+    const onlyComplexity = (
+      await check(await seeded({ complexity: false }), "--json")
+    ).out;
+    const both = (
+      await check(
+        await seeded({ duplication: false, complexity: false }),
+        "--json",
+      )
     ).out;
 
     expect(structureStatus(onlyComplexity).not_measured).toEqual([
@@ -165,39 +134,39 @@ describe("check never reports unmeasured parts as measured", () => {
     ]);
   });
 
-  it("text line names unmeasured parts", () => {
-    const { out } = check(seeded({ duplication: false }));
+  it("text line names unmeasured parts", async () => {
+    const { out } = await check(await seeded({ duplication: false }));
 
     expect(out).toMatch(
       /^sensor structure: .* \(not measured: duplication\)$/m,
     );
   });
 
-  it("partial does not change the exit code", () => {
-    const measured = check(seeded(), "--json");
-    const partial = check(seeded({ version: "20" }), "--json");
+  it("partial does not change the exit code", async () => {
+    const measured = await check(await seeded(), "--json");
+    const partial = await check(await seeded({ version: "20" }), "--json");
 
     expect(structureStatus(partial.out).status).toBe("partial");
     expect(partial.code).toBe(measured.code);
   });
 
   it("failed structure phase then check", async () => {
-    const stale = seeded({
+    const stale = await seeded({
       version: "20",
       findings: [duplicate("duplication:x")],
     });
-    const broken = `${ROOT}/.recognizer/policy.yaml`;
-    const good = stale.files.get(broken) as string;
+    const broken = ".recognizer/policy.yaml";
+    const good = stale.read(broken);
 
-    stale.files.set(broken, "components: {}\n");
+    stale.cache(broken, "components: {}\n");
 
-    const scanCode = await run(["scan", ROOT], stale.io);
+    const scan = await stale.run(["scan", stale.repository]);
 
-    expect(scanCode).toBe(1);
+    expect(scan.exit).toBe(1);
 
-    stale.files.set(broken, good);
+    stale.cache(broken, good);
 
-    const result = check(stale, "--json");
+    const result = await check(stale, "--json");
     const output = result.out;
     const out = output.slice(output.indexOf("{\n"));
 
@@ -206,19 +175,15 @@ describe("check never reports unmeasured parts as measured", () => {
     expect(out).not.toContain("duplication:x");
   });
 
-  it("load path rejects another version", () => {
-    const fake = seeded({
+  it("load path rejects another version", async () => {
+    const fake = await seeded({
       version: "20",
       findings: [duplicate("duplication:x")],
     });
-    const scans = repositoryFrom(hashedScan(checkScan, COMMIT));
-    const documents = loadFindings(fake.io, ROOT, scans);
-    const rewritten = JSON.parse(fake.files.get(STRUCTURE) as string);
+    const { out } = await check(fake, "--json");
+    const rewritten = JSON.parse(fake.read(STRUCTURE));
 
-    expect(documents[0].sensor.version).toBe(STRUCTURE_SENSOR_VERSION);
-    expect(
-      documents[0].findings.some((one) => one.id === "duplication:x"),
-    ).toBe(false);
+    expect(out).not.toContain("duplication:x");
     expect(rewritten.sensor.version).toBe(STRUCTURE_SENSOR_VERSION);
     expect(
       rewritten.findings.some(
