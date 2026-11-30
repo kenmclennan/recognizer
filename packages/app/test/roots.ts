@@ -542,8 +542,18 @@ export async function appRoot(options: AppRootOptions = {}) {
       }
       case "window_folder":
         return folder.known ? repository : null;
-      case "adopt_scan":
-        return { branch: "main", commit: "abc" };
+      case "adopt_scan": {
+        const adopt = () =>
+          service.call("changes.adopt", { repository, window: "w-1" });
+        let reply = await adopt();
+
+        if (reply.error === "no scan is waiting to be adopted") {
+          await service.call("changes.take", { repository, window: "w-1" });
+          reply = await adopt();
+        }
+
+        return reply.ok ?? { branch: "main", commit: "abc" };
+      }
       case "read_scan_ticks":
         return {
           describe: false,
@@ -584,6 +594,22 @@ export async function appRoot(options: AppRootOptions = {}) {
     path,
     plugins,
     gates,
+    pollChanges: async () => {
+      const reply = await service.call("changes.poll", {
+        repository,
+        window: "w-1",
+      });
+      const polled = reply.ok as
+        | { changed: boolean; changes?: unknown }
+        | undefined;
+
+      if (polled?.changed === true) {
+        for (const handler of bridge.listeners.get("changes-changed") ?? []) {
+          handler({ payload: polled.changes });
+        }
+      }
+    },
     testFile: join(repository, "api", "tests", "a.test.ts"),
+    sourceFile: join(repository, "api", "src", "a.ts"),
   };
 }

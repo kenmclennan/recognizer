@@ -245,8 +245,8 @@ function planPhasesOver(ports: PlanningPorts): PlanPhases {
     readSensorRows: (root) => ports.sensors.registered(root),
     readModules: (root) =>
       ports.structure.read(root).files.map(({ path }) => path),
-    findSensorGaps: (root, rows, modules) =>
-      findSensorGaps(ports, root, rows, modules),
+    findSensorGaps: (root, rows, modules, edited) =>
+      findSensorGaps(ports, root, rows, modules, edited),
     findDescribeGap: (root, modules) => findDescribeGap(ports, root, modules),
     findMissedModules: (root, rows, found) =>
       findMissedModules(ports, root, rows, found),

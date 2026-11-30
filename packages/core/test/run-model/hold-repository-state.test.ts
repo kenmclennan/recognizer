@@ -1503,7 +1503,7 @@ describe("repository state holder installed facts", () => {
       expect(holder.current().rows.older).toBe("failed");
     });
 
-    it("a_scoped_sensor_with_an_unmeasured_module_stays_ran_while_its_freshness_is_stale", () => {
+    it("a_scoped_sensor_with_an_unmeasured_module_is_stale_in_both_answers", () => {
       const fakes = createFakes();
 
       fakes.sensors.installed.set("tally", {
@@ -1526,7 +1526,7 @@ describe("repository state holder installed facts", () => {
       const state = holder.current();
 
       expect(state.freshness.tally?.state).toBe("stale");
-      expect(state.rows.tally).toBe("ran");
+      expect(state.rows.tally).toBe("stale");
     });
 
     it("one_refresh_publishes_all_five_row_states", () => {
@@ -1543,7 +1543,7 @@ describe("repository state holder installed facts", () => {
       holder.refresh();
 
       expect(holder.current().rows).toEqual({
-        gauge: "not run",
+        gauge: "stale",
         ledger: "failed",
         margin: "stale",
         spare: "off",
@@ -1738,7 +1738,7 @@ describe("an unreadable findings file is judged once", () => {
       state.rows.over,
       state.rows.plain,
       state.rows.commit,
-    ]).toEqual(["failed", "failed", "ran", "ran", "not run"]);
+    ]).toEqual(["failed", "failed", "ran", "ran", "stale"]);
     expect(flags("bare")).toEqual([0, 0]);
     expect(flags("held")).toEqual([1, 0]);
     expect(flags("over")).toEqual([0, 1]);

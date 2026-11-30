@@ -104,7 +104,7 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
       { text: "Stop", disabled: false, spinner: 0 },
     ]);
     expect(f.run.footer.text).toBe(
-      "Running Descriptions, tally and C.R.A.P.\u2026 Describing\u2026 0 of 2 files",
+      "Updating 2 files\u2026 Describing\u2026 0 of 2 files",
     );
     expect(f.run.footer.buttons).toEqual(["bell"]);
     expect(f.run.footerAfter.text).toBe("");

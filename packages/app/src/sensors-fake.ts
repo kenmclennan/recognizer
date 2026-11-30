@@ -12,6 +12,8 @@ import {
   type SensorRowState,
   sensorRowStateOf,
   splitDocument,
+  storedSensorStale,
+  structureScanned,
   suiteStandings,
 } from "@recognizer/core";
 import {
@@ -257,6 +259,14 @@ export function fakeSensors(
       const tests = fake.testsHash;
       const registered = new Set(typedInputs(fake.texts).registeredSensors);
       const rows: Record<string, SensorRowState> = {};
+      const structure = fake.structure ?? Repository.empty;
+      const scopedNames = new Set(
+        fake.list.status === "ok"
+          ? fake.list.sensors
+              .filter((sensor) => sensor.scoped === true)
+              .map((sensor) => sensor.name)
+          : [],
+      );
       const stored = new Map<string, { unreadable: boolean; stale: boolean }>();
 
       for (const name of fake.refused) {
@@ -269,8 +279,9 @@ export function fakeSensors(
 
           stored.set(name, {
             unreadable: false,
-            stale: documentFreshness(
-              fake.structure ?? Repository.empty,
+            stale: storedSensorStale(
+              structure,
+              tests,
               {
                 ...(document.inputs === undefined
                   ? {}
@@ -279,8 +290,8 @@ export function fakeSensors(
                   ? {}
                   : { tests: document.tests }),
               },
-              tests,
-            ).stale,
+              scopedNames.has(name),
+            ),
           });
         } catch {
           stored.set(name, { unreadable: true, stale: false });
@@ -303,6 +314,7 @@ export function fakeSensors(
         }
 
         rows[name] = sensorRowStateOf({
+          scanned: structureScanned(structure),
           registered: registered.has(name),
           unreadable: one?.unreadable === true,
           read: one !== undefined && !one.unreadable,

@@ -41,3 +41,32 @@ Feature: Planning a scan
     When a bring is planned
     Then the plan names no sensor
     And the plan is idle
+
+  Scenario: An edit to a measured file puts the sensor in the plan with a gap
+    Given a planned repository with three files
+    And Tally and Margin sensors are registered and ticked
+    And Tally is current on every file
+    And Margin is current on every file
+    And b.py has been edited since the scan
+    When a bring is planned
+    Then the plan names Tally and Margin
+    And Tally has a gap of b.py
+
+  Scenario: A scanned repository with a sensor with no result plans it with every file as its gap and lists it as not never run
+    Given a planned repository with three files
+    And Tally and Margin sensors are registered and ticked
+    And Tally is current on every file
+    When a bring is planned
+    Then the plan names Margin
+    And the plan lists no sensor as never run
+    And Margin has a gap of a.py, b.py and c.py
+
+  Scenario: A branch switch alone leaves a sensor with no measured change current
+    Given a planned repository with three files
+    And Tally and Margin sensors are registered and ticked
+    And Tally is current on every file
+    And Margin is current on every file
+    And the branch was switched leaving every file unchanged
+    When a bring is planned
+    Then Tally has no gap
+    And Margin has no gap

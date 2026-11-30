@@ -5,6 +5,7 @@ export interface SensorRowFacts {
   unreadable: boolean;
   read: boolean;
   stale: boolean;
+  scanned: boolean;
 }
 
 export function sensorRowStateOf(facts: SensorRowFacts): SensorRowState {
@@ -16,5 +17,9 @@ export function sensorRowStateOf(facts: SensorRowFacts): SensorRowState {
     return facts.stale ? "stale" : "ran";
   }
 
-  return facts.registered ? "not run" : "off";
+  if (!facts.registered) {
+    return "off";
+  }
+
+  return facts.scanned ? "stale" : "not run";
 }

@@ -35,7 +35,7 @@ describe("a plan over committed content", () => {
       ticks: ticksOf({ ticked: [], armed: shipped }),
     });
 
-    expect(view.never).toEqual(shipped);
+    expect(view.never).toEqual([]);
     expect(view.intent.sense).toEqual(shipped);
 
     for (const name of shipped) {
