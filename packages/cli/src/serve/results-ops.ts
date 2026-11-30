@@ -13,9 +13,11 @@ import {
   Repository,
   type RepositoryState,
   reportedMs,
+  type SelectionStandings,
   type SensorFindingsHeader,
   type SuiteStanding,
   scanHistory,
+  selectionStandings,
   splitDocument,
   suiteStandings,
   visibleFindings,
@@ -51,6 +53,7 @@ export interface ResultsAnswer {
   plugins: Record<string, PluginResults>;
   documentOrder: string[];
   modules: Record<string, ModuleStanding>;
+  selections: SelectionStandings;
   refusals: Record<string, Refusal>;
   lastRun: string | null;
 }
@@ -168,23 +171,32 @@ export function readPluginResults(
       .map(([name]) => name),
   });
 
+  const moduleIds = structure.files.map((file) => file.path);
+  const documents = documentOrder.flatMap((name) => {
+    const one = plugins[name];
+
+    return one?.findings != null && one.visible !== null
+      ? [{ ...one.findings, findings: one.visible }]
+      : [];
+  });
+  const modules = moduleStandings({
+    modules: moduleIds,
+    documents,
+    measured: new Set(
+      Object.values(plugins).flatMap((one) => one.measured ?? []),
+    ),
+    published,
+  });
+
   return {
     revision: state.revision,
     plugins,
     documentOrder,
-    modules: moduleStandings({
-      modules: structure.files.map((file) => file.path),
-      documents: documentOrder.flatMap((name) => {
-        const one = plugins[name];
-
-        return one?.findings != null && one.visible !== null
-          ? [{ ...one.findings, findings: one.visible }]
-          : [];
-      }),
-      measured: new Set(
-        Object.values(plugins).flatMap((one) => one.measured ?? []),
-      ),
-      published,
+    modules,
+    selections: selectionStandings({
+      modules: moduleIds,
+      standings: modules,
+      visible: documents.map((document) => document.findings),
     }),
     refusals: refusalsOf(
       records.map(({ record }) => record),

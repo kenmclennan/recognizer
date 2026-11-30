@@ -6,10 +6,12 @@ import {
   DEFAULT_STRUCTURE_SETTINGS,
   type Diagnosis,
   type DocumentFreshness,
+  emptySelectionStandings,
   type Finding,
   type ModuleStanding,
   type PolicyRule,
   type Principle,
+  type SelectionStandings,
   type SensorFindingsHeader,
   type SensorRowState,
   type SuiteStanding,
@@ -64,6 +66,7 @@ export type StoredResults = {
   overlays: OverlayFiles;
   documentOrder: string[];
   standing: Record<string, ModuleStanding>;
+  selections: SelectionStandings;
   refusals: Record<string, Refusal>;
   freshness: Record<string, DocumentFreshness>;
   lastRun: string | null;
@@ -184,6 +187,7 @@ export const inertSensors: SensorsPort = {
     overlays: { files: [], refused: [] },
     documentOrder: [],
     standing: {},
+    selections: emptySelectionStandings(),
     refusals: {},
     freshness: {},
     lastRun: null,
@@ -403,6 +407,7 @@ export async function withSensors(
     policy: inputs.policy,
     baselineProblem: inputs.baselineProblem,
     standing: stored.standing,
+    selections: stored.selections,
     findings: findingsOf(stored),
     sensors: run.statuses.map((status) =>
       status.status !== "failed" && refusals[status.name] !== undefined

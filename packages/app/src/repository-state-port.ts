@@ -3,6 +3,7 @@ import type {
   Finding,
   ModuleStanding,
   RepositoryState,
+  SelectionStandings,
   SensorFindingsHeader,
   SuiteStanding,
 } from "@recognizer/core";
@@ -34,6 +35,7 @@ export type ResultDocuments = {
   plugins: Record<string, PluginResults>;
   documentOrder: string[];
   modules: Record<string, ModuleStanding>;
+  selections: SelectionStandings;
   refusals: Record<string, Refusal>;
   lastRun: string | null;
 };

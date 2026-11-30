@@ -118,7 +118,6 @@ describe("findingRows", () => {
       "orphan",
       "orphan",
     ]);
-    expect(badge(real)).toEqual({ count: 1, tone: "red" });
   });
 });
 
@@ -165,13 +164,16 @@ describe("walkFindings", () => {
 
 describe("badge", () => {
   it("counts violations in red, shows a bare amber dot for warnings only and nothing at zero", () => {
-    expect(badge([])).toEqual({ count: 0, tone: "none" });
-    expect(badge(rows.filter((row) => row.severity === "warning"))).toEqual({
+    expect(badge({ count: 0, violations: 0, level: "none" })).toEqual({
+      count: 0,
+      tone: "none",
+    });
+    expect(badge({ count: 3, violations: 0, level: "warning" })).toEqual({
       count: 0,
       tone: "amber",
     });
-    expect(badge(rows)).toEqual({
-      count: rows.filter((row) => row.severity === "violation").length,
+    expect(badge({ count: 5, violations: 2, level: "violation" })).toEqual({
+      count: 2,
       tone: "red",
     });
   });

@@ -2,9 +2,9 @@ import {
   type Dependency,
   File,
   Folder,
-  findingsStanding,
   type Member,
   type Repository,
+  type SelectionStanding,
   type ViewProposedChange,
 } from "@recognizer/core";
 import {
@@ -1221,18 +1221,15 @@ export function countFindings(
 }
 
 export function findingsTone(
-  selection: NonNullable<Selection>,
-  inputs: FindingInputs,
+  standing: SelectionStanding | undefined,
 ): { count: number; tone: "red" | "amber" } | null {
-  const found = findingsUnder(selection, inputs);
-
-  if (found.length === 0) {
+  if (standing === undefined || standing.count === 0) {
     return null;
   }
 
   return {
-    count: found.length,
-    tone: findingsStanding(found).level === "violation" ? "red" : "amber",
+    count: standing.count,
+    tone: standing.level === "violation" ? "red" : "amber",
   };
 }
 

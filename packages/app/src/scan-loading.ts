@@ -1,9 +1,11 @@
 import {
   type DocumentFreshness,
+  emptySelectionStandings,
   type Finding,
   type ModuleStanding,
   type PolicyRule,
   Repository,
+  type SelectionStandings,
   type SensorFindingsHeader,
 } from "@recognizer/core";
 import { readRepository } from "recognizer";
@@ -36,6 +38,7 @@ export type Loaded = {
     }
   >;
   standing: Record<string, ModuleStanding>;
+  selections: SelectionStandings;
   measured: Record<string, string[]>;
   lastRun?: string | null;
 };
@@ -88,6 +91,7 @@ export function loadScans(report: ScanReport): Loaded {
     findings: [],
     split: {},
     standing: {},
+    selections: emptySelectionStandings(),
     measured: {},
     sensors: [],
   };

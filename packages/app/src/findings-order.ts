@@ -2,7 +2,7 @@ import {
   compareFindings,
   type Finding,
   type FindingsLevel,
-  findingsStanding,
+  type SelectionStanding,
   type SensorFindings,
 } from "@recognizer/core";
 
@@ -75,8 +75,9 @@ const TONES: Record<FindingsLevel, BadgeTone> = {
   violation: "red",
 };
 
-export function badge(rows: FindingRow[]): { count: number; tone: BadgeTone } {
-  const standing = findingsStanding(rows);
-
+export function badge(standing: SelectionStanding): {
+  count: number;
+  tone: BadgeTone;
+} {
   return { count: standing.violations, tone: TONES[standing.level] };
 }

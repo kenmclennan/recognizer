@@ -271,6 +271,7 @@ export function storedResultsOf(documents: ResultDocuments): StoredResults {
     overlays,
     documentOrder: documents.documentOrder,
     standing: documents.modules,
+    selections: documents.selections,
     refusals: documents.refusals,
     freshness,
     lastRun: documents.lastRun,

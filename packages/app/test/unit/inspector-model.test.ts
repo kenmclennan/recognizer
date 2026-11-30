@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import {
   Dependency,
   type DependencyFields,
+  emptySelectionStandings,
   Finding,
   Folder,
   type Repository,
@@ -20,6 +21,7 @@ import { computeHealth } from "../../src/health";
 import {
   dependencyLabels,
   emphasisedLines,
+  findingsTone,
   flatRows,
   followableRows,
   type InspectorInputs,
@@ -910,6 +912,7 @@ describe("findings", () => {
     const loaded = fixtureScan("check", "scan.json", CURRENT);
     const modules = loaded.repository.files.map((one) => one.path);
     const health = computeHealth({
+      selections: emptySelectionStandings(),
       repository: loaded.repository,
       policy: null,
       findings: [secondSensorDocument("shop/main.py")],
@@ -1040,6 +1043,25 @@ describe("findings", () => {
       inspectorContent(folder("d"), inputsFor([scan], { tab: "findings" }))
         .rows,
     ).toEqual([{ kind: "note", text: "No findings" }]);
+  });
+});
+
+describe("findingsTone reads the answered standing", () => {
+  it("is null without a standing or with no notes", () => {
+    expect(findingsTone(undefined)).toBeNull();
+    expect(findingsTone({ count: 0, violations: 0, level: "none" })).toBeNull();
+  });
+
+  it("is amber for a warning standing", () => {
+    expect(findingsTone({ count: 1, violations: 0, level: "warning" })).toEqual(
+      { count: 1, tone: "amber" },
+    );
+  });
+
+  it("is red for a violation standing and keeps the answered count", () => {
+    expect(
+      findingsTone({ count: 3, violations: 1, level: "violation" }),
+    ).toEqual({ count: 3, tone: "red" });
   });
 });
 

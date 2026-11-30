@@ -127,6 +127,7 @@ export * from "./application/sensing/ports/sensor-catalog.js";
 export * from "./application/sensing/ports/sensors.js";
 export * from "./application/sensing/read-sensor-rows.js";
 export * from "./application/sensing/run-sensors.js";
+export * from "./application/sensing/selection-standing.js";
 export * from "./application/sensing/sensor-freshness.js";
 export * from "./application/sensing/suite-fold.js";
 export * from "./application/sensing/suite-state.js";
