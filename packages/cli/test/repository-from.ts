@@ -1,7 +1,8 @@
 import { Repository } from "@recognizer/core";
-import type { ScanDoc } from "../src/adapters/filesystem/scan-document-types.js";
 import { assemble } from "../src/adapters/filesystem/scan-translator.js";
 import { SCAN_SCHEMA_VERSION, validateScan } from "../src/scan.js";
+
+type ScanDoc = Parameters<typeof assemble>[0][number]["document"];
 
 const SELECTION = {
   extensions: [],
