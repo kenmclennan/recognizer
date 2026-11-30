@@ -108,6 +108,33 @@ describe("Scope staging contract (real adapter)", () => {
   });
 });
 
+describe("Scope staging stale sweep (real adapter)", () => {
+  it("a_staging_removes_serve_files_whose_owning_process_is_gone_and_keeps_live_ones", () => {
+    const io = new FakeIo();
+    const gone = `${cache}/serve-work-modules-424242-1.json`;
+    const live = `${cache}/serve-scan-suites-535353-7.json`;
+    const other = `${cache}/scan.json`;
+
+    for (const path of [gone, live, other]) {
+      io.writeFile(path, "[]");
+    }
+
+    io.alive.add(535353);
+
+    const files = new ScopeStagingAdapter(io).stage(
+      REPOSITORY,
+      "scan",
+      ["a"],
+      undefined,
+    );
+
+    expect(io.exists(gone)).toBe(false);
+    expect(io.exists(live)).toBe(true);
+    expect(io.exists(other)).toBe(true);
+    expect(io.exists(files.modules as string)).toBe(true);
+  });
+});
+
 describe("Scope staging through the service (real adapter)", () => {
   it("sensor_work_stages_through_the_received_port_and_removes_the_files", async () => {
     let real: ScopeStagingAdapter | undefined;
