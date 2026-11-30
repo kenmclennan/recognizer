@@ -278,6 +278,7 @@ export * from "./domain/request-refused.js";
 export * from "./domain/run/active-run-repository.js";
 export * from "./domain/run/estimate.js";
 export * from "./domain/run/findings-document-order.js";
+export * from "./domain/run/plugin-outcome.js";
 export * from "./domain/run/plugin-run.js";
 export * from "./domain/run/repository-state.js";
 export * from "./domain/run/result-freshness.js";

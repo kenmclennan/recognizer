@@ -28,6 +28,7 @@ describe("repository state fake", () => {
       inputsDigest: "d",
       analysis: analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
       rows: {},
+      outcomes: {},
     };
 
     fake.publish(state);
@@ -61,6 +62,7 @@ describe("repository state fake", () => {
         headerOf(structureDocument("check", null)),
       ),
       rows: {},
+      outcomes: {},
     };
 
     fake.publish(state);
