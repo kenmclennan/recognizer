@@ -146,6 +146,48 @@ describe("a plan", () => {
     }
   });
 
+  it("a_describe_count_includes_an_added_file_the_list_covers", async () => {
+    const current = world();
+
+    current.measure("crap", CURRENT);
+    current.measure("mutation", CURRENT);
+    current.describeLines({
+      "a.py": "out-of-date",
+      "b.py": "current",
+      "c.py": "current",
+    });
+
+    const planned = await current.plan({
+      ticks,
+      changed: ["n.py"],
+      added: ["n.py"],
+    });
+
+    expect(planned.intent.modules).toEqual(["a.py", "n.py"]);
+    expect(planned.work).toEqual({ describe: 2, crap: 3, mutation: 2 });
+  });
+
+  it("a_describe_count_leaves_out_an_added_file_no_listed_sensor_reaches", async () => {
+    const current = world();
+
+    current.measure("crap", CURRENT);
+    current.measure("mutation", CURRENT);
+    current.describeLines({
+      "a.py": "out-of-date",
+      "b.py": "current",
+      "c.py": "current",
+    });
+
+    const planned = await current.plan({
+      ticks: ticksOf({ describe: true, ticked: ["crap"], armed: [] }),
+      changed: ["n.py"],
+      added: ["n.py"],
+    });
+
+    expect(planned.intent.modules).toEqual(["a.py"]);
+    expect(planned.work.describe).toBe(1);
+  });
+
   it("an_added_path_in_changed_makes_the_plan_not_idle", async () => {
     const current = world();
 
