@@ -194,7 +194,7 @@ describe("production code outside a repository adapter does not touch the run-lo
     expect(Object.values(report).flatMap((one) => one.unlisted)).toEqual([]);
     expect(Object.values(report).flatMap((one) => one.stale)).toEqual([]);
     expect(flagged.length).toBe(baseline.length);
-    expect(baseline.length).toBe(2);
+    expect(baseline.length).toBe(1);
   });
 });
 
@@ -349,7 +349,7 @@ describe("production code outside a repository adapter does not touch the other 
       "structure-overlay": 0,
       "config-policy": 0,
       "serve-scratch": 0,
-      responsibilities: 1,
+      responsibilities: 0,
     });
     expect(report["config-policy"]?.excepted).toEqual([
       "packages/cli/src/agents-command.ts",

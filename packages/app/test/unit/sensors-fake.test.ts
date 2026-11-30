@@ -200,6 +200,20 @@ describe("fakeSensors suite standings", () => {
   });
 });
 
+describe("fakeSensors structure row", () => {
+  it("publishes a failed structure row only for an unreadable structure file", async () => {
+    const broken = fakeSensors({ structure: "{not json" });
+    const readable = fakeSensors({
+      structure: documentText(structureDocument("check", null)),
+    });
+    const none = fakeSensors({});
+
+    expect(await broken.rows()).toEqual({ structure: "failed" });
+    expect(await readable.rows()).not.toHaveProperty("structure");
+    expect(await none.rows()).not.toHaveProperty("structure");
+  });
+});
+
 describe("fakeSensors document order", () => {
   const lint = documentText(secondSensorDocument("shop/main.py"));
 

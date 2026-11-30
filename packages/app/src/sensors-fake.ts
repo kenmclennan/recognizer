@@ -288,11 +288,15 @@ export function fakeSensors(
       }
 
       for (const name of new Set([...registered, ...stored.keys()])) {
+        const one = stored.get(name);
+
         if (name === "structure") {
+          if (one?.unreadable === true) {
+            rows[name] = "failed";
+          }
+
           continue;
         }
-
-        const one = stored.get(name);
 
         if (one === undefined && !registered.has(name)) {
           continue;
