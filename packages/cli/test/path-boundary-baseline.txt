@@ -1,2 +1,1 @@
 baselines packages/cli/src/check-command.ts
-responsibilities packages/cli/src/serve/responsibilities-ops.ts

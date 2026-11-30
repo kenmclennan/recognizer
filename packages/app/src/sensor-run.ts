@@ -1,4 +1,5 @@
 import {
+  ANALYSIS_KEY,
   type AnalysisDescriptor,
   type AnalysisLimits,
   analysisDescriptorOf,
@@ -234,12 +235,9 @@ export async function senseRepository(
   const structureFile = read.files.find(({ name }) => name === "structure");
   const { status } = analysis;
 
-  const structureRefusal = read.refused.find(
-    ({ name }) => name === "structure",
-  );
-  const structureUnreadable = structureRefusal !== undefined;
+  const structureFailed = rows[ANALYSIS_KEY] === "failed";
 
-  if (!structureUnreadable && status.status === "ran") {
+  if (!structureFailed && status.status === "ran") {
     statuses.push({
       name: "structure",
       status: "ran",
@@ -250,7 +248,7 @@ export async function senseRepository(
         ? { notMeasured: [...analysis.unmeasured] }
         : {}),
     });
-  } else if (!structureUnreadable) {
+  } else if (!structureFailed) {
     statuses.push({ name: "structure", status: status.status });
   }
 
@@ -270,14 +268,6 @@ export async function senseRepository(
       reason:
         read.refused.find((one) => one.name === name)?.reason ??
         "could not be read",
-    });
-  }
-
-  if (structureRefusal !== undefined) {
-    statuses.push({
-      name: "structure",
-      status: "failed",
-      reason: structureRefusal.reason,
     });
   }
 

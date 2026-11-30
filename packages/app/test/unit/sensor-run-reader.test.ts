@@ -75,6 +75,7 @@ describe("senseRepository over the row states core publishes", () => {
     rows: Parameters<typeof senseRepository>[4],
     refused: { name: string; reason: string }[] = [],
     registeredSensors: string[] = [],
+    descriptor = analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
   ) => {
     const reader = readerOf(files);
     const run = await senseRepository(
@@ -87,7 +88,7 @@ describe("senseRepository over the row states core publishes", () => {
           return { ...stored, findings: { ...stored.findings, refused } };
         },
       },
-      analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
+      descriptor,
       rows,
     );
 
@@ -146,7 +147,7 @@ describe("senseRepository over the row states core publishes", () => {
   });
 
   it("builds one failed structure row with its own reason from a refused structure file", async () => {
-    const statuses = await statusesFor({}, {}, [
+    const statuses = await statusesFor({}, { structure: "failed" }, [
       { name: "structure", reason: "bad json" },
     ]);
     const rows = statuses.filter(({ name }) => name === "structure");
@@ -154,6 +155,58 @@ describe("senseRepository over the row states core publishes", () => {
     expect(rows).toEqual([
       { name: "structure", status: "failed", reason: "bad json" },
     ]);
+  });
+
+  it("builds no structure row from a refused structure name core does not publish as failed", async () => {
+    const stored = structureDocument("check", policy);
+    const statuses = await statusesFor(
+      {},
+      {},
+      [{ name: "structure", reason: "bad json" }],
+      [],
+      analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS, stored),
+    );
+    const rows = statuses.filter(({ name }) => name === "structure");
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.status).toBe("ran");
+  });
+
+  it("falls back to the could-not-be-read reason for a failed structure row with no refusal", async () => {
+    const statuses = await statusesFor({}, { structure: "failed" });
+
+    expect(statuses.filter(({ name }) => name === "structure")).toEqual([
+      { name: "structure", status: "failed", reason: "could not be read" },
+    ]);
+  });
+
+  it("builds one structure row, failed, over a published failed state when the analysis ran", async () => {
+    const stored = structureDocument("check", policy);
+    const statuses = await statusesFor(
+      {},
+      { structure: "failed" },
+      [{ name: "structure", reason: "bad json" }],
+      [],
+      analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS, stored),
+    );
+    const rows = statuses.filter(({ name }) => name === "structure");
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.status).toBe("failed");
+  });
+
+  it("builds a failed structure row and a ran lint row from a mixed published state", async () => {
+    const statuses = await statusesFor(
+      lint,
+      { structure: "failed", lint: "ran" },
+      [{ name: "structure", reason: "bad json" }],
+    );
+
+    expect(statuses.filter(({ name }) => name === "structure")).toEqual([
+      { name: "structure", status: "failed", reason: "bad json" },
+    ]);
+    expect(statuses.filter(({ name }) => name === "lint")).toHaveLength(1);
+    expect(statuses.find(({ name }) => name === "lint")?.status).toBe("ran");
   });
 
   it("builds a not run row from a published not run state and from a registered name core does not list", async () => {
