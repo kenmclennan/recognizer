@@ -54,7 +54,7 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 60));
 const until = async (ready, what) => { for (let waited = 0; !ready(); waited += 5) { if (waited >= 20000) throw new Error("timed out waiting for " + what); await new Promise((resolve) => setTimeout(resolve, 5)); } };
 const click = (node) => node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
 
-async function mount(fake, given = undefined, scanned = true, viewFiles = {}, files = FILES, planGate = undefined) {
+async function mount(fake, given = undefined, scanned = true, viewFiles = {}, files = FILES, planGate = undefined, hostOverrides = {}) {
   const sensors = given ?? fakeSensors({}, { config: CONFIG, describerRegistered: true, registeredSensors: ["tally", "alpha", "beta"] }, {}, INSTALLED);
   const sensed = (loaded) => { const text = scanned ? structureFor(loaded) : null; if (text !== null) sensors.files.set("structure", text); return withSensors(loaded, sensors); };
   for (const old of document.querySelectorAll(".mount-root")) old.remove();
@@ -94,6 +94,7 @@ async function mount(fake, given = undefined, scanned = true, viewFiles = {}, fi
     describeProgress: () => { const d = wired.rescanner.progress().describe; return d === null ? null : { entries: d.done, total: d.total }; },
     sensorProgress: () => wired.rescanner.progress().sensorProgress,
     extracting: () => wired.rescanner.progress().extract === "run",
+    ...hostOverrides,
   });
   const build = (loaded, carried) => {
     wired.current = loaded;
@@ -628,6 +629,20 @@ async function mount(fake, given = undefined, scanned = true, viewFiles = {}, fi
   await tick(); await tick();
   facts.afterPlan = pending.panel();
 
+  const keyed = { key: "k1", asked: 0 };
+  const keyedFake = fakeScan({ steps: [current, summary] });
+  const keyedMount = await mount(keyedFake, undefined, true, {}, FILES, undefined, { revisionKey: () => keyed.key, plan: (request) => { keyed.asked += 1; return planFromFacts(request, NO_PLAN_DATA); } });
+  click(keyedMount.q(".rail-scan"));
+  await tick(); await tick();
+  const askedFirst = keyed.asked;
+  keyedMount.wired.explorer.refreshPanel();
+  await tick(); await tick();
+  const askedUnchanged = keyed.asked;
+  keyed.key = "k2";
+  keyedMount.wired.explorer.refreshPanel();
+  await tick(); await tick();
+  facts.revisionAsks = { first: askedFirst, unchanged: askedUnchanged, changed: keyed.asked };
+
   document.getElementById("out").textContent = btoa(unescape(encodeURIComponent(JSON.stringify(facts))));
 })().catch((e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + e.stack); });
 `;
@@ -676,6 +691,12 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     );
     expect(f.partlyChecked.unset.row ?? "").not.toContain(sentence);
     expect(f.partlyChecked.failed.row ?? "").not.toContain(sentence);
+  });
+
+  it("re-asks the plan when the published revision key changes and not otherwise", () => {
+    expect(f.revisionAsks.first).toBeGreaterThan(0);
+    expect(f.revisionAsks.unchanged).toBe(f.revisionAsks.first);
+    expect(f.revisionAsks.changed).toBe(f.revisionAsks.first + 1);
   });
 
   it("shows no text and no Describe button when a file has no line", () => {

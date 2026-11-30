@@ -35,7 +35,10 @@ export async function lookRun(
 
     browser = opened.browser;
 
-    const context = await browser.newContext({ viewport: { width, height } });
+    const context = await browser.newContext({
+      viewport: { width, height },
+      timezoneId: "UTC",
+    });
 
     try {
       const page = await context.newPage();
