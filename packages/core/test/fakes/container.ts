@@ -9,6 +9,7 @@ import {
 } from "../../src/index.js";
 import { FakeActiveRunRepository } from "./fake-active-run-repository.js";
 import { FakeAnalysis } from "./fake-analysis.js";
+import { FakeAppSettings } from "./fake-app-settings.js";
 import { FakeAssistant } from "./fake-assistant.js";
 import { FakeBaselineRepository } from "./fake-baseline-repository.js";
 import { FakeChanges } from "./fake-changes.js";
@@ -59,6 +60,7 @@ import { FIXTURE_LANGUAGES } from "./fixture-languages.js";
 
 export interface Fakes {
   active: FakeActiveRunRepository;
+  appSettings: FakeAppSettings;
   scanners: FakeScanners;
   analysis: FakeAnalysis;
   sensors: FakeSensors;
@@ -123,6 +125,7 @@ export function createFakes(commit: string | null = "c0ffee"): Fakes {
 
   return {
     active: new FakeActiveRunRepository(),
+    appSettings: new FakeAppSettings(),
     scanners: new FakeScanners(structure, log),
     analysis: new FakeAnalysis(),
     sensors,

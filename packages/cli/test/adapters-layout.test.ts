@@ -9,6 +9,7 @@ const adapters = resolve(here, "../src/adapters");
 const expected: Record<string, string[]> = {
   filesystem: [
     "active-run-adapter.ts",
+    "app-settings-adapter.ts",
     "baseline-adapter.ts",
     "cache-ignore.ts",
     "config-adapter.ts",

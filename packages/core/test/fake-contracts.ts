@@ -79,6 +79,15 @@ export const FAKE_CONTRACTS: FakeContract[] = [
     ],
   },
   {
+    fake: "packages/core/test/fakes/fake-app-settings.ts",
+    fakeName: "FakeAppSettings",
+    adapter: "packages/cli/src/adapters/filesystem/app-settings-adapter.ts",
+    adapterName: "AppSettingsAdapter",
+    proofs: [
+      "packages/cli/test/adapter-contract/app-settings-adapter-contract.test.ts",
+    ],
+  },
+  {
     fake: "packages/cli/test/support/fake-io.ts",
     fakeName: "FakeIo",
     adapter: "packages/cli/src/cli.ts",
