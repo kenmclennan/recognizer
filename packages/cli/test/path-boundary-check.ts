@@ -197,6 +197,38 @@ const RESPONSIBILITIES_SPELLING = [
   adjacentSegments(".recognizer", "responsibilities.json"),
 ];
 
+const SCAN_CACHE_HELPERS = {
+  "scan-facts": ["CACHE", "cacheFile", "readCachedRepository"],
+  "cache-ignore": ["cacheFolderOf", "ensureCacheIgnore"],
+};
+
+const SCAN_CACHE_SPELLING = [
+  new RegExp(
+    `(${QUOTE})[^"'\`\\s]*\\.recognizer/cache(?:/scan\\.[^"'\`\\s]*)?\\1`,
+  ),
+  new RegExp(
+    `${QUOTE}\\.recognizer${QUOTE}\\s*,\\s*${QUOTE}cache${QUOTE}(?!\\s*,\\s*${QUOTE}(?!scan\\.))`,
+  ),
+  /\.recognizer\$\{sep\}cache/,
+];
+
+const VIEW_FILES_SPELLING = [
+  new RegExp(`(${QUOTE})[^"'\`\\s]*/\\.recognizer/views[^"'\`\\s]*\\1`),
+  /`[^`]*\/\.recognizer\/views[^`]*`/,
+  adjacentSegments("\\.recognizer", "views"),
+];
+
+const RECOGNIZER_FOLDER_SPELLING = [
+  new RegExp(`(${QUOTE})(?::!)?\\.recognizer\\1(?!\\s*,\\s*[^\\s\\])}])`),
+  /\$\{sep\}\.recognizer\$\{sep\}/,
+];
+
+const CONFIG_FILE_NAMES_SPELLING = [
+  new RegExp(
+    `(?<!\\.recognizer${QUOTE}\\s*,\\s*)(${QUOTE})(?:config|policy)\\.yaml\\1`,
+  ),
+];
+
 const SCOPE = [
   "packages/core/src",
   "packages/cli/src",
@@ -233,6 +265,10 @@ export const RULES: Rule[] = [
   entityRule("config-policy", CONFIG_POLICY_SPELLING, CONFIG_POLICY_HELPERS),
   entityRule("serve-scratch", SERVE_SCRATCH_SPELLING, SERVE_SCRATCH_HELPERS),
   entityRule("responsibilities", RESPONSIBILITIES_SPELLING, {}),
+  entityRule("scan-cache", SCAN_CACHE_SPELLING, SCAN_CACHE_HELPERS),
+  entityRule("view-files", VIEW_FILES_SPELLING, {}),
+  entityRule("recognizer-folder", RECOGNIZER_FOLDER_SPELLING, {}),
+  entityRule("config-file-names", CONFIG_FILE_NAMES_SPELLING, {}),
 ];
 
 export const EXCEPTIONS: Exception[] = [
@@ -241,6 +277,24 @@ export const EXCEPTIONS: Exception[] = [
     path: "packages/cli/src/agents-command.ts",
     reason:
       "the strings are permission rules for the coding agent's settings (`Read(!**/.recognizer/config.yaml)`); the file is never opened",
+  },
+  {
+    rule: "scan-cache",
+    path: "packages/scanners/typescript/src/history.ts",
+    reason:
+      "the TypeScript scanner is a standalone plugin that imports nothing from the CLI or core; it keeps its own run history under the cache folder it is given",
+  },
+  {
+    rule: "scan-cache",
+    path: "packages/scanners/typescript/src/survey.ts",
+    reason:
+      "the same plugin names the coverage report folder under the cache as a template it answers to core; it cannot import a path helper",
+  },
+  {
+    rule: "recognizer-folder",
+    path: "packages/scanners/typescript/src/cli.ts",
+    reason:
+      "the same plugin lists changed files with `:!.recognizer`, the pathspec `plugin-guide.ts` tells every scanner to use",
   },
 ];
 
