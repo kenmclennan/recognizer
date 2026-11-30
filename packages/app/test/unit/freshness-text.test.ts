@@ -69,16 +69,27 @@ function scanState(files: FileChange[] = [], moved = false): ScanState {
   };
 }
 
+type Listed = PanelInput["sensors"][number] & {
+  stored?: { excluded?: string[]; unowned?: string[] };
+  unknownFiles?: { languages: string[]; files: string[] };
+};
+
 function ran(
   name: string,
   ids: string[],
   hashes: Record<string, string> = {},
   excluded?: { functions: number; files: string[] },
   unowned?: { functions: number; files: string[] },
-): PanelInput["sensors"][number] {
+): Listed {
   return {
-    ...(excluded !== undefined ? { excluded } : {}),
-    ...(unowned !== undefined ? { unowned } : {}),
+    ...(excluded !== undefined || unowned !== undefined
+      ? {
+          stored: {
+            ...(excluded !== undefined ? { excluded: excluded.files } : {}),
+            ...(unowned !== undefined ? { unowned: unowned.files } : {}),
+          },
+        }
+      : {}),
     name,
     status: "ran",
     findings: 0,
@@ -147,7 +158,24 @@ function plannedInput(
     input.freshness = factsFor(repositoryFrom([scan]), input.sensors, "t");
   }
 
-  return withPlan(input, sensors);
+  const listed = input.sensors as Listed[];
+  const structure = listed.find(({ name }) => name === "structure");
+
+  return withPlan(input, sensors, {
+    documents: Object.fromEntries(
+      listed.flatMap(({ name, stored }) =>
+        stored === undefined ? [] : [[name, stored]],
+      ),
+    ),
+    structure:
+      structure === undefined
+        ? null
+        : {
+            ...(structure.unknownFiles === undefined
+              ? {}
+              : { unknownFiles: structure.unknownFiles }),
+          },
+  });
 }
 
 const run = (over: Partial<RunState>): RunState => ({ ...NO_RUN, ...over });
@@ -540,11 +568,38 @@ describe("freshness model sensor gaps and excluded files", () => {
   });
 });
 
+describe("a failed row's missed modules", () => {
+  it("drops an entry whose row failed", () => {
+    const model = modelOf(IDS, {
+      sensors: [
+        ran("crap", IDS),
+        ran("mutation", IDS, {}, { functions: 2, files: ["a.py"] }),
+      ],
+      run: run({
+        failures: { mutation: "boom" },
+        ranAt: { mutation: NOW - MINUTE },
+      }),
+    });
+
+    expect(kindOf(model, "mutation")).toBe("failed");
+    expect(model.noResult).toEqual([]);
+
+    const present = modelOf(IDS, {
+      sensors: [
+        ran("crap", IDS),
+        ran("mutation", IDS, {}, { functions: 2, files: ["a.py"] }),
+      ],
+    });
+
+    expect(present.noResult).toHaveLength(1);
+  });
+});
+
 describe("unknown files of the structure row", () => {
   const withUnknown = (
     files: string[],
     hashes: Record<string, string> = {},
-  ): PanelInput["sensors"] => [
+  ): Listed[] => [
     {
       name: "structure",
       status: "ran",

@@ -49,6 +49,8 @@ const DATA: LoadedPlanData = {
       registered: true,
     },
   ],
+  documents: {},
+  structure: null,
 };
 
 const REQUEST: PlanRequest = {

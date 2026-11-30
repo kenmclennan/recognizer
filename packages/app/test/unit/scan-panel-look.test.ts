@@ -74,7 +74,7 @@ async function mount(fake, given = undefined, scanned = true, viewFiles = {}, fi
   const planned = { inputs: null, installed: null };
   sensors.inputs().then((value) => { planned.inputs = value; }, () => {});
   sensors.sensorList().then((value) => { planned.installed = value; }, () => {});
-  const planFacts = () => planned.inputs === null || planned.installed === null ? NO_PLAN_DATA : planFactsOf({ scans: wired.current.repository, sensors: wired.current.sensors, tests: wired.current.tests ?? null, describerRegistered: planned.inputs.describerRegistered, lines: { modules: wired.current.modules, of: (id) => responsibilities.held.states[id] ?? { kind: "missing" } }, config: planned.inputs.config, installed: planned.installed, registeredSensors: planned.inputs.registeredSensors });
+  const planFacts = () => planned.inputs === null || planned.installed === null ? NO_PLAN_DATA : planFactsOf({ scans: wired.current.repository, sensors: wired.current.sensors, tests: wired.current.tests ?? null, describerRegistered: planned.inputs.describerRegistered, lines: { modules: wired.current.modules, of: (id) => responsibilities.held.states[id] ?? { kind: "missing" } }, config: planned.inputs.config, installed: planned.installed, registeredSensors: planned.inputs.registeredSensors }, undefined, { structure: unknownNow === null ? null : { unknownFiles: unknownNow } });
   const scanHost = scanHostOf({
     port: sensors,
     estimate: (request) => fake.estimate(request),

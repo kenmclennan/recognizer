@@ -7,6 +7,7 @@ import {
   Responsibilities,
   type ScanPlanView,
   type ScanTicks,
+  type SensorFindings,
 } from "../../src/index.js";
 import { createFakes, type Fakes, scanOver } from "./container.js";
 import { cachePath } from "./fake-structure-repository.js";
@@ -59,6 +60,24 @@ export class PlanWorld {
 
   measure(sensor: string, measured: Measured): void {
     this.fakes.findings.measured.set(`${PLAN_REPOSITORY}::${sensor}`, measured);
+  }
+
+  seedDocument(
+    name: string,
+    over: Partial<Omit<SensorFindings, "sensor">> = {},
+  ): void {
+    this.fakes.findings.stored.set(name, {
+      name,
+      status: "read",
+      document: {
+        sensor: { name, version: "1" },
+        commit: "c1",
+        modified: false,
+        settings: {},
+        findings: [],
+        ...over,
+      },
+    });
   }
 
   describeLines(kinds: Record<string, LineKind>): void {
