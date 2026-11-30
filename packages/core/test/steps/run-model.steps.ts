@@ -256,10 +256,15 @@ Then(
   "the restarted state is revision 1 and equals the old state without its revision",
   function (this: ScanWorld) {
     const held = trial(this);
-    const { revision, ...fresh } = held.holder.current();
-    const { revision: _old, ...old } = held.before as RepositoryState;
+    const { revision, outcomes: restarted, ...fresh } = held.holder.current();
+    const {
+      revision: _old,
+      outcomes: _outcomes,
+      ...old
+    } = held.before as RepositoryState;
 
     assert.equal(revision, 1);
+    assert.deepEqual(restarted, {});
     assert.deepEqual(fresh, old);
   },
 );

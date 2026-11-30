@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { ViolatedRule } from "@recognizer/core";
+import type { ScanPlanView, ViolatedRule } from "@recognizer/core";
 import { parsePolicy, violationId } from "recognizer";
 import { describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
@@ -350,45 +350,6 @@ tests:
   );
 
   it(
-    "keeps unknown files on the structure status",
-    async () => {
-      const unknownFiles = { languages: ["swift"], files: ["a.swift"] };
-      const withStatus = statusOf(
-        await statusesOf(
-          await inProcessAppRoot({
-            uncommitted: true,
-            files: {
-              [findingsAt("structure")]: documentText({
-                ...structureDocument("check", policy),
-                unknownFiles,
-              }),
-            },
-          }),
-        ),
-        "structure",
-      );
-      const withoutStatus = statusOf(
-        await statusesOf(
-          await inProcessAppRoot({
-            uncommitted: true,
-            files: {
-              [findingsAt("structure")]: documentText(
-                structureDocument("check", policy),
-              ),
-            },
-          }),
-        ),
-        "structure",
-      );
-
-      expect(withStatus).toMatchObject({ status: "ran", unknownFiles });
-      expect(withoutStatus).toMatchObject({ status: "ran" });
-      expect(withoutStatus).not.toHaveProperty("unknownFiles");
-    },
-    TIMEOUT,
-  );
-
-  it(
     "an_unreadable_findings_file_is_shown_unreadable_and_kept",
     async () => {
       const root = await inProcessAppRoot({
@@ -507,39 +468,49 @@ tests:
   );
 
   it(
-    "carries a findings document's excluded key onto its status",
+    "names an excluded file from the stored document in the plan the panel is worded from",
     async () => {
-      const root = await inProcessAppRoot({
-        files: {
-          [findingsAt("lint")]: documentText({
-            ...secondSensorDocument("shop/main.py"),
-            excluded: { functions: 2, files: ["shop/main.py"] },
-          }),
+      const named = "api/src/cache.ts";
+      const root = await inProcessAppRoot({});
+      const loaded = await awaitLoaded(root);
+      const hash = loaded.repository.scannedHashes().get(named);
+
+      expect(hash).toBeDefined();
+
+      root.io.files.writeFile(
+        `${root.repository}/${findingsAt("crap")}`,
+        documentText({
+          sensor: { name: "crap", version: "1" },
+          commit: CURRENT,
+          modified: false,
+          settings: {},
+          findings: [],
+          inputs: { [named]: hash as string },
+          excluded: { functions: 1, files: [named] },
+        }),
+      );
+
+      const answer = (await root.service.call("scan.plan", {
+        repository: root.repository,
+        mode: "bring",
+        ticks: {
+          describe: false,
+          analysis: true,
+          ticked: [],
+          armed: ["crap"],
+          onlyView: false,
+          suites: {},
+          folds: [],
         },
-      });
+        scope: null,
+        changed: [],
+      })) as unknown as { ok: ScanPlanView };
+      const view = answer.ok;
 
-      expect(statusOf(await statusesOf(root), "lint")).toMatchObject({
-        excluded: { functions: 2, files: ["shop/main.py"] },
-      });
-    },
-    TIMEOUT,
-  );
-
-  it(
-    "carries a findings document's unowned key onto its status",
-    async () => {
-      const root = await inProcessAppRoot({
-        files: {
-          [findingsAt("lint")]: documentText({
-            ...secondSensorDocument("shop/main.py"),
-            unowned: { functions: 2, files: ["shop/main.py"] },
-          }),
-        },
-      });
-
-      expect(statusOf(await statusesOf(root), "lint")).toMatchObject({
-        unowned: { functions: 2, files: ["shop/main.py"] },
-      });
+      expect(view.gaps.crap).not.toContain(named);
+      expect(view.missed).toEqual([
+        { sensor: "crap", reason: "excluded", modules: [named] },
+      ]);
     },
     TIMEOUT,
   );
@@ -727,7 +698,12 @@ describe("withSensors", () => {
         { name: "extra", overlay: JSON.parse(EMPTY_OVERLAY), modifiedMs: null },
         { name: "other", overlay: JSON.parse(EMPTY_OVERLAY), modifiedMs: null },
       ]);
-      expect(loaded.overlaysUnreadable).toContain("evil");
+      const evil = (loaded.overlaysUnreadable ?? []).find(
+        ({ name }) => name === "evil",
+      );
+
+      expect(evil?.reason).not.toBe("");
+      expect(evil?.reason).toBeDefined();
     },
     TIMEOUT,
   );

@@ -388,7 +388,7 @@ describe.skipIf(webkit === undefined)("explorer messages in the tray", () => {
     expect(f.three).toHaveLength(3);
     expect(f.three.join(" | ")).toContain("scan.go.json is not valid JSON");
     expect(f.three.join(" | ")).toContain("The baseline cannot be read");
-    expect(f.three.join(" | ")).toContain("Overlay cov could not be read");
+    expect(f.three.join(" | ")).toMatch(/Overlay cov could not be read: .+/);
   });
 
   it("withdraws the baseline message when the baseline is fixed, with no new toast", () => {

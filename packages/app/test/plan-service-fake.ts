@@ -3,6 +3,8 @@ import {
   type LocatedDescriber,
   Repository,
   type Responsibility,
+  type SensorFindings,
+  type UnknownFiles,
 } from "@recognizer/core";
 import type {
   LineKind,
@@ -17,6 +19,10 @@ import {
   rowSensors,
 } from "../src/scan-panel-model";
 
+export type StoredLists = { excluded?: string[]; unowned?: string[] };
+
+export type StoredStructure = { unknownFiles?: UnknownFiles };
+
 export type LoadedPlanData = {
   scans: Repository;
   measured: Record<string, Measured | null>;
@@ -24,6 +30,8 @@ export type LoadedPlanData = {
   describerRegistered: boolean;
   lineKinds: (id: string) => LineKind;
   sensors: SensorRow[];
+  documents: Record<string, StoredLists>;
+  structure: StoredStructure | null;
 };
 
 export const NO_PLAN_DATA: LoadedPlanData = {
@@ -33,6 +41,8 @@ export const NO_PLAN_DATA: LoadedPlanData = {
   describerRegistered: false,
   lineKinds: () => "unknown",
   sensors: [],
+  documents: {},
+  structure: null,
 };
 
 export function planReads(data: LoadedPlanData) {
@@ -75,9 +85,47 @@ export function planReads(data: LoadedPlanData) {
     findings: {
       measuredOf: (_root: string, sensor: string) =>
         data.measured[sensor] ?? null,
+      readAll: () =>
+        Object.entries(data.documents).map(([name, lists]) => ({
+          name,
+          status: "read" as const,
+          document: documentOf(name, data.scans, {
+            ...(lists.excluded === undefined
+              ? {}
+              : { excluded: { functions: 0, files: lists.excluded } }),
+            ...(lists.unowned === undefined
+              ? {}
+              : { unowned: { functions: 0, files: lists.unowned } }),
+          }),
+        })),
+      readStructure: () =>
+        data.structure === null
+          ? null
+          : documentOf("structure", data.scans, {
+              ...(data.structure.unknownFiles === undefined
+                ? {}
+                : { unknownFiles: data.structure.unknownFiles }),
+            }),
     },
     tests: { current: () => data.tests },
     sensors: { registered: () => data.sensors },
+  };
+}
+
+function documentOf(
+  name: string,
+  scans: Repository,
+  over: Partial<SensorFindings>,
+): SensorFindings {
+  const { extractions } = scans;
+
+  return {
+    sensor: { name, version: "1" },
+    commit: (extractions[0]?.commit ?? null) as string,
+    modified: extractions.some((extraction) => extraction.modified !== false),
+    settings: {},
+    findings: [],
+    ...over,
   };
 }
 
@@ -95,6 +143,10 @@ export function planFactsOf(
     given.installed,
     given.registeredSensors,
   ),
+  stored: {
+    documents?: Record<string, StoredLists>;
+    structure?: StoredStructure | null;
+  } = {},
 ): LoadedPlanData {
   return {
     scans: given.scans ?? Repository.empty,
@@ -115,5 +167,7 @@ export function planFactsOf(
       registered: true,
       ...(suites === undefined ? {} : { suites }),
     })),
+    documents: stored.documents ?? {},
+    structure: stored.structure ?? null,
   };
 }

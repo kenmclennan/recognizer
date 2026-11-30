@@ -1,5 +1,7 @@
 import {
   InvalidEntity,
+  outcomesAfter,
+  type PluginOutcome,
   Run,
   type RunReport,
   type RunView,
@@ -39,10 +41,12 @@ export function fakeRunSnapshot(
   awake: () => number | null = () => null,
 ): FakeRunSnapshot {
   let held: RunView | null = null;
+  let outcomes: Record<string, PluginOutcome> = {};
   let run: Run | null = null;
   const handlers = new Set<(run: RunView | null) => void>();
 
   const publish = (next: RunView | null) => {
+    outcomes = outcomesAfter(outcomes, held, next, Date.now());
     held = next;
 
     for (const handler of handlers) {
@@ -127,6 +131,7 @@ export function fakeRunSnapshot(
 
   return {
     run: () => held,
+    outcomes: () => outcomes,
     onRun(handler) {
       handlers.add(handler);
 

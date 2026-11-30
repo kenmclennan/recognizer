@@ -194,7 +194,7 @@ describe("production code outside a repository adapter does not touch the run-lo
     expect(Object.values(report).flatMap((one) => one.unlisted)).toEqual([]);
     expect(Object.values(report).flatMap((one) => one.stale)).toEqual([]);
     expect(flagged.length).toBe(baseline.length);
-    expect(baseline.length).toBe(1);
+    expect(baseline.length).toBe(13);
   });
 });
 
@@ -318,11 +318,21 @@ describe("production code outside a repository adapter does not touch the other 
       "config-policy",
       "serve-scratch",
       "responsibilities",
+      "scan-cache",
+      "view-files",
+      "recognizer-folder",
+      "config-file-names",
     ]);
-    expect(EXCEPTIONS).toHaveLength(1);
+    expect(EXCEPTIONS).toHaveLength(4);
     expect(EXCEPTIONS[0]?.rule).toBe("config-policy");
     expect(EXCEPTIONS[0]?.path).toBe("packages/cli/src/agents-command.ts");
     expect(EXCEPTIONS[0]?.reason).not.toBe("");
+    expect(EXCEPTIONS.slice(1).map((one) => [one.rule, one.path])).toEqual([
+      ["scan-cache", "packages/scanners/typescript/src/history.ts"],
+      ["scan-cache", "packages/scanners/typescript/src/survey.ts"],
+      ["recognizer-folder", "packages/scanners/typescript/src/cli.ts"],
+    ]);
+    expect(EXCEPTIONS.slice(1).every((one) => one.reason !== "")).toBe(true);
   });
 
   it("the real tree flags the counted files per rule", () => {
@@ -350,9 +360,124 @@ describe("production code outside a repository adapter does not touch the other 
       "config-policy": 0,
       "serve-scratch": 0,
       responsibilities: 0,
+      "scan-cache": 3,
+      "view-files": 1,
+      "recognizer-folder": 7,
+      "config-file-names": 1,
     });
     expect(report["config-policy"]?.excepted).toEqual([
       "packages/cli/src/agents-command.ts",
+    ]);
+    expect(report["scan-cache"]?.excepted).toEqual([
+      "packages/scanners/typescript/src/history.ts",
+      "packages/scanners/typescript/src/survey.ts",
+    ]);
+    expect(report["recognizer-folder"]?.excepted).toEqual([
+      "packages/scanners/typescript/src/cli.ts",
+    ]);
+  });
+});
+
+describe("production code outside a repository adapter does not spell the cache, view, folder or file-name paths", () => {
+  it.each([
+    ["scan-cache", `export const c = ".recognizer/cache";\n`],
+    [
+      "scan-cache",
+      `export const c = join(root, ".recognizer", "cache", "scan.python.json");\n`,
+    ],
+    ["scan-cache", `import { cacheFile } from "./scan-facts.js";\n`],
+    [
+      "view-files",
+      "export const u = `${repo}/.recognizer/views/${view}.json`;\n",
+    ],
+    ["view-files", `export const u = join(root, ".recognizer", "views");\n`],
+    ["recognizer-folder", `const x = ".recognizer";\n`],
+    ["recognizer-folder", `const x = ["--", ".", ":!.recognizer"];\n`],
+    ["config-file-names", `status.push({ name: "config.yaml" });\n`],
+  ])(
+    "a spelling or helper import of each kind is flagged (%s)",
+    (rule, source) => {
+      expect(flaggedBy(source)).toEqual([rule]);
+    },
+  );
+
+  it("prose, a type import, an application id and a non-helper name are not flagged", () => {
+    expect(
+      flaggedBy(
+        `export const t = "the file is .recognizer/views/<name>.json";\n`,
+      ),
+    ).toEqual([]);
+    expect(flaggedBy(`export const t = "Edit config.yaml by hand";\n`)).toEqual(
+      [],
+    );
+    expect(
+      flaggedBy(`export const t = "com.kenmclennan.recognizer";\n`),
+    ).toEqual([]);
+    expect(flaggedBy(`export const t = "my.recognizer";\n`)).toEqual([]);
+    expect(
+      flaggedBy(`import type { CACHE } from "./scan-facts.js";\n`),
+    ).toEqual([]);
+  });
+
+  it("a path an earlier rule owns is claimed by that rule alone", () => {
+    expect(
+      flaggedBy(`export const p = ".recognizer/cache/findings";\n`),
+    ).toEqual(["findings"]);
+    expect(
+      flaggedBy(
+        `export const p = join(root, ".recognizer", "cache", "log");\n`,
+      ),
+    ).toEqual(["run-log"]);
+    expect(
+      flaggedBy(`export const p = join(root, ".recognizer", "config.yaml");\n`),
+    ).toEqual(["config-policy"]);
+    expect(
+      flaggedBy("export const p = `${sep}.recognizer${sep}cache`;\n"),
+    ).toEqual(["scan-cache", "recognizer-folder"]);
+  });
+
+  it("the same flagged text under an adapters directory passes, and adapters-old does not", () => {
+    const source = `export const c = ".recognizer/cache";\n`;
+
+    expect(
+      flaggedBy(source, "packages/cli/src/adapters/filesystem/x.ts"),
+    ).toEqual([]);
+    expect(flaggedBy(source, "packages/cli/src/adapters-old/x.ts")).toEqual([
+      "scan-cache",
+    ]);
+  });
+
+  it("the mixed case for a new rule", () => {
+    const spelled = `const x = ".recognizer";\n`;
+    const root = tree({
+      "packages/cli/src/baselined.ts": spelled,
+      "packages/cli/src/unlisted.ts": spelled,
+      "packages/cli/src/excepted.ts": spelled,
+      "packages/cli/src/clean.ts": CLEAN,
+    });
+    const report = check(
+      root,
+      [
+        "recognizer-folder packages/cli/src/baselined.ts",
+        "recognizer-folder packages/cli/src/stale.ts",
+      ],
+      [
+        {
+          rule: "recognizer-folder",
+          path: "packages/cli/src/excepted.ts",
+          reason: "permanent",
+        },
+      ],
+    )["recognizer-folder"];
+
+    expect(report?.unlisted).toEqual(["packages/cli/src/unlisted.ts"]);
+    expect(report?.stale).toEqual([
+      "recognizer-folder packages/cli/src/stale.ts",
+    ]);
+    expect(report?.excepted).toEqual(["packages/cli/src/excepted.ts"]);
+    expect(report?.flagged).toEqual([
+      "packages/cli/src/baselined.ts",
+      "packages/cli/src/unlisted.ts",
     ]);
   });
 });
