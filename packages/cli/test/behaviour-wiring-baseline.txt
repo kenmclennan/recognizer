@@ -1,4 +1,3 @@
-packages/cli/test/programs-adapter-plugin-check.test.ts
 packages/cli/test/recorded-scans-adapter-scan-baseline-real.test.ts
 packages/cli/test/repository-checks-adapter-config-unpublished.test.ts
 packages/cli/test/repository-checks-adapter-plugin-doctor.test.ts
