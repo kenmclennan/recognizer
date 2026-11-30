@@ -4,13 +4,18 @@ import { attachedCoreListeners } from "../app-harness";
 import { appRoot, untilHolds } from "../roots";
 
 const SCAN_CEILING_MS = 240_000;
+const START_CEILING_MS = 30_000;
 const ISOLATION_TEST_TIMEOUT = scaledTimeout(SCAN_CEILING_MS) * 2;
 
-async function opened(root: Awaited<ReturnType<typeof appRoot>>) {
+async function opened(
+  root: Awaited<ReturnType<typeof appRoot>>,
+  label: string,
+) {
   return untilHolds(
     root.service,
     () => root.view.explorer()?.host,
     SCAN_CEILING_MS,
+    label,
   );
 }
 
@@ -20,7 +25,7 @@ describe("two apps built in one test", () => {
     async () => {
       const first = await appRoot({ own: true });
 
-      await opened(first);
+      await opened(first, "the first app to open");
 
       const afterFirst = attachedCoreListeners();
 
@@ -29,7 +34,7 @@ describe("two apps built in one test", () => {
 
       const second = await appRoot({ own: true });
 
-      await opened(second);
+      await opened(second, "the second app to open");
 
       expect(attachedCoreListeners()).toBe(afterFirst);
     },
@@ -41,11 +46,11 @@ describe("two apps built in one test", () => {
     async () => {
       const first = await appRoot({ own: true });
 
-      await opened(first);
+      await opened(first, "the first app to open");
 
       const second = await appRoot({ own: true });
 
-      const host = await opened(second);
+      const host = await opened(second, "the second app to open");
 
       await untilHolds(
         second.service,
@@ -62,7 +67,8 @@ describe("two apps built in one test", () => {
       await untilHolds(
         second.service,
         () => (second.view.posted.length > secondBefore ? true : undefined),
-        SCAN_CEILING_MS,
+        START_CEILING_MS,
+        "the second app's rescan to post its start",
       );
 
       await untilHolds(
