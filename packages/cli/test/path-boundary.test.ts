@@ -385,7 +385,7 @@ describe("production code outside a repository adapter does not spell the cache,
       "scan-cache",
       `export const c = join(root, ".recognizer", "cache", "scan.python.json");\n`,
     ],
-    ["scan-cache", `import { cacheFile } from "./scan-facts.js";\n`],
+    ["scan-cache", `import { cacheFile } from "./scan-cache-adapter.js";\n`],
     [
       "view-files",
       "export const u = `${repo}/.recognizer/views/${view}.json`;\n",
@@ -415,7 +415,7 @@ describe("production code outside a repository adapter does not spell the cache,
     ).toEqual([]);
     expect(flaggedBy(`export const t = "my.recognizer";\n`)).toEqual([]);
     expect(
-      flaggedBy(`import type { CACHE } from "./scan-facts.js";\n`),
+      flaggedBy(`import type { CACHE } from "./scan-cache-adapter.js";\n`),
     ).toEqual([]);
   });
 
