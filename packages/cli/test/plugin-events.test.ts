@@ -5,7 +5,7 @@ import {
   parseEventLine as parseLine,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { documentValidators } from "../src/manifest-ports.js";
+import { documentValidators } from "./support/index.js";
 
 const valid = (value: unknown) => documentValidators.event(value);
 const createEventReader = (

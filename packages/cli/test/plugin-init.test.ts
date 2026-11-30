@@ -11,8 +11,7 @@ import {
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import templates from "../src/generated/templates.json" with { type: "json" };
-import { documentValidators } from "../src/manifest-ports.js";
-import { cliScenario } from "./support/index.js";
+import { cliScenario, documentValidators } from "./support/index.js";
 
 const templateValues = (kind: TemplateKind, name: string) =>
   valuesOf(kind, name, documentValidators.facts);
