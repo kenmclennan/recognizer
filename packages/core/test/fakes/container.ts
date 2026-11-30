@@ -216,6 +216,7 @@ export function repositoryStateDependenciesOf(
     structure: fakes.structure,
     policy: fakes.policy,
     baseline: fakes.baseline,
+    responsibilities: fakes.responsibilities,
     currentTests: fakes.currentTests,
     languages: fakes.languages,
     clock: fakes.clock,

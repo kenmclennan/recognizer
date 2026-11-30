@@ -440,6 +440,7 @@ export function publishedAnalysisSensor(): InstalledSensor {
     freshness: {},
     unreadableReports: 0,
     inputsDigest: "d",
+    planInputsDigest: "p",
     analysis: analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
     rows: {},
     outcomes: {},

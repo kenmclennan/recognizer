@@ -162,6 +162,7 @@ export function panelChanged(
       state.freshness,
       state.unreadableReports,
       state.inputsDigest,
+      state.planInputsDigest,
       state.analysis,
       state.rows,
       lastFinishedAt(state),

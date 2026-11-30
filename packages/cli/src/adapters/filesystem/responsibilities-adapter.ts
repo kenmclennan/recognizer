@@ -12,6 +12,7 @@ import {
   toResponsibility,
   validateResponsibilities,
 } from "../../responsibilities.js";
+import { readRepositoryText } from "./repository-text.js";
 
 function responsibilitiesFile(root: string): string {
   return join(root, ".recognizer", "responsibilities.json");
@@ -19,6 +20,10 @@ function responsibilitiesFile(root: string): string {
 
 export class ResponsibilitiesAdapter implements ResponsibilitiesRepository {
   constructor(private readonly io: Io) {}
+
+  hash(root: string): string {
+    return readRepositoryText(this.io, responsibilitiesFile(root)).hash;
+  }
 
   read(root: string): Responsibilities {
     return this.readWithTime(root).responsibilities;

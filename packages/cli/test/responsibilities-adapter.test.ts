@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
@@ -110,5 +111,33 @@ describe("the responsibilities adapter", () => {
       existsSync(join(root, ".recognizer/responsibilities.json.tmp")),
     ).toBe(false);
     expect(adapter.read(root).ids()).toEqual(["a.py", "b.py"]);
+  });
+
+  it("hashes the text of the file it holds", () => {
+    const root = rootWith("{}\n");
+
+    expect(new ResponsibilitiesAdapter(nodeIo()).hash(root)).toBe(
+      createHash("sha256").update("{}\n", "utf8").digest("hex"),
+    );
+  });
+
+  it("hashes an absent file as empty text", () => {
+    expect(new ResponsibilitiesAdapter(nodeIo()).hash(rootWith(null))).toBe(
+      createHash("sha256").update("", "utf8").digest("hex"),
+    );
+  });
+
+  it("hashes every committed example as its own text", () => {
+    const files = readdirSync(join(EXAMPLES, "valid"));
+
+    expect(files.length).toBeGreaterThan(0);
+
+    for (const file of files) {
+      const text = readFileSync(join(EXAMPLES, "valid", file), "utf8");
+
+      expect(new ResponsibilitiesAdapter(nodeIo()).hash(rootWith(text))).toBe(
+        createHash("sha256").update(text, "utf8").digest("hex"),
+      );
+    }
   });
 });

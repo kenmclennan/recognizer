@@ -443,6 +443,68 @@ describe("repository state holder", () => {
     expect(holder.current().run).toBeNull();
   });
 
+  it("a_responsibilities_change_publishes_a_revision", () => {
+    const fakes = fakesWith("tally");
+    const holder = holderOver(fakes);
+
+    holder.refresh();
+    holder.refresh();
+
+    const first = holder.current();
+
+    expect(first.planInputsDigest).not.toBe("");
+
+    fakes.responsibilities.textHash = "changed";
+    holder.refresh();
+
+    const second = holder.current();
+
+    expect(second.revision).toBe(first.revision + 1);
+    expect(second.planInputsDigest).not.toBe(first.planInputsDigest);
+
+    holder.refresh();
+
+    expect(holder.current().revision).toBe(second.revision);
+  });
+
+  it("a_structure_hash_change_publishes_a_revision", () => {
+    const fakes = fakesWith("tally");
+    const holder = holderOver(fakes);
+
+    fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
+    holder.refresh();
+
+    const first = holder.current();
+
+    fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
+    holder.refresh();
+
+    expect(holder.current().planInputsDigest).toBe(first.planInputsDigest);
+
+    fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h2" }));
+    holder.refresh();
+
+    expect(holder.current().revision).toBeGreaterThan(first.revision);
+    expect(holder.current().planInputsDigest).not.toBe(first.planInputsDigest);
+  });
+
+  it("a_throwing_responsibilities_read_keeps_the_last_digest", () => {
+    const fakes = fakesWith("tally");
+    const holder = holderOver(fakes);
+
+    holder.refresh();
+
+    const first = holder.current();
+
+    fakes.responsibilities.hash = () => {
+      throw new Error("unreadable");
+    };
+
+    expect(() => holder.refresh()).not.toThrow();
+    expect(holder.current().planInputsDigest).toBe(first.planInputsDigest);
+    expect(holder.current().revision).toBe(first.revision);
+  });
+
   it("an_uncommitted_test_edit_makes_a_result_stale", () => {
     const fakes = fakesWith("tally");
     const holder = holderOver(fakes);

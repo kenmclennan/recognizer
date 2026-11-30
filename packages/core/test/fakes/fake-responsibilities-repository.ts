@@ -23,6 +23,11 @@ export class FakeResponsibilitiesRepository
   readonly invalid = new Map<string, string>();
   readonly modified = new Map<string, number>();
   writes = 0;
+  textHash = "";
+
+  hash(): string {
+    return this.textHash;
+  }
 
   read(root: string): Responsibilities {
     const reason = this.invalid.get(root);
