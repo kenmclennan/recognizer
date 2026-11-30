@@ -14,13 +14,13 @@ import { describe, expect, it } from "vitest";
 import {
   parseBaseline,
   serialiseBaseline,
-} from "../src/adapters/filesystem/baseline-adapter.js";
-import { sensorFindingsDocument } from "../src/adapters/filesystem/findings-translator.js";
-import { validateFindings } from "../src/findings-document.js";
-import { parsePolicy, principleOf, validateScan } from "../src/index.js";
-import { REPO } from "./helpers.js";
-import { BEHAVIOUR } from "./language-behaviour-fixture.js";
-import { repositoryFrom } from "./repository-from.js";
+} from "../../src/adapters/filesystem/baseline-adapter.js";
+import { sensorFindingsDocument } from "../../src/adapters/filesystem/findings-translator.js";
+import { validateFindings } from "../../src/findings-document.js";
+import { parsePolicy, principleOf, validateScan } from "../../src/index.js";
+import { REPO } from "../helpers.js";
+import { BEHAVIOUR } from "../language-behaviour-fixture.js";
+import { repositoryFrom } from "../repository-from.js";
 
 const EXAMPLES = join(REPO, "schema/findings-examples");
 const CONTEXT = { commit: "abc", modified: false };

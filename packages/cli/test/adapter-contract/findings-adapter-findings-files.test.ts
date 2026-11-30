@@ -13,18 +13,18 @@ import {
   type SensorFindings,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
-import { FakeFindingsRepository } from "../../core/test/fakes/fake-findings-repository.js";
-import { FindingsAdapter } from "../src/adapters/filesystem/findings-adapter.js";
-import type { FindingsDocument } from "../src/adapters/filesystem/findings-document-types.js";
+import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
+import { FakeFindingsRepository } from "../../../core/test/fakes/fake-findings-repository.js";
+import { FindingsAdapter } from "../../src/adapters/filesystem/findings-adapter.js";
+import type { FindingsDocument } from "../../src/adapters/filesystem/findings-document-types.js";
 import {
   findingsFile,
   overlayFile,
   readStoredFindings,
-} from "../src/adapters/filesystem/findings-files.js";
-import { type Io, nodeIo } from "../src/cli.js";
-import { buildFreshness } from "../src/result-freshness.js";
-import { repositoryFrom } from "./repository-from.js";
+} from "../../src/adapters/filesystem/findings-files.js";
+import { type Io, nodeIo } from "../../src/cli.js";
+import { buildFreshness } from "../../src/result-freshness.js";
+import { repositoryFrom } from "../repository-from.js";
 
 const ROOT = "/repo";
 
