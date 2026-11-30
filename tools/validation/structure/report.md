@@ -131,4 +131,4 @@ None open. The Python scanner indexes a source module named `test_*.py` outside 
 
 ## Complexity
 
-The structure sensor now reports `complexity` findings, counted from source with the C.R.A.P. sensor's rules and with no test run; the thresholds sensor no longer judges complexity. The count is checked against the labelled C.R.A.P. corpus (60 cases) and the thresholds corpus planted functions (20 findings) by `packages/cli/test/complexity-corpus.test.ts`. The rule was not measured per repository over `tools/validation/corpus`: it applies a published limit (McCabe, 10) to the count C.R.A.P. already measures.
+The structure sensor now reports `complexity` findings, counted from source with the C.R.A.P. sensor's rules and with no test run; the thresholds sensor no longer judges complexity. The count is checked against the labelled C.R.A.P. corpus (60 cases) and the thresholds corpus planted functions (20 findings) by `packages/cli/test/adapter-contract/parsing-adapter-complexity-corpus.test.ts`. The rule was not measured per repository over `tools/validation/corpus`: it applies a published limit (McCabe, 10) to the count C.R.A.P. already measures.
