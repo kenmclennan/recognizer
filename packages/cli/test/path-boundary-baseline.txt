@@ -1,1 +1,13 @@
 baselines packages/cli/src/check-command.ts
+config-file-names packages/app/src/sensor-run.ts
+recognizer-folder packages/cli/src/cache-ignore.ts
+recognizer-folder packages/cli/src/check-command.ts
+recognizer-folder packages/cli/src/scan-facts.ts
+recognizer-folder packages/cli/src/serve/inputs-ops.ts
+recognizer-folder packages/core/src/application/configuration/internal/snapshot.ts
+recognizer-folder packages/core/src/domain/history/scan-selection.ts
+recognizer-folder packages/core/src/domain/language-rule.ts
+scan-cache packages/cli/src/cache-ignore.ts
+scan-cache packages/cli/src/cli.ts
+scan-cache packages/cli/src/scan-facts.ts
+view-files packages/cli/src/link.ts
