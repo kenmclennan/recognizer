@@ -27,7 +27,8 @@
     "test:unit": "node ../../tools/scripts/assert-clean-tmpdir.mjs vitest run --config test/vitest.config.ts --project unit",
     "test:e2e": "node ../../tools/scripts/assert-clean-tmpdir.mjs vitest run --config test/vitest.config.ts --project e2e --project e2e-service",
     "check:ratchets": "npm run build && vitest run --config test/vitest.config.ts test/app-no-plan-logic.test.ts test/app-no-scan-logic.test.ts test/ceiling-run.test.ts test/cli-holds-no-view-logic.test.ts",
-    "lint": "biome check ."
+    "lint": "biome check .",
+    "lint:fix": "biome check --write ."
   },
   "dependencies": {
     "@recognizer/core": "*",
