@@ -14,7 +14,6 @@ export interface AnswerRunner {
   directory: string;
   from: string;
   command: string;
-  coverage: { path: string; format: string };
   tool: string | null;
   env?: Record<string, string>;
 }
@@ -475,14 +474,14 @@ export function survey(request: SurveyRequest): SurveyAnswer {
     runners: found.map((one) => ({
       language: "typescript",
       runner: one.runner,
-      settings: { runner: one.runner },
+      settings: {
+        runner: one.runner,
+        "coverage.path": ".recognizer/cache/coverage/{slug}/lcov.info",
+        "coverage.format": "lcov",
+      },
       directory: one.directory,
       from: one.from,
       command: commandFor(one),
-      coverage: {
-        path: ".recognizer/cache/coverage/{slug}/lcov.info",
-        format: "lcov",
-      },
       tool: one.tool,
       ...(one.env === undefined ? {} : { env: one.env }),
     })),

@@ -84,7 +84,6 @@
           "directory",
           "from",
           "command",
-          "coverage",
           "tool"
         ],
         "properties": {
@@ -94,15 +93,6 @@
           "directory": { "type": "string", "minLength": 1 },
           "from": { "type": "string", "minLength": 1 },
           "command": { "type": "string", "minLength": 1 },
-          "coverage": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["path", "format"],
-            "properties": {
-              "path": { "type": "string", "minLength": 1 },
-              "format": { "type": "string", "minLength": 1 }
-            }
-          },
           "tool": { "type": ["string", "null"] },
           "activate": { "type": "string", "minLength": 1 },
           "env": {
@@ -112,7 +102,7 @@
           },
           "settings": {
             "type": "object",
-            "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
+            "propertyNames": { "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$" },
             "additionalProperties": { "type": "string", "minLength": 1 }
           }
         }

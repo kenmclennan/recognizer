@@ -40,7 +40,6 @@ export interface SurveyRunner {
   directory: string;
   from: string;
   command: string;
-  coverage: { path: string; format: string };
   tool: string | null;
   env?: Record<string, string>;
   activate?: string;

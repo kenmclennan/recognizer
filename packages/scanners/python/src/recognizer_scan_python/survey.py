@@ -128,9 +128,9 @@ def runner_of(one: dict) -> dict:
         "directory": one["directory"],
         "from": one["from"],
         "command": f"pytest --cov --cov-report=lcov:{REPORT_ROOT}/lcov.info",
-        "coverage": {
-            "path": ".recognizer/cache/coverage/{slug}/lcov.info",
-            "format": "lcov",
+        "settings": {
+            "coverage.path": ".recognizer/cache/coverage/{slug}/lcov.info",
+            "coverage.format": "lcov",
         },
         "tool": "pytest-cov",
         "activate": f"source {environment_of(one)}/bin/activate",

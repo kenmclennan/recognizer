@@ -61,10 +61,10 @@ def test_a_kotlin_dsl_build_with_jacoco_gives_one_runner_with_the_command_and_th
         "directory": ".",
         "from": "build.gradle.kts",
         "command": COMMAND,
-        "coverage": {"path": DEFAULT_PATH, "format": "jacoco"},
+        "settings": {"coverage.path": DEFAULT_PATH, "coverage.format": "jacoco"},
         "tool": None,
     }
-    assert "settings" not in answer["runners"][0]
+    assert "coverage" not in answer["runners"][0]
     assert answer["tools"] == []
     assert answer["notes"] == []
 
@@ -98,9 +98,9 @@ def test_a_groovy_build_with_xml_outputlocation_gives_that_path(tmp_path):
     )
 
     assert len(groovy["runners"]) == 1
-    assert groovy["runners"][0]["coverage"]["path"] == "build/coverage/jacoco.xml"
+    assert groovy["runners"][0]["settings"]["coverage.path"] == "build/coverage/jacoco.xml"
     assert len(kotlin["runners"]) == 1
-    assert kotlin["runners"][0]["coverage"]["path"] == "build/coverage/j.xml"
+    assert kotlin["runners"][0]["settings"]["coverage.path"] == "build/coverage/j.xml"
 
 
 def test_a_build_with_a_pacttest_task_gives_only_the_test_suite(tmp_path):
@@ -193,7 +193,7 @@ def test_an_unreadable_report_path_gives_the_default_path_and_a_note(tmp_path):
         answer = answer_of(directory)
 
         assert len(answer["runners"]) == 1
-        assert answer["runners"][0]["coverage"]["path"] == DEFAULT_PATH
+        assert answer["runners"][0]["settings"]["coverage.path"] == DEFAULT_PATH
         assert any("may differ" in note["text"] for note in answer["notes"])
 
 
@@ -305,7 +305,7 @@ def test_the_survey_of_this_repository_lists_its_real_gradle_fixtures():
     )
 
     assert runner["command"] == COMMAND
-    assert runner["coverage"]["path"] == DEFAULT_PATH
+    assert runner["settings"]["coverage.path"] == DEFAULT_PATH
     assert any(
         note["directory"] == "fixtures/mutation/kotlin" and "no Gradle wrapper" in note["text"]
         for note in answer["notes"]

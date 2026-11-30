@@ -6,11 +6,11 @@
       "directory": "app/src-tauri",
       "from": "app/src-tauri/Cargo.toml",
       "command": "cargo llvm-cov --lcov --output-path {up}.recognizer/cache/coverage/{slug}/lcov.info",
-      "coverage": {
-        "path": ".recognizer/cache/coverage/{slug}/lcov.info",
-        "format": "lcov"
-      },
-      "tool": "cargo-llvm-cov"
+      "tool": "cargo-llvm-cov",
+      "settings": {
+        "coverage.path": ".recognizer/cache/coverage/{slug}/lcov.info",
+        "coverage.format": "lcov"
+      }
     }
   ],
   "tools": [

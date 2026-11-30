@@ -78,11 +78,14 @@ Given(
             {
               language: "typescript",
               runner: "vitest",
-              settings: { runner: "vitest" },
+              settings: {
+                runner: "vitest",
+                "coverage.path": "c/lcov.info",
+                "coverage.format": "lcov",
+              },
               directory,
               from: `${directory}/package.json`,
               command: "npx vitest run",
-              coverage: { path: "c/lcov.info", format: "lcov" },
               tool: null,
             },
           ],

@@ -514,7 +514,7 @@ describe("setup survey gap notes", () => {
       directory: dirname(from),
       from,
       command: `run ${language}`,
-      coverage: { path: "c/lcov.info", format: "lcov" },
+      settings: { "coverage.path": "c/lcov.info", "coverage.format": "lcov" },
       tool: null,
     };
   }

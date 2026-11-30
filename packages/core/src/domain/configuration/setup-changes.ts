@@ -162,8 +162,6 @@ function runnerSteps(
     ...env.map(([name, value]) =>
       configStep(survey, key(`env.${name}`), value),
     ),
-    configStep(survey, key("coverage.path"), runner.coverage.path),
-    configStep(survey, key("coverage.format"), runner.coverage.format),
   ];
 }
 

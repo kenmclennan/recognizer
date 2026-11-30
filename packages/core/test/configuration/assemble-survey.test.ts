@@ -31,9 +31,9 @@ function runner(
     from,
     command:
       "npx vitest run --coverage.reportsDirectory={up}.recognizer/cache/coverage/{slug}",
-    coverage: {
-      path: "{up}.recognizer/cache/coverage/{slug}/lcov.info",
-      format: "lcov",
+    settings: {
+      "coverage.path": "{up}.recognizer/cache/coverage/{slug}/lcov.info",
+      "coverage.format": "lcov",
     },
     tool: null,
     ...extra,
@@ -149,14 +149,14 @@ describe("assembling the survey answers", () => {
     expect(root?.command).toContain(
       "--coverage.reportsDirectory=.recognizer/cache/coverage/repository",
     );
-    expect(root?.coverage.path).toBe(
+    expect(root?.settings?.["coverage.path"]).toBe(
       ".recognizer/cache/coverage/repository/lcov.info",
     );
     expect(deep?.name).toBe("web");
     expect(deep?.command).toContain(
       "--coverage.reportsDirectory=../../.recognizer/cache/coverage/web",
     );
-    expect(deep?.coverage.path).toBe(
+    expect(deep?.settings?.["coverage.path"]).toBe(
       "../../.recognizer/cache/coverage/web/lcov.info",
     );
   });
@@ -295,7 +295,7 @@ describe("assembling the survey answers", () => {
       [
         answered("c", 3, {
           runners: [
-            runner("y", "y/package.json", { settings: { runner: "{slug}" } }),
+            runner("y", "y/package.json", { settings: { runner: "{x}" } }),
           ],
         }),
       ],
@@ -327,7 +327,52 @@ describe("assembling the survey answers", () => {
     expect(mixed.notes[0]?.text).toMatch(/sets env, which core writes itself/);
   });
 
-  it("reserves a published suite key's first segment", () => {
+  it("fills placeholders in a runner's settings", () => {
+    const assembled = assembleRunners(
+      [
+        answered("a", 1, {
+          runners: [
+            runner("engine/web", "engine/web/package.json", {
+              settings: {
+                "coverage.path": ".recognizer/cache/coverage/{slug}/lcov.info",
+              },
+            }),
+          ],
+        }),
+      ],
+      ROOT,
+    );
+
+    expect(assembled.runners[0]?.settings).toEqual({
+      "coverage.path": ".recognizer/cache/coverage/web/lcov.info",
+    });
+  });
+
+  it("refuses a key that is a prefix of another", () => {
+    const withSettings = (settings: Record<string, string>) =>
+      assembleRunners(
+        [
+          answered("a", 1, {
+            runners: [runner("x", "x/package.json", { settings })],
+          }),
+        ],
+        ROOT,
+      );
+    const prefixed = withSettings({ coverage: "a", "coverage.path": "b" });
+    const siblings = withSettings({
+      "coverage.path": "a",
+      "coverage.format": "lcov",
+    });
+
+    expect(prefixed.runners).toEqual([]);
+    expect(prefixed.notes[0]?.text).toBe(
+      "a did not answer the setup survey: a runner of x/package.json sets coverage and coverage.path, which cannot both be keys",
+    );
+    expect(siblings.runners).toHaveLength(1);
+    expect(siblings.notes).toEqual([]);
+  });
+
+  it("carries a published suite key through settings", () => {
     const keys = [{ key: "tests.<name>.shard", values: ["a", "b"] }];
     const withSettings = (settings: Record<string, string>) =>
       assembleRunners(
@@ -340,25 +385,16 @@ describe("assembling the survey answers", () => {
         new Set(),
         keys,
       );
-    const unpublished = assembleRunners(
-      [
-        answered("a", 1, {
-          runners: [
-            runner("x", "x/package.json", { settings: { shard: "a" } }),
-          ],
-        }),
-      ],
-      ROOT,
-    );
+    const kept = withSettings({ shard: "a" });
+    const outside = withSettings({ shard: "c" });
 
-    expect(withSettings({ shard: "a" }).notes[0]?.text).toMatch(
-      /sets shard, which core writes itself/,
-    );
-    expect(unpublished.runners).toHaveLength(1);
-    expect(withSettings({ runner: "vitest" }).runners).toHaveLength(1);
+    expect(kept.runners[0]?.settings).toEqual({ shard: "a" });
+    expect(outside.runners).toEqual([]);
+    expect(outside.notes[0]?.text).toContain("shard c");
     expect(withSettings({ env: "FOO" }).notes[0]?.text).toMatch(
       /sets env, which core writes itself/,
     );
+    expect(withSettings({ coverage: "x" }).runners).toHaveLength(1);
   });
 
   it("carries a tool of any kind through to the survey unchanged", () => {
@@ -422,7 +458,7 @@ describe("assembling the survey answers", () => {
       return answered(plugin, order, {
         runners: [
           runner(plugin, `${plugin}/package.json`, {
-            coverage: { path: "c", format },
+            settings: { "coverage.path": "c", "coverage.format": format },
           }),
         ],
       });
@@ -436,10 +472,9 @@ describe("assembling the survey answers", () => {
         FORMATS,
       );
 
-      expect(assembled.runners.map((one) => one.coverage.format)).toEqual([
-        "jacoco",
-        "lcov",
-      ]);
+      expect(
+        assembled.runners.map((one) => one.settings?.["coverage.format"]),
+      ).toEqual(["jacoco", "lcov"]);
       expect(assembled.notes).toEqual([]);
     });
 
@@ -483,6 +518,38 @@ describe("assembling the survey answers", () => {
 
       expect(assembled.runners).toHaveLength(1);
       expect(assembled.notes).toEqual([]);
+    });
+
+    it("refuses the answer naming only the runner whose format is unread", () => {
+      const assembled = assembleRunners(
+        [
+          answered("a", 1, {
+            runners: [
+              runner("one", "one/package.json", {
+                settings: {
+                  "coverage.path": "c",
+                  "coverage.format": "lcov",
+                },
+              }),
+              runner("two", "two/package.json", {
+                settings: {
+                  "coverage.path": "c",
+                  "coverage.format": "cobol",
+                },
+              }),
+            ],
+          }),
+        ],
+        ROOT,
+        new Set(),
+        [{ key: "tests.<name>.coverage.format", values: ["lcov", "jacoco"] }],
+      );
+
+      expect(assembled.runners).toEqual([]);
+      expect(assembled.notes).toHaveLength(1);
+      expect(assembled.notes[0]?.text).toContain("two/package.json");
+      expect(assembled.notes[0]?.text).toContain("coverage format cobol");
+      expect(assembled.notes[0]?.text).not.toContain("one/package.json");
     });
 
     it("lists the good runner and refuses the other plugin in one note", () => {
