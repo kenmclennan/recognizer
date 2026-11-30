@@ -143,6 +143,60 @@ describe("scan ticks", () => {
     expect(Object.keys(fake.value as object)).toEqual(["/other", "/repo"]);
   });
 
+  it("writing a folder does not revive another folder's ticks", () => {
+    const fake = FakeScanTicks.holding({
+      "/other": {
+        describe: true,
+        ticked: ["b"],
+        sensors: false,
+        measure: true,
+        overlays: ["m"],
+      },
+    });
+
+    const before = readScanTicks(fake, "/other");
+
+    expect(before.ticked).toEqual([]);
+
+    writeScanTicks(fake, "/repo", write());
+
+    expect(readScanTicks(fake, "/other")).toEqual(before);
+    expect((fake.value as Record<string, unknown>)["/other"]).toEqual({
+      describe: true,
+      analysis: true,
+      ticked: [],
+      only_view: false,
+      suites: {},
+      folds: [],
+    });
+  });
+
+  it("writing a folder keeps other entries with sensors on, null or absent", () => {
+    const fake = FakeScanTicks.holding({
+      "/off": { describe: true, ticked: ["x"], sensors: false },
+      "/on": { describe: true, ticked: ["y"], sensors: true },
+      "/none": { describe: true, ticked: ["z"] },
+      "/null": { describe: true, ticked: ["w"], sensors: null },
+    });
+
+    writeScanTicks(fake, "/repo", write());
+
+    expect(readScanTicks(fake, "/off").ticked).toEqual([]);
+    expect(readScanTicks(fake, "/on").ticked).toEqual(["y"]);
+    expect(readScanTicks(fake, "/none").ticked).toEqual(["z"]);
+    expect(readScanTicks(fake, "/null").ticked).toEqual(["w"]);
+  });
+
+  it("rewriting the folder whose own entry had sensors off stores what was written", () => {
+    const fake = FakeScanTicks.holding({
+      "/repo": { describe: true, ticked: ["old"], sensors: false },
+    });
+
+    writeScanTicks(fake, "/repo", write({ ticked: ["a"] }));
+
+    expect(readScanTicks(fake, "/repo").ticked).toEqual(["a"]);
+  });
+
   it("writing another folder keeps the first", () => {
     const fake = new FakeScanTicks();
 
