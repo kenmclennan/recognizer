@@ -220,6 +220,7 @@ export * from "./domain/describing/responsibility.js";
 export * from "./domain/diagnosis.js";
 export * from "./domain/duplication-settings.js";
 export * from "./domain/extraction.js";
+export * from "./domain/extraction-rule.js";
 export * from "./domain/file.js";
 export * from "./domain/finding.js";
 export * from "./domain/finding-groups.js";
