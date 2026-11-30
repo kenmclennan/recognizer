@@ -958,6 +958,7 @@ window.addEventListener("unhandledrejection", (e) => { window.__rej = String(e.r
 window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
 import { drawRecording } from ${JSON.stringify(here("../test/look-draw.ts"))};
 import { pageAnswers } from ${JSON.stringify(here("../test/look-answers.ts"))};
+import { until as waitUntil, changed } from ${JSON.stringify(here("../test/look-until.ts"))};
 import { afterTickChanges } from "@recognizer/core";
 import REASONS from ${JSON.stringify(here("../../../fixtures/sensor-reasons/states.json"))};
 import { PANEL_LIMITS } from ${JSON.stringify(here("panel-widths.ts"))};
@@ -974,7 +975,8 @@ const realSetInterval = window.setInterval.bind(window);
 window.setInterval = (fn, ms, ...rest) => (ms === 60000 && ageTicks.push(fn), realSetInterval(fn, ms, ...rest));
 const gates = [];
 const heldCount = () => gates.reduce((n, g) => n + g.waiting, 0);
-const until = async (ready, what) => { for (let waited = 0; !ready(); waited += 1) { if (waited >= 20000) throw new Error("timed out waiting for " + what + " :: " + (window.__lookDbg ? window.__lookDbg() : "") + " :: " + (document.querySelector(".scan-panel")?.textContent || "").slice(0, 400) + " :: " + (document.querySelector(".footer")?.textContent || "").slice(0, 200)); await new Promise((resolve) => setTimeout(resolve, 0)); } };
+const diagnose = () => (window.__lookDbg ? window.__lookDbg() : "") + " :: " + (document.querySelector(".scan-panel")?.textContent || "").slice(0, 400) + " :: " + (document.querySelector(".footer")?.textContent || "").slice(0, 200);
+function until(ready, what) { return waitUntil(ready, what, diagnose); }
 const started = (m) => until(() => m.starts().length > 0, "the start request");
 const idle = (m) => until(() => m.q(".scan-run") !== null && m.q(".scan-stop") === null, "the Scan button after the run");
 const runnable = (m) => until(() => m.q(".scan-run") !== null, "the Scan button");
@@ -1056,7 +1058,7 @@ async function group(keys, body) {
 const SHARED = `
 const viewJson = (commit, steps) => JSON.stringify({ schema_version: 4, description: "Shows a.", commit, steps }, null, 2) + "\\n";
 const commitOf = (name) => recordings[name].loaded.scans[0].document.commit;
-const gated = (op) => { const gate = { held: false, seen: 0, waiting: 0, release: () => {}, promise: null }; gate.promise = new Promise((resolve) => { gate.release = () => { gate.waiting = 0; resolve(); }; }); gate.hold = (command, args) => { if (gate.held && command === "core_call" && args.op === op) { gate.seen += 1; gate.waiting += 1; return gate.promise; } return undefined; }; gates.push(gate); return gate; };
+const gated = (op) => { const gate = { held: false, seen: 0, waiting: 0, release: () => {}, promise: null }; gate.promise = new Promise((resolve) => { gate.release = () => { gate.waiting = 0; changed(); resolve(); }; }); gate.hold = (command, args) => { if (gate.held && command === "core_call" && args.op === op) { gate.seen += 1; gate.waiting += 1; changed(); return gate.promise; } return undefined; }; gates.push(gate); return gate; };
 
 const whyFacts = (m, key) => {
   const row = m.q('.scan-row[data-sensor="' + key + '"]');
@@ -1665,10 +1667,10 @@ await group(["memoryAcrossFirstScan"], async () => {
 await group(["rapidTicks"], async () => {
   let releaseFirst = () => {};
   let firstHeld = 0;
-  const firstReply = new Promise((resolve) => { releaseFirst = () => { firstHeld = 0; resolve(); }; });
+  const firstReply = new Promise((resolve) => { releaseFirst = () => { firstHeld = 0; changed(); resolve(); }; });
   gates.push({ get waiting() { return firstHeld; } });
   let requests = 0;
-  const rapid = await draw("suites", { hold: (command, args) => { if (command === "core_call" && args.op === "scan.ticks") { requests += 1; if (requests === 1) { firstHeld += 1; return firstReply; } return undefined; } return undefined; } });
+  const rapid = await draw("suites", { hold: (command, args) => { if (command === "core_call" && args.op === "scan.ticks") { requests += 1; if (requests === 1) { firstHeld += 1; changed(); return firstReply; } return undefined; } return undefined; } });
   await rapid.openScan();
   click(rapid.q('.scan-row[data-sensor="crap"] .scan-fold'));
   await tick();

@@ -25,7 +25,7 @@ async function openBrowser(): Promise<{ browser: Browser; shared: boolean }> {
 
 export async function lookRun(
   target: string,
-  options: { size?: string } = {},
+  options: { size?: string; timeoutMs?: number } = {},
 ): Promise<LookRun> {
   const [width, height] = (options.size ?? "1500x900").split("x").map(Number);
   let browser: Browser | undefined;
@@ -44,11 +44,27 @@ export async function lookRun(
       const page = await context.newPage();
 
       await page.goto(pathToFileURL(target).href);
-      await page.waitForFunction(
-        () => (document.getElementById("out")?.textContent ?? "") !== "",
-        null,
-        { timeout: 55000 },
-      );
+      try {
+        await page.waitForFunction(
+          () => (document.getElementById("out")?.textContent ?? "") !== "",
+          null,
+          { timeout: options.timeoutMs ?? 55000 },
+        );
+      } catch (error) {
+        const waiting = await page
+          .evaluate(() => {
+            const read = (
+              window as unknown as { __lookWaiting?: () => unknown }
+            ).__lookWaiting;
+
+            return read === undefined ? "" : [read()].flat().join(" | ");
+          })
+          .catch(() => "");
+
+        throw waiting === ""
+          ? error
+          : new Error(`${String(error)} - still waiting for: ${waiting}`);
+      }
 
       return {
         stdout: await page.evaluate(

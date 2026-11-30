@@ -3,6 +3,7 @@ import { domViewOver } from "../src/dom-view";
 import type { Carried, Explorer } from "../src/explorer";
 import { buildFooter } from "../src/footer-view";
 import { answerFor, type Recording } from "./look-recording";
+import { changed } from "./look-until";
 
 type Internals = {
   invoke: (command: string, args?: Record<string, unknown>) => Promise<unknown>;
@@ -130,6 +131,7 @@ export function installRecording(
       dripping,
       started,
       settling: pending - parked,
+      parked,
       deferred,
       runEvents,
       runAt,
@@ -181,6 +183,7 @@ export function installRecording(
 
     if (pending - parked > 0) {
       deferred += 1;
+      changed();
       dripping = true;
       setTimeout(drip, 0);
 
@@ -188,6 +191,7 @@ export function installRecording(
     }
 
     served += 1;
+    changed();
 
     const run = (payload as { run?: { phase?: string } } | null)?.run;
 
@@ -228,11 +232,13 @@ export function installRecording(
   target.__TAURI_INTERNALS__ = {
     invoke: async (command, args) => {
       pending += 1;
+      changed();
 
       try {
         return await answerInvoke(command, args);
       } finally {
         pending -= 1;
+        changed();
       }
     },
     transformCallback: (callback) => {
@@ -271,6 +277,7 @@ export function installRecording(
 
     if (!command.startsWith("plugin:")) {
       sent.push({ command, args: args ?? {} });
+      changed();
     }
 
     const key = `${command} ${JSON.stringify(args ?? {})}`;
@@ -300,11 +307,13 @@ export function installRecording(
 
     if (held !== undefined) {
       parked += 1;
+      changed();
 
       try {
         await held;
       } finally {
         parked -= 1;
+        changed();
       }
     }
 
@@ -315,10 +324,12 @@ export function installRecording(
       (args as { op?: string } | undefined)?.op === "scan.start"
     ) {
       starts += 1;
+      changed();
     }
 
     if (command === "core_call" && typeof claim === "string") {
       claimed.add(claim);
+      changed();
     }
 
     return reply;
@@ -332,6 +343,7 @@ export function installRecording(
     },
     release: (mark) => {
       limit = marks[mark] ?? limit;
+      changed();
       commandLimit = commandMarks[mark] ?? commandLimit;
 
       if (!stopped && started && !dripping) {
@@ -341,6 +353,7 @@ export function installRecording(
     },
     stop: () => {
       stopped = true;
+      changed();
     },
     sent: () => [...sent],
     pending: () => pending,
