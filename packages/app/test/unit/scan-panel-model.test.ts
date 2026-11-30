@@ -708,10 +708,10 @@ describe("scanPanel row states", () => {
   const rowOf = (model: ReturnType<typeof scanPanel>, key: string) =>
     model.rows.find((row) => row.key === key);
 
-  it("reads Descriptions never run and a sensor with no result out of date on a scanned repository", () => {
+  it("reads Descriptions and a sensor with no result out of date on a scanned repository", () => {
     expect(states(scanPanel(fresh))).toEqual([
       "Structural analysis: 27m",
-      "Descriptions: never run",
+      "Descriptions: 1 file out of date",
       "C.R.A.P.: 1 file out of date",
       "Mutation: 1 file out of date",
       "alpha: 1 file out of date",
@@ -1383,7 +1383,7 @@ describe("scanPanel only this view", () => {
 
     expect(row(off, "describe")?.text.text).toBe("1 file out of date");
     expect(row(on, "describe")?.state.kind).toBe("current");
-    expect(row(other, "describe")?.state.kind).toBe("never-run");
+    expect(row(other, "describe")?.state.kind).toBe("out-of-date");
   });
 
   it("reads a sensor with no result out of date over the scope's files when the scope changes", () => {

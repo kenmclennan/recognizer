@@ -237,7 +237,13 @@ export function describeState(
   }
 
   if (described === 0) {
-    return { kind: "never-run" };
+    if (input.scan === null) {
+      return { kind: "never-run" };
+    }
+
+    gaps.set(DESCRIBE_KEY, [...modules]);
+
+    return { kind: "out-of-date", modules: [...modules] };
   }
 
   if (!planned) {

@@ -35,9 +35,9 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     expect(f.scopeRan.after.disabled).toBe(false);
   });
 
-  it("reads Descriptions as never run under either scope and a sensor with no result as out of date over the scope's files", () => {
-    expect(f.scopeOff.describe).toBe("never run");
-    expect(f.scopeOn.describe).toBe("never run");
+  it("reads Descriptions and a sensor with no result as out of date over the scope's files", () => {
+    expect(f.scopeOff.describe).toBe("2 files out of date");
+    expect(f.scopeOn.describe).toBe("1 file out of date");
     expect(f.scopeOff.mutation).toBe("2 files out of date");
     expect(f.scopeOn.mutation).toBe("1 file out of date");
     expect(f.scopeOff.crap).toBe("2 files out of date");
