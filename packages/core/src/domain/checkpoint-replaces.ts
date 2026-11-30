@@ -30,3 +30,15 @@ export function checkpointReplaces(
 
   return !(kept !== null && measured !== null && measured < kept);
 }
+
+export type Replaces = (
+  existing: CheckpointFacts | null,
+  incoming: CheckpointFacts,
+) => boolean;
+
+export function alwaysReplaces(
+  _existing: CheckpointFacts | null,
+  _incoming: CheckpointFacts,
+): true {
+  return true;
+}

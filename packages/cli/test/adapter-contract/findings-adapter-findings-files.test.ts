@@ -915,3 +915,113 @@ describe("settle agrees with promote", () => {
     expect(readFileSync(path, "utf8")).toBe(stagedBytes);
   });
 });
+
+describe("settle reads its staged file leniently", () => {
+  const sha = "c".repeat(40);
+  const tree: RunScope = { kind: "working-tree" };
+
+  const raw = (extras: Record<string, unknown>): string =>
+    JSON.stringify(
+      document({ commit: sha, ...extras } as Partial<FindingsDocument>),
+    );
+  const complete = (measured: number) => ({ counts: { measured, total: 10 } });
+  const partial = (measured: number) => ({ partial: { measured, total: 20 } });
+
+  function seed(scope: RunScope, stored: string, staged: string) {
+    const root = makeTempDir("findings-settle-lenient-");
+    const adapter = new FindingsAdapter(nodeIo());
+    const path = adapter.findingsPath(root, "duplication", scope);
+
+    mkdirSync(join(path, ".."), { recursive: true });
+    writeFileSync(path, stored);
+    writeFileSync(`${path}.tmp`, staged);
+
+    expect(existsSync(path)).toBe(true);
+
+    return { root, adapter, path };
+  }
+
+  it("a staged file that is not JSON replaces a stored complete output", () => {
+    const { root, adapter, path } = seed(tree, raw(complete(10)), "not json");
+
+    expect(adapter.settle(root, tree, "duplication", "checkpoint")).toBe(
+      "replaced",
+    );
+    expect(readFileSync(path, "utf8")).toBe("not json");
+  });
+
+  it("a staged document that is not findings replaces a stored complete output", () => {
+    const staged = '{"not":"findings"}';
+    const { root, adapter, path } = seed(tree, raw(complete(10)), staged);
+
+    expect(adapter.settle(root, tree, "duplication", "checkpoint")).toBe(
+      "replaced",
+    );
+    expect(readFileSync(path, "utf8")).toBe(staged);
+  });
+
+  it("a staged complete document replaces a stored partial output", () => {
+    const staged = raw(complete(3));
+    const { root, adapter, path } = seed(tree, raw(partial(5)), staged);
+
+    expect(adapter.settle(root, tree, "duplication", "checkpoint")).toBe(
+      "replaced",
+    );
+    expect(readFileSync(path, "utf8")).toBe(staged);
+  });
+
+  it("a staged overlay is moved over the stored overlay on a replace", () => {
+    const { root, adapter, path } = seed(tree, raw(complete(10)), "not json");
+    const overlay = overlayFile(root, "duplication", tree);
+
+    mkdirSync(join(overlay, ".."), { recursive: true });
+    writeFileSync(overlay, "old");
+    writeFileSync(`${overlay}.tmp`, "new");
+
+    adapter.settle(root, tree, "duplication", "checkpoint");
+
+    expect(readFileSync(overlay, "utf8")).toBe("new");
+    expect(existsSync(`${overlay}.tmp`)).toBe(false);
+    expect(existsSync(path)).toBe(true);
+  });
+
+  it("a kept settle removes the staged overlay and does not prune", () => {
+    const scope: RunScope = { kind: "commit", commit: sha };
+    const { root, adapter, path } = seed(
+      scope,
+      raw(complete(10)),
+      raw(partial(9)),
+    );
+    const overlay = overlayFile(root, "duplication", scope);
+    const commits = join(root, ".recognizer", "cache", "commits");
+
+    mkdirSync(join(overlay, ".."), { recursive: true });
+    writeFileSync(`${overlay}.tmp`, "new");
+
+    Array.from({ length: 20 }, (_, index) =>
+      `${"0123456789abcdef"[index % 16]}${"0123456789abcdef"[Math.floor(index / 16)]}`.repeat(
+        20,
+      ),
+    ).forEach((commit, index) => {
+      mkdirSync(join(commits, commit), { recursive: true });
+      const at = new Date(2026, 0, 1, 0, 0, index);
+
+      utimesSync(join(commits, commit), at, at);
+    });
+
+    expect(readdirSync(commits)).toHaveLength(21);
+    expect(adapter.settle(root, scope, "duplication", "checkpoint")).toBe(
+      "kept",
+    );
+    expect(existsSync(`${overlay}.tmp`)).toBe(false);
+    expect(existsSync(path)).toBe(true);
+    expect(readdirSync(commits)).toHaveLength(21);
+
+    writeFileSync(`${path}.tmp`, raw(partial(12)));
+
+    expect(adapter.settle(root, scope, "duplication", "checkpoint")).toBe(
+      "replaced",
+    );
+    expect(readdirSync(commits)).toHaveLength(20);
+  });
+});

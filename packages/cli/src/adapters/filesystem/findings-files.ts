@@ -1,12 +1,14 @@
 import { join } from "node:path";
 import {
   type AccumulatedOverlay,
+  alwaysReplaces,
   type CheckpointFacts,
   type CommitResults,
   type CompletedRun,
   checkpointReplaces,
   InvalidEntity,
   isCheckpoint,
+  type Replaces,
   type RunScope,
   type SensorFindings,
   type SettleEnding,
@@ -263,6 +265,65 @@ function prune(io: Io, root: string): void {
   }
 }
 
+type StagedRead =
+  | { facts: CheckpointFacts; refusal?: undefined }
+  | { refusal: string | null; facts?: undefined };
+
+type Staged =
+  | { status: "absent" }
+  | { status: "replaced" }
+  | { status: "refused"; reason: string | null };
+
+function settleStaged(
+  io: Io,
+  paths: { findings: string; overlays: string; name: string },
+  read: (staged: string) => StagedRead,
+  replaces: Replaces,
+  overlay: "moves" | "leaves",
+): Staged {
+  const stagedFindings = `${paths.findings}.tmp`;
+  const stagedOverlay = `${paths.overlays}.tmp`;
+
+  if (!io.exists(stagedFindings)) {
+    if (overlay === "moves") {
+      io.remove(stagedOverlay);
+    }
+
+    return { status: "absent" };
+  }
+
+  const staged = read(stagedFindings);
+
+  if (
+    staged.refusal !== undefined ||
+    !replaces(storedFindings(io, paths.findings, paths.name), staged.facts)
+  ) {
+    io.remove(stagedFindings);
+
+    if (overlay === "moves") {
+      io.remove(stagedOverlay);
+    }
+
+    return { status: "refused", reason: staged.refusal ?? null };
+  }
+
+  io.rename(stagedFindings, paths.findings);
+
+  if (overlay === "moves" && io.exists(stagedOverlay)) {
+    io.rename(stagedOverlay, paths.overlays);
+  }
+
+  return { status: "replaced" };
+}
+
+function pathsOf(root: string, scope: RunScope, name: string) {
+  return {
+    findings: findingsFile(root, name, scope),
+    overlays: overlayFile(root, name, scope),
+    name,
+  };
+}
+
 export function settlePair(
   io: Io,
   root: string,
@@ -270,36 +331,33 @@ export function settlePair(
   name: string,
   ending: SettleEnding,
 ): "replaced" | "kept" {
-  const findings = findingsFile(root, name, scope);
-  const overlays = overlayFile(root, name, scope);
-  const stagedFindings = `${findings}.tmp`;
-  const stagedOverlay = `${overlays}.tmp`;
-
-  if (!io.exists(stagedFindings)) {
-    io.remove(stagedOverlay);
-
-    return "kept";
-  }
-
-  if (ending === "checkpoint") {
-    let staged: CheckpointFacts = {};
-
+  const lenient = (staged: string): StagedRead => {
     try {
-      staged = JSON.parse(io.readFile(stagedFindings)) as CheckpointFacts;
-    } catch {}
-
-    if (!checkpointReplaces(storedFindings(io, findings, name), staged)) {
-      io.remove(stagedFindings);
-      io.remove(stagedOverlay);
-
-      return "kept";
+      return { facts: JSON.parse(io.readFile(staged)) as CheckpointFacts };
+    } catch {
+      return { facts: {} };
     }
-  }
+  };
 
-  io.rename(stagedFindings, findings);
+  const result =
+    ending === "checkpoint"
+      ? settleStaged(
+          io,
+          pathsOf(root, scope, name),
+          lenient,
+          checkpointReplaces,
+          "moves",
+        )
+      : settleStaged(
+          io,
+          pathsOf(root, scope, name),
+          () => ({ facts: {} }),
+          alwaysReplaces,
+          "moves",
+        );
 
-  if (io.exists(stagedOverlay)) {
-    io.rename(stagedOverlay, overlays);
+  if (result.status !== "replaced") {
+    return "kept";
   }
 
   if (scope.kind === "commit") {
@@ -316,31 +374,32 @@ export function promotePair(
   name: string,
   commit: string,
 ): "promoted" | "discarded" | "absent" {
-  const findings = findingsFile(root, name, scope);
-  const overlays = overlayFile(root, name, scope);
-  const stagedFindings = `${findings}.tmp`;
-  const stagedOverlay = `${overlays}.tmp`;
+  const read = (staged: string): StagedRead => {
+    try {
+      const incoming = readSensorFindings(JSON.parse(io.readFile(staged)), {
+        name,
+        commit,
+      });
 
-  if (!io.exists(stagedFindings)) {
-    io.remove(stagedOverlay);
-
-    return "absent";
-  }
-
-  if (promotes(io, findings, stagedFindings, name, commit)) {
-    io.rename(stagedFindings, findings);
-
-    if (io.exists(stagedOverlay)) {
-      io.rename(stagedOverlay, overlays);
+      return isCheckpoint(incoming) ? { facts: incoming } : { refusal: null };
+    } catch {
+      return { refusal: null };
     }
+  };
 
-    return "promoted";
-  }
+  const result = settleStaged(
+    io,
+    pathsOf(root, scope, name),
+    read,
+    checkpointReplaces,
+    "moves",
+  );
 
-  io.remove(stagedFindings);
-  io.remove(stagedOverlay);
-
-  return "discarded";
+  return result.status === "replaced"
+    ? "promoted"
+    : result.status === "refused"
+      ? "discarded"
+      : "absent";
 }
 
 export function concludePair(
@@ -350,60 +409,37 @@ export function concludePair(
   name: string,
   commit: string,
 ): CompletedRun {
-  const findings = findingsFile(root, name, scope);
-  const staged = `${findings}.tmp`;
+  const read = (staged: string): StagedRead => {
+    let document: unknown;
 
-  if (!io.exists(staged)) {
-    return { status: "absent" };
-  }
-
-  let document: unknown;
-
-  try {
-    document = JSON.parse(io.readFile(staged));
-  } catch (error) {
-    io.remove(staged);
-
-    return {
-      status: "invalid",
-      reason: `findings is not valid JSON: ${(error as Error).message}`,
-    };
-  }
-
-  try {
-    readSensorFindings(document, { name, commit });
-  } catch (error) {
-    io.remove(staged);
-
-    return { status: "invalid", reason: (error as Error).message };
-  }
-
-  io.rename(staged, findings);
-
-  return { status: "stored" };
-}
-
-function promotes(
-  io: Io,
-  stored: string,
-  staged: string,
-  name: string,
-  commit: string,
-): boolean {
-  try {
-    const incoming = readSensorFindings(JSON.parse(io.readFile(staged)), {
-      name,
-      commit,
-    });
-
-    if (!isCheckpoint(incoming)) {
-      return false;
+    try {
+      document = JSON.parse(io.readFile(staged));
+    } catch (error) {
+      return {
+        refusal: `findings is not valid JSON: ${(error as Error).message}`,
+      };
     }
 
-    return checkpointReplaces(storedFindings(io, stored, name), incoming);
-  } catch {
-    return false;
-  }
+    try {
+      return { facts: readSensorFindings(document, { name, commit }) };
+    } catch (error) {
+      return { refusal: (error as Error).message };
+    }
+  };
+
+  const result = settleStaged(
+    io,
+    pathsOf(root, scope, name),
+    read,
+    alwaysReplaces,
+    "leaves",
+  );
+
+  return result.status === "replaced"
+    ? { status: "stored" }
+    : result.status === "refused"
+      ? { status: "invalid", reason: result.reason ?? "" }
+      : { status: "absent" };
 }
 
 function storedFindings(
