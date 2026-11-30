@@ -2,11 +2,15 @@ import {
   type DocumentFreshness,
   documentFreshness,
   type Finding,
+  type ModuleStanding,
   measuredFiles,
+  moduleStandings,
   type PolicyRule,
+  type Principle,
   type Repository,
   type SensorFindings,
   splitDocument,
+  visibleFindings,
 } from "@recognizer/core";
 
 type Measuring = {
@@ -30,18 +34,68 @@ export function factsFor(
   return facts;
 }
 
+export function visibleFor(
+  documents: readonly SensorFindings[],
+  repository: Repository,
+  tests: string | null,
+  accepted: ReadonlySet<string> = new Set(),
+): Record<string, Finding[]> {
+  const visible: Record<string, Finding[]> = {};
+
+  for (const document of documents) {
+    visible[document.sensor.name] = visibleFindings(
+      splitDocument(repository, document, tests).shown,
+      accepted,
+    );
+  }
+
+  return visible;
+}
+
 export function splitFor(
   repository: Repository,
   documents: readonly SensorFindings[],
   tests: string | null,
-): Record<string, { shown: Finding[]; hidden: Finding[] }> {
-  const split: Record<string, { shown: Finding[]; hidden: Finding[] }> = {};
+  accepted: ReadonlySet<string> = new Set(),
+): Record<string, { shown: Finding[]; hidden: Finding[]; visible: Finding[] }> {
+  const visible = visibleFor(documents, repository, tests, accepted);
+  const split: Record<
+    string,
+    { shown: Finding[]; hidden: Finding[]; visible: Finding[] }
+  > = {};
 
   for (const document of documents) {
-    split[document.sensor.name] = splitDocument(repository, document, tests);
+    const name = document.sensor.name;
+
+    split[name] = {
+      ...splitDocument(repository, document, tests),
+      visible: visible[name] ?? [],
+    };
   }
 
   return split;
+}
+
+export function standingFor(
+  repository: Repository,
+  documents: readonly SensorFindings[],
+  accepted: ReadonlySet<string>,
+  measured: Record<string, string[]>,
+  published: readonly Principle[] = [],
+  modules?: readonly string[],
+  tests: string | null = null,
+): Record<string, ModuleStanding> {
+  const visible = visibleFor(documents, repository, tests, accepted);
+
+  return moduleStandings({
+    modules: modules ?? repository.files.map((file) => file.path),
+    documents: documents.map((document) => ({
+      ...document,
+      findings: visible[document.sensor.name] ?? [],
+    })),
+    measured: new Set(Object.values(measured).flat()),
+    published,
+  });
 }
 
 export function measuredFor(

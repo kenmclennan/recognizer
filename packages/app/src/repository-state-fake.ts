@@ -2,6 +2,7 @@ import {
   coreSentenceOf,
   type Finding,
   findingsDocumentOrderOf,
+  type ModuleStanding,
   type RepositoryState,
 } from "@recognizer/core";
 import type {
@@ -14,6 +15,7 @@ import type {
 export type FakeRepositoryState = RepositoryStatePort & {
   publish(state: RepositoryState, stream?: string): void;
   setResults(plugin: string, texts: Partial<PluginResults>): void;
+  setStandings(modules: Record<string, ModuleStanding>): void;
   readonly cleared: string[];
   readonly watching: number;
 };
@@ -27,6 +29,7 @@ const NO_RESULTS: PluginResults = {
   freshness: null,
   shown: null,
   hidden: null,
+  visible: null,
   sentences: null,
   measured: null,
   suites: null,
@@ -63,6 +66,7 @@ export function fakeRepositoryState(
   const handlers = new Set<(item: RepositoryStateItem) => void>();
   const texts = new Map<string, PluginResults>();
   const cleared: string[] = [];
+  let standings: Record<string, ModuleStanding> = {};
   let latest = initial;
 
   return {
@@ -79,6 +83,9 @@ export function fakeRepositoryState(
     },
     setResults(plugin, partial) {
       texts.set(plugin, { ...(texts.get(plugin) ?? NO_RESULTS), ...partial });
+    },
+    setStandings(modules) {
+      standings = modules;
     },
     async watch(handler) {
       handlers.add(handler);
@@ -108,6 +115,7 @@ export function fakeRepositoryState(
             .filter(([, one]) => one.findings !== null)
             .map(([name]) => name),
         }),
+        modules: standings,
         refusals: {},
         lastRun: null,
       };

@@ -11,7 +11,6 @@ import {
   type DescribeHalt,
   findingsHeader,
   type LanguageUnchecked,
-  mergePublishedPrinciples,
   Neighbours,
   Repository,
   unionScans,
@@ -458,7 +457,7 @@ export function showExplorer(
 ): Explorer {
   let loaded = initial;
   const remembered = carried?.view;
-  let health = computeHealth(loaded, []);
+  let health = computeHealth(loaded);
   const knownModules = new Set(loaded.modules);
   const compaction = compactFolders(loaded.repository.folders);
   const root = buildTree(loaded.modules, compaction);
@@ -648,14 +647,8 @@ export function showExplorer(
   let allFindings = findingRows(health.documents, publishedSentences);
   let hiddenRows = findingRows(health.hidden, publishedSentences);
 
-  function publishedPrinciples() {
-    return installedSensors?.status === "ok"
-      ? mergePublishedPrinciples(installedSensors.sensors)
-      : [];
-  }
-
   function refreshHealth() {
-    health = computeHealth(loaded, publishedPrinciples());
+    health = computeHealth(loaded);
     described = describeTree(root, health);
     allFindings = findingRows(health.documents, publishedSentences);
     hiddenRows = findingRows(health.hidden, publishedSentences);

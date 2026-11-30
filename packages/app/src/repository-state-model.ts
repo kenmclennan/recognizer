@@ -232,6 +232,7 @@ export function storedResultsOf(documents: ResultDocuments): StoredResults {
       one.findings !== null &&
       one.shown !== null &&
       one.hidden !== null &&
+      one.visible !== null &&
       one.measured !== null
     ) {
       findings.files.push({
@@ -240,6 +241,7 @@ export function storedResultsOf(documents: ResultDocuments): StoredResults {
         modifiedMs,
         shown: one.shown,
         hidden: one.hidden,
+        visible: one.visible,
         sentences: one.sentences,
         measured: one.measured,
         suites: one.suites,
@@ -261,6 +263,7 @@ export function storedResultsOf(documents: ResultDocuments): StoredResults {
     findings,
     overlays,
     documentOrder: documents.documentOrder,
+    standing: documents.modules,
     refusals: documents.refusals,
     freshness,
     lastRun: documents.lastRun,

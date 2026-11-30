@@ -1,6 +1,7 @@
 import {
   type DocumentFreshness,
   type Finding,
+  type ModuleStanding,
   type PolicyRule,
   Repository,
   type SensorFindingsHeader,
@@ -17,7 +18,6 @@ export type Loaded = {
   scans: LoadedScan[];
   repository: Repository;
   policy: PolicyRule[] | null;
-  baseline: string[] | null;
   baselineProblem?: string | null;
   notices: string[];
   findings: SensorFindingsHeader[];
@@ -28,8 +28,14 @@ export type Loaded = {
   freshness?: Record<string, DocumentFreshness>;
   split: Record<
     string,
-    { shown: Finding[]; hidden: Finding[]; sentences?: Record<string, string> }
+    {
+      shown: Finding[];
+      hidden: Finding[];
+      visible: Finding[];
+      sentences?: Record<string, string>;
+    }
   >;
+  standing: Record<string, ModuleStanding>;
   measured: Record<string, string[]>;
   lastRun?: string | null;
 };
@@ -78,10 +84,10 @@ export function loadScans(report: ScanReport): Loaded {
     scans,
     repository: Repository.join(scans.map((one) => one.repository)),
     policy: null,
-    baseline: null,
     notices,
     findings: [],
     split: {},
+    standing: {},
     measured: {},
     sensors: [],
   };
