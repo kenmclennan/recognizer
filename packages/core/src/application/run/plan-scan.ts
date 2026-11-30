@@ -212,7 +212,7 @@ export function planFor(
     modules: changed.length,
     idle: !describe && sense.length === 0 && !anyGap && changed.length === 0,
     work: workOf(
-      describe ? gapOfRow(DESCRIBE_KEY).length : null,
+      describe ? gapOfRow(DESCRIBE_KEY).length + unscanned.length : null,
       sense,
       planModules === null ? null : planModules.length,
       all.length,
