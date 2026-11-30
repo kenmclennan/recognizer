@@ -3,14 +3,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readInstalledSensors, readSensorRows } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { ConfigAdapter } from "../src/adapters/filesystem/config-adapter.js";
-import { SensorCatalogAdapter } from "../src/adapters/plugins/sensor-catalog-adapter.js";
-import type { Io, RunResult } from "../src/cli.js";
-import { nodeIo } from "../src/cli.js";
-import { manifestPorts } from "../src/manifest-ports.js";
-import { REPO } from "./helpers.js";
-import { registerShim, registryFolderFor } from "./plugin-registry-shim.js";
-import { requireSensorsVenv } from "./sensors-venv.js";
+import { ConfigAdapter } from "../../src/adapters/filesystem/config-adapter.js";
+import { SensorCatalogAdapter } from "../../src/adapters/plugins/sensor-catalog-adapter.js";
+import type { Io, RunResult } from "../../src/cli.js";
+import { nodeIo } from "../../src/cli.js";
+import { manifestPorts } from "../../src/manifest-ports.js";
+import { REPO } from "../helpers.js";
+import { registerShim, registryFolderFor } from "../plugin-registry-shim.js";
+import { requireSensorsVenv } from "../sensors-venv.js";
 
 const VENV_BIN = join(REPO, "packages/sensors/.venv/bin");
 

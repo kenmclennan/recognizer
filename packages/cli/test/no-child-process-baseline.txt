@@ -27,7 +27,6 @@ packages/cli/test/git-adapter-refs.test.ts
 packages/cli/test/git-adapter-git-fake-conformance.test.ts
 packages/cli/test/parsing-adapter-grammar-provenance.test.ts
 packages/cli/test/installed-sensors-read.test.ts
-packages/cli/test/sensor-catalog-adapter-installed-sensors-real.test.ts
 packages/cli/test/isolated-path.ts
 packages/cli/test/key-owners-adapter-key-owners.test.ts
 packages/cli/test/library-load.test.ts
@@ -54,7 +53,6 @@ packages/cli/test/scan-modules.test.ts
 packages/cli/test/scan-preflight.test.ts
 packages/cli/test/scan-sense-refusals.test.ts
 packages/cli/test/scan-suites.test.ts
-packages/cli/test/scan-translator.test.ts
 packages/cli/test/scan-version.test.ts
 packages/cli/test/scan.integration.test.ts
 packages/cli/test/scanners.test.ts

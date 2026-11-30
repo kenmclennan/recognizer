@@ -1,5 +1,3 @@
-packages/cli/test/scan-translator.test.ts
-packages/cli/test/sensor-catalog-adapter-installed-sensors-real.test.ts
 packages/cli/test/sensors-adapter-reported-results.test.ts
 packages/cli/test/sensors-adapter-run-sensors.test.ts
 packages/cli/test/tests-hash.test.ts
