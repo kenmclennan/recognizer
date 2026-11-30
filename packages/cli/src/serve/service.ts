@@ -24,8 +24,6 @@ import {
   type StructureRepository,
   scansAtCommit,
   testsHashOf,
-  View,
-  type ViewFields,
 } from "@recognizer/core";
 import { ActiveRunAdapter } from "../adapters/filesystem/active-run-adapter.js";
 import {
@@ -577,17 +575,6 @@ export class Service {
 
         this.repositories.scanAdopted(resolve(text(args, "repository")));
         reply(adopted);
-
-        return;
-      }
-      case "view.serialise": {
-        const fields = args.view;
-
-        if (typeof fields !== "object" || fields === null) {
-          throw new ArgsError(["view must be an object"]);
-        }
-
-        reply({ text: serialiseView(View.of(fields as ViewFields)) });
 
         return;
       }

@@ -3,7 +3,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
-import { serialiseView } from "../src/index.js";
 import { plannedWorkFrom, workArgs } from "../src/serve/sensor-work.js";
 import { parseStart } from "../src/serve/start-request.js";
 import {
@@ -395,7 +394,7 @@ describe("recognizer serve: the wire", () => {
 });
 
 describe("recognizer serve: saved views", () => {
-  it("view_parse_and_serialise_reply_over_the_wire", async () => {
+  it("view_parse_replies_over_the_wire", async () => {
     const { root } = typescriptScenario();
     const text = readFileSync(
       join(REPO, "schema/view-examples/valid/version-4-notes.json"),
@@ -413,10 +412,6 @@ describe("recognizer serve: saved views", () => {
 
     expect(bad.ok).toMatchObject({ ok: false });
     expect((bad.ok as { reason: string }).reason).toContain("not valid JSON");
-
-    const serialised = await root.call("view.serialise", { view });
-
-    expect(serialised.ok).toEqual({ text: serialiseView(view as never) });
 
     await root.close();
   });

@@ -33,7 +33,6 @@ export const OPERATIONS = [
   "settings.panes",
   "config.write",
   "view.parse",
-  "view.serialise",
   "view.list",
   "view.save",
   "view.rename",
