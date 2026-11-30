@@ -3,8 +3,8 @@ from collections.abc import Collection, Iterable, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 
-from recognizer_sensors.crap.lcov import Coverage
 from recognizer_sensors.hashes import digest_of
+from recognizer_sensors.shared.lcov import Coverage
 from recognizer_sensors.testrun.suites import Suite, owner_of
 
 RECORD_VERSION = 1

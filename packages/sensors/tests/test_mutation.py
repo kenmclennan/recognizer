@@ -29,6 +29,7 @@ from recognizer_sensors.mutation.record import resolve_set_list, resolve_site
 from recognizer_sensors.mutation.runner import new_work_folder, remove_stale_work_folders
 from recognizer_sensors.mutation.warmup import CARRY_HINT
 from recognizer_sensors.settings import SettingsError
+from recognizer_sensors.shared import repository_copy
 
 SURVIVORS = ".recognizer/cache/mutation/survivors.json"
 COVERAGE = "coverage/lcov.info"
@@ -1127,7 +1128,7 @@ def test_each_language_runs_its_selected_command_and_the_suites_own_whole_comman
     ],
 )
 def test_is_test_file_follows_the_shared_convention(module_id, expected):
-    from recognizer_sensors.mutation.test_files import is_test_file
+    from recognizer_sensors.shared.test_files import is_test_file
 
     assert is_test_file(module_id) is expected
 
@@ -2104,7 +2105,7 @@ def test_copy_repository_skips_pycache_at_any_depth_and_keeps_skipping_git_and_c
     (source / ".recognizer" / "policy.yaml").write_text("a: 1\n")
 
     destination = tmp_path / "copy"
-    runner.copy_repository(source, destination)
+    repository_copy.copy_repository(source, destination)
 
     copied = sorted(str(path.relative_to(destination)) for path in destination.rglob("*"))
 
@@ -2153,7 +2154,7 @@ def test_copy_repository_holds_tracked_and_untracked_files_and_leaves_ignored_fo
     ignored_file(source, ".pytest_cache/y")
     destination = tmp_path / "copy"
 
-    runner.copy_repository(source, destination)
+    repository_copy.copy_repository(source, destination)
 
     assert copied_files(destination) == [".gitignore", "fresh.py", "kept.py", "pkg/mod.py"]
 
@@ -2179,7 +2180,7 @@ def test_copy_repository_carries_no_folder_by_name(tmp_path):
 
     destination = tmp_path / "copy"
 
-    runner.copy_repository(source, destination)
+    repository_copy.copy_repository(source, destination)
 
     assert copied_files(destination) == sorted(
         [
@@ -2200,7 +2201,7 @@ def test_copy_repository_carries_listed_paths_and_skips_missing_ones(tmp_path):
     ignored_file(source, ".venv/lib/x")
     destination = tmp_path / "copy"
 
-    runner.copy_repository(source, destination, ("gen", "missing", "vendor"))
+    repository_copy.copy_repository(source, destination, ("gen", "missing", "vendor"))
 
     assert (destination / "gen/one.py").exists()
     assert (destination / "vendor/two.py").exists()
@@ -2215,7 +2216,7 @@ def test_copy_repository_clones_a_listed_directory_whole(tmp_path):
     subprocess.run(["git", "init", "-q"], cwd=nested, check=True)
     destination = tmp_path / "copy"
 
-    runner.copy_repository(source, destination)
+    repository_copy.copy_repository(source, destination)
 
     assert (destination / "sub/inner.txt").read_text() == "inner"
 
@@ -2231,12 +2232,12 @@ def test_copy_repository_falls_back_to_a_plain_copy_and_stops_trying_to_clone(
 
         return -1
 
-    monkeypatch.setitem(runner.CLONE_STATE, "enabled", True)
-    monkeypatch.setitem(runner.CLONE_STATE, "call", refuse)
-    monkeypatch.setattr(runner.ctypes, "get_errno", lambda: errno.ENOTSUP)
+    monkeypatch.setitem(repository_copy.CLONE_STATE, "enabled", True)
+    monkeypatch.setitem(repository_copy.CLONE_STATE, "call", refuse)
+    monkeypatch.setattr(repository_copy.ctypes, "get_errno", lambda: errno.ENOTSUP)
     destination = tmp_path / "copy"
 
-    runner.copy_repository(source, destination)
+    repository_copy.copy_repository(source, destination)
 
     assert copied_files(destination) == [".gitignore", "a.txt", "b.txt", "c/d.txt"]
     assert len(calls) == 1
@@ -2245,10 +2246,10 @@ def test_copy_repository_falls_back_to_a_plain_copy_and_stops_trying_to_clone(
 def test_copy_repository_never_clones_where_cloning_is_disabled(tmp_path, monkeypatch):
     source = git_repository(tmp_path / "source", ["a.txt"])
     calls = []
-    monkeypatch.setitem(runner.CLONE_STATE, "enabled", False)
-    monkeypatch.setitem(runner.CLONE_STATE, "call", lambda *args: calls.append(args) or 0)
+    monkeypatch.setitem(repository_copy.CLONE_STATE, "enabled", False)
+    monkeypatch.setitem(repository_copy.CLONE_STATE, "call", lambda *args: calls.append(args) or 0)
 
-    runner.copy_repository(source, tmp_path / "copy")
+    repository_copy.copy_repository(source, tmp_path / "copy")
 
     assert calls == []
     assert (tmp_path / "copy/a.txt").exists()
@@ -2259,7 +2260,7 @@ def test_writing_in_a_copy_leaves_the_original_unchanged(tmp_path):
     ignored_file(source, "node_modules/x/index.js")
     destination = tmp_path / "copy"
 
-    runner.copy_repository(source, destination, ("node_modules",))
+    repository_copy.copy_repository(source, destination, ("node_modules",))
     (destination / "a.txt").write_text("changed")
     (destination / "node_modules/x/index.js").write_text("changed")
 

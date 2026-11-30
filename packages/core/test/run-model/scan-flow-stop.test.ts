@@ -72,8 +72,10 @@ describe("a stopped scan's run log", () => {
       discover: () => fakes.scanners.discover(),
       detect: (root: string, named: string[]) =>
         fakes.scanners.detect(root, named),
-      decide: (root: string, force: boolean, commit: string, dirty: boolean) =>
-        fakes.scanners.decide(root, force, commit, dirty),
+      cachedExtraction: (root: string, language: string) =>
+        fakes.scanners.cachedExtraction(root, language),
+      installedVersion: (language: string) =>
+        fakes.scanners.installedVersion(language),
       cachedLanguages: (root: string) => fakes.scanners.cachedLanguages(root),
       readCached: (root: string, language: string) =>
         fakes.scanners.readCached(root, language),

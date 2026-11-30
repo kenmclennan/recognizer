@@ -1,7 +1,1 @@
 baselines packages/cli/src/check-command.ts
-recognizer-folder packages/cli/src/check-command.ts
-recognizer-folder packages/cli/src/scan-facts.ts
-recognizer-folder packages/cli/src/serve/inputs-ops.ts
-recognizer-folder packages/core/src/application/configuration/internal/snapshot.ts
-recognizer-folder packages/core/src/domain/history/scan-selection.ts
-recognizer-folder packages/core/src/domain/language-rule.ts

@@ -1,11 +1,14 @@
-import type { MarkedFile, Repository } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import {
+  File,
+  type MarkedFile,
+  MEMBER_MARKS_TEXT_LIMIT,
   MEMBER_TEXT_LIMIT,
+  Member,
   type MemberFile,
   memberMarks,
-} from "../src/member-marks.js";
-import { repositoryFrom } from "./repository-from.js";
+  Repository,
+} from "../../src/index.js";
 
 interface DocumentMember {
   name: string;
@@ -17,27 +20,45 @@ interface DocumentMember {
   [key: string]: unknown;
 }
 
-const HEAD = "head1";
 const MOD = "m/a.py";
 const OTHER = "m/b.py";
 
+function memberOf(source: DocumentMember): Member {
+  const { end_line, methods, fields, ...rest } = source;
+
+  return new Member({
+    ...rest,
+    ...(end_line === undefined ? {} : { endLine: end_line }),
+    ...(methods === undefined
+      ? {}
+      : {
+          methods: methods.map(({ end_line: end, ...method }) => ({
+            ...method,
+            ...(end === undefined ? {} : { endLine: end }),
+          })),
+        }),
+    ...(fields === undefined ? {} : { fields }),
+  } as never);
+}
+
 function scan(
   modules: Record<string, DocumentMember[]>,
-  extra: { commit?: string | null; modified?: boolean } = {},
+  _extra: { commit?: string | null; modified?: boolean } = {},
 ): Repository {
-  return repositoryFrom({
-    scanner: { name: "t", version: "1" },
-    commit: HEAD,
-    modified: false,
-    files: [],
-    modules: Object.entries(modules).map(([id, members]) => ({
-      id,
-      kind: "module" as const,
-      members,
-    })),
-    edges: [],
-    foreign: [],
-    ...extra,
+  return Repository.of({
+    files: Object.entries(modules).map(
+      ([path, members]) =>
+        new File({
+          path,
+          language: "python",
+          kind: "source",
+          hash: null,
+          members: members.map(memberOf),
+          entryPoint: false,
+          annotations: [],
+          actualOf: [],
+        }),
+    ),
   });
 }
 
@@ -586,5 +607,11 @@ describe("memberMarks on a renamed file", () => {
     });
 
     expect(result.get(NEW)).toBeNull();
+  });
+});
+
+describe("memberMarks size limit", () => {
+  it("its size limit equals the range reader's", () => {
+    expect(MEMBER_MARKS_TEXT_LIMIT).toBe(MEMBER_TEXT_LIMIT);
   });
 });

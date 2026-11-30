@@ -674,7 +674,6 @@ describe("withSensors", () => {
         modified: false,
       });
       expect(loaded.policy).toEqual(parsePolicy(policy));
-      expect(loaded.baseline).toEqual([]);
     },
     TIMEOUT,
   );

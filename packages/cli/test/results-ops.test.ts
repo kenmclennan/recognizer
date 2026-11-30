@@ -2,10 +2,12 @@ import { join } from "node:path";
 import {
   documentFreshness,
   measuredFiles,
+  moduleStandings,
   Repository,
   type SensorFindingsHeader,
   splitDocument,
   suiteStandings,
+  visibleFindings,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { readFindingsText } from "../src/document-text.js";
@@ -389,6 +391,203 @@ describe("results.read answers the order of the findings documents", () => {
     expect(read.documentOrder).toContain("crap");
     expect(read.documentOrder).not.toContain("lint");
     expect(read.plugins.lint.findingsProblem).not.toBeNull();
+    await root.close();
+  });
+});
+
+describe("results.read answers each plugin's visible findings and each module's standing", () => {
+  type Scenario = ReturnType<typeof typescriptScenario>;
+
+  const scanned = async (sensors: string[]) => {
+    const { root, repository } = typescriptScenario({ sensors });
+    const started = await root.call("scan.start", {
+      repository,
+      describe: false,
+      analysis: false,
+      sense: [],
+    });
+
+    await root.outcome(started.ok);
+
+    const structure = readCachedRepository(
+      root.io,
+      repository,
+      "typescript",
+    ) as Repository;
+    const paths = structure.files.map((file) => file.path);
+
+    expect(paths.length).toBeGreaterThan(1);
+
+    return { root, repository, structure, paths };
+  };
+
+  const base = () =>
+    JSON.parse(
+      realText(join(REPO, "schema", "findings-examples", "valid", "crap.json")),
+    ) as Record<string, unknown> & { sensor: unknown };
+
+  const violationRecord = (from: string, to: string) => ({
+    id: `rule-violation:level a -> b:${from}`,
+    kind: "rule-violation",
+    severity: "violation",
+    principle: "dependency-inversion-principle",
+    summary: `depends on ${to} at line 1`,
+    evidence: {
+      modules: [from],
+      edges: [
+        {
+          from,
+          to,
+          kind: "depends",
+          lines: [1],
+          rules: [{ type: "level", from_level: "a", to_level: "b" }],
+        },
+      ],
+    },
+  });
+
+  const writeDocument = (
+    root: Scenario["root"],
+    repository: string,
+    structure: Repository,
+    name: string,
+    findings: unknown[],
+  ) => {
+    root.io.files.writeFile(
+      `${repository}/.recognizer/cache/findings/${name}.json`,
+      JSON.stringify({
+        ...base(),
+        sensor: { name, version: "1" },
+        inputs: Object.fromEntries(structure.scannedHashes()),
+        findings,
+      }),
+    );
+  };
+
+  const writeBaseline = (
+    root: Scenario["root"],
+    repository: string,
+    from: string,
+    to: string,
+  ) => {
+    root.io.files.writeFile(
+      `${repository}/.recognizer/baselines/violations.json`,
+      JSON.stringify({
+        schema_version: 1,
+        violations: [{ from, to, kind: "depends" }],
+      }),
+    );
+  };
+
+  it("omits a baselined violation from visible, keeps it in shown, and does not turn the module red", async () => {
+    const { root, repository, structure, paths } = await scanned(["crap"]);
+    const [from, to] = paths as [string, string];
+
+    writeDocument(root, repository, structure, "structure", [
+      violationRecord(from, to),
+    ]);
+
+    const before = (await root.call("results.read", { repository })).ok;
+
+    expect(before.plugins.structure.visible.length).toBe(1);
+    expect(before.modules[from]?.disc).toBe("red");
+
+    writeBaseline(root, repository, from, to);
+
+    const ok = (await root.call("results.read", { repository })).ok;
+
+    expect(ok.plugins.structure.shown.length).toBe(1);
+    expect(ok.plugins.structure.visible).toEqual([]);
+    expect(ok.modules[from]?.disc).not.toBe("red");
+    await root.close();
+  });
+
+  it("answers modules equal to moduleStandings over the same inputs", async () => {
+    const { root, repository, structure, paths } = await scanned(["crap"]);
+    const [from, to] = paths as [string, string];
+
+    writeDocument(root, repository, structure, "structure", [
+      violationRecord(from, to),
+    ]);
+
+    const ok = (await root.call("results.read", { repository })).ok;
+    const held = ok.plugins.structure;
+
+    expect(Object.keys(ok.modules).length).toBeGreaterThan(0);
+    expect(ok.modules).toEqual(
+      moduleStandings({
+        modules: paths,
+        documents: [{ ...held.findings, findings: held.visible }],
+        measured: new Set(held.measured),
+        published: [],
+      }),
+    );
+    expect(held.visible).toEqual(visibleFindings(held.shown, new Set()));
+    await root.close();
+  });
+
+  it("answers visible as null beside shown and hidden for an unreadable findings file, and leaves the modules out", async () => {
+    const { root, repository, paths } = await scanned(["crap"]);
+
+    root.io.files.writeFile(
+      `${repository}/.recognizer/cache/findings/structure.json`,
+      "not json",
+    );
+
+    const ok = (await root.call("results.read", { repository })).ok;
+    const held = ok.plugins.structure;
+
+    expect(paths.length).toBeGreaterThan(0);
+    expect(held.visible).toBeNull();
+    expect(held.shown).toBeNull();
+    expect(held.hidden).toBeNull();
+    expect(ok.modules).toEqual({});
+    await root.close();
+  });
+
+  it("answers the modules of the readable plugin while naming the unreadable one", async () => {
+    const { root, repository, structure, paths } = await scanned([
+      "crap",
+      "mutation",
+    ]);
+    const [from, to] = paths as [string, string];
+
+    writeDocument(root, repository, structure, "structure", [
+      violationRecord(from, to),
+    ]);
+    root.io.files.writeFile(
+      `${repository}/.recognizer/cache/findings/crap.json`,
+      "not json",
+    );
+
+    const ok = (await root.call("results.read", { repository })).ok;
+
+    expect(ok.modules[from]?.disc).toBe("red");
+    expect(ok.plugins.crap.visible).toBeNull();
+    expect(ok.plugins.crap.findingsProblem).not.toBeNull();
+    await root.close();
+  });
+
+  it("names a warning by the principle a sensor manifest publishes", async () => {
+    const { root, repository, structure, paths } = await scanned(["crap"]);
+    const file = paths[0] as string;
+
+    writeDocument(root, repository, structure, "crap", [
+      {
+        id: `crap:${file}::f`,
+        kind: "crap",
+        severity: "warning",
+        principle: "change-risk-anti-patterns",
+        summary: "f is risky",
+        evidence: { modules: [file] },
+      },
+    ]);
+
+    const ok = (await root.call("results.read", { repository })).ok;
+
+    expect(ok.modules[file]?.findings[0]?.why).toBe(
+      "C.R.A.P. (Change Risk Anti-Patterns)",
+    );
     await root.close();
   });
 });

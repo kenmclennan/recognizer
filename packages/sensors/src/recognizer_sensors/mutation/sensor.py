@@ -9,7 +9,6 @@ from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
 from recognizer_sensors import events
-from recognizer_sensors.crap.lcov import function_coverage
 from recognizer_sensors.findings import render, write_atomically
 from recognizer_sensors.functions import find_functions
 from recognizer_sensors.hashes import (
@@ -49,8 +48,6 @@ from recognizer_sensors.mutation.runner import (
     PeakSampler,
     Stopped,
     StoppedBeforeMutation,
-    copy_repository,
-    git_lines,
     gradle_homes,
     install_coverage_stop_handler,
     install_stop_handler,
@@ -78,6 +75,8 @@ from recognizer_sensors.settings import (
     diagnose,
     relative_path,
 )
+from recognizer_sensors.shared.lcov import function_coverage
+from recognizer_sensors.shared.repository_copy import copy_repository, git_lines
 from recognizer_sensors.testrun.failures import (
     carry_could_help,
     log_names,

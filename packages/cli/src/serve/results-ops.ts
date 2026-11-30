@@ -5,9 +5,11 @@ import {
   type Finding,
   type FindingsRepository,
   findingsDocumentOrderOf,
+  type ModuleStanding,
   measuredFiles,
-  narrowViolationRecord,
+  moduleStandings,
   type PolicyRule,
+  type Principle,
   Repository,
   type RepositoryState,
   reportedMs,
@@ -16,6 +18,7 @@ import {
   scanHistory,
   splitDocument,
   suiteStandings,
+  visibleFindings,
 } from "@recognizer/core";
 import type { Io } from "../cli.js";
 import { readOverlayText } from "../document-text.js";
@@ -38,6 +41,7 @@ export interface PluginResults {
   measured: string[] | null;
   shown: Finding[] | null;
   hidden: Finding[] | null;
+  visible: Finding[] | null;
   sentences: Record<string, string> | null;
   suites: SuiteStanding[] | null;
 }
@@ -46,27 +50,18 @@ export interface ResultsAnswer {
   revision: number;
   plugins: Record<string, PluginResults>;
   documentOrder: string[];
+  modules: Record<string, ModuleStanding>;
   refusals: Record<string, Refusal>;
   lastRun: string | null;
 }
 
 function sentencesOf(
-  shown: readonly Finding[],
+  visible: readonly Finding[],
   hidden: readonly Finding[],
-  accepted: Set<string>,
 ): Record<string, string> {
   const sentences: Record<string, string> = {};
-  const narrowed = shown.flatMap((finding) => {
-    if (finding.severity !== "violation") {
-      return [finding];
-    }
 
-    const kept = narrowViolationRecord(finding, accepted);
-
-    return kept === null ? [] : [kept];
-  });
-
-  for (const finding of [...narrowed, ...hidden]) {
+  for (const finding of [...visible, ...hidden]) {
     const sentence = coreSentenceOf(finding);
 
     if (sentence !== null) {
@@ -85,6 +80,7 @@ export function readPluginResults(
   structure: Repository = Repository.empty,
   tests: string | null = null,
   policy: readonly PolicyRule[] | null = null,
+  published: readonly Principle[] = [],
 ): ResultsAnswer {
   const plugins: Record<string, PluginResults> = {};
   const entry = (name: string): PluginResults => {
@@ -98,6 +94,7 @@ export function readPluginResults(
       measured: null,
       shown: null,
       hidden: null,
+      visible: null,
       sentences: null,
       suites: null,
     };
@@ -141,7 +138,8 @@ export function readPluginResults(
 
       held.shown = split.shown;
       held.hidden = split.hidden;
-      held.sentences = sentencesOf(split.shown, split.hidden, accepted);
+      held.visible = visibleFindings(split.shown, accepted);
+      held.sentences = sentencesOf(held.visible, split.hidden);
       held.suites = suiteStandings(one.document.suites);
     }
   }
@@ -163,15 +161,30 @@ export function readPluginResults(
   }
 
   const records = readRunRecordFiles(io, root);
+  const documentOrder = findingsDocumentOrderOf({
+    structureRan: state.analysis.status.status === "ran",
+    names: Object.entries(plugins)
+      .filter(([, one]) => one.findings !== null)
+      .map(([name]) => name),
+  });
 
   return {
     revision: state.revision,
     plugins,
-    documentOrder: findingsDocumentOrderOf({
-      structureRan: state.analysis.status.status === "ran",
-      names: Object.entries(plugins)
-        .filter(([, one]) => one.findings !== null)
-        .map(([name]) => name),
+    documentOrder,
+    modules: moduleStandings({
+      modules: structure.files.map((file) => file.path),
+      documents: documentOrder.flatMap((name) => {
+        const one = plugins[name];
+
+        return one?.findings != null && one.visible !== null
+          ? [{ ...one.findings, findings: one.visible }]
+          : [];
+      }),
+      measured: new Set(
+        Object.values(plugins).flatMap((one) => one.measured ?? []),
+      ),
+      published,
     }),
     refusals: refusalsOf(
       records.map(({ record }) => record),

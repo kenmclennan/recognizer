@@ -1,4 +1,6 @@
-import type { MarkedFile, Member, Repository } from "@recognizer/core";
+import type { Member } from "../member.js";
+import type { Repository } from "../repository.js";
+import type { MarkedFile } from "./change-marks.js";
 
 export type MemberMarkKind = "added" | "modified" | "removed";
 
@@ -18,7 +20,7 @@ export type MemberMarksInput = {
   files: MemberFile[] | null;
 };
 
-export const MEMBER_TEXT_LIMIT = 2 * 1024 * 1024;
+export const MEMBER_MARKS_TEXT_LIMIT = 2 * 1024 * 1024;
 
 type Occurrence = { text: string; own: string | null };
 
@@ -275,8 +277,8 @@ export function memberMarks(
       file === undefined ||
       file.base_text === null ||
       file.head_text === null ||
-      file.base_text.length > MEMBER_TEXT_LIMIT ||
-      file.head_text.length > MEMBER_TEXT_LIMIT ||
+      file.base_text.length > MEMBER_MARKS_TEXT_LIMIT ||
+      file.head_text.length > MEMBER_MARKS_TEXT_LIMIT ||
       startMembers === null ||
       endMembers === null
     ) {

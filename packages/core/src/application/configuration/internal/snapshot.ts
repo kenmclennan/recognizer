@@ -1,5 +1,6 @@
 import type { PlannedChange } from "../../../domain/configuration/setup-changes.js";
 import { baseName, joinPath } from "../../../domain/path.js";
+import { RECOGNIZER_FOLDER } from "../../../domain/recognizer-folder.js";
 import type { SetupFiles } from "../ports/setup-files.js";
 
 export type Snapshot = Map<string, string | null>;
@@ -19,7 +20,9 @@ function filesUnder(
     const path = joinPath(directory, entry.name);
 
     if (entry.kind === "directory") {
-      if (!(baseName(directory) === ".recognizer" && entry.name === "cache")) {
+      if (
+        !(baseName(directory) === RECOGNIZER_FOLDER && entry.name === "cache")
+      ) {
         filesUnder(files, path, into);
       }
     } else if (entry.kind === "file") {
@@ -31,7 +34,7 @@ function filesUnder(
 function recognizerFiles(files: SetupFiles, root: string): string[] {
   const found: string[] = [];
 
-  filesUnder(files, joinPath(root, ".recognizer"), found);
+  filesUnder(files, joinPath(root, RECOGNIZER_FOLDER), found);
 
   return found;
 }

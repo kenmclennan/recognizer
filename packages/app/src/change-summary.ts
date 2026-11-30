@@ -4,7 +4,7 @@ import type {
   HistoryRow,
   PullDetail,
 } from "@recognizer/core";
-import { type ViewChange, ViewRange } from "@recognizer/core";
+import { type ViewChange, ViewName, ViewRange } from "@recognizer/core";
 import { filesText } from "./commits-panel-model";
 
 export type ChangeKind =
@@ -35,7 +35,6 @@ export type ChangeSummary = {
   saveDescription: string;
 };
 
-const VIEW_NAME_MAX = 64;
 const SEPARATOR = " \u00b7 ";
 
 export function kindOfChange(change: ViewChange): ChangeKind {
@@ -99,14 +98,14 @@ export function viewNameFrom(title: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 
-  if (slug.length <= VIEW_NAME_MAX) {
+  if (slug.length <= ViewName.MAX_LENGTH) {
     return slug;
   }
 
   const kept =
-    slug[VIEW_NAME_MAX] === "-"
-      ? slug.slice(0, VIEW_NAME_MAX)
-      : cutBack(slug.slice(0, VIEW_NAME_MAX));
+    slug[ViewName.MAX_LENGTH] === "-"
+      ? slug.slice(0, ViewName.MAX_LENGTH)
+      : cutBack(slug.slice(0, ViewName.MAX_LENGTH));
 
   return kept.replace(/-+$/, "");
 }

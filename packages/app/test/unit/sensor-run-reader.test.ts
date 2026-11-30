@@ -26,7 +26,13 @@ const policy = fixturePolicy("check");
 function headerAndSplit(document: SensorFindings) {
   const { findings, ...header } = document;
 
-  return { document: header, shown: [...findings], hidden: [], measured: [] };
+  return {
+    document: header,
+    shown: [...findings],
+    hidden: [],
+    visible: [...findings],
+    measured: [],
+  };
 }
 
 function readerOf(files: Record<string, string>) {
@@ -42,6 +48,7 @@ function readerOf(files: Record<string, string>) {
       },
       overlays: { files: [], refused: [] },
       documentOrder: Object.keys(files),
+      standing: {},
       refusals: {},
       freshness: {},
       lastRun: null,
@@ -265,10 +272,10 @@ describe("withSensors tests hash without a listing", () => {
     scans: [],
     repository: Repository.empty,
     policy: null,
-    baseline: null,
     notices: [],
     findings: [],
     split: {},
+    standing: {},
     measured: {},
     sensors: [],
   };
@@ -307,6 +314,7 @@ describe("withSensors over answered lists", () => {
               modifiedMs: null,
               shown: shown.map(record),
               hidden: hidden.map(record),
+              visible: shown.map(record),
               measured: [],
             },
           ],
@@ -314,6 +322,7 @@ describe("withSensors over answered lists", () => {
         },
         overlays: { files: [], refused: [] },
         documentOrder: ["lint"],
+        standing: {},
         refusals: {},
         freshness: {},
         lastRun: null,
@@ -328,10 +337,10 @@ describe("withSensors over answered lists", () => {
         scans: [],
         repository: Repository.empty,
         policy: null,
-        baseline: null,
         notices: [],
         findings: [],
         split: {},
+        standing: {},
         measured: {},
         sensors: [],
       },
@@ -341,6 +350,7 @@ describe("withSensors over answered lists", () => {
     expect(loaded.split.lint).toEqual({
       shown: [record("a")],
       hidden: [record("b")],
+      visible: [record("a")],
       sentences: {},
     });
   });
@@ -375,6 +385,7 @@ describe("withSensors passes the documents in the order the answer gives", () =>
     modifiedMs: null,
     shown: [],
     hidden: [],
+    visible: [],
     measured: [],
   });
 
@@ -383,10 +394,10 @@ describe("withSensors passes the documents in the order the answer gives", () =>
     scans: [],
     repository: Repository.empty,
     policy: null,
-    baseline: null,
     notices: [],
     findings: [],
     split: {},
+    standing: {},
     measured: {},
     sensors: [],
   };
@@ -397,6 +408,7 @@ describe("withSensors passes the documents in the order the answer gives", () =>
       findings: { files: names.map(fileOf), refused: [] },
       overlays: { files: [], refused: [] },
       documentOrder,
+      standing: {},
       refusals: {},
       freshness: {},
       lastRun: null,

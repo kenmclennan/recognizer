@@ -36,7 +36,7 @@ import {
   publishedLimitsOf,
   secondSensorDocument,
 } from "../fixtures";
-import { splitFor } from "../freshness-support";
+import { splitFor, standingFor } from "../freshness-support";
 import {
   type DocEdge,
   type DocMember,
@@ -909,22 +909,24 @@ describe("findings", () => {
   it("shows a finding a second sensor wrote, with its summary and principle", () => {
     const loaded = fixtureScan("check", "scan.json", CURRENT);
     const modules = loaded.repository.files.map((one) => one.path);
-    const health = computeHealth(
-      {
-        repository: loaded.repository,
-        policy: null,
+    const health = computeHealth({
+      repository: loaded.repository,
+      policy: null,
+      findings: [secondSensorDocument("shop/main.py")],
+      split: splitFor(
+        loaded.repository,
+        [secondSensorDocument("shop/main.py")],
+        null,
+      ),
+      standing: standingFor(
+        loaded.repository,
+        [secondSensorDocument("shop/main.py")],
+        new Set(),
+        {},
+        [],
         modules,
-        baseline: null,
-        findings: [secondSensorDocument("shop/main.py")],
-        split: splitFor(
-          loaded.repository,
-          [secondSensorDocument("shop/main.py")],
-          null,
-        ),
-        measured: {},
-      },
-      [],
-    );
+      ),
+    });
     const rows = inspectorContent(
       module("shop/main.py"),
       inputsFor(loaded.repository, {

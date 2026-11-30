@@ -7,7 +7,6 @@ packages/app/src/canvas-view.ts|module|kind value or code-level key of a scan, s
 packages/app/src/explorer.ts|module|kind value or code-level key of a scan, selection or record: a contract, not wording
 packages/app/src/explorer.ts|modules|key, count unit or socket target named by a contract, not wording
 packages/app/src/finding-card.ts|module|kind value or code-level key of a scan, selection or record: a contract, not wording
-packages/app/src/health.ts|modules|key, count unit or socket target named by a contract, not wording
 packages/app/src/inspector-model.ts|module|kind value or code-level key of a scan, selection or record: a contract, not wording
 packages/app/src/inspector-model.ts|modules|key, count unit or socket target named by a contract, not wording
 packages/app/src/inspector-view.ts|module|kind value or code-level key of a scan, selection or record: a contract, not wording

@@ -14,9 +14,9 @@ import pytest
 from conftest import REPOSITORY, SHIPPED
 
 from recognizer_sensors.cli import main
-from recognizer_sensors.mutation.runner import plan_listing
 from recognizer_sensors.registry import SHIPPED as REGISTRY
 from recognizer_sensors.scans import Scan, ScanModule
+from recognizer_sensors.shared.repository_copy import plan_listing
 from recognizer_sensors.testrun import readiness
 from recognizer_sensors.testrun.readiness import (
     check,
