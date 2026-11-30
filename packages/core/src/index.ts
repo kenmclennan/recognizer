@@ -112,6 +112,7 @@ export * from "./application/run/ports/current-tests.js";
 export * from "./application/run/ports/scan.js";
 export * from "./application/run/work-out-freshness.js";
 export * from "./application/scanning/ports/scanners.js";
+export * from "./application/sensing/find-sensor-gaps.js";
 export * from "./application/sensing/freshness.js";
 export * from "./application/sensing/measured-files.js";
 export * from "./application/sensing/missed-modules.js";
