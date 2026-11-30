@@ -156,6 +156,7 @@ import {
   moduleValue,
   type OverlayModel,
   pruneTicks,
+  unreadableOverlayText,
 } from "./overlay-model";
 import { mountPanelResizers } from "./panel-resizer-view";
 import { createPlanAnswers } from "./plan-answers";
@@ -4589,14 +4590,14 @@ export function showExplorer(
       );
     }
 
-    for (const name of [
+    for (const { name, reason } of [
       ...(loaded.overlaysUnreadable ?? []),
       ...overlayModel.unreadable,
     ]) {
       condition(
-        `overlay-unreadable:${name}`,
+        `overlay-unreadable:${name}:${reason}`,
         "warning",
-        `Overlay ${name} could not be read`,
+        unreadableOverlayText(name, reason),
       );
     }
 

@@ -18,6 +18,7 @@ import {
   moduleValue,
   type OverlayGroup,
   pruneTicks,
+  unreadableOverlayText,
 } from "../../src/overlay-model";
 import { NO_RUN, type PanelInput } from "../../src/scan-panel-model";
 import type { InstalledSensors, SensorStatus } from "../../src/sensor-run";
@@ -591,12 +592,32 @@ describe("descriptors", () => {
       {
         sensors: [],
         installed: null,
-        unreadable: ["negative", "bad", "garbage"],
+        unreadable: [
+          { name: "negative", reason: "n" },
+          { name: "bad", reason: "b" },
+          { name: "garbage", reason: "g" },
+        ],
       },
     );
 
-    expect(model.unreadable).toEqual(["bad", "garbage", "negative"]);
+    expect(model.unreadable).toEqual([
+      { name: "bad", reason: "b" },
+      { name: "garbage", reason: "g" },
+      { name: "negative", reason: "n" },
+    ]);
     expect(model.groups.map((group) => group.name)).toEqual(["good"]);
+  });
+
+  it("words an unreadable overlay with its reason and drops a blank reason", () => {
+    expect(unreadableOverlayText("cov", "bad json")).toBe(
+      "Overlay cov could not be read: bad json",
+    );
+    expect(unreadableOverlayText("cov", "")).toBe(
+      "Overlay cov could not be read",
+    );
+    expect(unreadableOverlayText("cov", "  ")).toBe(
+      "Overlay cov could not be read",
+    );
   });
 });
 

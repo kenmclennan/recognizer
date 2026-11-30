@@ -23,7 +23,7 @@ export type Loaded = {
   findings: SensorFindingsHeader[];
   sensors: SensorStatus[];
   overlays?: OverlayFileInput[];
-  overlaysUnreadable?: string[];
+  overlaysUnreadable?: { name: string; reason: string }[];
   tests?: string | null;
   freshness?: Record<string, DocumentFreshness>;
   split: Record<
