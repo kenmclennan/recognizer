@@ -20,7 +20,7 @@ function setup(ids: string[] = ["a.py"]) {
         describer: world.describer,
         responsibilities: world.responsibilities,
       },
-      { root: ROOT, modules, describedAtMs: 42 },
+      { root: ROOT, modules },
     ).states;
 
   return { world, structure, states };
@@ -153,13 +153,15 @@ describe("responsibilityStates", () => {
   it("answers the time the responsibilities file was written", () => {
     const { states, world, structure } = setup();
 
+    world.responsibilities.modified.set(ROOT, 42);
+
     const view = readResponsibilityStates(
       {
         structure,
         describer: world.describer,
         responsibilities: world.responsibilities,
       },
-      { root: ROOT, modules: [], describedAtMs: 42 },
+      { root: ROOT, modules: [] },
     );
 
     expect(view.describedAtMs).toBe(42);
