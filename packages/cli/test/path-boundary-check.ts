@@ -304,13 +304,24 @@ export const EXCEPTIONS: Exception[] = [
   },
 ];
 
+export function parseBaseline(text: string): string[] {
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "" && !line.startsWith("#"));
+}
+
 export function readBaseline(path: string): string[] {
-  return existsSync(path)
-    ? readFileSync(path, "utf8")
-        .split("\n")
-        .map((line) => line.trim())
-        .filter((line) => line !== "" && !line.startsWith("#"))
-    : [];
+  return existsSync(path) ? parseBaseline(readFileSync(path, "utf8")) : [];
+}
+
+export function baselineGrowth(
+  baseline: string[],
+  baselineAtMergeBase: string[],
+): string[] {
+  const known = new Set(baselineAtMergeBase);
+
+  return baseline.filter((line) => !known.has(line));
 }
 
 export function checkBoundaries(options: {

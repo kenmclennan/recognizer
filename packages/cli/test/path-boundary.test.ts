@@ -2,10 +2,13 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
+import { fileAtMergeBase } from "./merge-base-file";
 import {
+  baselineGrowth,
   checkBoundaries,
   EXCEPTIONS,
   type Exception,
+  parseBaseline,
   RULES,
   type Rule,
   readBaseline,
@@ -194,7 +197,24 @@ describe("production code outside a repository adapter does not touch the run-lo
     expect(Object.values(report).flatMap((one) => one.unlisted)).toEqual([]);
     expect(Object.values(report).flatMap((one) => one.stale)).toEqual([]);
     expect(flagged.length).toBe(baseline.length);
-    expect(baseline.length).toBe(1);
+  });
+
+  it("the baseline holds no line the merge base with origin/main lacks", () => {
+    const atMergeBase = fileAtMergeBase(
+      REPO,
+      "packages/cli/test/path-boundary-baseline.txt",
+    );
+
+    expect(atMergeBase).toBeDefined();
+    expect(
+      baselineGrowth(readBaseline(BASELINE), parseBaseline(atMergeBase ?? "")),
+    ).toEqual([]);
+  });
+
+  it("a baseline line the merge base lacks is growth and a removed line is not", () => {
+    expect(baselineGrowth(["a", "b"], ["a"])).toEqual(["b"]);
+    expect(baselineGrowth(["a"], ["a", "b"])).toEqual([]);
+    expect(baselineGrowth([], [])).toEqual([]);
   });
 });
 
@@ -335,36 +355,19 @@ describe("production code outside a repository adapter does not touch the other 
     expect(EXCEPTIONS.slice(1).every((one) => one.reason !== "")).toBe(true);
   });
 
-  it("the real tree flags the counted files per rule", () => {
+  it("the real tree lists every flagged file and every exception", () => {
     const report = checkBoundaries({
       repositoryRoot: REPO,
       rules: RULES,
       baseline: readBaseline(BASELINE),
       exceptions: EXCEPTIONS,
     });
-    const counts = Object.fromEntries(
-      Object.entries(report).map(([id, one]) => [id, one.flagged.length]),
-    );
 
     for (const one of Object.values(report)) {
       expect(one.unlisted).toEqual([]);
       expect(one.stale).toEqual([]);
     }
 
-    expect(counts).toEqual({
-      "run-log": 0,
-      findings: 0,
-      baselines: 1,
-      "scan-run-files": 0,
-      "structure-overlay": 0,
-      "config-policy": 0,
-      "serve-scratch": 0,
-      responsibilities: 0,
-      "scan-cache": 0,
-      "view-files": 0,
-      "recognizer-folder": 0,
-      "config-file-names": 0,
-    });
     expect(report["config-policy"]?.excepted).toEqual([
       "packages/cli/src/agents-command.ts",
     ]);

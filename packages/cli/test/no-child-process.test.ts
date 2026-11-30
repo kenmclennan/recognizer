@@ -22,6 +22,10 @@ const EXCEPTIONS: Exception[] = [
     reason: "runs git ls-files",
   },
   {
+    path: "packages/cli/test/merge-base-file.ts",
+    reason: "runs git show on the merge base",
+  },
+  {
     path: "packages/cli/test/no-child-process-check.ts",
     reason: "runs git ls-files",
   },
