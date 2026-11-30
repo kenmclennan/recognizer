@@ -188,7 +188,7 @@ export function planSync(
     {
       readSensorRows: () => facts.sensors,
       readModules: () => all,
-      findSensorGaps: (root, rows, modules, edited) =>
+      findSensorGaps: (root, rows, modules, edited, added) =>
         findSensorGaps(
           {
             structure: { read: () => scans },
@@ -201,6 +201,7 @@ export function planSync(
           rows,
           modules,
           edited,
+          added,
         ),
       findDescribeGap: (_root, modules) =>
         facts.describerRegistered

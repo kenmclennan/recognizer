@@ -19,11 +19,7 @@ export type WiringReport = {
 };
 
 const IMPORT_PATH = /(?:from|import\(|mock\()\s*["']([^"']+)["']/g;
-const BROWSER_CALLS = [
-  "\\bshowExplorer\\b",
-  "\\bloadedOf\\(",
-  "\\bscanHostOf\\(",
-];
+const BROWSER_CALLS = ["\\bshowExplorer\\b"];
 const FACTORY_CALLS = [
   "\\bcreateRescanner\\(",
   "\\bcreateRepositoryStateHolder\\(",
@@ -52,10 +48,6 @@ export function wiredByHand(text: string): boolean {
 
     if (!path.startsWith(".")) {
       continue;
-    }
-
-    if (path.endsWith("look-support")) {
-      return true;
     }
 
     if (/src\/[a-z-]+-fake$/.test(path)) {

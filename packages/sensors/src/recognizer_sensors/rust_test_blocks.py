@@ -6,7 +6,7 @@ from collections.abc import Callable, Collection
 from pathlib import Path, PurePosixPath
 from typing import NamedTuple
 
-from recognizer_sensors.mutation.test_files import is_test_file
+from recognizer_sensors.shared.test_files import is_test_file
 
 WHITESPACE = b" \t\n\r\x0b\x0c"
 

@@ -27,6 +27,7 @@ export interface PlanPhases {
     rows: SensorRow[],
     modules: string[],
     edited: string[],
+    added: string[],
   ): { gaps: Record<string, string[]>; never: string[] };
   findDescribeGap(root: string, modules: string[]): string[] | null;
   findMissedModules(
@@ -189,7 +190,8 @@ export function planFor(
     }
   }
 
-  const planModules = scopedIds.size === 0 ? null : inOrder(scopedIds, order);
+  const scanned = inOrder(scopedIds, order);
+  const planModules = scanned.length === 0 ? null : scanned;
   const intent: ScanIntent = {
     describe,
     describeAll: false,
@@ -230,6 +232,7 @@ export function planScan(
     rows,
     modules,
     request.edited,
+    request.added,
   );
   const missed = phases.findMissedModules(root, rows, {
     scope: modules,
