@@ -53,6 +53,16 @@ describe("scan ticks", () => {
     });
   });
 
+  it("rewriting another folder leaves an old entry with sensors off unticked", () => {
+    const fake = FakeScanTicks.holding({
+      "/old": { describe: true, ticked: ["a"], sensors: false },
+    });
+
+    writeScanTicks(fake, "/other", write());
+
+    expect(readScanTicks(fake, "/old").ticked).toEqual([]);
+  });
+
   it("an old entry with sensors on keeps its ticked names", () => {
     const fake = FakeScanTicks.holding({
       "/repo": { describe: true, ticked: ["a"], sensors: true },

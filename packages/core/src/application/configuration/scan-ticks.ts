@@ -105,7 +105,7 @@ function heldEntry(value: unknown): HeldTicks | null {
     stored: {
       describe: value.describe,
       analysis,
-      ticked: value.ticked,
+      ticked: sensors === false ? [] : value.ticked,
       only_view: onlyView,
       suites,
       folds,
@@ -159,7 +159,7 @@ export function readScanTicks(
   return {
     describe: stored.describe,
     analysis: stored.analysis,
-    ticked: sensors === false ? [] : stored.ticked,
+    ticked: stored.ticked,
     onlyView: stored.only_view,
     remembered: true,
     suites: stored.suites,
