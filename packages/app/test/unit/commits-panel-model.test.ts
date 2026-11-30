@@ -132,6 +132,7 @@ describe("selection", () => {
       head: a.ref,
       what: `commit ${a.label}`,
       name: `commit ${a.label}`,
+      kind: { kind: "commit", sha: a.ref },
     });
     expect(selection.picked()).toEqual(a);
   });
@@ -139,19 +140,56 @@ describe("selection", () => {
   it("on Branches and Pull requests opens the merge base to the head", () => {
     const selection = createSelection();
     const branch = row("branch", "feature/x", "m".repeat(40));
-    const pull = { ...row("pr", "d".repeat(40), "n".repeat(40)), label: "#9" };
+    const pull = {
+      ...row("pr", "d".repeat(40), "n".repeat(40)),
+      label: "#9",
+      number: 9,
+    };
 
     expect(selection.pick(branch, "branches", history)).toEqual({
       base: "m".repeat(40),
       head: "feature/x",
       what: "branch feature/x",
       name: "branch feature/x",
+      kind: { kind: "branch", name: "feature/x" },
     });
     expect(selection.pick(pull, "prs", history)).toEqual({
       base: "n".repeat(40),
       head: "d".repeat(40),
       what: "pull request #9",
       name: "pull request #9",
+      kind: { kind: "pr", number: 9 },
+    });
+  });
+
+  it("opens a range from the older label with a range kind", () => {
+    const selection = rangeSelection();
+
+    selection.pick(at(3), "history", history);
+
+    expect(selection.pick(at(1), "history", history)).toEqual({
+      base: "p3",
+      head: history[1],
+      what: `range ${at(3).label} to ${at(1).label}`,
+      name: `${at(3).label} to ${at(1).label}`,
+      kind: { kind: "range", from: at(3).label },
+    });
+  });
+
+  it("carries a pull request row's number from pullRequestRow", () => {
+    const picked = pullRequestRow(
+      {
+        number: 1026,
+        title: "t",
+        sha: "d".repeat(40),
+      } as Parameters<typeof pullRequestRow>[0],
+      { mergeBase: "n".repeat(40) } as RefFacts,
+    );
+
+    expect(picked.number).toBe(1026);
+    expect(createSelection().pick(picked, "prs", history)?.kind).toEqual({
+      kind: "pr",
+      number: 1026,
     });
   });
 
@@ -375,6 +413,7 @@ describe("row builders and ordering", () => {
       label: "#4",
       sub: "T",
       defaultFrom: "n".repeat(40),
+      number: 4,
     });
     expect(pullRequestRow(pull, null).defaultFrom).toBeNull();
   });

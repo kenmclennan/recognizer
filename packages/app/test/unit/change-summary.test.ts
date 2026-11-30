@@ -4,16 +4,13 @@ import type {
   PullDetail,
   ViewChange,
 } from "@recognizer/core";
-import { ViewName } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import {
   type ChangeSummaryFacts,
   firstParagraph,
   formatDate,
   formatDay,
-  kindOfChange,
   summariseChange,
-  viewNameFrom,
 } from "../../src/change-summary";
 
 const sha = (letter: string) => letter.repeat(40);
@@ -34,21 +31,25 @@ const commitChange: ViewChange = {
   base: sha("b"),
   head: sha("a"),
   name: "commit aaaaaaa",
+  kind: { kind: "commit", sha: sha("a") },
 };
 const branchChange: ViewChange = {
   base: sha("b"),
   head: "feat/x",
   name: "branch feat/x",
+  kind: { kind: "branch", name: "feat/x" },
 };
 const pullChange: ViewChange = {
   base: sha("b"),
   head: sha("a"),
   name: "pull request #1026",
+  kind: { kind: "pr", number: 1026 },
 };
 const rangeChange: ViewChange = {
   base: sha("1"),
   head: sha("4"),
   name: "2222222 to 4444444",
+  kind: { kind: "range", from: "2222222" },
 };
 
 const commit: CommitDetail = {
@@ -93,34 +94,6 @@ const rows = [
   row("1", "0", "Ana", EPOCH - 180, "before the range"),
 ];
 
-describe("kindOfChange", () => {
-  it("reads each kind from the name", () => {
-    expect(kindOfChange(commitChange)).toEqual({
-      kind: "commit",
-      sha: sha("a"),
-    });
-    expect(kindOfChange(branchChange)).toEqual({
-      kind: "branch",
-      name: "feat/x",
-    });
-    expect(kindOfChange(pullChange)).toEqual({ kind: "pr", number: 1026 });
-    expect(kindOfChange(rangeChange)).toEqual({ kind: "range" });
-    expect(kindOfChange({ ...commitChange, name: "odd name" })).toEqual({
-      kind: "other",
-    });
-  });
-
-  it("treats a branch whose name and head disagree as other", () => {
-    expect(kindOfChange({ ...branchChange, head: "feat/y" })).toEqual({
-      kind: "other",
-    });
-  });
-
-  it("treats a view with no name as other", () => {
-    expect(kindOfChange({ base: "a", head: "b" })).toEqual({ kind: "other" });
-  });
-});
-
 describe("firstParagraph", () => {
   it("skips comments and a title repeat", () => {
     expect(firstParagraph(pull.body, pull.title)).toBe(
@@ -139,49 +112,6 @@ describe("firstParagraph", () => {
   });
 });
 
-describe("viewNameFrom", () => {
-  it("slugs the worked examples", () => {
-    expect(
-      viewNameFrom(
-        "feat(app): one commits filter hides rows with nothing to show on every tab",
-      ),
-    ).toBe("feat-app-one-commits-filter-hides-rows-with-nothing-to-show-on");
-    expect(
-      viewNameFrom(
-        "#1026 feat(app): show a function's body length on the inspector card",
-      ),
-    ).toBe("1026-feat-app-show-a-function-s-body-length-on-the-inspector");
-    expect(viewNameFrom("4 commits, f8b2b6e to 3b3380c")).toBe(
-      "4-commits-f8b2b6e-to-3b3380c",
-    );
-  });
-
-  it("keeps 64 exactly when the next character is a dash", () => {
-    expect(viewNameFrom(`${"a".repeat(64)} b`)).toBe("a".repeat(64));
-  });
-
-  it("cuts back to the last dash when the next character is not one", () => {
-    expect(viewNameFrom(`${"a".repeat(63)} b`)).toBe("a".repeat(63));
-    expect(viewNameFrom("a".repeat(70))).toBe("a".repeat(64));
-  });
-
-  it("gives an empty name for only symbols", () => {
-    expect(viewNameFrom("!!!")).toBe("");
-  });
-
-  it("always passes ViewName or is empty", () => {
-    for (const title of [
-      "x ".repeat(80),
-      "Ünïcode título longer than sixty four characters, surely, yes it is",
-      "-- leading",
-    ]) {
-      const name = viewNameFrom(title);
-
-      expect(name === "" || ViewName.isValid(name)).toBe(true);
-    }
-  });
-});
-
 describe("formatDate and formatDay", () => {
   it("formats in the zone handed in", () => {
     expect(formatDate(EPOCH, "UTC")).toBe("17 Nov 2026 16:39");
@@ -190,6 +120,35 @@ describe("formatDate and formatDay", () => {
 });
 
 describe("summariseChange", () => {
+  it("classifies by kind, not by name", () => {
+    const odd = summariseChange(
+      { ...commitChange, name: "odd name" },
+      { ...nothing, commit, counts },
+      "UTC",
+    );
+
+    expect(odd.title).toBe("feat(app): one filter");
+    expect(odd.chip).toBe("odd name · 17 Nov");
+
+    const other = summariseChange(
+      { ...commitChange, kind: { kind: "other" } },
+      { ...nothing, commit, counts },
+      "UTC",
+    );
+
+    expect(other.title).toBe("commit aaaaaaa");
+  });
+
+  it("reads a range's left label from its kind", () => {
+    const summary = summariseChange(
+      { ...rangeChange, kind: { kind: "range", from: "3333333" } },
+      { ...nothing, rows },
+      "UTC",
+    );
+
+    expect(summary.lead).toBe("newest subject and 1 earlier commit");
+  });
+
   it("summarises a commit with a body", () => {
     const summary = summariseChange(
       commitChange,
@@ -361,7 +320,12 @@ describe("summariseChange", () => {
       row("6", "0", "Ken", EPOCH - 180, "base"),
     ];
     const summary = summariseChange(
-      { base: sha("6"), head: sha("4"), name: "5555555 to 4444444" },
+      {
+        base: sha("6"),
+        head: sha("4"),
+        name: "5555555 to 4444444",
+        kind: { kind: "range", from: "5555555" },
+      },
       { ...nothing, rows: merged },
       "UTC",
     );
@@ -414,7 +378,7 @@ describe("summariseChange", () => {
 
   it("gives an unnamed change its chip text and the counts line alone", () => {
     const summary = summariseChange(
-      { base: sha("b"), head: sha("a") },
+      { base: sha("b"), head: sha("a"), kind: { kind: "other" } },
       { ...nothing, counts },
       "UTC",
     );

@@ -1,5 +1,6 @@
 import { Neighbours } from "../neighbours.js";
 import type { Repository } from "../repository.js";
+import { type ChangeKind, ChangeKinds } from "./change-kind.js";
 import type { ChangeFacts, StaleReason } from "./stale-reason.js";
 import { ViewNotes } from "./view-notes.js";
 
@@ -22,10 +23,15 @@ export interface ViewNote {
   by: string;
 }
 
-export interface ViewChange {
+export interface ViewChangeInput {
   base: string;
   head: string;
   name?: string;
+  kind?: ChangeKind;
+}
+
+export interface ViewChange extends ViewChangeInput {
+  kind: ChangeKind;
 }
 
 export type ProposedKind =
@@ -77,7 +83,7 @@ export interface ResolvedView {
 
 export interface ViewFields {
   schema_version: 1 | 2 | 3 | 4;
-  change?: ViewChange;
+  change?: ViewChangeInput;
   plan?: true;
   proposed?: ViewProposedChange[];
   title?: string;
@@ -118,10 +124,21 @@ export class View implements ViewFields {
 
   private constructor(fields: ViewFields) {
     Object.assign(this, fields);
+
+    if (fields.change !== undefined) {
+      this.change = View.withKind(fields.change);
+    }
   }
 
   static of(fields: ViewFields): View {
     return new View(fields);
+  }
+
+  private static withKind(change: ViewChangeInput): ViewChange {
+    return {
+      ...change,
+      kind: change.kind ?? ChangeKinds.fromName(change.name, change.head),
+    };
   }
 
   static movesKind(kind: ProposedKind): boolean {
@@ -295,7 +312,17 @@ export class View implements ViewFields {
       ...(migrated.title === undefined ? {} : { title: migrated.title }),
       description: migrated.description,
       commit: migrated.commit,
-      ...(migrated.change === undefined ? {} : { change: migrated.change }),
+      ...(migrated.change === undefined
+        ? {}
+        : {
+            change: {
+              base: migrated.change.base,
+              head: migrated.change.head,
+              ...(migrated.change.name === undefined
+                ? {}
+                : { name: migrated.change.name }),
+            },
+          }),
       ...(migrated.plan === true ? { plan: true as const } : {}),
       ...(migrated.notes === undefined
         ? {}
