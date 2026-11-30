@@ -89,6 +89,7 @@ export * from "./application/history/read-change-detail.js";
 export * from "./application/history/read-ref-facts.js";
 export * from "./application/history/read-working-tree.js";
 export * from "./application/history/scan-baseline-ports.js";
+export * from "./application/history/scan-seeding.js";
 export * from "./application/history/seed-scan-baseline.js";
 export * from "./application/history/settle-baseline.js";
 export * from "./application/history/take-scan-origin.js";

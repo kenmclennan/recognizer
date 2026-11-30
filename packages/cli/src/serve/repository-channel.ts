@@ -3,6 +3,7 @@ import {
   type RepositoryStateDependencies,
   RepositoryStateHolder,
   type ScanChangesPoll,
+  ScanSeeding,
 } from "@recognizer/core";
 import type { Io } from "../cli.js";
 import type { Polls } from "./watch.js";
@@ -17,7 +18,6 @@ interface Held {
   watchers: number;
   adoptions: number;
   seeded: boolean;
-  seedRefused: boolean;
   scanReading: boolean;
   timer: (() => void) | undefined;
 }
@@ -25,6 +25,7 @@ interface Held {
 export class RepositoryChannel {
   private readonly held = new Map<string, Held>();
   private readonly ends = new Map<string, () => void>();
+  private readonly seeding: ScanSeeding;
 
   constructor(
     private readonly dependencies: () => RepositoryStateDependencies,
@@ -36,8 +37,10 @@ export class RepositoryChannel {
     private readonly scanChanges: (
       repository: string,
     ) => Promise<ScanChangesPoll>,
-    private readonly seedBaseline: (repository: string) => Promise<boolean>,
-  ) {}
+    seedBaseline: (repository: string) => Promise<boolean>,
+  ) {
+    this.seeding = new ScanSeeding(seedBaseline);
+  }
 
   private heldFor(repository: string): Held {
     let found = this.held.get(repository);
@@ -51,7 +54,6 @@ export class RepositoryChannel {
         watchers: 0,
         adoptions: 0,
         seeded: false,
-        seedRefused: false,
         scanReading: false,
         timer: undefined,
       };
@@ -180,9 +182,7 @@ export class RepositoryChannel {
     const adoptions = held.adoptions;
 
     try {
-      const seeded = await this.seedBaseline(held.holder.root);
-
-      held.seedRefused = !seeded;
+      const seeded = await this.seeding.seed(held.holder.root);
 
       if (seeded && adoptions === held.adoptions) {
         held.holder.scanSeeded();
@@ -193,9 +193,14 @@ export class RepositoryChannel {
   }
 
   scanOriginCleared(): void {
-    for (const held of this.held.values()) {
-      if (held.seedRefused && held.watchers > 0) {
-        held.seedRefused = false;
+    const roots = this.seeding.retryable(
+      (root) => (this.held.get(root)?.watchers ?? 0) > 0,
+    );
+
+    for (const root of roots) {
+      const held = this.held.get(root);
+
+      if (held !== undefined) {
         void this.runSeed(held);
       }
     }
