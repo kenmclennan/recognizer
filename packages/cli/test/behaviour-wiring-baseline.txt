@@ -1,5 +1,3 @@
-packages/cli/test/policy-adapter-policy-migrate.test.ts
-packages/cli/test/policy-adapter-rules.test.ts
 packages/cli/test/programs-adapter-plugin-check.test.ts
 packages/cli/test/recorded-scans-adapter-scan-baseline-real.test.ts
 packages/cli/test/repository-checks-adapter-config-unpublished.test.ts

@@ -41,7 +41,6 @@ packages/cli/test/plugin-real.test.ts
 packages/cli/test/plugin-templates-adapter-plugin-templates.test.ts
 packages/cli/test/plugin-tools.test.ts
 packages/cli/test/plugin-tools.ts
-packages/cli/test/policy-adapter-policy-migrate.test.ts
 packages/cli/test/policy-problems-cli.test.ts
 packages/cli/test/questions.test.ts
 packages/cli/test/read-commands.test.ts

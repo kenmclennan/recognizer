@@ -1,14 +1,14 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { policyFile } from "../src/adapters/filesystem/config-files.js";
-import { PolicyAdapter } from "../src/adapters/filesystem/policy-adapter.js";
-import { parsePolicy } from "../src/adapters/filesystem/policy-translator.js";
-import { InputError } from "../src/errors.js";
-import { FakeIo } from "./support/index.js";
+import { policyFile } from "../../src/adapters/filesystem/config-files.js";
+import { PolicyAdapter } from "../../src/adapters/filesystem/policy-adapter.js";
+import { parsePolicy } from "../../src/adapters/filesystem/policy-translator.js";
+import { InputError } from "../../src/errors.js";
+import { FakeIo } from "../support/index.js";
 
 const ROOT = "/repo";
-const REPO = join(__dirname, "../../..");
+const REPO = join(__dirname, "../../../..");
 
 const VALID = "forbid:\n  - a/** -> b/**\n";
 
