@@ -129,14 +129,12 @@ export function storedSensorStale(
   currentTests: string | null,
   measured: Measured,
   scoped: boolean,
-  edited: readonly string[] = [],
 ): boolean {
   return sensorStale(
     freshnessScope(
       [...structure.scannedHashes().keys()],
       structure,
       buildFreshness(structure, currentTests),
-      edited,
     ),
     measured,
     scoped,
