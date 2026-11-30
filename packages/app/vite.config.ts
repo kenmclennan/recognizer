@@ -52,6 +52,7 @@ export default defineConfig({
         test: {
           name: "unit",
           setupFiles: [
+            "../../tools/scripts/vitest-test-file.mjs",
             "../../tools/scripts/vitest-remove-temp-dirs.mjs",
             "../../tools/scripts/vitest-sigterm-snapshot.mjs",
           ],
@@ -64,6 +65,7 @@ export default defineConfig({
         test: {
           name: "e2e",
           setupFiles: [
+            "../../tools/scripts/vitest-test-file.mjs",
             "../../tools/scripts/vitest-remove-temp-dirs.mjs",
             "../../tools/scripts/vitest-sigterm-snapshot.mjs",
           ],
@@ -80,6 +82,7 @@ export default defineConfig({
           maxWorkers: 1,
           globalSetup: ["../../tools/scripts/service-scratch-setup.mjs"],
           setupFiles: [
+            "../../tools/scripts/vitest-test-file.mjs",
             "../../tools/scripts/service-scratch-worker.mjs",
             "../../tools/scripts/vitest-sigterm-snapshot.mjs",
           ],

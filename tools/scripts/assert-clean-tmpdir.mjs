@@ -3,7 +3,13 @@ import { mkdtempSync, readdirSync, statSync } from "node:fs";
 import { constants, tmpdir } from "node:os";
 import { join } from "node:path";
 import { logForwardedSignal } from "./forwarded-signal-log.mjs";
-import { removeScratch } from "./service-scratch-teardown.mjs";
+import {
+  MARKER_ENV,
+  markedProcesses,
+  newMarker,
+  staleMarked,
+} from "./run-marker.mjs";
+import { psListing, removeScratch } from "./service-scratch-teardown.mjs";
 
 const TOOL_OWNED = [/^node-compile-cache$/, /^uv-[0-9a-f]+\.lock$/];
 
@@ -48,7 +54,75 @@ function isAlive(pid) {
   }
 }
 
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function signalPids(pids, name) {
+  for (const pid of pids) {
+    try {
+      process.kill(pid, name);
+    } catch {}
+  }
+}
+
+async function settle(marker, ms, stepMs) {
+  const limit = Date.now() + ms;
+  let alive = markedProcesses(marker);
+
+  while (alive.length > 0 && Date.now() < limit) {
+    await pause(stepMs);
+    alive = markedProcesses(marker);
+  }
+
+  return alive;
+}
+
+async function stopMarked(marker, options) {
+  const { graceMs = 5_000, killMs = 5_000, stepMs = 100 } = options;
+  const { settleMs = 1_000 } = options;
+  const leaked = await settle(marker, settleMs, stepMs);
+
+  for (const [name, ms] of [
+    ["SIGTERM", graceMs],
+    ["SIGKILL", killMs],
+  ]) {
+    const limit = Date.now() + ms;
+    let alive = markedProcesses(marker);
+
+    while (alive.length > 0 && Date.now() < limit) {
+      signalPids(
+        alive.map((found) => found.pid),
+        name,
+      );
+      await pause(stepMs);
+      alive = markedProcesses(marker);
+    }
+
+    if (alive.length === 0) {
+      break;
+    }
+  }
+
+  return leaked;
+}
+
+async function sweepStaleMarked(options) {
+  const pids = staleMarked(psListing(), isAlive);
+
+  if (pids.length === 0) {
+    return;
+  }
+
+  console.error(
+    `swept ${pids.length} process(es) left by an earlier wrapper that was killed: ${pids.join(", ")}`,
+  );
+  signalPids(pids, "SIGTERM");
+  await pause(options.stepMs ?? 100);
+  signalPids(pids, "SIGKILL");
+}
+
 async function sweepStale(options) {
+  await sweepStaleMarked(options);
+
   for (const entry of readdirSync(tmpdir())) {
     const match = STALE_SCRATCH.exec(entry);
 
@@ -58,12 +132,12 @@ async function sweepStale(options) {
   }
 }
 
-function runChild(command, args, scratch) {
+function runChild(command, args, scratch, marker) {
   return new Promise((resolve) => {
     const child = spawn(command, args, {
       stdio: "inherit",
       detached: true,
-      env: { ...process.env, TMPDIR: scratch },
+      env: { ...process.env, TMPDIR: scratch, [MARKER_ENV]: marker },
     });
     let received;
     let killTimer;
@@ -118,22 +192,33 @@ export async function runWithCleanTmpdir(command, args, options = {}) {
   await sweepStale(options);
 
   const scratch = mkdtempSync(join(tmpdir(), `ac-${process.pid}-`));
-  const childStatus = await runChild(command, args, scratch);
+  const marker = newMarker();
+  const childStatus = await runChild(command, args, scratch, marker);
   await removeServiceScratch(scratch, options);
+
+  const leaked = await stopMarked(marker, options);
 
   const left = leftovers(scratch);
   const removed = await removeScratch(scratch, options);
 
   if (childStatus !== 0) {
-    return { status: childStatus, left };
+    return { status: childStatus, left, leaked };
   }
 
-  return { status: left.length > 0 || !removed ? 1 : 0, left };
+  const failed = left.length > 0 || !removed || leaked.length > 0;
+
+  return { status: failed ? 1 : 0, left, leaked };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [command, ...args] = process.argv.slice(2);
-  const { status, left } = await runWithCleanTmpdir(command, args);
+  const { status, left, leaked } = await runWithCleanTmpdir(command, args);
+
+  for (const found of leaked) {
+    console.error(
+      `${command} left process ${found.pid} running: ${found.command} (test file: ${found.testFile})`,
+    );
+  }
 
   if (left.length > 0) {
     console.error(

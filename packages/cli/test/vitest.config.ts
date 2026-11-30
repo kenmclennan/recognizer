@@ -26,6 +26,7 @@ export default defineConfig({
         test: {
           name: "unit",
           setupFiles: [
+            "../../tools/scripts/vitest-test-file.mjs",
             "./test/app-config-dir.setup.ts",
             "../../tools/scripts/vitest-remove-temp-dirs.mjs",
           ],
@@ -38,6 +39,7 @@ export default defineConfig({
         test: {
           name: "e2e",
           setupFiles: [
+            "../../tools/scripts/vitest-test-file.mjs",
             "./test/app-config-dir.setup.ts",
             "../../tools/scripts/vitest-remove-temp-dirs.mjs",
           ],
@@ -54,6 +56,7 @@ export default defineConfig({
           maxWorkers: 1,
           globalSetup: ["../../tools/scripts/service-scratch-setup.mjs"],
           setupFiles: [
+            "../../tools/scripts/vitest-test-file.mjs",
             "../../tools/scripts/service-scratch-worker.mjs",
             "./test/app-config-dir.setup.ts",
           ],

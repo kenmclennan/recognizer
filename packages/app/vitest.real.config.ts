@@ -10,7 +10,10 @@ export default defineConfig({
       "../../tools/scripts/service-scratch-setup.mjs",
       "test/real/real-setup.ts",
     ],
-    setupFiles: ["../../tools/scripts/service-scratch-worker.mjs"],
+    setupFiles: [
+      "../../tools/scripts/vitest-test-file.mjs",
+      "../../tools/scripts/service-scratch-worker.mjs",
+    ],
     maxWorkers: 1,
     isolate: false,
   }),

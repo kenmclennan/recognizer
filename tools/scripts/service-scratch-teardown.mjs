@@ -17,7 +17,7 @@ function tryRemove(scratch) {
   }
 }
 
-function psListing() {
+export function psListing() {
   const result = spawnSync("ps", ["eww", "-A", "-o", "pid=,command="], {
     encoding: "utf8",
     maxBuffer: 256 * 1024 * 1024,
