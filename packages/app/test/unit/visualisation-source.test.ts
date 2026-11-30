@@ -56,16 +56,6 @@ describe("visualisation source", () => {
     });
   });
 
-  it("serialise calls core with view.serialise and returns the text", async () => {
-    const { source, calls } = stubbed({ ok: { text: "{}\n" } });
-
-    expect(await source.serialise(FIELDS as never)).toBe("{}\n");
-    expect(calls[0]).toEqual({
-      command: "core_call",
-      args: { op: "view.serialise", args: { view: FIELDS } },
-    });
-  });
-
   it("an unavailable or error reply rejects", async () => {
     const unavailable = stubbed({
       unavailable: { kind: "missing", hint: "x" },
@@ -75,8 +65,6 @@ describe("visualisation source", () => {
     await expect(unavailable.source.parse("t")).rejects.toBeInstanceOf(
       CoreUnavailable,
     );
-    await expect(failed.source.serialise(FIELDS as never)).rejects.toThrow(
-      "boom",
-    );
+    await expect(failed.source.parse("t")).rejects.toThrow("boom");
   });
 });

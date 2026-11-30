@@ -1,6 +1,6 @@
 import { View } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { parseViewFile } from "../../src/view-file";
+import { parseViewFile } from "../../../cli/src/adapters/filesystem/view-translator";
 import {
   dropdownNames,
   metaOf,

@@ -219,12 +219,12 @@ async function open(name, options = {}) {
   const base = (command, args) => command === "core_call" && args.op === "scan.start" && starts.length > 0 ? starts[Math.min(begun++, starts.length - 1)].reply : pageAnswers(recording, { views: [...store].map(([view, text]) => ({ name: view, text })) })(command, args);
   const answer = (command, args) => {
     if (command === "answer_window_drive") return null;
-    if (command === "list_views") {
-      if (options.listError) throw new Error(options.listError);
-      return { views: [...store].map(([view, text]) => ({ name: view, text })), refused: options.refused || [] };
+    if (command === "core_call" && args.op === "view.list") {
+      if (options.listError) return { error: options.listError };
+      return { ok: { views: [...store].map(([view, text]) => ({ name: view, text })), refused: options.refused || [] } };
     }
-    if (command === "write_view") { store.set(args.name, args.text); fire("views-changed"); return null; }
-    if (command === "remove_view") { store.delete(args.name); fire("views-changed"); return null; }
+    if (command === "core_call" && args.op === "view.save") { const saved = base(command, args); store.set(args.args.name, saved.ok.text); fire("views-changed"); return saved; }
+    if (command === "core_call" && args.op === "view.remove") { store.delete(args.args.name); fire("views-changed"); return { ok: null }; }
     return base(command, args);
   };
   const drawn = await drawRecording(host, recording, { until: "first", answer });

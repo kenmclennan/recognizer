@@ -552,7 +552,7 @@ const everyPick = ["app/a.py", "app/b.py", "lib/c.py"];
   await tick();
   const sentAfter = adder.drawn.sent();
   if (sentAfter.length <= sentBefore) throw new Error("the click sent nothing, so a count of view writes proves nothing");
-  facts.added = { boxes: adder.all(".box").map((n) => n.dataset.id).sort(), adds: adder.all(".finding-card.open .finding-add").length, open: adder.all(".finding-card.open").length, selected: adder.all(".box.selected").length, saved: sentAfter.slice(sentBefore).filter((one) => one.command === "write_view").length };
+  facts.added = { boxes: adder.all(".box").map((n) => n.dataset.id).sort(), adds: adder.all(".finding-card.open .finding-add").length, open: adder.all(".finding-card.open").length, selected: adder.all(".box.selected").length, saved: sentAfter.slice(sentBefore).filter((one) => one.command === "core_call" && one.args.op === "view.save").length };
 
   const wide = await mount("wide", null);
   wide.host.querySelector(".tree").style.cssText += ";width:340px;flex:none";

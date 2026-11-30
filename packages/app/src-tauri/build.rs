@@ -4,7 +4,6 @@ fn main() {
         "answer_window_drive",
         "choose_folder",
         "core_call",
-        "list_views",
         "open_folder_in_editor",
         "open_in_editor",
         "publish_window_state",
@@ -13,8 +12,6 @@ fn main() {
         "read_config_keys",
         "read_settings",
         "record_recent_view",
-        "remove_view",
-        "rename_view",
         "read_scan_ticks",
         "describer_in_effect",
         "take_pending_view",
@@ -24,7 +21,6 @@ fn main() {
         "write_scan_ticks",
         "write_repository_config",
         "write_settings",
-        "write_view",
     ]);
     let attributes = tauri_build::Attributes::new().app_manifest(commands);
 

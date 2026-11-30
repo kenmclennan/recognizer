@@ -40,6 +40,7 @@ import { SourceFilesAdapter } from "../adapters/filesystem/source-files-adapter.
 import {
   parseViewFile,
   serialiseView,
+  validateView,
 } from "../adapters/filesystem/view-translator.js";
 import { GitAdapter } from "../adapters/git/git-adapter.js";
 import { ScopeStagingAdapter } from "../adapters/plugins/scope-staging-adapter.js";
@@ -55,6 +56,7 @@ import { installedLanguages } from "../published-languages.js";
 import { scanPorts } from "../scan-container.js";
 import { liveScopes, processScope, StopScope } from "../stop-scope.js";
 import { readStructure, typedHistorical } from "../structure-read.js";
+import { visualisationFor } from "../visualisation-container.js";
 import { configKeys, configWrite } from "./config-run.js";
 import { estimateRequestOf, readEstimate } from "./estimate-ops.js";
 import { HistoryChannel } from "./history-channel.js";
@@ -424,6 +426,49 @@ export class Service {
             ? { ok: true, view: { ...parsed.view }, warnings: parsed.warnings }
             : { ok: false, reason: parsed.reason },
         );
+
+        return;
+      }
+      case "view.list": {
+        const root = resolve(text(args, "repository"));
+
+        reply(visualisationFor(this.shared, root).listViewFiles({ root }));
+
+        return;
+      }
+      case "view.save": {
+        const view = validateView(args.view);
+        const root = resolve(text(args, "repository"));
+
+        visualisationFor(this.shared, root).saveView({
+          root,
+          name: text(args, "name"),
+          view,
+        });
+        reply({ text: serialiseView(view) });
+
+        return;
+      }
+      case "view.rename": {
+        const root = resolve(text(args, "repository"));
+
+        visualisationFor(this.shared, root).renameView({
+          root,
+          from: text(args, "from"),
+          to: text(args, "to"),
+        });
+        reply(null);
+
+        return;
+      }
+      case "view.remove": {
+        const root = resolve(text(args, "repository"));
+
+        visualisationFor(this.shared, root).removeView({
+          root,
+          name: text(args, "name"),
+        });
+        reply(null);
 
         return;
       }

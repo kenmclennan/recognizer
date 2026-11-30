@@ -8,7 +8,9 @@ import {
 export class FakeViewRepository implements ViewRepository {
   readonly views = new Map<string, View>();
   readonly invalid = new Map<string, string[]>();
+  readonly texts = new Map<string, string>();
   readonly written: string[] = [];
+  readonly renamed: { from: string; to: string }[] = [];
   readonly removed: string[] = [];
 
   names(): string[] {
@@ -37,9 +39,48 @@ export class FakeViewRepository implements ViewRepository {
     return { ok: true, view };
   }
 
+  text(_root: string, name: string): string {
+    const raw = this.texts.get(name);
+
+    if (raw !== undefined) {
+      return raw;
+    }
+
+    const view = this.views.get(name);
+
+    if (view === undefined) {
+      throw new Error(`no view file ${name}`);
+    }
+
+    return `${JSON.stringify(view.document(), null, 2)}\n`;
+  }
+
   write(_root: string, name: string, view: View): void {
     this.views.set(name, view);
     this.written.push(name);
+  }
+
+  rename(_root: string, from: string, to: string): void {
+    const view = this.views.get(from);
+    const messages = this.invalid.get(from);
+    const raw = this.texts.get(from);
+
+    if (view !== undefined) {
+      this.views.set(to, view);
+      this.views.delete(from);
+    }
+
+    if (messages !== undefined) {
+      this.invalid.set(to, messages);
+      this.invalid.delete(from);
+    }
+
+    if (raw !== undefined) {
+      this.texts.set(to, raw);
+      this.texts.delete(from);
+    }
+
+    this.renamed.push({ from, to });
   }
 
   remove(_root: string, name: string): void {

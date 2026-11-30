@@ -67,7 +67,7 @@ import { drawRecording } from ${JSON.stringify(here("../test/look-draw.ts"))};
 import { pageAnswers } from ${JSON.stringify(here("../test/look-answers.ts"))};
 import { changeAnswers, changeWorld } from ${JSON.stringify(here("../test/look-change-answers.ts"))};
 import { reviveLoaded } from ${JSON.stringify(here("../test/look-recording.ts"))};
-import { parseViewFile } from ${JSON.stringify(here("view-file.ts"))};
+import { parseViewFile } from ${JSON.stringify(here("../../cli/src/adapters/filesystem/view-translator.ts"))};
 ${FAKE_WORKER}
 Element.prototype.setPointerCapture = () => {};
 Element.prototype.releasePointerCapture = () => {};

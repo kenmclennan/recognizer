@@ -177,10 +177,10 @@
       "description": "Permission identifier",
       "oneOf": [
         {
-          "description": "Choose a folder, send a call to the service that scans, plans and stops for, read the remembered scan ticks of, write the scan ticks of, adopt the scan of, watch for changes to, name the folder a window holds, open the folder or a file in it in the editor, and read, write, remove and watch its saved views, read and record its recently opened views, read the changes of a git range in it, read the author, time and message of a commit or the pull request facts of a change, list its commits and branches and the facts of a ref, watch and stop watching its git state, read its open pull requests through gh, build the link to one and take the view a link named, name the author of a note in it, watch its module responsibility lines, hash the repository's test files, read the describer in effect, read the describing settings and add or remove one in the config, read and write the app settings, read the sensors package's published config keys, apply edits to the repository config through the recognizer command, read the version of the recognizer command, publish what the window shows to the app socket, and answer a command that drives it\n#### This permission set includes:\n\n- `allow-adopt-scan`\n- `allow-answer-window-drive`\n- `allow-choose-folder`\n- `allow-core-call`\n- `allow-list-views`\n- `allow-open-folder-in-editor`\n- `allow-open-in-editor`\n- `allow-publish-window-state`\n- `allow-read-describing`\n- `allow-read-recent-views`\n- `allow-read-config-keys`\n- `allow-read-scan-ticks`\n- `allow-read-settings`\n- `allow-record-recent-view`\n- `allow-remove-view`\n- `allow-rename-view`\n- `allow-describer-in-effect`\n- `allow-take-pending-view`\n- `allow-unwatch-git`\n- `allow-view-link`\n- `allow-watch-git`\n- `allow-watch-responsibilities`\n- `allow-watch-views`\n- `allow-window-folder`\n- `allow-write-repository-config`\n- `allow-write-scan-ticks`\n- `allow-write-settings`\n- `allow-write-view`",
+          "description": "Choose a folder, send a call to the service that scans, plans and stops for, read the remembered scan ticks of, write the scan ticks of, adopt the scan of, watch for changes to, name the folder a window holds, open the folder or a file in it in the editor, and watch its saved views, read and record its recently opened views, read the changes of a git range in it, read the author, time and message of a commit or the pull request facts of a change, list its commits and branches and the facts of a ref, watch and stop watching its git state, read its open pull requests through gh, build the link to one and take the view a link named, name the author of a note in it, watch its module responsibility lines, hash the repository's test files, read the describer in effect, read the describing settings and add or remove one in the config, read and write the app settings, read the sensors package's published config keys, apply edits to the repository config through the recognizer command, read the version of the recognizer command, publish what the window shows to the app socket, and answer a command that drives it\n#### This permission set includes:\n\n- `allow-adopt-scan`\n- `allow-answer-window-drive`\n- `allow-choose-folder`\n- `allow-core-call`\n- `allow-open-folder-in-editor`\n- `allow-open-in-editor`\n- `allow-publish-window-state`\n- `allow-read-describing`\n- `allow-read-recent-views`\n- `allow-read-config-keys`\n- `allow-read-scan-ticks`\n- `allow-read-settings`\n- `allow-record-recent-view`\n- `allow-describer-in-effect`\n- `allow-take-pending-view`\n- `allow-unwatch-git`\n- `allow-view-link`\n- `allow-watch-git`\n- `allow-watch-responsibilities`\n- `allow-watch-views`\n- `allow-window-folder`\n- `allow-write-repository-config`\n- `allow-write-scan-ticks`\n- `allow-write-settings`",
           "type": "string",
           "const": "app-access",
-          "markdownDescription": "Choose a folder, send a call to the service that scans, plans and stops for, read the remembered scan ticks of, write the scan ticks of, adopt the scan of, watch for changes to, name the folder a window holds, open the folder or a file in it in the editor, and read, write, remove and watch its saved views, read and record its recently opened views, read the changes of a git range in it, read the author, time and message of a commit or the pull request facts of a change, list its commits and branches and the facts of a ref, watch and stop watching its git state, read its open pull requests through gh, build the link to one and take the view a link named, name the author of a note in it, watch its module responsibility lines, hash the repository's test files, read the describer in effect, read the describing settings and add or remove one in the config, read and write the app settings, read the sensors package's published config keys, apply edits to the repository config through the recognizer command, read the version of the recognizer command, publish what the window shows to the app socket, and answer a command that drives it\n#### This permission set includes:\n\n- `allow-adopt-scan`\n- `allow-answer-window-drive`\n- `allow-choose-folder`\n- `allow-core-call`\n- `allow-list-views`\n- `allow-open-folder-in-editor`\n- `allow-open-in-editor`\n- `allow-publish-window-state`\n- `allow-read-describing`\n- `allow-read-recent-views`\n- `allow-read-config-keys`\n- `allow-read-scan-ticks`\n- `allow-read-settings`\n- `allow-record-recent-view`\n- `allow-remove-view`\n- `allow-rename-view`\n- `allow-describer-in-effect`\n- `allow-take-pending-view`\n- `allow-unwatch-git`\n- `allow-view-link`\n- `allow-watch-git`\n- `allow-watch-responsibilities`\n- `allow-watch-views`\n- `allow-window-folder`\n- `allow-write-repository-config`\n- `allow-write-scan-ticks`\n- `allow-write-settings`\n- `allow-write-view`"
+          "markdownDescription": "Choose a folder, send a call to the service that scans, plans and stops for, read the remembered scan ticks of, write the scan ticks of, adopt the scan of, watch for changes to, name the folder a window holds, open the folder or a file in it in the editor, and watch its saved views, read and record its recently opened views, read the changes of a git range in it, read the author, time and message of a commit or the pull request facts of a change, list its commits and branches and the facts of a ref, watch and stop watching its git state, read its open pull requests through gh, build the link to one and take the view a link named, name the author of a note in it, watch its module responsibility lines, hash the repository's test files, read the describer in effect, read the describing settings and add or remove one in the config, read and write the app settings, read the sensors package's published config keys, apply edits to the repository config through the recognizer command, read the version of the recognizer command, publish what the window shows to the app socket, and answer a command that drives it\n#### This permission set includes:\n\n- `allow-adopt-scan`\n- `allow-answer-window-drive`\n- `allow-choose-folder`\n- `allow-core-call`\n- `allow-open-folder-in-editor`\n- `allow-open-in-editor`\n- `allow-publish-window-state`\n- `allow-read-describing`\n- `allow-read-recent-views`\n- `allow-read-config-keys`\n- `allow-read-scan-ticks`\n- `allow-read-settings`\n- `allow-record-recent-view`\n- `allow-describer-in-effect`\n- `allow-take-pending-view`\n- `allow-unwatch-git`\n- `allow-view-link`\n- `allow-watch-git`\n- `allow-watch-responsibilities`\n- `allow-watch-views`\n- `allow-window-folder`\n- `allow-write-repository-config`\n- `allow-write-scan-ticks`\n- `allow-write-settings`"
         },
         {
           "description": "Enables the adopt_scan command without any pre-configured scope.",
@@ -211,12 +211,6 @@
           "type": "string",
           "const": "allow-describer-in-effect",
           "markdownDescription": "Enables the describer_in_effect command without any pre-configured scope."
-        },
-        {
-          "description": "Enables the list_views command without any pre-configured scope.",
-          "type": "string",
-          "const": "allow-list-views",
-          "markdownDescription": "Enables the list_views command without any pre-configured scope."
         },
         {
           "description": "Enables the open_folder_in_editor command without any pre-configured scope.",
@@ -271,18 +265,6 @@
           "type": "string",
           "const": "allow-record-recent-view",
           "markdownDescription": "Enables the record_recent_view command without any pre-configured scope."
-        },
-        {
-          "description": "Enables the remove_view command without any pre-configured scope.",
-          "type": "string",
-          "const": "allow-remove-view",
-          "markdownDescription": "Enables the remove_view command without any pre-configured scope."
-        },
-        {
-          "description": "Enables the rename_view command without any pre-configured scope.",
-          "type": "string",
-          "const": "allow-rename-view",
-          "markdownDescription": "Enables the rename_view command without any pre-configured scope."
         },
         {
           "description": "Enables the take_pending_view command without any pre-configured scope.",
@@ -345,12 +327,6 @@
           "markdownDescription": "Enables the write_settings command without any pre-configured scope."
         },
         {
-          "description": "Enables the write_view command without any pre-configured scope.",
-          "type": "string",
-          "const": "allow-write-view",
-          "markdownDescription": "Enables the write_view command without any pre-configured scope."
-        },
-        {
           "description": "Denies the adopt_scan command without any pre-configured scope.",
           "type": "string",
           "const": "deny-adopt-scan",
@@ -379,12 +355,6 @@
           "type": "string",
           "const": "deny-describer-in-effect",
           "markdownDescription": "Denies the describer_in_effect command without any pre-configured scope."
-        },
-        {
-          "description": "Denies the list_views command without any pre-configured scope.",
-          "type": "string",
-          "const": "deny-list-views",
-          "markdownDescription": "Denies the list_views command without any pre-configured scope."
         },
         {
           "description": "Denies the open_folder_in_editor command without any pre-configured scope.",
@@ -439,18 +409,6 @@
           "type": "string",
           "const": "deny-record-recent-view",
           "markdownDescription": "Denies the record_recent_view command without any pre-configured scope."
-        },
-        {
-          "description": "Denies the remove_view command without any pre-configured scope.",
-          "type": "string",
-          "const": "deny-remove-view",
-          "markdownDescription": "Denies the remove_view command without any pre-configured scope."
-        },
-        {
-          "description": "Denies the rename_view command without any pre-configured scope.",
-          "type": "string",
-          "const": "deny-rename-view",
-          "markdownDescription": "Denies the rename_view command without any pre-configured scope."
         },
         {
           "description": "Denies the take_pending_view command without any pre-configured scope.",
@@ -511,12 +469,6 @@
           "type": "string",
           "const": "deny-write-settings",
           "markdownDescription": "Denies the write_settings command without any pre-configured scope."
-        },
-        {
-          "description": "Denies the write_view command without any pre-configured scope.",
-          "type": "string",
-          "const": "deny-write-view",
-          "markdownDescription": "Denies the write_view command without any pre-configured scope."
         },
         {
           "description": "Default core plugins set.\n#### This default permission set includes:\n\n- `core:path:default`\n- `core:event:default`\n- `core:window:default`\n- `core:webview:default`\n- `core:app:default`\n- `core:image:default`\n- `core:resources:default`\n- `core:menu:default`\n- `core:tray:default`",

@@ -43,14 +43,19 @@ export function createViewsSource(call: Invoke = invoke as Invoke): ViewsPort {
     coreReply<T>(await call("core_call", { op, args }));
 
   return {
-    remove: (name) => call<void>("remove_view", { name }),
+    remove: async (name) => {
+      await ask<null>("view.remove", { name });
+    },
     changeRange: (base, head) =>
       ask<ChangeRange | null>("view.range", { base, head }),
     recent: () => call<string[]>("read_recent_views"),
     recordOpened: (name) => call<void>("record_recent_view", { name }),
-    list: () => call<ViewListing>("list_views"),
-    write: (name, text) => call<void>("write_view", { name, text }),
-    rename: (from, to) => call<void>("rename_view", { from, to }),
+    list: () => ask<ViewListing>("view.list"),
+    save: async (name, view) =>
+      (await ask<{ text: string }>("view.save", { name, view })).text,
+    rename: async (from, to) => {
+      await ask<null>("view.rename", { from, to });
+    },
     link: (name) => call<string>("view_link", { name }),
     takePendingView: () => call<string | null>("take_pending_view"),
     renamesSince: (commit) =>

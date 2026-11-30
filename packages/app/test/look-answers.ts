@@ -36,8 +36,6 @@ export function pageAnswers(
       case "publish_window_state":
       case "open_in_editor":
         return null;
-      case "list_views":
-        return { views: given.views ?? [], refused: [] };
       case "read_recent_views":
         return [];
       case "take_pending_view":
@@ -82,7 +80,9 @@ export function pageAnswers(
             : { ok: false, reason: parsed.reason },
         };
       }
-      case "view.serialise":
+      case "view.list":
+        return { ok: { views: given.views ?? [], refused: [] } };
+      case "view.save":
         return { ok: { text: serialiseView(request.view as never) } };
       case "scan.stop":
       case "results.clear":

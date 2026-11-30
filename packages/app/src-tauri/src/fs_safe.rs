@@ -38,15 +38,6 @@ fn checked_inside(
     }
 }
 
-pub fn checked_relative(root: &Path, relative: &str) -> Result<PathBuf, String> {
-    checked_inside(
-        root,
-        relative,
-        |metadata| metadata.is_file(),
-        "a regular file",
-    )
-}
-
 pub fn checked_relative_entry(root: &Path, relative: &str) -> Result<PathBuf, String> {
     checked_inside(
         root,
@@ -111,60 +102,6 @@ mod tests {
         fs::create_dir_all(&root).unwrap();
 
         (dir, root)
-    }
-
-    #[test]
-    fn refuses_a_parent_component() {
-        let (_dir, root) = folder();
-
-        fs::write(root.parent().unwrap().join("outside.md"), "x").unwrap();
-
-        assert!(checked_relative(&root, "../outside.md").is_err());
-        assert!(checked_relative(&root, "a/../../outside.md").is_err());
-    }
-
-    #[test]
-    fn refuses_an_empty_or_absolute_path() {
-        let (_dir, root) = folder();
-
-        assert!(checked_relative(&root, "").is_err());
-        assert!(checked_relative(&root, "/etc/hosts").is_err());
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn refuses_a_symlink_to_a_file_outside_the_root() {
-        let (dir, root) = folder();
-        let outside = dir.path().join("outside.md");
-
-        fs::write(&outside, "x").unwrap();
-        std::os::unix::fs::symlink(&outside, root.join("link.md")).unwrap();
-
-        assert!(checked_relative(&root, "link.md").is_err());
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn refuses_a_symlink_to_a_directory() {
-        let (_dir, root) = folder();
-
-        fs::create_dir_all(root.join("sub")).unwrap();
-        std::os::unix::fs::symlink(root.join("sub"), root.join("dirlink")).unwrap();
-
-        assert!(checked_relative(&root, "dirlink").is_err());
-        assert!(checked_relative(&root, "sub").is_err());
-    }
-
-    #[test]
-    fn returns_the_canonical_path_of_a_regular_file() {
-        let (_dir, root) = folder();
-
-        fs::create_dir_all(root.join("sub")).unwrap();
-        fs::write(root.join("sub/a.md"), "x").unwrap();
-
-        let found = checked_relative(&root, "sub/a.md").unwrap();
-
-        assert_eq!(found, fs::canonicalize(root.join("sub/a.md")).unwrap());
     }
 
     #[test]

@@ -1955,8 +1955,16 @@ export function showExplorer(
             deletionUndos.delete(id);
           }
 
-          void views
-            .write(name, text)
+          void remember([text])
+            .then(() => {
+              const parsed = parsedOf(text);
+
+              if (!parsed.ok) {
+                throw new Error(parsed.reason);
+              }
+
+              return views.save(name, { ...parsed.view });
+            })
             .then(() => loadViewList())
             .then(async () => {
               if (reopen && openView === null && modules.count() === 0) {
@@ -4354,17 +4362,9 @@ export function showExplorer(
     };
 
     try {
-      const text = await visualisation.serialise(view);
+      const text = await views.save(name, view);
       await remember([text]);
-
-      const checked = parsedOf(text);
-
-      if (!checked.ok) {
-        return fail(`${name} is not a valid view: ${checked.reason}`);
-      }
-
       viewTexts.set(name, text);
-      await views.write(name, text);
       setViewList(
         [
           ...viewList.filter((entry) => entry.name !== name),
