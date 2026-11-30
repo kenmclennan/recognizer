@@ -21,6 +21,7 @@ import {
 const SHAPE = `
 window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message); });
 import { invoke } from "@tauri-apps/api/core";
+import { until } from ${JSON.stringify(here("../test/look-until.ts"))};
 import { installRecording, settle } from ${JSON.stringify(here("../test/look-draw.ts"))};
 ${FAKE_WORKER}
 `;
@@ -144,7 +145,6 @@ function replayHarness(recording: unknown, body: string): string {
   return `${SHAPE}
 const recording = ${JSON.stringify(recording)};
 const encode = (value) => btoa(unescape(encodeURIComponent(JSON.stringify(value))));
-const wait = async (ready, what) => { for (let waited = 0; !ready(); waited += 1) { if (waited >= 20000) throw new Error("timed out waiting for " + what); await new Promise((resolve) => setTimeout(resolve, 0)); } };
 const dbg = () => JSON.parse(window.__lookDbg());
 
 (async () => {
@@ -778,7 +778,7 @@ describe("the look root", () => {
   await internals.invoke("plugin:event|listen", { event: "core-event", handler });
   facts.first = dbg();
   await internals.invoke("core_call", { op: "other.op", args: {} });
-  await wait(() => dbg().served === dbg().total, "every event served");
+  await until(() => dbg().served === dbg().total, "every event served");
   facts.last = dbg();`,
         ),
         "look-root-report",
@@ -803,7 +803,7 @@ describe("the look root", () => {
   await internals.invoke("core_call", { op: "other.op", args: {} });
   facts.before = dbg();
   await internals.invoke("core_call", { op: "scan.start", args: {} });
-  await wait(() => dbg().served === 1, "the claimed event");
+  await until(() => dbg().served === 1, "the claimed event");
   facts.after = dbg();
   facts.received = received;`,
         ),
@@ -831,11 +831,11 @@ describe("the look root", () => {
   const handler = internals.transformCallback(() => { received += 1; });
   await internals.invoke("plugin:event|listen", { event: "core-event", handler });
   const reply = internals.invoke("core_call", { op: "scan.start", args: {} });
-  for (let turn = 0; turn < 20; turn += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+  await until(() => dbg().parked >= 1, "the held scan.start reaching the hold");
   facts.during = dbg();
   release();
   await reply;
-  await wait(() => dbg().served === 1, "the claimed event");
+  await until(() => dbg().served === 1, "the claimed event");
   facts.after = dbg();
   facts.received = received;`,
         ),
@@ -854,11 +854,11 @@ describe("the look root", () => {
   const handler = internals.transformCallback(() => { received += 1; });
   await internals.invoke("plugin:event|listen", { event: "core-event", handler });
   const reply = internals.invoke("core_call", { op: "other.op", args: {} });
-  await wait(() => dbg().deferred >= 1, "the event deferred");
+  await until(() => dbg().deferred >= 1, "the event deferred");
   facts.during = dbg();
   release();
   await reply;
-  await wait(() => dbg().served === 1, "the deferred event");
+  await until(() => dbg().served === 1, "the deferred event");
   facts.after = dbg();
   facts.received = received;`,
         ),
@@ -876,7 +876,7 @@ describe("the look root", () => {
   const handler = internals.transformCallback(() => {});
   await internals.invoke("plugin:event|listen", { event: "core-event", handler });
   const reply = internals.invoke("core_call", { op: "other.op", args: {} });
-  await wait(() => dbg().served === 1, "the event served while the reply is held");
+  await until(() => dbg().served === 1, "the event served while the reply is held");
   facts.during = dbg();
   release();
   await reply;`,
@@ -900,7 +900,7 @@ describe("the look root", () => {
   const handler = internals.transformCallback(() => {});
   await internals.invoke("plugin:event|listen", { event: "core-event", handler });
   await internals.invoke("core_call", { op: "scan.start", args: {} });
-  await wait(() => dbg().served === 2, "both events served");
+  await until(() => dbg().served === 2, "both events served");
   facts.runEvents = dbg().runEvents;
   facts.starts = dbg().starts;`,
         ),
@@ -915,7 +915,7 @@ describe("the look root", () => {
   const handler = internals.transformCallback(() => { received += 1; });
   await internals.invoke("plugin:event|listen", { event: "core-event", handler });
   await internals.invoke("core_call", { op: "other.op", args: {} });
-  await wait(() => dbg().served === 2, "both events served");
+  await until(() => dbg().served === 2, "both events served");
   facts.served = dbg().served;
   facts.received = received;`,
         ),
