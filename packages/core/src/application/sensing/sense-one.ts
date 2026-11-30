@@ -114,7 +114,7 @@ export async function senseOne(
     manifest: manifestCommand ?? null,
     commit,
     output,
-    companion: findings.overlayPathOf(output),
+    scope,
     env: REPORTING_ENV,
     limits: input.limits,
     onEvent: take,

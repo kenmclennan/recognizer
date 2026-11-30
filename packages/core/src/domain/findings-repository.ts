@@ -78,6 +78,12 @@ export interface FindingsRepository {
     name: string,
     ending: SettleEnding,
   ): "replaced" | "kept";
+  promote(
+    root: string,
+    scope: RunScope,
+    name: string,
+    commit: string,
+  ): "promoted" | "discarded" | "absent";
   readCommits(root: string): CommitResults[];
   removeCommit(root: string, commit: string): void;
 }

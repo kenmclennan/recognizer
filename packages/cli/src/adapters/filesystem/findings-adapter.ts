@@ -29,6 +29,7 @@ import {
   findingsFolder,
   overlayFile,
   overlayOfFindings,
+  promotePair,
   readCommits,
   readStoredFindings,
   readStoredOverlays,
@@ -220,6 +221,15 @@ export class FindingsAdapter implements FindingsRepository {
     ending: SettleEnding,
   ): "replaced" | "kept" {
     return settlePair(this.io, root, scope, name, ending);
+  }
+
+  promote(
+    root: string,
+    scope: RunScope,
+    name: string,
+    commit: string,
+  ): "promoted" | "discarded" | "absent" {
+    return promotePair(this.io, root, scope, name, commit);
   }
 
   readCommits(root: string): CommitResults[] {

@@ -14,6 +14,7 @@ import type {
   UnitCache,
   UnitCacheRead,
 } from "../../src/index.js";
+import { checkpointReplaces, isCheckpoint } from "../../src/index.js";
 
 export class FakeFindingsRepository implements FindingsRepository {
   readonly measured = new Map<string, Measured>();
@@ -218,6 +219,61 @@ export class FakeFindingsRepository implements FindingsRepository {
     }
 
     return "replaced";
+  }
+
+  promote(
+    _root: string,
+    scope: RunScope,
+    name: string,
+    commit: string,
+  ): "promoted" | "discarded" | "absent" {
+    const key = `${scopeKey(scope)}::${name}`;
+    const staged = this.staged.get(key);
+
+    if (staged === undefined) {
+      return "absent";
+    }
+
+    this.staged.delete(key);
+
+    const held =
+      scope.kind === "commit"
+        ? this.commits.get(scope.commit)?.stored.get(name)
+        : this.stored.get(name);
+    const existing = held?.status === "read" ? held.document : null;
+
+    if (
+      staged.document.sensor.name !== name ||
+      staged.document.commit !== commit ||
+      !isCheckpoint(staged.document) ||
+      !checkpointReplaces(existing, staged.document)
+    ) {
+      return "discarded";
+    }
+
+    const stored: StoredFindings = {
+      name,
+      status: "read",
+      document: staged.document,
+    };
+    const overlay: StoredOverlay | undefined =
+      staged.overlay === null
+        ? undefined
+        : { name, status: "read", text: `overlay of ${name}` };
+
+    if (scope.kind === "commit") {
+      this.holdCommit(scope.commit, stored, overlay);
+
+      return "promoted";
+    }
+
+    this.stored.set(name, stored);
+
+    if (overlay !== undefined) {
+      this.storedOverlays.set(name, overlay);
+    }
+
+    return "promoted";
   }
 
   readCommits(): CommitResults[] {
