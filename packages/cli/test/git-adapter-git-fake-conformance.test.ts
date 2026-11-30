@@ -410,3 +410,237 @@ function* walkFake(
     }
   }
 }
+
+function refsHistory() {
+  const root = makeTempDir("recognizer-git-refs-");
+  const work = "/refs-work";
+  const io = new FakeIo();
+  const repositories = new FakeRepositories(io.files);
+
+  io.install("git", repositories.program());
+
+  const env = {
+    ...process.env,
+    GIT_AUTHOR_NAME: "Ken",
+    GIT_COMMITTER_NAME: "Ken",
+    GIT_AUTHOR_EMAIL: "k@example.com",
+    GIT_COMMITTER_EMAIL: "k@example.com",
+  };
+  const run = (...args: string[]) => {
+    const result = spawnSync("git", ["-C", root, ...args], {
+      encoding: "utf8",
+      env,
+    });
+
+    if (result.status !== 0) {
+      throw new Error(result.stderr);
+    }
+
+    return result.stdout.trim();
+  };
+
+  run("init", "-q", "-b", "main");
+  run("config", "commit.gpgsign", "false");
+
+  const write = (path: string, text: string) => {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), text);
+    io.files.writeFile(`${work}/${path}`, text);
+  };
+  const remove = (path: string) => {
+    rmSync(join(root, path));
+    io.files.remove(`${work}/${path}`);
+  };
+  const shas = new Map<string, string>();
+  const commit = (message: string, at: number, body?: string) => {
+    run("add", ".");
+
+    const stamped = {
+      ...env,
+      GIT_AUTHOR_DATE: `${at} +0000`,
+      GIT_COMMITTER_DATE: `${at} +0000`,
+    };
+    const result = spawnSync(
+      "git",
+      [
+        "-C",
+        root,
+        "commit",
+        "-q",
+        "-m",
+        message,
+        ...(body === undefined ? [] : ["-m", body]),
+      ],
+      { encoding: "utf8", env: stamped },
+    );
+
+    if (result.status !== 0) {
+      throw new Error(result.stderr);
+    }
+
+    const real = run("rev-parse", "HEAD");
+    const fake = repositories.commitAll(work, message, {
+      author: "Ken",
+      at,
+      ...(body === undefined ? {} : { body }),
+    });
+
+    shas.set(real, fake);
+    shas.set(real.slice(0, 7), fake.slice(0, 7));
+
+    return { real, fake };
+  };
+
+  write("src/a.txt", LINES);
+  write("src/b.txt", `${LINES}b\n`);
+  write("gone.txt", "gone\n");
+
+  const root0 = commit("Root", 1700000000);
+
+  write("src/a.txt", `${LINES}edited\n`);
+  remove("gone.txt");
+
+  const middle = commit("Middle", 1700000100, "with a body");
+
+  remove("src/b.txt");
+  write("src/c.txt", `${LINES}b\n`);
+
+  const newest = commit("Newest", 1700000200);
+
+  run("branch", "spike", root0.real);
+  repositories.branch(work, "spike", root0.fake);
+  run("branch", "feature/x", middle.real);
+  repositories.branch(work, "feature/x", middle.fake);
+  run("branch", "tie", middle.real);
+  repositories.branch(work, "tie", middle.fake);
+  run("tag", "v0.1.0", middle.real);
+  repositories.tag(work, "v0.1.0", middle.fake);
+  run("update-ref", "refs/remotes/origin/main", newest.real);
+  repositories.remote(work, "origin/main", newest.fake);
+  run("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main");
+  repositories.originHead(work, "origin/main");
+
+  const align = (text: string) =>
+    [...shas].reduce((one, [real, fake]) => one.split(real).join(fake), text);
+
+  return {
+    root,
+    work,
+    repositories,
+    io,
+    run,
+    align,
+    real: new GitAdapter(nodeIo()),
+    fake: new GitAdapter(io),
+    root0,
+    middle,
+    newest,
+  };
+}
+
+const okText = (result: { ok: boolean; text?: string; error?: string }) =>
+  result.ok ? (result.text ?? "") : `error:${result.error}`;
+
+describe("the fake git program and the adapter agree over refs", () => {
+  it("on the history text and its decorations", async () => {
+    const h = refsHistory();
+
+    for (const limit of [10, 2]) {
+      const real = await h.real.history(h.root, limit);
+      const fake = await h.fake.history(h.work, limit);
+
+      expect(okText(fake)).toBe(h.align(okText(real)));
+    }
+
+    const text = okText(await h.fake.history(h.work, 10));
+
+    expect(text).toContain("HEAD -> main, origin/main, origin/HEAD");
+    expect(text).toContain("tag: v0.1.0, tie, feature/x");
+    expect(text).toContain("R100\tsrc/b.txt\tsrc/c.txt");
+    expect(text).toContain("\nD\tgone.txt");
+    expect(text).toContain("\nM\tsrc/a.txt");
+    expect(text).toContain("\nA\tsrc/a.txt");
+  });
+
+  it("on the branch listing, its order with a tie, and the count", async () => {
+    const h = refsHistory();
+    const real = await h.real.branches(h.root, 10);
+    const fake = await h.fake.branches(h.work, 10);
+
+    expect(okText(fake)).toBe(h.align(okText(real)));
+    expect(okText(await h.fake.branches(h.work, 2))).toBe(
+      h.align(okText(await h.real.branches(h.root, 2))),
+    );
+    expect(await h.fake.branchCount(h.work)).toBe(
+      await h.real.branchCount(h.root),
+    );
+    expect(await h.fake.branchCount(h.work)).toBe(4);
+
+    const names = okText(fake)
+      .split("\n")
+      .filter((line) => line !== "")
+      .map((line) => line.split(String.fromCharCode(31))[0]);
+
+    expect(names).toEqual(["main", "feature/x", "tie", "spike"]);
+  });
+
+  it("on the default ref from origin", () => {
+    const h = refsHistory();
+
+    expect(h.fake.defaultRef(h.work)).toBe(h.real.defaultRef(h.root));
+    expect(h.fake.defaultRef(h.work)).toBe("origin/main");
+    expect(h.fake.resolveRef(h.work, "origin/main")).toBe(h.newest.fake);
+    expect(h.fake.resolveRef(h.work, "v0.1.0")).toBe(h.middle.fake);
+
+    const bare = new FakeIo();
+    const repositories = new FakeRepositories(bare.files);
+
+    bare.install("git", repositories.program());
+    bare.files.writeFile("/bare/a.txt", "a\n");
+    repositories.commitAll("/bare", "only");
+
+    expect(new GitAdapter(bare).defaultRef("/bare")).toBeNull();
+  });
+
+  it("on the commit detail and the tip summary, and an unknown ref", async () => {
+    const h = refsHistory();
+
+    for (const ref of ["HEAD", "feature/x", "v0.1.0", h.root0.real]) {
+      const fakeRef = ref === h.root0.real ? h.root0.fake : ref;
+
+      expect(await h.fake.commitDetail(h.work, fakeRef)).toBe(
+        await h.real.commitDetail(h.root, ref),
+      );
+      expect(await h.fake.tipSummary(h.work, fakeRef)).toBe(
+        await h.real.tipSummary(h.root, ref),
+      );
+    }
+
+    expect(await h.fake.commitDetail(h.work, "feature/x")).toBe(
+      `Ken${String.fromCharCode(31)}1700000100${String.fromCharCode(31)}Middle\n\nwith a body\n\n`,
+    );
+    expect(await h.real.commitDetail(h.root, "nope")).toBeNull();
+    expect(await h.fake.commitDetail(h.work, "nope")).toBeNull();
+    expect(await h.real.tipSummary(h.root, "nope")).toBeNull();
+    expect(await h.fake.tipSummary(h.work, "nope")).toBeNull();
+  });
+
+  it("on a verb made to fail", async () => {
+    const h = refsHistory();
+
+    h.repositories.fail(h.work, "log", "fatal: bad object HEAD");
+
+    expect(await h.fake.history(h.work, 10)).toEqual({
+      ok: false,
+      error: "fatal: bad object HEAD",
+    });
+
+    h.repositories.heal(h.work, "log");
+
+    expect((await h.fake.history(h.work, 10)).ok).toBe(true);
+
+    h.repositories.fail(h.work, "diff", "fatal: bad revision");
+
+    expect(await h.fake.diffRefs(h.work, "main", "spike")).toBeNull();
+  });
+});
