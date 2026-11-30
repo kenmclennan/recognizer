@@ -358,6 +358,7 @@ describe("the installed sensors and stored results the app reads from a snapshot
     const stored = storedResultsOf({
       revision: 2,
       documentOrder: ["crap"],
+      modules: { "a.py": { disc: "green", findings: [] } },
       refusals: {},
       lastRun: null,
       plugins: {
@@ -370,6 +371,7 @@ describe("the installed sensors and stored results the app reads from a snapshot
           freshness: null,
           shown: [],
           hidden: [],
+          visible: [{ id: "v" } as never],
           sentences: null,
           measured: ["a.py"],
           suites: [
@@ -383,6 +385,20 @@ describe("the installed sensors and stored results the app reads from a snapshot
             },
           ],
         },
+        unjudged: {
+          findings: { commit: "u" } as never,
+          overlay: null,
+          findingsProblem: null,
+          overlayProblem: null,
+          modifiedMs: null,
+          freshness: null,
+          shown: [],
+          hidden: [],
+          visible: null,
+          sentences: null,
+          measured: [],
+          suites: null,
+        },
         mutation: {
           findings: null,
           overlay: null,
@@ -392,6 +408,7 @@ describe("the installed sensors and stored results the app reads from a snapshot
           freshness: null,
           shown: null,
           hidden: null,
+          visible: null,
           sentences: null,
           measured: null,
           suites: null,
@@ -406,6 +423,7 @@ describe("the installed sensors and stored results the app reads from a snapshot
         modifiedMs: Date.parse("2026-11-24T10:00:00Z"),
         shown: [],
         hidden: [],
+        visible: [{ id: "v" }],
         sentences: null,
         measured: ["a.py"],
         suites: [
@@ -420,6 +438,9 @@ describe("the installed sensors and stored results the app reads from a snapshot
         ],
       },
     ]);
+    expect(stored.standing).toEqual({
+      "a.py": { disc: "green", findings: [] },
+    });
     expect(stored.findings.refused).toEqual([
       { name: "mutation", reason: "bad" },
     ]);

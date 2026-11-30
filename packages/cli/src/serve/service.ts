@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import {
   appSettingsProblem,
   createScan,
+  discoverPlugins,
   type FindingsRepository,
   type Git,
   type HistoricalPorts,
@@ -10,6 +11,7 @@ import {
   listRenamesSince,
   MemoisedComparisons,
   type PlanRequest,
+  publishedPrinciplesOf,
   Repository,
   type RunningScan,
   rangeMembers,
@@ -48,6 +50,7 @@ import { ScratchAdapter } from "../adapters/system/scratch-adapter.js";
 import { type Io, nodeIo } from "../cli.js";
 import { describingFor } from "../describing-container.js";
 import { errorText } from "../errors.js";
+import { manifestPorts } from "../manifest-ports.js";
 import { installedLanguages } from "../published-languages.js";
 import { scanPorts } from "../scan-container.js";
 import { liveScopes, processScope, StopScope } from "../stop-scope.js";
@@ -331,6 +334,9 @@ export class Service {
             this.structureOf(repository),
             optionalText(args, "tests"),
             readPolicy(this.shared, repository),
+            publishedPrinciplesOf(
+              discoverPlugins(manifestPorts(this.shared), ["sensor"]).plugins,
+            ),
           ),
         );
 

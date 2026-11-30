@@ -1,13 +1,6 @@
-import {
-  findingsStanding,
-  type Principle,
-  type SensorFindings,
-  type Violation,
-} from "@recognizer/core";
+import type { SensorFindings, Violation } from "@recognizer/core";
 import {
   type FindingNote,
-  findingsByModuleFrom,
-  narrowViolationRecord,
   type PolicyProblem,
   policyProblems,
   ruleText,
@@ -42,58 +35,30 @@ export function violationLine(violation: Violation): string {
 export function computeHealth(
   loaded: Pick<
     Loaded,
-    | "repository"
-    | "policy"
-    | "modules"
-    | "baseline"
-    | "findings"
-    | "split"
-    | "measured"
+    "repository" | "policy" | "findings" | "split" | "standing"
   > &
     Partial<Pick<Loaded, "baselineProblem">>,
-  published: readonly Principle[],
 ): Health {
   const notices: string[] = [];
-  const known = new Set(loaded.modules);
-  const policy = loaded.policy;
-  const accepted = new Set(loaded.baseline ?? []);
 
   if (loaded.baselineProblem != null) {
     notices.push(`baseline: ${loaded.baselineProblem}`);
   }
 
-  const scans = loaded.repository;
-  const measured = new Set(Object.values(loaded.measured).flat());
-  const shown: SensorFindings[] = [];
+  const documents: SensorFindings[] = [];
   const hidden: SensorFindings[] = [];
 
   for (const document of loaded.findings) {
-    const name = document.sensor.name;
-    const { shown: keep, hidden: drop } = loaded.split[name];
+    const { visible, hidden: drop } = loaded.split[document.sensor.name];
 
-    shown.push({ ...document, findings: keep });
+    documents.push({ ...document, findings: visible });
 
     if (drop.length > 0) {
       hidden.push({ ...document, findings: drop });
     }
   }
 
-  const visible = shown.map((document) => ({
-    ...document,
-    findings: document.findings.flatMap((record) => {
-      if (record.severity !== "violation") {
-        return [record];
-      }
-
-      const narrowed = narrowViolationRecord(record, accepted);
-
-      return narrowed === null ? [] : [narrowed];
-    }),
-  }));
-  const byModule = findingsByModuleFrom(visible, published);
-
-  const findingsOf = (id: string) =>
-    known.has(id) ? (byModule.get(id) ?? []) : [];
+  const findingsOf = (id: string) => loaded.standing[id]?.findings ?? [];
   const linesOf = (id: string) =>
     findingsOf(id).map((finding) =>
       finding.severity === "violation"
@@ -102,23 +67,13 @@ export function computeHealth(
     );
 
   return {
-    documents: visible,
+    documents,
     hidden,
-    disc: (id) => {
-      const found = findingsOf(id);
-
-      return findingsStanding(found).level === "violation"
-        ? "red"
-        : found.length > 0
-          ? "amber"
-          : measured.has(id)
-            ? "green"
-            : "grey";
-    },
+    disc: (id) => loaded.standing[id]?.disc ?? "grey",
     lines: linesOf,
     findings: findingsOf,
     notices,
-    policyProblems: policyProblems(scans, policy),
+    policyProblems: policyProblems(loaded.repository, loaded.policy),
   };
 }
 
