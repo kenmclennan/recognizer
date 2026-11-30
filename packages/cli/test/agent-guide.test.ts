@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { agentGuide } from "../src/agent-guide.js";
-import { run } from "../src/cli.js";
 import { COMMANDS } from "../src/commands.js";
 import { shortHelp } from "../src/help.js";
-import { fakeIo } from "./scan-helpers.js";
+import { cliRoot } from "./roots.js";
+import { FakeIo } from "./support/fake-io.js";
 
 describe("agent guide", () => {
-  it("is what help agents prints", () => {
-    const fake = fakeIo();
+  it("is what help agents prints", async () => {
+    const cli = cliRoot({ over: new FakeIo() });
 
-    expect(run(["help", "agents"], fake.io)).toBe(0);
-    expect(fake.out()).toBe(agentGuide());
+    expect(await cli.run(["help", "agents"])).toBe(0);
+    expect(cli.out()).toBe(agentGuide());
   });
 
   it("says .recognizer/ is never touched except config.yaml and policy.yaml, policy changes go through recognizer policy, and check --scan is not for agents", () => {
