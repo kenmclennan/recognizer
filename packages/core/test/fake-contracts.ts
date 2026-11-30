@@ -88,6 +88,33 @@ export const FAKE_CONTRACTS: FakeContract[] = [
     ],
   },
   {
+    fake: "packages/core/test/fakes/fake-recent-folders.ts",
+    fakeName: "FakeRecentFolders",
+    adapter: "packages/cli/src/adapters/filesystem/recent-folders-adapter.ts",
+    adapterName: "RecentFoldersAdapter",
+    proofs: [
+      "packages/cli/test/adapter-contract/recent-folders-adapter-contract.test.ts",
+    ],
+  },
+  {
+    fake: "packages/core/test/fakes/fake-recent-views.ts",
+    fakeName: "FakeRecentViews",
+    adapter: "packages/cli/src/adapters/filesystem/recent-views-adapter.ts",
+    adapterName: "RecentViewsAdapter",
+    proofs: [
+      "packages/cli/test/adapter-contract/recent-views-adapter-contract.test.ts",
+    ],
+  },
+  {
+    fake: "packages/core/test/fakes/fake-scan-ticks.ts",
+    fakeName: "FakeScanTicks",
+    adapter: "packages/cli/src/adapters/filesystem/scan-ticks-adapter.ts",
+    adapterName: "ScanTicksAdapter",
+    proofs: [
+      "packages/cli/test/adapter-contract/scan-ticks-adapter-contract.test.ts",
+    ],
+  },
+  {
     fake: "packages/cli/test/support/fake-io.ts",
     fakeName: "FakeIo",
     adapter: "packages/cli/src/cli.ts",

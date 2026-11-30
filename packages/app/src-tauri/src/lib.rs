@@ -11,12 +11,9 @@ pub mod fs_safe;
 mod launch;
 pub mod link;
 pub mod recent;
-pub mod recent_domain;
 pub mod repository;
 pub mod responsibilities;
 pub mod scan_run;
-pub mod scan_ticks;
-pub mod scan_ticks_domain;
 pub mod sensors;
 pub mod shutdown;
 pub mod socket;
@@ -241,56 +238,64 @@ fn choose_and_open(app: &AppHandle) {
     }
 }
 
-static RECENT_LOCK: Mutex<()> = Mutex::new(());
-
-fn recent_file(app: &AppHandle) -> Result<recent::JsonRecentFolders, String> {
-    app.path()
-        .app_config_dir()
-        .map(|dir| recent::JsonRecentFolders::new(recent::recent_file_in(&dir)))
-        .map_err(|error| error.to_string())
-}
-
-fn ticks_file(app: &AppHandle) -> Result<scan_ticks::JsonScanTicks, String> {
-    app.path()
-        .app_config_dir()
-        .map(|dir| scan_ticks::JsonScanTicks::new(scan_ticks::ticks_file_in(&dir)))
-        .map_err(|error| error.to_string())
-}
-
-fn update_recent(
-    app: &AppHandle,
-    change: impl FnOnce(&dyn recent_domain::RecentFoldersRepository) -> Result<Vec<PathBuf>, String>,
-) {
-    let result = {
-        let _guard = RECENT_LOCK
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
-
-        recent_file(app).and_then(|repository| change(&repository))
+fn recent_call(core: &CoreClient, op: &str, folder: Option<&Path>) -> Result<Vec<PathBuf>, String> {
+    let args = match folder {
+        Some(folder) => serde_json::json!({ "folder": folder.to_string_lossy() }),
+        None => serde_json::json!({}),
     };
+    let reply = core.call("recent", None, &format!("recent.folders.{op}"), args)?;
 
-    if let Err(error) = result {
-        eprintln!("recognizer: could not save the recent folders: {error}");
+    service_reply(&reply)?;
 
-        return;
+    Ok(folders_of(&reply).into_iter().map(PathBuf::from).collect())
+}
+
+fn folders_of(reply: &serde_json::Value) -> Vec<String> {
+    service_reply(reply)
+        .ok()
+        .and_then(|ok| ok.get("folders"))
+        .and_then(serde_json::Value::as_array)
+        .map(|folders| {
+            folders
+                .iter()
+                .filter_map(serde_json::Value::as_str)
+                .map(str::to_string)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn update_recent(app: &AppHandle, op: &str, folder: Option<&Path>) {
+    let core = app.state::<CoreClient>().inner().clone();
+
+    match recent_call(&core, op, folder) {
+        Ok(list) => rebuild_menu(app, list),
+        Err(error) => eprintln!("recognizer: could not save the recent folders: {error}"),
     }
-
-    rebuild_menu(app);
 }
 
 fn remember(app: &AppHandle, folder: &Path) {
-    update_recent(app, |repository| recent_domain::record(repository, folder));
+    update_recent(app, "record", Some(folder));
 }
 
-fn rebuild_menu(app: &AppHandle) {
+fn rebuild_menu(app: &AppHandle, recent: Vec<PathBuf>) {
     let handle = app.clone();
 
-    let _ = app.run_on_main_thread(move || match build_menu(&handle) {
+    let _ = app.run_on_main_thread(move || match build_menu(&handle, &recent) {
         Ok(menu) => {
             let _ = handle.set_menu(menu);
         }
         Err(error) => eprintln!("recognizer: could not rebuild the menu: {error}"),
     });
+}
+
+fn load_recent_menu(app: &AppHandle) {
+    let core = app.state::<CoreClient>().inner().clone();
+
+    match recent_call(&core, "read", None) {
+        Ok(list) => rebuild_menu(app, list),
+        Err(error) => eprintln!("recognizer: could not read the recent folders: {error}"),
+    }
 }
 
 fn open_recent(app: &AppHandle, folder: &Path) {
@@ -301,23 +306,20 @@ fn open_recent(app: &AppHandle, folder: &Path) {
             }
         }
         Err(message) => {
-            update_recent(app, |repository| recent_domain::forget(repository, folder));
+            update_recent(app, "forget", Some(folder));
             refuse(app, &message);
         }
     }
 }
 
 fn clear_recent(app: &AppHandle) {
-    update_recent(app, recent_domain::clear);
+    update_recent(app, "clear", None);
 }
 
-fn recent_submenu(app: &AppHandle) -> tauri::Result<Submenu<tauri::Wry>> {
-    let list = recent_file(app)
-        .map(|repository| recent_domain::recent_folders(&repository))
-        .unwrap_or_default();
+fn recent_submenu(app: &AppHandle, list: &[PathBuf]) -> tauri::Result<Submenu<tauri::Wry>> {
     let mut builder = SubmenuBuilder::new(app, "Open Recent");
 
-    for (folder, label) in list.iter().zip(recent::labels(&list)) {
+    for (folder, label) in list.iter().zip(recent::labels(list)) {
         let id = format!("{RECENT_PREFIX}{}", folder.to_string_lossy());
         let item = MenuItem::with_id(app, id, label, true, None::<&str>)?;
 
@@ -436,6 +438,17 @@ fn service_problem(reply: &serde_json::Value) -> Result<&serde_json::Value, Stri
             .iter()
             .find_map(|pointer| reply.pointer(pointer).and_then(serde_json::Value::as_str))
             .unwrap_or("the service could not check the settings")
+            .to_string()),
+    }
+}
+
+fn service_reply(reply: &serde_json::Value) -> Result<&serde_json::Value, String> {
+    match reply.get("ok") {
+        Some(value) => Ok(value),
+        None => Err(["/unavailable/hint", "/unavailable/reason", "/error"]
+            .iter()
+            .find_map(|pointer| reply.pointer(pointer).and_then(serde_json::Value::as_str))
+            .unwrap_or("the service could not answer")
             .to_string()),
     }
 }
@@ -565,14 +578,11 @@ fn handle_link(app: &AppHandle, url: &str) {
 fn handle_menu(app: &AppHandle, event: MenuEvent) {
     match event.id().as_ref() {
         "new-window" => spawn_open_window(app),
-        "open-folder" => match focused_target(app) {
-            OpenTarget::NewWindow => choose_and_open(app),
-            OpenTarget::AssignTo(_) => {
-                let app = app.clone();
+        "open-folder" => {
+            let app = app.clone();
 
-                std::thread::spawn(move || choose_and_open(&app));
-            }
-        },
+            std::thread::spawn(move || choose_and_open(&app));
+        }
         "recent-clear" => {
             let app = app.clone();
 
@@ -742,7 +752,7 @@ fn ask_to_quit(app: &AppHandle, count: usize) {
     }
 }
 
-fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+fn build_menu(app: &AppHandle, recent: &[PathBuf]) -> tauri::Result<Menu<tauri::Wry>> {
     let quit = MenuItem::with_id(
         app,
         "quit",
@@ -752,7 +762,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     )?;
     let new_window = MenuItem::with_id(app, "new-window", "New Window", true, Some("CmdOrCtrl+N"))?;
     let open = MenuItem::with_id(app, "open-folder", "Open...", true, Some("CmdOrCtrl+O"))?;
-    let recent = recent_submenu(app)?;
+    let recent = recent_submenu(app, recent)?;
     let rescan = MenuItem::with_id(app, "rescan", "Rescan", true, Some("CmdOrCtrl+R"))?;
     let open_in_editor = MenuItem::with_id(
         app,
@@ -934,13 +944,17 @@ fn setup_environment() -> serde_json::Value {
 }
 
 #[tauri::command]
-fn read_scan_ticks(
-    app: AppHandle,
-    window: WebviewWindow,
-) -> Result<scan_ticks_domain::ScanTicks, String> {
+fn read_scan_ticks(app: AppHandle, window: WebviewWindow) -> Result<serde_json::Value, String> {
     let folder = window_folder_path(&app, &window)?;
+    let core = app.state::<CoreClient>().inner().clone();
+    let reply = core.call(
+        &window_label(&window),
+        Some(&folder),
+        "ticks.read",
+        serde_json::json!({}),
+    )?;
 
-    Ok(scan_ticks_domain::read(&ticks_file(&app)?, &folder))
+    service_reply(&reply).cloned()
 }
 
 #[tauri::command]
@@ -952,26 +966,26 @@ fn write_scan_ticks(
     analysis: Option<bool>,
     ticked: Vec<String>,
     only_view: bool,
-    suites: Option<std::collections::BTreeMap<String, scan_ticks_domain::SuiteTicks>>,
+    suites: Option<serde_json::Value>,
     folds: Option<Vec<String>>,
 ) -> Result<(), String> {
     let folder = window_folder_path(&app, &window)?;
+    let core = app.state::<CoreClient>().inner().clone();
+    let reply = core.call(
+        &window_label(&window),
+        Some(&folder),
+        "ticks.write",
+        serde_json::json!({
+            "describe": describe,
+            "analysis": analysis,
+            "ticked": ticked,
+            "onlyView": only_view,
+            "suites": suites,
+            "folds": folds,
+        }),
+    )?;
 
-    scan_ticks_domain::write(
-        &ticks_file(&app)?,
-        &folder,
-        scan_ticks_domain::StoredTicks {
-            describe,
-            analysis: analysis.unwrap_or(true),
-            measure: false,
-            overlays: Vec::new(),
-            sensors: None,
-            ticked,
-            only_view,
-            suites: suites.unwrap_or_default(),
-            folds: folds.unwrap_or_default(),
-        },
-    )
+    service_reply(&reply).map(|_| ())
 }
 
 #[tauri::command]
@@ -1192,36 +1206,38 @@ fn watch_responsibilities(app: AppHandle, window: WebviewWindow) -> Result<(), S
     Ok(())
 }
 
-fn recent_views_file(app: &AppHandle) -> Result<recent::JsonRecentViews, String> {
-    app.path()
-        .app_config_dir()
-        .map(|dir| recent::JsonRecentViews::new(recent::recent_views_file_in(&dir)))
-        .map_err(|error| error.to_string())
-}
-
 #[tauri::command]
 fn read_recent_views(app: AppHandle, window: WebviewWindow) -> Result<Vec<String>, String> {
-    Ok(recent_domain::read_recent_views(
-        &recent_views_file(&app)?,
-        &window_folder_path(&app, &window)?,
-    ))
+    let folder = window_folder_path(&app, &window)?;
+    let core = app.state::<CoreClient>().inner().clone();
+    let reply = core.call(
+        &window_label(&window),
+        Some(&folder),
+        "recent.views.read",
+        serde_json::json!({}),
+    )?;
+
+    serde_json::from_value(
+        service_reply(&reply)?
+            .get("views")
+            .cloned()
+            .unwrap_or(serde_json::Value::Null),
+    )
+    .map_err(|error| error.to_string())
 }
 
 #[tauri::command]
-async fn record_recent_view(
-    app: AppHandle,
-    window: WebviewWindow,
-    name: String,
-) -> Result<(), String> {
-    let repository = recent_views_file(&app)?;
+fn record_recent_view(app: AppHandle, window: WebviewWindow, name: String) -> Result<(), String> {
     let folder = window_folder_path(&app, &window)?;
-    let checks = views::CoreViews::new(app.state::<CoreClient>().inner().clone());
+    let core = app.state::<CoreClient>().inner().clone();
+    let reply = core.call(
+        &window_label(&window),
+        Some(&folder),
+        "recent.views.record",
+        serde_json::json!({ "name": name }),
+    )?;
 
-    tauri::async_runtime::spawn_blocking(move || {
-        recent_domain::record_recent_view(&repository, &checks, &folder, &name)
-    })
-    .await
-    .map_err(|error| error.to_string())?
+    service_reply(&reply).map(|_| ())
 }
 
 #[tauri::command]
@@ -1346,7 +1362,11 @@ pub fn run() {
             app.manage(Drives::default());
             app.manage(Mutex::new(start_socket(&handle)));
             start_signal_listener(&handle);
-            app.set_menu(build_menu(&handle)?)?;
+            app.set_menu(build_menu(&handle, &[])?)?;
+
+            let loading = handle.clone();
+
+            std::thread::spawn(move || load_recent_menu(&loading));
 
             let opened_with = app
                 .deep_link()
@@ -1358,7 +1378,8 @@ pub fn run() {
 
             match opened_with {
                 Some(url) => handle_link(&handle, &url),
-                None => open_folder(&handle, initial.as_deref(), None)?,
+                None if initial.is_some() => spawn_open_folder(&handle, initial),
+                None => open_folder(&handle, None, None)?,
             }
 
             let for_links = handle.clone();
@@ -1449,10 +1470,56 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::{
-        folder_title, git_watch_continues, service_problem, service_settings, title_for, APP_TITLE,
+        folder_title, folders_of, git_watch_continues, service_problem, service_reply,
+        service_settings, title_for, APP_TITLE,
     };
     use crate::windows::WindowState;
     use tempfile::TempDir;
+
+    #[test]
+    fn service_reply_returns_the_ok_value_even_when_it_is_null() {
+        let null = serde_json::json!({ "ok": null });
+        let list = serde_json::json!({ "ok": { "folders": [] } });
+
+        assert_eq!(service_reply(&null), Ok(&serde_json::Value::Null));
+        assert_eq!(
+            service_reply(&list),
+            Ok(&serde_json::json!({ "folders": [] }))
+        );
+    }
+
+    #[test]
+    fn service_reply_names_the_unavailable_hint_then_reason_then_error() {
+        assert_eq!(
+            service_reply(&serde_json::json!({ "unavailable": { "hint": "h" } })),
+            Err("h".to_string())
+        );
+        assert_eq!(
+            service_reply(&serde_json::json!({ "unavailable": { "reason": "r" } })),
+            Err("r".to_string())
+        );
+        assert_eq!(
+            service_reply(&serde_json::json!({ "error": "e" })),
+            Err("e".to_string())
+        );
+    }
+
+    #[test]
+    fn service_reply_falls_back_when_the_reply_says_nothing() {
+        assert_eq!(
+            service_reply(&serde_json::json!({})),
+            Err("the service could not answer".to_string())
+        );
+    }
+
+    #[test]
+    fn recent_folders_of_a_reply_keeps_only_strings() {
+        assert_eq!(
+            folders_of(&serde_json::json!({ "ok": { "folders": ["/a", "/b"] } })),
+            vec!["/a".to_string(), "/b".to_string()]
+        );
+        assert!(folders_of(&serde_json::json!({ "error": "x" })).is_empty());
+    }
 
     fn read(relative: &str) -> String {
         std::fs::read_to_string(format!("{}/{relative}", env!("CARGO_MANIFEST_DIR"))).unwrap()
