@@ -7,8 +7,8 @@ import {
   withIdentities,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { DigestAdapter } from "../src/adapters/system/digest-adapter.js";
-import { allParsers, ruleNamed } from "./duplication-helpers.js";
+import { DigestAdapter } from "../../src/adapters/system/digest-adapter.js";
+import { allParsers, ruleNamed } from "../duplication-helpers.js";
 
 const SETTINGS = DEFAULT_DUPLICATION_SETTINGS;
 

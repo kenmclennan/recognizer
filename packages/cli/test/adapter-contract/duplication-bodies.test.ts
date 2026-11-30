@@ -5,7 +5,7 @@ import {
   vocabularyOf,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { allParsers, ruleNamed } from "./duplication-helpers.js";
+import { allParsers, ruleNamed } from "../duplication-helpers.js";
 
 async function bodies(
   grammar: Grammar,
