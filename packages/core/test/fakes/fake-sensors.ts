@@ -1,13 +1,13 @@
-import {
-  type DeclaredMetric,
-  type FindingsRepository,
-  type PluginEvent,
-  ResultAccumulator,
-  type RunEntry,
-  type SenseCall,
-  type SensorReport,
-  type Sensors,
+import type {
+  ManifestRead,
+  PluginEvent,
+  SensorFindings,
+  SensorReport,
+  Sensors,
+  SpawnCall,
+  Spawned,
 } from "../../src/index.js";
+import type { FakeFindingsRepository } from "./fake-findings-repository.js";
 
 export interface InventedSensor {
   name: string;
@@ -22,21 +22,21 @@ export interface InventedSensor {
   runCommand?: string[];
 }
 
-export interface ScriptedReport {
-  events: PluginEvent[];
-  metrics?: DeclaredMetric[];
+export interface ScriptedRun {
+  events?: PluginEvent[];
+  document?: Partial<SensorFindings>;
+  spawned?: Partial<Spawned>;
 }
 
 export class FakeSensors implements Sensors {
-  readonly scripted = new Map<string, ScriptedReport>();
-  findings: FindingsRepository | null = null;
+  readonly scripted = new Map<string, ScriptedRun>();
+  findings: FakeFindingsRepository | null = null;
   readonly installed = new Map<string, InventedSensor>();
   readonly suites: string[] = [];
   readonly unavailable = new Set<string>();
   readonly reports: SensorReport[] = [];
   readonly ran: { name: string; command: string[] }[] = [];
-  readonly calls: { scope: SenseCall["scope"]; modified: boolean | null }[] =
-    [];
+  readonly calls: { name: string; commit: string; output: string }[] = [];
   started: Promise<void>;
   private signalStarted: () => void = () => {};
   private release: () => void = () => {};
@@ -65,72 +65,62 @@ export class FakeSensors implements Sensors {
     return this.reports;
   }
 
-  async run(call: SenseCall): Promise<void> {
-    this.calls.push({ scope: call.scope, modified: call.modified });
+  readManifest(_limits: unknown, command: string[]): ManifestRead {
+    const known = [...this.installed.values()].some(
+      (one) => one.manifestCommand?.join(" ") === command.join(" "),
+    );
 
-    for (const sensor of call.selected) {
-      call.onStart(sensor.name);
-      this.log.push(`sense:${sensor.name}`);
-      this.ran.push({ name: sensor.name, command: sensor.command });
-
-      if (this.installed.get(sensor.name)?.held) {
-        this.signalStarted();
-        await this.releasing;
-      }
-
-      this.report(call, sensor.name);
-
-      const entry: RunEntry = {
-        name: sensor.name,
-        command: sensor.command,
-        status: 0,
-        outcome: "ok",
-        duration_ms: 1,
-        stderr: "",
-      };
-
-      call.onEntry(entry);
-    }
+    return known
+      ? { ok: true, manifest: { version: "1", metrics: [] } as never }
+      : { ok: false, reason: `${command.join(" ")} could not be started` };
   }
 
-  private report(call: SenseCall, name: string): void {
-    const script = this.scripted.get(name);
-
-    if (script === undefined || this.findings === null) {
-      return;
-    }
-
-    const accumulator = new ResultAccumulator({
-      name,
-      version: "1",
-      metrics: script.metrics ?? [],
+  async spawn(call: SpawnCall): Promise<Spawned> {
+    this.calls.push({
+      name: call.name,
       commit: call.commit,
-      scope: call.scope,
+      output: call.output,
     });
+    this.log.push(`sense:${call.name}`);
+    this.ran.push({ name: call.name, command: call.command });
 
-    for (const event of script.events) {
-      try {
-        accumulator.take(event);
-      } catch {}
+    if (this.installed.get(call.name)?.held) {
+      this.signalStarted();
+      await this.releasing;
     }
 
-    const { document, overlay } = accumulator.complete({
-      modified: call.modified ?? true,
-    });
+    const script = this.scripted.get(call.name);
 
-    this.findings.stage(
-      call.root,
-      call.scope,
-      {
-        sensor: document.sensor,
-        commit: document.commit,
-        modified: document.modified,
-        settings: document.settings,
+    for (const event of script?.events ?? []) {
+      call.onEvent(call.name, event);
+    }
+
+    if (!call.reporting() && this.findings !== null) {
+      const document: SensorFindings = {
+        sensor: { name: call.name, version: "1" },
+        commit: call.commit,
+        modified: false,
+        settings: {},
         findings: [],
-        inputs: (document.inputs as Record<string, string> | undefined) ?? {},
-      },
-      overlay,
-    );
-    this.findings.settle(call.root, call.scope, name, "complete");
+        ...script?.document,
+      };
+
+      this.findings.stored.set(call.name, {
+        name: call.name,
+        status: "read",
+        document,
+      });
+    }
+
+    return {
+      reason: null,
+      command: call.command,
+      status: 0,
+      stderr: "",
+      diagnosis: null,
+      firstWorked: null,
+      suites: [],
+      ...script?.spawned,
+    };
   }
 }

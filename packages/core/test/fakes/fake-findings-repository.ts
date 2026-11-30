@@ -1,4 +1,5 @@
 import type {
+  AccumulatedDocument,
   AccumulatedOverlay,
   CommitResults,
   FindingsRepository,
@@ -145,6 +146,27 @@ export class FakeFindingsRepository implements FindingsRepository {
       findings: [],
       inputs: report.inputs,
     };
+  }
+
+  documentOfAccumulated(
+    document: AccumulatedDocument,
+    expected: { name: string; commit: string },
+  ): SensorFindings {
+    if (document.sensor.name !== expected.name) {
+      throw new Error(
+        `findings are for ${document.sensor.name}, not ${expected.name}`,
+      );
+    }
+
+    if (document.commit !== expected.commit) {
+      throw new Error(
+        `findings are for commit ${document.commit}, not ${expected.commit}`,
+      );
+    }
+
+    const { findings_version: _version, ...facts } = document;
+
+    return { ...facts, findings: [] } as unknown as SensorFindings;
   }
 
   stage(

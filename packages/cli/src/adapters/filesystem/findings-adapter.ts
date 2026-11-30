@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import {
+  type AccumulatedDocument,
   type AccumulatedOverlay,
   type CommitResults,
   type FindingsRepository,
@@ -190,6 +191,13 @@ export class FindingsAdapter implements FindingsRepository {
 
       throw error;
     }
+  }
+
+  documentOfAccumulated(
+    document: AccumulatedDocument,
+    expected: { name: string; commit: string },
+  ): SensorFindings {
+    return readSensorFindings(document, expected);
   }
 
   documentOfReport(report: ReportedFindings): SensorFindings {

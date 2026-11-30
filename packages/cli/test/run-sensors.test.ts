@@ -1,13 +1,13 @@
 import { measuredInputs, Repository } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { stopEverything } from "../src/cli.js";
-import { runSensors } from "../src/run-sensors.js";
 import { repositoryFrom } from "./repository-from.js";
 import {
   COMMIT,
   event,
   pluginCommand,
   pluginFile,
+  senseWith,
   setup,
   stagingOnly,
 } from "./run-sensors-plugin.js";
@@ -50,7 +50,7 @@ describe("runSensors diagnosis", () => {
 process.stderr.write(${JSON.stringify(DIAGNOSIS.line)} + "\\n");
 process.exit(2);`,
       );
-      const [entry] = await runSensors({
+      const [entry] = await senseWith({
         io,
         findings: stagingOnly(io),
         root,
@@ -77,7 +77,7 @@ process.exit(2);`,
         failing: { count: 3, names: ["a", "b", "c"] },
       }),
     );
-    const [entry] = await runSensors({
+    const [entry] = await senseWith({
       io,
       findings: stagingOnly(io),
       root,
@@ -98,7 +98,7 @@ process.exit(2);`,
       root,
       `process.stderr.write("plain reason\\n");\nprocess.exit(2);`,
     );
-    const [entry] = await runSensors({
+    const [entry] = await senseWith({
       io,
       findings: stagingOnly(io),
       root,
@@ -124,7 +124,7 @@ process.exit(2);`,
       setInterval(() => {}, 1000);
     `,
     );
-    const running = runSensors({
+    const running = senseWith({
       io,
       findings: stagingOnly(io),
       root,
@@ -149,7 +149,7 @@ process.exit(2);`,
         line: "3 tests failed, so coverage may read low",
       };
       const writing = pluginFile(root, WRITES_DIAGNOSIS(diagnosis));
-      const [entry] = await runSensors({
+      const [entry] = await senseWith({
         io,
         findings: stagingOnly(io),
         root,
@@ -176,7 +176,7 @@ process.exit(2);`,
         unmeasured: true,
       };
       const writing = pluginFile(root, WRITES_DIAGNOSIS(diagnosis));
-      const [entry] = await runSensors({
+      const [entry] = await senseWith({
         io,
         findings: stagingOnly(io),
         root,
@@ -210,7 +210,7 @@ process.exit(2);`,
         root,
         `process.stderr.write(${JSON.stringify(line)} + "\\n");\nprocess.stderr.write("plain\\n");\nprocess.exit(2);`,
       );
-      const [entry] = await runSensors({
+      const [entry] = await senseWith({
         io,
         findings: stagingOnly(io),
         root,
@@ -264,7 +264,7 @@ describe("sense entry figures", () => {
       now: over.wall ?? reading,
       awake: reading,
     };
-    const [entry] = await runSensors({
+    const [entry] = await senseWith({
       io: ticking,
       findings: stagingOnly(ticking),
       root,
@@ -475,7 +475,7 @@ describe("runSensors recording inputs", () => {
   const run = async (script: string) => {
     const { root, io } = setup();
     const file = pluginFile(root, script);
-    const [entry] = await runSensors({
+    const [entry] = await senseWith({
       io,
       findings: stagingOnly(io),
       root,

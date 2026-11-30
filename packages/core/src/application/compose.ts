@@ -181,6 +181,7 @@ function bindDecisions(
     clock: ports.clock,
     catalog: ports.catalog,
     files: ports.files,
+    findings: ports.findings,
   };
   const describing: DescribingPorts = {
     describer: ports.describer,

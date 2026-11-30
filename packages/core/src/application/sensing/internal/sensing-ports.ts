@@ -1,4 +1,5 @@
 import type { ConfigRepository } from "../../../domain/config-repository.js";
+import type { FindingsRepository } from "../../../domain/findings-repository.js";
 import type { Clock } from "../../shared/ports/clock.js";
 import type { SelectionFiles } from "../ports/selection-files.js";
 import type { SensorCatalog } from "../ports/sensor-catalog.js";
@@ -10,4 +11,5 @@ export interface SensingPorts {
   clock: Clock;
   catalog: SensorCatalog;
   files: SelectionFiles;
+  findings: FindingsRepository;
 }
