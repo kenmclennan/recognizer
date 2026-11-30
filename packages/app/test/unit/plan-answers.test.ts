@@ -1,14 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { NO_CHANGES } from "../../src/footer-scan";
-import {
-  createPlanAnswers,
-  latestPlanOnly,
-  planStampOf,
-} from "../../src/plan-answers";
+import { createPlanAnswers, latestPlanOnly } from "../../src/plan-answers";
 import type { PlanRequest, ScanPlanView } from "../../src/scan-freshness";
 import { NO_RUN, type PanelInput, scanPanel } from "../../src/scan-panel-model";
 import { configOf, plainSensor } from "../fixtures";
-import { type DocScan, repositoryFrom } from "./repository-from";
 
 const request = (changed: string[] = []): PlanRequest => ({
   repository: ".",
@@ -153,7 +148,7 @@ describe("plan answers", () => {
     expect(await older).toBeNull();
   });
 
-  it("asks the service once per distinct request and stamp", async () => {
+  it("asks the service once per distinct request and revision key", async () => {
     const asked: PlanRequest[] = [];
     const answers = createPlanAnswers(
       async (one) => {
@@ -170,46 +165,5 @@ describe("plan answers", () => {
     answers.ask(request(), "t");
 
     expect(asked).toHaveLength(3);
-  });
-});
-
-describe("plan stamp", () => {
-  const stamp = (over: Partial<PanelInput> = {}) =>
-    planStampOf({ ...panelInput(null), ...over });
-
-  it("is equal for equal inputs", () => {
-    expect(stamp()).not.toBe("");
-    expect(stamp()).toBe(stamp());
-  });
-
-  it("changes when a measured fact, the tests, the describer or a line kind changes", () => {
-    const crap = (measured: object) => [
-      { name: "crap", status: "ran" as const, measured } as never,
-    ];
-
-    expect(stamp({ sensors: crap({ tests: "a" }) })).not.toBe(
-      stamp({ sensors: crap({ tests: "b" }) }),
-    );
-    expect(stamp({ tests: "a" })).not.toBe(stamp({ tests: "b" }));
-    expect(stamp({ describerRegistered: true })).not.toBe(stamp());
-    expect(
-      stamp({
-        lines: { modules: ["a.py"], of: () => ({ kind: "missing" }) },
-      }),
-    ).not.toBe(stamp());
-  });
-
-  it("changes when an extraction hash changes and not when the clock does", () => {
-    const scans = (hash: string) =>
-      repositoryFrom([
-        {
-          modules: [],
-          edges: [],
-          files: [{ path: "a.py", hash }],
-        } as unknown as DocScan,
-      ]);
-
-    expect(stamp({ scans: scans("x") })).not.toBe(stamp({ scans: scans("y") }));
-    expect(stamp({ now: 1 })).toBe(stamp({ now: 2 }));
   });
 });

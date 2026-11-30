@@ -6,6 +6,7 @@ export type RepositoryStateHolder = {
   start(): Promise<void>;
   latest(): Promise<RepositoryState>;
   current(): RepositoryState | null;
+  revisionKey(): string;
   onRevision(handler: (state: RepositoryState) => void): () => void;
   onInputsChange(handler: () => void): () => void;
   stop(): void;
@@ -68,6 +69,9 @@ export function createRepositoryStateHolder(
     },
     current() {
       return held?.state ?? null;
+    },
+    revisionKey() {
+      return held === null ? "none" : `${held.stream}:${held.state.revision}`;
     },
     onRevision(handler) {
       revisions.add(handler);
