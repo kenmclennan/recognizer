@@ -4,7 +4,6 @@ packages/app/test/roots.ts
 packages/app/test/scan-panel-look-root-support.ts
 packages/app/test/setup-fake.ts
 packages/app/test/unit/explorer-health-principles.test.ts
-packages/app/test/unit/explorer-views-look.test.ts
 packages/app/test/unit/findings-panel-look-root.test.ts
 packages/app/test/unit/freshness-look.test.ts
 packages/app/test/unit/layout-worker-build.test.ts
