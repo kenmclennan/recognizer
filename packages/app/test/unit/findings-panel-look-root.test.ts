@@ -214,7 +214,7 @@ const SCENARIOS = (): Record<string, LookScenario> => ({
 
 const HARNESS = (recordings: unknown) => `
 window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
-import { drawRecording } from ${JSON.stringify(here("../test/look-draw.ts"))};
+import { drawRecording, settle } from ${JSON.stringify(here("../test/look-draw.ts"))};
 import { pageAnswers } from ${JSON.stringify(here("../test/look-answers.ts"))};
 ${FAKE_WORKER}
 const plainWorker = window.__fakeWorker;
@@ -237,7 +237,7 @@ const recordings = ${JSON.stringify(recordings)};
 const ids = ${JSON.stringify(IDS)};
 const groupedIds = ${JSON.stringify(GROUPED_IDS)};
 
-const tick = () => new Promise((resolve) => setTimeout(resolve, 60));
+const tick = () => settle();
 let lastQ = "";
 const click = (node) => { if (!node) throw new Error("click on nothing after " + lastQ + " :: " + (document.querySelector(".findings-panel")?.textContent || "").slice(0, 200)); return node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); };
 const press = (key) => document.body.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));

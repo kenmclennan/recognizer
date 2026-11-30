@@ -974,7 +974,7 @@ const realSetInterval = window.setInterval.bind(window);
 window.setInterval = (fn, ms, ...rest) => (ms === 60000 && ageTicks.push(fn), realSetInterval(fn, ms, ...rest));
 const gates = [];
 const heldCount = () => gates.reduce((n, g) => n + g.waiting, 0);
-const until = async (ready, what) => { for (let waited = 0; !ready(); waited += 5) { if (waited >= 20000) throw new Error("timed out waiting for " + what + " :: " + (window.__lookDbg ? window.__lookDbg() : "") + " :: " + (document.querySelector(".scan-panel")?.textContent || "").slice(0, 400) + " :: " + (document.querySelector(".footer")?.textContent || "").slice(0, 200)); await new Promise((resolve) => setTimeout(resolve, 5)); } };
+const until = async (ready, what) => { for (let waited = 0; !ready(); waited += 1) { if (waited >= 20000) throw new Error("timed out waiting for " + what + " :: " + (window.__lookDbg ? window.__lookDbg() : "") + " :: " + (document.querySelector(".scan-panel")?.textContent || "").slice(0, 400) + " :: " + (document.querySelector(".footer")?.textContent || "").slice(0, 200)); await new Promise((resolve) => setTimeout(resolve, 0)); } };
 const started = (m) => until(() => m.starts().length > 0, "the start request");
 const idle = (m) => until(() => m.q(".scan-run") !== null && m.q(".scan-stop") === null, "the Scan button after the run");
 const runnable = (m) => until(() => m.q(".scan-run") !== null, "the Scan button");
@@ -1035,7 +1035,6 @@ async function draw(name, options = {}) {
     ...(options.until === undefined ? {} : { until: options.until }),
     ...(options.hold === undefined ? {} : { hold: options.hold }),
     ...(options.carried === undefined ? {} : { carried: options.carried }),
-    ...(options.gap === undefined ? {} : { gap: options.gap }),
   }).catch((e) => { throw new Error(String(e.message).slice(-100) + " REJ " + window.__rej + " DBG " + dbgInfo.slice(0, 80) + " opt " + JSON.stringify(Object.keys(options))); });
   live = drawn;
   await tick();
@@ -1216,7 +1215,7 @@ await group(["settingsError"], async () => {
 export const GROUPS2A = `
 await group(["scopeNone","scopeUntitled","scopeUntitledOn","scopeOff","scopeOn","scopeRunning","scopeRan","scopeOffRan"], async () => {
   const start = gated("scan.start");
-  const sc = await draw("scope", { until: "idle", gap: 0, hold: start.hold, page: { views: [{ name: "demo", text: viewJson(commitOf("scope"), [{ kind: "pick", module: "app/a.py" }]) }] } });
+  const sc = await draw("scope", { until: "idle", hold: start.hold, page: { views: [{ name: "demo", text: viewJson(commitOf("scope"), [{ kind: "pick", module: "app/a.py" }]) }] } });
   await sc.openScan();
   const scopeOf = () => ({ switches: sc.all(".scan-scope").length, caption: sc.q(".scan-scope-canvas")?.textContent ?? null, on: sc.q(".scan-scope-canvas")?.getAttribute("aria-pressed") ?? null, all: sc.q(".scan-scope-all")?.textContent ?? null, disabled: sc.q(".scan-scope-canvas")?.disabled ?? null });
   const stateOf = (key) => sc.rows().find((r) => r.key === key)?.state;

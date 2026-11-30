@@ -14,7 +14,7 @@ const HARNESS = `
 import { openSetupModal } from ${JSON.stringify(here("setup-modal-view.ts"))};
 import { CLEAN_DOCTOR, fakeSetup } from ${JSON.stringify(here("../test/setup-fake.ts"))};
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 40));
+const settle = async () => { for (let turn = 0; turn < 20; turn += 1) await new Promise((resolve) => setTimeout(resolve, 0)); };
 const LOG_SENTENCE = "A log of this run";
 const box = (node) => { const r = node.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
 const facts = { screens: {}, lifecycle: {}, rowClicks: {} };
