@@ -16,7 +16,7 @@ export class ViewRange {
     const head = text.slice(at + 2);
 
     return ViewRange.isValidRef(base) && ViewRange.isValidRef(head)
-      ? { base, head }
+      ? { base, head, kind: { kind: "other" } }
       : null;
   }
 

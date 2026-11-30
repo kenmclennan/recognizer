@@ -62,3 +62,46 @@ describe("ViewName", () => {
     }
   });
 });
+
+describe("ViewName.fromTitle", () => {
+  it("slugs the worked examples", () => {
+    expect(
+      ViewName.fromTitle(
+        "feat(app): one commits filter hides rows with nothing to show on every tab",
+      ),
+    ).toBe("feat-app-one-commits-filter-hides-rows-with-nothing-to-show-on");
+    expect(
+      ViewName.fromTitle(
+        "#1026 feat(app): show a function's body length on the inspector card",
+      ),
+    ).toBe("1026-feat-app-show-a-function-s-body-length-on-the-inspector");
+    expect(ViewName.fromTitle("4 commits, f8b2b6e to 3b3380c")).toBe(
+      "4-commits-f8b2b6e-to-3b3380c",
+    );
+  });
+
+  it("keeps 64 exactly when the next character is a dash", () => {
+    expect(ViewName.fromTitle(`${"a".repeat(64)} b`)).toBe("a".repeat(64));
+  });
+
+  it("cuts back to the last dash when the next character is not one", () => {
+    expect(ViewName.fromTitle(`${"a".repeat(63)} b`)).toBe("a".repeat(63));
+    expect(ViewName.fromTitle("a".repeat(70))).toBe("a".repeat(64));
+  });
+
+  it("gives an empty name for only symbols", () => {
+    expect(ViewName.fromTitle("!!!")).toBe("");
+  });
+
+  it("always passes ViewName or is empty", () => {
+    for (const title of [
+      "x ".repeat(80),
+      "Ünïcode título longer than sixty four characters, surely, yes it is",
+      "-- leading",
+    ]) {
+      const name = ViewName.fromTitle(title);
+
+      expect(name === "" || ViewName.isValid(name)).toBe(true);
+    }
+  });
+});

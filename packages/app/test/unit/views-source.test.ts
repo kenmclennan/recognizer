@@ -98,6 +98,39 @@ describe("the views source", () => {
     await expect(refusing.remove("a")).rejects.toThrow("x");
   });
 
+  it("saves a change view without its kind, which the file never holds", async () => {
+    const calls: Record<string, unknown>[] = [];
+    const source = createViewsSource((async (
+      _command: string,
+      args: Record<string, unknown> = {},
+    ) => {
+      calls.push(args);
+
+      return { ok: { text: "saved\n" } };
+    }) as never);
+
+    await source.save("a", {
+      schema_version: 4,
+      description: "d",
+      commit: null,
+      steps: [],
+      change: {
+        base: "b",
+        head: "h",
+        name: "branch h",
+        kind: { kind: "branch", name: "h" },
+      },
+    });
+
+    const sent = calls[0] as { args: { view: { change?: object } } };
+
+    expect(sent.args.view.change).toEqual({
+      base: "b",
+      head: "h",
+      name: "branch h",
+    });
+  });
+
   it("maps a members reply to the port's snake-case file fields", async () => {
     const source = createViewsSource((async () => ({
       ok: {

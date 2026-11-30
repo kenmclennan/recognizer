@@ -53,7 +53,13 @@ describe("validateView", () => {
       readFileSync(join(EXAMPLES, "valid", file), "utf8"),
     );
 
-    expect(validateView(value)).toEqual(value);
+    const read = JSON.parse(JSON.stringify(validateView(value)));
+
+    if (read.change !== undefined) {
+      delete read.change.kind;
+    }
+
+    expect(read).toEqual(value);
   });
 
   it.each(readdirSync(join(EXAMPLES, "invalid")))("rejects %s", (file) => {
@@ -414,9 +420,10 @@ describe("change views", () => {
       "change",
       "steps",
     ]);
-    expect(migrateView(validateView(JSON.parse(text))).change).toEqual(
-      change.change,
-    );
+    expect(migrateView(validateView(JSON.parse(text))).change).toEqual({
+      ...change.change,
+      kind: { kind: "other" },
+    });
     expect(Object.keys(JSON.parse(text))).toEqual([
       "schema_version",
       "description",

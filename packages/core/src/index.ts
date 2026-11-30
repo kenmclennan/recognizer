@@ -341,6 +341,7 @@ export * from "./domain/unknown-files.js";
 export * from "./domain/unmeasured-metrics.js";
 export * from "./domain/violation.js";
 export * from "./domain/visualisation/caller-index.js";
+export * from "./domain/visualisation/change-kind.js";
 export * from "./domain/visualisation/stale-reason.js";
 export * from "./domain/visualisation/view.js";
 export * from "./domain/visualisation/view-name.js";

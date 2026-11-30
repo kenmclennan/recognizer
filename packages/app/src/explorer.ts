@@ -7,6 +7,7 @@ import type {
 import {
   ageText,
   type ChangeFacts,
+  type ChangeKind,
   type DescribeAsk,
   type DescribeHalt,
   findingsHeader,
@@ -17,6 +18,7 @@ import {
   View,
   type ViewChange,
   type ViewFields,
+  ViewName,
   ViewRange,
 } from "@recognizer/core";
 import type {
@@ -49,9 +51,7 @@ import {
 import {
   type ChangeCounts,
   type ChangeSummary,
-  kindOfChange,
   summariseChange,
-  viewNameFrom,
 } from "./change-summary";
 import {
   ageOf,
@@ -1207,10 +1207,16 @@ export function showExplorer(
       }
 
       render();
-      void openRange(request.base, request.head, request.what, request.name, {
-        kind: row.kind,
-        ref: request.head,
-      });
+      void openRange(
+        request.base,
+        request.head,
+        request.what,
+        { name: request.name, kind: request.kind },
+        {
+          kind: row.kind,
+          ref: request.head,
+        },
+      );
     },
     setMode(mode) {
       commitsSelection.setMode(mode);
@@ -2178,7 +2184,7 @@ export function showExplorer(
     range: string,
     token: number,
   ) {
-    const kind = kindOfChange(change);
+    const kind = change.kind;
     const fetched =
       kind.kind === "commit" ||
       (name === DRAFT_VIEW && (kind.kind === "branch" || kind.kind === "pr"));
@@ -2834,6 +2840,7 @@ export function showExplorer(
         base: range.base,
         head: range.head,
         ...(range.name === undefined ? {} : { name: range.name }),
+        kind: range.kind,
       },
     });
 
@@ -2856,7 +2863,7 @@ export function showExplorer(
     base: string,
     head: string,
     what: string,
-    name: string,
+    named: { name: string; kind: ChangeKind },
     row: { kind: PickRow["kind"]; ref: string },
   ) {
     const from = savedView();
@@ -2866,13 +2873,14 @@ export function showExplorer(
       unsavedDialog.show(
         from,
         `Opening the range closes the open view. ${LOSS_WARNING}`,
-        (choice) => void chooseRange(from, base, head, what, name, row, choice),
+        (choice) =>
+          void chooseRange(from, base, head, what, named, row, choice),
       );
 
       return;
     }
 
-    openRangeNow(base, head, what, name, row);
+    openRangeNow(base, head, what, named, row);
   }
 
   async function chooseRange(
@@ -2880,7 +2888,7 @@ export function showExplorer(
     base: string,
     head: string,
     what: string,
-    name: string,
+    named: { name: string; kind: ChangeKind },
     row: { kind: PickRow["kind"]; ref: string },
     choice: UnsavedChoice,
   ) {
@@ -2904,17 +2912,17 @@ export function showExplorer(
       }
     }
 
-    openRangeNow(base, head, what, name, row);
+    openRangeNow(base, head, what, named, row);
   }
 
   function openRangeNow(
     base: string,
     head: string,
     what: string,
-    name: string,
+    named: { name: string; kind: ChangeKind },
     row: { kind: PickRow["kind"]; ref: string },
   ) {
-    const view = draftOf({ base, head, name });
+    const view = draftOf({ base, head, ...named });
     const token = ++openToken;
 
     commitsOpening = { what, kind: row.kind, ref: row.ref };
@@ -4124,7 +4132,7 @@ export function showExplorer(
     return summary === null
       ? null
       : {
-          name: viewNameFrom(summary.title),
+          name: ViewName.fromTitle(summary.title),
           title: summary.title,
           description: summary.saveDescription,
         };
@@ -5090,7 +5098,7 @@ export function showExplorer(
     }
 
     if (info.state === "head-missing") {
-      const kind = kindOfChange(change);
+      const kind = change.kind;
       const ref = kind.kind === "pr" ? `pull/${kind.number}/head` : change.head;
 
       return `The head of this change is not in this repository's local objects, so its files cannot be read. Fetch it, then reopen the view: \`git fetch origin ${ref}\``;

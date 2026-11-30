@@ -1478,7 +1478,11 @@ describe("change views", () => {
     expect(byName.gone?.stale).toEqual([
       { kind: "head-missing", head: "ghost" },
     ]);
-    expect(byName.live?.change).toEqual({ base: "main", head: "feat" });
+    expect(byName.live?.change).toEqual({
+      base: "main",
+      head: "feat",
+      kind: { kind: "other" },
+    });
 
     const text = go(fake, "list").out;
 

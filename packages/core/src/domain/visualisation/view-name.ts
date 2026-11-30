@@ -13,6 +13,30 @@ export class ViewName {
     return ViewName.isValid(text) ? new ViewName(text) : null;
   }
 
+  static fromTitle(title: string): string {
+    const slug = title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+
+    if (slug.length <= ViewName.MAX_LENGTH) {
+      return slug;
+    }
+
+    const kept =
+      slug[ViewName.MAX_LENGTH] === "-"
+        ? slug.slice(0, ViewName.MAX_LENGTH)
+        : ViewName.cutBack(slug.slice(0, ViewName.MAX_LENGTH));
+
+    return kept.replace(/-+$/, "");
+  }
+
+  private static cutBack(head: string): string {
+    const dash = head.lastIndexOf("-");
+
+    return dash > 0 ? head.slice(0, dash) : head;
+  }
+
   private constructor(readonly value: string) {}
 
   toString(): string {

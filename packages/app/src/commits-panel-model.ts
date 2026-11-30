@@ -1,10 +1,12 @@
 import type {
   BranchRow,
+  ChangeKind,
   Checks,
   ExtractionSelection,
   HistoryRow,
   PullRequestRow,
 } from "@recognizer/core";
+import { ChangeKinds } from "@recognizer/core";
 import type { ChangeClassification, FileChange } from "recognizer";
 import { classifyChanges } from "recognizer";
 import type { RefFacts } from "./commits-port";
@@ -17,6 +19,7 @@ export type PickRow = {
   label: string;
   sub: string;
   defaultFrom: string | null;
+  number?: number;
 };
 
 export type BranchEntry = {
@@ -34,6 +37,7 @@ export type OpenRequest = {
   head: string;
   what: string;
   name: string;
+  kind: ChangeKind;
 };
 
 export type CommitsTabName = "history" | "branches" | "prs";
@@ -68,6 +72,29 @@ function whatOf(row: PickRow): string {
     : row.kind === "branch"
       ? `branch ${row.label}`
       : `pull request ${row.label}`;
+}
+
+function openOf(row: PickRow): { name: string; kind: ChangeKind } {
+  if (row.kind === "commit") {
+    return {
+      name: ChangeKinds.commitName(row.label),
+      kind: { kind: "commit", sha: row.ref },
+    };
+  }
+
+  if (row.kind === "branch") {
+    return {
+      name: ChangeKinds.branchName(row.label),
+      kind: { kind: "branch", name: row.ref },
+    };
+  }
+
+  return row.number === undefined
+    ? { name: whatOf(row), kind: { kind: "other" } }
+    : {
+        name: ChangeKinds.pullRequestName(row.number),
+        kind: { kind: "pr", number: row.number },
+      };
 }
 
 export function defaultBranchName(defaultRef: string | null): string | null {
@@ -119,7 +146,7 @@ export function createSelection(): Selection {
           base: row.defaultFrom,
           head: row.ref,
           what: whatOf(row),
-          name: whatOf(row),
+          ...openOf(row),
         };
       }
 
@@ -156,7 +183,8 @@ export function createSelection(): Selection {
         base: older.defaultFrom,
         head: newer.ref,
         what: `range ${older.label} to ${newer.label}`,
-        name: `${older.label} to ${newer.label}`,
+        name: ChangeKinds.rangeName(older.label, newer.label),
+        kind: { kind: "range", from: older.label },
       };
     },
     clear(which) {
@@ -272,6 +300,7 @@ export function pullRequestRow(
     label: `#${row.number}`,
     sub: row.title,
     defaultFrom: facts?.mergeBase ?? null,
+    number: row.number,
   };
 }
 

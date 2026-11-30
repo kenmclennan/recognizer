@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { View } from "../../src/index.js";
 import { repositoryWith, viewOf } from "./world.js";
@@ -73,5 +76,92 @@ describe("View", () => {
     const original = viewOf([], { title: "t" });
 
     expect("title" in original.with({ title: undefined })).toBe(false);
+  });
+
+  describe("change kind", () => {
+    const withChange = (change: {
+      base: string;
+      head: string;
+      name?: string;
+      kind?: { kind: "other" };
+    }) =>
+      View.of({
+        schema_version: 4,
+        description: "",
+        commit: null,
+        steps: [],
+        change,
+      });
+
+    it("fills the kind from a recognisable name", () => {
+      expect(
+        withChange({ base: "b", head: "h", name: "pull request #1026" }).change
+          ?.kind,
+      ).toEqual({ kind: "pr", number: 1026 });
+    });
+
+    it("keeps a kind it is given", () => {
+      expect(
+        withChange({
+          base: "b",
+          head: "h",
+          name: "pull request #1026",
+          kind: { kind: "other" },
+        }).change?.kind,
+      ).toEqual({ kind: "other" });
+    });
+
+    it("gives a recognisable and an odd name each a kind, with no error", () => {
+      const kinds = [
+        withChange({ base: "b", head: "h", name: "commit abc" }),
+        withChange({ base: "b", head: "h", name: "odd name" }),
+      ].map((view) => view.change?.kind);
+
+      expect(kinds).toEqual([{ kind: "commit", sha: "h" }, { kind: "other" }]);
+    });
+
+    it("document omits kind", () => {
+      for (const view of [
+        withChange({ base: "b", head: "h", name: "pull request #1026" }),
+        withChange({
+          base: "b",
+          head: "h",
+          name: "x",
+          kind: { kind: "other" },
+        }),
+      ]) {
+        const change = view.document().change;
+
+        expect(change).toBeDefined();
+        expect(Object.keys(change ?? {}).sort()).toEqual([
+          "base",
+          "head",
+          "name",
+        ]);
+      }
+    });
+
+    it("classifies the committed example files", () => {
+      const root = join(
+        dirname(fileURLToPath(import.meta.url)),
+        "..",
+        "..",
+        "..",
+        "..",
+        "schema",
+        "view-examples",
+        "valid",
+      );
+      const read = (file: string) =>
+        View.of(JSON.parse(readFileSync(join(root, file), "utf8")));
+
+      expect(read("version-4-change-named.json").change?.kind).toEqual({
+        kind: "branch",
+        name: "feature/discounts",
+      });
+      expect(read("version-4-change.json").change?.kind).toEqual({
+        kind: "other",
+      });
+    });
   });
 });

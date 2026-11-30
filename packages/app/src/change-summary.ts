@@ -4,15 +4,8 @@ import type {
   HistoryRow,
   PullDetail,
 } from "@recognizer/core";
-import { type ViewChange, ViewName, ViewRange } from "@recognizer/core";
+import { type ViewChange, ViewRange } from "@recognizer/core";
 import { filesText } from "./commits-panel-model";
-
-export type ChangeKind =
-  | { kind: "commit"; sha: string }
-  | { kind: "branch"; name: string }
-  | { kind: "pr"; number: number }
-  | { kind: "range" }
-  | { kind: "other" };
 
 export type ChangeCounts = { onCanvas: number; elsewhere: number };
 
@@ -37,36 +30,6 @@ export type ChangeSummary = {
 
 const SEPARATOR = " \u00b7 ";
 
-export function kindOfChange(change: ViewChange): ChangeKind {
-  const name = change.name;
-
-  if (name === undefined) {
-    return { kind: "other" };
-  }
-
-  const commit = /^commit ([0-9a-f]+)$/i.exec(name);
-
-  if (commit !== null) {
-    return { kind: "commit", sha: change.head };
-  }
-
-  const pull = /^pull request #(\d+)$/.exec(name);
-
-  if (pull !== null) {
-    return { kind: "pr", number: Number(pull[1]) };
-  }
-
-  const branch = /^branch (.+)$/.exec(name);
-
-  if (branch !== null) {
-    return branch[1] === change.head
-      ? { kind: "branch", name: change.head }
-      : { kind: "other" };
-  }
-
-  return /^\S+ to \S+$/.test(name) ? { kind: "range" } : { kind: "other" };
-}
-
 function normalised(text: string): string {
   return text
     .replace(/^#+\s*/, "")
@@ -90,30 +53,6 @@ export function firstParagraph(
   const first = paragraphs[0];
 
   return first === undefined ? null : first.replace(/\s+/g, " ");
-}
-
-export function viewNameFrom(title: string): string {
-  const slug = title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-
-  if (slug.length <= ViewName.MAX_LENGTH) {
-    return slug;
-  }
-
-  const kept =
-    slug[ViewName.MAX_LENGTH] === "-"
-      ? slug.slice(0, ViewName.MAX_LENGTH)
-      : cutBack(slug.slice(0, ViewName.MAX_LENGTH));
-
-  return kept.replace(/-+$/, "");
-}
-
-function cutBack(head: string): string {
-  const dash = head.lastIndexOf("-");
-
-  return dash > 0 ? head.slice(0, dash) : head;
 }
 
 function parts(seconds: number, zone: string) {
@@ -192,7 +131,7 @@ function spanOf(
     return null;
   }
 
-  const label = /^(\S+) to \S+$/.exec(change.name ?? "")?.[1];
+  const label = change.kind.kind === "range" ? change.kind.from : undefined;
 
   const last = rows.findIndex((row, index) =>
     index < first
@@ -226,7 +165,7 @@ export function summariseChange(
   facts: ChangeSummaryFacts,
   zone: string,
 ): ChangeSummary {
-  const kind = kindOfChange(change);
+  const kind = change.kind;
   const plain = ViewRange.chip(change).text;
   const counts = countsText(facts.counts);
   let title = plain;

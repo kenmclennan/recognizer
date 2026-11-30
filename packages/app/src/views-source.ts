@@ -1,3 +1,4 @@
+import type { ViewFields } from "@recognizer/core";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Classification } from "./commits-panel-model";
@@ -38,6 +39,19 @@ function repositoryOf(scans: ScanTexts) {
   return readRepositoryFiles(scans);
 }
 
+function wireView(view: ViewFields): ViewFields {
+  if (view.change === undefined) {
+    return view;
+  }
+
+  const { base, head, name } = view.change;
+
+  return {
+    ...view,
+    change: { base, head, ...(name === undefined ? {} : { name }) },
+  };
+}
+
 export function createViewsSource(call: Invoke = invoke as Invoke): ViewsPort {
   const ask = async <T>(op: string, args: Record<string, unknown> = {}) =>
     coreReply<T>(await call("core_call", { op, args }));
@@ -52,7 +66,8 @@ export function createViewsSource(call: Invoke = invoke as Invoke): ViewsPort {
     recordOpened: (name) => call<void>("record_recent_view", { name }),
     list: () => ask<ViewListing>("view.list"),
     save: async (name, view) =>
-      (await ask<{ text: string }>("view.save", { name, view })).text,
+      (await ask<{ text: string }>("view.save", { name, view: wireView(view) }))
+        .text,
     rename: async (from, to) => {
       await ask<null>("view.rename", { from, to });
     },

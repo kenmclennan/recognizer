@@ -21,6 +21,7 @@ describe("view refs", () => {
     expect(ViewRange.parse("main..feat")).toEqual({
       base: "main",
       head: "feat",
+      kind: { kind: "other" },
     });
     expect(ViewRange.parse("main")).toBeNull();
     expect(ViewRange.parse("--x..feat")).toBeNull();
