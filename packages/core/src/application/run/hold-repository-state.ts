@@ -222,14 +222,11 @@ export class RepositoryStateHolder {
   }
 
   expectStart(start: PendingStart | null): void {
-    this.pendingStart = start;
-
     if (this.published === null) {
       this.refresh();
-
-      return;
     }
 
+    this.pendingStart = start;
     this.publish();
   }
 

@@ -1508,6 +1508,65 @@ describe("repository state holder running work", () => {
     expect(seen[2]).toEqual(["structure", "crap", "lint"]);
   });
 
+  it("gives the start to the new run and not to an old ended app marker first read after the start", () => {
+    const fakes = fakesWith("crap", "lint");
+
+    fakes.active.start({
+      runId: "old",
+      startedBy: "app",
+      sensors: ["crap"],
+      phase: "finished",
+    });
+
+    const holder = holderOver(fakes);
+
+    holder.expectStart(START);
+    fakes.active.start({
+      runId: "new",
+      startedBy: "app",
+      sensors: ["crap", "lint"],
+      phase: "checking",
+    });
+    holder.refresh();
+
+    expect(holder.current().run?.id).toBe("new");
+    expect(holder.current().work.running).toEqual([
+      "structure",
+      "crap",
+      "lint",
+    ]);
+  });
+
+  it("still gives the start to the new run when the old marker was already held", () => {
+    const fakes = fakesWith("crap", "lint");
+
+    fakes.active.start({
+      runId: "old",
+      startedBy: "app",
+      sensors: ["crap"],
+      phase: "finished",
+    });
+
+    const holder = holderOver(fakes);
+
+    holder.current();
+    holder.expectStart(START);
+    fakes.active.start({
+      runId: "new",
+      startedBy: "app",
+      sensors: ["crap", "lint"],
+      phase: "checking",
+    });
+    holder.refresh();
+
+    expect(holder.current().run?.id).toBe("new");
+    expect(holder.current().work.running).toEqual([
+      "structure",
+      "crap",
+      "lint",
+    ]);
+  });
+
   it("clears running when the start ends without a run", () => {
     const fakes = fakesWith("crap", "lint");
     const holder = holderOver(fakes);
