@@ -132,15 +132,8 @@ describe("the principle a rule violation cites", () => {
   });
 });
 
-describe("docs/design.md Principles table", () => {
-  const design = readFileSync(join(REPO, "docs/design.md"), "utf8");
-  const start = design.indexOf("## Principles");
-  const table = design.slice(
-    start,
-    design.indexOf("\n## ", start + 1) === -1
-      ? undefined
-      : design.indexOf("\n## ", start + 1),
-  );
+describe("docs/principles.md table", () => {
+  const table = readFileSync(join(REPO, "docs/principles.md"), "utf8");
 
   it("names every registered principle", () => {
     for (const entry of PRINCIPLES) {
