@@ -1,0 +1,31 @@
+{
+  "name": "recognizer-sense-structure",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "recognizer-sense-structural": "dist/bin.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "pretest": "npm run build -w recognizer && npm run build -w recognizer-scan-typescript && npm run build",
+    "test": "node ../../tools/scripts/assert-clean-tmpdir.mjs vitest run --config test/vitest.config.ts",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write ."
+  },
+  "dependencies": {
+    "@recognizer/core": "*",
+    "recognizer": "*"
+  },
+  "devDependencies": {
+    "ajv": "^8.20.0",
+    "yaml": "^2.9.1"
+  },
+  "license": "MIT"
+}

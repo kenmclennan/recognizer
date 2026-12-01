@@ -44,81 +44,124 @@ export interface StructureRun {
   error: string | null;
 }
 
-export function runStructureAnalysis(
-  ports: StructureAnalysisPorts,
-  input: StructureAnalysisInput,
-): StructureRun {
+export interface StructureMeasurement {
+  sensed: StructureResult;
+  commit: string | null;
+  modified: boolean;
+  complexityValues: Record<string, number> | null;
+  duplicationWarnings: Warning[] | null;
+  error: string | null;
+}
+
+export function measureStructure(
+  ports: Omit<StructureAnalysisPorts, "findings"> & {
+    findings: Pick<FindingsRepository, "readUnitCache" | "writeUnitCache">;
+  },
+  input: Omit<StructureAnalysisInput, "parsers"> & { parsers: Parsers },
+): StructureMeasurement {
   const { say, root, repository, policy, settings, parsers, rules } = input;
   const measuring: MeasurePorts = ports;
   const behaviour = new LanguageBehaviour(ports.languages.rules());
   const { commit, modified } = scansCommit(repository);
   const context = { commit: commit ?? "", modified };
   const errors: string[] = [];
+  let complexityValues: Record<string, number> | null = null;
+
+  const attempt = (
+    label: string,
+    wanted: boolean,
+    measure: (loaded: Parsers) => Warning[],
+  ): Warning[] | null => {
+    if (!wanted) {
+      return null;
+    }
+
+    try {
+      return measure(parsers);
+    } catch (error) {
+      errors.push(`${label}: ${(error as Error).message}`);
+
+      return null;
+    }
+  };
+
+  const duplicationWarnings = attempt(
+    "duplication",
+    settings.duplication !== false,
+    (loaded) =>
+      measureDuplication(
+        measuring,
+        say,
+        root,
+        repository,
+        settings.duplication as DuplicationSettings,
+        loaded,
+        rules,
+        true,
+      ),
+  );
+
+  const complexity = attempt(
+    "complexity",
+    settings.warnings.complexity,
+    (loaded) => {
+      const measured = measureComplexityValues(
+        ports.source,
+        say,
+        root,
+        repository,
+        policy,
+        settings,
+        loaded,
+        rules,
+        behaviour,
+      );
+
+      complexityValues = measured.values;
+
+      return measured.warnings;
+    },
+  );
+
+  const sensed = senseStructure(
+    repository,
+    policy,
+    settings,
+    context,
+    behaviour,
+    { duplication: duplicationWarnings, complexity },
+  );
+
+  return {
+    sensed,
+    commit,
+    modified,
+    complexityValues,
+    duplicationWarnings,
+    error: errors.length > 0 ? errors.join("; ") : null,
+  };
+}
+
+export function runStructureAnalysis(
+  ports: StructureAnalysisPorts,
+  input: StructureAnalysisInput,
+): StructureRun {
+  const { root, repository, policy, settings, parsers } = input;
+  const behaviour = new LanguageBehaviour(ports.languages.rules());
+  const { commit, modified } = scansCommit(repository);
+  const context = { commit: commit ?? "", modified };
   let sensed: StructureResult;
   let complexityValues: Record<string, number> | null = null;
   let duplicationWarnings: Warning[] | null = null;
+  let measureError: string | null = null;
 
   if (parsers !== null) {
-    const attempt = (
-      label: string,
-      wanted: boolean,
-      measure: (loaded: Parsers) => Warning[],
-    ): Warning[] | null => {
-      if (!wanted) {
-        return null;
-      }
+    const measurement = measureStructure(ports, { ...input, parsers });
 
-      try {
-        return measure(parsers);
-      } catch (error) {
-        errors.push(`${label}: ${(error as Error).message}`);
-
-        return null;
-      }
-    };
-
-    duplicationWarnings = attempt(
-      "duplication",
-      settings.duplication !== false,
-      (loaded) =>
-        measureDuplication(
-          measuring,
-          say,
-          root,
-          repository,
-          settings.duplication as DuplicationSettings,
-          loaded,
-          rules,
-          true,
-        ),
-    );
-
-    const complexity = attempt(
-      "complexity",
-      settings.warnings.complexity,
-      (loaded) => {
-        const measured = measureComplexityValues(
-          ports.source,
-          say,
-          root,
-          repository,
-          policy,
-          settings,
-          loaded,
-          rules,
-          behaviour,
-        );
-
-        complexityValues = measured.values;
-
-        return measured.warnings;
-      },
-    );
-
-    sensed = senseStructure(repository, policy, settings, context, behaviour, {
-      duplication: duplicationWarnings,
-      complexity,
-    });
+    sensed = measurement.sensed;
+    complexityValues = measurement.complexityValues;
+    duplicationWarnings = measurement.duplicationWarnings;
+    measureError = measurement.error;
   } else {
     const plain = senseStructure(
       repository,
@@ -137,8 +180,6 @@ export function runStructureAnalysis(
       ),
     };
   }
-
-  const measureError = errors.length > 0 ? errors.join("; ") : null;
 
   if (commit === null) {
     return { sensed, commit, error: measureError };

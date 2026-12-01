@@ -6,6 +6,7 @@
       "packages/core/**",
       "packages/scanners/typescript/**",
       "packages/describers/**",
+      "packages/sensor-structure/**",
       "packages/app/**",
       "tools/scripts/**",
       "!**/dist",
