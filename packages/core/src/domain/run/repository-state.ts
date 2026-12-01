@@ -1,4 +1,5 @@
 import type { DescriptionLines } from "./description-lines.js";
+import type { EarlierFailure } from "./earlier-failure.js";
 import type { PluginOutcome } from "./plugin-outcome.js";
 import type { FreshnessView } from "./result-freshness.js";
 import type { ResultsView } from "./result-set.js";
@@ -25,6 +26,7 @@ export interface RepositoryState {
   rows: Record<string, SensorRowState>;
   unreadable: Record<string, string>;
   outcomes: Record<string, PluginOutcome>;
+  earlierFailure: EarlierFailure | null;
   structure: StructureRowState;
   descriptions: DescriptionLines;
   work: RunningWork;

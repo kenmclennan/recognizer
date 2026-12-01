@@ -96,6 +96,7 @@ function snapshot(
     results: {},
     freshness: {},
     unreadableReports: 0,
+    earlierFailure: null,
     inputsDigest: "d",
     planInputsDigest: "p",
     analysis: analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),

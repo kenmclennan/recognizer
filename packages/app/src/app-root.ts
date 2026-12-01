@@ -279,6 +279,7 @@ export function composeApp(
     snapshot: {
       run: () => repositoryState.current()?.run ?? null,
       outcomes: () => repositoryState.current()?.outcomes ?? {},
+      earlierFailure: () => repositoryState.current()?.earlierFailure ?? null,
       work: () =>
         repositoryState.current()?.work ?? { running: [], started: null },
       onRun: (handler) =>

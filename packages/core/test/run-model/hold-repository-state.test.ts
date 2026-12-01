@@ -2926,3 +2926,130 @@ describe("repository state holder outcomes", () => {
     });
   });
 });
+
+describe("repository state holder earlier failure", () => {
+  const FAILURE = { sensor: "scan", suite: null, code: "boom", reason: "bad" };
+
+  function afterFailedRun() {
+    const fakes = fakesWith("tally");
+    const holder = holderOver(fakes);
+
+    fakes.active.start({
+      runId: "run-a",
+      sensors: ["tally"],
+      phase: "running",
+    });
+    holder.refresh();
+    fakes.active.end("failed", undefined, { failure: FAILURE });
+    holder.refresh();
+
+    return { fakes, holder };
+  }
+
+  function startNext(
+    fakes: ReturnType<typeof fakesWith>,
+    holder: ReturnType<typeof holderOver>,
+  ) {
+    fakes.active.start({
+      runId: "run-b",
+      sensors: ["tally"],
+      phase: "running",
+    });
+    holder.refresh();
+  }
+
+  it("reports_the_failed_run_while_the_next_run_is_active", () => {
+    const { fakes, holder } = afterFailedRun();
+
+    expect(holder.current().earlierFailure).toBeNull();
+
+    startNext(fakes, holder);
+
+    expect(holder.current().run?.id).toBe("run-b");
+    expect(holder.current().earlierFailure).toEqual({
+      runId: "run-a",
+      failure: FAILURE,
+      exit: 1,
+    });
+  });
+
+  it("keeps_the_earlier_failure_across_the_next_runs_progress", () => {
+    const { fakes, holder } = afterFailedRun();
+
+    startNext(fakes, holder);
+
+    const held = holder.current().earlierFailure;
+
+    fakes.active.report(started("tally"));
+    holder.refresh();
+
+    expect(holder.current().earlierFailure).toEqual(held);
+    expect(held).not.toBeNull();
+  });
+
+  it("clears_the_earlier_failure_in_the_revision_the_next_run_ends", () => {
+    const { fakes, holder } = afterFailedRun();
+
+    startNext(fakes, holder);
+
+    const before = holder.current().revision;
+
+    fakes.active.end("finished");
+    holder.refresh();
+
+    expect(holder.current().run?.state).toBe("finished");
+    expect(holder.current().earlierFailure).toBeNull();
+    expect(holder.current().revision).toBe(before + 1);
+  });
+
+  it("reports_nothing_when_the_earlier_run_finished", () => {
+    const fakes = fakesWith("tally");
+    const holder = holderOver(fakes);
+
+    fakes.active.start({
+      runId: "run-a",
+      sensors: ["tally"],
+      phase: "running",
+    });
+    holder.refresh();
+    fakes.active.end("finished");
+    holder.refresh();
+    startNext(fakes, holder);
+
+    expect(holder.current().run?.id).toBe("run-b");
+    expect(holder.current().earlierFailure).toBeNull();
+  });
+
+  it("reports_nothing_when_the_earlier_run_was_never_seen_to_end", () => {
+    const fakes = fakesWith("tally");
+    const holder = holderOver(fakes);
+
+    fakes.active.start({
+      runId: "run-a",
+      sensors: ["tally"],
+      phase: "running",
+    });
+    holder.refresh();
+    startNext(fakes, holder);
+
+    expect(holder.current().run?.id).toBe("run-b");
+    expect(holder.current().earlierFailure).toBeNull();
+  });
+
+  it("names_only_the_run_immediately_before_the_active_one", () => {
+    const { fakes, holder } = afterFailedRun();
+
+    startNext(fakes, holder);
+    fakes.active.end("finished");
+    holder.refresh();
+    fakes.active.start({
+      runId: "run-c",
+      sensors: ["tally"],
+      phase: "running",
+    });
+    holder.refresh();
+
+    expect(holder.current().run?.id).toBe("run-c");
+    expect(holder.current().earlierFailure).toBeNull();
+  });
+});

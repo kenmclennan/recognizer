@@ -20,6 +20,10 @@ import {
   descriptionsAfterEdits,
 } from "../../domain/run/description-lines.js";
 import {
+  type EarlierFailure,
+  earlierFailureOf,
+} from "../../domain/run/earlier-failure.js";
+import {
   outcomesAfter,
   type PluginOutcome,
 } from "../../domain/run/plugin-outcome.js";
@@ -174,6 +178,7 @@ export class RepositoryStateHolder {
   private rows: Record<string, SensorRowState> = {};
   private outcomes: Record<string, PluginOutcome> = {};
   private outcomesPrimed = false;
+  private earlierFailure: EarlierFailure | null = null;
   private storedFacts = new Map<string, StoredFacts>();
   private inputsDigest = "";
   private planInputs = "";
@@ -287,6 +292,12 @@ export class RepositoryStateHolder {
         this.deps.clock.now(),
       );
     }
+
+    this.earlierFailure = earlierFailureOf(
+      this.earlierFailure,
+      viewBefore,
+      this.run?.view() ?? null,
+    );
 
     this.outcomesPrimed = true;
 
@@ -1042,6 +1053,7 @@ export class RepositoryStateHolder {
         ),
       ),
       outcomes: this.outcomes,
+      earlierFailure: this.earlierFailure,
       structure: structureRowStateOf(this.scan),
       descriptions: this.descriptions,
       work: workOf(
