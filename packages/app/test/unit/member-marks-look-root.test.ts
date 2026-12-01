@@ -105,7 +105,7 @@ window.addEventListener("error", (e) => { document.getElementById("out").textCon
 import { drawRecording } from ${JSON.stringify(here("../test/look-draw.ts"))};
 import { pageAnswers } from ${JSON.stringify(here("../test/look-answers.ts"))};
 import { fakeViews } from ${JSON.stringify(here("../test/unit/views-fake.ts"))};
-import { readRepositoryFiles } from ${JSON.stringify(here("scan-loading.ts"))};
+import { repositoryOfDocuments, wireScanOf } from ${JSON.stringify(here("../test/scan-documents.ts"))};
 ${FAKE_WORKER}
 Element.prototype.setPointerCapture = () => {};
 Element.prototype.releasePointerCapture = () => {};
@@ -132,7 +132,7 @@ async function mount(recordingName, files, seed) {
   const commit = recording.loaded.scans[0].document.commit;
   const make = (extra) => JSON.stringify({ schema_version: 4, description: "d", commit, ...extra, steps: [{ kind: "pick", module: ID }] }, null, 2) + "\\n";
   const fake = fakeViews({});
-  fake.present = readRepositoryFiles(documentsOf(recording));
+  fake.present = repositoryOfDocuments(documentsOf(recording));
   const extra = seed ? seed(fake, commit) : {};
   const views = Object.entries(files(make)).map(([name, text]) => ({ name, text }));
   const pages = pageAnswers(recording, { views });
@@ -141,7 +141,7 @@ async function mount(recordingName, files, seed) {
     const request = args.args || {};
     if (args.op === "view.range") return { ok: fake.ranges.get(request.base + ".." + request.head) ?? null };
     if (args.op === "view.marks") return fake.marksOf(request.base, request.head).then((r) => ({ ok: r.ok ? { ok: true, ...r.value } : { ok: false, reason: r.reason } }));
-    if (args.op === "view.members") return fake.rangeMembers(request.base, request.head).then((r) => ({ ok: r.ok ? { ok: true, baseScans: extra.baseDocs, headScans: extra.headDocs, files: r.value.files.map((f) => ({ path: f.path, basePath: f.base_path ?? f.path, baseText: f.base_text, headText: f.head_text })), marks: [...r.value.marks].map(([id, byName]) => [id, byName === null ? null : [...byName]]) } : { ok: false, reason: r.reason } }));
+    if (args.op === "view.members") return fake.rangeMembers(request.base, request.head).then((r) => ({ ok: r.ok ? { ok: true, baseScans: extra.baseDocs.map(wireScanOf), headScans: extra.headDocs.map(wireScanOf), files: r.value.files.map((f) => ({ path: f.path, basePath: f.base_path ?? f.path, baseText: f.base_text, headText: f.head_text })), marks: [...r.value.marks].map(([id, byName]) => [id, byName === null ? null : [...byName]]) } : { ok: false, reason: r.reason } }));
     if (args.op === "view.classify") return fake.classificationOf(request.marked, request.changes).then((value) => ({ ok: value }));
     return pages(command, args);
   };
@@ -205,7 +205,7 @@ const facts = {};
   const modified = (commit, headCommit = commit) => ({ baseCommit: commit, headCommit, merged: false, changes: [{ status: "M", path: ID }] });
   const seedRange = (baseDoc, range, files, headDoc) => (fake, commit) => {
     fake.ranges.set("main..feat", range(commit));
-    fake.members.set("main..feat", { baseScans: readRepositoryFiles([{ language: "unknown", document: baseDoc }]), headScans: readRepositoryFiles([{ language: "unknown", document: headDoc }]), files });
+    fake.members.set("main..feat", { baseScans: repositoryOfDocuments([{ language: "unknown", document: baseDoc }]), headScans: repositoryOfDocuments([{ language: "unknown", document: headDoc }]), files });
     return { baseDocs: [{ file: "scan.json", language: "unknown", document: baseDoc }], headDocs: [{ file: "scan.json", language: "unknown", document: headDoc }] };
   };
 

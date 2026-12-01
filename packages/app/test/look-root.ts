@@ -370,10 +370,30 @@ export async function lookRoot(
 
   const marks: Record<string, number> = {};
   const commandMarks: Record<string, number> = {};
+  const held = new Map<string, unknown>();
+  const cache = `${root.repository}/.recognizer/cache`;
+  const holdScanDocuments = () => {
+    if (!root.io.files.exists(cache)) {
+      return;
+    }
+
+    for (const entry of root.io.files.readDir(cache)) {
+      if (entry.kind === "file" && /^scan\..+\.json$/.test(entry.name)) {
+        held.set(
+          entry.name,
+          JSON.parse(root.io.files.readFile(`${cache}/${entry.name}`)),
+        );
+      }
+    }
+  };
+
+  holdScanDocuments();
 
   for (const stage of scenario.stages ?? []) {
     await stage.run(root);
+    holdScanDocuments();
     await root.service.signal(50);
+    holdScanDocuments();
     await recordResponsibilities();
     await recordPlans();
     marks[stage.name] = root.lines.filter(isEvent).length;
@@ -388,7 +408,13 @@ export async function lookRoot(
         command === "core_call" && args.op === "structure.read",
     );
   const documents =
-    read === undefined ? [] : coreReply<ScanReport>(read.reply).scans;
+    read === undefined
+      ? []
+      : coreReply<ScanReport>(read.reply).scans.map(({ file, language }) => ({
+          file,
+          language,
+          document: held.get(file),
+        }));
 
   return {
     loaded: serialiseLoaded(produced, documents),

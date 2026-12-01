@@ -1,9 +1,13 @@
-import type { ViewFields } from "@recognizer/core";
+import {
+  Repository,
+  repositoryFromWire,
+  type ViewFields,
+} from "@recognizer/core";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Classification } from "./commits-panel-model";
 import type { MarkedFile, MemberMarkKind } from "./head-drawn";
-import { readRepositoryFiles } from "./scan-loading";
+import type { StructureScan } from "./scan-report";
 import { coreReply } from "./scan-source";
 import type { ChangeRange, ViewListing, ViewsPort } from "./views-port";
 
@@ -12,7 +16,7 @@ type Invoke = <T>(
   args?: Record<string, unknown>,
 ) => Promise<T>;
 
-type ScanTexts = { file: string; language: string; document: unknown }[];
+type ScanTexts = StructureScan[];
 
 type Failed = { ok: false; reason: string };
 
@@ -36,8 +40,8 @@ type MembersReply =
 type MarksReply = { ok: true; files: MarkedFile[]; unmatched: number } | Failed;
 
 function repositoryOf(scans: ScanTexts) {
-  return readRepositoryFiles(
-    scans.map(({ language, document }) => ({ language, document })),
+  return Repository.join(
+    scans.map(({ repository }) => repositoryFromWire(repository)),
   );
 }
 

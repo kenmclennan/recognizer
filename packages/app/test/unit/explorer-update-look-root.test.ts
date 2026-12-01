@@ -89,7 +89,11 @@ const landing = (landed: { value: boolean }) => async (root: Root) => {
       repository: root.repository,
     }),
   );
-  const document = report.scans[0]?.document as { commit: string };
+  const document = JSON.parse(
+    root.io.files.readFile(
+      `${root.repository}/.recognizer/cache/${report.scans[0]?.file}`,
+    ),
+  ) as { commit: string };
   const { commit } = document;
 
   landed.value = true;

@@ -1,6 +1,6 @@
 import { Repository } from "@recognizer/core";
 import type { Loaded } from "../src/scan-loading";
-import { readRepositoryFiles } from "../src/scan-loading";
+import { repositoryOfDocuments } from "./scan-documents";
 
 export type RecordedCommand = {
   command: string;
@@ -73,7 +73,7 @@ export function serialiseLoaded(
 export function reviveLoaded(serialised: SerialisedLoaded): Loaded {
   const scans = serialised.scans.map(({ file, language, document }) => ({
     file,
-    repository: readRepositoryFiles([{ language, document }]),
+    repository: repositoryOfDocuments([{ language, document }]),
   }));
 
   return {

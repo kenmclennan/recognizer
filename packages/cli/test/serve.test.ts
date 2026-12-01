@@ -962,11 +962,23 @@ describe("recognizer serve: structure.read", () => {
     );
 
     const reply = (await root.call("structure.read", { repository: "/repo" }))
-      .ok as { scans: { file: string; language: string }[] };
+      .ok as {
+      scans: {
+        file: string;
+        language: string;
+        repository: { files: unknown[] };
+      }[];
+    };
 
     expect(
       reply.scans.map(({ file, language }) => ({ file, language })),
     ).toEqual([{ file: "scan.python.json", language: "python" }]);
+    expect(Object.keys(reply.scans[0])).toEqual([
+      "file",
+      "language",
+      "repository",
+    ]);
+    expect(reply.scans[0].repository.files).toHaveLength(15);
 
     await root.close();
   });

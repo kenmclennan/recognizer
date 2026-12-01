@@ -1,12 +1,23 @@
 import { refusesScanVersion } from "../../domain/plugins/manifest.js";
 import type { Repository } from "../../domain/repository.js";
+import {
+  type RepositoryWire,
+  repositoryToWire,
+} from "../../domain/visualisation/repository-wire.js";
 import type { ScanFileText } from "../../domain/visualisation/scan-cache-repository.js";
 import type { ScanDocuments } from "./ports/scan-documents.js";
 
 export interface StructureScan {
   file: string;
   language: string;
+  repository: RepositoryWire;
+}
+
+interface ReadScan {
+  file: string;
+  language: string;
   document: unknown;
+  repository: Repository;
 }
 
 export function languageOfScanFile(file: string): string {
@@ -20,6 +31,11 @@ export interface StructureRead {
   notices: string[];
 }
 
+interface ScansRead {
+  scans: ReadScan[];
+  notices: string[];
+}
+
 function isList(value: unknown): boolean {
   return Array.isArray(value);
 }
@@ -28,7 +44,7 @@ function refusal(
   documents: ScanDocuments,
   file: string,
   text: string,
-): StructureScan | string {
+): ReadScan | string {
   let parsed: unknown;
 
   try {
@@ -68,19 +84,22 @@ function refusal(
   const language = languageOfScanFile(file);
 
   try {
-    documents.repository([{ language, document }], "validated");
+    const repository = documents.repository(
+      [{ language, document }],
+      "validated",
+    );
 
-    return { file, language, document };
+    return { file, language, document, repository };
   } catch (error) {
     return `${file} is not a valid scan: ${(error as Error).message}`;
   }
 }
 
-export function readStructure(
+function readScans(
   documents: ScanDocuments,
   files: readonly ScanFileText[],
-): StructureRead {
-  const read: StructureRead = { scans: [], notices: [] };
+): ScansRead {
+  const read: ScansRead = { scans: [], notices: [] };
 
   for (const { file, text } of files) {
     const outcome = refusal(documents, file, text);
@@ -93,6 +112,22 @@ export function readStructure(
   }
 
   return read;
+}
+
+export function readStructure(
+  documents: ScanDocuments,
+  files: readonly ScanFileText[],
+): StructureRead {
+  const read = readScans(documents, files);
+
+  return {
+    scans: read.scans.map(({ file, language, repository }) => ({
+      file,
+      language,
+      repository: repositoryToWire(repository),
+    })),
+    notices: read.notices,
+  };
 }
 
 type Historical =
@@ -137,7 +172,7 @@ export function repositoryOfScans(
   documents: ScanDocuments,
   files: readonly ScanFileText[],
 ): Repository | null {
-  const read = readStructure(documents, files);
+  const read = readScans(documents, files);
 
   if (read.scans.length === 0) {
     return null;

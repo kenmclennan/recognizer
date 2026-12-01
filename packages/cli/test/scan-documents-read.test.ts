@@ -1,6 +1,9 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { readStructure as readStructureOf } from "@recognizer/core";
+import {
+  readStructure as readStructureOf,
+  repositoryFromWire,
+} from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { REPO } from "./helpers.js";
 import { scanDocuments } from "./support/scan-documents.js";
@@ -151,8 +154,16 @@ describe("loadScans", () => {
 
     expect(read.scans.length + read.notices.length).toBe(files.length);
 
-    for (const { file, language } of read.scans) {
+    for (const { file, language, repository } of read.scans) {
       expect(language).toBe(/^scan\.(.+)\.json$/.exec(file)?.[1]);
+
+      const text = files.find((one) => one.file === file)?.text ?? "";
+      const document = JSON.parse(text);
+
+      expect(repositoryFromWire(repository).files).toHaveLength(
+        scanDocuments.repository([{ language, document }], "validated").files
+          .length,
+      );
     }
   });
 });

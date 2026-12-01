@@ -25,8 +25,8 @@ function historyRepository() {
 
 function scanText(reply: Line): string {
   return JSON.stringify(
-    (reply.ok as { scans: { document: unknown }[] }).scans.map(
-      (scan) => scan.document,
+    (reply.ok as { scans: { repository: unknown }[] }).scans.map(
+      (scan) => scan.repository,
     ),
   );
 }

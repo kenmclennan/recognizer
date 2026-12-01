@@ -7,6 +7,7 @@ import {
   repositoryOfScans,
 } from "../../src/application/visualisation/read-scan-documents.js";
 import { Repository } from "../../src/domain/repository.js";
+import { repositoryToWire } from "../../src/domain/visualisation/repository-wire.js";
 
 function portOf(texts: Record<string, string> = {}) {
   const modes: string[] = [];
@@ -65,6 +66,27 @@ describe("readStructure", () => {
       "python",
       "typescript",
     ]);
+    expect(read.notices).toEqual([
+      "scan.go.json has schema_version 9; this viewer reads 7",
+    ]);
+  });
+
+  it("replies each accepted scan with file, language and repository, never the document", () => {
+    const { port, modes } = portOf();
+    const read = readStructure(port, [
+      { file: "scan.python.json", text: scan(7) },
+      { file: "scan.go.json", text: scan(9) },
+      { file: "scan.typescript.json", text: scan(7) },
+    ]);
+
+    expect(modes).toHaveLength(2);
+    expect(read.scans.map((one) => Object.keys(one))).toEqual([
+      ["file", "language", "repository"],
+      ["file", "language", "repository"],
+    ]);
+    expect(read.scans[0].repository).toEqual(
+      repositoryToWire(Repository.join([])),
+    );
     expect(read.notices).toEqual([
       "scan.go.json has schema_version 9; this viewer reads 7",
     ]);
