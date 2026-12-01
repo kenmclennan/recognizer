@@ -8,6 +8,7 @@ import {
   type PlannedChange,
   Repository,
   type RunEntry,
+  readScanFile,
   recommendCards,
   rehearsalChanges,
   type SetupChoices,
@@ -17,7 +18,7 @@ import {
 } from "@recognizer/core";
 import { PolicyAdapter } from "./adapters/filesystem/policy-adapter.js";
 import { RunLogAdapter } from "./adapters/filesystem/run-log-adapter.js";
-import { readUncheckedScanFile } from "./adapters/filesystem/scan-translator.js";
+import { ScanDocumentsAdapter } from "./adapters/filesystem/scan-documents-adapter.js";
 import { installedScanners } from "./adapters/plugins/installed-scanners.js";
 import { type Io, onStop } from "./cli.js";
 import { configurationFor } from "./configuration-composition.js";
@@ -55,6 +56,22 @@ function readJsonFile(io: Io, file: string, flag: string): unknown {
   }
 }
 
+function readScan(io: Io, file: string): Repository {
+  const read = readScanFile(new ScanDocumentsAdapter(io), resolve(file), {
+    validate: false,
+  });
+
+  if (read.ok) {
+    return read.repository;
+  }
+
+  throw new InputError([
+    read.stage === "read"
+      ? `cannot read --scan file ${file}: ${read.detail}`
+      : `--scan file ${file} is not JSON: ${read.detail}`,
+  ]);
+}
+
 function choicesOf(io: Io, file: string | undefined): SetupChoices {
   if (file === undefined) {
     throw new InputError(USAGE);
@@ -71,7 +88,7 @@ function choicesOf(io: Io, file: string | undefined): SetupChoices {
 
 function scansFor(io: Io, root: string, file: string | undefined): Repository {
   if (file !== undefined) {
-    return readUncheckedScanFile(readJsonFile(io, file, "--scan"));
+    return readScan(io, file);
   }
 
   const rules = languageRulesOf(installedScanners(io).plugins);
@@ -219,9 +236,7 @@ export async function runSetup(argv: string[], io: Io): Promise<number> {
   const root = resolve(given ?? ".");
   const configuration = configurationFor(io);
   const scanOf = (file: string | undefined) =>
-    file === undefined
-      ? {}
-      : { scan: readUncheckedScanFile(readJsonFile(io, file, "--scan")) };
+    file === undefined ? {} : { scan: readScan(io, file) };
 
   if (verb === "survey") {
     if (values.choices !== undefined || values.input !== undefined) {

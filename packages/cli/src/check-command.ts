@@ -11,6 +11,7 @@ import {
   RECOGNIZER_FOLDER,
   type ReportedViolation,
   type ReportedWarning,
+  readScanFile,
   refuseBadScanFlags,
   ruleText,
   type SensorStatus,
@@ -24,7 +25,7 @@ import {
   findingRecordOf,
 } from "./adapters/filesystem/findings-translator.js";
 import { PolicyAdapter } from "./adapters/filesystem/policy-adapter.js";
-import { readScanFile } from "./adapters/filesystem/scan-translator.js";
+import { ScanDocumentsAdapter } from "./adapters/filesystem/scan-documents-adapter.js";
 import { SensorsAdapter } from "./adapters/plugins/sensors-adapter.js";
 import type { Io } from "./cli.js";
 import { asInputError, InputError } from "./errors.js";
@@ -274,20 +275,21 @@ function executeScanReplay(
 
   asInputError(() => refuseBadScanFlags(flags, Boolean(values.policy)));
 
-  let scan: unknown;
+  const read = asInputError(() =>
+    readScanFile(new ScanDocumentsAdapter(io), values.scan, {
+      validate: true,
+    }),
+  );
 
-  try {
-    scan = JSON.parse(readInput(io, values.scan, "scan"));
-  } catch (error) {
-    if (error instanceof InputError) {
-      throw error;
-    }
-
+  if (!read.ok) {
     throw new InputError([
-      `scan is not valid JSON: ${(error as Error).message}`,
+      read.stage === "read"
+        ? `cannot read scan file: ${values.scan}`
+        : `scan is not valid JSON: ${read.detail}`,
     ]);
   }
 
+  const repository = read.repository;
   const rules = values.policy
     ? asInputError(() => new PolicyAdapter(io).rulesAt(values.policy as string))
     : null;
@@ -306,7 +308,7 @@ function executeScanReplay(
       },
       say,
       {
-        repository: readScanFile(scan),
+        repository,
         rules,
         policyFile: values.policy ?? null,
         baselinePath,

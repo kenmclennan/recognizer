@@ -10,9 +10,10 @@ import {
   type Repository,
   rangeMembers,
   readChangeRange,
+  repositoryOfScans,
+  type ScanDocuments,
   scansAtCommit,
 } from "@recognizer/core";
-import { repositoryOfScans } from "../structure-read.js";
 import { ArgsError } from "./wire.js";
 
 export type MarksAnswer =
@@ -36,6 +37,7 @@ function fileChangesOf(
 }
 
 async function scansOf(
+  documents: ScanDocuments,
   ports: HistoricalPorts,
   root: string,
   commit: string | null,
@@ -46,10 +48,11 @@ async function scansOf(
 
   const read = await scansAtCommit(ports, root, commit);
 
-  return read.ok ? repositoryOfScans(read.scans) : null;
+  return read.ok ? repositoryOfScans(documents, read.scans) : null;
 }
 
 export async function viewMarks(
+  documents: ScanDocuments,
   ports: HistoricalPorts,
   root: string,
   base: string,
@@ -66,14 +69,16 @@ export async function viewMarks(
     return { ok: false, reason: "the change names a ref git does not know" };
   }
 
-  const headScans = (await scansOf(ports, root, range.headCommit)) ?? present;
-  const baseScans = await scansOf(ports, root, range.baseCommit);
+  const headScans =
+    (await scansOf(documents, ports, root, range.headCommit)) ?? present;
+  const baseScans = await scansOf(documents, ports, root, range.baseCommit);
   const found = changeMarks(fileChangesOf(range.changes), headScans, baseScans);
 
   return { ok: true, files: found.files, unmatched: found.unmatched };
 }
 
 export async function viewMembers(
+  documents: ScanDocuments,
   ports: HistoricalPorts,
   root: string,
   base: string,
@@ -81,14 +86,14 @@ export async function viewMembers(
   present: Repository,
 ): Promise<{ marks: MemberMarksWire }> {
   const members = await rangeMembers(ports, root, base, head);
-  const marked = await viewMarks(ports, root, base, head, present);
+  const marked = await viewMarks(documents, ports, root, base, head, present);
 
   if (!members.ok || !marked.ok) {
     return { marks: [] };
   }
 
-  const baseScans = repositoryOfScans(members.baseScans);
-  const headScans = repositoryOfScans(members.headScans);
+  const baseScans = repositoryOfScans(documents, members.baseScans);
+  const headScans = repositoryOfScans(documents, members.headScans);
   const marks = memberMarks({
     marked: marked.files,
     base: baseScans,

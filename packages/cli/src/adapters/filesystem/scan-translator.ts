@@ -25,7 +25,7 @@ export interface ScanInput {
   document: unknown;
 }
 
-function languageOfDocument(document: ScanDoc): string {
+export function languageOfDocument(document: ScanDoc): string {
   const counts = new Map<string, number>();
 
   for (const module of document.modules) {

@@ -1,8 +1,12 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { readStructure as readStructureOf } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { readStructure } from "../src/structure-read.js";
 import { REPO } from "./helpers.js";
+import { scanDocuments } from "./support/scan-documents.js";
+
+const readStructure = (files: Parameters<typeof readStructureOf>[1]) =>
+  readStructureOf(scanDocuments, files);
 
 function scanText(
   ids: string[],
