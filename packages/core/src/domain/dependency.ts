@@ -20,6 +20,12 @@ export interface DependencyFields {
   };
 }
 
+export interface EdgeKey {
+  readonly from: string;
+  readonly to: string;
+  readonly kind: DependencyFields["kind"];
+}
+
 export class Dependency {
   readonly from: string;
   readonly to: string;

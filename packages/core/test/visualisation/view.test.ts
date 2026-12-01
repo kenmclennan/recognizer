@@ -205,3 +205,23 @@ describe("View", () => {
     });
   });
 });
+
+describe("View.matchesScan", () => {
+  it("is true when the view's commit is the scan's", () => {
+    const scan = repositoryWith(["a.py"], [], { commit: "abc" });
+
+    expect(viewOf([], { commit: "abc" }).matchesScan(scan)).toBe(true);
+  });
+
+  it("is false when the view has no commit, even if the scan has none", () => {
+    expect(
+      viewOf([]).matchesScan(repositoryWith(["a.py"], [], { commit: null })),
+    ).toBe(false);
+  });
+
+  it("is false when the commits differ", () => {
+    const scan = repositoryWith(["a.py"], [], { commit: "abc" });
+
+    expect(viewOf([], { commit: "def" }).matchesScan(scan)).toBe(false);
+  });
+});

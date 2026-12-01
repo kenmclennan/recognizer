@@ -1,6 +1,6 @@
+import type { ViewStaleness } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { staleKey, staleMessage } from "../../src/stale-message";
-import type { StaleReport } from "../../src/stale-report";
 
 const edge = (from: string, to: string) => ({
   from,
@@ -8,7 +8,7 @@ const edge = (from: string, to: string) => ({
   kind: "depends" as const,
 });
 
-const report = (parts: Partial<StaleReport>): StaleReport => ({
+const report = (parts: Partial<ViewStaleness>): ViewStaleness => ({
   missing: [],
   changed: { removed: [], added: [] },
   newlyRelevant: [],
@@ -23,7 +23,7 @@ const missing = (path: string, renamedTo: string | null = null, step = 1) => ({
   renamedTo,
 });
 
-const textOf = (parts: Partial<StaleReport>) =>
+const textOf = (parts: Partial<ViewStaleness>) =>
   staleMessage({
     name: "loop",
     title: "Engine loop",

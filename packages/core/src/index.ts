@@ -185,6 +185,7 @@ export * from "./application/visualisation/save-view.js";
 export * from "./application/visualisation/scans-at-commit.js";
 export * from "./application/visualisation/set-view.js";
 export * from "./application/visualisation/show-view.js";
+export * from "./application/visualisation/view-staleness.js";
 export * from "./domain/accumulated-document.js";
 export * from "./domain/analysis/complexity/count.js";
 export * from "./domain/analysis/duplication/carry.js";

@@ -510,6 +510,10 @@ export class View implements ViewFields {
     return reasons;
   }
 
+  matchesScan(repository: Repository): boolean {
+    return this.commit !== null && this.commit === repository.currentCommit();
+  }
+
   resolve(repository: Repository): ResolvedView {
     const modules = Neighbours.moduleNames(repository);
     const neighbours = new Neighbours(repository, modules);

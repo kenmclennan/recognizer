@@ -8,6 +8,7 @@ import {
   Repository,
 } from "../../src/index.js";
 import { repositoryOf } from "../fakes/repository-of.js";
+import { repositoryWith } from "../visualisation/world.js";
 
 const file = (path: string, language: string, members: Member[] = []) =>
   new File({
@@ -237,5 +238,103 @@ describe("Repository", () => {
       "python",
       "kotlin",
     ]);
+  });
+});
+
+describe("Repository.currentCommit", () => {
+  it("reads the current commit from the scans", () => {
+    expect(
+      repositoryWith(["a.py"], [], { commit: "def5678" }).currentCommit(),
+    ).toBe("def5678");
+    expect(
+      repositoryWith(["a.py"], [], { commit: null }).currentCommit(),
+    ).toBeNull();
+    expect(repositoryWith(["a.py"]).currentCommit()).toBeNull();
+  });
+});
+
+describe("Repository.edgeChangesSince", () => {
+  const among = new Set(["a.py", "b.py", "c.py"]);
+  const edge = (from: string, to: string, kind = "depends") => ({
+    from,
+    to,
+    kind,
+  });
+
+  it("reports a removed edge in the earlier scan's order and an added edge in this scan's", () => {
+    const earlier = repositoryWith(
+      ["a.py", "b.py", "c.py"],
+      [
+        { from: "b.py", to: "c.py" },
+        { from: "a.py", to: "b.py" },
+      ],
+    );
+    const now = repositoryWith(
+      ["a.py", "b.py", "c.py"],
+      [
+        { from: "c.py", to: "a.py" },
+        { from: "a.py", to: "c.py" },
+      ],
+    );
+
+    expect(now.edgeChangesSince(earlier, among)).toEqual({
+      removed: [edge("b.py", "c.py"), edge("a.py", "b.py")],
+      added: [edge("c.py", "a.py"), edge("a.py", "c.py")],
+    });
+  });
+
+  it("omits an unchanged edge, an edge with an end outside the set, a declares edge and a repeat", () => {
+    const earlier = repositoryWith(
+      ["a.py", "b.py", "z.py"],
+      [{ from: "a.py", to: "b.py" }],
+    );
+    const now = repositoryWith(
+      ["a.py", "b.py", "z.py"],
+      [
+        { from: "a.py", to: "b.py" },
+        { from: "a.py", to: "z.py" },
+        { from: "b.py", to: "a.py", kind: "declares" },
+        { from: "b.py", to: "c.py" },
+        { from: "b.py", to: "c.py" },
+      ],
+    );
+
+    expect(now.edgeChangesSince(earlier, among)).toEqual({
+      removed: [],
+      added: [edge("b.py", "c.py")],
+    });
+  });
+});
+
+describe("Repository.newNeighboursOf", () => {
+  const inView = new Set(["a.py", "b.py"]);
+
+  it("lists an outside module with a new edge to a view module, sorted", () => {
+    const earlier = repositoryWith(["a.py", "b.py"]);
+    const now = repositoryWith(
+      ["a.py", "b.py", "z.py", "m.py"],
+      [
+        { from: "z.py", to: "a.py" },
+        { from: "b.py", to: "m.py" },
+      ],
+    );
+
+    expect(now.newNeighboursOf(earlier, inView)).toEqual(["m.py", "z.py"]);
+  });
+
+  it("omits a pair that already existed and an edge between two view modules", () => {
+    const earlier = repositoryWith(
+      ["a.py", "b.py", "z.py"],
+      [{ from: "z.py", to: "a.py" }],
+    );
+    const now = repositoryWith(
+      ["a.py", "b.py", "z.py"],
+      [
+        { from: "z.py", to: "a.py" },
+        { from: "a.py", to: "b.py" },
+      ],
+    );
+
+    expect(now.newNeighboursOf(earlier, inView)).toEqual([]);
   });
 });

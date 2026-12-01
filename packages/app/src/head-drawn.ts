@@ -7,7 +7,6 @@ export type { MarkedFile, MemberMarkKind };
 import type { MetricDescriptor, OverlayModel } from "./overlay-model";
 import { largest } from "./overlay-model";
 import type { ResponsibilityRow } from "./responsibility-model";
-import { currentCommit } from "./stale-report";
 
 export type HeadDrawnInputs = {
   scans: Repository;
@@ -19,7 +18,7 @@ export type HeadDrawnInputs = {
 
 function checkoutIsCleanHead(scans: Repository, headCommit: string): boolean {
   return (
-    currentCommit(scans) === headCommit &&
+    scans.currentCommit() === headCommit &&
     scans.extractions.every((extraction) => extraction.modified === false)
   );
 }
