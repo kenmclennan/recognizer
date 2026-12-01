@@ -169,6 +169,10 @@ describe("recognizer help plugin-guide", () => {
     }
   });
 
+  it("says an absent slot shows the summary", () => {
+    expect(pluginGuide()).toContain("show its summary");
+  });
+
   it("never says help plugins", () => {
     expect(pluginGuide()).not.toContain("help plugins");
   });

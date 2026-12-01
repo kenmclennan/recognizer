@@ -172,7 +172,7 @@ function apply(value: unknown, how: string): unknown {
     string | undefined,
   ];
 
-  if (!OLD_FORMATS.has(name as string) && !present(value)) {
+  if (!present(value)) {
     return undefined;
   }
 
@@ -276,10 +276,22 @@ function fill(
   text: string,
   record: SentenceRecord,
   bindings: Record<string, string>,
-): string {
-  return text.replace(SLOT, (_, slot: string) =>
-    String(evaluate(slot, record, bindings)),
-  );
+): string | null {
+  let absent = false;
+
+  const filled = text.replace(SLOT, (_, slot: string) => {
+    const value = evaluate(slot, record, bindings);
+
+    if (!present(value)) {
+      absent = true;
+
+      return "";
+    }
+
+    return String(value);
+  });
+
+  return absent ? null : filled;
 }
 
 export function renderSentence(
@@ -297,17 +309,29 @@ export function renderSentence(
     return record.summary;
   }
 
-  return entry.sentence.parts
-    .map((part) => {
-      const chosen = part.find((variant) =>
-        (variant.when ?? []).every((condition) =>
-          holds(condition, record, bindings),
-        ),
-      );
+  const pieces: string[] = [];
 
-      return chosen === undefined ? "" : fill(chosen.text, record, bindings);
-    })
-    .join("");
+  for (const part of entry.sentence.parts) {
+    const chosen = part.find((variant) =>
+      (variant.when ?? []).every((condition) =>
+        holds(condition, record, bindings),
+      ),
+    );
+
+    if (chosen === undefined) {
+      continue;
+    }
+
+    const filled = fill(chosen.text, record, bindings);
+
+    if (filled === null) {
+      return record.summary;
+    }
+
+    pieces.push(filled);
+  }
+
+  return pieces.join("");
 }
 
 function validFormat(how: string): boolean {
