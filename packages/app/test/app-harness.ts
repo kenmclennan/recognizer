@@ -442,6 +442,52 @@ export async function timeEndToEnd<T>(
   }
 }
 
+const SETTLE_CEILING_MS = 240_000;
+
+export async function untilScanSettled(
+  root: {
+    service: {
+      signal(ms: number): Promise<void>;
+      call(op: string, args: Record<string, unknown>): Promise<Line>;
+    };
+    repository: string;
+    view: { explorer(): { host: { running(): boolean } } | null | undefined };
+    adoptions(): number;
+  },
+  adoptedSince: number,
+): Promise<void> {
+  let settled = false;
+  let asking = false;
+
+  await untilHolds(
+    root.service,
+    () => {
+      if (!asking) {
+        asking = true;
+
+        void root.service
+          .call("scan.status", { repository: root.repository })
+          .then((answer) => {
+            const status = answer.ok as { running?: boolean } | null;
+
+            settled = status?.running !== true;
+          })
+          .finally(() => {
+            asking = false;
+          });
+      }
+
+      const idle = root.view.explorer()?.host.running() === false;
+
+      return settled && idle && root.adoptions() > adoptedSince
+        ? true
+        : undefined;
+    },
+    SETTLE_CEILING_MS,
+    "the crap scan to end and be adopted",
+  );
+}
+
 export async function untilHolds<T>(
   serve: { signal(ms: number): Promise<void> },
   until: () => T | undefined,

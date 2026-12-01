@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
 import { sensorManifest } from "../../../cli/test/support/index";
-import { appRoot, timeEndToEnd, untilHolds } from "../roots";
+import { appRoot, timeEndToEnd, untilHolds, untilScanSettled } from "../roots";
 
 const EDIT_LIMIT_MS = 10_000;
 const PULL_LIMIT_MS = 5_000;
@@ -83,6 +83,8 @@ describe("the app root, timed end to end", () => {
         "a scan that senses crap to start",
       );
 
+      const adoptedSince = root.adoptions();
+
       await untilHolds(
         root.service,
         () => (root.view.freshnessOf("crap") === "current" ? true : undefined),
@@ -91,6 +93,8 @@ describe("the app root, timed end to end", () => {
       );
 
       expect(root.view.freshnessOf("crap")).toBe("current");
+
+      await untilScanSettled(root, adoptedSince);
 
       const { elapsedMs, limitMs } = await timeEndToEnd(root.service, {
         limitMs: EDIT_LIMIT_MS,
@@ -140,6 +144,8 @@ describe("the app root, timed end to end", () => {
         "a scan that senses crap to start",
       );
 
+      const adoptedSince = root.adoptions();
+
       let kind: string | undefined;
 
       let asking = false;
@@ -178,6 +184,8 @@ describe("the app root, timed end to end", () => {
       expect(
         Object.keys(JSON.parse(readFileSync(found as string, "utf8")).inputs),
       ).toContain("api/src/a.ts");
+
+      await untilScanSettled(root, adoptedSince);
 
       const { elapsedMs, limitMs } = await timeEndToEnd(root.service, {
         limitMs: EDIT_LIMIT_MS,
@@ -229,6 +237,8 @@ describe("the app root, timed end to end", () => {
         "a scan that senses crap to start",
       );
 
+      const adoptedSince = root.adoptions();
+
       let kind: string | undefined;
 
       let asking = false;
@@ -267,6 +277,8 @@ describe("the app root, timed end to end", () => {
       expect(
         Object.keys(JSON.parse(readFileSync(found as string, "utf8")).inputs),
       ).toContain("api/src/a.ts");
+
+      await untilScanSettled(root, adoptedSince);
 
       const { elapsedMs, limitMs } = await timeEndToEnd(root.service, {
         limitMs: EDIT_LIMIT_MS,
@@ -318,6 +330,8 @@ describe("the app root, timed end to end", () => {
         "a scan that senses crap to start",
       );
 
+      const adoptedSince = root.adoptions();
+
       let kind: string | undefined;
       let asking = false;
 
@@ -350,6 +364,8 @@ describe("the app root, timed end to end", () => {
       );
 
       expect(kind).toBe("current");
+
+      await untilScanSettled(root, adoptedSince);
 
       const { elapsedMs, limitMs } = await timeEndToEnd(root.service, {
         limitMs: EDIT_LIMIT_MS,

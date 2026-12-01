@@ -9,6 +9,7 @@ export class FakeWorkTree implements WorkTree {
   readonly files = new Map<string, string>();
   readonly directories = new Set<string>();
   readonly hashed: string[] = [];
+  gate: Promise<void> | null = null;
   private readonly versions = new Map<string, number>();
 
   write(relative: string, text: string): void {
@@ -21,6 +22,8 @@ export class FakeWorkTree implements WorkTree {
   }
 
   async isFile(_root: string, relative: string): Promise<boolean> {
+    await this.gate;
+
     return this.files.has(relative);
   }
 
