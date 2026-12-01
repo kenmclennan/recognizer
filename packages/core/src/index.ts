@@ -370,6 +370,7 @@ export * from "./domain/violation.js";
 export * from "./domain/visualisation/caller-index.js";
 export * from "./domain/visualisation/change-kind.js";
 export * from "./domain/visualisation/member-tokens.js";
+export * from "./domain/visualisation/repository-wire.js";
 export * from "./domain/visualisation/scan-cache-repository.js";
 export * from "./domain/visualisation/stale-reason.js";
 export * from "./domain/visualisation/view.js";

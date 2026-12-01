@@ -5,10 +5,10 @@ import {
   type ModuleStanding,
   type PolicyRule,
   Repository,
+  repositoryFromWire,
   type SelectionStandings,
   type SensorFindingsHeader,
 } from "@recognizer/core";
-import { readRepository } from "recognizer";
 import type { OverlayFileInput } from "./overlay-model";
 import type { ScanReport } from "./scan-report";
 import type { SensorStatus } from "./sensor-run";
@@ -43,24 +43,15 @@ export type Loaded = {
   lastRun?: string | null;
 };
 
-export function readRepositoryFiles(
-  documents: { language: string; document: unknown }[],
-): Repository {
-  return readRepository(documents);
-}
-
 export function loadScans(report: ScanReport): Loaded {
   const notices = [...report.notices];
   const scans: LoadedScan[] = [];
   const seen = new Set<string>();
   const modules: string[] = [];
 
-  for (const { file, language, document } of report.scans) {
+  for (const { file, repository } of report.scans) {
     try {
-      scans.push({
-        file,
-        repository: readRepositoryFiles([{ language, document }]),
-      });
+      scans.push({ file, repository: repositoryFromWire(repository) });
     } catch (error) {
       notices.push(`${file} is not a valid scan: ${(error as Error).message}`);
     }

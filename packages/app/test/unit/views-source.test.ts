@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createViewsSource } from "../../src/views-source";
+import { repositoryOfDocuments, wireScanOf } from "../scan-documents";
 
 describe("the views source", () => {
   it("routes_each_call_through_core_call", async () => {
@@ -216,11 +217,20 @@ describe("the views source", () => {
     const source = createViewsSource((async () => ({
       ok: {
         ok: true,
-        scans: [{ file: "scan.python.json", language: "typescript", document }],
+        scans: [
+          wireScanOf({
+            file: "scan.python.json",
+            language: "typescript",
+            document,
+          }),
+        ],
       },
     })) as never);
     const reply = await source.scansAt("abcdef1");
 
     expect(reply.ok && reply.value.files[0].language).toBe("typescript");
+    expect(reply.ok && reply.value).toEqual(
+      repositoryOfDocuments([{ language: "typescript", document }]),
+    );
   });
 });

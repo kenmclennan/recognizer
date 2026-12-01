@@ -8,9 +8,9 @@ import {
   type PullRequestsReply,
   type RefFacts,
 } from "../src/commits-port";
-import { readRepositoryFiles } from "../src/scan-loading";
 import type { ChangeRange } from "../src/views-port";
 import type { Answer } from "./look-draw";
+import { repositoryOfDocuments, wireScanOf } from "./scan-documents";
 import { changeMarks, classifyOpened } from "./unit/views-fake";
 
 export type ChangeWorld = {
@@ -41,7 +41,7 @@ type ChangeStatus = "A" | "M" | "D" | "T" | "R";
 const COUNTED = ["A", "M", "D", "T", "R"];
 
 const repositoryOf = (documents: unknown[]) =>
-  readRepositoryFiles(
+  repositoryOfDocuments(
     documents.map((document) => ({ language: "python", document })),
   );
 
@@ -222,11 +222,13 @@ export function changeAnswers(world: ChangeWorld, pages: Answer): Answer {
                 }
               : {
                   ok: true,
-                  scans: found.map((document) => ({
-                    file: "scan.python.json",
-                    language: "python",
-                    document,
-                  })),
+                  scans: found.map((document) =>
+                    wireScanOf({
+                      file: "scan.python.json",
+                      language: "python",
+                      document,
+                    }),
+                  ),
                 },
         };
       }

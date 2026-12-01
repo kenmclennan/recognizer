@@ -128,6 +128,7 @@ const staleScenario = () => {
 const HARNESS = (carry: unknown, stale: unknown) => `
 window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
 import { drawRecording } from ${JSON.stringify(here("../test/look-draw.ts"))};
+import { wireScanOf } from ${JSON.stringify(here("../test/scan-documents.ts"))};
 import { pageAnswers } from ${JSON.stringify(here("../test/look-answers.ts"))};
 ${FAKE_WORKER}
 const carry = ${JSON.stringify(carry)};
@@ -176,7 +177,7 @@ const facts = {};
   const pages = pageAnswers(stale, { views: [{ name: "stale", text: staleText }] });
   const inner = inOrder(stale, pages);
   const answer = (command, args) => command === "core_call" && args.op === "view.scans" && args.args.commit === "old1234"
-    ? { ok: { ok: true, scans: [{ file: stale.loaded.scans[0].file, language: stale.loaded.scans[0].language, document: stale.loaded.scans[0].document }] } }
+    ? { ok: { ok: true, scans: [wireScanOf({ file: stale.loaded.scans[0].file, language: stale.loaded.scans[0].language, document: stale.loaded.scans[0].document })] } }
     : inner(command, args);
   const drawn = await drawRecording(host, stale, { until: "first", answer });
   await tick();
