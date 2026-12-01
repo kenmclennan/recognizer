@@ -14,7 +14,7 @@ import {
   world,
 } from "./helpers.js";
 
-const COMMAND = "recognizer-sense-structural";
+const COMMAND = "recognizer-sense-structure";
 
 function committedVersion(): string {
   return JSON.parse(
@@ -43,7 +43,7 @@ describe.skipIf(!HAS_UV)("the built structural archive", () => {
     const extracted = makeTempDir("structural-archive-extracted-");
     const archive = ran("node", [
       join(REPO, "tools/scripts/build-plugin.mjs"),
-      "sense-structural",
+      "sense-structure",
       version,
       out,
     ]).trim();
@@ -82,7 +82,7 @@ describe.skipIf(!HAS_UV)("the built structural archive", () => {
       );
     }
 
-    expect(written.sensor.name).toBe("structural");
+    expect(written.sensor.name).toBe("structure");
     expect(written.sensor.version).toBe(version);
 
     const inTree = sense(box, at).document;

@@ -60,7 +60,7 @@ const KINDS = {
   },
   "scan-typescript": { kind: "node", package: "recognizer-scan-typescript" },
   "describe-claude": { kind: "node", package: "recognizer-describe-claude" },
-  "sense-structural": {
+  "sense-structure": {
     kind: "node",
     package: "recognizer-sense-structure",
     vendors: [

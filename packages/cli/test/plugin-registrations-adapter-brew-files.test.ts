@@ -62,7 +62,7 @@ describe("the Homebrew registration files", () => {
         "rust",
         "crap",
         "mutation",
-        "structural",
+        "structure",
         "claude",
       ].sort(),
     );

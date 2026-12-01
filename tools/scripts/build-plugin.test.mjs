@@ -57,7 +57,7 @@ describe("archiveEntries", () => {
       "scan-csharp": ["bin/recognizer-scan-csharp"],
       "scan-rust": ["bin/recognizer-scan-rust"],
       sensors: ["bin/recognizer-sense-crap", "bin/recognizer-sense-mutation"],
-      "sense-structural": ["bin/recognizer-sense-structural"],
+      "sense-structure": ["bin/recognizer-sense-structure"],
       "describe-claude": ["bin/recognizer-describe-claude"],
     });
 
@@ -89,7 +89,7 @@ describe("archiveEntries", () => {
   });
 });
 
-describe("the vendored structural unit", () => {
+describe("the vendored structure unit", () => {
   const VENDORED = [
     "node_modules/recognizer/dist/sensor-library.js",
     "node_modules/recognizer/grammars/PROVENANCE.json",
@@ -100,7 +100,7 @@ describe("the vendored structural unit", () => {
     expect(closureWorkspaces(unit("describe-claude"))).toEqual([
       "packages/describers/claude",
     ]);
-    expect(closureWorkspaces(unit("sense-structural"))).toEqual([
+    expect(closureWorkspaces(unit("sense-structure"))).toEqual([
       "packages/sensor-structure",
       "packages/cli",
       "packages/core",
@@ -108,14 +108,14 @@ describe("the vendored structural unit", () => {
   });
 
   it("archiveEntries lists the plugin, closure, vendored packages, named files, command and notices", () => {
-    expect(archiveEntries(unit("sense-structural"), "1.2.3", closure)).toEqual([
+    expect(archiveEntries(unit("sense-structure"), "1.2.3", closure)).toEqual([
       "node_modules/recognizer-sense-structure/package.json",
       "node_modules/ajv/package.json",
       "node_modules/yaml/package.json",
       "node_modules/recognizer/package.json",
       "node_modules/@recognizer/core/package.json",
       ...VENDORED,
-      "bin/recognizer-sense-structural",
+      "bin/recognizer-sense-structure",
       "THIRD-PARTY-NOTICES.md",
       "LICENSE",
     ]);
@@ -124,7 +124,7 @@ describe("the vendored structural unit", () => {
   it.each(VENDORED.map((name) => [name]))(
     "verifyArchive fails when %s is missing",
     (name) => {
-      const entry = unit("sense-structural");
+      const entry = unit("sense-structure");
       const listing = archiveEntries(entry, "1.2.3", closure).join("\n");
 
       expect(() =>

@@ -127,7 +127,7 @@ describe("the registration files the smoke checks", () => {
       "scanner-typescript.json",
       "sensor-crap.json",
       "sensor-mutation.json",
-      "sensor-structural.json",
+      "sensor-structure.json",
     ]);
   });
 

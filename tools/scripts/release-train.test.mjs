@@ -109,18 +109,18 @@ describe("plannedUnits", () => {
 describe("plannedUnits with inputs", () => {
   const vendoring = [
     {
-      unit: "sense-structural",
+      unit: "sense-structure",
       folder: "packages/sensor-structure",
       inputs: ["packages/cli"],
       ci_workflow: "sensor-structure",
     },
   ];
-  const tagged = { tags: { "sense-structural": "sense-structural-v0.1.0" } };
+  const tagged = { tags: { "sense-structure": "sense-structure-v0.1.0" } };
 
   it("plans a tagged unit when only one of its inputs changed", () => {
     expect(
       plannedUnits(vendoring, facts({ ...tagged, changed: ["packages/cli"] })),
-    ).toEqual(["sense-structural"]);
+    ).toEqual(["sense-structure"]);
   });
 
   it("plans nothing when neither the folder nor any input changed", () => {

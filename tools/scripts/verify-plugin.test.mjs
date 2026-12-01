@@ -87,7 +87,7 @@ describe("verifyBin", () => {
 });
 
 describe("verifyClosure", () => {
-  const structural = findUnit(UNITS, "sense-structural");
+  const structural = findUnit(UNITS, "sense-structure");
   const lock = {
     packages: {
       "": {},

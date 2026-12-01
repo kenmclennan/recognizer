@@ -45,7 +45,7 @@ describe("tools/packaging/units.json", () => {
       "scan-csharp",
       "scan-rust",
       "sensors",
-      "sense-structural",
+      "sense-structure",
       "describe-claude",
     ]);
     expect(FORMULAE.map(({ formula }) => formula).sort()).toEqual([
@@ -57,7 +57,7 @@ describe("tools/packaging/units.json", () => {
       "recognizer-scan-typescript",
       "recognizer-sense-crap",
       "recognizer-sense-mutation",
-      "recognizer-sense-structural",
+      "recognizer-sense-structure",
     ]);
   });
 
@@ -137,7 +137,7 @@ describe("tools/packaging/units.json", () => {
       "scan-rust": "packages/scanners/rust/src/manifest.rs",
       "describe-claude": "packages/describers/claude/src/manifest.ts",
       sensors: "packages/sensors/src/recognizer_sensors/manifest.py",
-      "sense-structural": "packages/sensor-structure/src/manifest.ts",
+      "sense-structure": "packages/sensor-structure/src/manifest.ts",
     };
 
     for (const { unit, formula } of FORMULAE) {
@@ -183,7 +183,7 @@ describe("units.json registration names", () => {
         ["recognizer-scan-rust", "scanner", "rust"],
         ["recognizer-sense-crap", "sensor", "crap"],
         ["recognizer-sense-mutation", "sensor", "mutation"],
-        ["recognizer-sense-structural", "sensor", "structural"],
+        ["recognizer-sense-structure", "sensor", "structure"],
         ["recognizer-describe-claude", "describer", "claude"],
       ].sort(),
     );
@@ -211,7 +211,7 @@ describe("units.json registration names", () => {
   });
 
   it("parseUnits accepts the committed inputs list", () => {
-    const unit = UNITS.find((entry) => entry.unit === "sense-structural");
+    const unit = UNITS.find((entry) => entry.unit === "sense-structure");
 
     expect(unit.inputs).toEqual(["packages/cli", "packages/core"]);
   });

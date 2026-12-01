@@ -52,7 +52,7 @@ describe.skipIf(!HAS_UV)("the structural sensor's overlay", () => {
         expect(plugin.overlay?.values[metric]).toEqual(core.values[metric]);
       }
 
-      expect(plugin.overlay?.producer.name).toBe("structural");
+      expect(plugin.overlay?.producer.name).toBe("structure");
       for (const [module, hash] of Object.entries(core.inputs)) {
         expect(plugin.overlay?.inputs[module], module).toBe(hash);
       }

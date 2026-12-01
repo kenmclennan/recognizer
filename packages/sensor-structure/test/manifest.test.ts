@@ -65,7 +65,7 @@ describe("the manifest verb", () => {
 
     expect(manifest).toMatchObject({
       kind: "sensor",
-      name: "structural",
+      name: "structure",
       check: true,
       long_running: true,
       units: ["modules"],
@@ -270,16 +270,16 @@ describe("the manifest verb", () => {
     const bin = makeTempDir("structural-bin-");
     const registry = makeTempDir("structural-registry-");
     const settings = makeTempDir("structural-settings-");
-    const shim = join(bin, "recognizer-sense-structural");
+    const shim = join(bin, "recognizer-sense-structure");
 
     writeFileSync(shim, `#!/bin/sh\nexec ${process.execPath} ${BIN} "$@"\n`);
     chmodSync(shim, 0o755);
     writeFileSync(
-      join(registry, "sensor-structural.json"),
+      join(registry, "sensor-structure.json"),
       `${JSON.stringify({
         registration_version: 1,
         kind: "sensor",
-        name: "structural",
+        name: "structure",
         command: [shim],
         manifest: [shim, "manifest"],
         source: "user",
@@ -288,7 +288,7 @@ describe("the manifest verb", () => {
 
     const result = spawnSync(
       process.execPath,
-      [CLI, "plugin", "check", "recognizer-sense-structural"],
+      [CLI, "plugin", "check", "recognizer-sense-structure"],
       {
         encoding: "utf8",
         env: {

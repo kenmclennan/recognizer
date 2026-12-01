@@ -137,7 +137,7 @@ describe("stampVersion", () => {
     ["scan-kotlin", ["packages/scanners/kotlin/pyproject.toml"]],
     ["scan-csharp", ["packages/scanners/csharp/pyproject.toml"]],
     ["sensors", ["packages/sensors/pyproject.toml"]],
-    ["sense-structural", ["packages/sensor-structure/package.json"]],
+    ["sense-structure", ["packages/sensor-structure/package.json"]],
     ["describe-claude", ["packages/describers/claude/package.json"]],
   ])("stamping %s rewrites only its own files", (unit, own) => {
     const root = fixture();
