@@ -149,6 +149,7 @@ describe("fake contracts", () => {
       "fake-scan-cache.ts",
       "fake-plugin-registrations.ts",
       "fake-app-settings.ts",
+      "fake-agent-files.ts",
       "fake-recent-folders.ts",
       "fake-recent-views.ts",
       "fake-scan-ticks.ts",
@@ -158,6 +159,6 @@ describe("fake contracts", () => {
     expect(report.baselined.length + report.registered.length).toBe(
       report.found.length,
     );
-    expect(report.found.length).toBe(53);
+    expect(report.found.length).toBe(54);
   });
 });

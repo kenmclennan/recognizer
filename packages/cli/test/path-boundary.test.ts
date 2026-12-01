@@ -345,7 +345,9 @@ describe("production code outside a repository adapter does not touch the other 
     ]);
     expect(EXCEPTIONS).toHaveLength(4);
     expect(EXCEPTIONS[0]?.rule).toBe("config-policy");
-    expect(EXCEPTIONS[0]?.path).toBe("packages/cli/src/agents-command.ts");
+    expect(EXCEPTIONS[0]?.path).toBe(
+      "packages/core/src/domain/configuration/agent-deny-rules.ts",
+    );
     expect(EXCEPTIONS[0]?.reason).not.toBe("");
     expect(EXCEPTIONS.slice(1).map((one) => [one.rule, one.path])).toEqual([
       ["scan-cache", "packages/scanners/typescript/src/history.ts"],
@@ -369,7 +371,7 @@ describe("production code outside a repository adapter does not touch the other 
     }
 
     expect(report["config-policy"]?.excepted).toEqual([
-      "packages/cli/src/agents-command.ts",
+      "packages/core/src/domain/configuration/agent-deny-rules.ts",
     ]);
     expect(report["scan-cache"]?.excepted).toEqual([
       "packages/scanners/typescript/src/history.ts",

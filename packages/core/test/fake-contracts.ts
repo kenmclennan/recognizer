@@ -88,6 +88,15 @@ export const FAKE_CONTRACTS: FakeContract[] = [
     ],
   },
   {
+    fake: "packages/core/test/fakes/fake-agent-files.ts",
+    fakeName: "FakeAgentFiles",
+    adapter: "packages/cli/src/adapters/filesystem/agent-files-adapter.ts",
+    adapterName: "AgentFilesAdapter",
+    proofs: [
+      "packages/cli/test/adapter-contract/agent-files-adapter-contract.test.ts",
+    ],
+  },
+  {
     fake: "packages/core/test/fakes/fake-recent-folders.ts",
     fakeName: "FakeRecentFolders",
     adapter: "packages/cli/src/adapters/filesystem/recent-folders-adapter.ts",
