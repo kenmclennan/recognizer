@@ -1,0 +1,12 @@
+{
+  "rule-violation:forbid src/domain/** -> src/adapters/**:src/domain/order.ts": "order.ts imports store.ts, which the policy forbids: nothing may match src/domain/** -> src/adapters/**.",
+  "cycle:src/loop/a.ts,src/loop/b.ts": "a.ts and b.ts import each other.",
+  "orphan:app/__init__.py": "__init__.py is imported by nothing and is not an entry point; a library can list its public API in warnings.orphan.entry_points.",
+  "orphan:app/service.py": "service.py is imported by nothing and is not an entry point; a library can list its public API in warnings.orphan.entry_points.",
+  "orphan:src/orphan.ts": "orphan.ts is imported by nothing and is not an entry point; a library can list its public API in warnings.orphan.entry_points.",
+  "private_imports:app/service.py": "service.py imports 1 private name from 1 file.",
+  "long_function:src/complex.ts::classify": "classify has a 35-line body, over the limit of 20.",
+  "long_function:src/long.ts::describeAll": "describeAll has a 24-line body, over the limit of 20.",
+  "duplication:src/duplicates.ts::sumWithLevy|src/duplicates.ts::total": "sumWithLevy in duplicates.ts repeats the structure of total in duplicates.ts (10 lines).",
+  "complexity:src/complex.ts::classify": "classify has complexity 12, over the limit of 10."
+}

@@ -12,6 +12,7 @@ export { PublishedLanguagesAdapter } from "./adapters/plugins/published-language
 export { DigestAdapter } from "./adapters/system/digest-adapter.js";
 export { nodeIo } from "./cli.js";
 export { validateFindings } from "./findings-document.js";
+export { duplicatedLines } from "./structure-overlay.js";
 
 export function loadStructureInputs(root: string): {
   repository: Repository;

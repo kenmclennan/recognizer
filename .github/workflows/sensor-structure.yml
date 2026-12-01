@@ -9,6 +9,7 @@ on:
       - packages/scanners/python/**
       - packages/scanners/typescript/**
       - fixtures/structure/plugin-parity/**
+      - fixtures/structure/plugin-parity-expected/**
       - schema/**
       - package.json
       - package-lock.json

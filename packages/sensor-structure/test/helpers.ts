@@ -186,11 +186,53 @@ export function scanned(box: World, config: string | null = null): Scanned {
   };
 }
 
+export interface PluginEvent {
+  event: string;
+  findings?: { id: string; kind: string; summary: string }[];
+  overlay?: Record<string, Record<string, number>>;
+  [key: string]: unknown;
+}
+
+export interface OverlayFile {
+  overlay_version: number;
+  commit: string;
+  modified: boolean;
+  producer: { name: string; version: string };
+  inputs: Record<string, string>;
+  metrics: {
+    name: string;
+    type: "ratio" | "count" | "number" | "boolean";
+    granularity: "module" | "member";
+    bad: "high" | "low";
+  }[];
+  values: Record<string, Record<string, number>>;
+}
+
 export interface PluginRun {
   status: number | null;
   stderr: string;
   stdout: string;
   document: FindingsFile | null;
+  output: string;
+  overlay: OverlayFile | null;
+  events: PluginEvent[];
+}
+
+const EVENT_PREFIX = "recognizer-event ";
+
+function envFor(
+  base: NodeJS.ProcessEnv,
+  protocol: string | null,
+): NodeJS.ProcessEnv {
+  const env = { ...base };
+
+  if (protocol === null) {
+    delete env.RECOGNIZER_PROTOCOL;
+  } else {
+    env.RECOGNIZER_PROTOCOL = protocol;
+  }
+
+  return env;
 }
 
 export function sense(
@@ -198,6 +240,7 @@ export function sense(
   at: Scanned,
   settings: Record<string, unknown> | null = null,
   rawSettings: string | null = null,
+  protocol: string | null = null,
 ): PluginRun {
   const output = join(makeTempDir("structural-out-"), "structural.json");
   const given =
@@ -215,15 +258,27 @@ export function sense(
       output,
       ...(given === null ? [] : ["--settings", given]),
     ],
-    { encoding: "utf8", env: box.env },
+    { encoding: "utf8", env: envFor(box.env, protocol) },
+  );
+  const overlayFile = join(
+    at.repository,
+    ".recognizer/cache/overlays/structural.json",
   );
 
   return {
     status: result.status,
     stderr: result.stderr,
     stdout: result.stdout,
+    output,
     document: existsSync(output)
       ? JSON.parse(readFileSync(output, "utf8"))
       : null,
+    overlay: existsSync(overlayFile)
+      ? JSON.parse(readFileSync(overlayFile, "utf8"))
+      : null,
+    events: result.stderr
+      .split("\n")
+      .filter((line) => line.startsWith(EVENT_PREFIX))
+      .map((line) => JSON.parse(line.slice(EVENT_PREFIX.length))),
   };
 }

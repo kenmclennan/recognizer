@@ -1,0 +1,53 @@
+{
+  "modules": {
+    "src/main.ts": {
+      "afferent": 0,
+      "efferent": 4,
+      "instability": 1,
+      "abstractness": 0
+    },
+    "src/domain/order.ts": {
+      "afferent": 1,
+      "efferent": 1,
+      "instability": 0.5,
+      "abstractness": 0
+    },
+    "src/orphan.ts": {
+      "afferent": 0,
+      "efferent": 0,
+      "abstractness": 0
+    },
+    "src/loop/a.ts": {
+      "afferent": 1,
+      "efferent": 1,
+      "instability": 0.5,
+      "abstractness": 0
+    },
+    "app/service.py": {
+      "afferent": 0,
+      "efferent": 1,
+      "instability": 1,
+      "abstractness": 0
+    }
+  },
+  "folders": {
+    "src/domain": {
+      "folder_modules": 1,
+      "folder_afferent": 1,
+      "folder_efferent": 1,
+      "folder_instability": 0.5,
+      "folder_exported_members": 1,
+      "folder_abstract_members": 0,
+      "folder_abstractness": 0,
+      "folder_distance": 0.5
+    },
+    "src/loop": {
+      "folder_modules": 2,
+      "folder_afferent": 0,
+      "folder_efferent": 0,
+      "folder_exported_members": 2,
+      "folder_abstract_members": 0,
+      "folder_abstractness": 0
+    }
+  }
+}
