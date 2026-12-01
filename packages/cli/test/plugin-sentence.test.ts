@@ -119,6 +119,90 @@ describe("renderSentence", () => {
     expect(rendered(parts, { a: ["p", "q"] })).toBe("y");
   });
 
+  describe("an absent slot", () => {
+    const FORMAT_ROWS = [
+      ["short", "a/b.ts"],
+      ["num", 1.5],
+      ["whole", 1.5],
+      ["percent", 0.5],
+      ["plural:a:b", 1],
+      ["span", [1, 2]],
+      ["before-last:.", "a.b"],
+      ["count", ["x"]],
+      ["distinct", ["x"]],
+      ["max", [1, 2]],
+      ["join:,", ["x", "y"]],
+      ["minus:1", 3],
+    ] as const;
+
+    it.each(FORMAT_ROWS)(
+      "renders the summary when a slot is absent, for the format %s",
+      (format, value) => {
+        const parts = [[{ text: `{missing|${format}}` }]];
+
+        expect(rendered(parts, { missing: value })).not.toBe("the summary");
+        expect(rendered(parts, {})).toBe("the summary");
+      },
+    );
+
+    it("renders the summary for a plain absent slot, a null slot and an empty projection", () => {
+      expect(rendered([[{ text: "{missing}" }]], {})).toBe("the summary");
+      expect(rendered([[{ text: "{missing}" }]], { missing: null })).toBe(
+        "the summary",
+      );
+      expect(rendered([[{ text: "{m.*.lines}" }]], { m: [{ a: 1 }, {}] })).toBe(
+        "the summary",
+      );
+    });
+
+    it("an absent step makes the rest of a chain absent", () => {
+      const parts = [[{ text: "{missing|count|plural:x:y}" }]];
+
+      expect(rendered(parts, {})).toBe("the summary");
+      expect(rendered(parts, { missing: ["p"] })).toBe("x");
+      expect(rendered(parts, { missing: ["p", "q"] })).toBe("y");
+    });
+
+    it("an unchosen variant's absent slot does not refuse the sentence", () => {
+      const parts = [
+        [{ when: [{ has: "flag" }], text: "{missing}" }, { text: "plain" }],
+      ];
+
+      expect(rendered(parts, {})).toBe("plain");
+    });
+
+    it("an absent slot in a later part refuses the whole sentence", () => {
+      const parts = [
+        [{ text: "{a}" }],
+        [{ text: " {missing}" }],
+        [{ text: " {a}" }],
+      ];
+
+      expect(rendered(parts, { a: "one" })).toBe("the summary");
+      expect(rendered(parts, { a: "one", missing: "two" })).toBe("one two one");
+    });
+
+    it("an empty plain array is present", () => {
+      expect(rendered([[{ text: "{a|count}" }]], { a: [] })).toBe("0");
+      expect(rendered([[{ text: "[{a|join:,}]" }]], { a: [] })).toBe("[]");
+      expect(
+        rendered([[{ text: "{m.*.lines|count}" }]], { m: [{ a: 1 }] }),
+      ).toBe("the summary");
+    });
+
+    it("an old format in a condition on an absent value is false", () => {
+      const parts = [
+        [
+          { when: [{ has: "missing|plural:a:b" }], text: "chosen" },
+          { text: "fallback" },
+        ],
+      ];
+
+      expect(rendered(parts, {})).toBe("fallback");
+      expect(rendered(parts, { missing: 1 })).toBe("chosen");
+    });
+  });
+
   it("a wildcard path skips elements without the field", () => {
     const evidence = { m: [{ lines: [1, 2] }, {}, { lines: [3, 9] }] };
 

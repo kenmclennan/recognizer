@@ -177,6 +177,26 @@ describe.each(KINDS)("the $sensor catalog sentence", ({ sensor, match }) => {
   });
 });
 
+describe("a planned sentence with an absent slot", () => {
+  it("a planned sentence with an absent slot shows the finding's summary", () => {
+    const catalog = {
+      groupFor: () => ({
+        pattern: "crap",
+        name: "n",
+        help: { means: "m", todo: "t" },
+        sentence: {
+          requires: [],
+          parts: [[{ text: "{evidence.missing} is here" }]],
+        },
+      }),
+    } as never;
+
+    expect(
+      sentenceOf({ record: record("crap", {}), reported: false }, catalog),
+    ).toBe("the summary");
+  });
+});
+
 describe("the crap and coverage popover means", () => {
   const meansOf = (file: string, kind: string): string =>
     JSON.parse(
