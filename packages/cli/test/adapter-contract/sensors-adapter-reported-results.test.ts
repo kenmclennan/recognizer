@@ -2,15 +2,15 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Repository } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
-import { FindingsAdapter } from "../src/adapters/filesystem/findings-adapter.js";
+import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
+import { FindingsAdapter } from "../../src/adapters/filesystem/findings-adapter.js";
 import {
   findingsFile,
   overlayFile,
-} from "../src/adapters/filesystem/findings-files.js";
-import { nodeIo } from "../src/cli.js";
-import { createPluginLimits } from "../src/plugin-run.js";
-import { senseWith } from "./run-sensors-plugin.js";
+} from "../../src/adapters/filesystem/findings-files.js";
+import { nodeIo } from "../../src/cli.js";
+import { createPluginLimits } from "../../src/plugin-run.js";
+import { senseWith } from "../run-sensors-plugin.js";
 
 const COMMIT = "abc123";
 

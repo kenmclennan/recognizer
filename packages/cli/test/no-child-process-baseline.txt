@@ -53,7 +53,6 @@ packages/cli/test/scan-suites.test.ts
 packages/cli/test/scan-version.test.ts
 packages/cli/test/scan.integration.test.ts
 packages/cli/test/scanners.test.ts
-packages/cli/test/sensors-adapter-run-sensors.test.ts
 packages/cli/test/sensors-check.test.ts
 packages/cli/test/sensors.integration.test.ts
 packages/cli/test/sensors.test.ts
