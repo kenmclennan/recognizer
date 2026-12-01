@@ -243,15 +243,6 @@ export type ScanPanelModel = {
   estimateRequest: EstimateRequest | null;
 };
 
-const NOTHING_TICKED = "Nothing ticked to run";
-
-const INERT_LABELS = [
-  NOTHING_TICKED,
-  "Ticked checks are up to date",
-  "Nothing to run",
-  "Checking",
-];
-
 const DESCRIBE_TITLE =
   "Writes one line per file saying what it is responsible for.";
 
@@ -789,7 +780,8 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
     estimate:
       locked ||
       planned.idle ||
-      INERT_LABELS.includes(freshness.action.primary.label)
+      freshness.action.primary.status === "waiting" ||
+      freshness.action.primary.status === "checking"
         ? null
         : estimateLine(answered?.parts ?? [], input.estimateFailed ?? false),
     estimateRequest,
