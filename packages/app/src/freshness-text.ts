@@ -53,8 +53,17 @@ export type Summary = {
   bar: { done: number; total: number } | null;
 };
 
+export type ActionStatus =
+  | "running"
+  | "rescan"
+  | "update"
+  | "run"
+  | "waiting"
+  | "checking"
+  | "idle";
+
 export type Action = {
-  primary: { label: string; disabled: boolean };
+  primary: { label: string; disabled: boolean; status: ActionStatus };
   mode: { value: ResultsMode; disabled: boolean };
 };
 
@@ -416,7 +425,10 @@ function actionOf(
   };
 
   if (input.scanning) {
-    return { primary: { label: "Running", disabled: true }, mode };
+    return {
+      primary: { label: "Running", disabled: true, status: "running" },
+      mode,
+    };
   }
 
   if (rescan) {
@@ -424,6 +436,7 @@ function actionOf(
       primary: {
         label: `Rescan ${plural(scopeCount, "file")}`,
         disabled: false,
+        status: "rescan",
       },
       mode,
     };
@@ -434,6 +447,7 @@ function actionOf(
       primary: {
         label: `Update ${plural(update.length, "file")}`,
         disabled: false,
+        status: "update",
       },
       mode,
     };
@@ -454,6 +468,7 @@ function actionOf(
             ? `Run ${joinNames(named.map(({ name }) => name))}`
             : "Run",
         disabled: false,
+        status: "run",
       },
       mode,
     };
@@ -477,16 +492,23 @@ function actionOf(
           ? "Ticked checks are up to date"
           : "Nothing ticked to run",
         disabled: true,
+        status: "waiting",
       },
       mode,
     };
   }
 
   if (input.plan === null || input.plan === undefined) {
-    return { primary: { label: "Checking", disabled: true }, mode };
+    return {
+      primary: { label: "Checking", disabled: true, status: "checking" },
+      mode,
+    };
   }
 
-  return { primary: { label: "Up to date", disabled: true }, mode };
+  return {
+    primary: { label: "Up to date", disabled: true, status: "idle" },
+    mode,
+  };
 }
 
 export function findingsActionOf(

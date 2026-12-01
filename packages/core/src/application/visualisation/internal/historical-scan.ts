@@ -1,4 +1,4 @@
-import type { ScanFileText } from "../ports/scan-cache.js";
+import type { ScanFileText } from "../../../domain/visualisation/scan-cache-repository.js";
 import type {
   HistoricalPorts,
   HistoricalScanOutcome,

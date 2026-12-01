@@ -24,15 +24,11 @@ function compare(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-export const STRUCTURE_OWNER: Record<string, string> = {
-  "kind:duplication": "duplication",
-};
-
 export function ownerOf(
   catalog: FindingCatalog,
   key: string,
 ): string | undefined {
-  return catalog.sensorOf(key) ?? STRUCTURE_OWNER[key];
+  return catalog.sensorOf(key) ?? FIXED.find((one) => one.key === key)?.owner;
 }
 
 export function groupOf(
@@ -123,7 +119,7 @@ export function withEmptyGroups(
     rows: [],
   });
   const structure = FIXED.filter((one) => {
-    const sensor = STRUCTURE_OWNER[one.key];
+    const sensor = one.owner;
 
     return sensor !== undefined && !present.has(one.key) && noneYet(sensor);
   }).map((one) =>

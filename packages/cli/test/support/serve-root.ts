@@ -1,4 +1,4 @@
-import type { Git, ScanCache, Scratch } from "@recognizer/core";
+import type { Git, ScanCacheRepository, Scratch } from "@recognizer/core";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { FakeScratch } from "../../../core/test/fakes/fake-scratch.js";
 import type { ScopeStaging } from "../../src/serve/scope-staging.js";
@@ -17,7 +17,7 @@ export interface ServeRootOptions extends FakeIoOptions {
   adapters?: {
     git?: Git;
     scratch?: Scratch;
-    cache?: ScanCache;
+    cache?: ScanCacheRepository;
     staging?: ScopeStaging;
   };
   signals?: ServiceOptions["signals"];

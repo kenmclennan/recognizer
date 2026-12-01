@@ -3,6 +3,6 @@ export interface ScanFileText {
   readonly text: string;
 }
 
-export interface ScanCache {
+export interface ScanCacheRepository {
   read(root: string): readonly ScanFileText[];
 }

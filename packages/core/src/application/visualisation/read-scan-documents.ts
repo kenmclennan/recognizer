@@ -1,6 +1,6 @@
 import { refusesScanVersion } from "../../domain/plugins/manifest.js";
 import type { Repository } from "../../domain/repository.js";
-import type { ScanFileText } from "./ports/scan-cache.js";
+import type { ScanFileText } from "../../domain/visualisation/scan-cache-repository.js";
 import type { ScanDocuments } from "./ports/scan-documents.js";
 
 export interface StructureScan {

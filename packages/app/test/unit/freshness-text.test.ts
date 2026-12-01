@@ -754,6 +754,7 @@ describe("the four situations of the mock", () => {
     expect(model.action.primary).toEqual({
       label: "Up to date",
       disabled: true,
+      status: "idle",
     });
   });
 
@@ -763,6 +764,7 @@ describe("the four situations of the mock", () => {
     expect(model.action.primary).toEqual({
       label: "Update 9 files",
       disabled: false,
+      status: "update",
     });
     expect(model.summary).toMatchObject({
       shape: "changed",
@@ -790,7 +792,11 @@ describe("the four situations of the mock", () => {
     expect(model.summary.line).toContain("251 of 1,204 functions.");
     expect(model.summary.bar).toEqual({ done: 251, total: 1204 });
     expect(JSON.stringify(model)).not.toContain("Bringing");
-    expect(model.action.primary).toEqual({ label: "Running", disabled: true });
+    expect(model.action.primary).toEqual({
+      label: "Running",
+      disabled: true,
+      status: "running",
+    });
     expect(model.footer).toBe("Scanning\u2026");
   });
 
@@ -1056,6 +1062,7 @@ describe("freshness model counts every row, ticked or not", () => {
     expect(model.action.primary).toEqual({
       label: "Ticked checks are up to date",
       disabled: true,
+      status: "waiting",
     });
   });
 
@@ -1091,6 +1098,7 @@ describe("freshness model counts every row, ticked or not", () => {
     expect(model.action.primary).toEqual({
       label: "Ticked checks are up to date",
       disabled: true,
+      status: "waiting",
     });
   });
 
@@ -1163,6 +1171,7 @@ describe("freshness model counts every row, ticked or not", () => {
     expect(model.action.primary).toEqual({
       label: "Up to date",
       disabled: true,
+      status: "idle",
     });
   });
 
@@ -1239,7 +1248,11 @@ describe("the button with unregistered sensors and no plan", () => {
   it("reads Checking, disabled, while no plan answer has arrived", () => {
     const model = modelOf(IDS, { plan: null });
 
-    expect(model.action.primary).toEqual({ label: "Checking", disabled: true });
+    expect(model.action.primary).toEqual({
+      label: "Checking",
+      disabled: true,
+      status: "checking",
+    });
   });
 
   it("reads checking on the plan-dependent rows and the headline while no plan answer has arrived", () => {
@@ -1276,6 +1289,7 @@ describe("the button with unregistered sensors and no plan", () => {
     expect(model.action.primary).toEqual({
       label: "Up to date",
       disabled: true,
+      status: "idle",
     });
   });
 });
@@ -1316,6 +1330,7 @@ describe("the never-run notice through core's sensor state", () => {
       text: "Mutation has not run here yet. Its results are missing from this picture.",
       label: "Run Mutation",
     });
+    expect(model.action.primary.status).toBe("run");
   });
 
   it("a plan that has not settled raises nothing, and an unscoped plugin never raises it", () => {
@@ -1361,7 +1376,7 @@ describe("the Findings panel action", () => {
   it("keeps the link when the primary runs ticked work", () => {
     expect(
       findingsActionOf(
-        { label: "Update 3 files", disabled: false },
+        { label: "Update 3 files", disabled: false, status: "update" },
         "Update them",
       ),
     ).toEqual({ label: "Update them", openScan: false });
@@ -1392,6 +1407,7 @@ describe("the Ticked checks are up to date state", () => {
     expect(model.action.primary).toEqual({
       label: "Ticked checks are up to date",
       disabled: true,
+      status: "waiting",
     });
   });
 
@@ -1415,6 +1431,7 @@ describe("the Ticked checks are up to date state", () => {
     expect(model.action.primary).toEqual({
       label: "Ticked checks are up to date",
       disabled: true,
+      status: "waiting",
     });
   });
 
@@ -1438,6 +1455,7 @@ describe("the Ticked checks are up to date state", () => {
     expect(model.action.primary).toEqual({
       label: "Nothing ticked to run",
       disabled: true,
+      status: "waiting",
     });
   });
 
@@ -1456,6 +1474,11 @@ describe("the Ticked checks are up to date state", () => {
     expect(update.action.primary.label).toBe("Update 1 file");
     expect(run1.action.primary.label).toBe("Update 3 files");
     expect(upToDate.action.primary.label).toBe("Up to date");
+    expect(running.action.primary.status).toBe("running");
+    expect(rescan.action.primary.status).toBe("rescan");
+    expect(update.action.primary.status).toBe("update");
+    expect(run1.action.primary.status).toBe("update");
+    expect(upToDate.action.primary.status).toBe("idle");
   });
 
   it("follows the mode input and disables it only while scanning", () => {

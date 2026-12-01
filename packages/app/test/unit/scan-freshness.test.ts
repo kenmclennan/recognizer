@@ -84,7 +84,11 @@ function stub(
     update,
     ticked: (key: string) => ticked.includes(key),
     action: {
-      primary: { label, disabled: label === "Up to date" },
+      primary: {
+        label,
+        disabled: label === "Up to date",
+        status: label === "Up to date" ? "idle" : "update",
+      },
       mode: { value: "bring", disabled: false },
     },
   } as unknown as FreshnessModel;
@@ -253,6 +257,19 @@ describe("planFor", () => {
     expect(planned.plan.sense).toEqual([]);
     expect(planned.plan.describe).toBe(false);
     expect(planned.plan.modules).toBeNull();
+  });
+
+  it("is not idle when the label is Update 2 files", () => {
+    const planned = plannedRun(
+      stub({}, {}, ["a.py", "b.py"], "Update 2 files"),
+      "bring",
+      ticks,
+      rows,
+      null,
+      MODULES,
+    );
+
+    expect(planned.idle).toBe(false);
   });
 
   it("never says Bringing 0 files when only a never-run sensor runs", () => {

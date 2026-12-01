@@ -1,6 +1,6 @@
-import type { ScanCache, ScanFileText } from "../../src/index.js";
+import type { ScanCacheRepository, ScanFileText } from "../../src/index.js";
 
-export class FakeScanCache implements ScanCache {
+export class FakeScanCache implements ScanCacheRepository {
   readonly files = new Map<string, readonly ScanFileText[]>();
   fallback: readonly ScanFileText[] = [];
 

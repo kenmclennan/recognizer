@@ -8,7 +8,7 @@ import {
 import { describe, expect, it } from "vitest";
 import { buildCatalog, EMPTY_CATALOG } from "../../src/finding-catalog";
 import { sentenceOf } from "../../src/finding-sentence";
-import { groupsOf, withEmptyGroups } from "../../src/findings-groups";
+import { groupsOf, ownerOf, withEmptyGroups } from "../../src/findings-groups";
 import { findingRows } from "../../src/findings-order";
 import { installedSensors } from "../fixtures";
 
@@ -350,6 +350,13 @@ describe("withEmptyGroups with an empty catalog", () => {
     const groups = withEmptyGroups([], () => true, EMPTY_CATALOG);
 
     expect(groups.map((g) => g.key)).toEqual(["kind:duplication"]);
+  });
+});
+
+describe("ownerOf", () => {
+  it("names the structure sensor for duplication and no one for another kind", () => {
+    expect(ownerOf(EMPTY_CATALOG, "kind:duplication")).toBe("duplication");
+    expect(ownerOf(EMPTY_CATALOG, "kind:cycle")).toBeUndefined();
   });
 });
 

@@ -145,6 +145,18 @@ export class View implements ViewFields {
     return kind === "moves" || kind === "moves-and-changes";
   }
 
+  static onView(resolved: ResolvedView, path: string): boolean {
+    const entries = [...resolved.modules, ...resolved.planned];
+
+    if (path.endsWith("/")) {
+      const folder = path.replace(/\/+$/, "");
+
+      return entries.some((entry) => Neighbours.under(entry, folder));
+    }
+
+    return entries.includes(path);
+  }
+
   static memberReference(module: string, member: string): string {
     return `${module}#${member}`;
   }

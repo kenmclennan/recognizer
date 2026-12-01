@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { ScanCache } from "@recognizer/core";
+import type { ScanCacheRepository } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
 import { ScanCacheAdapter } from "../../src/adapters/filesystem/scan-cache-adapter.js";
@@ -8,7 +8,10 @@ import { FakeScanCache } from "../support/index.js";
 
 function suite(
   title: string,
-  make: (files: Record<string, string>) => { cache: ScanCache; root: string },
+  make: (files: Record<string, string>) => {
+    cache: ScanCacheRepository;
+    root: string;
+  },
 ): void {
   describe(title, () => {
     it("a seeded folder reads back its scan files", () => {
