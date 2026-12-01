@@ -5,6 +5,8 @@ import {
   type Finding,
   type FindingsRepository,
   findingsDocumentOrderOf,
+  folderStandings,
+  type HealthDisc,
   type ModuleStanding,
   measuredFiles,
   moduleStandings,
@@ -52,6 +54,7 @@ export interface ResultsAnswer {
   plugins: Record<string, PluginResults>;
   documentOrder: string[];
   modules: Record<string, ModuleStanding>;
+  folders: Record<string, HealthDisc>;
   selections: SelectionStandings;
   refusals: Record<string, Refusal>;
   lastRun: string | null;
@@ -186,6 +189,7 @@ export function readPluginResults(
     plugins,
     documentOrder,
     modules,
+    folders: folderStandings({ modules: moduleIds, standings: modules }),
     selections: selectionStandings({
       modules: moduleIds,
       standings: modules,

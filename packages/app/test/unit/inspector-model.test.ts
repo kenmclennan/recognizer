@@ -929,6 +929,7 @@ describe("findings", () => {
         [],
         modules,
       ),
+      folders: {},
     });
     const rows = inspectorContent(
       module("shop/main.py"),

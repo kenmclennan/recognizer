@@ -2,6 +2,8 @@ import {
   type DocumentFreshness,
   documentFreshness,
   type Finding,
+  folderStandings,
+  type HealthDisc,
   type ModuleStanding,
   measuredFiles,
   moduleStandings,
@@ -95,6 +97,29 @@ export function standingFor(
     })),
     measured: new Set(Object.values(measured).flat()),
     published,
+  });
+}
+
+export function foldersFor(
+  repository: Repository,
+  documents: readonly SensorFindings[],
+  accepted: ReadonlySet<string>,
+  measured: Record<string, string[]>,
+  published: readonly Principle[] = [],
+  modules?: readonly string[],
+  tests: string | null = null,
+): Record<string, HealthDisc> {
+  return folderStandings({
+    modules: modules ?? repository.files.map((file) => file.path),
+    standings: standingFor(
+      repository,
+      documents,
+      accepted,
+      measured,
+      published,
+      modules,
+      tests,
+    ),
   });
 }
 

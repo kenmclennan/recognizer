@@ -373,6 +373,7 @@ describe("the installed sensors and stored results the app reads from a snapshot
       revision: 2,
       documentOrder: ["crap"],
       modules: { "a.py": { disc: "green", findings: [] } },
+      folders: {},
       selections,
       refusals: {},
       lastRun: null,

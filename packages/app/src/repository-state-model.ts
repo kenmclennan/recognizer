@@ -286,6 +286,7 @@ export function storedResultsOf(documents: ResultDocuments): StoredResults {
     overlays,
     documentOrder: documents.documentOrder,
     standing: documents.modules,
+    folders: documents.folders,
     selections: documents.selections,
     refusals: documents.refusals,
     freshness,

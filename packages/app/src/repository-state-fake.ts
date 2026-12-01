@@ -3,6 +3,7 @@ import {
   emptySelectionStandings,
   type Finding,
   findingsDocumentOrderOf,
+  type HealthDisc,
   type ModuleStanding,
   type RepositoryState,
   type SelectionStandings,
@@ -18,6 +19,7 @@ export type FakeRepositoryState = RepositoryStatePort & {
   publish(state: RepositoryState, stream?: string): void;
   setResults(plugin: string, texts: Partial<PluginResults>): void;
   setStandings(modules: Record<string, ModuleStanding>): void;
+  setFolders(folders: Record<string, HealthDisc>): void;
   setSelections(selections: SelectionStandings): void;
   readonly cleared: string[];
   readonly watching: number;
@@ -69,6 +71,7 @@ export function fakeRepositoryState(
   const texts = new Map<string, PluginResults>();
   const cleared: string[] = [];
   let standings: Record<string, ModuleStanding> = {};
+  let folders: Record<string, HealthDisc> = {};
   let selections: SelectionStandings = emptySelectionStandings();
   let latest = initial;
 
@@ -91,6 +94,9 @@ export function fakeRepositoryState(
       standings = modules;
     },
 
+    setFolders(next) {
+      folders = next;
+    },
     setSelections(next) {
       selections = next;
     },
@@ -123,6 +129,7 @@ export function fakeRepositoryState(
             .map(([name]) => name),
         }),
         modules: standings,
+        folders,
         selections,
         refusals: {},
         lastRun: null,

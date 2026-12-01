@@ -1,6 +1,7 @@
 import type {
   DocumentFreshness,
   Finding,
+  HealthDisc,
   ModuleStanding,
   RepositoryState,
   SelectionStandings,
@@ -35,6 +36,7 @@ export type ResultDocuments = {
   plugins: Record<string, PluginResults>;
   documentOrder: string[];
   modules: Record<string, ModuleStanding>;
+  folders: Record<string, HealthDisc>;
   selections: SelectionStandings;
   refusals: Record<string, Refusal>;
   lastRun: string | null;

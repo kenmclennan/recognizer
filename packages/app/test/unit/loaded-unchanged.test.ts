@@ -10,6 +10,7 @@ const BASE: Loaded = {
   repository: Repository.empty,
   policy: [],
   standing: { a: { disc: "red", findings: [] } },
+  folders: { a: "green" },
   selections: emptySelectionStandings(),
   notices: [],
   findings: [],
@@ -64,6 +65,15 @@ describe("loadedUnchanged", () => {
     ["tests", { tests: "x" }],
   ])("is false when %s differs", (_name, change) => {
     expect(loadedUnchanged(BASE, { ...BASE, ...change })).toBe(false);
+  });
+});
+
+describe("loadedUnchanged folders", () => {
+  it("a folder disc change is not unchanged", () => {
+    expect(loadedUnchanged(BASE, { ...BASE })).toBe(true);
+    expect(loadedUnchanged(BASE, { ...BASE, folders: { a: "red" } })).toBe(
+      false,
+    );
   });
 });
 

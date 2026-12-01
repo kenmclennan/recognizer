@@ -21,6 +21,7 @@ export type Health = {
   documents: SensorFindings[];
   hidden: SensorFindings[];
   disc: (id: string) => Disc;
+  folderDisc: (path: string) => Disc;
   lines: (id: string) => string[];
   findings: (id: string) => FindingNote[];
   selections: SelectionStandings;
@@ -31,7 +32,6 @@ export type Health = {
 export type NodeHealth = { disc: Disc; hover: string };
 
 const MAX_HOVER_LINES = 10;
-const RANK: Record<Disc, number> = { green: 0, grey: 1, amber: 2, red: 3 };
 
 export function violationLine(violation: Violation): string {
   return `violation: ${violationText(violation)} (${ruleText(violation.rule)})`;
@@ -40,7 +40,13 @@ export function violationLine(violation: Violation): string {
 export function computeHealth(
   loaded: Pick<
     Loaded,
-    "repository" | "policy" | "findings" | "split" | "standing" | "selections"
+    | "repository"
+    | "policy"
+    | "findings"
+    | "split"
+    | "standing"
+    | "folders"
+    | "selections"
   > &
     Partial<Pick<Loaded, "baselineProblem">>,
 ): Health {
@@ -75,6 +81,7 @@ export function computeHealth(
     documents,
     hidden,
     disc: (id) => loaded.standing[id]?.disc ?? "grey",
+    folderDisc: (path) => loaded.folders[path] ?? "grey",
     lines: linesOf,
     findings: findingsOf,
     selections: loaded.selections,
@@ -111,15 +118,10 @@ function walk(
     return { disc, entries: lines.map((line) => ({ path: node.name, line })) };
   }
 
-  let worst: Disc = "green";
   const entries: Entry[] = [];
 
   for (const child of node.children) {
     const result = walk(child, health, into);
-
-    if (RANK[result.disc] > RANK[worst]) {
-      worst = result.disc;
-    }
 
     for (const entry of result.entries) {
       entries.push({
@@ -130,13 +132,14 @@ function walk(
     }
   }
 
+  const disc = health.folderDisc(node.path);
   const fallback =
-    worst === "grey" ? "some files are not measured" : "no findings";
+    disc === "grey" ? "some files are not measured" : "no findings";
   const lines = entries.map((entry) => `${entry.path}: ${entry.line}`);
 
-  into.set(node.path, { disc: worst, hover: hoverText(lines, fallback) });
+  into.set(node.path, { disc, hover: hoverText(lines, fallback) });
 
-  return { disc: worst, entries };
+  return { disc, entries };
 }
 
 export function describeTree(
