@@ -81,6 +81,11 @@ export interface ResolvedView {
   }[];
 }
 
+export type RefreshFacts = {
+  missing: { step: number; kind: ViewStep["kind"]; renamedTo: string | null }[];
+  newlyRelevant: string[] | null;
+};
+
 export interface ViewFields {
   schema_version: 1 | 2 | 3 | 4;
   change?: ViewChangeInput;
@@ -232,6 +237,49 @@ export class View implements ViewFields {
 
   clone(): View {
     return new View(JSON.parse(JSON.stringify({ ...this })) as ViewFields);
+  }
+
+  refreshed(
+    facts: RefreshFacts,
+    isOpen: (module: string) => boolean,
+    commit: string | null,
+  ): View {
+    const dropped = new Set(facts.missing.map((missing) => missing.step));
+    const replaced = new Map(
+      facts.missing.flatMap((missing) =>
+        missing.kind === "pick" &&
+        missing.renamedTo !== null &&
+        isOpen(missing.renamedTo)
+          ? [[missing.step, missing.renamedTo] as const]
+          : [],
+      ),
+    );
+    const picked = new Set(
+      this.steps.flatMap((item) => (item.kind === "pick" ? [item.module] : [])),
+    );
+    const steps: ViewStep[] = [];
+
+    this.steps.forEach((item, index) => {
+      const target = replaced.get(index + 1);
+
+      if (target !== undefined) {
+        if (!picked.has(target)) {
+          picked.add(target);
+          steps.push({ kind: "pick", module: target });
+        }
+      } else if (!dropped.has(index + 1)) {
+        steps.push(item);
+      }
+    });
+
+    for (const id of facts.newlyRelevant ?? []) {
+      if (isOpen(id) && !picked.has(id)) {
+        picked.add(id);
+        steps.push({ kind: "pick", module: id });
+      }
+    }
+
+    return this.with({ commit, steps });
   }
 
   with(changes: Partial<ViewFields>): View {

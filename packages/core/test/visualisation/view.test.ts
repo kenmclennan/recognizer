@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { View } from "../../src/index.js";
+import { View, type ViewStep } from "../../src/index.js";
 import { repositoryWith, viewOf } from "./world.js";
 
 describe("View.onView", () => {
@@ -223,5 +223,143 @@ describe("View.matchesScan", () => {
     const scan = repositoryWith(["a.py"], [], { commit: "abc" });
 
     expect(viewOf([], { commit: "def" }).matchesScan(scan)).toBe(false);
+  });
+});
+
+describe("View.refreshed", () => {
+  const pick = (module: string) => ({ kind: "pick" as const, module });
+  const viewWith = (steps: ViewStep[]) =>
+    View.of({
+      schema_version: 4,
+      description: "d",
+      commit: "old",
+      steps,
+    });
+  const openOf = (...open: string[]) => {
+    const set = new Set(open);
+
+    return (module: string) => set.has(module);
+  };
+  const nothingNew = { newlyRelevant: [] };
+
+  it("drops a missing step", () => {
+    const next = viewWith([pick("a"), pick("b")]).refreshed(
+      {
+        missing: [{ step: 2, kind: "pick", renamedTo: null }],
+        ...nothingNew,
+      },
+      openOf(),
+      "new",
+    );
+
+    expect(next.steps).toEqual([pick("a")]);
+    expect(next.commit).toBe("new");
+  });
+
+  it("replaces a missing pick with its open renamed module and drops one whose target is closed", () => {
+    const view = viewWith([pick("a"), pick("b"), pick("e")]);
+    const missing = [
+      { step: 1, kind: "pick" as const, renamedTo: "c" },
+      { step: 2, kind: "pick" as const, renamedTo: "d" },
+    ];
+
+    expect(
+      view.refreshed({ missing, ...nothingNew }, openOf("c"), "new").steps,
+    ).toEqual([pick("c"), pick("e")]);
+    expect(
+      view.refreshed({ missing, ...nothingNew }, openOf(), "new").steps,
+    ).toEqual([pick("e")]);
+  });
+
+  it("keeps picks unique when the rename target is already picked", () => {
+    const next = viewWith([pick("a"), pick("c")]).refreshed(
+      {
+        missing: [{ step: 1, kind: "pick", renamedTo: "c" }],
+        ...nothingNew,
+      },
+      openOf("c"),
+      "new",
+    );
+
+    expect(next.steps).toEqual([pick("c")]);
+  });
+
+  it("drops a missing fold step even when it names a rename", () => {
+    const next = viewWith([
+      { kind: "fold", folder: "f/" },
+      pick("b"),
+    ]).refreshed(
+      {
+        missing: [{ step: 1, kind: "fold", renamedTo: "g/" }],
+        ...nothingNew,
+      },
+      openOf("g/"),
+      "new",
+    );
+
+    expect(next.steps).toEqual([pick("b")]);
+  });
+
+  it("appends open newly relevant modules in order, skipping closed and already picked ones", () => {
+    const view = viewWith([pick("a")]);
+
+    expect(
+      view.refreshed(
+        { missing: [], newlyRelevant: ["x", "closed", "a", "y"] },
+        openOf("x", "a", "y"),
+        "new",
+      ).steps,
+    ).toEqual([pick("a"), pick("x"), pick("y")]);
+    expect(
+      view.refreshed({ missing: [], newlyRelevant: null }, openOf("x"), "new")
+        .steps,
+    ).toEqual([pick("a")]);
+  });
+
+  it("does not re-append a dropped pick's module from newly relevant", () => {
+    const next = viewWith([pick("a"), pick("b")]).refreshed(
+      {
+        missing: [{ step: 2, kind: "pick", renamedTo: null }],
+        newlyRelevant: ["b"],
+      },
+      openOf("b"),
+      "new",
+    );
+
+    expect(next.steps).toEqual([pick("a")]);
+  });
+
+  it("only moves the commit when nothing is missing, and replaces a rename on the last step in place", () => {
+    const view = viewWith([pick("a"), pick("b")]);
+
+    expect(
+      view.refreshed({ missing: [], newlyRelevant: [] }, openOf(), "new"),
+    ).toMatchObject({ steps: [pick("a"), pick("b")], commit: "new" });
+    expect(
+      view.refreshed(
+        {
+          missing: [{ step: 2, kind: "pick", renamedTo: "z" }],
+          newlyRelevant: [],
+        },
+        openOf("z"),
+        "new",
+      ).steps,
+    ).toEqual([pick("a"), pick("z")]);
+  });
+
+  it("leaves the receiver unchanged", () => {
+    const view = viewWith([pick("a"), pick("b")]);
+
+    view.refreshed(
+      {
+        missing: [{ step: 1, kind: "pick", renamedTo: null }],
+        newlyRelevant: ["q"],
+      },
+      openOf("q"),
+      "new",
+    );
+
+    expect(view.steps).toEqual([pick("a"), pick("b")]);
+    expect(view.commit).toBe("old");
   });
 });
