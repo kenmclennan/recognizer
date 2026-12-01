@@ -403,6 +403,59 @@ describe("ScanBaseline", () => {
     expect(second).toEqual({ changed: false });
   });
 
+  it("a poll overtaken by an adoption publishes nothing, and the next poll reports the change", async () => {
+    const world = pythonRepository();
+
+    baselineOf(world, ["python"]);
+    world.write("app/c.py", "c = 1\n");
+    world.refresh();
+
+    let release: () => void = () => {};
+
+    world.tree.gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    const overtaken = pollScanChanges(world.ports, world.windows, ROOT, ROOT);
+
+    world.adopt();
+    release();
+    world.tree.gate = null;
+
+    expect(await overtaken).toEqual({ changed: false });
+
+    const next = await pollScanChanges(world.ports, world.windows, ROOT, ROOT);
+
+    expect(next.changed).toBe(true);
+    expect(
+      next.changed &&
+        next.changes.files.map((change) => [change.path, change.kind]),
+    ).toContainEqual(["app/c.py", "added"]);
+  });
+
+  it("a poll that finishes with its baseline unchanged still publishes", async () => {
+    const world = pythonRepository();
+
+    baselineOf(world, ["python"]);
+    world.write("app/c.py", "c = 1\n");
+    world.refresh();
+
+    let release: () => void = () => {};
+
+    world.tree.gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    const parked = pollScanChanges(world.ports, world.windows, ROOT, ROOT);
+
+    release();
+    world.tree.gate = null;
+
+    const answer = await parked;
+
+    expect(answer.changed).toBe(true);
+  });
+
   it("a poll for a repository with no baseline is not changed", async () => {
     const world = pythonRepository();
 

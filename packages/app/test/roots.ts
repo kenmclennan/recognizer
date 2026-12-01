@@ -535,6 +535,7 @@ export async function appRoot(options: AppRootOptions = {}) {
   };
 
   const rootBridge = createBridge();
+  const adopted = { count: 0 };
 
   service.attach(rootBridge);
 
@@ -578,6 +579,8 @@ export async function appRoot(options: AppRootOptions = {}) {
           reply = await adopt();
         }
 
+        adopted.count += 1;
+
         return reply.ok ?? { branch: "main", commit: "abc" };
       }
       case "read_scan_ticks":
@@ -616,6 +619,7 @@ export async function appRoot(options: AppRootOptions = {}) {
     bridge: rootBridge,
     assignFolder,
     service,
+    adoptions: () => adopted.count,
     repository,
     path,
     plugins,

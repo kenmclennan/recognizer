@@ -170,7 +170,7 @@ export async function pollScanChanges(
   const found = await compareScanBaseline(ports, baseline, root);
 
   if (
-    state.baseline === null ||
+    state.baseline !== baseline ||
     sameChanges(state.published ?? NO_CHANGES, found)
   ) {
     return { changed: false };
