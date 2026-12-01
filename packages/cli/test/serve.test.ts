@@ -633,6 +633,43 @@ describe("recognizer serve: starting a scan, in process", () => {
     await root.close();
   });
 
+  it("a_refused_second_start_leaves_the_first_windows_start", async () => {
+    const held = holdingScanner();
+    const { root, repository } = typescriptScenario({
+      programs: { "recognizer-scan-typescript": held.program },
+    });
+    const first = await root.call(
+      "scan.start",
+      startOf(repository, { window: "w-1" }),
+    );
+
+    await root.until(() => held.runs.get(repository));
+
+    const second = await root.call(
+      "scan.start",
+      startOf(repository, { window: "w-2" }),
+    );
+
+    expect(await root.outcome(second.ok)).toEqual({
+      status: "refused",
+      reason: "lock",
+    });
+
+    const watch = await root.call("repository.watch", { repository });
+    const state = await root.until(() =>
+      root.lines.find(
+        (line) =>
+          line.stream === watch.ok && line.state?.run?.startedBy === "app",
+      ),
+    );
+
+    expect(state.state.run.startedFrom).toBe("w-1");
+
+    held.release();
+    await root.outcome(first.ok);
+    await root.close();
+  });
+
   it("the_module_scope_file_is_written_for_the_run_and_removed_after_it", async () => {
     const held = holdingScanner();
     const { root, repository } = typescriptScenario({

@@ -226,13 +226,25 @@ export class RepositoryStateHolder {
     return this.published as RepositoryState;
   }
 
-  expectStart(start: PendingStart | null): void {
+  expectStart(start: PendingStart): void {
     if (this.published === null) {
       this.refresh();
     }
 
-    if (start === null || this.pendingStart === null) {
+    if (this.pendingStart === null) {
       this.pendingStart = start;
+    }
+
+    this.publish();
+  }
+
+  releaseStart(start: PendingStart): void {
+    if (this.published === null) {
+      this.refresh();
+    }
+
+    if (this.pendingStart === start) {
+      this.pendingStart = null;
     }
 
     this.publish();

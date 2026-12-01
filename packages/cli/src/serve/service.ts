@@ -9,6 +9,7 @@ import {
   Limiter,
   listRenamesSince,
   MemoisedComparisons,
+  type PendingStart,
   type PlanRequest,
   publishedPrinciplesOf,
   Repository,
@@ -806,7 +807,7 @@ export class Service {
     } catch (error) {
       files?.remove();
       liveScopes.delete(scope);
-      this.repositories.expectStart(start.repository, null);
+      this.repositories.releaseStart(start.repository, start.pending);
       this.write({
         stream: scanId,
         outcome: wireOutcome({ status: "failed", reason: "crashed", error }),
@@ -816,12 +817,20 @@ export class Service {
     }
 
     this.started.set(scanId, { repository: start.repository, scope, running });
-    void this.pump(scanId, start.repository, scope, running, files);
+    void this.pump(
+      scanId,
+      start.repository,
+      start.pending,
+      scope,
+      running,
+      files,
+    );
   }
 
   private async pump(
     scanId: string,
     repository: string,
+    pending: PendingStart,
     scope: StopScope,
     running: RunningScan,
     files: ScopeFiles,
@@ -835,7 +844,7 @@ export class Service {
     const outcome = await running.outcome;
 
     files.remove();
-    this.repositories.expectStart(repository, null);
+    this.repositories.releaseStart(repository, pending);
     this.started.delete(scanId);
     liveScopes.delete(scope);
     this.write({ stream: scanId, outcome: wireOutcome(outcome) });
