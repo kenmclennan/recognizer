@@ -1,21 +1,21 @@
+import type { ViewStaleness } from "@recognizer/core";
 import { describe, expect, it, vi } from "vitest";
-import type { StaleReport } from "../../src/stale-report";
 import { createViewComparisons } from "../../src/view-comparisons";
 
-const empty: StaleReport = {
+const empty: ViewStaleness = {
   missing: [],
   changed: { removed: [], added: [] },
   newlyRelevant: [],
   unavailable: null,
 };
 
-const drifted: StaleReport = { ...empty, newlyRelevant: ["a/b.py"] };
+const drifted: ViewStaleness = { ...empty, newlyRelevant: ["a/b.py"] };
 
 function input(
   name: string,
   viewCommit: string,
   scanCommit: string,
-  run: () => Promise<StaleReport>,
+  run: () => Promise<ViewStaleness>,
 ) {
   return { name, title: name, viewCommit, scanCommit, run };
 }

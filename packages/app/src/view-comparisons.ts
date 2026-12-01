@@ -1,19 +1,19 @@
+import type { Rename, ViewStaleness } from "@recognizer/core";
 import { type StaleMessage, staleKey, staleMessage } from "./stale-message";
-import type { Rename, StaleReport } from "./stale-report";
 
 export type Comparison = {
   name: string;
   title: string;
   viewCommit: string | null;
   scanCommit: string | null;
-  run: () => Promise<StaleReport>;
+  run: () => Promise<ViewStaleness>;
 };
 
 export type ViewComparisons = {
   compare: (
     comparison: Comparison,
     post: (message: StaleMessage) => void,
-  ) => Promise<StaleReport>;
+  ) => Promise<ViewStaleness>;
   renames: (
     name: string,
     viewCommit: string,
@@ -24,7 +24,7 @@ export type ViewComparisons = {
     name: string,
     viewCommit: string | null,
     scanCommit: string | null,
-  ) => StaleReport | null;
+  ) => ViewStaleness | null;
   heldKeys: (scanCommit: string | null) => string[];
   drop: (name: string) => void;
   onUpdate: (handler: (name: string) => void) => () => void;
@@ -34,8 +34,8 @@ export type ViewComparisons = {
 type Entry = {
   name: string;
   scanCommit: string | null;
-  promise: Promise<StaleReport>;
-  report: StaleReport | null;
+  promise: Promise<ViewStaleness>;
+  report: ViewStaleness | null;
   key: string | null;
 };
 

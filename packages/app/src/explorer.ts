@@ -12,6 +12,7 @@ import {
   type DescribeHalt,
   type DescriptionLines,
   findingsHeader,
+  hasStaleEntries,
   type LanguageUnchecked,
   Neighbours,
   Repository,
@@ -21,6 +22,7 @@ import {
   type ViewFields,
   ViewName,
   ViewRange,
+  viewStaleness,
 } from "@recognizer/core";
 import type {
   Config,
@@ -216,7 +218,6 @@ import {
   type SensorsPort,
 } from "./sensor-run";
 import { loadShowPrivate, saveShowPrivate } from "./show-private";
-import { currentCommit, hasEntries, staleReport } from "./stale-report";
 import { createTickChanges } from "./tick-changes";
 import {
   bringBack,
@@ -2279,7 +2280,7 @@ export function showExplorer(
   async function rangeScansAt(
     commit: string,
   ): Promise<ReadOutcome<Repository> | null> {
-    if (commit === currentCommit(scans)) {
+    if (commit === scans.currentCommit()) {
       return { ok: true, value: scans };
     }
 
@@ -4140,7 +4141,7 @@ export function showExplorer(
   }
 
   function renamesFor(name: string, commit: string) {
-    return comparisons.renames(name, commit, currentCommit(scans), () =>
+    return comparisons.renames(name, commit, scans.currentCommit(), () =>
       views.renamesSince(commit).catch(() => []),
     );
   }
@@ -4245,14 +4246,14 @@ export function showExplorer(
 
   async function compare(
     name: string,
-    view: Parameters<typeof staleReport>[0]["view"] & { title?: string },
+    view: Parameters<typeof viewStaleness>[0]["view"] & { title?: string },
     renames: { from: string; to: string }[],
     token: number,
   ) {
     const viewCommit = view.commit;
-    const scanCommit = currentCommit(scans);
+    const scanCommit = scans.currentCommit();
 
-    if (viewCommit !== null && viewCommit === scanCommit) {
+    if (view.matchesScan(scans)) {
       return;
     }
 
@@ -4268,7 +4269,7 @@ export function showExplorer(
               ? null
               : await views.scansAt(viewCommit).catch(() => null);
 
-          return staleReport({
+          return viewStaleness({
             view,
             now: scans,
             before: outcome?.ok ? outcome.value : null,
@@ -4398,7 +4399,7 @@ export function showExplorer(
     return (
       (await writeView(name, {
         ...parsed.view,
-        commit: clean ? currentCommit(scans) : parsed.view.commit,
+        commit: clean ? scans.currentCommit() : parsed.view.commit,
         steps: stepsFor(parsed.view.steps, canvasContent(), scans),
       })) === null
     );
@@ -4462,7 +4463,7 @@ export function showExplorer(
       schema_version: 4,
       ...(trimmed === "" ? {} : { title: trimmed }),
       description,
-      commit: currentCommit(scans),
+      commit: scans.currentCommit(),
       steps: stepsFor([], canvasContent(), scans),
       ...(draft?.change === undefined ? {} : { change: draft.change }),
     });
@@ -4616,7 +4617,7 @@ export function showExplorer(
       });
     }
 
-    found.push(...heldViewKeys, ...comparisons.heldKeys(currentCommit(scans)));
+    found.push(...heldViewKeys, ...comparisons.heldKeys(scans.currentCommit()));
     if (!listKnown) {
       found.push("view-list");
     }
@@ -4625,15 +4626,15 @@ export function showExplorer(
   }
 
   function viewIsClean(name: string, view: View): boolean {
-    const scanCommit = currentCommit(scans);
+    const scanCommit = scans.currentCommit();
 
-    if (view.commit !== null && view.commit === scanCommit) {
+    if (view.matchesScan(scans)) {
       return true;
     }
 
     const report = comparisons.settled(name, view.commit, scanCommit);
 
-    return report !== null && !hasEntries(report);
+    return report !== null && !hasStaleEntries(report);
   }
 
   async function update(name: string) {
@@ -4655,7 +4656,11 @@ export function showExplorer(
     }
 
     const { view } = parsed;
-    const report = comparisons.settled(name, view.commit, currentCommit(scans));
+    const report = comparisons.settled(
+      name,
+      view.commit,
+      scans.currentCommit(),
+    );
 
     if (report === null) {
       return;
@@ -4696,7 +4701,7 @@ export function showExplorer(
       }
     }
 
-    const next = view.with({ commit: currentCommit(scans), steps });
+    const next = view.with({ commit: scans.currentCommit(), steps });
 
     if ((await writeView(name, next)) !== null) {
       return;

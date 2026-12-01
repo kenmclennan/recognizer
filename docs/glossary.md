@@ -371,3 +371,4 @@ The words recognizer's code, docs and interface use. A term is added here before
 | End-to-end test | A test that starts the real service or a real plugin process, kept to a named set in `end-to-end/`. |
 | Shared service | One `recognizer serve` per vitest worker, kept between test files by the `e2e-service` project, with each test's own repository as its isolation. |
 | Real-plugin run | The on-demand `npm run test:real -w @recognizer/app` run of the app over the scanners and sensors installed through Homebrew (or built ones named by `RECOGNIZER_REAL_PLUGIN_DIR`), on tiny repositories under `packages/app/test/real/repositories/`, outside CI. |
+| Staleness report | What core publishes for a saved view opened at a commit other than the scan's: the steps that no longer resolve with any rename git records, the relations added or removed among the view's files, the newly relevant files, or why none could be worked out. The app draws it and derives nothing. |

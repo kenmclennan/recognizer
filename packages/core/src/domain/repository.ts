@@ -1,6 +1,7 @@
 import {
   type Call,
   type Dependency,
+  type EdgeKey,
   Library,
   type TestImport,
   type UnresolvedImport,
@@ -126,6 +127,69 @@ export class Repository {
       testImports: parts.flatMap((part) => part.testImports),
       extractions: parts.flatMap((part) => part.extractions),
     });
+  }
+
+  currentCommit(): string | null {
+    for (const extraction of this.extractions) {
+      if (typeof extraction.commit === "string") {
+        return extraction.commit;
+      }
+    }
+
+    return null;
+  }
+
+  #countedEdges(): Map<string, EdgeKey> {
+    const edges = new Map<string, EdgeKey>();
+
+    for (const { from, to, kind, countsAsEdge } of this.dependencies) {
+      if (countsAsEdge) {
+        edges.set(`${from}\u0000${to}\u0000${kind}`, { from, to, kind });
+      }
+    }
+
+    return edges;
+  }
+
+  edgeChangesSince(
+    earlier: Repository,
+    among: ReadonlySet<string>,
+  ): { removed: EdgeKey[]; added: EdgeKey[] } {
+    const now = this.#countedEdges();
+    const then = earlier.#countedEdges();
+    const between = (edge: EdgeKey) =>
+      among.has(edge.from) && among.has(edge.to);
+
+    return {
+      removed: [...then]
+        .filter(([key, edge]) => between(edge) && !now.has(key))
+        .map(([, edge]) => edge),
+      added: [...now]
+        .filter(([key, edge]) => between(edge) && !then.has(key))
+        .map(([, edge]) => edge),
+    };
+  }
+
+  newNeighboursOf(earlier: Repository, inView: ReadonlySet<string>): string[] {
+    const pairsThen = new Set<string>();
+
+    for (const { from, to } of earlier.#countedEdges().values()) {
+      pairsThen.add(`${from}\u0000${to}`);
+    }
+
+    const relevant = new Set<string>();
+
+    for (const { from, to } of this.#countedEdges().values()) {
+      const toView = inView.has(to) && !inView.has(from);
+      const fromView = inView.has(from) && !inView.has(to);
+      const outside = toView ? from : fromView ? to : null;
+
+      if (outside !== null && !pairsThen.has(`${from}\u0000${to}`)) {
+        relevant.add(outside);
+      }
+    }
+
+    return [...relevant].sort((a, b) => a.localeCompare(b));
   }
 
   file(path: string, language?: string): File | undefined {

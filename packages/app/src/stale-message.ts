@@ -1,5 +1,4 @@
-import { File } from "@recognizer/core";
-import { hasEntries, type StaleReport } from "./stale-report";
+import { File, hasStaleEntries, type ViewStaleness } from "@recognizer/core";
 
 export type StaleMessage = {
   kind: "warning";
@@ -13,7 +12,7 @@ export type StaleMessageInput = {
   title: string;
   viewCommit: string | null;
   scanCommit: string | null;
-  report: StaleReport;
+  report: ViewStaleness;
 };
 
 function short(commit: string): string {
@@ -40,7 +39,7 @@ function join(clauses: string[]): string {
   return `${clauses.slice(0, -1).join(", ")} and ${clauses[clauses.length - 1]}`;
 }
 
-function clausesOf(report: StaleReport): string[] {
+function clausesOf(report: ViewStaleness): string[] {
   const renamed = report.missing.filter((entry) => entry.renamedTo !== null);
   const missing = report.missing.filter((entry) => entry.renamedTo === null);
   const relations =
@@ -90,7 +89,7 @@ export function staleMessage(input: StaleMessageInput): StaleMessage | null {
     return { kind: "warning", text, key, update: false };
   }
 
-  if (!hasEntries(report)) {
+  if (!hasStaleEntries(report)) {
     return null;
   }
 
