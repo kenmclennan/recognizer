@@ -6,7 +6,24 @@ export interface ExpectedOverlay {
   metrics: readonly MetricDeclaration[];
 }
 
+export class InvalidOverlay extends Error {
+  constructor(problem: string) {
+    super(problem);
+    this.name = "InvalidOverlay";
+  }
+}
+
 export class OverlayRules {
+  static admit(candidate: Overlay, expected: ExpectedOverlay): Overlay {
+    const problem = OverlayRules.problem(candidate, expected);
+
+    if (problem !== null) {
+      throw new InvalidOverlay(problem);
+    }
+
+    return candidate;
+  }
+
   static valueProblem(
     type: MetricDeclaration["type"],
     value: unknown,

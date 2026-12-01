@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { lineStatus } from "../../src/index.js";
+import {
+  InvalidResponsibility,
+  lineStatus,
+  makeResponsibility,
+} from "../../src/index.js";
 
 const HASH = "a".repeat(64);
 const entry = {
@@ -61,5 +65,35 @@ describe("lineStatus and the recorded model", () => {
       status: "out-of-date",
       reasons: ["source"],
     });
+  });
+});
+
+describe("makeResponsibility", () => {
+  const fields = {
+    line: "Places orders.",
+    sourceHash: HASH,
+    describer: ["node", "x"],
+    version: "v1",
+  };
+
+  it("returns an entity with a copy of the describer", () => {
+    const made = makeResponsibility(fields);
+
+    expect(made).toEqual(fields);
+    expect(made.describer).not.toBe(fields.describer);
+  });
+
+  it.each([
+    ["a line with a newline", { line: "a\nb" }],
+    ["a blank line", { line: "   " }],
+    ["a 63-character hash", { sourceHash: "a".repeat(63) }],
+    ["an uppercase hash", { sourceHash: "A".repeat(64) }],
+    ["an empty describer", { describer: [] }],
+    ["an empty describer item", { describer: ["node", ""] }],
+    ["an empty version", { version: "" }],
+  ])("rejects %s", (_, patch) => {
+    expect(() => makeResponsibility({ ...fields, ...patch })).toThrow(
+      InvalidResponsibility,
+    );
   });
 });

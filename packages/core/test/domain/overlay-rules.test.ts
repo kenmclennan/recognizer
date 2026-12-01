@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   type ExpectedOverlay,
+  InvalidOverlay,
   type MetricDeclaration,
   type Overlay,
   OverlayRules,
@@ -213,4 +214,44 @@ describe("OverlayRules.problem", () => {
       `overlay commit b is not the repository's ${COMMIT}`,
     );
   });
+});
+
+describe("OverlayRules.admit", () => {
+  it("returns the same candidate when there is no problem", () => {
+    const candidate = overlay();
+
+    expect(OverlayRules.admit(candidate, expected())).toBe(candidate);
+  });
+
+  it.each([
+    ["a commit mismatch", overlay({ commit: "b".repeat(40) }), expected()],
+    ["a modified mismatch", overlay({ modified: true }), expected()],
+    ["differing metrics", overlay(), expected({ metrics: [METRIC, OTHER] })],
+    [
+      "a bad value among a good one",
+      overlay({
+        metrics: [METRIC, OTHER],
+        values: { m: { "a.py": 0.5 }, n: { "a.py": -1 } },
+      }),
+      expected({ metrics: [METRIC, OTHER] }),
+    ],
+  ])(
+    "throws InvalidOverlay with the problem text for %s",
+    (_, candidate, expectation) => {
+      const problem = OverlayRules.problem(candidate, expectation);
+
+      expect(problem).toBeTruthy();
+
+      let thrown: unknown;
+
+      try {
+        OverlayRules.admit(candidate, expectation);
+      } catch (error) {
+        thrown = error;
+      }
+
+      expect(thrown).toBeInstanceOf(InvalidOverlay);
+      expect((thrown as Error).message).toBe(problem);
+    },
+  );
 });
