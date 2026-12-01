@@ -24,7 +24,12 @@ import {
   secondSensorDocument,
   structureDocument,
 } from "../fixtures";
-import { measuredFor, splitFor, standingFor } from "../freshness-support";
+import {
+  foldersFor,
+  measuredFor,
+  splitFor,
+  standingFor,
+} from "../freshness-support";
 import { type DocScan, repositoryFrom } from "./repository-from";
 
 function parsedOrNull<T>(
@@ -74,6 +79,14 @@ function healthFor(
       findings,
       split: splitFor(loaded.repository, findings, null, accepted),
       standing: standingFor(
+        loaded.repository,
+        findings,
+        accepted,
+        measuredFor(loaded.repository, findings, null, parsedPolicy.value),
+        published,
+        ids,
+      ),
+      folders: foldersFor(
         loaded.repository,
         findings,
         accepted,
@@ -132,6 +145,32 @@ describe("computeHealth on fixtures/check", () => {
     expect(described.get("shop")?.disc).toBe("red");
     expect(described.get("shop/ports")?.disc).toBe("green");
     expect(described.get("tests")?.disc).toBe("grey");
+  });
+
+  it("a folder shows the published disc", () => {
+    const described = describeTree(buildTree(ids), health);
+
+    expect(described.get("shop/domain")?.disc).toBe("red");
+    expect(described.get("shop")?.disc).toBe("red");
+    expect(described.get("shop/ports")?.disc).toBe("green");
+    expect(described.get("tests")?.disc).toBe("grey");
+  });
+
+  it("a folder with no published disc shows grey", () => {
+    const tree = buildTree(ids);
+    const bare = computeHealth({
+      selections: emptySelectionStandings(),
+      repository: fixtureScan("check", "scan.json", CURRENT).repository,
+      policy: null,
+      findings: [],
+      split: {},
+      standing: {},
+      folders: {},
+    });
+    const described = describeTree(tree, bare);
+
+    expect(described.has("shop/domain")).toBe(true);
+    expect(described.get("shop/domain")?.disc).toBe("grey");
   });
 
   it("reports no notices", () => {
@@ -521,6 +560,7 @@ describe("hover truncation", () => {
       documents: [],
       hidden: [],
       disc: () => "amber",
+      folderDisc: () => "amber",
       lines: () => ["a finding"],
       findings: () => [],
       notices: [],
@@ -640,6 +680,7 @@ describe("computeHealth judged per file", () => {
         ["a.py", "b.py"],
         tests,
       ),
+      folders: {},
     });
 
   it("shows exactly the answered shown list and hides the answered hidden list", () => {
@@ -661,6 +702,7 @@ describe("computeHealth judged per file", () => {
         },
       },
       standing: {},
+      folders: {},
     });
 
     expect(health.documents[0]?.findings.map((f) => f.id)).toEqual([third?.id]);
@@ -713,6 +755,7 @@ describe("computeHealth judged per file", () => {
         [],
         ["a.py", "b.py"],
       ),
+      folders: {},
     });
 
     expect(health.disc("a.py")).toBe("green");
@@ -736,6 +779,7 @@ describe("computeHealth judged per file", () => {
         ["a.py", "b.py"],
         T,
       ),
+      folders: {},
     });
 
     expect(health.disc("a.py")).toBe("grey");
@@ -808,6 +852,7 @@ describe("computeHealth carries the answered selections", () => {
       findings: [],
       split: {},
       standing: {},
+      folders: {},
       selections,
     });
 
@@ -828,6 +873,7 @@ describe("computeHealth reads the answered standing", () => {
       findings: [],
       split: {},
       standing: { [named as string]: { disc: "red", findings: [] } },
+      folders: {},
     });
 
     expect(repository.files.length).toBeGreaterThan(1);
@@ -845,6 +891,7 @@ describe("computeHealth reads the answered standing", () => {
       findings: [document],
       split: shown,
       standing: {},
+      folders: {},
     });
 
     expect(shown.structure?.shown.length).toBeGreaterThan(0);
@@ -871,6 +918,7 @@ describe("computeHealth reads the answered standing", () => {
         },
       },
       standing: {},
+      folders: {},
     });
 
     expect(document.findings.length).toBeGreaterThan(1);

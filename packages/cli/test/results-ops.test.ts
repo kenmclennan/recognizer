@@ -10,6 +10,7 @@ import {
   splitDocument,
   suiteStandings,
   visibleFindings,
+  worstDisc,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { readSensorFindings } from "../src/index.js";
@@ -563,6 +564,37 @@ describe("results.read answers each plugin's visible findings and each module's 
       }),
     );
     expect(held.visible).toEqual(visibleFindings(held.shown, new Set()));
+    await root.close();
+  });
+
+  it("results answer publishes a disc per folder", async () => {
+    const { root, repository, structure, paths } = await scanned(["crap"]);
+    const [from, to] = paths as [string, string];
+
+    writeDocument(root, repository, structure, "structure", [
+      violationRecord(from, to),
+    ]);
+
+    const ok = (await root.call("results.read", { repository })).ok;
+    const folders = Object.entries(ok.folders as Record<string, string>);
+    const under = (folder: string) =>
+      paths.filter((path) => path.startsWith(`${folder}/`));
+
+    expect(folders.length).toBeGreaterThan(0);
+
+    for (const [folder, disc] of folders) {
+      expect(under(folder).length).toBeGreaterThan(0);
+      expect(disc).toBe(
+        worstDisc(
+          under(folder).map((path) => ok.modules[path]?.disc ?? "grey"),
+        ),
+      );
+    }
+
+    const holding = folders.filter(([folder]) => from.startsWith(`${folder}/`));
+
+    expect(holding.length).toBeGreaterThan(0);
+    expect(holding.every(([, disc]) => disc === "red")).toBe(true);
     await root.close();
   });
 

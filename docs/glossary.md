@@ -279,7 +279,7 @@ The words recognizer's code, docs and interface use. A term is added here before
 | Function length | The span from a function or method's first line to its last, shown on its inspector card as `N lines` with a bar scaled to the file's largest, banded neutral at 20 lines or fewer, long (amber) from 21 to 50 and red over 50. The red band over 50 is only a visual band. |
 | Body length | The lines from a function or method's `body_line` to its last, so a signature is not counted; the measure the `long_function` finding uses when the scan carries `body_line`, the first line of the body. |
 | Show private | The remembered switch that adds non-exported members and private fields and methods to Contents. |
-| Health disc | A dot on each file, folder and box: green fine, amber a warning, red a violation, a grey ring not measured. A folder shows the worst inside it. |
+| Health disc | A dot on each file, folder and box: green fine, amber a warning, red a violation, a grey ring not measured. A folder shows the worst inside it, decided in core. |
 | Principle | The published principle a finding rests on, named by a stable id and shown by its name. The id is defined in core's registry (`packages/core/src/domain/principles.ts`) for the checks core runs, or in the `principles` a sensor's manifest publishes. |
 | Published principle | A principle a sensor's manifest publishes, shown by name wherever core or the app shows a finding that cites its id, including the app's finding line. |
 | Citation | The author, work, year and optional locator a finding carries for its principle, taken from the registry; absent for the repository's own policy rule. |

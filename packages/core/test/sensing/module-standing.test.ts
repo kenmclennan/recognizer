@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   Finding,
+  folderStandings,
+  type HealthDisc,
   moduleStandings,
   type Principle,
   type SensorFindings,
   visibleFindings,
+  worstDisc,
 } from "../../src/index.js";
 
 const MODULES = ["a.py", "b.py", "c.py", "d.py"];
@@ -204,5 +207,46 @@ describe("moduleStandings", () => {
         published: [],
       }),
     ).toEqual({});
+  });
+});
+
+describe("worstDisc", () => {
+  it("worstDisc orders the four discs", () => {
+    const cases: [HealthDisc[], HealthDisc][] = [
+      [["green"], "green"],
+      [["green", "grey"], "grey"],
+      [["grey", "amber"], "amber"],
+      [["amber", "red"], "red"],
+      [["red", "green"], "red"],
+      [["amber", "amber"], "amber"],
+      [[], "green"],
+    ];
+
+    for (const [discs, expected] of cases) {
+      expect(worstDisc(discs)).toBe(expected);
+    }
+  });
+});
+
+describe("folderStandings", () => {
+  it("folderStandings rolls each folder up to its worst module", () => {
+    const folders = folderStandings({
+      modules: ["a/x.py", "a/y.py", "a/b/z.py", "c/w.py"],
+      standings: {
+        "a/x.py": { disc: "red", findings: [] },
+        "a/y.py": { disc: "green", findings: [] },
+        "a/b/z.py": { disc: "amber", findings: [] },
+      },
+    });
+
+    expect(folders).toEqual({ a: "red", "a/b": "amber", c: "grey" });
+    expect(Object.keys(folders)).not.toContain("");
+  });
+
+  it("publishes no folder for no modules", () => {
+    const modules: string[] = [];
+
+    expect(modules).toHaveLength(0);
+    expect(folderStandings({ modules, standings: {} })).toEqual({});
   });
 });

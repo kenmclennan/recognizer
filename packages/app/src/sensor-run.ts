@@ -7,6 +7,7 @@ import {
   type DocumentFreshness,
   emptySelectionStandings,
   type Finding,
+  type HealthDisc,
   type ModuleStanding,
   type PolicyRule,
   type Principle,
@@ -65,6 +66,7 @@ export type StoredResults = {
   overlays: OverlayFiles;
   documentOrder: string[];
   standing: Record<string, ModuleStanding>;
+  folders: Record<string, HealthDisc>;
   selections: SelectionStandings;
   refusals: Record<string, Refusal>;
   freshness: Record<string, DocumentFreshness>;
@@ -187,6 +189,7 @@ export const inertSensors: SensorsPort = {
     overlays: { files: [], refused: [] },
     documentOrder: [],
     standing: {},
+    folders: {},
     selections: emptySelectionStandings(),
     refusals: {},
     freshness: {},
@@ -406,6 +409,7 @@ export async function withSensors(
     policy: inputs.policy,
     baselineProblem: inputs.baselineProblem,
     standing: stored.standing,
+    folders: stored.folders,
     selections: stored.selections,
     findings: findingsOf(stored),
     sensors: run.statuses.map((status) =>

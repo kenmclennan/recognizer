@@ -2,6 +2,7 @@ import {
   type DocumentFreshness,
   emptySelectionStandings,
   type Finding,
+  type HealthDisc,
   type ModuleStanding,
   type PolicyRule,
   Repository,
@@ -38,6 +39,7 @@ export type Loaded = {
     }
   >;
   standing: Record<string, ModuleStanding>;
+  folders: Record<string, HealthDisc>;
   selections: SelectionStandings;
   measured: Record<string, string[]>;
   lastRun?: string | null;
@@ -75,6 +77,7 @@ export function loadScans(report: ScanReport): Loaded {
     findings: [],
     split: {},
     standing: {},
+    folders: {},
     selections: emptySelectionStandings(),
     measured: {},
     sensors: [],
