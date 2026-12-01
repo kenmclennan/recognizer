@@ -65,6 +65,7 @@ export type RunSnapshotPort = {
 export type RescanPorts<Carried> = {
   port: ScanPort;
   snapshot: RunSnapshotPort;
+  windowLabel: () => string;
   registered: () => Promise<Registered>;
   load: (report: ScanReport) => Loaded;
   sense: (loaded: Loaded) => Promise<Loaded>;
@@ -1508,8 +1509,11 @@ export function createRescanner<Carried>(
     },
     external: () => {
       const held = ports.snapshot.run();
+      const from = held?.startedFrom ?? null;
       const ownRun =
-        own !== null && !attachedToOther && held?.startedBy === "app";
+        own !== null &&
+        held?.startedBy === "app" &&
+        (from === null ? !attachedToOther : from === ports.windowLabel());
 
       return activityOf(held, ownRun).external;
     },

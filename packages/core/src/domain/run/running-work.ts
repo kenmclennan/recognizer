@@ -12,6 +12,7 @@ export interface PendingStart {
   describe: boolean;
   sense: readonly string[];
   planned: PlannedEstimates | null;
+  window: string | null;
 }
 
 const ENDED: ReadonlySet<string> = new Set(["finished", "stopped", "failed"]);

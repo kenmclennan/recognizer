@@ -454,6 +454,10 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
 
         delete request.repository;
 
+        if (args.op === "scan.start") {
+          request.window = "w-1";
+        }
+
         return service.call(
           String(args.op),
           folder.known ? { ...request, repository: REPOSITORY } : request,

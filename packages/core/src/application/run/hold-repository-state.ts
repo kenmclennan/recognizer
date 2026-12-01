@@ -231,7 +231,10 @@ export class RepositoryStateHolder {
       this.refresh();
     }
 
-    this.pendingStart = start;
+    if (start === null || this.pendingStart === null) {
+      this.pendingStart = start;
+    }
+
     this.publish();
   }
 
@@ -365,6 +368,7 @@ export class RepositoryStateHolder {
         ...(planned === null ? {} : { planned }),
         id: record.runId,
         startedBy: record.startedBy,
+        startedFrom: start?.window ?? null,
         startedAt: record.startedAt,
         scope: record.scope,
         choices: {

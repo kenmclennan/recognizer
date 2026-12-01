@@ -23,6 +23,7 @@ function run(
   return {
     id,
     startedBy: "app",
+    startedFrom: null,
     startedAt: "2026-11-24T00:00:00.000Z",
     scope: { kind: "working-tree" },
     sensors: plugins.map(([name]) => name),

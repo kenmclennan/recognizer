@@ -157,6 +157,7 @@ export function fakeRunSnapshot(
             describe: plan.describe,
             sense: plan.sense,
             planned: null,
+            window: null,
           };
   });
 

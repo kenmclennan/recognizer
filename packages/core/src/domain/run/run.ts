@@ -137,6 +137,7 @@ export type PlannedEstimates = Readonly<Record<string, number>>;
 export interface RunView {
   id: string;
   startedBy: RunStarter;
+  startedFrom: string | null;
   startedAt: string;
   scope: RunScope;
   sensors: string[];
@@ -159,6 +160,7 @@ export interface RunView {
 export interface RunFields {
   id: string;
   startedBy: RunStarter;
+  startedFrom?: string | null;
   startedAt: string;
   scope: RunScope;
   choices: RunChoices;
@@ -196,6 +198,7 @@ const ENDED: readonly RunState[] = ["finished", "failed", "stopped", "refused"];
 export class Run {
   readonly id: string;
   readonly startedBy: RunStarter;
+  readonly startedFrom: string | null;
   readonly startedAt: string;
   readonly scope: RunScope;
   readonly choices: RunChoices;
@@ -218,6 +221,7 @@ export class Run {
 
     this.id = fields.id;
     this.startedBy = fields.startedBy;
+    this.startedFrom = fields.startedFrom ?? null;
     this.startedAt = fields.startedAt;
     this.scope = fields.scope;
     this.choices = fields.choices;
@@ -239,6 +243,7 @@ export class Run {
   static begin(input: {
     id: string;
     startedBy: RunStarter;
+    startedFrom?: string | null;
     startedAt: string;
     scope: RunScope;
     choices: RunChoices;
@@ -319,6 +324,7 @@ export class Run {
     return new Run({
       id: this.id,
       startedBy: this.startedBy,
+      startedFrom: this.startedFrom,
       startedAt: this.startedAt,
       scope: this.scope,
       choices: this.choices,
@@ -674,6 +680,7 @@ export class Run {
     return {
       id: this.id,
       startedBy: this.startedBy,
+      startedFrom: this.startedFrom,
       startedAt: this.startedAt,
       scope: this.scope,
       sensors: [...this.choices.sensors],
