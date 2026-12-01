@@ -157,7 +157,7 @@ The words recognizer's code, docs and interface use. A term is added here before
 | Memory reserve | The fixed amount of memory (2000 MB) Mutation leaves for the desktop when sizing workers on macOS: the sizing reading is free pages plus file-backed pages plus purgeable pages, less this reserve, so the `available` figure in the sizing line is net of it. |
 | Survivor | A Mutant whose test run passed: the tests did not notice the change. |
 | Producer | The tool that wrote an Overlay file, named with its version in the file's `producer`. |
-| Metric declaration | A metric's `name`, `type`, `granularity` and `bad` direction, registered in the Config and repeated in the Overlay file. |
+| Metric declaration | A metric's `name`, `type`, `granularity` (`module`, `member` or `folder`) and `bad` direction, registered in the Config and repeated in the Overlay file. |
 | Config | A repository's committed `.recognizer/config.yaml`, which registers its overlays and holds its other recognizer tooling settings. The policy is separate. |
 | Config key | A dotted path that addresses one scalar or one list of scalars in the Config, as `recognizer config` takes it: `sensors.mutation.max_minutes`, or `tests.<name>.command` for the list entry whose `name` is `<name>`. |
 | Policy key | A dotted path that addresses one list of strings in the Policy, as `recognizer policy` takes it: `entry`, `forbid` or `ignore`. |

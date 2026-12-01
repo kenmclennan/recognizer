@@ -1133,7 +1133,7 @@ describe("stored overlays on disk", () => {
   it("readOverlayDocument_accepts_every_committed_valid_example", () => {
     const files = readdirSync(examples("valid"));
 
-    expect(files).toHaveLength(6);
+    expect(files).toHaveLength(7);
 
     for (const file of files) {
       const text = readFileSync(join(examples("valid"), file), "utf8");
@@ -1146,7 +1146,7 @@ describe("stored overlays on disk", () => {
     const root = makeTempDir("overlays-invalid-");
     const files = readdirSync(examples("invalid"));
 
-    expect(files).toHaveLength(8);
+    expect(files).toHaveLength(9);
 
     for (const file of files) {
       write(
@@ -1158,7 +1158,7 @@ describe("stored overlays on disk", () => {
 
     const found = new FindingsAdapter(nodeIo()).readOverlays(root);
 
-    expect(found).toHaveLength(8);
+    expect(found).toHaveLength(9);
     expect(found.filter((one) => one.status === "read")).toEqual([]);
   });
 });

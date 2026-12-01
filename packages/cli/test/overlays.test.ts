@@ -50,6 +50,34 @@ describe("validateOverlay", () => {
     expect(validateOverlay(overlay(), expected)).toEqual(overlay() as Overlay);
   });
 
+  it("accepts a folder-granularity declaration and values", () => {
+    const folder = JSON.parse(
+      readFileSync(join(EXAMPLES, "valid", "folder.json"), "utf8"),
+    );
+
+    expect(
+      validateOverlay(folder, {
+        commit: "abc",
+        modified: false,
+        metrics: folder.metrics,
+      }),
+    ).toEqual(folder as Overlay);
+  });
+
+  it("refuses a folder value keyed by a member id", () => {
+    const folder = JSON.parse(
+      readFileSync(join(EXAMPLES, "valid", "folder.json"), "utf8"),
+    );
+    const values = { ...folder.values, folder_modules: { "a/x.ts::f": 1 } };
+
+    expect(() =>
+      validateOverlay(
+        { ...folder, values },
+        { commit: "abc", modified: false, metrics: folder.metrics },
+      ),
+    ).toThrow("overlay values folder_modules a/x.ts::f is not a folder id");
+  });
+
   it("accepts a declared metric with no values", () => {
     expect(() =>
       validateOverlay(overlay({ values: {} }), expected),

@@ -101,6 +101,30 @@ describe("PluginManifest", () => {
     ).toBe("fail");
   });
 
+  it("folder granularity needs protocol 6", () => {
+    const withFolder = (protocol: number) =>
+      new PluginManifest({
+        ...sensor(),
+        protocol,
+        metrics: [{ name: "folder_modules", granularity: "folder" }],
+      } as Manifest);
+
+    expect(withFolder(5).folderGranularityProblem()).toBe(
+      "folder_modules declares folder granularity, which needs protocol 6",
+    );
+    expect(withFolder(6).folderGranularityProblem()).toBeNull();
+    expect(
+      new PluginManifest({
+        ...sensor(),
+        protocol: 5,
+        metrics: [
+          { name: "a", granularity: "module" },
+          { name: "b", granularity: "member" },
+        ],
+      } as Manifest).folderGranularityProblem(),
+    ).toBeNull();
+  });
+
   it("prefixes_each_sentence_problem_with_its_finding_kind", () => {
     const base = sensor();
     const good = (base.findings ?? [])[0] as NonNullable<

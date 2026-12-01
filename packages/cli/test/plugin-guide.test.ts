@@ -55,6 +55,13 @@ describe("recognizer help plugin-guide", () => {
     expect(guide).toContain("need protocol 5");
   });
 
+  it("names the three granularities and the protocol of folder", () => {
+    const guide = pluginGuide();
+
+    expect(guide).toContain("module, member or folder");
+    expect(guide).toContain("need protocol 6");
+  });
+
   it("documents the optional start counts", () => {
     expect(pluginGuide()).toContain("queued");
     expect(pluginGuide()).toContain("not_measured");

@@ -241,7 +241,7 @@ describe("doctor: scanners from manifests", () => {
       "recognizer-scan-python",
       manifestFor("scanner", "python", {
         ...RULES("python", ".py"),
-        protocol: 7,
+        protocol: 8,
         install: "get it",
       }),
     );
@@ -254,7 +254,7 @@ describe("doctor: scanners from manifests", () => {
       code: "plugin-protocol",
       severity: "problem",
     });
-    expect(problem?.line).toContain("protocol 7");
+    expect(problem?.line).toContain("protocol 8");
     expect(problem?.fix.text).toBe("get it");
   });
 });
@@ -321,7 +321,7 @@ describe("doctor: a scanner's scan schema", () => {
 
   it("reports both codes for a scanner that is protocol-unsupported and schema-newer", async () => {
     const { report } = await withScanner({
-      protocol: 7,
+      protocol: 8,
       scan_schema_version: 8,
     });
     const codes = problemsOf(report, "scanners").map((one) => one.code);
@@ -533,7 +533,7 @@ describe("doctor: registered plugins", () => {
     writeShim(
       fixture.bin,
       "recognizer-sense-mine",
-      manifestFor("sensor", "mine", { protocol: 6, install: "get mine" }),
+      manifestFor("sensor", "mine", { protocol: 7, install: "get mine" }),
     );
 
     const { report, code } = await doctor(fixture);
@@ -544,8 +544,8 @@ describe("doctor: registered plugins", () => {
       code: "plugin-protocol",
       severity: "problem",
     });
-    expect(problem?.line).toContain("protocol 6");
-    expect(problem?.line).toContain("protocols 4 and 5");
+    expect(problem?.line).toContain("protocol 7");
+    expect(problem?.line).toContain("protocols 5 and 6");
     expect(problem?.fix.text).toBe("get mine");
   });
 
@@ -1000,7 +1000,7 @@ describe("doctor: titles name their subject", () => {
     writeShim(
       sensor.bin,
       "recognizer-sense-mine",
-      manifestFor("sensor", "mine", { protocol: 6, display: "Mine" }),
+      manifestFor("sensor", "mine", { protocol: 7, display: "Mine" }),
     );
 
     expect(await titleOf(sensor, "sensors")).toEqual([
@@ -1014,7 +1014,7 @@ describe("doctor: titles name their subject", () => {
       "recognizer-scan-python",
       manifestFor("scanner", "python", {
         ...RULES("python", ".py"),
-        protocol: 7,
+        protocol: 8,
       }),
     );
 

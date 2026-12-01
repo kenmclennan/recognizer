@@ -36,7 +36,7 @@ export type MetricDescriptor = {
   short: string;
   title: string;
   description?: string;
-  granularity: "module" | "member";
+  granularity: "module" | "member" | "folder";
   type: MetricType;
   bad: "high" | "low";
   overlay: string;
@@ -99,7 +99,7 @@ export function largest(values: Record<string, MetricValue>): number {
 type MetricSpec = {
   name: string;
   type: MetricType;
-  granularity: "module" | "member";
+  granularity: "module" | "member" | "folder";
   bad: "high" | "low";
 };
 

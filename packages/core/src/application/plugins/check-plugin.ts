@@ -136,7 +136,16 @@ export function checkProtocol(context: Context): PluginCheckResult {
     return needsManifest("protocol");
   }
 
-  const problem = new PluginManifest(manifest).protocolProblem(context.current);
+  const entity = new PluginManifest(manifest);
+  const problem = entity.protocolProblem(context.current);
+
+  if (problem === null || problem.severity === "warn") {
+    const folder = entity.folderGranularityProblem();
+
+    if (folder !== null) {
+      return fail("protocol", folder);
+    }
+  }
 
   if (problem === null) {
     return ok("protocol");

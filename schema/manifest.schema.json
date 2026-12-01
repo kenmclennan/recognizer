@@ -788,7 +788,8 @@
         "granularity": {
           "enum": [
             "module",
-            "member"
+            "member",
+            "folder"
           ]
         },
         "bad": {

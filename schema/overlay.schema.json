@@ -29,7 +29,7 @@
         "properties": {
           "name": { "type": "string", "minLength": 1 },
           "type": { "enum": ["ratio", "count", "number", "boolean"] },
-          "granularity": { "enum": ["module", "member"] },
+          "granularity": { "enum": ["module", "member", "folder"] },
           "bad": { "enum": ["high", "low"] }
         }
       }

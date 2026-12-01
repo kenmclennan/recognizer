@@ -155,6 +155,32 @@ describe("the manifest verb", () => {
     expect(unlisted).not.toContain("duplication");
   });
 
+  it("declares the eight folder metrics at folder granularity", () => {
+    const metrics = printed().metrics as {
+      name: string;
+      granularity: string;
+    }[];
+    const folders = metrics.filter((metric) => metric.granularity === "folder");
+
+    expect(folders.map((metric) => metric.name)).toEqual([
+      "folder_modules",
+      "folder_afferent",
+      "folder_efferent",
+      "folder_instability",
+      "folder_exported_members",
+      "folder_abstract_members",
+      "folder_abstractness",
+      "folder_distance",
+    ]);
+    expect(
+      metrics
+        .filter((metric) => metric.name.startsWith("folder_"))
+        .every((metric) => metric.granularity === "folder"),
+    ).toBe(true);
+    expect(metrics).toHaveLength(15);
+    expect(PROTOCOL).toBe(6);
+  });
+
   it("declares the eight finding kinds", () => {
     const findings = printed().findings;
 

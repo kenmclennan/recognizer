@@ -87,6 +87,27 @@ describe("OverlayRules.valueProblem", () => {
   );
 });
 
+describe("OverlayRules folder granularity", () => {
+  it("accepts folder ids and refuses a member id under a folder metric", () => {
+    const folder: MetricDeclaration = {
+      name: "f",
+      type: "count",
+      granularity: "folder",
+      bad: "low",
+    };
+    const held = overlay({
+      metrics: [folder],
+      values: { f: { src: 1, ".": 2, "src/a.ts::f": 3 } },
+    });
+    const problem = OverlayRules.problem(held, expected({ metrics: [folder] }));
+
+    expect(problem).toBe("overlay values f src/a.ts::f is not a folder id");
+    expect(OverlayRules.idProblem("folder", "src")).toBeNull();
+    expect(OverlayRules.idProblem("folder", ".")).toBeNull();
+    expect(OverlayRules.idProblem("member", "src/a.ts::f")).toBeNull();
+  });
+});
+
 describe("OverlayRules.sameDeclaration", () => {
   it("is_true_when_all_four_fields_match", () => {
     expect(OverlayRules.sameDeclaration(METRIC, { ...METRIC })).toBe(true);
