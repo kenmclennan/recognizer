@@ -1,47 +1,16 @@
-import type { MetricDeclaration, Overlay } from "@recognizer/core";
+import {
+  type ExpectedOverlay,
+  type Overlay,
+  OverlayRules,
+} from "@recognizer/core";
 import validate from "./generated/overlay-validator.js";
 
 export type { MetricDeclaration, Overlay } from "@recognizer/core";
 
-export interface Expected {
-  commit: string;
-  modified: boolean;
-  metrics: MetricDeclaration[];
-}
-
-function valueProblem(
-  type: MetricDeclaration["type"],
-  value: number | boolean,
-): string | null {
-  if (type === "boolean") {
-    return typeof value === "boolean" ? null : "is not a boolean";
-  }
-
-  if (typeof value !== "number" || !Number.isFinite(value)) {
-    return "is not a finite number";
-  }
-
-  if (type === "ratio" && (value < 0 || value > 1)) {
-    return "is outside 0 to 1";
-  }
-
-  if (type === "count" && (!Number.isInteger(value) || value < 0)) {
-    return "is not a non-negative integer";
-  }
-
-  return null;
-}
-
-function sameDeclaration(a: MetricDeclaration, b: MetricDeclaration): boolean {
-  return (
-    a.name === b.name &&
-    a.type === b.type &&
-    a.granularity === b.granularity &&
-    a.bad === b.bad
-  );
-}
-
-export function validateOverlay(value: unknown, expected: Expected): Overlay {
+export function validateOverlay(
+  value: unknown,
+  expected: ExpectedOverlay,
+): Overlay {
   if (!validate(value)) {
     const first = validate.errors?.[0];
 
@@ -53,44 +22,10 @@ export function validateOverlay(value: unknown, expected: Expected): Overlay {
   }
 
   const overlay = value as unknown as Overlay;
+  const problem = OverlayRules.problem(overlay, expected);
 
-  if (overlay.commit !== expected.commit) {
-    throw new Error(
-      `overlay commit ${overlay.commit} is not the repository's ${expected.commit}`,
-    );
-  }
-
-  if (overlay.modified !== expected.modified) {
-    throw new Error(
-      `overlay modified ${overlay.modified} is not the repository's ${expected.modified}`,
-    );
-  }
-
-  const declared = overlay.metrics;
-  const matches =
-    declared.length === expected.metrics.length &&
-    expected.metrics.every((metric) =>
-      declared.some((candidate) => sameDeclaration(candidate, metric)),
-    );
-
-  if (!matches) {
-    throw new Error("overlay metrics differ from the registered declarations");
-  }
-
-  for (const [name, byId] of Object.entries(overlay.values)) {
-    const metric = declared.find((candidate) => candidate.name === name);
-
-    if (metric === undefined) {
-      throw new Error(`overlay values has undeclared metric ${name}`);
-    }
-
-    for (const [id, entry] of Object.entries(byId)) {
-      const problem = valueProblem(metric.type, entry);
-
-      if (problem !== null) {
-        throw new Error(`overlay values ${name} ${id} ${problem}`);
-      }
-    }
+  if (problem !== null) {
+    throw new Error(problem);
   }
 
   return overlay;

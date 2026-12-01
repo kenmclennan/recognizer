@@ -3,6 +3,7 @@ import type {
   ReportedFinding,
 } from "../accumulated-document.js";
 import { InvalidEntity } from "../invalid-entity.js";
+import { OverlayRules } from "../overlay-rules.js";
 import type { PluginEvent } from "../plugin-event.js";
 import type {
   AccumulatedOverlay,
@@ -43,29 +44,6 @@ const FACT_KEYS = [
   "suites",
   "work",
 ] as const;
-
-function valueProblem(
-  type: DeclaredMetric["type"],
-  value: unknown,
-): string | null {
-  if (type === "boolean") {
-    return typeof value === "boolean" ? null : "is not a boolean";
-  }
-
-  if (typeof value !== "number" || !Number.isFinite(value)) {
-    return "is not a finite number";
-  }
-
-  if (type === "ratio" && (value < 0 || value > 1)) {
-    return "is outside 0 to 1";
-  }
-
-  if (type === "count" && (!Number.isInteger(value) || value < 0)) {
-    return "is not a non-negative integer";
-  }
-
-  return null;
-}
 
 export class ResultAccumulator {
   private readonly findings = new Map<string, ReportedFinding>();
@@ -140,7 +118,7 @@ export class ResultAccumulator {
       }
 
       for (const [id, value] of Object.entries(byId)) {
-        const problem = valueProblem(declared.type, value);
+        const problem = OverlayRules.valueProblem(declared.type, value);
 
         if (problem !== null) {
           this.refuse(
