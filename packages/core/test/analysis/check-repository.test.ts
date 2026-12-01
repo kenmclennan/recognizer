@@ -370,6 +370,52 @@ describe("checkRepository unknown files", () => {
   });
 });
 
+describe("checkRepository partly checked languages", () => {
+  const scan = () =>
+    repositoryInLanguages({
+      "b/ok.py": "python",
+      "a/also.py": "python",
+      "c/skip.swift": "swift",
+    });
+
+  const run = (
+    over: Parameters<typeof requestOf>[0] = {},
+    settings:
+      | "off"
+      | typeof DEFAULT_STRUCTURE_SETTINGS = DEFAULT_STRUCTURE_SETTINGS,
+  ) => {
+    const { fakes, say } = worldOf();
+
+    fakes.config.settings = settings;
+
+    return checkRepository(checkPortsOf(fakes), say, requestOf(over), scan());
+  };
+
+  it("reports a language whose scanner lacks a kind", () => {
+    const { partlyChecked } = run();
+
+    expect(partlyChecked[0]?.files.length).toBeGreaterThan(0);
+    expect(partlyChecked).toEqual([
+      {
+        language: "python",
+        unchecked: ["supertype"],
+        files: ["a/also.py", "b/ok.py"],
+      },
+    ]);
+  });
+
+  it("reports none when structure is off", () => {
+    expect(run({}, "off").partlyChecked).toEqual([]);
+  });
+
+  it("narrows to the named files", () => {
+    expect(run({ named: ["b/ok.py"] }).partlyChecked).toEqual([
+      { language: "python", unchecked: ["supertype"], files: ["b/ok.py"] },
+    ]);
+    expect(run({ named: ["c/skip.swift"] }).partlyChecked).toEqual([]);
+  });
+});
+
 describe("checkRepository registered sensors", () => {
   function withSensor(options: { suites: boolean }) {
     const { fakes, say, said } = worldOf();

@@ -58,6 +58,22 @@ async function execute(args: string[], at: World = world()) {
 
 const BASELINE = ".recognizer/baselines/violations.json";
 
+function withoutPartlyChecked(report: Record<string, unknown>) {
+  expect(report.partly_checked).toEqual([
+    {
+      language: "python",
+      unchecked: ["supertype"],
+      files: expect.any(Array),
+    },
+  ]);
+
+  const rest = { ...report };
+
+  delete rest.partly_checked;
+
+  return rest;
+}
+
 describe("check against the fixture", () => {
   it("prints expected.json on stdout and exits 1", async () => {
     const { code, out, err } = await execute(checkArgs(WORK));
@@ -66,7 +82,7 @@ describe("check against the fixture", () => {
     delete actual.baseline.path;
 
     expect(code).toBe(1);
-    expect(actual).toEqual(expected);
+    expect(withoutPartlyChecked(actual)).toEqual(expected);
     expect(err).toContain("violations: 4, new: 4, fixed: 1");
   });
 
@@ -352,7 +368,7 @@ describe("check against the migrated uses-form fixture", () => {
     delete actual.baseline.path;
 
     expect(code).toBe(1);
-    expect(actual).toEqual(usesExpected);
+    expect(withoutPartlyChecked(actual)).toEqual(usesExpected);
     expect(err).toContain("forbid app/orders/** -> app/billing/**");
   });
 
@@ -385,7 +401,7 @@ describe("warnings fixture", () => {
     delete actual.baseline.path;
 
     expect(code).toBe(0);
-    expect(actual).toEqual(read("expected-policy.json"));
+    expect(withoutPartlyChecked(actual)).toEqual(read("expected-policy.json"));
     expect(actual.violations).toHaveLength(1);
     expect(err).toContain("warnings: 5");
   });
@@ -397,7 +413,9 @@ describe("warnings fixture", () => {
     );
 
     expect(code).toBe(0);
-    expect(JSON.parse(out)).toEqual(read("expected-no-policy.json"));
+    expect(withoutPartlyChecked(JSON.parse(out))).toEqual(
+      read("expected-no-policy.json"),
+    );
     expect(err).toContain("warnings: 5");
   });
 

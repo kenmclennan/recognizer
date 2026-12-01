@@ -222,6 +222,7 @@ function analysisReport(
   metrics: CheckReport["metrics"],
   folderMetrics: FolderMetrics[],
   unknownFiles: CheckReport["unknownFiles"],
+  partlyChecked: CheckReport["partlyChecked"],
 ) {
   return {
     warnings: warnings.map(printWarning),
@@ -234,6 +235,15 @@ function analysisReport(
             languages: [...unknownFiles.languages],
             files: [...unknownFiles.files],
           },
+        }),
+    ...(partlyChecked.length === 0
+      ? {}
+      : {
+          partly_checked: partlyChecked.map((entry) => ({
+            language: entry.language,
+            unchecked: [...entry.unchecked],
+            files: [...entry.files],
+          })),
         }),
   };
 }
@@ -255,6 +265,17 @@ function unknownLine(unknownFiles: CheckReport["unknownFiles"]): string {
   const kinds = namesList(uncheckedKindsOf(null));
 
   return `unknown: ${count} ${count === 1 ? "file" : "files"} in ${unknownFiles.languages.join(", ")}: no installed scanner publishes rules for them, so their ${kinds} findings are unknown, not clean\n`;
+}
+
+function partlyLines(partlyChecked: CheckReport["partlyChecked"]): string {
+  return partlyChecked
+    .map((entry) => {
+      const count = entry.files.length;
+      const kinds = namesList(entry.unchecked);
+
+      return `partly checked: ${count} ${count === 1 ? "file" : "files"} in ${entry.language}: the installed scanner publishes no ${kinds} rules for them, so their ${kinds} findings are unknown, not clean\n`;
+    })
+    .join("");
 }
 
 function executeScanReplay(
@@ -321,12 +342,14 @@ function executeScanReplay(
     report.metrics,
     report.folderMetrics,
     report.unknownFiles,
+    report.partlyChecked,
   );
 
   if (report.ranked === null) {
     io.stdout(`${JSON.stringify(analysis, null, 2)}\n`);
     io.stderr(summary(null, report.warnings));
     io.stderr(unknownLine(report.unknownFiles));
+    io.stderr(partlyLines(report.partlyChecked));
 
     return report.exit;
   }
@@ -336,6 +359,7 @@ function executeScanReplay(
   );
   io.stderr(summary(report.ranked, report.warnings));
   io.stderr(unknownLine(report.unknownFiles));
+  io.stderr(partlyLines(report.partlyChecked));
 
   return report.exit;
 }
@@ -409,6 +433,7 @@ function executeRepository(
     report.metrics,
     report.folderMetrics,
     report.unknownFiles,
+    report.partlyChecked,
   );
   const sensorLine = sensorLineOf(report.sensors);
 
@@ -419,6 +444,7 @@ function executeRepository(
         : `${sensorLine}${summary(null, report.warnings, true)}`,
     );
     io.stderr(unknownLine(report.unknownFiles));
+    io.stderr(partlyLines(report.partlyChecked));
 
     return report.exit;
   }
@@ -429,6 +455,7 @@ function executeRepository(
       : `${sensorLine}${summary(report.ranked, report.warnings, true)}`,
   );
   io.stderr(unknownLine(report.unknownFiles));
+  io.stderr(partlyLines(report.partlyChecked));
 
   return report.exit;
 }

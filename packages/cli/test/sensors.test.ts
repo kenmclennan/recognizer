@@ -32,6 +32,8 @@ import {
 import { sensorManifest } from "./support/sensor-program.js";
 
 const COMMIT = "abc123";
+const PARTLY_CHECKED =
+  "partly checked: 9 files in python: the installed scanner publishes no supertype rules for them, so their supertype findings are unknown, not clean\n";
 const NOT_MEASURED =
   "duplication not measured since the last scan: run recognizer scan\n" +
   "complexity not measured since the last scan: run recognizer scan\n";
@@ -748,7 +750,7 @@ describe("check judging a registered sensor's findings per module", () => {
     });
     const { err, out } = await check(fake, "--json");
 
-    expect(err).toBe(NOT_MEASURED);
+    expect(err).toBe(NOT_MEASURED + PARTLY_CHECKED);
     expect(JSON.parse(out).sensors).toContainEqual({
       name: "fake-sensor",
       status: "ran",
@@ -867,7 +869,7 @@ describe("check running the structure sensor", () => {
     expect(out.split("\n")[0]).toBe(
       "sensor structure: cycle on, orphan on, unused_exports off, private_imports on, long_function on, long_function_limit 20, complexity on, complexity_limit 10 (not measured: duplication, complexity)",
     );
-    expect(err).toBe(NOT_MEASURED);
+    expect(err).toBe(NOT_MEASURED + PARTLY_CHECKED);
   });
 
   it("writes no file and removes an old one when structure is off", async () => {
@@ -1425,7 +1427,9 @@ describe("scan --sense running a registered sensor as a real process", () => {
     const document = JSON.parse(readFileSync(file, "utf8"));
 
     expect(sensed.err()).toBe("duplication: 4 files parsed, 0 reused\n");
-    expect(out.err()).toBe("");
+    expect(out.err()).toBe(
+      "partly checked: 4 files in python: the installed scanner publishes no supertype rules for them, so their supertype findings are unknown, not clean\n",
+    );
     expect(document.commit).toBe(git("rev-parse", "HEAD").trim());
     expect(JSON.parse(out.out()).violations).toHaveLength(1);
     expect(code).toBe(1);

@@ -4,6 +4,10 @@ import { narrowUnknownFiles } from "../../domain/analysis/unknown-files.js";
 import type { ConfigRepository } from "../../domain/config-repository.js";
 import type { FindingsRepository } from "../../domain/findings-repository.js";
 import { InvalidRequest } from "../../domain/invalid-request.js";
+import {
+  type PartlyChecked,
+  partlyCheckedOf,
+} from "../../domain/partly-checked.js";
 import type { PolicyRepository } from "../../domain/policy-repository.js";
 import type { PolicyRule } from "../../domain/policy-rule.js";
 import type { Repository } from "../../domain/repository.js";
@@ -80,6 +84,7 @@ export interface CheckReport {
   folderMetrics: FolderMetrics[];
   sensors: SensorStatus[];
   unknownFiles: UnknownFiles | null;
+  partlyChecked: PartlyChecked[];
   exit: 0 | 1;
 }
 
@@ -123,6 +128,7 @@ interface Gathered {
   sensors: SensorStatus[];
   hiddenKeys: Set<string>;
   unknownFiles: UnknownFiles | null;
+  partlyChecked: PartlyChecked[];
 }
 
 function gather(
@@ -141,6 +147,7 @@ function gather(
   let metrics: ModuleMetrics[] = [];
   let folderMetrics: FolderMetrics[] = [];
   let unknownFiles: UnknownFiles | null = null;
+  let partlyChecked: PartlyChecked[] = [];
 
   const fail = (name: string, reason: string) => {
     ports.findings.remove(root, name);
@@ -170,6 +177,7 @@ function gather(
       fail("structure", run.error);
     } else {
       unknownFiles = sensed.document.unknownFiles ?? null;
+      partlyChecked = partlyCheckedOf(repository, ports.languages.rules());
 
       if (commit === null) {
         documents.push(sensed.document);
@@ -253,6 +261,7 @@ function gather(
     sensors,
     hiddenKeys,
     unknownFiles,
+    partlyChecked,
   };
 }
 
@@ -359,6 +368,12 @@ export function checkRepository(
   const unknownFiles = narrowed
     ? narrowUnknownFiles(gathered.unknownFiles, repository, listed)
     : gathered.unknownFiles;
+  const partlyChecked =
+    narrowed && gathered.partlyChecked.length > 0
+      ? partlyCheckedOf(repository, ports.languages.rules(), listed)
+      : narrowed
+        ? []
+        : gathered.partlyChecked;
   const candidates = candidatesOf(gathered.documents);
   const exit = (fresh: number): 0 | 1 => (failed ? 1 : fresh > 0 ? 1 : 0);
 
@@ -371,6 +386,7 @@ export function checkRepository(
       folderMetrics,
       sensors: gathered.sensors,
       unknownFiles,
+      partlyChecked,
       exit: exit(0),
     };
   }
@@ -404,6 +420,7 @@ export function checkRepository(
     folderMetrics,
     sensors: gathered.sensors,
     unknownFiles,
+    partlyChecked,
     exit: exit(ranked.new.length),
   };
 }
