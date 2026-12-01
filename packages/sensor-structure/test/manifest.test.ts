@@ -1,11 +1,16 @@
 import { spawnSync } from "node:child_process";
 import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
-import { CORE_FINDING_GROUPS, CORE_KEYS } from "@recognizer/core";
+import {
+  CORE_FINDING_GROUPS,
+  CORE_KEYS,
+  PRINCIPLES as CORE_PRINCIPLES,
+} from "@recognizer/core";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { PROTOCOL } from "../src/manifest.js";
+import { PRINCIPLES } from "../src/principles.js";
 import { BIN, CLI, REPO } from "./helpers.js";
 
 const validate = new Ajv2020({ allErrors: true }).compile(
@@ -207,6 +212,50 @@ describe("the manifest verb", () => {
       });
       expect(entry.help).toBe(group?.means);
     }
+  });
+
+  it("declares the principles its findings cite", () => {
+    const declared = printed().principles;
+
+    expect(declared).toEqual(JSON.parse(JSON.stringify(PRINCIPLES)));
+    expect(declared).toHaveLength(8);
+  });
+
+  it("holds its principles equal to core's registry while core keeps one", () => {
+    expect(PRINCIPLES).toHaveLength(8);
+    expect(PRINCIPLES).toEqual(CORE_PRINCIPLES);
+  });
+
+  it("declares a principle for every kind the structural findings cite", () => {
+    const cited: Record<string, string[]> = {
+      "rule-violation": ["dependency-inversion-principle", "repository-policy"],
+      cycle: ["levelization"],
+      orphan: ["dead-code"],
+      unused_exports: ["information-hiding"],
+      private_imports: ["information-hiding"],
+      long_function: ["small-functions"],
+      complexity: ["cyclomatic-complexity-limit"],
+      duplication: ["dont-repeat-yourself"],
+    };
+    const manifest = printed();
+    const declared = manifest.principles.map(
+      (entry: { id: string }) => entry.id,
+    );
+    const kinds = manifest.findings.map(
+      (entry: { kind: string }) => entry.kind,
+    );
+
+    expect(kinds.sort()).toEqual(Object.keys(cited).sort());
+
+    for (const kind of kinds) {
+      for (const id of cited[kind]) {
+        expect(declared).toContain(id);
+      }
+    }
+
+    expect([...declared].sort()).toEqual(
+      [...new Set(Object.values(cited).flat())].sort(),
+    );
   });
 
   it("exits 2 on a first argument that is not a verb", () => {

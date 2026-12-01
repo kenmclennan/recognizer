@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../tools/scripts/pool-scale.mjs";
+import { PRINCIPLES } from "../src/principles.js";
 import {
   ensureBuilt,
   HAS_UV,
@@ -64,6 +65,12 @@ describe.skipIf(!HAS_UV)("the structural sensor against core", () => {
       expect(plugin.document?.inputs).toEqual(at.core.inputs);
       expect(plugin.document?.sensor.name).toBe("structural");
       expect(plugin.document?.commit).toBe(at.commit);
+
+      const declared = PRINCIPLES.map((entry) => entry.id);
+
+      for (const finding of plugin.document?.findings ?? []) {
+        expect(declared).toContain(finding.principle);
+      }
     },
     scaledTimeout(120_000),
   );
