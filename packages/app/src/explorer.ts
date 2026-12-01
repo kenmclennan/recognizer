@@ -4666,42 +4666,7 @@ export function showExplorer(
       return;
     }
 
-    const dropped = new Set(report.missing.map((missing) => missing.step));
-    const replaced = new Map(
-      report.missing.flatMap((missing) =>
-        missing.kind === "pick" &&
-        missing.renamedTo !== null &&
-        modules.isOpen(missing.renamedTo)
-          ? [[missing.step, missing.renamedTo] as const]
-          : [],
-      ),
-    );
-    const picked = new Set(
-      view.steps.flatMap((item) => (item.kind === "pick" ? [item.module] : [])),
-    );
-    const steps: typeof view.steps = [];
-
-    view.steps.forEach((item, index) => {
-      const target = replaced.get(index + 1);
-
-      if (target !== undefined) {
-        if (!picked.has(target)) {
-          picked.add(target);
-          steps.push({ kind: "pick", module: target });
-        }
-      } else if (!dropped.has(index + 1)) {
-        steps.push(item);
-      }
-    });
-
-    for (const id of report.newlyRelevant ?? []) {
-      if (modules.isOpen(id) && !picked.has(id)) {
-        picked.add(id);
-        steps.push({ kind: "pick", module: id });
-      }
-    }
-
-    const next = view.with({ commit: scans.currentCommit(), steps });
+    const next = view.refreshed(report, modules.isOpen, scans.currentCommit());
 
     if ((await writeView(name, next)) !== null) {
       return;
