@@ -1,10 +1,6 @@
 import type { ConfigDocument } from "../../domain/config-document.js";
 import type { Gap } from "../../domain/gap.js";
 import type {
-  AnalysisOutcome,
-  RunAnalysisInput,
-} from "../analysis/run-analysis.js";
-import type {
   DescribeFilesInput,
   DescribeOutcome,
 } from "../describing/describe-files.js";
@@ -49,9 +45,6 @@ export interface RunPhases {
   extractScans(
     input: ExtractScansInput,
   ): Promise<ExtractOutcome> | ExtractOutcome;
-  runAnalysis(
-    input: RunAnalysisInput,
-  ): Promise<AnalysisOutcome> | AnalysisOutcome;
   describeFiles(input: DescribeFilesInput): Promise<DescribeOutcome>;
   runSensors(input: RunSensorsInput): Promise<void>;
 }

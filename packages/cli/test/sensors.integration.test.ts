@@ -120,6 +120,11 @@ describe.skipIf(!HAS_UV)(
       );
       launcher(
         launchers,
+        "recognizer-sense-structure",
+        `exec node ${REPO}/packages/sensor-structure/dist/bin.js "$@"`,
+      );
+      launcher(
+        launchers,
         "recognizer-sense-mutation",
         `exec uv run --quiet --project ${REPO}/packages/sensors recognizer-sense-mutation "$@"`,
       );
@@ -210,14 +215,16 @@ describe.skipIf(!HAS_UV)(
 
         const captured = capture();
 
-        expect(await run(["scan", repository], captured.io)).toBe(0);
+        expect(
+          await run(["scan", repository, "--sense", "structure"], captured.io),
+        ).toBe(0);
 
         expect(findings().map((finding) => finding.id)).toEqual([
-          "duplication:src/pricing.ts::sumWithLevy|src/pricing.ts::totalWithTax",
           "duplication:app/pricing.py::sum_with_levy|app/pricing.py::total_with_tax",
+          "duplication:src/pricing.ts::sumWithLevy|src/pricing.ts::totalWithTax",
         ]);
 
-        const [typescript, python] = findings();
+        const [python, typescript] = findings();
 
         expect(python?.evidence.modules).toEqual(["app/pricing.py"]);
         expect(python?.evidence.members.map((m) => [m.file, m.lines])).toEqual([
@@ -245,7 +252,9 @@ describe.skipIf(!HAS_UV)(
 
         cpSync(join(repository, "app/pricing.py"), copy);
 
-        expect(await run(["scan", repository], capture().io)).toBe(0);
+        expect(
+          await run(["scan", repository, "--sense", "structure"], capture().io),
+        ).toBe(0);
         expect(JSON.stringify(findings())).toContain("pricing_copy.py");
 
         rmSync(copy);
@@ -272,7 +281,9 @@ describe.skipIf(!HAS_UV)(
         configure("{threshold: 0.99}");
         commit();
 
-        expect(await run(["scan", repository], capture().io)).toBe(0);
+        expect(
+          await run(["scan", repository, "--sense", "structure"], capture().io),
+        ).toBe(0);
         expect(findings()).toHaveLength(2);
 
         const stored = JSON.parse(
@@ -295,7 +306,9 @@ describe.skipIf(!HAS_UV)(
 
         const captured = capture();
 
-        expect(await run(["scan", repository], captured.io)).not.toBe(0);
+        expect(
+          await run(["scan", repository, "--sense", "structure"], captured.io),
+        ).not.toBe(0);
         expect(captured.err()).toContain(
           "config/sensors/structure/duplication/threshold must be above 0 and at most 1",
         );
@@ -483,6 +496,8 @@ describe.skipIf(!HAS_UV)(
 
         rmSync(join(cache, "findings"), { recursive: true, force: true });
         rmSync(join(cache, "overlays"), { recursive: true, force: true });
+        mkdirSync(join(cache, "findings"), { recursive: true });
+        mkdirSync(join(cache, "overlays"), { recursive: true });
 
         launcher(
           dirname(process.env.SHELL as string),

@@ -44,12 +44,12 @@ function requireName(
     ]);
   }
 
-  const taken = [
+  const taken = new Set([
     "structure",
     ...ports.catalog.sensorsInEffect().map(({ name }) => name),
-  ];
+  ]);
 
-  if (taken.includes(name)) {
+  if (taken.has(name)) {
     throw new InvalidRequest([
       `--as ${name} is a sensor the scan runs; a report needs a name of its own`,
     ]);

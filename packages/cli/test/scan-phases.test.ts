@@ -22,13 +22,14 @@ describe("parseScanArgs", () => {
       json: false,
       by: undefined,
       ignoreRetiredConfig: false,
-      analysis: true,
     });
   });
 
-  it("parses --skip-analysis", () => {
-    expect(parseScanArgs(["--skip-analysis"]).analysis).toBe(false);
-    expect(parseScanArgs([]).analysis).toBe(true);
+  it("a plain scan takes no analysis option", () => {
+    expect(parseScanArgs([])).not.toHaveProperty("analysis");
+    expect(() => parseScanArgs(["--skip-analysis"])).toThrow(
+      "unknown option: --skip-analysis",
+    );
   });
 
   it("reads --ignore-retired-config and refuses it with --describe or --sense", () => {

@@ -111,6 +111,31 @@ export function structureDocument(
   commit = CURRENT,
 ): SensorFindings {
   const { repository } = fixtureScan(name, "scan.json", commit);
+  const document = structureDocumentOf(repository, policyText, commit);
+
+  return commit === CURRENT ? document : outOfDate(document);
+}
+
+export function structureDocumentOf(
+  repository: Repository,
+  policyText: string | null,
+  commit: string,
+  warnings: {
+    cycle: boolean;
+    orphan: boolean;
+    unused_exports: boolean;
+    private_imports: boolean;
+    long_function: boolean;
+    complexity: boolean;
+  } = {
+    cycle: true,
+    orphan: true,
+    unused_exports: false,
+    private_imports: true,
+    long_function: true,
+    complexity: true,
+  },
+): SensorFindings {
   const policy = policyText === null ? null : parsePolicy(policyText);
   const { document } = structureSensor(
     repository,
@@ -119,14 +144,7 @@ export function structureDocument(
       duplication: false,
       entry_points: [],
       entry_annotations: [],
-      warnings: {
-        cycle: true,
-        orphan: true,
-        unused_exports: false,
-        private_imports: true,
-        long_function: true,
-        complexity: true,
-      },
+      warnings,
       long_function_limit: 20,
       complexity_limit: 10,
     },
@@ -134,7 +152,7 @@ export function structureDocument(
     BEHAVIOUR,
   );
 
-  return commit === CURRENT ? document : outOfDate(document);
+  return document;
 }
 
 function outOfDate(document: SensorFindings): SensorFindings {

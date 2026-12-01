@@ -7,7 +7,6 @@ import {
 } from "../../domain/run/scan-request.js";
 import type { RunLogRepository } from "../../domain/run-log-repository.js";
 import type { StructureRepository } from "../../domain/structure-repository.js";
-import type { AnalysisOutcome } from "../analysis/run-analysis.js";
 import type { DescribeOutcome } from "../describing/describe-files.js";
 import type { DescribingSettings } from "../describing/describing-settings.js";
 import type { LocatedDescriber } from "../describing/locate-describer.js";
@@ -32,7 +31,7 @@ export interface RunPorts {
 }
 
 export interface RunStep {
-  kind: "extract" | "analysis" | "describe" | "sense";
+  kind: "extract" | "describe" | "sense";
   invoke: () => unknown;
 }
 
@@ -162,8 +161,8 @@ export function* scanFlow(
           : runLog.finish(recorder.recorded(), true);
     }
 
-    const stoppedOutcome = (analysisMs?: number): ScanOutcome => {
-      runLog?.stop(recorder.recorded(), analysisMs);
+    const stoppedOutcome = (): ScanOutcome => {
+      runLog?.stop(recorder.recorded());
 
       return { status: "stopped" };
     };
@@ -257,29 +256,6 @@ export function* scanFlow(
     ctx.emit({ type: "preflight", state: "ok" });
     taken?.running();
 
-    const analysed = (yield {
-      kind: "analysis",
-      invoke: () =>
-        phases.runAnalysis({
-          root,
-          repository,
-          analysis: request.analysis,
-          ignoreRetiredConfig: request.ignoreRetiredConfig,
-          sink: ctx,
-        }),
-    }) as AnalysisOutcome;
-
-    if (ctx.stopped) {
-      return stoppedOutcome();
-    }
-
-    if (analysed.failed) {
-      recorder.failed = true;
-    }
-
-    recorder.analysis(analysed.phase);
-
-    const analysisMs = analysed.ms ?? undefined;
     let limited = false;
 
     if (phases.isDescriberRegistered(located) && describeOn) {
@@ -302,7 +278,7 @@ export function* scanFlow(
       }) as DescribeOutcome;
 
       if (ctx.stopped || described.halted) {
-        return stoppedOutcome(analysisMs);
+        return stoppedOutcome();
       }
 
       if (described.failed) {
@@ -331,14 +307,14 @@ export function* scanFlow(
       };
 
       if (ctx.stopped) {
-        return stoppedOutcome(analysisMs);
+        return stoppedOutcome();
       }
     }
 
     if (limited) {
-      runLog?.stop(recorder.recorded(), analysisMs);
+      runLog?.stop(recorder.recorded());
     } else {
-      runLog?.finish(recorder.recorded(), false, analysisMs);
+      runLog?.finish(recorder.recorded(), false);
     }
 
     const exit = recorder.failed ? 1 : 0;

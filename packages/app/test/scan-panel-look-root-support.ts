@@ -175,6 +175,30 @@ const stamping =
       return done;
     });
   };
+const unknownStructure = (): Program => {
+  const base = appSensor("structure", false, false, () => HA);
+
+  return (call) => {
+    const result = base(call);
+
+    if (call.args[0] !== "run") {
+      return result;
+    }
+
+    const at = (flag: string) => call.args[call.args.indexOf(flag) + 1] ?? "";
+
+    return Promise.resolve(result).then((done) => {
+      if (done.status === 0) {
+        call.files.writeFile(
+          at("--output"),
+          findingsDoc("structure", CURRENT, UNKNOWN_PYTHON)(at("--commit")),
+        );
+      }
+
+      return done;
+    });
+  };
+};
 const describerLine: Program = () => ({
   started: true,
   status: 0,
@@ -245,6 +269,9 @@ const findingsDoc =
     });
 const CURRENT = { [IDS[0] as string]: HA, [IDS[1] as string]: HB };
 const resultFile = (name: string) => `.recognizer/cache/findings/${name}.json`;
+const UNKNOWN_PYTHON = {
+  unknown_files: { languages: ["python"], files: ["app/a.py", "app/b.py"] },
+};
 const current = (name: string, extra: Record<string, unknown> = {}) => ({
   [resultFile(name)]: findingsDoc(name, CURRENT, extra),
 });
@@ -1025,8 +1052,12 @@ const SCENARIOS4 = (): Record<string, LookScenario> => ({
     programs: { "recognizer-scan-typescript": scanProgram(SCAN, ["python"]) },
   }),
   typescriptOnly: made({
+    files: {
+      ...current("structure", UNKNOWN_PYTHON),
+    },
     programs: {
       "recognizer-scan-typescript": scanProgram(SCAN, ["typescript"]),
+      "recognizer-sense-structure": unknownStructure(),
     },
   }),
   edited: made({

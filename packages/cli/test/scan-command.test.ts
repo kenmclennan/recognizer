@@ -622,8 +622,6 @@ describe("recognizer scan: summary", () => {
         edges: 2,
       },
       { event: "preflight", state: "ok" },
-      { event: "structure", state: "run" },
-      { event: "structure", state: "done", files: 0 },
       {
         event: "summary",
         repository: ROOT,
@@ -747,6 +745,22 @@ describe("recognizer scan: phases", () => {
     };
   }
 
+  function withStructure(
+    changes: FakeOptions = {},
+    files: Record<string, string> = {},
+  ): FakeOptions {
+    return setup(
+      {
+        ...changes,
+        programs: {
+          ...changes.programs,
+          "recognizer-sense-structure": findings("structure"),
+        },
+      },
+      files,
+    );
+  }
+
   function sensorProgram(name: string, program: Program): Program {
     return (args, files) =>
       args[0] === "manifest"
@@ -823,31 +837,44 @@ describe("recognizer scan: phases", () => {
     expect(fake.tempDirs()).toEqual([]);
   });
 
-  it("runs the structure sensor on current scans and writes its findings", async () => {
-    const { fake } = await scan(setup());
-
-    expect(fake.files.has(STRUCTURE)).toBe(true);
-    expect(
-      records(fake)[0].phases.map((one: { phase: string }) => one.phase),
-    ).toEqual(["extract", "structure"]);
-  });
-
-  it("with --skip-analysis a scan still extracts, writes no structure findings, keeps an existing structure.json and records no structure_ms", async () => {
-    const { fake, code } = await scan(
-      setup({}, { [STRUCTURE]: "old findings" }),
-      "--skip-analysis",
-    );
+  it("a plain scan runs no structural analysis and writes no structure findings", async () => {
+    const { fake, out, code } = await scan(setup(withStructure()));
 
     expect(code).toBe(0);
-    expect(extractCalls(fake)).toEqual([["--version"]]);
-    expect(fake.files.get(STRUCTURE)).toBe("old findings");
-    expect(fake.removed).not.toContain(STRUCTURE);
+    expect(out).toBe(`extract\nscans current at ${COMMIT}\n`);
+    expect(fake.files.has(STRUCTURE)).toBe(false);
+    expect(fake.files.has(STRUCTURE_OVERLAY)).toBe(false);
+    expect(
+      records(fake)[0].phases.map((one: { phase: string }) => one.phase),
+    ).toEqual(["extract"]);
     expect(records(fake)[0]).not.toHaveProperty("structure_ms");
+  });
+
+  it("--sense structure runs the structure sensor", async () => {
+    const { fake, out, code } = await scan(
+      setup(withStructure()),
+      "--sense",
+      "structure",
+      "--json",
+    );
+    const events = lines(out);
+
+    expect(code).toBe(0);
+    expect(fake.files.has(STRUCTURE)).toBe(true);
+    expect(
+      events.some((one) => one.event === "start" && one.name === "structure"),
+    ).toBe(true);
+    expect(events.some((one) => one.event === "structure")).toBe(false);
+    expect(
+      records(fake)[0].phases.map((one: { phase: string }) => one.phase),
+    ).toEqual(["extract", "sense"]);
   });
 
   it("writes the structure findings after extracting too", async () => {
     const { fake } = await scan(
-      setup({}, { [PY_CACHE]: current({ commit: "old" }) }),
+      setup(withStructure({}, { [PY_CACHE]: current({ commit: "old" }) })),
+      "--sense",
+      "structure",
     );
 
     expect(fake.files.has(STRUCTURE)).toBe(true);
@@ -873,114 +900,6 @@ describe("recognizer scan: phases", () => {
     ).toBe(true);
     expect(JSON.parse(again.fake.files.get(PY_CACHE) as string).commit).toBe(
       COMMIT,
-    );
-  });
-
-  it("removes the structure findings when the sensor is off", async () => {
-    const { fake } = await scan(
-      setup(
-        {},
-        {
-          [CONFIG]: "sensors:\n  structure: off\n",
-          [STRUCTURE]: "stale",
-          [STRUCTURE_OVERLAY]: "stale",
-        },
-      ),
-    );
-
-    expect(fake.files.has(STRUCTURE)).toBe(false);
-    expect(fake.files.has(STRUCTURE_OVERLAY)).toBe(false);
-    expect(fake.removed).toContain(STRUCTURE);
-  });
-
-  it("writes structure run then done with the file count between preflight ok and summary", async () => {
-    const { out } = await scan(setup(), "--json");
-    const events = lines(out);
-    const names = events.map((line) => line.event);
-
-    expect(names.indexOf("structure")).toBe(names.lastIndexOf("preflight") + 1);
-    expect(events.filter((line) => line.event === "structure")).toEqual([
-      { event: "structure", state: "run" },
-      { event: "structure", state: "done", files: 2 },
-    ]);
-    expect(names.lastIndexOf("structure")).toBe(names.length - 2);
-    expect(names[names.length - 1]).toBe("summary");
-  });
-
-  it("writes no structure line when the structure sensor is off", async () => {
-    const { out } = await scan(
-      setup({}, { [CONFIG]: "sensors:\n  structure: off\n" }),
-      "--json",
-    );
-
-    expect(lines(out).filter((line) => line.event === "structure")).toEqual([]);
-  });
-
-  it("writes structure run then failed when the structure run fails", async () => {
-    const { out } = await scan(
-      setup({}, { [`${ROOT}/.recognizer/policy.yaml`]: "components: {}\n" }),
-      "--json",
-    );
-
-    expect(lines(out).filter((line) => line.event === "structure")).toEqual([
-      { event: "structure", state: "run" },
-      { event: "structure", state: "failed", files: 2 },
-    ]);
-  });
-
-  it.each<[string, FakeOptions, Record<string, string>, string, string[]]>([
-    ["no cached scan", setup(), { [PY_CACHE]: "" }, "no-scan:python", []],
-    [
-      "a moved commit",
-      setup(),
-      { [PY_CACHE]: current({ commit: "old" }) },
-      "commit-changed",
-      [],
-    ],
-    [
-      "a scan taken dirty",
-      setup(),
-      { [PY_CACHE]: current({ modified: true }) },
-      "dirty",
-      [],
-    ],
-    ["a dirty tree", { ...setup(), status: " M a.py\n" }, {}, "dirty", []],
-    [
-      "an edited gitignore",
-      { ...setup(), status: " M .gitignore\n" },
-      {},
-      "dirty",
-      [],
-    ],
-    [
-      "a different scanner version",
-      {
-        ...setup(),
-        scanners: { [PYTHON]: { output: current(), version: "9.9.9" } },
-      },
-      {},
-      "scanner-version:python",
-      ["--version"],
-    ],
-  ])("extracts for %s", async (_, options, files, reason, probes) => {
-    const merged = {
-      ...options,
-      files: { ...options.files, ...files },
-    };
-
-    if (files[PY_CACHE] === "") {
-      delete merged.files[PY_CACHE];
-    }
-
-    const { out, fake } = await scan(merged, "--json");
-    const first = lines(out)[1];
-
-    expect(first).toMatchObject({ state: "run", reason });
-    expect(
-      extractCalls(fake).filter((args) => args[0] === "--version"),
-    ).toEqual(probes.length === 0 ? [] : [probes]);
-    expect(extractCalls(fake).some((args) => args.includes("--output"))).toBe(
-      true,
     );
   });
 
@@ -1014,12 +933,11 @@ describe("recognizer scan: phases", () => {
     expect(record.outcome).toBe("ok");
     expect(record.phases.map((one: { phase: string }) => one.phase)).toEqual([
       "extract",
-      "structure",
       "describe",
       "sense",
     ]);
     expect(
-      record.phases[2].entries.map((one: { name: string }) => one.name),
+      record.phases[1].entries.map((one: { name: string }) => one.name),
     ).toEqual(["m0.py", "m1.py"]);
     expect(records(fake)).toHaveLength(1);
   });
@@ -1031,7 +949,7 @@ describe("recognizer scan: phases", () => {
     expect(out).not.toContain("sense");
     expect(
       records(fake)[0].phases.map((one: { phase: string }) => one.phase),
-    ).toEqual(["extract", "structure"]);
+    ).toEqual(["extract"]);
   });
 
   it("describes everything with --describe=all and only stale lines without", async () => {
@@ -1551,7 +1469,7 @@ describe("recognizer scan: phases", () => {
     expect(out).not.toContain("measure");
     expect(
       records(fake)[0].phases.map((one: { phase: string }) => one.phase),
-    ).toEqual(["extract", "structure", "describe", "sense"]);
+    ).toEqual(["extract", "describe", "sense"]);
   });
 
   it("is exit 2 for --measure as an unknown option, running nothing", async () => {
@@ -1633,8 +1551,6 @@ describe("recognizer scan: phases", () => {
       ["preflight", null],
       ["phase", "extract"],
       ["preflight", null],
-      ["structure", null],
-      ["structure", null],
       ["projection", "describe"],
       ["phase", "describe"],
       ["entry", "describe"],
@@ -1650,13 +1566,13 @@ describe("recognizer scan: phases", () => {
       state: "current",
       commit: COMMIT,
     });
-    expect(events[6]).toEqual({ event: "phase", phase: "describe", total: 2 });
-    expect(events[10]).toEqual({
+    expect(events[4]).toEqual({ event: "phase", phase: "describe", total: 2 });
+    expect(events[8]).toEqual({
       event: "start",
       phase: "sense",
       name: "first",
     });
-    expect(events[11]).toEqual({
+    expect(events[9]).toEqual({
       event: "entry",
       phase: "sense",
       name: "first",
@@ -1722,8 +1638,6 @@ describe("recognizer scan: phases", () => {
         ["preflight", null, null],
         ["phase", null, null],
         ["preflight", null, null],
-        ["structure", null, null],
-        ["structure", null, null],
         ["phase", null, null],
         ["start", "mutation", null],
         ["plugin", "mutation", "start"],
@@ -1733,13 +1647,13 @@ describe("recognizer scan: phases", () => {
         ["entry", "mutation", null],
         ["summary", null, null],
       ]);
-      expect(events[8]).toEqual({
+      expect(events[6]).toEqual({
         event: "plugin",
         phase: "sense",
         name: "mutation",
         data: { event: "note", text: "Coverage run: unit" },
       });
-      expect(events[10]).toEqual({
+      expect(events[8]).toEqual({
         event: "plugin",
         phase: "sense",
         name: "mutation",
@@ -1831,41 +1745,6 @@ describe("recognizer scan: phases", () => {
         (one: { phase: string }) => one.phase === name,
       );
 
-    it("records structure_ms when the structure sensor ran and none when it is off", async () => {
-      const ran = await scan(setup());
-      const off = await scan(
-        setup({}, { [CONFIG]: "sensors:\n  structure: off\n" }),
-      );
-
-      expect(typeof records(ran.fake)[0].structure_ms).toBe("number");
-      expect(records(off.fake)[0]).not.toHaveProperty("structure_ms");
-    });
-
-    it("records a structure phase that succeeded when structure ran", async () => {
-      const { fake } = await scan(setup());
-      const structure = phaseOf(fake, "structure");
-
-      expect(structure.entries).toHaveLength(1);
-      expect(structure.entries[0].outcome).toBe("ok");
-      expect(structure.entries[0]).not.toHaveProperty("reason");
-      expect(records(fake)[0].outcome).toBe("ok");
-    });
-
-    it("records a failed structure phase with its error, a failed outcome and exit 1 when the policy holds a retired key", async () => {
-      const { fake, code, err } = await scan(
-        setup({}, { [`${ROOT}/.recognizer/policy.yaml`]: "components: {}\n" }),
-      );
-      const record = records(fake)[0];
-      const structure = phaseOf(fake, "structure");
-
-      expect(code).toBe(1);
-      expect(err).toContain("failed structure: policy:");
-      expect(structure.entries[0].outcome).toBe("failed");
-      expect(structure.entries[0].reason).toContain("is retired");
-      expect(record.outcome).toBe("failed");
-      expect(record.exit).toBe(1);
-    });
-
     it("records the sense phase duration and a file count on each sense entry", async () => {
       const { fake } = await scan(setup(), "--sense", "first,second");
       const sense = phaseOf(fake, "sense");
@@ -1903,7 +1782,6 @@ describe("recognizer scan: phases", () => {
 
       expect(sense).toBeDefined();
       expect(sense.duration_ms).toBeLessThan(1000);
-      expect(records(fake)[0].structure_ms).toBeLessThan(1000);
     });
 
     it("a run log timestamp stays wall time", async () => {

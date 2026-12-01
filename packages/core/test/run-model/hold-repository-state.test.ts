@@ -1034,6 +1034,22 @@ describe("repository state holder", () => {
     expect(holder.current().analysis.status).toEqual({ status: "off" });
   });
 
+  it("a registered structure sensor adds no second row and keeps the analysis row's document", () => {
+    const fakes = fakesWith("tally", "structure");
+    const holder = holderOver(fakes);
+
+    fakes.findings.save(ROOT, findingsOf("structure", {}));
+    holder.refresh();
+
+    const state = holder.current();
+
+    expect(state.analysis.status).toMatchObject({ status: "ran" });
+    expect(Object.keys(state.rows)).not.toContain("structure");
+    expect(
+      state.registry.entries.filter(({ name }) => name === "structure"),
+    ).toEqual([]);
+  });
+
   it("a_ran_structure_status_carries_the_files_modified_time", () => {
     const fakes = fakesWith("tally");
     const holder = holderOver(fakes);
@@ -1525,7 +1541,7 @@ describe("repository state holder running work", () => {
   const START: PendingStart = {
     analysis: true,
     describe: false,
-    sense: ["crap", "lint"],
+    sense: ["structure", "crap", "lint"],
     planned: null,
     window: null,
   };
@@ -1556,7 +1572,7 @@ describe("repository state holder running work", () => {
     fakes.active.start({
       runId: "run-1",
       startedBy: "app",
-      sensors: ["crap", "lint"],
+      sensors: ["structure", "crap", "lint"],
       phase: "checking",
     });
     holder.refresh();
@@ -1585,7 +1601,7 @@ describe("repository state holder running work", () => {
     fakes.active.start({
       runId: "new",
       startedBy: "app",
-      sensors: ["crap", "lint"],
+      sensors: ["structure", "crap", "lint"],
       phase: "checking",
     });
     holder.refresh();
@@ -1615,7 +1631,7 @@ describe("repository state holder running work", () => {
     fakes.active.start({
       runId: "new",
       startedBy: "app",
-      sensors: ["crap", "lint"],
+      sensors: ["structure", "crap", "lint"],
       phase: "checking",
     });
     holder.refresh();
@@ -1719,34 +1735,35 @@ describe("repository state holder running work", () => {
     expect(holder.current().work.running).toEqual(["crap", "lint"]);
   });
 
-  it("keeps the structure key in running for an app-started run until it ends", () => {
-    const fakes = fakesWith("crap", "lint");
+  it("keeps structure in running only until its own plugin ends", () => {
+    const fakes = fakesWith("structure", "crap");
     const holder = holderOver(fakes);
 
-    holder.expectStart(START);
+    holder.expectStart({ ...START, sense: ["structure", "crap"] });
     fakes.active.start({
       runId: "run-1",
       startedBy: "app",
-      sensors: ["crap", "lint"],
+      sensors: ["structure", "crap"],
       phase: "running",
     });
-    fakes.active.report(started("crap"));
+    fakes.active.report(started("structure"));
     holder.refresh();
 
     expect(holder.current().work).toEqual({
-      running: ["structure", "crap", "lint"],
-      started: "crap",
+      running: ["structure", "crap"],
+      started: "structure",
     });
 
-    fakes.active.report(ended("crap"), started("lint"), ended("lint"));
+    fakes.active.report(ended("structure"));
     holder.refresh();
 
-    expect(holder.current().work.running).toEqual(["structure"]);
+    expect(holder.current().work.running).toEqual(["crap"]);
+    expect(holder.current().work.started).not.toBe("structure");
 
-    fakes.active.end("finished");
+    fakes.active.report(started("crap"), ended("crap"));
     holder.refresh();
 
-    expect(holder.current().work.running).toEqual([]);
+    expect(holder.current().work).toEqual({ running: [], started: null });
   });
 
   it("lists each plugin of a mixed run as its own entry", () => {

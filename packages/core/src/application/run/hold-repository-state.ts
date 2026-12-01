@@ -215,7 +215,6 @@ export class RepositoryStateHolder {
   private readonly settled = new Set<string>();
   private killedRunning: string[] = [];
   private pendingStart: PendingStart | null = null;
-  private analysisRun: string | null = null;
 
   constructor(
     readonly root: string,
@@ -374,8 +373,6 @@ export class RepositoryStateHolder {
       const start = record.startedBy === "app" ? this.pendingStart : null;
       const planned = start === null ? null : start.planned;
 
-      this.analysisRun = start?.analysis ? record.runId : null;
-
       if (record.startedBy === "app") {
         this.pendingStart = null;
       }
@@ -512,7 +509,9 @@ export class RepositoryStateHolder {
       const key = JSON.stringify(inEffect);
       const folders = this.deps.catalog.unreadableFolders();
 
-      this.registered = [...new Set(inEffect.map(({ name }) => name))];
+      this.registered = [...new Set(inEffect.map(({ name }) => name))].filter(
+        (name) => name !== ANALYSIS_KEY,
+      );
 
       if (this.installed === null || key !== this.catalogNames) {
         const read = factsOf(this.deps.catalog.readInstalled());
@@ -1076,11 +1075,7 @@ export class RepositoryStateHolder {
       earlierFailure: this.earlierFailure,
       structure: structureRowStateOf(this.scan),
       descriptions: this.descriptions,
-      work: workOf(
-        this.run?.view() ?? null,
-        this.run !== null && this.analysisRun === this.run.id,
-        this.pendingStart,
-      ),
+      work: workOf(this.run?.view() ?? null, this.pendingStart),
     };
     const text = JSON.stringify(state);
 

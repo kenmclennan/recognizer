@@ -176,13 +176,14 @@ const plannedFor = async (
   label: string,
   progress: string,
   names: boolean,
+  analysis = false,
 ): Promise<PlannedRun> => {
   const view = await root.service.call("scan.plan", {
     repository: root.repository,
     mode: "rescan",
     ticks: {
       describe: false,
-      analysis: false,
+      analysis,
       ticked: sense,
       armed: [],
       onlyView: false,
@@ -247,7 +248,11 @@ const posts = (root: Root) =>
 const startExternal = (root: Root, args: Record<string, unknown> = {}) => {
   const other = root.second();
 
-  other.send("scan.start", { repository: root.repository, ...args });
+  other.send("scan.start", {
+    repository: root.repository,
+    analysis: false,
+    ...args,
+  });
 
   return other;
 };
@@ -313,7 +318,7 @@ describe("createRescanner", () => {
     await root.service.signal(500);
 
     expect(root.view.tray.posted.map((one) => one.input)).toEqual([
-      { kind: "info", text: "Scan started - Alpha" },
+      { kind: "info", text: "Scan started - Alpha, structure" },
       { kind: "done", text: expect.stringMatching(/^Scan complete/) },
     ]);
   });
@@ -567,8 +572,18 @@ describe("createRescanner", () => {
       },
     );
 
+    const plan = await plannedFor(
+      root,
+      ["alpha", "beta"],
+      "Run all",
+      "All",
+      true,
+      true,
+    );
+
+    changeSource(root);
     gate.hold();
-    host.run(null);
+    host.run(null, plan);
 
     await reaches(root, () =>
       host.runState().running.length > 0 ? true : undefined,
@@ -601,11 +616,15 @@ describe("createRescanner", () => {
     host.run(null);
     await settledRun(root, opened);
     await reaches(root, () =>
-      Object.keys(host.runState().ranAt).length === 2 ? true : undefined,
+      Object.keys(host.runState().ranAt).length === 3 ? true : undefined,
     );
     await reaches(root, postedText(root, /^Scan (complete|failed)/));
 
-    expect(Object.keys(host.runState().ranAt)).toEqual(["alpha", "beta"]);
+    expect(Object.keys(host.runState().ranAt)).toEqual([
+      "structure",
+      "alpha",
+      "beta",
+    ]);
     expect(Object.keys(host.runState().failures)).toEqual(["beta"]);
     expect(host.runState().running).toEqual([]);
   });
@@ -626,7 +645,11 @@ describe("createRescanner", () => {
     adopting.open();
     await reaches(root, postedText(root, /^Scan (complete|failed)/));
 
-    expect(Object.keys(host.runState().ranAt)).toEqual(["alpha", "beta"]);
+    expect(Object.keys(host.runState().ranAt)).toEqual([
+      "structure",
+      "alpha",
+      "beta",
+    ]);
     expect(host.runState().running).toEqual([]);
   });
 
@@ -747,15 +770,15 @@ describe("createRescanner", () => {
       host.runState().started === "alpha" ? true : undefined,
     );
 
-    expect(host.runState().running).toEqual(["structure", "alpha", "beta"]);
+    expect(host.runState().running).toEqual(["alpha", "beta", "structure"]);
 
     alpha.open();
     await reaches(root, () =>
       host.runState().started === "beta" ? true : undefined,
     );
 
-    expect(host.runState().running).toEqual(["structure", "beta"]);
-    expect(Object.keys(host.runState().ranAt)).toEqual(["alpha"]);
+    expect(host.runState().running).toEqual(["beta", "structure"]);
+    expect(Object.keys(host.runState().ranAt)).toEqual(["structure", "alpha"]);
     await reaches(root, () =>
       root.view
         .loaded()
@@ -785,7 +808,11 @@ describe("createRescanner", () => {
     );
 
     expect(Object.keys(host.runState().failures)).toEqual(["beta"]);
-    expect(Object.keys(host.runState().ranAt)).toEqual(["alpha", "beta"]);
+    expect(Object.keys(host.runState().ranAt)).toEqual([
+      "structure",
+      "alpha",
+      "beta",
+    ]);
     expect(host.runState().running).toEqual([]);
     expect(
       root.view.tray.posted.filter(
@@ -813,6 +840,7 @@ describe("createRescanner", () => {
 
     other.send("scan.start", {
       repository: root.repository,
+      analysis: false,
       describe: "stale",
       sense: ["alpha"],
     });
@@ -1193,7 +1221,7 @@ describe("createRescanner", () => {
     expect(adopted).toEqual(["adopt_scan"]);
     expect(root.view.explorer()?.loads).toHaveLength(2);
     expect(root.view.tray.posted.map((one) => one.input.text)).toEqual([
-      "Scan started - Alpha",
+      "Scan started - Alpha, structure",
       expect.stringMatching(/^Scan complete/),
     ]);
   });
@@ -1490,7 +1518,7 @@ describe("createRescanner", () => {
     await settledRun(root, opened);
 
     expect(seen[0]).toEqual({
-      running: ["structure", "describe", "alpha", "beta"],
+      running: ["describe", "alpha", "beta", "structure"],
       started: "describe",
     });
     expect(seen[1]?.running).not.toContain("describe");
@@ -3153,12 +3181,13 @@ describe("the preflight flow", () => {
     const heldOpen = async (
       kind: "run" | "outcome",
       files: Record<string, string>,
+      uncommitted = true,
     ) => {
       const { config, programs } = sensorsOf({ alpha: {} });
       const root = await inProcessAppRoot({
         config,
         programs,
-        uncommitted: true,
+        uncommitted,
         held: [kind],
         files: { ...sampleFiles(), ...files },
         ticks: FRESH,
@@ -3194,7 +3223,7 @@ describe("the preflight flow", () => {
 
     it("opens an explorer and blocks nothing when nothing is cached, however the held delivery arrives", async () => {
       for (const kind of Object.values(ways)) {
-        const root = await heldOpen(kind, {});
+        const root = await heldOpen(kind, {}, false);
 
         expect(root.view.explorers.length).toBe(1);
         expect(root.view.messages).toEqual([]);
@@ -3438,7 +3467,7 @@ describe("adopting once per scan", () => {
     expect(adopts.count() - before).toBe(1);
     expect(blockedTexts(root)).toEqual([]);
     expect(root.view.tray.posted.map((one) => one.input.text)).toEqual([
-      "Scan started",
+      "Scan started - structure",
       expect.stringMatching(/^Scan complete/),
     ]);
   });
@@ -3714,7 +3743,10 @@ describe("one fold of the run record", () => {
   async function viaCommandLine(scenario: Scenario) {
     const { root, host, adopts, since, gate } = await open(scenario);
 
-    const other = startExternal(root, scenario.commandLine);
+    const other = startExternal(root, {
+      analysis: true,
+      ...scenario.commandLine,
+    });
 
     await untilTogether(root, other, () =>
       host.runState().started === "alpha" ? true : undefined,
@@ -3981,7 +4013,7 @@ describe("replaying a previous finished run at open", () => {
     const gate = new Gate();
     const adopts = adoptions();
     const root = await beginOpen(
-      { alpha: { gate } },
+      { alpha: { gate }, structure: { gate } },
       {
         folderKnown: false,
         alignedWallClock: true,
@@ -5714,6 +5746,7 @@ describe("an attached result against the scan's own record", () => {
     await other.advance(2000);
     other.send("scan.start", {
       repository: root.repository,
+      analysis: false,
       describe: false,
       sense: ["alpha"],
     });

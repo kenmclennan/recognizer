@@ -1,6 +1,10 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import type { Program } from "../../../cli/test/support/index";
+import {
+  manifestText,
+  overlayMetrics,
+} from "../../../sensor-structure/src/manifest";
 import { collectFacts, FAKE_WORKER, here, webkit } from "../../src/look-page";
 import { appSensor } from "../in-process-root";
 import { digestOf, lookRoots, scanProgram } from "../look-root";
@@ -117,10 +121,33 @@ const crap: Program = (call) => {
   return { ...(result as object), stdout: JSON.stringify(manifest) } as never;
 };
 
-const findingsAt = (commit: string, hash: string) =>
+const structureSensor: Program = (call) =>
+  call.args[0] === "manifest"
+    ? { started: true, status: 0, stdout: manifestText(), stderr: "" }
+    : appSensor("structure", false, false, () => HASH)(call);
+
+const structureOverlayAt = (commit: string) =>
+  JSON.stringify({
+    overlay_version: 1,
+    commit,
+    inputs: { "app/risk.py": HASH },
+    modified: false,
+    producer: { name: "structure", version: "0.1.0" },
+    metrics: overlayMetrics().filter(({ name }) => name === "complexity"),
+    values: {
+      complexity: {
+        "app/risk.py::classify": 8,
+        "app/risk.py::unmeasured": 1,
+        "app/risk.py::Runner.run": 3,
+        "app/risk.py::Runner.idle": 1,
+      },
+    },
+  });
+
+const findingsAt = (commit: string, hash: string, name = "crap") =>
   JSON.stringify({
     findings_version: 2,
-    sensor: { name: "crap", version: "0.1.0" },
+    sensor: { name, version: "0.1.0" },
     commit,
     modified: false,
     settings: {},
@@ -137,10 +164,15 @@ const scenario = (
     "app/risk.py": RISK_TEXT,
     ".recognizer/cache/overlays/crap.json": overlay,
     ".recognizer/cache/findings/crap.json": findings,
+    ".recognizer/cache/overlays/structure.json": (commit: string) =>
+      structureOverlayAt(commit),
+    ".recognizer/cache/findings/structure.json": (commit: string) =>
+      findingsAt(commit, HASH, "structure"),
   },
   programs: {
     "recognizer-scan-typescript": scanProgram(scan, ["python"]),
     "recognizer-sense-crap": crap,
+    "recognizer-sense-structure": structureSensor,
   },
 });
 

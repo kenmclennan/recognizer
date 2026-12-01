@@ -288,7 +288,7 @@ describe("serve history", () => {
         serve.send("scan.start", {
           repository: root,
           describe: false,
-          analysis: true,
+          analysis: false,
           sense: [],
         });
 

@@ -152,31 +152,6 @@ describe("check never reports unmeasured parts as measured", () => {
     expect(partial.code).toBe(measured.code);
   });
 
-  it("failed structure phase then check", async () => {
-    const stale = await seeded({
-      version: "20",
-      findings: [duplicate("duplication:x")],
-    });
-    const broken = ".recognizer/policy.yaml";
-    const good = stale.read(broken);
-
-    stale.cache(broken, "components: {}\n");
-
-    const scan = await stale.run(["scan", stale.repository]);
-
-    expect(scan.exit).toBe(1);
-
-    stale.cache(broken, good);
-
-    const result = await check(stale, "--json");
-    const output = result.out;
-    const out = output.slice(output.indexOf("{\n"));
-
-    expect(structureStatus(out).status).toBe("partial");
-    expect(structureStatus(out).not_measured).toContain("duplication");
-    expect(out).not.toContain("duplication:x");
-  });
-
   it("load path rejects another version", async () => {
     const fake = await seeded({
       version: "20",

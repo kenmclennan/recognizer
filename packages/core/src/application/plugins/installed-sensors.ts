@@ -154,7 +154,6 @@ export function sensorsInEffect(ports: {
   registrations?: PluginRegistrations;
 }): SensorInEffect[] {
   return registeredSensors(ports)
-    .filter((entry) => !isCoreSensor(entry.name))
     .map((entry) => ({
       name: entry.name,
       command: [...entry.command],

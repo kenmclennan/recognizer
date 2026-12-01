@@ -173,7 +173,7 @@ async function run(args: string[]): Promise<number> {
 
     const overlayFile = join(
       repository,
-      ".recognizer/cache/overlays/structural.json",
+      ".recognizer/cache/overlays/structure.json",
     );
 
     mkdirSync(dirname(overlayFile), { recursive: true });

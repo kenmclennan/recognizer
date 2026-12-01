@@ -61,10 +61,20 @@ function describeIntent(value: unknown): DescribeIntent {
   throw new ArgsError(['describe must be false, "stale" or "all"']);
 }
 
+export function senseWithStructure(
+  sense: readonly string[],
+  analysis: boolean,
+): string[] {
+  if (!analysis || sense.includes("structure")) {
+    return [...sense];
+  }
+
+  return ["structure", ...sense];
+}
+
 export function parseStart(args: Record<string, unknown>): StartArguments {
   const repository = resolve(text(args, "repository"));
   const describe = describeIntent(args.describe);
-  const sense = textList(args, "sense") ?? [];
   const modules = textList(args, "modules");
   const suited = suiteMap(args, "suites");
   const suites =
@@ -72,6 +82,7 @@ export function parseStart(args: Record<string, unknown>): StartArguments {
       ? undefined
       : suited;
   const analysis = args.analysis !== false;
+  const sense = senseWithStructure(textList(args, "sense") ?? [], analysis);
   const confirmAbove =
     typeof args.confirmAbove === "number" && describe !== false
       ? args.confirmAbove
@@ -101,7 +112,6 @@ export function parseStart(args: Record<string, unknown>): StartArguments {
         ? []
         : [describe === "all" ? "--describe=all" : "--describe"]),
       ...(sense.length === 0 ? [] : ["--sense", sense.join(",")]),
-      ...(analysis ? [] : ["--skip-analysis"]),
     ],
     request: {
       repository,

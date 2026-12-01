@@ -3,14 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { run } from "../src/cli.js";
 import { REPO } from "./helpers.js";
-import {
-  fakeIo,
-  hashedScan,
-  mountedModules,
-  PYTHON,
-  ROOT,
-  scanJson,
-} from "./scan-helpers.js";
+import { fakeIo, hashedScan, mountedModules, ROOT } from "./scan-helpers.js";
 
 const COMMIT = "abc123";
 const checkScan = JSON.parse(
@@ -99,29 +92,5 @@ describe("policy problems on check in repository mode", () => {
     expect(JSON.stringify(JSON.parse(stale.out).warnings)).not.toContain(
       "policy_drift",
     );
-  });
-});
-
-describe("policy problems on scan", () => {
-  async function scan(policy: string) {
-    const fake = fakeIo({
-      files: { [`${ROOT}/a.py`]: "", [POLICY]: policy },
-      scanners: { [PYTHON]: { output: scanJson(2, 1) } },
-    });
-    const code = await run(["scan", ROOT], fake.io);
-
-    return { code, err: fake.err() };
-  }
-
-  it("prints the policy problem and keeps the exit code of a covering policy", async () => {
-    const stale = await scan("entry:\n  - gone/**\n");
-    const covered = await scan('entry:\n  - "**"\n');
-    const lines = problemLines(stale.err);
-
-    expect(lines).toContain(
-      "warning: .recognizer/policy.yaml: policy entry gone/** matches no scanned file",
-    );
-    expect(stale.code).toBe(covered.code);
-    expect(problemLines(covered.err)).toEqual([]);
   });
 });

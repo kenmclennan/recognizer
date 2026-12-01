@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { untilHolds } from "../app-harness";
 import { inProcessAppRoot } from "../in-process-root";
-import { afterOpen, sensorsOf, settledRun } from "../rescan-support";
+import { afterOpen, sensorsOf } from "../rescan-support";
 
 const FRESH = {
   describe: false,
@@ -55,18 +55,34 @@ describe("rescanner harness seams", () => {
     );
   });
 
-  it("writes a run record for a repository with no commit", async () => {
-    const { root, opened, host } = await open({ uncommitted: true });
+  it("refuses a repository with no commit for the structure sensor and records the refusal", async () => {
+    const root = await inProcessAppRoot({
+      config: "sensors:\n  structure: {}\n",
+      ticks: FRESH,
+      uncommitted: true,
+    });
 
-    host.run(null);
-    await settledRun(root, opened);
-
+    const refusal = await untilHolds(root.service, () =>
+      root.lines.find(
+        (line) =>
+          (line as { outcome?: { status?: string } }).outcome?.status ===
+          "refused",
+      ),
+    );
     const written = records(root);
 
+    expect((refusal as { outcome: { gaps: unknown[] } }).outcome.gaps).toEqual([
+      {
+        id: "no-commit",
+        line: "the folder has no git commit",
+        needs: ["structure"],
+      },
+    ]);
     expect(written.length).toBeGreaterThan(0);
-    expect(
-      written[0].phases.map((one: { phase: string }) => one.phase),
-    ).toEqual(["extract", "structure"]);
+    expect(written[0].skipped).toEqual([
+      { phase: "sense", reason: "preflight found 1 gap" },
+    ]);
+    expect(written[0].phases).toEqual([]);
   });
 
   it("starts a scan from a second service over the same repository files", async () => {

@@ -64,7 +64,7 @@ describe.skipIf(!HAS_UV)("the structural sensor's settings", () => {
     () => {
       const box = world();
       const plain = scanned(box);
-      const tight = scanned(box, LONG_FIVE);
+      const tight = scanned(box, LONG_FIVE, "long-function-5");
       const plugin = sense(box, plain, {
         warnings: { long_function: { limit: 5 } },
       });
@@ -95,7 +95,7 @@ describe.skipIf(!HAS_UV)("the structural sensor's settings", () => {
     "both limits set together apply each",
     () => {
       const box = world();
-      const tight = scanned(box, LONG_FIVE);
+      const tight = scanned(box, LONG_FIVE, "long-function-5");
       const plugin = sense(box, tight, {
         warnings: { long_function: { limit: 5 } },
         huge_function_limit: 80,
@@ -146,7 +146,7 @@ describe.skipIf(!HAS_UV)("the structural sensor's settings", () => {
     () => {
       const box = world();
       const plain = scanned(box);
-      const tight = scanned(box, EVERY_KEY);
+      const tight = scanned(box, EVERY_KEY, "every-key");
       const plugin = sense(box, tight, EVERY_MAPPING);
 
       expect(allIds(tight.core)).not.toEqual(allIds(plain.core));

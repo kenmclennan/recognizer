@@ -143,7 +143,7 @@ export const COMMANDS: Command[] = [
     summary:
       "scan a repository in up to three phases: extract when the files changed, describe, sense",
     usage:
-      "recognizer scan [REPOSITORY] [--extract] [--describe[=all]] [--sense <all|name[,name...]>] [--modules <file>] [--suites <file>] [--confirm-above <usd>] [--by <name>] [--skip-analysis] [--ignore-retired-config] [--json]",
+      "recognizer scan [REPOSITORY] [--extract] [--describe[=all]] [--sense <all|name[,name...]>] [--modules <file>] [--suites <file>] [--confirm-above <usd>] [--by <name>] [--ignore-retired-config] [--json]",
     arguments: [
       {
         name: "REPOSITORY",
@@ -188,11 +188,6 @@ export const COMMANDS: Command[] = [
           "who asked, recorded in the run log; defaults to the login user",
       },
       {
-        flag: "--skip-analysis",
-        description:
-          "build the structure without running structural analysis: its findings file, its overlay and its time in the run log are left as they were; without the flag every scan runs it",
-      },
-      {
         flag: "--ignore-retired-config",
         description:
           "read the config as if every retired key had never been written, instead of refusing it, and read a moved sensors.duplication as sensors.structure.duplication, so a past commit's files can be scanned; every other config error still refuses, and it takes no --describe or --sense",
@@ -204,7 +199,7 @@ export const COMMANDS: Command[] = [
     ],
     output: {
       text: "a heading line per phase (extract, describe, sense) and one line per entry on stdout, `scans current at <commit>` when extraction was skipped; failures on stderr",
-      json: "one line per event on stdout as it happens: `phase` (extract: state run|current, commit, reason; describe and sense: total), `progress` (phase sense, name, step coverage|mutants, and done and total with mutants; only from a sensor that runs tests and reports it), `entry` (phase, name, outcome ok|failed, reason when failed, files and edges for a written language), `preflight` (state run|ok|gaps, and the gaps with each one's id, line, needs and fix when gaps), `structure` (state run|done|failed, and files, the count of files the analysis read, once it ran; none when the structure sensor is off) and a last `summary` (repository, commit, modified, exit, phases with their entries, removed, skipped)",
+      json: "one line per event on stdout as it happens: `phase` (extract: state run|current, commit, reason; describe and sense: total), `progress` (phase sense, name, step coverage|mutants, and done and total with mutants; only from a sensor that runs tests and reports it), `entry` (phase, name, outcome ok|failed, reason when failed, files and edges for a written language), `preflight` (state run|ok|gaps, and the gaps with each one's id, line, needs and fix when gaps) and a last `summary` (repository, commit, modified, exit, phases with their entries, removed, skipped)",
     },
     exitCodes: [
       {

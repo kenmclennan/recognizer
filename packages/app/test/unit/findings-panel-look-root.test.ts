@@ -3,12 +3,15 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { sensorProgram } from "../../../cli/test/support/index";
 import { collectFacts, FAKE_WORKER, here, webkit } from "../../src/look-page";
+import { structureDocumentOf } from "../fixtures";
 import {
   digestOf,
   type LookScenario,
   lookRoots,
   scanProgram,
 } from "../look-root";
+import { repositoryFrom } from "./repository-from";
+import { documentText } from "./sensor-findings-from";
 
 const IDS = ["app/a.py", "app/b.py", "lib/c.py"];
 const LONG_NAME = `${"a-very-long-module-name-".repeat(5)}x.py`;
@@ -190,6 +193,22 @@ const SCENARIOS = (): Record<string, LookScenario> => ({
     files: {
       ...Object.fromEntries(GROUPED_IDS.map((id) => [id, GROUPED_TEXT])),
       ".recognizer/policy.yaml": GROUPED_POLICY,
+      [findingsFile("structure")]: (head) =>
+        documentText(
+          structureDocumentOf(
+            repositoryFrom([groupedScan as never], "kotlin"),
+            GROUPED_POLICY,
+            head,
+            {
+              cycle: true,
+              orphan: false,
+              unused_exports: false,
+              private_imports: false,
+              long_function: false,
+              complexity: false,
+            },
+          ),
+        ),
     },
     programs: {
       "recognizer-scan-typescript": scanProgram(groupedScan, ["kotlin"]),

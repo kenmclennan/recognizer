@@ -52,7 +52,6 @@ export function fakeRunSnapshot(
   let earlier: EarlierFailure | null = null;
   let run: Run | null = null;
   let pending: PendingStart | null = null;
-  let analysisRun: string | null = null;
   const handlers = new Set<(run: RunView | null) => void>();
 
   const publish = (next: RunView | null) => {
@@ -113,10 +112,6 @@ export function fakeRunSnapshot(
 
     if (run === null || run.id !== record.run_id) {
       run = begun(record);
-      analysisRun =
-        record.started_by === "app" && pending !== null && pending.analysis
-          ? record.run_id
-          : null;
 
       if (record.started_by === "app") {
         pending = null;
@@ -165,8 +160,7 @@ export function fakeRunSnapshot(
     run: () => held,
     outcomes: () => outcomes,
     earlierFailure: () => earlier,
-    work: (): RunningWork =>
-      workOf(held, run !== null && analysisRun === run.id, pending),
+    work: (): RunningWork => workOf(held, pending),
     onRun(handler) {
       handlers.add(handler);
 

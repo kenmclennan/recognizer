@@ -162,7 +162,7 @@ describe("the Structural analysis row's age over the in-process service", () => 
   };
 
   it(
-    "reads current with the structure file's modified time when the panel started no run",
+    "reads current with the time the structure plugin finished when the panel started no run",
     async () => {
       const { config, programs } = sensorsOf({ alpha: {} });
       const root = await inProcessAppRoot({
@@ -193,7 +193,9 @@ describe("the Structural analysis row's age over the in-process service", () => 
       });
 
       expect(root.service.started).toHaveLength(1);
-      expect(value.at).toBe(stamp);
+      expect(value.at).toBe(
+        root.view.explorer()?.host.runState().ranAt.structure,
+      );
     },
     scaledTimeout(180_000),
   );

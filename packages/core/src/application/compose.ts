@@ -17,7 +17,6 @@ import {
   checkRepository,
   refuseBadCheckRequest,
 } from "./analysis/check-repository.js";
-import type { AnalysisPorts } from "./analysis/internal/analysis-ports.js";
 import type { Analysis } from "./analysis/ports/analysis.js";
 import type { Digest } from "./analysis/ports/digest.js";
 import type { GrammarRules } from "./analysis/ports/grammar-rules.js";
@@ -29,8 +28,6 @@ import {
   type ReportOutcome,
   reportFindings,
 } from "./analysis/report-findings.js";
-import { runAnalysis } from "./analysis/run-analysis.js";
-import { runAnalysisSync } from "./analysis/run-analysis-sync.js";
 import { testsHashOf } from "./analysis/tests-hash.js";
 import { applySetup } from "./configuration/apply-setup.js";
 import { buildSetupChanges } from "./configuration/build-setup-changes.js";
@@ -180,7 +177,7 @@ function runPorts(ports: CommonPorts): RunPorts {
 function bindDecisions(
   ports: CommonPorts,
   scanning: ScanningQueries,
-): Omit<RunPhases, "extractScans" | "runAnalysis"> {
+): Omit<RunPhases, "extractScans"> {
   const sensing: SensingPorts = {
     sensors: ports.sensors,
     config: ports.config,
@@ -300,33 +297,16 @@ export function createPlanner(
   return (request) => Promise.resolve(planScan(phases, request));
 }
 
-function analysisOver(ports: CommonPorts): AnalysisPorts {
-  return {
-    analysis: ports.analysis,
-    config: ports.config,
-    findings: ports.findings,
-    policy: ports.policy,
-    clock: ports.clock,
-    source: ports.source,
-    digest: ports.digest,
-    parsing: ports.parsing,
-    grammarRules: ports.grammarRules,
-    languages: ports.languages,
-  };
-}
-
 function phasesOver(ports: ScanPorts): RunPhases {
   const scanning = {
     scanners: ports.scanners,
     structure: ports.structure,
     config: ports.config,
   };
-  const analysis = analysisOver(ports);
 
   return {
     ...bindDecisions(ports, scanning),
     extractScans: (input) => extractScans(scanning, input),
-    runAnalysis: (input) => runAnalysis(analysis, input),
   };
 }
 
@@ -336,12 +316,10 @@ function syncPhasesOver(ports: SyncPorts): RunPhases {
     structure: ports.structure,
     config: ports.config,
   };
-  const analysis = analysisOver(ports);
 
   return {
     ...bindDecisions(ports, scanning),
     extractScans: (input) => extractScansSync(scanning, input),
-    runAnalysis: (input) => runAnalysisSync(analysis, input),
   };
 }
 
