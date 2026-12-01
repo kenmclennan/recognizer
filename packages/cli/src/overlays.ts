@@ -21,12 +21,5 @@ export function validateOverlay(
     );
   }
 
-  const overlay = value as unknown as Overlay;
-  const problem = OverlayRules.problem(overlay, expected);
-
-  if (problem !== null) {
-    throw new Error(problem);
-  }
-
-  return overlay;
+  return OverlayRules.admit(value as unknown as Overlay, expected);
 }

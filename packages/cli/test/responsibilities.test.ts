@@ -5,7 +5,11 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { parseConfig } from "../src/config-parse.js";
 import { InputError } from "../src/errors.js";
-import { validateResponsibilities } from "../src/responsibilities.js";
+import {
+  type ResponsibilityEntry,
+  toResponsibility,
+  validateResponsibilities,
+} from "../src/responsibilities.js";
 import { REPO } from "./helpers.js";
 
 const EXAMPLES = join(REPO, "schema/responsibilities-examples");
@@ -26,6 +30,53 @@ describe("validateResponsibilities", () => {
 
     expect(() => validateResponsibilities(value)).toThrow(InputError);
   });
+});
+
+describe("toResponsibility agrees with the schema examples", () => {
+  function entries(folder: string, file: string): ResponsibilityEntry[] {
+    const value = JSON.parse(
+      readFileSync(join(EXAMPLES, folder, file), "utf8"),
+    ) as { modules: Record<string, ResponsibilityEntry> };
+
+    return Object.values(value.modules);
+  }
+
+  it("accepts the one entry across the valid examples", () => {
+    const all = readdirSync(join(EXAMPLES, "valid")).flatMap((file) =>
+      entries("valid", file),
+    );
+
+    expect(all).toHaveLength(1);
+
+    for (const entry of all) {
+      expect(() => toResponsibility(entry)).not.toThrow();
+    }
+  });
+
+  it.each(["blank-line.json", "short-hash.json", "two-lines.json"])(
+    "rejects the entry in %s",
+    (file) => {
+      const all = entries("invalid", file);
+
+      expect(all).toHaveLength(1);
+      expect(() => toResponsibility(all[0] as ResponsibilityEntry)).toThrow();
+    },
+  );
+
+  it.each(["extra-key.json", "schema-version-2.json"])(
+    "accepts the entry in %s, which only the file shape refuses",
+    (file) => {
+      const value = JSON.parse(
+        readFileSync(join(EXAMPLES, "invalid", file), "utf8"),
+      );
+
+      expect(() => validateResponsibilities(value)).toThrow(InputError);
+
+      for (const entry of entries("invalid", file)) {
+        expect(() => toResponsibility(entry)).not.toThrow();
+      }
+    },
+  );
 });
 
 describe("config schema examples", () => {

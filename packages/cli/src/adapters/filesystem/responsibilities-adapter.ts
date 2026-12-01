@@ -60,6 +60,10 @@ export class ResponsibilitiesAdapter implements ResponsibilitiesRepository {
         throw new InvalidRequest(error.messages);
       }
 
+      if (InvalidRequest.is(error)) {
+        throw error;
+      }
+
       throw new InvalidRequest([
         `responsibilities is not valid JSON: ${(error as Error).message}`,
       ]);

@@ -1,4 +1,4 @@
-import type { Responsibility } from "@recognizer/core";
+import { makeResponsibility, type Responsibility } from "@recognizer/core";
 import { InputError } from "./errors.js";
 import validate from "./generated/responsibilities-validator.js";
 
@@ -30,10 +30,10 @@ export function validateResponsibilities(value: unknown): Responsibilities {
 }
 
 export function toResponsibility(entry: ResponsibilityEntry): Responsibility {
-  return {
+  return makeResponsibility({
     line: entry.line,
     sourceHash: entry.source_hash,
     describer: entry.describer,
     version: entry.version,
-  };
+  });
 }
