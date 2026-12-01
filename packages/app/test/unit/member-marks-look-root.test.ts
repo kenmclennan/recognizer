@@ -124,7 +124,7 @@ const tick = async (n = 1) => { for (let i = 0; i < 6 * n; i++) { await frame();
 const click = (node, what = "node") => { if (!node) throw new Error("missing " + what); return node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); };
 const host = document.getElementById("content");
 const envelope = (modules, edges) => ({ ...recordings.main.loaded.scans[0].document, modules, ...(edges ? { edges } : {}) });
-const documentsOf = (recording) => recording.loaded.scans.map(({ file, document }) => ({ file, document }));
+const documentsOf = (recording) => recording.loaded.scans.map(({ file, language, document }) => ({ file, language, document }));
 
 async function mount(recordingName, files, seed) {
   host.replaceChildren();
@@ -205,8 +205,8 @@ const facts = {};
   const modified = (commit, headCommit = commit) => ({ baseCommit: commit, headCommit, merged: false, changes: [{ status: "M", path: ID }] });
   const seedRange = (baseDoc, range, files, headDoc) => (fake, commit) => {
     fake.ranges.set("main..feat", range(commit));
-    fake.members.set("main..feat", { baseScans: readRepositoryFiles([{ file: "scan.json", document: baseDoc }]), headScans: readRepositoryFiles([{ file: "scan.json", document: headDoc }]), files });
-    return { baseDocs: [{ file: "scan.json", document: baseDoc }], headDocs: [{ file: "scan.json", document: headDoc }] };
+    fake.members.set("main..feat", { baseScans: readRepositoryFiles([{ language: "unknown", document: baseDoc }]), headScans: readRepositoryFiles([{ language: "unknown", document: headDoc }]), files });
+    return { baseDocs: [{ file: "scan.json", language: "unknown", document: baseDoc }], headDocs: [{ file: "scan.json", language: "unknown", document: headDoc }] };
   };
 
   const headMain = recordings.main.loaded.scans[0].document;

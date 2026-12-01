@@ -12,7 +12,7 @@ type Invoke = <T>(
   args?: Record<string, unknown>,
 ) => Promise<T>;
 
-type ScanTexts = { file: string; document: unknown }[];
+type ScanTexts = { file: string; language: string; document: unknown }[];
 
 type Failed = { ok: false; reason: string };
 
@@ -36,7 +36,9 @@ type MembersReply =
 type MarksReply = { ok: true; files: MarkedFile[]; unmatched: number } | Failed;
 
 function repositoryOf(scans: ScanTexts) {
-  return readRepositoryFiles(scans);
+  return readRepositoryFiles(
+    scans.map(({ language, document }) => ({ language, document })),
+  );
 }
 
 function wireView(view: ViewFields): ViewFields {

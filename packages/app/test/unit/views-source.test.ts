@@ -191,4 +191,36 @@ describe("the views source", () => {
       },
     ]);
   });
+
+  it("builds the repository from the language the reply carries", async () => {
+    const document = {
+      schema_version: 7,
+      scanner: { name: "recognizer-scan-typescript", version: "0" },
+      commit: null,
+      modified: null,
+      files: [],
+      selection: {
+        extensions: [".ts"],
+        skip_directory_names: [],
+        skip_directory_prefixes: [],
+        skip_directory_suffixes: [],
+        skip_directories_containing: [],
+        skip_file_globs: [],
+      },
+      modules: [
+        { id: "a.ts", language: "typescript", kind: "module", members: [] },
+      ],
+      edges: [],
+      foreign: [],
+    };
+    const source = createViewsSource((async () => ({
+      ok: {
+        ok: true,
+        scans: [{ file: "scan.python.json", language: "typescript", document }],
+      },
+    })) as never);
+    const reply = await source.scansAt("abcdef1");
+
+    expect(reply.ok && reply.value.files[0].language).toBe("typescript");
+  });
 });

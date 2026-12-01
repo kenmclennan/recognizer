@@ -176,7 +176,7 @@ const facts = {};
   const pages = pageAnswers(stale, { views: [{ name: "stale", text: staleText }] });
   const inner = inOrder(stale, pages);
   const answer = (command, args) => command === "core_call" && args.op === "view.scans" && args.args.commit === "old1234"
-    ? { ok: { ok: true, scans: [{ file: stale.loaded.scans[0].file, document: stale.loaded.scans[0].document }] } }
+    ? { ok: { ok: true, scans: [{ file: stale.loaded.scans[0].file, language: stale.loaded.scans[0].language, document: stale.loaded.scans[0].document }] } }
     : inner(command, args);
   const drawn = await drawRecording(host, stale, { until: "first", answer });
   await tick();

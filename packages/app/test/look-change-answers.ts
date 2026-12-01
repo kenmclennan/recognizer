@@ -42,7 +42,7 @@ const COUNTED = ["A", "M", "D", "T", "R"];
 
 const repositoryOf = (documents: unknown[]) =>
   readRepositoryFiles(
-    documents.map((document) => ({ file: "scan.python.json", document })),
+    documents.map((document) => ({ language: "python", document })),
   );
 
 function emit(event: string) {
@@ -224,6 +224,7 @@ export function changeAnswers(world: ChangeWorld, pages: Answer): Answer {
                   ok: true,
                   scans: found.map((document) => ({
                     file: "scan.python.json",
+                    language: "python",
                     document,
                   })),
                 },

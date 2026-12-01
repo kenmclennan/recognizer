@@ -10,7 +10,7 @@ export type RecordedCommand = {
 };
 
 export type SerialisedLoaded = Omit<Loaded, "scans" | "repository"> & {
-  scans: { file: string; document: unknown }[];
+  scans: { file: string; language: string; document: unknown }[];
 };
 
 export type Recording = {
@@ -54,7 +54,7 @@ function withLookRepository(value: unknown): unknown {
 
 export function serialiseLoaded(
   loaded: Loaded,
-  documents: { file: string; document: unknown }[],
+  documents: { file: string; language: string; document: unknown }[],
 ): SerialisedLoaded {
   const { scans, repository: _repository, ...rest } = loaded;
 
@@ -63,6 +63,7 @@ export function serialiseLoaded(
       ...rest,
       scans: scans.map(({ file }) => ({
         file,
+        language: documents.find((one) => one.file === file)?.language,
         document: documents.find((one) => one.file === file)?.document,
       })),
     }),
@@ -70,9 +71,9 @@ export function serialiseLoaded(
 }
 
 export function reviveLoaded(serialised: SerialisedLoaded): Loaded {
-  const scans = serialised.scans.map(({ file, document }) => ({
+  const scans = serialised.scans.map(({ file, language, document }) => ({
     file,
-    repository: readRepositoryFiles([{ file, document }]),
+    repository: readRepositoryFiles([{ language, document }]),
   }));
 
   return {
