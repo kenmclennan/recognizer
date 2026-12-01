@@ -6,6 +6,7 @@ import {
   type FindingsRepository,
   type Git,
   type HistoricalPorts,
+  isActive,
   Limiter,
   listRenamesSince,
   MemoisedComparisons,
@@ -24,6 +25,7 @@ import {
   type ScanChangesPoll,
   type ScanDocuments,
   type Scratch,
+  type StopOwner,
   type StructureRepository,
   scansAtCommit,
   testsHashOf,
@@ -93,7 +95,6 @@ import { StopBackstops } from "./stop-backstops.js";
 import {
   SIGNAL_BACKSTOP_MS,
   type Signals,
-  type StopOwner,
   stopMarkerProcess,
   systemSignals,
 } from "./stop-by-repository.js";
@@ -101,7 +102,6 @@ import { changeTicks } from "./ticks-ops.js";
 import {
   ACTIVE_POLL_MS,
   DEFAULT_POLLS,
-  isActive,
   newWatchState,
   type Polls,
   pollInterval,

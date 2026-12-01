@@ -1,16 +1,26 @@
 import { randomUUID } from "node:crypto";
-import { boundReason } from "@recognizer/core";
+import {
+  isActive,
+  isHeldBy,
+  isLiveOwner,
+  markCrashed,
+  markEnded,
+  markRefused,
+  markRunning,
+  markSettledKilled,
+  markStopped,
+  openRun,
+} from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import {
   type Acquired,
-  CRASHED_EXIT,
   type HeldMarker,
   type MarkerDetails,
   markerOrigin,
-  processIsTheScan,
   type ScanRunRecord,
 } from "../../scan-marker.js";
 import { processScope } from "../../stop-scope.js";
+import { ProcessStartsAdapter } from "../plugins/process-starts-adapter.js";
 import { ensureCacheIgnore } from "./cache-ignore.js";
 import { parseAnswer } from "./scan-answer-translator.js";
 import { parseMarker } from "./scan-marker-translator.js";
@@ -18,7 +28,9 @@ import { answerPath, markerPath, progressPath } from "./scan-run-paths.js";
 
 const ANSWER_POLL_MS = 250;
 
-const GENERIC_REASON = "the scan ended on an error";
+function isHeld(io: Io, record: ScanRunRecord): boolean {
+  return isHeldBy(record, new ProcessStartsAdapter(io).startOf(record.pid));
+}
 
 function readMarker(io: Io, path: string): ScanRunRecord | null {
   try {
@@ -36,8 +48,10 @@ function liveOwner(io: Io, path: string): ScanRunRecord | null {
   const marker = readMarker(io, path);
 
   return marker !== null &&
-    (marker.phase === "checking" || marker.phase === "running") &&
-    io.pidAlive(marker.pid)
+    isLiveOwner(
+      marker,
+      io.pidAlive(marker.pid) ? { kind: "unknown" } : { kind: "gone" },
+    )
     ? marker
     : null;
 }
@@ -45,7 +59,7 @@ function liveOwner(io: Io, path: string): ScanRunRecord | null {
 export function readLiveMarker(io: Io, root: string): ScanRunRecord | null {
   const marker = liveOwner(io, markerPath(root));
 
-  return marker !== null && processIsTheScan(io, marker) ? marker : null;
+  return marker !== null && isHeld(io, marker) ? marker : null;
 }
 
 export function acquireMarker(
@@ -59,25 +73,17 @@ export function acquireMarker(
 
   ensureCacheIgnore(io, path);
 
-  let record: ScanRunRecord = {
-    version: 5,
-    run_id: randomUUID(),
+  let record: ScanRunRecord = openRun({
+    runId: randomUUID(),
     pid: io.pid(),
     pgid: io.processGroup(io.pid()),
-    started_at: new Date(io.now()).toISOString(),
-    started_by: markerOrigin(io),
+    startedAt: new Date(io.now()).toISOString(),
+    startedBy: markerOrigin(io),
     repository: root,
     sensors: details.sensors,
     describe: details.describe,
     suites: details.suites ?? {},
-    phase: "checking",
-    ended_at: null,
-    exit: null,
-    gaps: [],
-    failure: null,
-    commit: null,
-    ran: null,
-  };
+  });
   const content = `${JSON.stringify(record, null, 2)}\n`;
 
   const refused = (): Acquired | null => {
@@ -116,8 +122,8 @@ export function acquireMarker(
     return current !== null && current.pid === record.pid;
   };
 
-  const write = (changes: Partial<ScanRunRecord>) => {
-    record = { ...record, ...changes };
+  const write = (next: ScanRunRecord) => {
+    record = next;
 
     const temporary = `${path}.${record.pid}.tmp`;
 
@@ -125,9 +131,7 @@ export function acquireMarker(
     io.rename(temporary, path);
   };
 
-  const active = (): boolean =>
-    (record.phase === "checking" || record.phase === "running") &&
-    holdsRecord();
+  const active = (): boolean => isActive(record) && holdsRecord();
 
   let crash: string | null = null;
 
@@ -140,39 +144,17 @@ export function acquireMarker(
     append: (line) => io.append(progress, line),
     running: () => {
       if (active()) {
-        write({ phase: "running" });
+        write(markRunning(record));
       }
     },
     refused: (gaps, summary) => {
       if (active()) {
-        write({
-          phase: "refused",
-          gaps,
-          ended_at: ended(),
-          exit: 4,
-          commit: summary.commit,
-          ran: summary.ran,
-        });
+        write(markRefused(record, gaps, summary, ended()));
       }
     },
     end: (exit, failure, summary) => {
       if (active()) {
-        const recorded = { commit: summary.commit, ran: summary.ran };
-
-        write(
-          failure === null && exit === 0
-            ? { phase: "finished", ended_at: ended(), exit, ...recorded }
-            : {
-                phase: "failed",
-                ended_at: ended(),
-                exit,
-                failure:
-                  failure === null
-                    ? null
-                    : { ...failure, reason: boundReason(failure.reason) },
-                ...recorded,
-              },
-        );
+        write(markEnded(record, exit, failure, summary, ended()));
       }
     },
     crashed: (text) => {
@@ -182,24 +164,14 @@ export function acquireMarker(
       scope.markers.delete(handle);
 
       if (active()) {
-        write({
-          phase: "failed",
-          ended_at: ended(),
-          exit: CRASHED_EXIT,
-          failure: {
-            sensor: "scan",
-            suite: null,
-            code: null,
-            reason: boundReason(crash ?? GENERIC_REASON),
-          },
-        });
+        write(markCrashed(record, crash, ended()));
       }
     },
   };
 
   scope.markers.set(handle, (exit) => {
     if (active()) {
-      write({ phase: "stopped", ended_at: ended(), exit });
+      write(markStopped(record, exit, ended()));
     }
   });
 
@@ -231,18 +203,11 @@ export function readRun(io: Io, root: string): ScanRunRecord | null {
     return null;
   }
 
-  if (
-    (record.phase !== "checking" && record.phase !== "running") ||
-    processIsTheScan(io, record)
-  ) {
+  if (!isActive(record) || isHeld(io, record)) {
     return record;
   }
 
-  return {
-    ...record,
-    phase: "stopped",
-    ended_at: endedAtFor(io, root, record),
-  };
+  return markSettledKilled(record, endedAtFor(io, root, record));
 }
 
 export function settleKilledMarker(
@@ -257,19 +222,11 @@ export function settleKilledMarker(
     throw new Error(`the scan marker ${path} cannot be read`);
   }
 
-  if (
-    current.run_id !== runId ||
-    (current.phase !== "checking" && current.phase !== "running") ||
-    processIsTheScan(io, current)
-  ) {
+  if (current.run_id !== runId || !isActive(current) || isHeld(io, current)) {
     return "not-owned";
   }
 
-  const settled: ScanRunRecord = {
-    ...current,
-    phase: "stopped",
-    ended_at: endedAtFor(io, root, current),
-  };
+  const settled = markSettledKilled(current, endedAtFor(io, root, current));
   const temporary = `${path}.settle.tmp`;
 
   ensureCacheIgnore(io, temporary);

@@ -71,6 +71,7 @@ const expected: Record<string, string[]> = {
     "key-owners-adapter.ts",
     "plugin-templates-adapter.ts",
     "process-adapter.ts",
+    "process-starts-adapter.ts",
     "programs-adapter.ts",
     "published-languages-adapter.ts",
     "repository-checks-adapter.ts",

@@ -1,13 +1,17 @@
+import {
+  backstopStep,
+  decideStop,
+  leadsOwnGroup,
+  type StopFacts,
+  type StopOwner,
+} from "@recognizer/core";
 import { ActiveRunAdapter } from "../adapters/filesystem/active-run-adapter.js";
 import type { Io } from "../cli.js";
 import type { ScanRunRecord } from "../scan-marker.js";
 import type { StopBackstops } from "./stop-backstops.js";
-import { isActive } from "./watch.js";
 
 export const SIGNAL_BACKSTOP_MS = 15_000;
 export const BACKSTOP_CHECK_MS = 250;
-
-export type StopOwner = "any" | "app";
 
 export interface Signals {
   signal(pid: number, group: boolean, name: "SIGTERM" | "SIGKILL"): void;
@@ -27,6 +31,14 @@ export function systemSignals(): Signals {
   };
 }
 
+function factsOf(io: Io, run: ScanRunRecord): StopFacts {
+  return {
+    selfPid: io.pid(),
+    runGroup: io.processGroup(run.pid),
+    selfGroup: io.processGroup(io.pid()),
+  };
+}
+
 export function stopMarkerProcess(
   io: Io,
   repository: string,
@@ -39,19 +51,17 @@ export function stopMarkerProcess(
     repository,
   );
 
-  if (run === null || !isActive(run) || run.pid === io.pid()) {
+  if (run === null) {
     return;
   }
 
-  if (owner === "app" && run.started_by !== "app") {
+  const action = decideStop(run, factsOf(io, run), owner);
+
+  if (action === "none") {
     return;
   }
 
-  if (run.started_by === "app" || run.pgid === run.pid) {
-    if (!leadsOwnGroup(io, run)) {
-      return;
-    }
-
+  if (action === "signal-group") {
     signals.signal(run.pid, true, "SIGTERM");
     holdBackstop(io, repository, run, signals, backstopMs, backstops);
 
@@ -59,16 +69,6 @@ export function stopMarkerProcess(
   }
 
   signals.signal(run.pid, false, "SIGTERM");
-}
-
-function leadsOwnGroup(io: Io, run: ScanRunRecord): boolean {
-  const group = io.processGroup(run.pid);
-
-  if (group === null) {
-    return true;
-  }
-
-  return group === run.pid && group !== io.processGroup(io.pid());
 }
 
 function holdBackstop(
@@ -84,15 +84,16 @@ function holdBackstop(
 
   const check = () => {
     const now = new ActiveRunAdapter(io).current(repository);
+    const step = backstopStep(
+      run,
+      now,
+      waited,
+      backstopMs,
+      leadsOwnGroup(run, factsOf(io, run)),
+    );
 
-    if (now === null || !isActive(now) || now.run_id !== run.run_id) {
-      release();
-
-      return;
-    }
-
-    if (waited >= backstopMs) {
-      if (leadsOwnGroup(io, run)) {
+    if (step !== "wait") {
+      if (step === "kill") {
         signals.signal(run.pid, true, "SIGKILL");
       }
 
