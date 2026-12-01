@@ -1,7 +1,9 @@
 import {
   appSettingsProblem,
+  describerValues,
   describingProblem,
   describingValues,
+  type PublishedValue,
   setupValues,
 } from "../../domain/configuration/app-settings.js";
 import type { AppSettingsRepository } from "../../domain/configuration/app-settings-repository.js";
@@ -18,15 +20,15 @@ export interface StoredSettings {
 export interface AppSettings {
   editor: string;
   describing: {
-    model: string | null;
     batch_size: number;
     confirm_above_usd: number;
+    published: Record<string, PublishedValue>;
   };
   setup: { model: string };
 }
 
-export interface PublishedModel {
-  describerModel(): string | null;
+export interface PublishedDefaults {
+  describerSettings(): readonly unknown[];
 }
 
 export type StoredRead =
@@ -40,6 +42,8 @@ export type SettingsRead =
 function isRecord(value: unknown): value is Section {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
+
+const CORE_KEYS = ["batch_size", "confirm_above_usd"];
 
 const describingAliases: Record<string, string> = {
   batchSize: "batch_size",
@@ -122,7 +126,7 @@ export function readStoredSettings(object: Section | null): StoredRead {
   const describing = sectionProblem(
     { ...object, describing: normalisedDescribing(object) },
     "describing",
-    ["model"],
+    [],
     ["batch_size", "confirm_above_usd"],
   );
 
@@ -164,8 +168,8 @@ export function storedDescribing(object: Section | null): Section {
 
 export function readAppSettings(
   repository: AppSettingsRepository,
-  published: PublishedModel,
-  withModelDefault: boolean,
+  published: PublishedDefaults,
+  withDefaults: boolean,
 ): SettingsRead {
   const read = readStoredSettings(repository.load());
 
@@ -183,17 +187,24 @@ export function readAppSettings(
     return { problem, settings: null };
   }
 
-  const needsDefault =
-    withModelDefault &&
-    (stored.describing.model === undefined || stored.describing.model === null);
+  const storedPublished = describerValues(
+    stored.describing,
+    Object.keys(stored.describing)
+      .filter((key) => !CORE_KEYS.includes(key))
+      .map((key) => ({ key, scope: "machine" })),
+  );
+  const filled = withDefaults
+    ? describerValues(stored.describing, published.describerSettings())
+    : {};
 
   return {
     problem: null,
     settings: {
       editor: stored.editor,
-      describing: describingValues(stored.describing, {
-        model: needsDefault ? published.describerModel() : null,
-      }),
+      describing: {
+        ...describingValues(stored.describing),
+        published: { ...filled, ...storedPublished },
+      },
       setup: setupValues(stored.setup),
     },
   };
@@ -201,7 +212,7 @@ export function readAppSettings(
 
 function describingJson(describing: AppSettings["describing"]): Section {
   return {
-    ...(describing.model === null ? {} : { model: describing.model }),
+    ...describing.published,
     batch_size: describing.batch_size,
     confirm_above_usd: describing.confirm_above_usd,
   };
@@ -235,7 +246,7 @@ function putSection(object: Section, key: string, value: Section): void {
 export function saveAppSettings(
   repository: AppSettingsRepository,
   settings: AppSettings,
-  published: PublishedModel,
+  published: PublishedDefaults,
 ): { problem: string | null } {
   if (/[\r\n]/.test(settings.editor)) {
     return { problem: "the editor must be a single line" };

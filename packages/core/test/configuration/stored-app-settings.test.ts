@@ -9,18 +9,27 @@ import {
 } from "../../src/index.js";
 import { FakeAppSettings } from "../fakes/fake-app-settings.js";
 
-const none = { describerModel: () => null };
+const none = { describerSettings: () => [] };
 
 function settings(editor: string): AppSettings {
   return {
     editor,
-    describing: { model: "opus", batch_size: 8, confirm_above_usd: 2.5 },
+    describing: {
+      batch_size: 8,
+      confirm_above_usd: 2.5,
+      published: { model: "opus" },
+    },
     setup: { model: "opus" },
   };
 }
 
 function published(model: string | null) {
-  return { describerModel: () => model };
+  return {
+    describerSettings: () =>
+      model === null
+        ? []
+        : [{ key: "model", scope: "machine", default: model }],
+  };
 }
 
 function held(object: Record<string, unknown>): FakeAppSettings {
@@ -120,7 +129,7 @@ describe("stored app settings", () => {
     const fake = held({ editor: "code" });
     const bad = settings("");
 
-    bad.describing.model = "-x";
+    bad.describing.published.model = "-x";
 
     expect(save(fake, bad).problem).toMatch(/^describing\.model/);
     expect(fake.object).not.toBeNull();
@@ -141,7 +150,7 @@ describe("stored app settings", () => {
 
     const unknown = settings("");
 
-    unknown.describing.model = null;
+    unknown.describing.published = {};
     saveAppSettings(fake, unknown, published(null));
 
     expect(fake.object?.describing).toEqual({
@@ -188,10 +197,10 @@ describe("stored app settings", () => {
     expect(read.settings).toEqual({
       editor: "code",
       describing: {
-        model: null,
         batch_size: 8,
         confirm_above_usd: machineSetting("describing.confirm_above_usd")
           .default,
+        published: {},
       },
       setup: { model: machineSetting("setup.model").default },
     });
@@ -248,8 +257,8 @@ describe("stored app settings", () => {
     expect(problem({ describing: 3 })).toBe(
       "describing in config.json must be an object",
     );
-    expect(problem({ describing: { model: 1 } })).toBe(
-      "describing.model in config.json must be a string",
+    expect(problem({ describing: { batch_size: "1" } })).toBe(
+      "describing.batch_size in config.json must be a number",
     );
     expect(
       problem({ describing: { model: "a", confirm_above_usd: "9" } }),
@@ -270,6 +279,33 @@ describe("stored app settings", () => {
     expect(readAppSettings(held(object), none, false).problem).toMatch(
       /^describing\.model/,
     );
+  });
+
+  it("a published key stored beside the two numbers reads back and a save of the unchanged read keeps the section", () => {
+    const stored = { model: "opus", effort: "low", batch_size: 8 };
+    const fake = held({ describing: { ...stored } });
+    const read = readAppSettings(fake, none, false);
+
+    expect(read.settings?.describing.published).toEqual({
+      model: "opus",
+      effort: "low",
+    });
+
+    saveAppSettings(fake, read.settings as AppSettings, none);
+
+    expect(fake.object?.describing).toEqual(stored);
+  });
+
+  it("a save that changes only batch_size writes only that key", () => {
+    const fake = new FakeAppSettings();
+    const changed = structuredClone(
+      readAppSettings(fake, published("alpha-model"), true).settings,
+    ) as AppSettings;
+
+    changed.describing.batch_size = 5;
+    saveAppSettings(fake, changed, published("alpha-model"));
+
+    expect(fake.object).toEqual({ describing: { batch_size: 5 } });
   });
 
   it("a stored describing is read for describe and its problem names config.json", () => {

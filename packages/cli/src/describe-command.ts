@@ -127,15 +127,15 @@ async function runDescribe(loaded: Loaded, io: Io): Promise<number> {
   let projection: DescribeProjection | null = null;
 
   const {
-    model,
-    batch_size: batchSize,
+    values,
+    concurrent_runs: concurrentRuns,
     prices,
   } = readDescribing(io, loaded.describer, loaded.root);
 
   const result = await describingFor(io).describeRecorded({
     root: loaded.root,
-    model,
-    batchSize,
+    values,
+    concurrentRuns,
     ...(prices === undefined ? {} : { prices }),
     repository: loaded.repository,
     describer: loaded.describer,

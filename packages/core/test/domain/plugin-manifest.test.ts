@@ -256,15 +256,27 @@ describe("PluginManifest", () => {
       throw new Error("the document was read");
     };
 
+    const WORDS = ["run", "--model", "{model}", "{request}"];
+
     it("builds_the_scanner_run_arguments", () => {
       expect(
-        new PluginManifest(scanner()).runArguments(target, "/out", undefined),
+        new PluginManifest(scanner()).runArguments(
+          target,
+          "/out",
+          undefined,
+          WORDS,
+        ),
       ).toEqual(["run", "/repo", "--output", "/out", "--commit", "abc"]);
     });
 
     it("builds_the_sensor_run_arguments", () => {
       expect(
-        new PluginManifest(sensor()).runArguments(target, "/out", undefined),
+        new PluginManifest(sensor()).runArguments(
+          target,
+          "/out",
+          undefined,
+          WORDS,
+        ),
       ).toEqual([
         "run",
         "--repository",
@@ -281,36 +293,79 @@ describe("PluginManifest", () => {
         target,
         "/out",
         "req.json",
+        WORDS,
       );
 
       expect(args?.slice(0, 2)).toEqual(["run", "--model"]);
       expect(args?.[3]).toBe("req.json");
     });
 
+    it("describer check arguments come from the published defaults", () => {
+      const manifest = describer();
+      const effort = { key: "effort", scope: "machine", default: "low" };
+
+      expect(
+        new PluginManifest({
+          ...manifest,
+          settings: [...manifest.settings, effort],
+        }).runArguments(target, "/out", "req.json", [
+          "run",
+          "--model",
+          "{model}",
+          "--effort",
+          "{effort}",
+          "{request}",
+        ]),
+      ).toEqual([
+        "run",
+        "--model",
+        (manifest.settings[0] as { default: string }).default,
+        "--effort",
+        "low",
+        "req.json",
+      ]);
+      expect(
+        new PluginManifest(describer()).noDefaultProblem("req.json", [
+          "run",
+          "{effort}",
+        ]),
+      ).toBe("the manifest publishes no effort default to check with");
+    });
+
     it("has_no_run_arguments_for_a_describer_without_a_request_or_a_model", () => {
       expect(
-        new PluginManifest(describer()).runArguments(target, "/out", undefined),
+        new PluginManifest(describer()).runArguments(
+          target,
+          "/out",
+          undefined,
+          WORDS,
+        ),
       ).toBeNull();
       expect(
-        new PluginManifest(noModel()).runArguments(target, "/out", "req.json"),
+        new PluginManifest(noModel()).runArguments(
+          target,
+          "/out",
+          "req.json",
+          WORDS,
+        ),
       ).toBeNull();
     });
 
     it("refuses_a_describer_with_a_request_and_no_published_model", () => {
-      expect(new PluginManifest(noModel()).noModelProblem("req.json")).toBe(
-        "the manifest publishes no model default to check with",
-      );
+      expect(
+        new PluginManifest(noModel()).noDefaultProblem("req.json", WORDS),
+      ).toBe("the manifest publishes no model default to check with");
     });
 
     it("does_not_refuse_the_other_describer_and_non_describer_cases", () => {
       expect(
-        new PluginManifest(noModel()).noModelProblem(undefined),
+        new PluginManifest(noModel()).noDefaultProblem(undefined, WORDS),
       ).toBeNull();
       expect(
-        new PluginManifest(describer()).noModelProblem("req.json"),
+        new PluginManifest(describer()).noDefaultProblem("req.json", WORDS),
       ).toBeNull();
       expect(
-        new PluginManifest(sensor()).noModelProblem("req.json"),
+        new PluginManifest(sensor()).noDefaultProblem("req.json", WORDS),
       ).toBeNull();
     });
 
@@ -443,13 +498,28 @@ describe("PluginManifest", () => {
 
     it("builds_run_arguments_over_the_committed_examples", () => {
       expect(
-        new PluginManifest(scanner()).runArguments(target, "/o", undefined),
+        new PluginManifest(scanner()).runArguments(
+          target,
+          "/o",
+          undefined,
+          WORDS,
+        ),
       ).not.toBeNull();
       expect(
-        new PluginManifest(sensor()).runArguments(target, "/o", undefined),
+        new PluginManifest(sensor()).runArguments(
+          target,
+          "/o",
+          undefined,
+          WORDS,
+        ),
       ).not.toBeNull();
       expect(
-        new PluginManifest(describer()).runArguments(target, "/o", undefined),
+        new PluginManifest(describer()).runArguments(
+          target,
+          "/o",
+          undefined,
+          WORDS,
+        ),
       ).toBeNull();
     });
   });

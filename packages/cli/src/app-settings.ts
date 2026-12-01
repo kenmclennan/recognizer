@@ -1,12 +1,13 @@
 import { join } from "node:path";
 import {
+  describerValues,
   describingValues,
   InvalidRequest,
   type Prices,
-  publishedModel,
   readManifestOf,
   splitAtRun,
   storedDescribing,
+  unsetDescribingProblem,
 } from "@recognizer/core";
 import { AppSettingsAdapter } from "./adapters/filesystem/app-settings-adapter.js";
 import type { Io } from "./cli.js";
@@ -16,9 +17,9 @@ import { manifestPorts } from "./manifest-ports.js";
 const CONFIG_DIR_ENV = "RECOGNIZER_APP_CONFIG_DIR";
 
 export interface DescribingRead {
-  model: string;
-  batch_size: number;
+  concurrent_runs: number;
   confirm_above_usd: number;
+  values: Record<string, string | number | boolean>;
   prices: Prices | undefined;
 }
 
@@ -69,15 +70,32 @@ export function readDescribing(
   }
 
   const settings = manifest === null ? [] : manifest.manifest.settings;
-  const values = describingValues(stored, {
-    model: publishedModel(settings),
-  });
+  const core = describingValues(stored);
+  const values = describerValues(stored, settings);
 
-  if (values.model === null) {
-    throw new InputError([
-      "describing.model is not set in config.json and the describer publishes no default",
-    ]);
+  for (const [key, value] of Object.entries(stored)) {
+    if (
+      !(key in values) &&
+      key !== "batch_size" &&
+      key !== "confirm_above_usd" &&
+      (typeof value === "string" ||
+        typeof value === "number" ||
+        typeof value === "boolean")
+    ) {
+      values[key] = value;
+    }
   }
 
-  return { ...values, model: values.model, prices: manifest?.manifest.prices };
+  const unset = unsetDescribingProblem(describer.command, values);
+
+  if (unset !== null) {
+    throw new InputError([unset]);
+  }
+
+  return {
+    concurrent_runs: core.batch_size,
+    confirm_above_usd: core.confirm_above_usd,
+    values,
+    prices: manifest?.manifest.prices,
+  };
 }

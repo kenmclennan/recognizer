@@ -40,7 +40,6 @@ export type InProcessRootOptions = {
   holds?: Record<string, Gate>;
   ticks?: Record<string, unknown>;
   describing?: {
-    model: string | null;
     batchSize: number;
     confirmAboveUsd: number;
   };
@@ -483,7 +482,6 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
       case "read_describing":
         return (
           options.describing ?? {
-            model: null,
             batchSize: 3,
             confirmAboveUsd: 0,
           }

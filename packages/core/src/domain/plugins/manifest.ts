@@ -170,15 +170,3 @@ export function supportedRange(current: number): string {
     ? `protocols ${current - 1} and ${current}`
     : `protocol ${current}`;
 }
-
-export function publishedModel(settings: readonly unknown[]): string | null {
-  const entry = settings.find(
-    (one) =>
-      typeof one === "object" &&
-      one !== null &&
-      (one as Record<string, unknown>).key === "model" &&
-      (one as Record<string, unknown>).scope === "machine",
-  ) as Record<string, unknown> | undefined;
-
-  return typeof entry?.default === "string" ? entry.default : null;
-}

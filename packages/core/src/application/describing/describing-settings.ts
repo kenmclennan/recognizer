@@ -3,8 +3,8 @@ import type { DescribingPorts } from "./internal/describing-ports.js";
 import type { DescriberRef } from "./ports/describer-ref.js";
 
 export interface DescribingSettings {
-  model: string;
-  batchSize: number;
+  concurrentRuns: number;
+  values: Record<string, string | number | boolean>;
   prices: Prices | undefined;
 }
 

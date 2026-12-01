@@ -7,6 +7,7 @@ import {
   DescribeRun,
   LIMIT_STATUS,
 } from "../../domain/describing/describe-run.js";
+import { unsetDescribingProblem } from "../../domain/describing/unset-placeholder.js";
 import { InvalidRequest } from "../../domain/invalid-request.js";
 import { Neighbours } from "../../domain/neighbours.js";
 import type { Repository } from "../../domain/repository.js";
@@ -33,8 +34,8 @@ export interface DescribeModulesRequest {
   repository: Repository;
   describer: DescriberRef;
   selection: DescribeSelection;
-  model: string;
-  batchSize: number;
+  values: Record<string, string | number | boolean>;
+  concurrentRuns: number;
   prices?: Prices;
   confirm?: (projection: DescribeProjection) => Promise<boolean>;
   onProjection?: (projection: DescribeProjection) => void;
@@ -61,17 +62,21 @@ function fill(
   root: string,
   module: string,
   request: string,
-  model: string,
+  values: Record<string, string | number | boolean>,
 ): string {
-  return item
+  let filled = item
     .split("{repository}")
     .join(root)
-    .split("{model}")
-    .join(model)
     .split("{module}")
     .join(module)
     .split("{request}")
     .join(request);
+
+  for (const [key, value] of Object.entries(values)) {
+    filled = filled.split(`{${key}}`).join(String(value));
+  }
+
+  return filled;
 }
 
 function failureReason(result: CallResult, program: string): string | null {
@@ -106,6 +111,15 @@ export async function describeModules(
 ): Promise<DescribeResult> {
   const { describer, responsibilities, clock } = ports;
   const { root, repository, selection, say } = request;
+  const unset = unsetDescribingProblem(
+    request.describer.command,
+    request.values,
+  );
+
+  if (unset !== null) {
+    throw new InvalidRequest([unset]);
+  }
+
   const lines = responsibilities.read(root);
   const modules = Neighbours.moduleNames(repository);
 
@@ -165,7 +179,7 @@ export async function describeModules(
       candidates
         .filter((subject) => subject.hash !== null)
         .map((subject) => describer.requestDocument(requestOf(subject))),
-      request.model,
+      request.values,
       request.prices,
     );
 
@@ -179,7 +193,7 @@ export async function describeModules(
 
     const described: string[] = [];
     const failed: { module: string; reason: string }[] = [];
-    const run = new DescribeRun(request.batchSize);
+    const run = new DescribeRun(request.concurrentRuns);
     const running = new Set<RunningCall>();
 
     const fail = (module: string, reason: string) => {
@@ -238,7 +252,7 @@ export async function describeModules(
         describer.requestDocument(requestOf(subject)),
       );
       const filled = request.describer.command.map((item) =>
-        fill(item, root, subject.id, requestFile, request.model),
+        fill(item, root, subject.id, requestFile, request.values),
       );
       const began = clock.awake();
       const call = session.start(filled, (name, event) =>
@@ -256,7 +270,7 @@ export async function describeModules(
     const queue = selected.entries();
     const lanes = Array.from(
       {
-        length: Math.max(1, Math.min(request.batchSize, selected.length)),
+        length: Math.max(1, Math.min(request.concurrentRuns, selected.length)),
       },
       async () => {
         for (const [index, subject] of queue) {

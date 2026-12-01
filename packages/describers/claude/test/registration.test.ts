@@ -1,10 +1,18 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import {
+  DESCRIBER_RUN_WORDS,
+  describerValues,
+  type Manifest,
+  PluginManifest,
+  projectDescribe,
+} from "@recognizer/core";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { beforeAll, describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
+import { manifest } from "../src/manifest.js";
 import { promptVersion } from "../src/prompt.js";
 import { REPO, REQUEST, sandbox, writeRequest } from "./helpers.js";
 
@@ -111,5 +119,28 @@ describe("the committed registration", () => {
 
     expect(result.status).toBe(0);
     expect(result.stdout).toBe("Handles orders.\n");
+  });
+
+  it("real manifest through the generic check", () => {
+    const real = manifest() as unknown as Manifest;
+    const entity = new PluginManifest(real);
+
+    expect(
+      entity.runArguments(
+        { repository: "/r", commit: "c" },
+        "/out",
+        "req.json",
+        DESCRIBER_RUN_WORDS,
+      ),
+    ).toEqual(["run", "--model", "haiku", "req.json"]);
+    expect(entity.noDefaultProblem("req.json", DESCRIBER_RUN_WORDS)).toBeNull();
+
+    const values = describerValues({ model: "sonnet" }, real.settings);
+    const sonnet = projectDescribe([{}], values, real.prices);
+    const haiku = projectDescribe([{}], { model: "haiku" }, real.prices);
+
+    expect(values).toEqual({ model: "sonnet" });
+    expect(sonnet.model).toBe("sonnet");
+    expect(sonnet.cost_usd).toBeGreaterThan(haiku.cost_usd as number);
   });
 });

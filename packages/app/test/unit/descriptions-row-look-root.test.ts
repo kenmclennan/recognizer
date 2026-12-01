@@ -81,7 +81,7 @@ async function begin(describer: ReturnType<typeof describerProgram>) {
       "recognizer-scan-typescript": reflectingScanner(),
       "recognizer-describe-fake": describer,
     },
-    describing: { model: "m", batchSize: 3, confirmAboveUsd: 0 },
+    describing: { batchSize: 3, confirmAboveUsd: 0 },
     files: sampleFiles(),
     ticks: TICKS,
     alignedWallClock: true,

@@ -1,7 +1,6 @@
 import {
   type AppSettings,
   discoverPlugins,
-  publishedModel,
   readAppSettings,
   saveAppSettings,
 } from "@recognizer/core";
@@ -12,33 +11,37 @@ import { manifestPorts } from "../manifest-ports.js";
 export interface WireSettings {
   editor: string;
   describing: {
-    model: string | null;
     batchSize: number;
     confirmAboveUsd: number;
+    published: Record<string, string | number | boolean>;
   };
   setup: { model: string };
 }
 
-function describerModel(io: Io): string | null {
+function describerSettings(io: Io): readonly unknown[] {
   for (const plugin of discoverPlugins(manifestPorts(io), ["describer"])
     .plugins) {
-    const model = publishedModel(plugin.manifest.settings);
+    const { settings } = plugin.manifest;
 
-    if (model !== null) {
-      return model;
+    if (
+      settings.some(
+        (one) => (one as Record<string, unknown> | null)?.scope === "machine",
+      )
+    ) {
+      return settings;
     }
   }
 
-  return null;
+  return [];
 }
 
 function toWire(settings: AppSettings): WireSettings {
   return {
     editor: settings.editor,
     describing: {
-      model: settings.describing.model,
       batchSize: settings.describing.batch_size,
       confirmAboveUsd: settings.describing.confirm_above_usd,
+      published: settings.describing.published,
     },
     setup: settings.setup,
   };
@@ -48,16 +51,16 @@ function fromWire(wire: WireSettings): AppSettings {
   return {
     editor: wire.editor,
     describing: {
-      model: wire.describing.model ?? null,
       batch_size: wire.describing.batchSize,
       confirm_above_usd: wire.describing.confirmAboveUsd,
+      published: wire.describing.published ?? {},
     },
     setup: { model: wire.setup.model },
   };
 }
 
 function published(io: Io) {
-  return { describerModel: () => describerModel(io) };
+  return { describerSettings: () => describerSettings(io) };
 }
 
 export function settingsReadReply(
@@ -67,7 +70,7 @@ export function settingsReadReply(
   const read = readAppSettings(
     new AppSettingsAdapter(io),
     published(io),
-    args.with_model_default === true,
+    args.with_defaults === true,
   );
 
   return {

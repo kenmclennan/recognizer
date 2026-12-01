@@ -48,10 +48,10 @@ function describerRoot(stored?: unknown) {
 }
 
 describe("recognizer serve: settings.read", () => {
-  it("never reads a manifest without with_model_default", async () => {
+  it("never reads a manifest without with_defaults", async () => {
     const { root, reads } = describerRoot();
     const reply = await root.call("settings.read", {
-      with_model_default: false,
+      with_defaults: false,
     });
 
     expect(reply.ok).toEqual({
@@ -59,9 +59,9 @@ describe("recognizer serve: settings.read", () => {
       settings: {
         editor: "",
         describing: {
-          model: null,
           batchSize: batch.default,
           confirmAboveUsd: spend.default,
+          published: {},
         },
         setup: { model: setup.default },
       },
@@ -71,30 +71,59 @@ describe("recognizer serve: settings.read", () => {
     await root.close();
   });
 
+  it("settings.read returns published defaults with with_defaults", async () => {
+    const { root } = describerRoot();
+    const reply = await root.call("settings.read", { with_defaults: true });
+
+    expect(reply.ok.settings.describing.published).toEqual({
+      model: "fake-default",
+    });
+
+    await root.close();
+  });
+
+  it("settings.write of published model stores describing.model", async () => {
+    const { root } = describerRoot();
+    const current = (await root.call("settings.read", {
+      with_defaults: true,
+    })) as Line;
+    const settings = structuredClone(current.ok.settings);
+
+    settings.describing.published = { model: "opus" };
+
+    await root.call("settings.write", { settings });
+
+    expect(JSON.parse(root.io.files.readFile(CONFIG))).toEqual({
+      describing: { model: "opus" },
+    });
+
+    await root.close();
+  });
+
   it("replies with the published model default when none is stored", async () => {
     const { root, reads } = describerRoot({ describing: { batch_size: 9 } });
     const reply = await root.call("settings.read", {
-      with_model_default: true,
+      with_defaults: true,
     });
 
     expect(reply.ok.settings.describing).toEqual({
-      model: "fake-default",
       batchSize: 9,
       confirmAboveUsd: spend.default,
+      published: { model: "fake-default" },
     });
     expect(reads()).toBe(1);
 
     await root.close();
   });
 
-  it("keeps a stored model without reading a manifest", async () => {
+  it("keeps a stored model over the published default", async () => {
     const { root, reads } = describerRoot({ describing: { model: "mine" } });
     const reply = await root.call("settings.read", {
-      with_model_default: true,
+      with_defaults: true,
     });
 
-    expect(reply.ok.settings.describing.model).toBe("mine");
-    expect(reads()).toBe(0);
+    expect(reply.ok.settings.describing.published.model).toBe("mine");
+    expect(reads()).toBe(1);
 
     await root.close();
   });
@@ -104,7 +133,7 @@ describe("recognizer serve: settings.read", () => {
       describing: { batch_size: (batch.maximum as number) + 1 },
     });
     const reply = await root.call("settings.read", {
-      with_model_default: true,
+      with_defaults: true,
     });
 
     expect(reply.ok.problem).toMatch(/^describing\.batch_size/);
@@ -119,7 +148,7 @@ describe("recognizer serve: settings.read", () => {
     root.io.files.writeFile(CONFIG, "not json");
 
     const reply = await root.call("settings.read", {
-      with_model_default: false,
+      with_defaults: false,
     });
 
     expect(reply.error).toMatch(/^config\.json is not valid JSON/);
@@ -132,7 +161,7 @@ describe("recognizer serve: settings.write", () => {
   it("settings.write then settings.read round trips the editor", async () => {
     const { root } = describerRoot();
     const current = (await root.call("settings.read", {
-      with_model_default: true,
+      with_defaults: true,
     })) as Line;
     const settings = structuredClone(current.ok.settings);
 
@@ -148,7 +177,7 @@ describe("recognizer serve: settings.write", () => {
     });
 
     const reread = await root.call("settings.read", {
-      with_model_default: true,
+      with_defaults: true,
     });
 
     expect(reread.ok.settings.editor).toBe("code --goto");
@@ -161,7 +190,7 @@ describe("recognizer serve: settings.write", () => {
     const stored = { editor: "code" };
     const { root } = describerRoot(stored);
     const current = (await root.call("settings.read", {
-      with_model_default: true,
+      with_defaults: true,
     })) as Line;
     const settings = structuredClone(current.ok.settings);
 

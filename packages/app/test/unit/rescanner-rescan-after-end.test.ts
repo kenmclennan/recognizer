@@ -36,7 +36,7 @@ async function opened(holds: Record<string, Gate> = {}) {
     },
     files: sampleFiles(),
     ticks: FRESH,
-    describing: { model: "m", batchSize: 3, confirmAboveUsd: 0 },
+    describing: { batchSize: 3, confirmAboveUsd: 0 },
     alignedWallClock: true,
   });
 
