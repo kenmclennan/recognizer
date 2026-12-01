@@ -1450,9 +1450,13 @@ export function createRescanner<Carried>(
 
       return own !== null || activityOf(held, false).busy;
     },
-    external: () =>
-      activityOf(ports.snapshot.run(), own !== null && !attachedToOther)
-        .external,
+    external: () => {
+      const held = ports.snapshot.run();
+      const ownRun =
+        own !== null && !attachedToOther && held?.startedBy === "app";
+
+      return activityOf(held, ownRun).external;
+    },
     progress: progressNow,
     runView: () => ({
       run: ports.snapshot.run(),
