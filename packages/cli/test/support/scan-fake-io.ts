@@ -309,7 +309,7 @@ export function fakeIo(options: FakeOptions = {}): Fake {
           scannerManifestText(
             command.slice("recognizer-scan-".length),
             behaviour.languages ?? [command.slice("recognizer-scan-".length)],
-            behaviour.protocol ?? 4,
+            behaviour.protocol ?? 5,
           ),
         stderr: "",
       };

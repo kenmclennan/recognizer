@@ -46,6 +46,8 @@ describe("matchKind", () => {
   });
 });
 
+type Variant = Sentence["parts"][number][number];
+
 describe("renderSentence", () => {
   it("fills slots, the placeholder and each format", () => {
     const text = renderSentence(
@@ -73,6 +75,108 @@ describe("renderSentence", () => {
     );
 
     expect(text).toBe("b 3");
+  });
+
+  const entryOf = (...parts: Variant[][]): FindingEntry => ({
+    ...ENTRY,
+    kind: "k",
+    sentence: { requires: [], parts },
+  });
+  const rendered = (parts: Variant[][], evidence: Record<string, unknown>) =>
+    renderSentence(entryOf(...parts), {
+      ...record("k", {}),
+      ...evidence,
+    } as never);
+
+  it("renders each new format", () => {
+    const evidence = {
+      members: [
+        { name: "C.a", module: "x/one.ts", lines: [1, 10] },
+        { name: "C.b", module: "x/two.ts", lines: [5, 9] },
+        { name: "C.a", module: "x/two.ts", lines: [3, 4] },
+      ],
+      pair: [2, 6],
+    };
+    const slot = (expression: string) =>
+      rendered([[{ text: `{${expression}}` }]], evidence);
+
+    expect(slot("members|count")).toBe("3");
+    expect(slot("members.*.name|distinct")).toBe("2");
+    expect(slot("members.*.lines|span|max")).toBe("10");
+    expect(slot("pair|span")).toBe("5");
+    expect(slot("members.*.name|join:, ")).toBe("C.a, C.b, C.a");
+    expect(slot("members.*.name|join:, : and ")).toBe("C.a, C.b and C.a");
+    expect(slot("members.*.module|short|join:/")).toBe("one.ts/two.ts/two.ts");
+    expect(slot("members.0.name|before-last:.")).toBe("C");
+    expect(slot("members|count|minus:1")).toBe("2");
+    expect(slot("members|count|plural:one:many")).toBe("many");
+  });
+
+  it("chains formats left to right", () => {
+    const parts = [[{ text: "{a|count|plural:x:y}" }]];
+
+    expect(rendered(parts, { a: ["p"] })).toBe("x");
+    expect(rendered(parts, { a: ["p", "q"] })).toBe("y");
+  });
+
+  it("a wildcard path skips elements without the field", () => {
+    const evidence = { m: [{ lines: [1, 2] }, {}, { lines: [3, 9] }] };
+
+    expect(rendered([[{ text: "{m.*.lines|count}" }]], evidence)).toBe("2");
+    expect(rendered([[{ text: "{m.*.lines|span|max}" }]], evidence)).toBe("7");
+  });
+
+  it("a ?field segment keeps only elements that have the field, an empty array included", () => {
+    const evidence = {
+      m: [
+        { name: "a", test_files: ["t"] },
+        { name: "b" },
+        { name: "c", test_files: [] },
+      ],
+    };
+
+    expect(
+      rendered([[{ text: "{m.?test_files.name|join:,}" }]], evidence),
+    ).toBe("a,c");
+    expect(rendered([[{ text: "{m.?test_files|count}" }]], evidence)).toBe("2");
+  });
+
+  it("an empty projection is absent", () => {
+    const parts = [
+      [{ when: [{ has: "m.*.lines" }], text: "has" }, { text: "none" }],
+    ];
+
+    expect(rendered(parts, { m: [{ name: "a" }] })).toBe("none");
+    expect(rendered(parts, { m: [] })).toBe("none");
+    expect(rendered(parts, { m: [{ lines: [1, 2] }] })).toBe("has");
+  });
+
+  it("a condition compares an expression with a number", () => {
+    const parts = [
+      [
+        {
+          when: [{ left: "m|count", op: "eq" as const, value: 3 }],
+          text: "three",
+        },
+        { text: "other" },
+      ],
+    ];
+
+    expect(rendered(parts, { m: [1, 2, 3] })).toBe("three");
+    expect(rendered(parts, { m: [1, 2, 3, 4] })).toBe("other");
+  });
+
+  it("before-last is absent without a separator or with nothing before it", () => {
+    const parts = [
+      [
+        { when: [{ has: "n|before-last:." }], text: "{n|before-last:.}" },
+        { text: "-" },
+      ],
+    ];
+
+    expect(rendered(parts, { n: "f" })).toBe("-");
+    expect(rendered(parts, { n: ".m" })).toBe("-");
+    expect(rendered(parts, { n: "C.m" })).toBe("C");
   });
 
   it("falls back to the summary when a required path is absent or the kind does not match", () => {
@@ -136,5 +240,59 @@ describe("sentenceProblems", () => {
     expect(sentenceProblems(sentence("x", "a..b"))).toEqual([
       "a..b is not a dotted path",
     ]);
+  });
+
+  it("accepts every new format and both segment forms", () => {
+    expect(
+      sentenceProblems(
+        sentence(
+          "{a.*.b|span|max} {a.?c.d|join:, : and } {a|count|minus:3} {a|distinct} {a.0.n|before-last:.}",
+        ),
+      ),
+    ).toEqual([]);
+  });
+
+  it("names an unknown format inside a chain", () => {
+    expect(sentenceProblems(sentence("{a|count|bold}"))).toEqual([
+      "slot {a|count|bold} has the unknown format bold",
+    ]);
+  });
+
+  it("refuses a bad argument", () => {
+    expect(sentenceProblems(sentence("{a|minus:x}"))).toHaveLength(1);
+    expect(sentenceProblems(sentence("{a|before-last:}"))).toHaveLength(1);
+  });
+
+  it("reports new vocabulary under protocol 4", () => {
+    const valueCondition: Sentence = {
+      requires: [],
+      parts: [[{ when: [{ left: "a", op: "eq", value: 1 }], text: "x" }]],
+    };
+
+    for (const candidate of [
+      sentence("{a.*.b}"),
+      sentence("{a.?b.c}"),
+      sentence("{a|count}"),
+      sentence("{a|short|short}"),
+      valueCondition,
+    ]) {
+      const problems = sentenceProblems(candidate, 4);
+
+      expect(problems).toHaveLength(1);
+      expect(problems[0]).toContain("which needs protocol 5");
+      expect(sentenceProblems(candidate, 5)).toEqual([]);
+      expect(sentenceProblems(candidate)).toEqual([]);
+    }
+  });
+
+  it("existing old-vocabulary sentences have no problem at protocol 4", () => {
+    expect(
+      sentenceProblems(
+        sentence(
+          "{a|short} {a|num} {a|whole} {a|percent} {a|plural:x:y} {a.0.b}",
+        ),
+        4,
+      ),
+    ).toEqual([]);
   });
 });

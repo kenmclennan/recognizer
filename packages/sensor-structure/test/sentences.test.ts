@@ -60,21 +60,220 @@ describe("the declared finding sentences", () => {
     );
   });
 
-  it("fallback shapes render the summary", () => {
-    expect(render("cycle", { modules: ["p/a.ts", "p/b.ts", "p/c.ts"] })).toBe(
-      "the summary",
-    );
-    expect(
-      render("rule-violation", {
-        edges: [edge([level]), edge([level]), edge([level])],
-      }),
-    ).toBe("the summary");
-    expect(
-      render("orphan", {
-        modules: ["p/a.ts"],
-        test_importers: [{ file: "t.test.ts", names: ["a"] }],
-      }),
-    ).toBe("the summary");
+  it("every shape of the six kinds renders core's wording", () => {
+    const hint =
+      "a library can list its public API in warnings.orphan.entry_points.";
+    const named = (name: string, module: string, more = {}) => ({
+      name,
+      module,
+      ...more,
+    });
+    const edges = (kinds: (string | undefined)[], rules: unknown[]) =>
+      kinds.map((kind, index) => ({
+        from: `d/f${index}.ts`,
+        to: `t${index}.ts`,
+        ...(kind === undefined ? {} : { kind }),
+        rules: index === 0 ? rules : [],
+      }));
+    const cases: [string, Record<string, unknown>, string][] = [
+      [
+        "cycle",
+        { modules: ["p/a.ts", "p/b.ts"] },
+        "a.ts and b.ts import each other.",
+      ],
+      [
+        "cycle",
+        { modules: ["a.ts", "b.ts", "c.ts"] },
+        "a.ts, b.ts and c.ts form a cycle of 3.",
+      ],
+      [
+        "orphan",
+        {
+          modules: ["o.ts"],
+          test_importers: [{ file: "t.test.ts", names: ["o"] }],
+        },
+        `o.ts is imported only by 1 test file and is not an entry point; if it only supports tests, move it next to it; ${hint}`,
+      ],
+      [
+        "orphan",
+        {
+          modules: ["o.ts"],
+          test_importers: [{ file: "a.test.ts" }, { file: "b.test.ts" }],
+        },
+        `o.ts is imported only by 2 test files and is not an entry point; if it only supports tests, move it next to them; ${hint}`,
+      ],
+      [
+        "orphan",
+        { modules: ["o.ts"], test_importers: [] },
+        `o.ts is imported by nothing and is not an entry point; ${hint}`,
+      ],
+      [
+        "unused_exports",
+        { modules: ["a.ts"], members: [named("f", "a.ts")] },
+        "a.ts exports 1 name no other file imports: f.",
+      ],
+      [
+        "unused_exports",
+        {
+          modules: ["a.ts"],
+          members: [
+            named("f", "a.ts", { test_files: ["t.test.ts"] }),
+            named("g", "a.ts"),
+          ],
+        },
+        `a.ts exports 2 names no other file imports: f, g. Only tests import f: if nothing outside the repository uses it, delete it with its tests; ${hint}`,
+      ],
+      [
+        "unused_exports",
+        {
+          modules: ["a.ts"],
+          members: [named("f", "a.ts", { test_files: [] })],
+        },
+        `a.ts exports 1 name no other file imports: f. Only tests import f: if nothing outside the repository uses it, delete it with its tests; ${hint}`,
+      ],
+      [
+        "unused_exports",
+        {
+          modules: ["a.ts"],
+          members: [
+            named("f", "a.ts", { test_files: ["t.test.ts"] }),
+            named("g", "a.ts", { test_files: ["t.test.ts"] }),
+          ],
+        },
+        `a.ts exports 2 names no other file imports: f, g. Only tests import f, g: if nothing outside the repository uses them, delete them with their tests; ${hint}`,
+      ],
+      [
+        "private_imports",
+        {
+          modules: ["s.py"],
+          members: [named("_a", "x/a.ts"), named("_b", "x/b.ts")],
+        },
+        "s.py imports 2 private names from 2 files.",
+      ],
+      [
+        "private_imports",
+        { modules: ["s.py"], members: [named("_a", "x/a.ts")] },
+        "s.py imports 1 private name from 1 file.",
+      ],
+      [
+        "duplication",
+        { members: [named("a", "x/x.ts"), named("b", "y/y.ts")] },
+        "a in x.ts repeats the structure of b in y.ts.",
+      ],
+      [
+        "duplication",
+        {
+          members: [
+            named("a", "x/x.ts", { lines: [1, 10] }),
+            named("b", "y/y.ts", { lines: [5, 9] }),
+          ],
+        },
+        "a in x.ts repeats the structure of b in y.ts (10 lines).",
+      ],
+      [
+        "duplication",
+        {
+          members: [
+            named("C.m1", "x.ts", { file: "x.py", lines: [1, 13] }),
+            named("C.m2", "x.ts", { file: "x.py", lines: [20, 25] }),
+            named("C.m3", "x.ts", { file: "x.py" }),
+          ],
+        },
+        "3 methods of C repeat one structure (13 lines).",
+      ],
+      [
+        "duplication",
+        {
+          members: [
+            named("C.m1", "x.ts", { file: "x.py", lines: [1, 13] }),
+            named("C.m2", "x.ts", { file: "x.py" }),
+            named("D.m3", "x.ts", { file: "x.py" }),
+          ],
+        },
+        "3 functions repeat one structure: C.m1 in x.ts, C.m2 in x.ts and D.m3 in x.ts (13 lines).",
+      ],
+      [
+        "duplication",
+        {
+          members: [named("f", "a.ts"), named("g", "b.ts"), named("h", "c.ts")],
+        },
+        "3 functions repeat one structure: f in a.ts, g in b.ts and h in c.ts.",
+      ],
+      [
+        "duplication",
+        {
+          members: [
+            named("f", "a.ts"),
+            named("g", "b.ts"),
+            named("h", "c.ts"),
+            named("i", "d.ts"),
+          ],
+        },
+        "4 functions repeat one structure: f in a.ts, g in b.ts, h in c.ts and 1 more.",
+      ],
+      [
+        "duplication",
+        {
+          members: [
+            named(".m1", "a.ts", { file: "x" }),
+            named(".m2", "a.ts", { file: "x" }),
+            named(".m3", "a.ts", { file: "x" }),
+          ],
+        },
+        "3 functions repeat one structure: .m1 in a.ts, .m2 in a.ts and .m3 in a.ts.",
+      ],
+      [
+        "rule-violation",
+        { edges: edges([undefined, undefined, undefined], [level]) },
+        "f0.ts imports 3 files from adapters, which the policy forbids: domain may not use adapters.",
+      ],
+      [
+        "rule-violation",
+        {
+          edges: edges(
+            ["extends", "extends"],
+            [{ type: "forbid", pattern: "x/**" }],
+          ),
+        },
+        "f0.ts extends 2 files, which the policy forbids: nothing may match x/**.",
+      ],
+      [
+        "rule-violation",
+        { edges: edges(["extends", "depends"], []) },
+        "f0.ts imports 2 files, which the policy forbids.",
+      ],
+      [
+        "rule-violation",
+        { edges: edges(["extends", undefined], []) },
+        "f0.ts imports 2 files, which the policy forbids.",
+      ],
+      [
+        "rule-violation",
+        {
+          edges: edges(
+            ["depends", "depends"],
+            [{ type: "uses", from_component: "a", to_component: "b" }],
+          ),
+        },
+        "f0.ts imports 2 files from b, which the policy forbids: a may not use b.",
+      ],
+      [
+        "rule-violation",
+        { edges: edges(["depends"], []) },
+        "f0.ts imports t0.ts, which the policy forbids.",
+      ],
+    ];
+
+    for (const [kind, evidence, want] of cases) {
+      expect(
+        render(kind, evidence),
+        `${kind} ${JSON.stringify(evidence)}`,
+      ).toBe(want);
+    }
+
+    for (const declared of manifest().findings as FindingEntry[]) {
+      expect(JSON.stringify(declared.sentence)).not.toContain("{summary}");
+    }
   });
 });
 
@@ -110,21 +309,11 @@ describe.skipIf(!HAS_UV)("the structural sensor's summaries", () => {
 
       expect(kinds.size).toBe(7);
 
-      const full = new Set([
-        "rule-violation",
-        "cycle",
-        "orphan",
-        "long_function",
-        "complexity",
-      ]);
-
       for (const finding of plugin.document?.findings ?? []) {
-        if (full.has(finding.kind)) {
-          expect(
-            renderSentence(entry(finding.kind), finding as never),
-            finding.id,
-          ).toBe((finding as unknown as { summary: string }).summary);
-        }
+        expect(
+          renderSentence(entry(finding.kind), finding as never),
+          finding.id,
+        ).toBe((finding as unknown as { summary: string }).summary);
       }
     },
     scaledTimeout(120_000),

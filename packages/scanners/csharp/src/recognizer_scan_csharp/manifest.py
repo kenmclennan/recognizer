@@ -10,7 +10,7 @@ from recognizer_scan_csharp.discovery import (
 )
 from recognizer_scan_csharp.scan_schema import SCAN_SCHEMA_VERSION
 
-PROTOCOL = 4
+PROTOCOL = 5
 
 INSTALL = (
     "brew upgrade kenmclennan/tap/recognizer-scan-csharp "

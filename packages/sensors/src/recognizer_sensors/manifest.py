@@ -12,7 +12,7 @@ from recognizer_sensors.config_schema import (
 from recognizer_sensors.principles import PRINCIPLES
 from recognizer_sensors.testrun.reports import LOG
 
-PROTOCOL = 4
+PROTOCOL = 5
 
 UNLISTED = {("crap", "complexity")}
 

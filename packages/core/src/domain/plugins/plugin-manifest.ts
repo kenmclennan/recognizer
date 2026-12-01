@@ -80,7 +80,9 @@ export class PluginManifest {
 
   sentenceProblems(): string[] {
     return (this.manifest.findings ?? []).flatMap((entry) =>
-      sentenceProblems(entry.sentence).map((text) => `${entry.kind}: ${text}`),
+      sentenceProblems(entry.sentence, this.manifest.protocol).map(
+        (text) => `${entry.kind}: ${text}`,
+      ),
     );
   }
 
