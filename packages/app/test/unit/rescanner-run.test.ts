@@ -582,6 +582,10 @@ describe("createRescanner", () => {
     gate.open();
     await reaches(root, postedText(root, /^Scan complete/));
 
+    await reaches(root, () =>
+      host.runState().running.length === 0 ? true : undefined,
+    );
+
     expect(host.runState().running).toEqual([]);
   });
 
@@ -752,6 +756,14 @@ describe("createRescanner", () => {
 
     expect(host.runState().running).toEqual(["structure", "beta"]);
     expect(Object.keys(host.runState().ranAt)).toEqual(["alpha"]);
+    await reaches(root, () =>
+      root.view
+        .loaded()
+        ?.sensors.some((one) => one.name === "alpha" && one.status === "ran")
+        ? true
+        : undefined,
+    );
+
     expect(root.view.loaded()?.sensors).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ name: "alpha", status: "ran" }),
@@ -761,6 +773,16 @@ describe("createRescanner", () => {
     beta.open();
     await settledRun(root, opened);
     await reaches(root, postedText(root, /^Scan (complete|failed)/));
+    await reaches(root, () =>
+      host.runState().running.length === 0 ? true : undefined,
+    );
+    await reaches(root, () =>
+      root.view.tray.posted.some(
+        (one) => one.input.text === "beta failed: command exited with status 1",
+      )
+        ? true
+        : undefined,
+    );
 
     expect(Object.keys(host.runState().failures)).toEqual(["beta"]);
     expect(Object.keys(host.runState().ranAt)).toEqual(["alpha", "beta"]);
@@ -1004,9 +1026,14 @@ describe("createRescanner", () => {
     };
     missing.host.run(null);
 
-    for (let turn = 0; turn < 20; turn += 1) {
-      await missing.root.service.signal(500);
-    }
+    await reaches(
+      missing.root,
+      postedText(missing.root, /^Scan failed - install it/),
+    );
+    await reaches(missing.root, () =>
+      missing.root.view.progress.at(-1) === null ? true : undefined,
+    );
+    await missing.root.service.signal(500);
 
     const missingTexts = missing.root.view.tray.posted.map(
       (one) => one.input.text,
@@ -1024,9 +1051,14 @@ describe("createRescanner", () => {
     rejects["scan.start"] = "bad flag";
     failed.host.run(null);
 
-    for (let turn = 0; turn < 20; turn += 1) {
-      await failed.root.service.signal(500);
-    }
+    await reaches(
+      failed.root,
+      postedText(failed.root, /^Scan failed - bad flag/),
+    );
+    await reaches(failed.root, () =>
+      failed.root.view.progress.at(-1) === null ? true : undefined,
+    );
+    await failed.root.service.signal(500);
 
     const failedTexts = failed.root.view.tray.posted.map(
       (one) => one.input.text,
@@ -1412,6 +1444,9 @@ describe("createRescanner", () => {
       ["beta", beta],
     ]);
     await settledRun(root, opened);
+    await reaches(root, () =>
+      posts(root).some((one) => one.input.kind === "error") ? true : undefined,
+    );
     host.refresh();
     await root.service.signal(50);
 
@@ -1573,6 +1608,7 @@ describe("createRescanner", () => {
 
       failing.push("scan.start");
       host.run(null, OPEN_RUN);
+      await reaches(root, postedText(root, /scan\.start failed/));
       await root.service.signal(500);
 
       expect(
@@ -2154,7 +2190,11 @@ describe("createRescanner", () => {
       ["beta", beta],
     ]);
     await settledRun(root, opened);
-    await root.service.signal(500);
+    await reaches(root, () =>
+      posts(root).some((one) => one.input.text.startsWith("alpha"))
+        ? true
+        : undefined,
+    );
 
     const failure = posts(root).find((one) =>
       one.input.text.startsWith("alpha"),
@@ -2660,6 +2700,9 @@ describe("createRescanner", () => {
 
     host.run(null, OPEN_RUN);
     await settledRun(root, opened);
+    await reaches(root, () =>
+      root.view.progress.at(-1) === null ? true : undefined,
+    );
 
     expect(root.service.started[opened]).toMatchObject({ sense: [] });
     expect(root.view.explorer()).not.toBeNull();
@@ -2820,6 +2863,9 @@ describe("the preflight flow", () => {
       host.run(null);
       await reaches(root, () =>
         root.service.started.length > opened ? true : undefined,
+      );
+      await reaches(root, () =>
+        host.runView?.().starting?.at === undefined ? undefined : true,
       );
       seen.push(host.runView?.().starting?.at);
       vi.setSystemTime(1_000_000 + 8 * 3_600_000);
@@ -3047,6 +3093,9 @@ describe("the preflight flow", () => {
     await settledRun(root, opened);
     await reaches(root, () =>
       host.runView?.().run?.state === "stopped" ? true : undefined,
+    );
+    await reaches(root, () =>
+      host.runView?.().starting === null ? true : undefined,
     );
 
     expect(host.runView?.().starting).toBeNull();
@@ -3440,6 +3489,9 @@ describe("adopting once per scan", () => {
     await settledRun(root, opened);
     host.run(null);
     await settledRun(root, opened + 1);
+    await reaches(root, () =>
+      adopts.count() - before >= 2 ? true : undefined,
+    );
     await root.service.signal(500);
 
     expect(root.service.started).toHaveLength(opened + 2);
@@ -3496,6 +3548,7 @@ describe("a rejected adoption", () => {
       host.running() === false ? true : undefined,
     );
     await other.advance(2000);
+    await reaches(root, postedText(root, /adopt_scan failed/));
     await root.service.signal(2000);
 
     expect(adopts.count() - before).toBe(0);
@@ -3615,6 +3668,7 @@ describe("one fold of the run record", () => {
       alignedWallClock: true,
     });
 
+    await reaches(made.root, postedText(made.root, /^Scan complete/));
     await made.root.service.signal(2000);
 
     return {
@@ -4030,7 +4084,11 @@ describe("replaying a previous finished run at open", () => {
     await reaches(root, explorerOf(root));
     await root.service.signal(1500);
     root.delivery.hold("run").release(endedRecord);
-    await root.service.signal(1500);
+    await reaches(root, () =>
+      root.view.explorer()?.host.runView?.().adoptedAtOpen != null
+        ? true
+        : undefined,
+    );
 
     const view = root.view.explorer()?.host.runView?.();
 
@@ -4440,12 +4498,19 @@ describe("createRescanner", () => {
         });
       };
 
-      const write = async (root: Root, text: string) => {
+      const write = async (root: Root, text: string, outcomesAfter = 0) => {
         root.io.files.writeFile(
           `${root.repository}/.recognizer/cache/scan-running.json`,
           text,
         );
         await root.service.signal(3000);
+
+        if (outcomesAfter > 0) {
+          await reaches(root, () =>
+            outcomes(root).length >= outcomesAfter ? true : undefined,
+          );
+        }
+
         await root.service.signal(3000);
       };
 
@@ -4475,11 +4540,11 @@ describe("createRescanner", () => {
 
           const before = lifecycle(root).length;
 
-          await write(root, record(root, phase, "run-first"));
+          await write(root, record(root, phase, "run-first"), 2);
 
           expect(outcomes(root)).toHaveLength(2);
 
-          await write(root, record(root, phase, "run-second"));
+          await write(root, record(root, phase, "run-second"), 3);
 
           expect(outcomes(root)).toHaveLength(3);
           expect(outcomes(root)[2]).toMatch(
@@ -4499,8 +4564,8 @@ describe("createRescanner", () => {
 
           const before = lifecycle(root).length;
 
-          await write(root, record(root, phase, "run-first"));
-          await write(root, record(root, phase, "run-second"));
+          await write(root, record(root, phase, "run-first"), 2);
+          await write(root, record(root, phase, "run-second"), 3);
           await write(root, record(root, phase, "run-first", 5000));
 
           expect(outcomes(root)).toHaveLength(3);
@@ -4583,9 +4648,8 @@ describe("createRescanner", () => {
       };
       host.run(null);
 
-      for (let turn = 0; turn < 20; turn += 1) {
-        await root.service.signal(500);
-      }
+      await reaches(root, postedText(root, /^Scan failed - install it/));
+      await root.service.signal(500);
 
       expect(failed(root).map((one) => one.input.text)).toEqual([
         "Scan failed - install it",
@@ -4649,6 +4713,9 @@ describe("createRescanner", () => {
       host.run(null);
       await settledRun(root, opened);
       await reaches(root, postedText(root, /^Scan failed/));
+      await reaches(root, () =>
+        root.view.tray.removed.length > 0 ? true : undefined,
+      );
       await root.service.signal(500);
 
       expect(
@@ -4867,6 +4934,11 @@ describe("attaching to a scan still running from before", () => {
     expect(starts).toHaveLength(2);
 
     await made.other.advance(500);
+    await reaches(root, () =>
+      host?.running() === true && host?.external?.() === true
+        ? true
+        : undefined,
+    );
     await root.service.signal(1500);
 
     expect(host?.running()).toBe(true);
@@ -4982,7 +5054,9 @@ describe("attaching to a scan still running from before", () => {
     await untilTogether(root, other, () =>
       made.starts.length > 0 ? true : undefined,
     );
-    await root.service.signal(1000);
+    await reaches(root, () =>
+      root.view.shown.includes("holding") ? true : undefined,
+    );
 
     expect(root.view.explorers).toHaveLength(0);
     expect(root.view.shown).toContain("holding");
@@ -5052,6 +5126,12 @@ describe("the opening scan's timing from the snapshot", () => {
     hold.open();
     await untilTogether(root, other, () =>
       host.running() === false ? true : undefined,
+    );
+
+    await reaches(root, () =>
+      host.runView?.().progress.languages?.includes("typescript")
+        ? true
+        : undefined,
     );
 
     expect(host.runView?.().progress.languages).toEqual(["typescript"]);
@@ -5371,6 +5451,13 @@ describe("the failure messages and refusals only the real root reaches", () => {
     root.io.remove(`${root.repository}/.recognizer/cache/scan-running.json`);
     await root.service.signal(3000);
     other.advance(1500);
+    await reaches(root, () =>
+      !host.running() &&
+      host.external?.() === false &&
+      root.view.progress.at(-1) === null
+        ? true
+        : undefined,
+    );
 
     expect(host.running()).toBe(false);
     expect(host.external?.()).toBe(false);
@@ -5407,9 +5494,12 @@ describe("the failure messages and refusals only the real root reaches", () => {
         ticks: FRESH,
       });
 
-      for (let turn = 0; turn < 40; turn += 1) {
-        await root.service.signal(1500);
-      }
+      await reaches(root, () =>
+        root.view.messages.length > 0 || root.view.explorers.length > 0
+          ? true
+          : undefined,
+      );
+      await root.service.signal(1500);
 
       return root;
     };
