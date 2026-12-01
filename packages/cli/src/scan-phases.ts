@@ -1,7 +1,14 @@
-import type { Diagnosis, PluginEvent } from "@recognizer/core";
+import {
+  type Diagnosis,
+  type IdlePhase,
+  idlePhases,
+  nothingRanText,
+  type PluginEvent,
+} from "@recognizer/core";
 import { InputError } from "./errors.js";
 import type { PhaseName } from "./run-log.js";
-import type { ScanRunRecord } from "./scan-marker.js";
+
+export { type IdlePhase, idlePhases, nothingRanText };
 
 export const SCAN_USAGE =
   "recognizer scan [REPOSITORY] [--extract] [--describe[=all]] [--sense <all|name[,name...]>] [--modules <file>] [--suites <file>] [--confirm-above <usd>] [--by <name>] [--skip-analysis] [--ignore-retired-config] [--json]";
@@ -260,39 +267,4 @@ export function summaryLine(summary: {
   log: string | null;
 }): string {
   return `${JSON.stringify({ event: "summary", ...summary })}\n`;
-}
-
-export interface IdlePhase {
-  phase: "describe" | "sense";
-  cause: "no-entries";
-}
-
-export function idlePhases(
-  record: Pick<ScanRunRecord, "ran" | "describe" | "sensors">,
-): IdlePhase[] {
-  const ran = record.ran;
-
-  if (ran === null) {
-    return [];
-  }
-
-  const requested: IdlePhase["phase"][] = [];
-
-  if (record.describe) {
-    requested.push("describe");
-  }
-
-  if (record.sensors.length > 0) {
-    requested.push("sense");
-  }
-
-  return requested
-    .filter((phase) => !ran.includes(phase))
-    .map((phase) => ({ phase, cause: "no-entries" }));
-}
-
-export function nothingRanText(idle: IdlePhase[]): string {
-  return idle
-    .map(({ phase }) => `${phase} did not run: it ran no entries`)
-    .join("; ");
 }

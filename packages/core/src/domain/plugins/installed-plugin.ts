@@ -1,3 +1,4 @@
+import { SENSOR_PROGRAM_PREFIX } from "../sensor-program.js";
 import {
   type Manifest,
   type PluginKind,
@@ -8,7 +9,7 @@ import {
 
 export const PREFIXES: Record<PluginKind, string> = {
   scanner: "recognizer-scan-",
-  sensor: "recognizer-sense-",
+  sensor: SENSOR_PROGRAM_PREFIX,
   describer: "recognizer-describe-",
 };
 

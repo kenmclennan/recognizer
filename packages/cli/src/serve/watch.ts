@@ -1,8 +1,7 @@
+import { ACTIVE_POLL_MS, IDLE_POLL_MS } from "@recognizer/core";
 import { ActiveRunAdapter } from "../adapters/filesystem/active-run-adapter.js";
 import type { Io } from "../cli.js";
 import type { ScanRunRecord } from "../scan-marker.js";
-
-import { ACTIVE_POLL_MS, IDLE_POLL_MS } from "./poll-intervals.js";
 
 export { ACTIVE_POLL_MS, IDLE_POLL_MS };
 
