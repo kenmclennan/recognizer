@@ -6,7 +6,7 @@ It has four parts, installed together:
 
 - **Scanners.** One command per language (Python, TypeScript, Kotlin, C#, Rust) that reads a source tree and prints the same JSON scan document.
 - **The `recognizer` command.** Scans a repository, checks it against the repository's policy, answers questions about its files, builds saved views, and runs the describer and the sensors.
-- **Sensors.** Judgements beyond structure. Structural analysis is built in: policy violations, cycles, orphans, unused exports, private imports, long functions, duplication and folder metrics. The official sensors are C.R.A.P. (which also reports low coverage) and Mutation; a repository can register its own.
+- **Sensors.** Judgements beyond structure. Structural analysis is moving to a sensor plugin (REC-1317); today it covers policy violations, cycles, orphans, unused exports, private imports, long functions, duplication and folder metrics. The official sensors are C.R.A.P. (which also reports low coverage) and Mutation; a repository can register its own.
 - **The viewer.** A native macOS app (Tauri) that draws the files and their dependencies, colours findings and health, opens a file to show its members, and keeps saved views and notes an agent can build and link to.
 
 ## Install
@@ -204,7 +204,7 @@ Read `recognizer help plugin-guide` for the full guide, and `recognizer plugin s
 ## Docs
 
 - [packages/cli/README.md](packages/cli/README.md): every command, the policy, config and findings formats, exit codes.
-- [docs/use-cases.md](docs/use-cases.md): what Recognizer is for, and the five use cases every feature serves.
-- [docs/design.md](docs/design.md): what is decided and what is still open; [docs/glossary.md](docs/glossary.md) names the terms.
 - [packages/app/README.md](packages/app/README.md): building the app and how releases are cut.
+- [docs/glossary.md](docs/glossary.md): the terms the code, docs and interface use.
+- [docs/principles.md](docs/principles.md): the principles each finding names, with its published figure.
 - [CLAUDE.md](CLAUDE.md): how the repository is laid out and the rules for working in it.
