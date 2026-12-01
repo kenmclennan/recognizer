@@ -1481,8 +1481,10 @@ describe("repository state holder", () => {
       const fakes = fakesWith("crap");
       const holder = holderOver(fakes);
 
-      holder.expectStart(crapStart());
-      holder.expectStart(null);
+      const held = crapStart();
+
+      holder.expectStart(held);
+      holder.releaseStart(held);
       fakes.active.start(crapRun("app", "run-1"));
       fakes.active.report(started("crap"));
       holder.refresh();
@@ -1609,7 +1611,7 @@ describe("repository state holder running work", () => {
 
     expect(holder.current().work.running).toHaveLength(3);
 
-    holder.expectStart(null);
+    holder.releaseStart(START);
 
     expect(holder.current().work.running).toEqual([]);
     expect(holder.current().revision).toBeGreaterThan(before);
@@ -1638,7 +1640,7 @@ describe("repository state holder running work", () => {
       "lint",
     ]);
 
-    holder.expectStart(null);
+    holder.releaseStart(START);
 
     expect(holder.current().work.running).toEqual([]);
   });
@@ -3118,5 +3120,61 @@ describe("repository state holder start window", () => {
       silent: [],
     });
     expect(holder.current().run?.startedFrom).toBe("w-1");
+  });
+
+  it("a release by a start that was never held leaves the held start", () => {
+    const fakes = fakesWith("crap");
+    const holder = holderOver(fakes);
+    const second = { ...START, planned: null, window: "w-2" };
+
+    holder.expectStart(START);
+    holder.expectStart(second);
+    holder.releaseStart(second);
+
+    expect(holder.current().work.running).not.toEqual([]);
+
+    fakes.active.start(marker("app", "run-1"));
+    fakes.active.report(started("crap"));
+    holder.refresh();
+
+    expect(holder.current().run?.startedFrom).toBe("w-1");
+    expect(holder.current().run?.remaining).toEqual({
+      ms: 40_000,
+      silent: [],
+    });
+  });
+
+  it("a release of the held start clears it", () => {
+    const fakes = fakesWith("crap");
+    const holder = holderOver(fakes);
+
+    holder.expectStart(START);
+    holder.releaseStart(START);
+    fakes.active.start(marker("app", "run-1"));
+    holder.refresh();
+
+    expect(holder.current().run?.startedFrom).toBeNull();
+  });
+
+  it("a late release does not clear a later held start", () => {
+    const fakes = fakesWith("crap");
+    const holder = holderOver(fakes);
+    const first = { ...START, window: "w-1" };
+    const later = { ...START, window: "w-2" };
+
+    holder.expectStart(first);
+    fakes.active.start(marker("app", "run-1"));
+    holder.refresh();
+    fakes.active.end("finished");
+    holder.refresh();
+    holder.expectStart(later);
+    holder.releaseStart(first);
+
+    expect(holder.current().work.running).not.toEqual([]);
+
+    fakes.active.start(marker("app", "run-2"));
+    holder.refresh();
+
+    expect(holder.current().run?.startedFrom).toBe("w-2");
   });
 });

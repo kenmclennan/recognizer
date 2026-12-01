@@ -62,8 +62,12 @@ export class RepositoryChannel {
     return found;
   }
 
-  expectStart(repository: string, start: PendingStart | null): void {
+  expectStart(repository: string, start: PendingStart): void {
     this.heldFor(repository).holder.expectStart(start);
+  }
+
+  releaseStart(repository: string, start: PendingStart): void {
+    this.heldFor(repository).holder.releaseStart(start);
   }
 
   state(repository: string): RepositoryState {
