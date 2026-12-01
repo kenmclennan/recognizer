@@ -3,17 +3,17 @@ import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { currentTestsHash, freshnessFor, Repository } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
-import { type Io, nodeIo } from "../src/cli.js";
-import { testsHashPortsOf } from "./analysis-ports.js";
-import { registryFolderFor } from "./plugin-registry-shim.js";
-import { writeStubScanner } from "./stub-test-reporter.js";
+import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
+import { type Io, nodeIo } from "../../src/cli.js";
+import { testsHashPortsOf } from "../analysis-ports.js";
+import { registryFolderFor } from "../plugin-registry-shim.js";
+import { writeStubScanner } from "../stub-test-reporter.js";
 
 const EXPECTED = JSON.parse(
   readFileSync(
     join(
       import.meta.dirname,
-      "../../../fixtures/sensors/tests-digest/expected.json",
+      "../../../../fixtures/sensors/tests-digest/expected.json",
     ),
     "utf8",
   ),
@@ -21,7 +21,7 @@ const EXPECTED = JSON.parse(
 
 const FIXTURE = join(
   import.meta.dirname,
-  "../../../fixtures/sensors/tests-digest/rust-in-file",
+  "../../../../fixtures/sensors/tests-digest/rust-in-file",
 );
 
 function stubbed(entries: Record<string, string> = {}) {

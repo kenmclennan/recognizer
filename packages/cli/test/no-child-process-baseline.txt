@@ -66,7 +66,6 @@ packages/cli/test/serve-soak.test.ts
 packages/cli/test/setup-survey.test.ts
 packages/cli/test/signatures-shared.test.ts
 packages/cli/test/structure-warnings.test.ts
-packages/cli/test/tests-hash.test.ts
 packages/cli/test/user-wording.test.ts
 packages/cli/test/views-commands.test.ts
 packages/cli/test/window-commands.test.ts
