@@ -6,12 +6,12 @@ import { paneSources } from "../fixtures";
 const HARNESS = `
 window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
 import { openSettingsModal } from ${JSON.stringify(here("settings-modal-view.ts"))};
-import { fakeSettingsModal } from ${JSON.stringify(here("settings-modal-fake.ts"))};
+import { fakeConfigHash, fakeSettingsModal } from ${JSON.stringify(here("settings-modal-fake.ts"))};
 import schema from ${JSON.stringify(here("../../../fixtures/sensors/config-keys.json"))};
 
 const CONFIG = "sensors:\\n  structure:\\n    warnings:\\n      long_function:\\n        limit: 30\\n    duplication:\\n      min_lines: 6\\ntests:\\n  - name: unit\\n    language: python\\n    directory: packages/core\\n";
 const plugins = ${JSON.stringify(paneSources())};
-const sensors = (config) => ({ inputs: async () => ({ configText: config, config: null, configProblem: null, registeredSensors: [], policy: null, policyProblem: null, baseline: null, baselineProblem: null, refused: [] }), sensorList: async () => ({ status: "ok", sensors: [] }) });
+const sensors = (config, hash = fakeConfigHash(config)) => ({ inputs: async () => ({ configText: config, configHash: hash, config: null, configProblem: null, registeredSensors: [], policy: null, policyProblem: null, baseline: null, baselineProblem: null, refused: [] }), sensorList: async () => ({ status: "ok", sensors: [] }) });
 const box = (node) => { const r = node.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; };
 const text = (nodes) => [...nodes].map((n) => n.textContent);
 const change = (node, value) => { node.value = value; node.dispatchEvent(new Event("change", { bubbles: true })); };
@@ -198,6 +198,20 @@ const facts = {};
   await heldClosed;
   facts.released = { config: held.config };
 
+  const stale = fakeSettingsModal({ config: CONFIG, schema, plugins });
+  const staleWrite = stale.writeRepositoryConfig.bind(stale);
+  const sentBase = [];
+  stale.writeRepositoryConfig = async (edits, baseHash) => { sentBase.push(baseHash); return staleWrite(edits, baseHash); };
+  const staleModal = openSettingsModal({ port: stale, sensors: sensors(CONFIG, "published-elsewhere"), repository: true });
+  await staleModal.ready;
+  staleModal.element.querySelector('[data-section="structure"]').click();
+  [...staleModal.element.querySelectorAll(".sm-field.changed .sm-reset")][1].click();
+  staleModal.element.querySelector(".sm-foot .primary").click();
+  await new Promise((r) => setTimeout(r, 0));
+  facts.stale = { before: CONFIG, sentBase, config: stale.config, notice: staleModal.element.querySelector(".sm-notice, .sm-foot")?.textContent ?? "" };
+  staleModal.close();
+  facts.freshBase = fakeConfigHash(CONFIG);
+
   document.getElementById("out").textContent = btoa(unescape(encodeURIComponent(JSON.stringify(facts))));
 })();
 `;
@@ -208,7 +222,7 @@ import { openSettingsModal } from ${JSON.stringify(here("settings-modal-view.ts"
 import { fakeSettingsModal } from ${JSON.stringify(here("settings-modal-fake.ts"))};
 
 const plugins = ${JSON.stringify(paneSources())};
-const sensors = { inputs: async () => ({ configText: null, config: null, configProblem: null, registeredSensors: [], policy: null, policyProblem: null, baseline: null, baselineProblem: null, refused: [] }) };
+const sensors = { inputs: async () => ({ configText: null, configHash: "", config: null, configProblem: null, registeredSensors: [], policy: null, policyProblem: null, baseline: null, baselineProblem: null, refused: [] }) };
 const box = (node) => { const r = node.getBoundingClientRect(); return { name: node.tagName + "." + node.className, top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; };
 const text = (nodes) => [...nodes].map((n) => n.textContent);
 const typeInto = (node, value) => { node.value = value; node.dispatchEvent(new Event("change", { bubbles: true })); };
@@ -518,6 +532,10 @@ describe.skipIf(webkit === undefined)("the settings modal", () => {
   it("holds the old config until a pending write lands, then removes the key", () => {
     expect(f.held.open).toBe(true);
     expect(f.held.config).toContain("min_lines");
+    expect(f.stale.sentBase).toEqual(["published-elsewhere"]);
+    expect(f.stale.config).toBe(f.stale.before);
+    expect(f.stale.notice).toContain("changed");
+    expect(f.freshBase).not.toBe("published-elsewhere");
     expect(f.released.config).not.toContain("min_lines");
     expect(f.released.config).toContain("limit: 30");
   });

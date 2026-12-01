@@ -65,3 +65,17 @@ export const CORE_FINDING_GROUPS: readonly CoreFindingGroup[] = [
     todo: "Extract the shared part once the copies are truly the same, largest first.",
   },
 ];
+
+export function findingGroupKey(pattern: string): string {
+  const fixed: string[] = [];
+
+  for (const segment of pattern.split(".")) {
+    if (segment.startsWith("<")) {
+      break;
+    }
+
+    fixed.push(segment);
+  }
+
+  return `kind:${fixed.join(".")}`;
+}

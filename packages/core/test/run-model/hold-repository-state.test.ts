@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_STRUCTURE_SETTINGS,
   type DescriptionLines,
+  type FindingEntry,
   type LanguageRule,
   NO_CHANGES,
   type Overlay,
@@ -53,6 +54,32 @@ function withoutRevision(
 }
 
 describe("repository state holder", () => {
+  it("publishes each findings entry of a sensor manifest with its group key and every original field", () => {
+    const entry: FindingEntry = {
+      kind: "other.<metric>",
+      group: { name: "Other", means: "m", todo: "t" },
+      help: "h",
+      sentence: { requires: [], parts: [] },
+    };
+    const fakes = fakesWith("tally");
+    const invented = fakes.sensors.installed.get("tally");
+
+    if (invented !== undefined) {
+      invented.findings = [entry];
+    }
+
+    const holder = holderOver(fakes);
+
+    holder.refresh();
+
+    const published = holder
+      .current()
+      .registry.entries.find(({ name }) => name === "tally")
+      ?.manifest?.findings;
+
+    expect(published).toEqual([{ ...entry, groupKey: "kind:other" }]);
+  });
+
   it("a long run with a plugin finishing mid-run keeps every registered plugin and every finished result", () => {
     const fakes = fakesWith(...SENSORS);
     const holder = holderOver(fakes);

@@ -8,6 +8,7 @@ import {
   DEFAULT_STRUCTURE_SETTINGS,
   type DescriptionLines,
   Finding,
+  findingGroupKey,
   findSensorGaps,
   missedModules,
   Repository,
@@ -384,7 +385,10 @@ export function installedSensor(name: string): InstalledSensor {
     ...(rest.log_path === undefined ? {} : { logPath: rest.log_path }),
     listed: rest.metrics.length > 0,
     metrics: rest.metrics,
-    findings: rest.findings,
+    findings: rest.findings.map((entry) => ({
+      ...entry,
+      groupKey: findingGroupKey(entry.kind),
+    })),
     settings: rest.settings,
     ...(rest.principles === undefined ? {} : { principles: rest.principles }),
   };

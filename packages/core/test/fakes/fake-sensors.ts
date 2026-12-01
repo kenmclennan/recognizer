@@ -1,4 +1,5 @@
 import type {
+  FindingEntry,
   ManifestRead,
   PluginEvent,
   SensorFindings,
@@ -20,6 +21,7 @@ export interface InventedSensor {
   unreadable?: string;
   manifestCommand?: string[];
   runCommand?: string[];
+  findings?: FindingEntry[];
 }
 
 export interface ScriptedRun {

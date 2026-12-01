@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../tools/scripts/pool-scale.mjs";
@@ -80,6 +80,46 @@ describe("serve config", () => {
         expect(existsSync(join(repository, ".recognizer/config.yaml"))).toBe(
           false,
         );
+      } finally {
+        await serve.close();
+      }
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "the hash inputs.read publishes is the base config.write accepts, and a stale one is changed",
+    async () => {
+      const serve = new Serve(typescriptLaunchers());
+      const repository = makeTempDir("serve-config-published-");
+      const file = join(repository, ".recognizer/config.yaml");
+
+      try {
+        mkdirSync(join(repository, ".recognizer"), { recursive: true });
+        writeFileSync(file, "scanners:\n  python: a\n");
+
+        const read = await serve.call("inputs.read", { repository });
+
+        expect(read.ok.configHash).toBe(hashOf("scanners:\n  python: a\n"));
+
+        writeFileSync(file, "scanners:\n  python: z\n");
+
+        const stale = await serve.call("config.write", {
+          repository,
+          baseHash: read.ok.configHash,
+          edits: [{ op: "set", key: "scanners.python", value: "c" }],
+        });
+
+        expect(stale.ok.status).toBe("changed");
+
+        const fresh = await serve.call("inputs.read", { repository });
+        const written = await serve.call("config.write", {
+          repository,
+          baseHash: fresh.ok.configHash,
+          edits: [{ op: "set", key: "scanners.python", value: "c" }],
+        });
+
+        expect(written.ok.status).toBe("written");
       } finally {
         await serve.close();
       }

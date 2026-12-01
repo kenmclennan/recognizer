@@ -1,24 +1,8 @@
 import { describe, expect, it } from "vitest";
-import {
-  buildCatalog,
-  EMPTY_CATALOG,
-  groupKeyOf,
-} from "../../src/finding-catalog";
+import { buildCatalog, EMPTY_CATALOG } from "../../src/finding-catalog";
 import { installedSensors, plainSensor } from "../fixtures";
 
 const REAL = buildCatalog({ status: "ok", sensors: installedSensors() });
-
-describe("groupKeyOf", () => {
-  it.each([
-    ["crap", "kind:crap"],
-    ["mutation", "kind:mutation"],
-    ["other.<metric>", "kind:other"],
-    ["a.b.<c>.d", "kind:a.b"],
-    ["<x>", "kind:"],
-  ])("reads %s as %s", (pattern, key) => {
-    expect(groupKeyOf(pattern)).toBe(key);
-  });
-});
 
 describe("buildCatalog", () => {
   it("builds one group per findings entry in list order with the keys the code used", () => {
@@ -37,6 +21,7 @@ describe("buildCatalog", () => {
   it("matches a placeholder segment against any one non-empty segment", () => {
     const group = {
       kind: "other.<metric>",
+      groupKey: "kind:other",
       group: { name: "Other", means: "m", todo: "t" },
       help: "h",
       sentence: { requires: [], parts: [] },
@@ -52,6 +37,27 @@ describe("buildCatalog", () => {
     expect(catalog.groupFor("other.")).toBeUndefined();
     expect(catalog.groupFor("other.a.b")).toBeUndefined();
     expect(REAL.groupFor("crap.extra")).toBeUndefined();
+  });
+
+  it("takes its key from the entry, not from its pattern", () => {
+    const catalog = buildCatalog({
+      status: "ok",
+      sensors: [
+        plainSensor("custom", {
+          findings: [
+            {
+              kind: "a.b.<c>.d",
+              groupKey: "kind:custom",
+              group: { name: "Custom", means: "m", todo: "t" },
+              help: "h",
+              sentence: { requires: [], parts: [] },
+            },
+          ],
+        }),
+      ],
+    });
+
+    expect(catalog.groups[0]?.key).toBe("kind:custom");
   });
 
   it("names the sensor that owns a key", () => {
