@@ -9,7 +9,7 @@ import {
 } from "node:fs";
 import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { kindOf } from "./build-plugin.mjs";
+import { closureWorkspaces, kindOf } from "./build-plugin.mjs";
 import { closureFromLock, verifyVendored } from "./toolchain-closure.mjs";
 import { findUnit, loadUnits } from "./units.mjs";
 
@@ -49,9 +49,15 @@ export function verifyClosure(dir, entry, lock) {
   }
 
   const nodeModules = join(dir, "node_modules");
-  const own = new Set([recipe.package, ".bin", ".package-lock.json"]);
+  const own = new Set([
+    recipe.package,
+    ".bin",
+    ".package-lock.json",
+    ...(recipe.vendors ?? []).map((vendor) => vendor.name.split("/")[0]),
+  ]);
+  const workspaces = closureWorkspaces(entry);
   const candidates = new Set([
-    ...closureFromLock(lock, [entry.folder]).keys(),
+    ...closureFromLock(lock, workspaces).keys(),
     ...(existsSync(nodeModules)
       ? readdirSync(nodeModules)
           .filter((name) => !own.has(name))
@@ -68,7 +74,7 @@ export function verifyClosure(dir, entry, lock) {
       : undefined;
   }
 
-  verifyVendored(lock, versions, [entry.folder]);
+  verifyVendored(lock, versions, workspaces);
 }
 
 export function verifyPlugins(dir, entry, recognizer, env = process.env) {

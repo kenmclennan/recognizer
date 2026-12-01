@@ -21,12 +21,22 @@ describe("ci-changes", () => {
     });
   });
 
-  it("runs no unit for a core-only pull request, and the toolchain that packs core", () => {
+  it("runs only the structural unit for a core-only pull request, and the toolchain that packs core", () => {
     expect(decide("pull_request", ["packages/core/src/a.ts"], UNITS)).toEqual({
-      units: [],
+      units: ["sense-structural"],
       toolchain: true,
       rust: false,
     });
+  });
+
+  it("selects the structural unit for a cli-only change and not for a scanner-only one", () => {
+    expect(
+      decide("pull_request", ["packages/cli/src/a.ts"], UNITS).units,
+    ).toContain("sense-structural");
+    expect(
+      decide("pull_request", ["packages/scanners/rust/src/lib.rs"], UNITS)
+        .units,
+    ).not.toContain("sense-structural");
   });
 
   it("runs only the scanner's unit for a scanner-only pull request, and no toolchain", () => {

@@ -23,7 +23,7 @@ export const ARCHIVE = "recognizer-toolchain.tar.gz";
 
 const OWN_PACKAGES = ["recognizer", "@recognizer/core"];
 
-function tarballName(name, version) {
+export function tarballName(name, version) {
   return `${name.replace(/^@/, "").replace("/", "-")}-${version}.tgz`;
 }
 const COMMANDS_FOLDER = "commands";

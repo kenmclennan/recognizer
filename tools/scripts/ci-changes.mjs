@@ -57,7 +57,16 @@ export function decide(event, files, units) {
 
   return {
     units: units
-      .filter((entry) => everything || touches(files, [`${entry.folder}/`]))
+      .filter(
+        (entry) =>
+          everything ||
+          touches(
+            files,
+            [entry.folder, ...(entry.inputs ?? [])].map(
+              (folder) => `${folder}/`,
+            ),
+          ),
+      )
       .map((entry) => entry.unit),
     toolchain: touches(files, TOOLCHAIN_INPUTS),
     rust: touches(files, RUST_INPUTS),

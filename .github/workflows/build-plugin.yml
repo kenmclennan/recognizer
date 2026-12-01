@@ -56,6 +56,7 @@ jobs:
           case "$UNIT" in
             scan-typescript) npm run build -w recognizer-scan-typescript ;;
             describe-claude) npm run build -w recognizer-describe-claude ;;
+            sense-structural) npm run build -w recognizer-sense-structure ;;
             scan-rust) rustup target add aarch64-apple-darwin ;;
           esac
           node tools/scripts/build-plugin.mjs "$UNIT" "$VERSION" dist-release
@@ -109,6 +110,13 @@ jobs:
             scan-kotlin) scan_fixture kotlin version ;;
             scan-csharp) scan_fixture csharp version ;;
             scan-rust) scan_fixture rust version ;;
+            sense-structural)
+              named=$(recognizer-sense-structural manifest | node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(0, "utf8")).name)')
+              if [ "$named" != "structural" ]; then
+                echo "recognizer-sense-structural manifest is named $named, expected structural" >&2
+                exit 1
+              fi
+              ;;
             describe-claude)
               prompt=$(recognizer-describe-claude manifest | node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(0, "utf8")).prompt_version)')
               case "$prompt" in

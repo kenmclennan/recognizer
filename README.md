@@ -19,7 +19,7 @@ brew trust kenmclennan/tap
 brew install --cask kenmclennan/tap/recognizer
 ```
 
-Homebrew 7 refuses formulae from a tap it does not trust, so the second command is needed: the cask depends on formulae in the same tap. The cask installs the app and the `recognizer` command. It depends on the `recognizer-plugins` bundle formula, which brings every official plugin: the five `recognizer-scan-<language>` scanners, the two sensors (`recognizer-sense-crap` and `recognizer-sense-mutation`) and `recognizer-describe-claude`. The plugins run on Homebrew's `node` and `python@3.13`, which Homebrew installs as dependencies. Each plugin formula registers its plugin for the machine when it installs, and `brew uninstall` unregisters it. Check the install with `recognizer --version` and `recognizer plugins`.
+Homebrew 7 refuses formulae from a tap it does not trust, so the second command is needed: the cask depends on formulae in the same tap. The cask installs the app and the `recognizer` command. It depends on the `recognizer-plugins` bundle formula, which brings every official plugin: the five `recognizer-scan-<language>` scanners, the three sensors (`recognizer-sense-crap`, `recognizer-sense-mutation` and `recognizer-sense-structural`) and `recognizer-describe-claude`. The plugins run on Homebrew's `node` and `python@3.13`, which Homebrew installs as dependencies. Each plugin formula registers its plugin for the machine when it installs, and `brew uninstall` unregisters it. Check the install with `recognizer --version` and `recognizer plugins`.
 
 Writing file responsibilities (`recognizer describe`) uses the [Claude Code](https://claude.com/claude-code) `claude` command, which you install and sign in to separately. Everything else works without it.
 
@@ -72,7 +72,7 @@ Remove the agent skills first, while the command is still installed, then the ca
 ```sh
 recognizer agents uninstall
 brew uninstall --cask kenmclennan/tap/recognizer
-brew uninstall recognizer-plugins recognizer-scan-python recognizer-scan-typescript recognizer-scan-kotlin recognizer-scan-csharp recognizer-scan-rust recognizer-sense-crap recognizer-sense-mutation recognizer-describe-claude
+brew uninstall recognizer-plugins recognizer-scan-python recognizer-scan-typescript recognizer-scan-kotlin recognizer-scan-csharp recognizer-scan-rust recognizer-sense-crap recognizer-sense-mutation recognizer-sense-structural recognizer-describe-claude
 brew autoremove
 ```
 

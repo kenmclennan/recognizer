@@ -37,7 +37,7 @@ function pullRequestPaths(text) {
 }
 
 describe("tools/packaging/units.json", () => {
-  it("holds seven units and eight formulae named by the design", () => {
+  it("holds eight units and nine formulae named by the design", () => {
     expect(UNITS.map(({ unit }) => unit)).toEqual([
       "scan-python",
       "scan-typescript",
@@ -45,6 +45,7 @@ describe("tools/packaging/units.json", () => {
       "scan-csharp",
       "scan-rust",
       "sensors",
+      "sense-structural",
       "describe-claude",
     ]);
     expect(FORMULAE.map(({ formula }) => formula).sort()).toEqual([
@@ -56,6 +57,7 @@ describe("tools/packaging/units.json", () => {
       "recognizer-scan-typescript",
       "recognizer-sense-crap",
       "recognizer-sense-mutation",
+      "recognizer-sense-structural",
     ]);
   });
 
@@ -135,6 +137,7 @@ describe("tools/packaging/units.json", () => {
       "scan-rust": "packages/scanners/rust/src/manifest.rs",
       "describe-claude": "packages/describers/claude/src/manifest.ts",
       sensors: "packages/sensors/src/recognizer_sensors/manifest.py",
+      "sense-structural": "packages/sensor-structure/src/manifest.ts",
     };
 
     for (const { unit, formula } of FORMULAE) {
@@ -180,9 +183,37 @@ describe("units.json registration names", () => {
         ["recognizer-scan-rust", "scanner", "rust"],
         ["recognizer-sense-crap", "sensor", "crap"],
         ["recognizer-sense-mutation", "sensor", "mutation"],
+        ["recognizer-sense-structural", "sensor", "structural"],
         ["recognizer-describe-claude", "describer", "claude"],
       ].sort(),
     );
+  });
+
+  it.each([
+    ["a string", "packages/cli"],
+    ["an array holding a number", ["packages/cli", 3]],
+  ])("parseUnits rejects an inputs list that is %s", (_, inputs) => {
+    const text = edited((units) => {
+      units[0].inputs = inputs;
+    });
+
+    expect(() => parseUnits(text, ROOT)).toThrow(/has an invalid inputs list/);
+  });
+
+  it("parseUnits rejects an inputs list naming a missing folder", () => {
+    const text = edited((units) => {
+      units[0].inputs = ["packages/absent"];
+    });
+
+    expect(() => parseUnits(text, ROOT)).toThrow(
+      /names an input that does not exist: packages\/absent/,
+    );
+  });
+
+  it("parseUnits accepts the committed inputs list", () => {
+    const unit = UNITS.find((entry) => entry.unit === "sense-structural");
+
+    expect(unit.inputs).toEqual(["packages/cli", "packages/core"]);
   });
 
   it("parseUnits rejects a bad kind", () => {
