@@ -1415,6 +1415,7 @@ describe("repository state holder", () => {
         describe: false,
         sense: ["crap"],
         planned: { crap: 40_000 },
+        window: null,
       };
     }
 
@@ -1497,6 +1498,7 @@ describe("repository state holder running work", () => {
     describe: false,
     sense: ["crap", "lint"],
     planned: null,
+    window: null,
   };
 
   it("publishes the planned plugins as running as soon as a start is expected", () => {
@@ -3051,5 +3053,70 @@ describe("repository state holder earlier failure", () => {
 
     expect(holder.current().run?.id).toBe("run-c");
     expect(holder.current().earlierFailure).toBeNull();
+  });
+});
+
+describe("repository state holder start window", () => {
+  const START: PendingStart = {
+    analysis: false,
+    describe: false,
+    sense: ["crap"],
+    planned: { crap: 40_000 },
+    window: "w-1",
+  };
+
+  function marker(startedBy: "app" | "cli", runId: string) {
+    return { runId, startedBy, sensors: ["crap"], phase: "checking" as const };
+  }
+
+  it("publishes the window that asked for the start on the run", () => {
+    const fakes = fakesWith("crap");
+    const holder = holderOver(fakes);
+
+    holder.expectStart(START);
+    fakes.active.start(marker("app", "run-1"));
+    holder.refresh();
+
+    expect(holder.current().run?.startedFrom).toBe("w-1");
+  });
+
+  it("gives a command-line run no window even with a start held", () => {
+    const fakes = fakesWith("crap");
+    const holder = holderOver(fakes);
+
+    holder.expectStart(START);
+    fakes.active.start(marker("cli", "run-1"));
+    holder.refresh();
+
+    expect(holder.current().run?.startedBy).toBe("cli");
+    expect(holder.current().run?.startedFrom).toBeNull();
+  });
+
+  it("gives a run no window when the held start named none", () => {
+    const fakes = fakesWith("crap");
+    const holder = holderOver(fakes);
+
+    holder.expectStart({ ...START, window: null });
+    fakes.active.start(marker("app", "run-1"));
+    holder.refresh();
+
+    expect(holder.current().run?.startedFrom).toBeNull();
+  });
+
+  it("keeps the first held start when a second arrives before the run is read", () => {
+    const fakes = fakesWith("crap");
+    const holder = holderOver(fakes);
+
+    holder.expectStart(START);
+    holder.expectStart({ ...START, planned: null, window: "w-2" });
+    fakes.active.start(marker("app", "run-1"));
+    fakes.active.report(started("crap"));
+    holder.refresh();
+
+    expect(holder.current().run?.remaining).toEqual({
+      ms: 40_000,
+      silent: [],
+    });
+    expect(holder.current().run?.startedFrom).toBe("w-1");
   });
 });

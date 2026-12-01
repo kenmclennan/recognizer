@@ -2089,6 +2089,7 @@ function runFrom(one: ScanRunRecord): RunView {
   return {
     id: one.run_id,
     startedBy: one.started_by,
+    startedFrom: null,
     startedAt: one.started_at,
     scope: { kind: "working-tree" },
     sensors: one.sensors,

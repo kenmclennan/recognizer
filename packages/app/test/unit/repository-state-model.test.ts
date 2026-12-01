@@ -60,6 +60,7 @@ function run(
   return {
     id: "run-1",
     startedBy,
+    startedFrom: null,
     startedAt: "2026-11-24T10:00:00Z",
     scope: { kind: "working-tree" },
     sensors: plugins.map(({ name }) => name),
@@ -472,6 +473,7 @@ describe("the run card reads the snapshot's last finished run", () => {
       run: {
         id: "r",
         startedBy: "app",
+        startedFrom: null,
         startedAt: "2026-11-25T00:00:00.000Z",
         scope: { kind: "working-tree" },
         sensors: ["crap"],

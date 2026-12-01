@@ -72,6 +72,7 @@ function runOf(over: RunOver, plugins?: PluginOver[]): Run {
   return {
     id: over.run_id ?? "run-1",
     startedBy: over.started_by ?? "app",
+    startedFrom: null,
     startedAt: over.started_at ?? "2026-11-12T09:00:00.000Z",
     scope: { kind: "working-tree" },
     sensors,

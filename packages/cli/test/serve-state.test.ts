@@ -310,6 +310,80 @@ describe("serve repository state", () => {
     await root.close();
   });
 
+  it("a_scan_start_with_a_window_names_it_on_the_run", async () => {
+    const gate = new Gate();
+    const { root, repository } = typescriptScenario({
+      sensors: ["crap"],
+      scripts: {
+        crap: {
+          gate,
+          before: [event({ event: "start", total: 2, unit: "functions" })],
+          after: [],
+        },
+      },
+    });
+
+    gate.hold();
+
+    const watch = (await root.call("repository.watch", { repository })).ok;
+
+    await untilState(root, watch, (state) => state.revision === 1);
+
+    const started = await root.call("scan.start", {
+      repository,
+      describe: false,
+      analysis: false,
+      sense: ["crap"],
+      window: "w-9",
+    });
+    const running = await untilState(
+      root,
+      watch,
+      (state) => pluginStates(state, "crap") === "running",
+    );
+
+    expect(running.run.startedBy).toBe("app");
+    expect(running.run.startedFrom).toBe("w-9");
+
+    gate.open();
+    await root.outcome(started.ok);
+    await root.call("repository.unwatch", { watch });
+  });
+
+  it("a_scan_start_without_a_window_leaves_the_run_unnamed", async () => {
+    const gate = new Gate();
+    const { root, repository } = typescriptScenario({
+      sensors: ["crap"],
+      scripts: {
+        crap: {
+          gate,
+          before: [event({ event: "start", total: 2, unit: "functions" })],
+          after: [],
+        },
+      },
+    });
+
+    gate.hold();
+
+    const watch = (await root.call("repository.watch", { repository })).ok;
+
+    await untilState(root, watch, (state) => state.revision === 1);
+
+    const started = await start(root, repository, ["crap"]);
+    const running = await untilState(
+      root,
+      watch,
+      (state) => pluginStates(state, "crap") === "running",
+    );
+
+    expect(running.run.startedBy).toBe("app");
+    expect(running.run.startedFrom).toBeNull();
+
+    gate.open();
+    await root.outcome(started.ok);
+    await root.call("repository.unwatch", { watch });
+  });
+
   it("a_scan_start_without_planned_figures_is_unchanged", async () => {
     const gate = new Gate();
     const { root, repository } = typescriptScenario({

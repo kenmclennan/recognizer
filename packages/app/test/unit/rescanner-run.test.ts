@@ -5608,6 +5608,88 @@ describe("external while a start awaits its attach reply", () => {
     gate.open();
     await root.service.signal(2000);
   });
+
+  it("reads this window's own run as not external while it starts", async () => {
+    const gate = gated();
+    const { root, host } = await begin(
+      { alpha: { gate } },
+      { alignedWallClock: true },
+    );
+
+    void host.run(null);
+    await reaches(root, () =>
+      host.runView?.().run?.startedFrom === "w-1" ? true : undefined,
+    );
+
+    expect(host.runView?.().run?.state).toBe("running");
+    expect(host.external?.()).toBe(false);
+
+    gate.open();
+    await root.service.signal(2000);
+  });
+
+  it("reads another window's run as external before the attach reply arrives", async () => {
+    const gate = gated();
+    const flight = new Gate();
+    const { root, host } = await begin(
+      { alpha: { gate } },
+      { alignedWallClock: true, holds: { "scan.start": flight } },
+    );
+
+    await root.service.call("scan.start", {
+      repository: root.repository,
+      window: "w-2",
+      describe: false,
+      analysis: false,
+      sense: ["alpha"],
+    });
+    await reaches(root, () =>
+      host.runView?.().run?.state === "running" ? true : undefined,
+    );
+
+    expect(host.runView?.().run?.startedBy).toBe("app");
+    expect(host.runView?.().run?.startedFrom).toBe("w-2");
+
+    flight.hold();
+    void host.run(null);
+    await root.service.signal(100);
+
+    expect(host.external?.()).toBe(true);
+
+    flight.open();
+    gate.open();
+    await root.service.signal(2000);
+    await reaches(root, () => (host.running() === false ? true : undefined));
+  });
+
+  it("reads an app run with no window by the attach reply", async () => {
+    const gate = gated();
+    const flight = new Gate();
+    const { root, host } = await begin(
+      { alpha: { gate } },
+      { alignedWallClock: true, holds: { "scan.start": flight } },
+    );
+    const other = startExternal(root, { describe: false, sense: ["alpha"] });
+
+    await untilTogether(root, other, () =>
+      host.runView?.().run?.state === "running" ? true : undefined,
+    );
+
+    expect(host.runView?.().run?.startedBy).toBe("app");
+    expect(host.runView?.().run?.startedFrom).toBeNull();
+
+    flight.hold();
+    void host.run(null);
+    await root.service.signal(100);
+
+    expect(host.external?.()).toBe(false);
+
+    flight.open();
+    gate.open();
+    await untilTogether(root, other, () =>
+      host.running() === false ? true : undefined,
+    );
+  });
 });
 
 describe("an attached result against the scan's own record", () => {

@@ -90,6 +90,10 @@ export function parseStart(args: Record<string, unknown>): StartArguments {
       describe: describe !== false,
       sense,
       planned,
+      window:
+        typeof args.window === "string" && args.window !== ""
+          ? args.window
+          : null,
     },
     flags: [
       "--json",

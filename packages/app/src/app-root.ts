@@ -1,3 +1,4 @@
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { createAwakeClock } from "recognizer";
 import { createBusyGate } from "./busy-gate";
 import { editorSource } from "./editor-source";
@@ -276,6 +277,7 @@ export function composeApp(
   const rescanner = createRescanner<Carried>({
     wait: timers.wait,
     port: scanSource,
+    windowLabel: () => getCurrentWebviewWindow().label,
     snapshot: {
       run: () => repositoryState.current()?.run ?? null,
       outcomes: () => repositoryState.current()?.outcomes ?? {},

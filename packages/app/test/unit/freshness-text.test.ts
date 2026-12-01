@@ -1502,6 +1502,7 @@ describe("freshness around a run in the snapshot", () => {
   const snapshotRun = (state: CoreRunState, crap: PluginRunState): RunView => ({
     id: "r1",
     startedBy: "app",
+    startedFrom: null,
     startedAt: "2026-11-24T00:00:00.000Z",
     scope: { kind: "working-tree" },
     sensors: ["crap"],
