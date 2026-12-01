@@ -1,4 +1,5 @@
 import type { ConfigRepository } from "../../domain/config-repository.js";
+import { findingGroupKey } from "../../domain/finding-groups.js";
 import type {
   CommitResults,
   FindingsRepository,
@@ -145,7 +146,10 @@ function factsOf(read: InstalledRead): InstalledFacts {
         : { plannedWork: sensor.planned_work }),
       ...(sensor.log_path === undefined ? {} : { logPath: sensor.log_path }),
       metrics: sensor.metrics,
-      findings: sensor.findings,
+      findings: sensor.findings.map((entry) => ({
+        ...entry,
+        groupKey: findingGroupKey(entry.kind),
+      })),
       settings: sensor.settings,
       ...(sensor.principles === undefined
         ? {}

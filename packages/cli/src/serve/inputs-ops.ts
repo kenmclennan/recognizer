@@ -23,6 +23,7 @@ import { describerRegistered, registeredNames } from "./refusals.js";
 
 export interface InputsAnswer {
   configText: string | null;
+  configHash: string;
   config: Config | null;
   configProblem: string | null;
   configDisplayName: string;
@@ -42,20 +43,28 @@ function problemOf(error: unknown): string {
     : (error as Error).message;
 }
 
+function readText(
+  read: () => RepositoryText,
+  label: string,
+  refused: string[],
+): { text: string | null; hash: string } {
+  try {
+    const text = read();
+
+    return { text: text.present ? text.text : null, hash: text.hash };
+  } catch (error) {
+    refused.push(`${label}: ${(error as Error).message}`);
+
+    return { text: null, hash: "" };
+  }
+}
+
 function readInput(
   read: () => RepositoryText,
   label: string,
   refused: string[],
 ): string | null {
-  try {
-    const text = read();
-
-    return text.present ? text.text : null;
-  } catch (error) {
-    refused.push(`${label}: ${(error as Error).message}`);
-
-    return null;
-  }
+  return readText(read, label, refused).text;
 }
 
 function parsed<T>(
@@ -108,11 +117,12 @@ export function readPolicy(io: Io, root: string): PolicyRule[] | null {
 export function readInputs(io: Io, root: string): InputsAnswer {
   const refused: string[] = [];
   const checks = new RepositoryChecksAdapter(io);
-  const configText = readInput(
+  const configRead = readText(
     () => new ConfigAdapter(io, "all").text(root),
     `${RECOGNIZER_FOLDER}/config.yaml`,
     refused,
   );
+  const configText = configRead.text;
   const policyText = readInput(
     () => new PolicyAdapter(io).text(root),
     `${RECOGNIZER_FOLDER}/policy.yaml`,
@@ -128,6 +138,7 @@ export function readInputs(io: Io, root: string): InputsAnswer {
 
   return {
     configText,
+    configHash: configRead.hash,
     config: config.value,
     configProblem: config.problem,
     configDisplayName: checks.configDisplayName,

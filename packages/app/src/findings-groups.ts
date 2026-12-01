@@ -1,4 +1,8 @@
-import { CORE_FINDING_GROUPS, findingsSeverity } from "@recognizer/core";
+import {
+  CORE_FINDING_GROUPS,
+  findingGroupKey,
+  findingsSeverity,
+} from "@recognizer/core";
 import { EMPTY_CATALOG, type FindingCatalog } from "./finding-catalog";
 import { type FindingRow, orderFindings } from "./findings-order";
 
@@ -49,7 +53,7 @@ export function groupOf(
     return { key: planned.key, name: planned.name, help: planned.help };
   }
 
-  const fixed = FIXED.find((one) => one.key === `kind:${row.kind}`);
+  const fixed = FIXED.find((one) => one.key === findingGroupKey(row.kind));
 
   if (fixed) {
     return {
@@ -59,7 +63,11 @@ export function groupOf(
     };
   }
 
-  return { key: `kind:${row.kind}`, name: kindLabel(row.kind), help: null };
+  return {
+    key: findingGroupKey(row.kind),
+    name: kindLabel(row.kind),
+    help: null,
+  };
 }
 
 export function groupsOf(

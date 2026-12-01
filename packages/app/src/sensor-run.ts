@@ -10,12 +10,13 @@ import {
   type ModuleStanding,
   type PolicyRule,
   type Principle,
+  type PublishedFindingEntry,
   type SelectionStandings,
   type SensorFindingsHeader,
   type SensorRowState,
   type SuiteStanding,
 } from "@recognizer/core";
-import type { Config, FindingEntry, Overlay } from "recognizer";
+import type { Config, Overlay } from "recognizer";
 import type { PlannedWork } from "./estimate-text";
 import type { Loaded, LoadedScan } from "./scan-loading";
 import { scansCommit } from "./scans-commit";
@@ -73,6 +74,7 @@ export type StoredResults = {
 
 export type SensorInputs = {
   configText: string | null;
+  configHash: string;
   config: Config | null;
   configProblem: string | null;
   configDisplayName: string;
@@ -98,7 +100,7 @@ export type InstalledSensor = {
   logPath?: string;
   listed: boolean;
   metrics: InstalledMetric[];
-  findings: FindingEntry[];
+  findings: PublishedFindingEntry[];
   settings: InstalledSetting[];
   principles?: Principle[];
 };
@@ -168,6 +170,7 @@ export type SensorsPort = {
 
 export const NO_INPUTS: SensorInputs = {
   configText: null,
+  configHash: "",
   config: null,
   configProblem: null,
   configDisplayName: "",

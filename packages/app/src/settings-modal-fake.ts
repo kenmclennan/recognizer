@@ -13,7 +13,6 @@ import {
   setValue,
   unsetValue,
 } from "recognizer";
-import { configHash } from "./config-hash";
 import type {
   ConfigKeysResult,
   PanesResult,
@@ -22,6 +21,10 @@ import type {
   SettingsModalPort,
   WriteResult,
 } from "./settings-modal-port";
+
+export function fakeConfigHash(text: string | null): string {
+  return `fake:${text ?? ""}`;
+}
 
 export type { PaneDescriber, PaneSensor };
 export { comparePlugins };
@@ -130,7 +133,7 @@ export function fakeSettingsModal(
     ): Promise<WriteResult> {
       fake.calls.push("write_repository_config");
 
-      if ((await configHash(fake.config)) !== baseHash) {
+      if (fakeConfigHash(fake.config) !== baseHash) {
         return {
           status: "changed",
           reason: "the config changed since it was read",

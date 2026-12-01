@@ -2,8 +2,10 @@ import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { configHash } from "../../src/config-hash";
-import { fakeSettingsModal } from "../../src/settings-modal-fake";
+import {
+  fakeConfigHash,
+  fakeSettingsModal,
+} from "../../src/settings-modal-fake";
 
 const srcUrl = new URL("../../src/index.ts", import.meta.url).href;
 
@@ -20,7 +22,7 @@ describe("the settings modal port fake", () => {
     const fake = fakeSettingsModal({ config: BASE, schema: SCHEMA });
     const result = await fake.writeRepositoryConfig(
       [{ op: "set", key: "sensors.crap.threshold", value: "25" }],
-      await configHash(BASE),
+      fakeConfigHash(BASE),
     );
 
     expect(result.status).toBe("written");
@@ -35,7 +37,7 @@ describe("the settings modal port fake", () => {
         { op: "set", key: "sensors.crap.threshold", value: "25" },
         { op: "set", key: "sensors.crap.threshold", value: "-1" },
       ],
-      await configHash(BASE),
+      fakeConfigHash(BASE),
     );
 
     expect(result).toMatchObject({
@@ -50,7 +52,7 @@ describe("the settings modal port fake", () => {
     const fake = fakeSettingsModal({ config: BASE, schema: SCHEMA });
     const result = await fake.writeRepositoryConfig(
       [{ op: "set", key: "sensors.crap.threshold", value: "25" }],
-      await configHash("other: 1\n"),
+      fakeConfigHash("other: 1\n"),
     );
 
     expect(result).toEqual({

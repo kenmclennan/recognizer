@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CORE_FINDING_GROUPS } from "../../src/index.js";
+import { CORE_FINDING_GROUPS, findingGroupKey } from "../../src/index.js";
 
 describe("core finding groups", () => {
   it("gives an owner to the duplication group only", () => {
@@ -49,5 +49,17 @@ describe("core finding groups", () => {
     for (const one of CORE_FINDING_GROUPS) {
       expect(`${one.name} ${one.means} ${one.todo}`).not.toMatch(language);
     }
+  });
+});
+
+describe("findingGroupKey", () => {
+  it.each([
+    ["crap", "kind:crap"],
+    ["mutation", "kind:mutation"],
+    ["other.<metric>", "kind:other"],
+    ["a.b.<c>.d", "kind:a.b"],
+    ["<x>", "kind:"],
+  ])("reads %s as %s", (pattern, key) => {
+    expect(findingGroupKey(pattern)).toBe(key);
   });
 });

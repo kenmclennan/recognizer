@@ -1,4 +1,5 @@
-import { type FindingEntry, matchKind, type Sentence } from "recognizer";
+import type { PublishedFindingEntry } from "@recognizer/core";
+import { matchKind, type Sentence } from "recognizer";
 import type { InstalledSensors } from "./sensor-run";
 
 export type CatalogGroup = {
@@ -16,23 +17,9 @@ export type FindingCatalog = {
   sensorOf(key: string): string | undefined;
 };
 
-export function groupKeyOf(pattern: string): string {
-  const fixed: string[] = [];
-
-  for (const segment of pattern.split(".")) {
-    if (segment.startsWith("<")) {
-      break;
-    }
-
-    fixed.push(segment);
-  }
-
-  return `kind:${fixed.join(".")}`;
-}
-
-function groupOf(sensor: string, entry: FindingEntry): CatalogGroup {
+function groupOf(sensor: string, entry: PublishedFindingEntry): CatalogGroup {
   return {
-    key: groupKeyOf(entry.kind),
+    key: entry.groupKey,
     name: entry.group.name,
     help: { means: entry.group.means, todo: entry.group.todo },
     sensor,

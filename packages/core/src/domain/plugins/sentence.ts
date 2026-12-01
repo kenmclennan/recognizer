@@ -21,6 +21,10 @@ export interface FindingEntry {
   sentence: Sentence;
 }
 
+export interface PublishedFindingEntry extends FindingEntry {
+  groupKey: string;
+}
+
 export interface SentenceRecord {
   kind: string;
   summary: string;

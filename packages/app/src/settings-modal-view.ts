@@ -7,7 +7,6 @@ import {
   type Setting,
   type SettingsPane,
 } from "recognizer";
-import { configHash } from "./config-hash";
 import { button, el } from "./dom";
 import type { InstalledSensors, SensorInputs } from "./sensor-run";
 import {
@@ -97,6 +96,7 @@ export function openSettingsModal(deps: SettingsModalDeps): SettingsModal {
     repository: deps.repository,
   });
   let configText: string | null = null;
+  let configHash = "";
   let current = "";
   let busy = false;
   let notice: string | null = null;
@@ -480,7 +480,7 @@ export function openSettingsModal(deps: SettingsModalDeps): SettingsModal {
       if (edits.length > 0) {
         const written = await deps.port.writeRepositoryConfig(
           edits,
-          await configHash(configText),
+          configHash,
         );
 
         if (written.status === "refused") {
@@ -574,6 +574,7 @@ export function openSettingsModal(deps: SettingsModalDeps): SettingsModal {
 
         published = publish(schemas, "config");
         configText = inputs.configText;
+        configHash = inputs.configHash;
       }
 
       model = createSettingsModel({

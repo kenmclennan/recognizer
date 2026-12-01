@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -41,6 +42,36 @@ function registry(withDescriber: boolean) {
 
   return registryIo(registryFolderFor(directory));
 }
+
+const sha256 = (text: string | Buffer) =>
+  createHash("sha256").update(text).digest("hex");
+
+describe("the inputs reply publishes the config hash", () => {
+  it("is the SHA-256 of the config text read in the same call", () => {
+    const text = "sensors:\n  crap: {}\n";
+    const answer = readInputs(registry(false), repositoryWith(text));
+
+    expect(answer.configText).toBe(text);
+    expect(answer.configHash).toBe(sha256(text));
+  });
+
+  it("is the digest of the empty text for an absent config", () => {
+    const answer = readInputs(registry(false), repositoryWith(null));
+
+    expect(answer.configHash).toBe(sha256(""));
+  });
+
+  it("is the digest of this repository's own committed config", () => {
+    const root = repositoryWith(null);
+
+    copyFileSync(OWN_CONFIG, join(root, ".recognizer", "config.yaml"));
+
+    const answer = readInputs(registry(false), root);
+
+    expect(answer.configHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(answer.configHash).toBe(sha256(readFileSync(OWN_CONFIG)));
+  });
+});
 
 describe("the inputs reply reports the describer from the registry", () => {
   it("reports describerRegistered from the registry", () => {
@@ -199,6 +230,7 @@ describe("the inputs reply reads config and policy through their repositories", 
       ".recognizer/policy.yaml: boom: permission denied",
     ]);
     expect(answer.configText).toBeNull();
+    expect(answer.configHash).toBe("");
     expect(answer.policy).toBeNull();
     expect(answer.baseline?.length).toBeGreaterThan(0);
   });
