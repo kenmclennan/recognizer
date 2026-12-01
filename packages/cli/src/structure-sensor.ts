@@ -3,7 +3,7 @@ import {
   DEFAULT_STRUCTURE_SETTINGS,
   type StructureSettings,
 } from "@recognizer/core";
-import type { Config } from "./config-parse.js";
+import type { Config, StructureSettingsInput } from "./config-parse.js";
 
 export function resolveStructureSettings(
   config: Config | null,
@@ -14,7 +14,10 @@ export function resolveStructureSettings(
     return "off";
   }
 
-  const given = entry !== undefined && "command" in entry ? {} : (entry ?? {});
+  const given: StructureSettingsInput =
+    entry !== undefined && "command" in entry
+      ? {}
+      : ((entry ?? {}) as StructureSettingsInput);
 
   const defaults = DEFAULT_STRUCTURE_SETTINGS.warnings;
   const orphan = given.warnings?.orphan ?? true;

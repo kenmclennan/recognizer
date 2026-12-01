@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createAwakeClock } from "../src/awake-clock.js";
+import { createAwakeClock } from "../../src/domain/run/awake-clock.js";
 
 const HOUR = 3_600_000;
 

@@ -1,10 +1,5 @@
-import type {
-  Dependency,
-  Field,
-  Member,
-  Method,
-  Parameter,
-} from "@recognizer/core";
+import type { Dependency } from "../dependency.js";
+import type { Field, Member, Method, Parameter } from "../member.js";
 
 type MemberTag = NonNullable<Member["tags"]>[number];
 

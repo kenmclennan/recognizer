@@ -5,16 +5,20 @@ import {
   discoverPlugins,
   type FileKind,
   type FindingNote,
+  fieldTokens,
   findingsByModuleFrom,
   findMatches,
   listModules,
   MODULE_SORTS,
   type ModuleSort,
   measureFolders,
+  memberHeadTokens,
+  methodTokens,
   publishedPrinciplesOf,
   type Repository,
   type ShownMemberFacts,
   showModule,
+  tokensText,
 } from "@recognizer/core";
 import { PolicyAdapter } from "./adapters/filesystem/policy-adapter.js";
 import { documentKind } from "./adapters/filesystem/scan-translator.js";
@@ -26,12 +30,6 @@ import { metricsLine, metricsTable } from "./folder-metrics.js";
 import { freshScans } from "./freshness.js";
 import { loadFindings } from "./load-findings.js";
 import { manifestPorts } from "./manifest-ports.js";
-import {
-  fieldTokens,
-  memberHeadTokens,
-  methodTokens,
-  tokensText,
-} from "./member-tokens.js";
 
 interface Loaded {
   root: string;

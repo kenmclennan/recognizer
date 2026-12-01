@@ -1,54 +1,19 @@
-import type { Diagnosis } from "@recognizer/core";
+import type {
+  MarkerOrigin,
+  RunFailure,
+  RunGap,
+  ScanRunPhase,
+  ScanRunRecord,
+} from "@recognizer/core";
 import type { Io } from "./cli.js";
 import type { PhaseName } from "./run-log.js";
 import { processScope } from "./stop-scope.js";
 
+export type { MarkerOrigin, RunFailure, RunGap, ScanRunPhase, ScanRunRecord };
+
 export const STARTED_BY_VARIABLE = "RECOGNIZER_STARTED_BY";
 export const REFUSED_EXIT = 3;
 export const CRASHED_EXIT = 2;
-
-export type MarkerOrigin = "cli" | "app";
-
-export type ScanRunPhase =
-  | "checking"
-  | "refused"
-  | "running"
-  | "finished"
-  | "failed"
-  | "stopped";
-
-export interface RunGap {
-  id: string;
-  line: string;
-  needs: string[];
-}
-
-export interface RunFailure {
-  sensor: string;
-  suite: string | null;
-  code: Diagnosis["code"] | null;
-  reason: string;
-}
-
-export interface ScanRunRecord {
-  version: 5;
-  run_id: string;
-  pid: number;
-  pgid: number | null;
-  started_at: string;
-  started_by: MarkerOrigin;
-  repository: string;
-  sensors: string[];
-  describe: boolean;
-  suites: Record<string, string[]>;
-  phase: ScanRunPhase;
-  ended_at: string | null;
-  exit: number | null;
-  gaps: RunGap[];
-  failure: RunFailure | null;
-  commit: string | null;
-  ran: PhaseName[] | null;
-}
 
 export interface RunSummary {
   commit: string | null;

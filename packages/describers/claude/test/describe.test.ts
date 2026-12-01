@@ -407,8 +407,17 @@ describe("the call limit", () => {
   );
 
   it("keeps the awake clock copy identical to the library's", () => {
+    const library = readFileSync(
+      join(REPO, "packages/core/src/domain/run/awake-clock.ts"),
+      "utf8",
+    );
+    const system = readFileSync(
+      join(REPO, "packages/cli/src/awake-clock.ts"),
+      "utf8",
+    );
+
     expect(readFileSync(join(PACKAGE, "src/awake-clock.ts"), "utf8")).toBe(
-      readFileSync(join(REPO, "packages/cli/src/awake-clock.ts"), "utf8"),
+      `${library}\n${system.slice(system.indexOf("export function systemAwakeClock"))}`,
     );
   });
 });

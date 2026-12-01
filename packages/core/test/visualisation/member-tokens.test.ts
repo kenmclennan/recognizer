@@ -1,5 +1,6 @@
-import type { Dependency, Member } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
+import type { Dependency } from "../../src/domain/dependency.js";
+import type { Member } from "../../src/domain/member.js";
 import {
   classHeritage,
   fieldTokens,
@@ -8,7 +9,7 @@ import {
   type Token,
   tokensText,
   typeAliasTokens,
-} from "../src/index.js";
+} from "../../src/domain/visualisation/member-tokens.js";
 
 const roles = (tokens: Token[]) =>
   tokens.map((token) => `${token.role}:${token.text}`);
