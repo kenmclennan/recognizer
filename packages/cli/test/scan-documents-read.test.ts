@@ -150,5 +150,9 @@ describe("loadScans", () => {
     const read = readStructure(files);
 
     expect(read.scans.length + read.notices.length).toBe(files.length);
+
+    for (const { file, language } of read.scans) {
+      expect(language).toBe(/^scan\.(.+)\.json$/.exec(file)?.[1]);
+    }
   });
 });

@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { ScanDocuments } from "../../src/application/visualisation/ports/scan-documents.js";
 import {
+  languageOfScanFile,
   readScanFile,
   readStructure,
+  repositoryOfScans,
 } from "../../src/application/visualisation/read-scan-documents.js";
 import { Repository } from "../../src/domain/repository.js";
 
@@ -38,7 +40,36 @@ const scan = (version: number) =>
     foreign: [],
   });
 
+describe("languageOfScanFile", () => {
+  it.each([
+    ["scan.python.json", "python"],
+    ["scan.typescript.json", "typescript"],
+    ["scans/cache/scan.rust.json", "rust"],
+    ["scan.json", "unknown"],
+    ["notes.json", "unknown"],
+  ])("gives %s the language %s", (file, language) => {
+    expect(languageOfScanFile(file)).toBe(language);
+  });
+});
+
 describe("readStructure", () => {
+  it("carries each accepted scan's language and names the refused file", () => {
+    const { port } = portOf();
+    const read = readStructure(port, [
+      { file: "scan.python.json", text: scan(7) },
+      { file: "scan.go.json", text: scan(9) },
+      { file: "scan.typescript.json", text: scan(7) },
+    ]);
+
+    expect(read.scans.map((one) => one.language)).toEqual([
+      "python",
+      "typescript",
+    ]);
+    expect(read.notices).toEqual([
+      "scan.go.json has schema_version 9; this viewer reads 7",
+    ]);
+  });
+
   it("names exactly the two refused files among three, in input order", () => {
     const { port } = portOf();
     const read = readStructure(port, [
@@ -85,5 +116,27 @@ describe("readScanFile", () => {
     expect(readScanFile(port, "a.json", { validate: false }).ok).toBe(true);
     expect(modes).toHaveLength(2);
     expect(modes[1]).toBe("unchecked");
+  });
+});
+
+describe("repositoryOfScans", () => {
+  it("hands the port each accepted scan's language in order", () => {
+    const seen: (string | null)[][] = [];
+    const { port } = portOf();
+    const spying: ScanDocuments = {
+      ...port,
+      repository(inputs, mode) {
+        seen.push(inputs.map((one) => one.language));
+
+        return port.repository(inputs, mode);
+      },
+    };
+
+    repositoryOfScans(spying, [
+      { file: "scan.python.json", text: scan(7) },
+      { file: "scan.typescript.json", text: scan(7) },
+    ]);
+
+    expect(seen.at(-1)).toEqual(["python", "typescript"]);
   });
 });

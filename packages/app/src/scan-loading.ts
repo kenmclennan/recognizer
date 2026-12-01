@@ -44,16 +44,9 @@ export type Loaded = {
 };
 
 export function readRepositoryFiles(
-  documents: { file: string; document: unknown }[],
+  documents: { language: string; document: unknown }[],
 ): Repository {
-  return readRepository(
-    documents.map(({ file, document }) => ({
-      language:
-        /^scan\.(.+)\.json$/.exec(file.split("/").pop() ?? "")?.[1] ??
-        "unknown",
-      document,
-    })),
-  );
+  return readRepository(documents);
 }
 
 export function loadScans(report: ScanReport): Loaded {
@@ -62,11 +55,11 @@ export function loadScans(report: ScanReport): Loaded {
   const seen = new Set<string>();
   const modules: string[] = [];
 
-  for (const { file, document } of report.scans) {
+  for (const { file, language, document } of report.scans) {
     try {
       scans.push({
         file,
-        repository: readRepositoryFiles([{ file, document }]),
+        repository: readRepositoryFiles([{ language, document }]),
       });
     } catch (error) {
       notices.push(`${file} is not a valid scan: ${(error as Error).message}`);

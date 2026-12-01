@@ -1,4 +1,8 @@
-export type StructureScan = { file: string; document: unknown };
+export type StructureScan = {
+  file: string;
+  language: string;
+  document: unknown;
+};
 
 export type ScanReport = {
   scans: StructureScan[];

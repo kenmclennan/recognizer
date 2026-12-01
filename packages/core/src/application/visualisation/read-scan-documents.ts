@@ -5,7 +5,14 @@ import type { ScanDocuments } from "./ports/scan-documents.js";
 
 export interface StructureScan {
   file: string;
+  language: string;
   document: unknown;
+}
+
+export function languageOfScanFile(file: string): string {
+  return (
+    /^scan\.(.+)\.json$/.exec(file.split("/").pop() ?? "")?.[1] ?? "unknown"
+  );
 }
 
 export interface StructureRead {
@@ -58,20 +65,12 @@ function refusal(
     return `${file} is not a scan: it lacks the files, edges and foreign lists`;
   }
 
-  try {
-    documents.repository(
-      [
-        {
-          language:
-            /^scan\.(.+)\.json$/.exec(file.split("/").pop() ?? "")?.[1] ??
-            "unknown",
-          document,
-        },
-      ],
-      "validated",
-    );
+  const language = languageOfScanFile(file);
 
-    return { file, document };
+  try {
+    documents.repository([{ language, document }], "validated");
+
+    return { file, language, document };
   } catch (error) {
     return `${file} is not a valid scan: ${(error as Error).message}`;
   }
@@ -145,10 +144,7 @@ export function repositoryOfScans(
   }
 
   return documents.repository(
-    read.scans.map(({ file, document }) => ({
-      language: /^scan\.(.+)\.json$/.exec(file)?.[1] ?? "unknown",
-      document,
-    })),
+    read.scans.map(({ language, document }) => ({ language, document })),
     "validated",
   );
 }

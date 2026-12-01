@@ -38,6 +38,7 @@ describe("loadScans", () => {
       scans: [
         {
           file: "scan.python.json",
+          language: "python",
           document: scanDocument(["a.py", "b.py"]),
         },
       ],
@@ -54,10 +55,12 @@ describe("loadScans", () => {
       scans: [
         {
           file: "scan.python.json",
+          language: "python",
           document: scanDocument(["a.py", "shared"]),
         },
         {
           file: "scan.typescript.json",
+          language: "typescript",
           document: scanDocument(["shared", "b.ts"], {}, "typescript"),
         },
       ],
@@ -70,11 +73,32 @@ describe("loadScans", () => {
 
   it("carries the notices the service names", () => {
     const loaded = loadScans({
-      scans: [{ file: "scan.python.json", document: scanDocument(["a.py"]) }],
+      scans: [
+        {
+          file: "scan.python.json",
+          language: "python",
+          document: scanDocument(["a.py"]),
+        },
+      ],
       notices: ["scan.go.json is not valid JSON: nope"],
     });
 
     expect(loaded.modules).toEqual(["a.py"]);
     expect(loaded.notices).toEqual(["scan.go.json is not valid JSON: nope"]);
+  });
+
+  it("takes the language from the reply, not the file name", () => {
+    const loaded = loadScans({
+      scans: [
+        {
+          file: "scan.python.json",
+          language: "typescript",
+          document: scanDocument(["a.ts"], {}, "typescript"),
+        },
+      ],
+      notices: [],
+    });
+
+    expect(loaded.scans[0].repository.files[0].language).toBe("typescript");
   });
 });

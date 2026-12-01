@@ -952,6 +952,26 @@ describe("recognizer serve: confirm answers", () => {
   });
 });
 
+describe("recognizer serve: structure.read", () => {
+  it("replies each accepted scan with the language its file name gives", async () => {
+    const root = serveRoot();
+
+    root.io.files.writeFile(
+      `${cacheOf("/repo")}/scan.python.json`,
+      JSON.stringify(committedScan()),
+    );
+
+    const reply = (await root.call("structure.read", { repository: "/repo" }))
+      .ok as { scans: { file: string; language: string }[] };
+
+    expect(
+      reply.scans.map(({ file, language }) => ({ file, language })),
+    ).toEqual([{ file: "scan.python.json", language: "python" }]);
+
+    await root.close();
+  });
+});
+
 describe("recognizer serve: plans", () => {
   function plannable(registered: string[]) {
     const scenario = typescriptScenario({
