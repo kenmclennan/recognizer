@@ -16,6 +16,8 @@ import { type CliScenario, cliScenario } from "./support/cli-scenario.js";
 const NOT_MEASURED =
   "duplication not measured since the last scan: run recognizer scan\n" +
   "complexity not measured since the last scan: run recognizer scan\n";
+const PARTLY_CHECKED =
+  "partly checked: 9 files in python: the installed scanner publishes no supertype rules for them, so their supertype findings are unknown, not clean\n";
 const ALL = FIXTURE_LANGUAGES.map((one) => one.name);
 interface Rewritten {
   settings: Record<string, unknown> & { warnings: Record<string, unknown> };
@@ -71,8 +73,19 @@ describe("check in repository mode", () => {
 
     delete report.sensors;
 
-    expect(report).toEqual(expected);
-    expect(err).toBe(NOT_MEASURED);
+    expect(report.partly_checked).toEqual([
+      {
+        language: "python",
+        unchecked: ["supertype"],
+        files: expect.any(Array),
+      },
+    ]);
+    expect(report.partly_checked[0].files).toHaveLength(9);
+    expect(report).toEqual({
+      ...expected,
+      partly_checked: report.partly_checked,
+    });
+    expect(err).toBe(NOT_MEASURED + PARTLY_CHECKED);
   });
 
   it("prints the summary and the warnings as text on stdout only", async () => {
@@ -81,7 +94,7 @@ describe("check in repository mode", () => {
     expect(exit).toBe(1);
     expect(out).toContain("violations: 4, new: 4, fixed: 1");
     expect(out).toContain("warnings: ");
-    expect(err).toBe(NOT_MEASURED);
+    expect(err).toBe(NOT_MEASURED + PARTLY_CHECKED);
   });
 
   it("reports metrics and warnings only when there is no policy", async () => {
@@ -92,6 +105,7 @@ describe("check in repository mode", () => {
     expect(Object.keys(JSON.parse(out)).sort()).toEqual([
       "folder_metrics",
       "metrics",
+      "partly_checked",
       "sensors",
       "warnings",
     ]);
@@ -289,6 +303,102 @@ describe("check --scan with files no installed scanner publishes", () => {
 
   it("exits the same whether or not the language is published", async () => {
     expect((await replay(["typescript"])).code).toBe((await replay()).code);
+  });
+});
+
+describe("check --scan with a partly checked language", () => {
+  const pythonPaths = () =>
+    checkScan.modules
+      .filter((one: { language: string }) => one.language === "python")
+      .map((one: { id: string }) => one.id)
+      .sort();
+
+  const replay = async (languages: string[], scan: object = checkScan) => {
+    const scenario = checkScenario({
+      files: { "x.json": scan },
+      cache: false,
+      languages,
+    });
+    const result = await scenario.run([
+      "check",
+      "--scan",
+      `${scenario.repository}/x.json`,
+    ]);
+
+    return { code: result.exit, out: JSON.parse(result.out), err: result.err };
+  };
+
+  it("prints a partly checked line and partly_checked for python", async () => {
+    const { out, err } = await replay(ALL);
+
+    expect(pythonPaths().length).toBeGreaterThan(0);
+    expect(out.partly_checked).toEqual([
+      { language: "python", unchecked: ["supertype"], files: pythonPaths() },
+    ]);
+    expect(err).toContain(
+      `partly checked: ${pythonPaths().length} files in python:`,
+    );
+    expect(err).toContain("supertype findings are unknown, not clean");
+    expect(err).not.toContain("typescript");
+  });
+
+  it("exits as it does for the unknown-language run", async () => {
+    expect((await replay(ALL)).code).toBe((await replay(["typescript"])).code);
+  });
+
+  it("calls an unpublished language unknown, never partly checked", async () => {
+    const { out, err } = await replay(["typescript"]);
+
+    expect(out).toHaveProperty("unknown_files");
+    expect(out).not.toHaveProperty("partly_checked");
+    expect(err).not.toContain("partly checked:");
+  });
+
+  it("names both missing kinds for a typescript scan", async () => {
+    const typescriptScan = {
+      ...checkScan,
+      modules: [
+        { id: "web/a.ts", language: "typescript", kind: "module", members: [] },
+        { id: "web/b.ts", language: "typescript", kind: "module", members: [] },
+      ],
+      edges: [],
+      foreign: [],
+    };
+    const { err } = await replay(["typescript"], typescriptScan);
+
+    expect(err).toContain(
+      "partly checked: 2 files in typescript: the installed scanner publishes no supertype and private-import rules for them, so their supertype and private-import findings are unknown, not clean\n",
+    );
+  });
+});
+
+describe("check in repository mode with a partly checked language", () => {
+  it("adds partly_checked to the report", async () => {
+    const { out } = await checkScenario().check(["--json"]);
+    const report = JSON.parse(out);
+
+    expect(report.partly_checked).toHaveLength(1);
+    expect(report.partly_checked[0].language).toBe("python");
+    expect(report.partly_checked[0].unchecked).toEqual(["supertype"]);
+    expect(report.partly_checked[0].files.length).toBeGreaterThan(0);
+  });
+
+  it("prints the line on stderr only", async () => {
+    const { out, err } = await checkScenario().check([]);
+
+    expect(err).toContain("partly checked: ");
+    expect(out).not.toContain("partly checked:");
+  });
+
+  it("narrows files to the named file", async () => {
+    const scenario = checkScenario();
+    const first = JSON.parse((await scenario.check(["--json"])).out)
+      .partly_checked[0].files[0];
+    const { out } = await scenario.check(["--json", first]);
+
+    expect(JSON.parse(out).partly_checked).toEqual([
+      { language: "python", unchecked: ["supertype"], files: [first] },
+    ]);
   });
 });
 

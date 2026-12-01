@@ -88,7 +88,9 @@ describe("check never reports unmeasured parts as measured", () => {
     expect(structureStatus(out).status).toBe("ran");
     expect(structureStatus(out)).not.toHaveProperty("not_measured");
     expect(structureStatus(out).settings.duplication).toBeDefined();
-    expect(err).toBe("");
+    expect(err).toBe(
+      "partly checked: 9 files in python: the installed scanner publishes no supertype rules for them, so their supertype findings are unknown, not clean\n",
+    );
   });
 
   it("drops duplication findings stored by another version", async () => {

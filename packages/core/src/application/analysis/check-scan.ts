@@ -4,6 +4,7 @@ import {
   LONG_FUNCTION,
 } from "../../domain/function-length.js";
 import { InvalidRequest } from "../../domain/invalid-request.js";
+import { partlyCheckedOf } from "../../domain/partly-checked.js";
 import type { PolicyRule } from "../../domain/policy-rule.js";
 import type { Repository } from "../../domain/repository.js";
 import type { StructureSettings } from "../../domain/structure-settings.js";
@@ -70,12 +71,13 @@ export function checkScan(
     ports.analysis.reportPolicyProblems("", repository, rules, say, policyFile);
   }
 
+  const languageRules = ports.languages.rules();
   const sensed = senseStructure(
     repository,
     rules,
     REPLAY_SETTINGS,
     { commit: "", modified: false },
-    new LanguageBehaviour(ports.languages.rules()),
+    new LanguageBehaviour(languageRules),
   );
   const warnings = warningsOf([sensed.document]);
   const shared = {
@@ -84,6 +86,7 @@ export function checkScan(
     folderMetrics: sensed.folder_metrics,
     sensors: [],
     unknownFiles: sensed.document.unknownFiles ?? null,
+    partlyChecked: partlyCheckedOf(repository, languageRules),
   };
 
   if (rules === null) {
