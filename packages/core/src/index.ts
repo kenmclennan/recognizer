@@ -281,6 +281,7 @@ export * from "./domain/language-rule.js";
 export * from "./domain/member.js";
 export * from "./domain/missed-modules.js";
 export * from "./domain/neighbours.js";
+export * from "./domain/overlay-rules.js";
 export * from "./domain/path.js";
 export * from "./domain/phase-recorder.js";
 export * from "./domain/plugin-event.js";
