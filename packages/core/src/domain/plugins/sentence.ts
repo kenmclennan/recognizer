@@ -132,6 +132,45 @@ function elementwise(
   return mapped.length === 0 ? undefined : mapped;
 }
 
+function finiteNumber(value: unknown): number | undefined {
+  const number = Number(value);
+
+  return Number.isFinite(number) ? number : undefined;
+}
+
+function rounded(
+  value: unknown,
+  round: (number: number) => number,
+): string | undefined {
+  const number = finiteNumber(value);
+  const result = number === undefined ? undefined : finiteNumber(round(number));
+
+  return result === undefined ? undefined : String(result);
+}
+
+function allOrNothing(
+  value: unknown,
+  apply: (element: unknown) => unknown,
+): unknown {
+  if (!Array.isArray(value)) {
+    return apply(value);
+  }
+
+  const mapped = value.map(apply);
+
+  return mapped.length === 0 || mapped.some((element) => element === undefined)
+    ? undefined
+    : mapped;
+}
+
+function maxOf(value: unknown): number | undefined {
+  const numbers = elements(value).map(finiteNumber);
+
+  return numbers.length === 0 || numbers.some((number) => number === undefined)
+    ? undefined
+    : Math.max(...(numbers as number[]));
+}
+
 function elements(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [value];
 }
@@ -181,13 +220,13 @@ function apply(value: unknown, how: string): unknown {
   }
 
   if (name === "num") {
-    return elementwise(value, (element) =>
-      String(Math.round(Number(element) * 100) / 100),
+    return allOrNothing(value, (element) =>
+      rounded(element, (number) => Math.round(number * 100) / 100),
     );
   }
 
   if (name === "whole") {
-    return elementwise(value, (element) => String(Math.round(Number(element))));
+    return allOrNothing(value, (element) => rounded(element, Math.round));
   }
 
   if (name === "span") {
@@ -207,7 +246,7 @@ function apply(value: unknown, how: string): unknown {
   }
 
   if (name === "max") {
-    return Math.max(...elements(value).map(Number));
+    return maxOf(value);
   }
 
   if (name === "join") {
@@ -223,10 +262,10 @@ function apply(value: unknown, how: string): unknown {
   }
 
   if (name === "minus") {
-    return Number(value) - Number(first);
+    return finiteNumber(Number(value) - Number(first));
   }
 
-  return String(Math.round(Number(value) * 100));
+  return rounded(value, (number) => Math.round(number * 100));
 }
 
 function evaluate(

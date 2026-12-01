@@ -203,6 +203,65 @@ describe("renderSentence", () => {
     });
   });
 
+  describe("a present value that is not a finite number", () => {
+    const one = (expression: string, a: unknown) =>
+      rendered([[{ text: `{${expression}}` }]], { a });
+
+    it.each(["num", "whole", "percent", "minus:1", "max"])(
+      "renders the summary for a non-numeric value, for the format %s",
+      (format) => {
+        expect(one(`a|${format}`, 1.5)).not.toBe("the summary");
+
+        for (const bad of ["abc", "Infinity", {}]) {
+          const text = one(`a|${format}`, bad);
+
+          expect(text).toBe("the summary");
+          expect(text).not.toContain("NaN");
+          expect(text).not.toContain("Infinity");
+        }
+      },
+    );
+
+    it("a result that overflows is absent", () => {
+      expect(one("a|num", 1e308)).toBe("the summary");
+      expect(one("a|percent", 1e308)).toBe("the summary");
+      expect(one("a|whole", 1e308)).toBe("1e+308");
+    });
+
+    it("a non-numeric element makes the whole list absent", () => {
+      expect(one("a|num", [1, "x"])).toBe("the summary");
+      expect(one("a|num", [1, 2])).toBe("1,2");
+      expect(one("a|max", [1, "x"])).toBe("the summary");
+      expect(one("a|max", [1, "2"])).toBe("2");
+    });
+
+    it("max over an empty plain array is absent", () => {
+      expect(one("a|max", [])).toBe("the summary");
+      expect(one("a|max", [0])).toBe("0");
+      expect(one("a|max", [-1])).toBe("-1");
+    });
+
+    it("a chain stays absent after a non-number", () => {
+      expect(one("a|minus:1|plural:x:y", "abc")).toBe("the summary");
+      expect(one("a|minus:1|plural:x:y", 3)).toBe("y");
+    });
+
+    it("a numeric string still renders", () => {
+      expect(one("a|num", "2.5")).toBe("2.5");
+      expect(one("a|whole", "2.5")).toBe("3");
+    });
+
+    it("a number format in a condition on a non-number is false", () => {
+      const parts = (has: string) => [
+        [{ when: [{ has }], text: "chosen" }, { text: "fallback" }],
+      ];
+
+      expect(rendered(parts("a|num"), { a: "abc" })).toBe("fallback");
+      expect(rendered(parts("a|num"), { a: 1 })).toBe("chosen");
+      expect(rendered(parts("a|max"), { a: [] })).toBe("fallback");
+    });
+  });
+
   it("a wildcard path skips elements without the field", () => {
     const evidence = { m: [{ lines: [1, 2] }, {}, { lines: [3, 9] }] };
 

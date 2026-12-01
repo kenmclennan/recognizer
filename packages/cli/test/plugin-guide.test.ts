@@ -173,6 +173,10 @@ describe("recognizer help plugin-guide", () => {
     expect(pluginGuide()).toContain("show its summary");
   });
 
+  it("says a non-number shows the summary", () => {
+    expect(pluginGuide()).toContain("not a finite number");
+  });
+
   it("never says help plugins", () => {
     expect(pluginGuide()).not.toContain("help plugins");
   });
