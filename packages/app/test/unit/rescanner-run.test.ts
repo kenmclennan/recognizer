@@ -5445,6 +5445,74 @@ describe("the failure messages and refusals only the real root reaches", () => {
   });
 });
 
+describe("external while a start awaits its attach reply", () => {
+  it("reads a command-line run as external before the attach reply arrives", async () => {
+    const flight = new Gate();
+    const { root, host } = await begin(
+      { alpha: {} },
+      { alignedWallClock: true, holds: { "scan.start": flight } },
+    );
+    const at = root.io.timers.now();
+
+    root.io.files.writeFile(
+      `${root.repository}/.recognizer/cache/scan-running.json`,
+      JSON.stringify({
+        version: 5,
+        run_id: "run-from-the-command-line",
+        pid: 4242,
+        pgid: 4242,
+        started_at: new Date(at).toISOString(),
+        started_by: "cli",
+        repository: root.repository,
+        sensors: ["alpha"],
+        describe: false,
+        suites: {},
+        phase: "running",
+        ended_at: null,
+        exit: null,
+        gaps: [],
+        failure: null,
+        commit: null,
+        ran: null,
+      }),
+    );
+    await root.service.signal(3000);
+    await reaches(root, () =>
+      host.runView?.().run?.state === "running" ? true : undefined,
+    );
+
+    flight.hold();
+    void host.run(null);
+    await root.service.signal(100);
+
+    expect(host.runView?.().run?.state).toBe("running");
+    expect(host.runView?.().run?.startedBy).toBe("cli");
+    expect(host.external?.()).toBe(true);
+
+    flight.open();
+    await root.service.signal(2000);
+  });
+
+  it("keeps the app's own run not external while it starts", async () => {
+    const gate = gated();
+    const { root, host } = await begin(
+      { alpha: { gate } },
+      { alignedWallClock: true },
+    );
+
+    void host.run(null);
+    await reaches(root, () =>
+      host.runView?.().run?.state === "running" ? true : undefined,
+    );
+
+    expect(host.runView?.().run?.state).toBe("running");
+    expect(host.external?.()).toBe(false);
+
+    gate.open();
+    await root.service.signal(2000);
+  });
+});
+
 describe("an attached result against the scan's own record", () => {
   it("ends once with the scan's own finished record when attaching to a scan that finished before the outcome", async () => {
     const replies: Record<string, unknown> = {};
