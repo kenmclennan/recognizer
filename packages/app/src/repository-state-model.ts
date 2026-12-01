@@ -240,7 +240,7 @@ export function storedResultsOf(documents: ResultDocuments): StoredResults {
   const freshness: StoredResults["freshness"] = {};
 
   for (const [name, one] of Object.entries(documents.plugins)) {
-    const { modifiedMs } = one;
+    const modifiedMs = one.modifiedMs ?? null;
 
     if (one.findingsProblem !== null) {
       findings.refused.push({ name, reason: one.findingsProblem });

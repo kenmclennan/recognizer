@@ -38,7 +38,7 @@ export interface PluginResults {
   overlay: Overlay | null;
   findingsProblem: string | null;
   overlayProblem: string | null;
-  modifiedMs: number | null;
+  modifiedMs?: number | null;
   freshness: DocumentFreshness | null;
   measured: string[] | null;
   shown: Finding[] | null;
@@ -92,7 +92,7 @@ export function readPluginResults(
       overlay: null,
       findingsProblem: null,
       overlayProblem: null,
-      modifiedMs: reportedMs(state, name),
+      ...(name === "structure" ? {} : { modifiedMs: reportedMs(state, name) }),
       freshness: null,
       measured: null,
       shown: null,
