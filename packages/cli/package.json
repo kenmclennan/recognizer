@@ -18,6 +18,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./sensor-library": {
+      "types": "./dist/sensor-library.d.ts",
+      "default": "./dist/sensor-library.js"
     }
   },
   "scripts": {

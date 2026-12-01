@@ -1,0 +1,44 @@
+name: sensor-structure
+
+on:
+  pull_request:
+    paths:
+      - packages/sensor-structure/**
+      - packages/core/**
+      - packages/cli/**
+      - packages/scanners/python/**
+      - packages/scanners/typescript/**
+      - fixtures/structure/plugin-parity/**
+      - schema/**
+      - package.json
+      - package-lock.json
+      - biome.json
+      - .github/workflows/sensor-structure.yml
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref == 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: ./.github/actions/install-uv
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: uv sync --locked --project packages/scanners/python
+      - run: npm run lint -w packages/sensor-structure
+      - run: npm run build -w recognizer
+      - run: npm run build -w recognizer-scan-typescript
+      - run: npm run build -w packages/sensor-structure
+      - run: npm test -w packages/sensor-structure

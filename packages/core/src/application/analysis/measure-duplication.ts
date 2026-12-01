@@ -37,7 +37,7 @@ const DECODER = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 export interface MeasurePorts {
   source: SourceFiles;
   digest: Digest;
-  findings: FindingsRepository;
+  findings: Pick<FindingsRepository, "readUnitCache" | "writeUnitCache">;
 }
 
 export function unitsInSource(

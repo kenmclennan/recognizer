@@ -1,0 +1,6 @@
+entry:
+  - src/main.ts
+
+forbid:
+  - from: [src/domain/**]
+    to: [src/adapters/**]

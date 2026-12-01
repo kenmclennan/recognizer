@@ -9,6 +9,7 @@ on:
       - packages/sensors/**
       - packages/app/src/**
       - packages/describers/**
+      - packages/sensor-structure/**
       - tools/scripts/**
       - tools/packaging/**
       - docs/policies/**
@@ -50,6 +51,7 @@ jobs:
       - run: npm run build -w recognizer-scan-typescript
       - run: npm run build -w recognizer-describe-claude
       - run: npm run build -w packages/cli
+      - run: npm run build -w recognizer-sense-structure
       - run: npm test -w packages/core
       - run: npm test -w packages/cli
         env:
@@ -116,6 +118,7 @@ jobs:
       - run: npm run build -w packages/cli
       - run: npm run build -w recognizer-scan-typescript
       - run: npm run build -w recognizer-describe-claude
+      - run: npm run build -w recognizer-sense-structure
       - run: |
           version=$(node packages/app/scripts/stamp-version.mjs committed "${{ matrix.unit }}")
           node tools/scripts/build-plugin.mjs "${{ matrix.unit }}" "$version" "$RUNNER_TEMP/plugin-${{ matrix.unit }}"
