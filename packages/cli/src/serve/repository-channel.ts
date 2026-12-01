@@ -1,4 +1,5 @@
 import {
+  type PendingStart,
   type RepositoryState,
   type RepositoryStateDependencies,
   RepositoryStateHolder,
@@ -61,11 +62,8 @@ export class RepositoryChannel {
     return found;
   }
 
-  planned(
-    repository: string,
-    plannedMs: Readonly<Record<string, number>> | null,
-  ): void {
-    this.heldFor(repository).holder.expectPlan(plannedMs);
+  expectStart(repository: string, start: PendingStart | null): void {
+    this.heldFor(repository).holder.expectStart(start);
   }
 
   state(repository: string): RepositoryState {

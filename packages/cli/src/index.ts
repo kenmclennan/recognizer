@@ -125,6 +125,7 @@ export {
   type PublishedKeys,
   parseCard,
   planFor,
+  plannedWorkOf,
   planScan,
   policyCommands,
   principleName,
@@ -193,7 +194,6 @@ export {
   violationId,
   violationText,
   visibleSuiteTicks,
-  workOf,
 } from "@recognizer/core";
 export {
   parseBaseline,

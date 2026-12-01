@@ -1,5 +1,9 @@
 import { resolve } from "node:path";
-import type { DescribeIntent, ScanRequest } from "@recognizer/core";
+import type {
+  DescribeIntent,
+  PendingStart,
+  ScanRequest,
+} from "@recognizer/core";
 import type { ScopeFiles } from "./scope-staging.js";
 import { ArgsError, suiteMap, text, textList } from "./wire.js";
 
@@ -11,6 +15,7 @@ export interface StartArguments {
   flags: string[];
   planned: Record<string, number> | null;
   plannedFault: string | null;
+  pending: PendingStart;
 }
 
 const PLANNED_FAULT =
@@ -80,6 +85,12 @@ export function parseStart(args: Record<string, unknown>): StartArguments {
     suites,
     planned,
     plannedFault: fault,
+    pending: {
+      analysis,
+      describe: describe !== false,
+      sense,
+      planned,
+    },
     flags: [
       "--json",
       ...(describe === false

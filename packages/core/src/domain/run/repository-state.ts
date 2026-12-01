@@ -3,6 +3,7 @@ import type { PluginOutcome } from "./plugin-outcome.js";
 import type { FreshnessView } from "./result-freshness.js";
 import type { ResultsView } from "./result-set.js";
 import type { RunView } from "./run.js";
+import type { RunningWork } from "./running-work.js";
 import type { SensorRegistryView } from "./sensor-registry.js";
 import type { SensorRowState } from "./sensor-row-state.js";
 import type { AnalysisDescriptor } from "./structural-analysis.js";
@@ -25,4 +26,5 @@ export interface RepositoryState {
   outcomes: Record<string, PluginOutcome>;
   structure: StructureRowState;
   descriptions: DescriptionLines;
+  work: RunningWork;
 }

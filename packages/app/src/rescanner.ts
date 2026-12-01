@@ -2,6 +2,7 @@ import {
   boundReason,
   type Diagnosis,
   type PluginOutcome,
+  type RunningWork,
   type RunView,
   STRUCTURAL_ANALYSIS_MANIFEST,
 } from "@recognizer/core";
@@ -23,7 +24,6 @@ import type { Loaded } from "./scan-loading";
 import {
   DESCRIBE_KEY,
   effectiveTicks,
-  NO_RUN,
   type RowSensor,
   type RunState,
   type ScanTicks,
@@ -56,6 +56,7 @@ export type ProgressUpdate = {
 export type RunSnapshotPort = {
   run: () => RunView | null;
   outcomes: () => Record<string, PluginOutcome>;
+  work: () => RunningWork;
   onRun: (handler: (run: RunView | null) => void) => () => void;
 };
 
@@ -192,7 +193,6 @@ export function createRescanner<Carried>(
   let ticks: ScanTicks = DEFAULT_TICKS;
   let remembered = false;
   let ticksLoaded = false;
-  let run: Pick<RunState, "running" | "started"> = NO_RUN;
   let progressRunId: string | null = null;
   let overlay: ProgressOverlay = NO_OVERLAY;
   let processed: RunView | null = null;
@@ -256,7 +256,11 @@ export function createRescanner<Carried>(
   }
 
   function publish() {
-    const line = scanningLine(rows, run.started, progressNow());
+    const line = scanningLine(
+      rows,
+      ports.snapshot.work().started,
+      progressNow(),
+    );
 
     emit({
       scanning:
@@ -483,38 +487,19 @@ export function createRescanner<Carried>(
     }
   }
 
-  function settleStopped(name: string) {
-    const running = run.running.filter((one) => one !== name);
-    const next = running.find((one) => one !== DESCRIBE_KEY) ?? null;
-
-    run = {
-      ...run,
-      running,
-      started: run.started === name ? next : run.started,
-    };
-  }
-
   type Effect = () => Promise<void> | void;
 
   function applyChange(change: RunChange): Effect | null {
     switch (change.kind) {
       case "describe-started":
-        run = { ...run, started: DESCRIBE_KEY };
-
         return null;
       case "described":
         return () => ports.describedLine();
       case "describe-ended":
-        settleStopped(DESCRIBE_KEY);
-
         return null;
       case "sense-started":
-        run = { ...run, started: change.name };
-
         return null;
       case "sense-ended":
-        settleStopped(change.name);
-
         if (change.outcome === "failed") {
           postFailure(change.name, change.reason);
         }
@@ -645,10 +630,6 @@ export function createRescanner<Carried>(
     ];
     resetProgress();
     progressRunId = scan.run_id;
-    run = {
-      running: [...(scan.describe ? [DESCRIBE_KEY] : []), ...scan.sensors],
-      started: null,
-    };
     ports.post({
       kind: "info",
       text: startedText(names(scan.sensors.map(display), scan.describe)),
@@ -733,7 +714,6 @@ export function createRescanner<Carried>(
     }
 
     liveRunId = null;
-    run = { ...run, running: [], started: null };
     starting = null;
 
     if (scan.phase === "refused") {
@@ -778,7 +758,6 @@ export function createRescanner<Carried>(
     if (own === null) {
       queueSeen = seenRun;
       owesSettle = await drain(true);
-      run = { ...run, running: [], started: null };
     }
 
     const message = endText(scan);
@@ -850,7 +829,6 @@ export function createRescanner<Carried>(
   async function vanished() {
     liveRunId = null;
     begunRunId = null;
-    run = { ...run, running: [], started: null };
     resetProgress();
     emit({ scanning: null });
 
@@ -1220,15 +1198,6 @@ export function createRescanner<Carried>(
       })),
     ];
 
-    run = {
-      running: [
-        ...(plan.analysis ? [ANALYSIS_KEY] : []),
-        ...(plan.describe ? [DESCRIBE_KEY] : []),
-        ...plan.sense,
-      ],
-      started: null,
-    };
-
     resetProgress();
     startedFrom = record?.run_id ?? null;
     ownRunId = null;
@@ -1294,7 +1263,6 @@ export function createRescanner<Carried>(
         ? { since: scanStartedWall, after: startedFrom }
         : null;
     liveRunId = null;
-    run = { ...run, running: [], started: null };
 
     if (
       (result.status === "gaps" &&
@@ -1471,7 +1439,7 @@ export function createRescanner<Carried>(
         }
       }
 
-      return { ...run, failures, diagnoses, ranAt };
+      return { ...ports.snapshot.work(), failures, diagnoses, ranAt };
     },
     running: () => {
       const held = ports.snapshot.run();

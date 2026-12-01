@@ -99,7 +99,7 @@ export function suitesForSense(
   return Object.keys(sensed).length > 0 ? sensed : undefined;
 }
 
-export function workOf(
+export function plannedWorkOf(
   describe: number | null,
   sense: string[],
   scoped: number | null,
@@ -160,7 +160,7 @@ export function planFor(
       dropped: phases.dropped,
       modules: total,
       idle: false,
-      work: workOf(
+      work: plannedWorkOf(
         phases.describe ? total : null,
         phases.sense,
         scope !== null && any ? scope.length : null,
@@ -216,7 +216,7 @@ export function planFor(
     dropped: phases.dropped,
     modules: changed.length,
     idle: !describe && sense.length === 0 && !anyGap && changed.length === 0,
-    work: workOf(
+    work: plannedWorkOf(
       describe ? gapOfRow(DESCRIBE_KEY).length + unscanned.length : null,
       sense,
       planModules === null ? null : planModules.length,

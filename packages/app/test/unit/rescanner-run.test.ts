@@ -216,6 +216,7 @@ const changeSource = (root: Root) => {
 async function planned(
   script: SensorsScript[string],
   progress: string,
+  until: (text: string | null) => boolean,
 ): Promise<(string | null)[]> {
   const gate = gated();
   const { root, opened, host } = await begin({
@@ -226,6 +227,9 @@ async function planned(
   host.run(null, plan);
   await reaches(root, () =>
     host.runState().started === "alpha" ? true : undefined,
+  );
+  await reaches(root, () =>
+    root.view.progress.some(until) ? true : undefined,
   );
   await root.service.signal(500);
 
@@ -553,6 +557,34 @@ describe("createRescanner", () => {
     });
   });
 
+  it("shows the planned sensors as running before the marker is written", async () => {
+    const gate = new Gate();
+    const { root, host } = await begin(
+      { alpha: {}, beta: {} },
+      {
+        alignedWallClock: true,
+        override: { "recognizer-scan-typescript": typescriptScanner({ gate }) },
+      },
+    );
+
+    gate.hold();
+    host.run(null);
+
+    await reaches(root, () =>
+      host.runState().running.length > 0 ? true : undefined,
+    );
+
+    const during = host.runState();
+
+    expect(during.running).toEqual(["structure", "alpha", "beta"]);
+    expect(during.started).toBeNull();
+
+    gate.open();
+    await reaches(root, postedText(root, /^Scan complete/));
+
+    expect(host.runState().running).toEqual([]);
+  });
+
   it("keeps every sensor's last entry and posts the end message when the run ends within one tick", async () => {
     const { root, opened, host } = await begin(
       {
@@ -711,14 +743,14 @@ describe("createRescanner", () => {
       host.runState().started === "alpha" ? true : undefined,
     );
 
-    expect(host.runState().running).toEqual(["alpha", "beta"]);
+    expect(host.runState().running).toEqual(["structure", "alpha", "beta"]);
 
     alpha.open();
     await reaches(root, () =>
       host.runState().started === "beta" ? true : undefined,
     );
 
-    expect(host.runState().running).toEqual(["beta"]);
+    expect(host.runState().running).toEqual(["structure", "beta"]);
     expect(Object.keys(host.runState().ranAt)).toEqual(["alpha"]);
     expect(root.view.loaded()?.sensors).toEqual(
       expect.arrayContaining([
@@ -1028,6 +1060,12 @@ describe("createRescanner", () => {
     await settledRun(root, opened);
     states.release();
     records.release(endedRecord);
+    await reaches(root, () =>
+      (root.view.explorer()?.loads.length ?? 0) > loaded &&
+      postedText(root, /^Describe wrote 15 lines/)() !== undefined
+        ? true
+        : undefined,
+    );
     await root.service.signal(1500);
 
     expect((root.view.explorer()?.loads.length ?? 0) - loaded).toBe(1);
@@ -1417,7 +1455,7 @@ describe("createRescanner", () => {
     await settledRun(root, opened);
 
     expect(seen[0]).toEqual({
-      running: ["describe", "alpha", "beta"],
+      running: ["structure", "describe", "alpha", "beta"],
       started: "describe",
     });
     expect(seen[1]?.running).not.toContain("describe");
@@ -1590,6 +1628,26 @@ describe("createRescanner", () => {
     expect(root.view.explorers.length).toBe(1);
     expect(root.view.explorer()?.loads).toHaveLength(1);
     expect(root.view.explorer()?.carries).toBe(0);
+  });
+
+  it("replaces once when two refreshes sense the same new data at the same time", async () => {
+    const hold = new Gate();
+    const { root, host } = await begin(
+      { alpha: {} },
+      { holds: { "inputs.read": hold } },
+    );
+
+    hold.hold();
+    setBaseline(root, ["p0"]);
+    host.refresh();
+    host.refresh();
+    await root.service.signal(100);
+    hold.open();
+    await reaches(root, loadsReach(root, 2));
+    await root.service.signal(200);
+
+    expect(root.view.explorer()?.loads).toHaveLength(2);
+    expect(baselines(root)).toEqual([null, [entry("p0")]]);
   });
 
   it("replaces again when a refresh senses changed data", async () => {
@@ -2659,6 +2717,7 @@ describe("createRescanner", () => {
     const running = await planned(
       { before: [event({ event: "start", total: 1, unit: "suites" })] },
       "Running Alpha\u2026",
+      (text) => text?.startsWith("Running Alpha\u2026 ") === true,
     );
 
     expect(running.length).toBeGreaterThan(0);
@@ -2674,6 +2733,7 @@ describe("createRescanner", () => {
     const running = await planned(
       { before: [event({ event: "start", total: 1, unit: "suites" })] },
       "Running Alpha\u2026",
+      (text) => text === "Alpha: 0 of 1 suites",
     );
 
     expect(running).toContain("Alpha: 0 of 1 suites");
@@ -2691,6 +2751,7 @@ describe("createRescanner", () => {
         ],
       },
       "Running Alpha\u2026",
+      (text) => text === "Alpha: 2 of 9 widgets",
     );
 
     expect(running).toContain("Alpha: 2 of 9 widgets");
@@ -2734,7 +2795,9 @@ describe("the preflight flow", () => {
       hold.release();
     }
 
-    await root.service.signal(500);
+    await reaches(root, () =>
+      host.runView?.().starting === null ? true : undefined,
+    );
 
     expect(host.runView?.().starting).toBeNull();
     expect(host.runView?.().run?.id).toEqual(expect.any(String));
@@ -2782,7 +2845,12 @@ describe("the preflight flow", () => {
 
     host.run(null);
     await settledRun(root, opened);
-    await root.service.signal(1500);
+    await reaches(root, () =>
+      host.runView?.().run?.state === "refused" &&
+      host.runView?.().starting === null
+        ? true
+        : undefined,
+    );
 
     expect(host.runView?.().run?.state).toBe("refused");
     expect(host.runView?.().run?.gaps.map((gap) => gap.line)).toEqual([
@@ -2945,7 +3013,12 @@ describe("the preflight flow", () => {
     );
     gate.open();
     await settledRun(root, opened);
-    await root.service.signal(500);
+    await reaches(root, () =>
+      host.runView?.().run?.state === "finished" &&
+      root.view.progress.at(-1) === null
+        ? true
+        : undefined,
+    );
 
     expect(atUpdate.length).toBeGreaterThan(0);
     expect(atUpdate[0]).not.toBeNull();
@@ -3516,6 +3589,23 @@ describe("one fold of the run record", () => {
     },
   };
 
+  const folded =
+    (
+      scenario: Scenario,
+      root: Root,
+      adopts: ReturnType<typeof adoptions>,
+      since: { posts: number; adopts: number },
+      host: { running(): boolean },
+    ) =>
+    () =>
+      host.running() === false &&
+      root.view.progress.at(-1) === null &&
+      adopts.count() > since.adopts &&
+      (scenario.endsWith === null ||
+        postedText(root, scenario.endsWith)() !== undefined)
+        ? true
+        : undefined;
+
   const open = async (scenario: Scenario) => {
     const adopts = adoptions();
     const gate = gated();
@@ -3554,6 +3644,7 @@ describe("one fold of the run record", () => {
     }
 
     await settledRun(root, opened);
+    await reaches(root, folded(scenario, root, adopts, since, host));
     await root.service.signal(2000);
 
     return effects(root, adopts, since, host);
@@ -3576,6 +3667,11 @@ describe("one fold of the run record", () => {
 
     await untilTogether(root, other, () =>
       host.running() === false ? true : undefined,
+    );
+    await untilTogether(
+      root,
+      other,
+      folded(scenario, root, adopts, since, host),
     );
     await other.advance(2000);
     await root.service.signal(2000);
@@ -4017,12 +4113,19 @@ describe("createRescanner", () => {
       const made = await outside();
       const { root, host, other } = made;
 
+      await reaches(root, () =>
+        root.view.progress.at(-1) !== null ? true : undefined,
+      );
+
       expect(host.running()).toBe(true);
       expect(root.view.progress.at(-1)).not.toBeNull();
 
       other.send("scan.stop", { repository: root.repository });
       await untilTogether(root, other, () =>
         host.running() === false ? true : undefined,
+      );
+      await reaches(root, () =>
+        root.view.progress.at(-1) === null ? true : undefined,
       );
 
       expect(root.view.progress.at(-1)).toBeNull();
@@ -4042,10 +4145,17 @@ describe("createRescanner", () => {
       it(`clears the running line and the running state when the snapshot reports the run ${ending}`, async () => {
         const made = await outside();
 
+        await reaches(made.root, () =>
+          made.root.view.progress.at(-1) !== null ? true : undefined,
+        );
+
         expect(made.host.running()).toBe(true);
         expect(made.root.view.progress.at(-1)).not.toBeNull();
 
         await ends[ending](made);
+        await reaches(made.root, () =>
+          made.root.view.progress.at(-1) === null ? true : undefined,
+        );
 
         expect(made.root.view.progress.at(-1)).toBeNull();
         expect(made.host.running()).toBe(false);
@@ -4063,12 +4173,19 @@ describe("createRescanner", () => {
         host.external?.() === true ? true : undefined,
       );
 
+      await reaches(root, () =>
+        root.view.progress.at(-1) !== null ? true : undefined,
+      );
+
       expect(host.running()).toBe(true);
       expect(root.view.progress.at(-1)).not.toBeNull();
 
       gate.open();
       await untilTogether(root, other, () =>
         host.running() === false ? true : undefined,
+      );
+      await reaches(root, () =>
+        root.view.progress.at(-1) === null ? true : undefined,
       );
 
       expect(root.view.progress.at(-1)).toBeNull();
@@ -4185,6 +4302,11 @@ describe("createRescanner", () => {
       const before = starts.length;
 
       void host.run(null);
+
+      while (starts.length === before) {
+        await root.service.signal(0);
+      }
+
       await untilTogether(root, other, postedText(root, /^Scan refused/));
 
       expect(starts.length - before).toBe(1);
@@ -4213,6 +4335,12 @@ describe("createRescanner", () => {
       expect(host.running()).toBe(true);
 
       await ended(made, () => gate.open());
+      await reaches(root, () =>
+        (root.view.explorer()?.loads.length ?? 0) > loads &&
+        root.view.progress.at(-1) === null
+          ? true
+          : undefined,
+      );
       await root.service.signal(1500);
 
       expect(host.running()).toBe(false);
@@ -4249,7 +4377,12 @@ describe("createRescanner", () => {
 
       host.run(null);
       await settledRun(root, opened);
-      await root.service.signal(1500);
+      await reaches(root, () =>
+        host.runView?.().run?.state === "finished" &&
+        host.runView?.().progress.extract !== "pending"
+          ? true
+          : undefined,
+      );
 
       expect(host.runView?.().progress.extract).not.toBe("pending");
 
@@ -4973,10 +5106,7 @@ describe("the lifecycle messages of a scan", () => {
       { alpha: {} },
       {
         alignedWallClock: true,
-        files: {
-          ...sampleFiles(),
-          "api/src/tool.py": "def tool():\n    return 1\n",
-        },
+        files: sampleFiles(),
         override: {
           "recognizer-scan-typescript": (call) =>
             broken.on && call.args[0] === "run" ? failing(call) : real(call),
@@ -4992,17 +5122,26 @@ describe("the lifecycle messages of a scan", () => {
     changeSource(root);
     broken.on = true;
 
-    host.run(null);
-    await settledRun(root, opened);
-    await reaches(root, postedText(root, /^Scan failed/));
+    const postedBefore = root.view.tray.posted.length;
+    const removedBefore = root.view.tray.removed.length;
 
-    const posted = root.view.tray.posted;
+    host.run(null);
+    await reaches(root, postedText(root, /^python failed/));
+    await reaches(root, postedText(root, /^typescript failed/));
+    await reaches(root, postedText(root, /^Scan failed/));
+    await settledRun(root, opened);
+
+    const posted = root.view.tray.posted.slice(postedBefore);
+    const removed = root.view.tray.removed.slice(removedBefore);
     const texts = posted.map((one) => one.input.text);
     const python = posted.find((one) => /^python failed/.test(one.input.text));
 
+    expect(
+      texts.filter((text) => text.startsWith("Scan started")),
+    ).toHaveLength(1);
     expect(texts).toContain("python failed: scanner-failed - exit 1: bust");
     expect(texts).toContain("typescript failed: scanner-failed - exit 1: boom");
-    expect(root.view.tray.removed).toEqual([python?.id]);
+    expect(removed).toEqual([python?.id]);
     expect(
       posted.filter((one) => one.input.text.startsWith("Scan failed")),
     ).toHaveLength(1);
@@ -5031,6 +5170,14 @@ describe("the extract total and duration of a run", () => {
     host.run(null);
     await reaches(root, () =>
       host.runState().started === "alpha" ? true : undefined,
+    );
+
+    await reaches(root, () =>
+      host.runView?.().progress.extractRuns.typescript?.total === 40 &&
+      typeof host.runView?.().progress.extractRuns.typescript?.durationMs ===
+        "number"
+        ? true
+        : undefined,
     );
 
     const run = host.runView?.().progress.extractRuns.typescript;
@@ -5139,6 +5286,7 @@ describe("the states only the real root reaches", () => {
     gate.open();
     await root.service.signal(120_000);
     await settledRun(root, opened);
+    await reaches(root, postedText(root, /^Scan complete - 1h [0-9]+m$/));
 
     expect(
       root.view.tray.posted.some((one) =>

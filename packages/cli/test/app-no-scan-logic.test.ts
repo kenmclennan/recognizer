@@ -107,7 +107,7 @@ const PLANNING_NAMES = new RegExp(
     "modulesWithFunctions",
     "tickedPhases",
     "suitesForSense",
-    "workOf",
+    "plannedWorkOf",
   ].join("|")})\\b`,
 );
 

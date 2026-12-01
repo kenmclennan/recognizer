@@ -214,6 +214,85 @@ describe("serve repository state", () => {
     await root.close();
   });
 
+  it("publishes the running plugins before it answers scan.start", async () => {
+    const gate = new Gate();
+    const { root, repository } = typescriptScenario({
+      sensors: ["crap"],
+      scripts: {
+        crap: {
+          gate,
+          before: [event({ event: "start", total: 2, unit: "functions" })],
+          after: [],
+        },
+      },
+    });
+
+    gate.hold();
+
+    const watch = (await root.call("repository.watch", { repository })).ok;
+
+    await untilState(root, watch, (state) => state.revision === 1);
+
+    const started = await start(root, repository, ["crap"]);
+    const runningAt = root.lines.findIndex(
+      (line) =>
+        line.stream === watch &&
+        "state" in line &&
+        line.state.work.running.includes("crap"),
+    );
+    const answeredAt = root.lines.findIndex(
+      (line) => line.ok === started.ok && line.stream === undefined,
+    );
+
+    expect(runningAt).toBeGreaterThanOrEqual(0);
+    expect(answeredAt).toBeGreaterThan(runningAt);
+
+    gate.open();
+    await root.outcome(started.ok);
+    await root.call("repository.unwatch", { watch });
+    await root.close();
+  });
+
+  it("clears the running plugins before it writes the outcome of a scan that never wrote a marker", async () => {
+    const { root, repository } = typescriptScenario({ sensors: ["crap"] });
+    const watch = (await root.call("repository.watch", { repository })).ok;
+
+    await untilState(root, watch, (state) => state.revision === 1);
+
+    const refused = await start(root, repository, ["unregistered"]);
+    const outcome = await root.outcome(refused.ok);
+
+    expect(outcome.status).not.toBe("finished");
+
+    const answeredAt = root.lines.findIndex(
+      (line) => line.ok === refused.ok && line.stream === undefined,
+    );
+    const runningAt = root.lines.findIndex(
+      (line) =>
+        line.stream === watch &&
+        "state" in line &&
+        line.state.work.running.includes("unregistered"),
+    );
+    const outcomeAt = root.lines.findIndex(
+      (line) => line.stream === refused.ok && "outcome" in line,
+    );
+    const clearedAt = root.lines.findIndex(
+      (line, index) =>
+        index > runningAt &&
+        line.stream === watch &&
+        "state" in line &&
+        line.state.work.running.length === 0,
+    );
+
+    expect(runningAt).toBeGreaterThan(-1);
+    expect(runningAt).toBeLessThan(answeredAt);
+    expect(clearedAt).toBeGreaterThan(runningAt);
+    expect(clearedAt).toBeLessThan(outcomeAt);
+
+    await root.call("repository.unwatch", { watch });
+    await root.close();
+  });
+
   it("a_scan_start_with_a_malformed_planned_figure_is_refused", async () => {
     const { root, repository } = typescriptScenario({ sensors: ["crap"] });
 
@@ -560,8 +639,8 @@ describe("serve repository state", () => {
     const after = (
       await second.call("repository.state", { repository: REPOSITORY })
     ).ok;
-    const { revision: _a, ...fresh } = after;
-    const { revision: _b, ...old } = before;
+    const { revision: _a, outcomes: _x, ...fresh } = after;
+    const { revision: _b, outcomes: _y, ...old } = before;
 
     expect(after.revision).toBe(1);
     expect(fresh).toEqual(old);
