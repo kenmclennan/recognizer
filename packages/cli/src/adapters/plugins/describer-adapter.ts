@@ -58,14 +58,18 @@ export class DescriberAdapter implements Describer {
   settings(
     describer: DescriberRef,
     root: string,
-  ): { model: string; batchSize: number; prices: Prices | undefined } {
+  ): {
+    concurrentRuns: number;
+    values: Record<string, string | number | boolean>;
+    prices: Prices | undefined;
+  } {
     const {
-      model,
-      batch_size: batchSize,
+      concurrent_runs: concurrentRuns,
+      values,
       prices,
     } = readDescribing(this.io, describer, root);
 
-    return { model, batchSize, prices };
+    return { concurrentRuns, values, prices };
   }
 
   readSource(

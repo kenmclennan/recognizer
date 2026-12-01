@@ -50,8 +50,8 @@ export async function describeFiles(
     describer: input.located.describer as NonNullable<
       LocatedDescriber["describer"]
     >,
-    model: settings.model,
-    batchSize: settings.batchSize,
+    values: settings.values,
+    concurrentRuns: settings.concurrentRuns,
     ...(settings.prices === undefined ? {} : { prices: settings.prices }),
     selection: {
       kind: input.selection,

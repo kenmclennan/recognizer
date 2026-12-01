@@ -8,7 +8,6 @@ import {
   type Manifest,
   type ManifestRun,
   OPEN_RUN_LIMIT_MS,
-  publishedModel,
 } from "./manifest.js";
 import { PlaceholderKey } from "./placeholder-key.js";
 import { PlaceholderSet } from "./placeholder-set.js";
@@ -278,8 +277,9 @@ export class PluginManifest {
     target: { repository: string; commit: string },
     outputFile: string,
     request: string | undefined,
+    describerWords: readonly string[],
   ): string[] | null {
-    const { kind, settings } = this.manifest;
+    const { kind } = this.manifest;
 
     if (kind === "scanner") {
       return [
@@ -304,19 +304,71 @@ export class PluginManifest {
       ];
     }
 
-    const model = publishedModel(settings);
-
-    return request === undefined || model === null
+    return request === undefined || this.unfilledKey(describerWords) !== null
       ? null
-      : ["run", "--model", model, request];
+      : describerWords.map((word) => this.filled(word, request));
   }
 
-  noModelProblem(request: string | undefined): string | null {
-    return this.manifest.kind === "describer" &&
-      request !== undefined &&
-      publishedModel(this.manifest.settings) === null
-      ? "the manifest publishes no model default to check with"
+  private defaultOf(key: string): string | null {
+    const entry = this.manifest.settings.find(
+      (one) =>
+        typeof one === "object" &&
+        one !== null &&
+        (one as Record<string, unknown>).key === key &&
+        (one as Record<string, unknown>).scope === "machine",
+    ) as Record<string, unknown> | undefined;
+    const value = entry?.default;
+
+    return typeof value === "string" ||
+      typeof value === "number" ||
+      typeof value === "boolean"
+      ? String(value)
       : null;
+  }
+
+  private placeholderKey(word: string): string | null {
+    const match = /^\{(\w+)\}$/.exec(word);
+
+    return match === null || match[1] === "request"
+      ? null
+      : (match[1] as string);
+  }
+
+  private unfilledKey(words: readonly string[]): string | null {
+    for (const word of words) {
+      const key = this.placeholderKey(word);
+
+      if (key !== null && this.defaultOf(key) === null) {
+        return key;
+      }
+    }
+
+    return null;
+  }
+
+  private filled(word: string, request: string): string {
+    if (word === "{request}") {
+      return request;
+    }
+
+    const key = this.placeholderKey(word);
+
+    return key === null ? word : (this.defaultOf(key) as string);
+  }
+
+  noDefaultProblem(
+    request: string | undefined,
+    describerWords: readonly string[],
+  ): string | null {
+    if (this.manifest.kind !== "describer" || request === undefined) {
+      return null;
+    }
+
+    const key = this.unfilledKey(describerWords);
+
+    return key === null
+      ? null
+      : `the manifest publishes no ${key} default to check with`;
   }
 
   runLimitMs(): number {

@@ -23,7 +23,7 @@ describe("an open that attaches to another window's scan before any cache exists
         "recognizer-scan-typescript": heldProgram(typescriptScanner(), gate),
         "recognizer-describe-fake": describerProgram(),
       },
-      describing: { model: "m", batchSize: 3, confirmAboveUsd: 0 },
+      describing: { batchSize: 3, confirmAboveUsd: 0 },
       files: sampleFiles(),
       alignedWallClock: true,
       folderKnown: false,

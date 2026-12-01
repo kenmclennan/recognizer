@@ -460,12 +460,12 @@ fn service_settings(reply: &serde_json::Value) -> Result<serde_json::Value, Stri
         .ok_or_else(|| "the service answered without settings".to_string())
 }
 
-fn read_with(core: &CoreClient, with_model_default: bool) -> Result<serde_json::Value, String> {
+fn read_with(core: &CoreClient, with_defaults: bool) -> Result<serde_json::Value, String> {
     let reply = core.call(
         "settings",
         None,
         "settings.read",
-        serde_json::json!({ "with_model_default": with_model_default }),
+        serde_json::json!({ "with_defaults": with_defaults }),
     )?;
 
     service_settings(&reply)

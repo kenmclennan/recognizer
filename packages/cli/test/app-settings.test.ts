@@ -49,6 +49,8 @@ const BARE = {
     "node",
     join(REPO, "packages/cli/test/fixtures/fake-describer-no-model.mjs"),
     "run",
+    "--model",
+    "{model}",
     "{request}",
   ],
 };
@@ -65,8 +67,8 @@ describe("readDescribing", () => {
     const directory = makeTempDir("recognizer-settings-");
     const result = read(directory);
 
-    expect(result.model).toBe("fake-default");
-    expect(result.batch_size).toBe(batch.default);
+    expect(result.values.model).toBe("fake-default");
+    expect(result.concurrent_runs).toBe(batch.default);
     expect(result.confirm_above_usd).toBe(spend.default);
     expect(result.prices?.opus).toEqual({ input: 4, output: 20 });
     expect(existsSync(configIn(directory))).toBe(false);
@@ -82,8 +84,8 @@ describe("readDescribing", () => {
     writeFileSync(configIn(directory), text);
 
     expect(read(directory)).toMatchObject({
-      model: "opus",
-      batch_size: 8,
+      values: { model: "opus" },
+      concurrent_runs: 8,
       confirm_above_usd: spend.default,
     });
     expect(readFileSync(configIn(directory), "utf8")).toBe(text);
@@ -98,9 +100,23 @@ describe("readDescribing", () => {
     );
 
     expect(read(directory)).toMatchObject({
-      model: "sonnet",
-      batch_size: 2,
+      values: { model: "sonnet" },
+      concurrent_runs: 2,
       confirm_above_usd: spend.default,
+    });
+  });
+
+  it("returns every published setting, the manifest's and a stored extra", () => {
+    const directory = makeTempDir("recognizer-settings-");
+
+    writeFileSync(
+      configIn(directory),
+      JSON.stringify({ describing: { effort: "low", batch_size: 2 } }),
+    );
+
+    expect(read(directory).values).toEqual({
+      model: "fake-default",
+      effort: "low",
     });
   });
 
@@ -114,7 +130,7 @@ describe("readDescribing", () => {
       JSON.stringify({ describing: { model: "opus" } }),
     );
 
-    expect(read(directory, BARE).model).toBe("opus");
+    expect(read(directory, BARE).values.model).toBe("opus");
   });
 
   it.each([0, 10000, 0.5])("accepts a threshold of %s", (amount) => {
@@ -138,7 +154,7 @@ describe("readDescribing", () => {
     ["model", { model: "-x", batch_size: 4 }],
     ["model", { model: "a b", batch_size: 4 }],
     ["model", { model: "", batch_size: 4 }],
-    ["model", { model: 3, batch_size: 4 }],
+    ["model", { model: null, batch_size: 4 }],
     ["batch_size", { model: "sonnet", batch_size: 0 }],
     ["batch_size", { model: "sonnet", batch_size: 17 }],
     ["batch_size", { model: "sonnet", batch_size: 2.5 }],

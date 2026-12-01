@@ -3,9 +3,9 @@ import type { SettingEdit, Settings } from "./settings-modal-port";
 export type StoredSettings = {
   editor: string;
   describing: {
-    model: string | null;
     batchSize: number;
     confirmAboveUsd: number;
+    published: Record<string, string | number | boolean>;
   };
   setup: { model: string };
 };
@@ -14,9 +14,12 @@ export function toValues(stored: StoredSettings): Settings {
   return {
     values: {
       editor: stored.editor,
-      ...(stored.describing.model === null
-        ? {}
-        : { "describing.model": stored.describing.model }),
+      ...Object.fromEntries(
+        Object.entries(stored.describing.published).map(([key, value]) => [
+          `describing.${key}`,
+          String(value),
+        ]),
+      ),
       "describing.batch_size": String(stored.describing.batchSize),
       "describing.confirm_above_usd": String(stored.describing.confirmAboveUsd),
       "setup.model": stored.setup.model,
@@ -48,7 +51,10 @@ export function applyEdits(
 ): StoredSettings {
   const next: StoredSettings = {
     editor: stored.editor,
-    describing: { ...stored.describing },
+    describing: {
+      ...stored.describing,
+      published: { ...stored.describing.published },
+    },
     setup: { ...stored.setup },
   };
 
@@ -56,9 +62,6 @@ export function applyEdits(
     switch (key) {
       case "editor":
         next.editor = textFor(key, value);
-        break;
-      case "describing.model":
-        next.describing.model = textFor(key, value);
         break;
       case "describing.batch_size":
         next.describing.batchSize = numberFor(key, value);
@@ -70,6 +73,14 @@ export function applyEdits(
         next.setup.model = textFor(key, value);
         break;
       default:
+        if (
+          key.startsWith("describing.") &&
+          key.length > "describing.".length
+        ) {
+          next.describing.published[key.slice("describing.".length)] = value;
+          break;
+        }
+
         throw new Error(`${key} is not a machine setting`);
     }
   }

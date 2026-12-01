@@ -14,7 +14,7 @@ describe("projectDescribe", () => {
   it("sums request tokens plus the fixed part and prices them at haiku", () => {
     const projection = projectDescribe(
       [request(3000), request(600)],
-      "haiku",
+      { model: "haiku" },
       PRICES,
     );
 
@@ -31,24 +31,26 @@ describe("projectDescribe", () => {
 
   it("prices claude-sonnet-5-5 and Sonnet as sonnet", () => {
     const one = [request(3000)];
-    const expected = projectDescribe(one, "sonnet", PRICES).cost_usd;
+    const expected = projectDescribe(one, { model: "sonnet" }, PRICES).cost_usd;
 
     expect(expected).not.toBeNull();
-    expect(projectDescribe(one, "claude-sonnet-5-5", PRICES).cost_usd).toBe(
+    expect(
+      projectDescribe(one, { model: "claude-sonnet-5-5" }, PRICES).cost_usd,
+    ).toBe(expected);
+    expect(projectDescribe(one, { model: "Sonnet" }, PRICES).cost_usd).toBe(
       expected,
     );
-    expect(projectDescribe(one, "Sonnet", PRICES).cost_usd).toBe(expected);
-    expect(projectDescribe(one, "claude-haiku-5-5", PRICES).cost_usd).toBe(
-      projectDescribe(one, "haiku", PRICES).cost_usd,
-    );
+    expect(
+      projectDescribe(one, { model: "claude-haiku-5-5" }, PRICES).cost_usd,
+    ).toBe(projectDescribe(one, { model: "haiku" }, PRICES).cost_usd);
   });
 
   it("gives a null cost for a model in no family", () => {
     expect(
-      projectDescribe([request(300)], "mystery", PRICES).cost_usd,
+      projectDescribe([request(300)], { model: "mystery" }, PRICES).cost_usd,
     ).toBeNull();
     expect(
-      projectDescribe([request(300)], "haikuz", PRICES).cost_usd,
+      projectDescribe([request(300)], { model: "haikuz" }, PRICES).cost_usd,
     ).toBeNull();
   });
 
@@ -56,20 +58,46 @@ describe("projectDescribe", () => {
     const alpha = { alpha: { input: 1, output: 2 } };
     const one = [request(3000)];
 
-    expect(projectDescribe(one, "alpha-1", alpha).cost_usd).not.toBeNull();
-    expect(projectDescribe(one, "alpha", alpha).cost_usd).not.toBeNull();
-    expect(projectDescribe(one, "beta", alpha).cost_usd).toBeNull();
-    expect(projectDescribe(one, "alpha", undefined).cost_usd).toBeNull();
-    expect(projectDescribe(one, "haiku", alpha).cost_usd).toBeNull();
+    expect(
+      projectDescribe(one, { model: "alpha-1" }, alpha).cost_usd,
+    ).not.toBeNull();
+    expect(
+      projectDescribe(one, { model: "alpha" }, alpha).cost_usd,
+    ).not.toBeNull();
+    expect(projectDescribe(one, { model: "beta" }, alpha).cost_usd).toBeNull();
+    expect(
+      projectDescribe(one, { model: "alpha" }, undefined).cost_usd,
+    ).toBeNull();
+    expect(projectDescribe(one, { model: "haiku" }, alpha).cost_usd).toBeNull();
   });
 
   it("projects nothing for no requests", () => {
-    expect(projectDescribe([], "haiku", PRICES)).toEqual({
+    expect(projectDescribe([], { model: "haiku" }, PRICES)).toEqual({
       modules: 0,
       model: "haiku",
       input_tokens: 0,
       output_tokens: 0,
       cost_usd: 0,
     });
+  });
+
+  it("prices from the first value that names a family", () => {
+    const one = [request(300)];
+    const projection = projectDescribe(
+      one,
+      { effort: "low", model: "claude-sonnet-4" },
+      PRICES,
+    );
+
+    expect(projection.cost_usd).toBe(
+      projectDescribe(one, { model: "sonnet" }, PRICES).cost_usd,
+    );
+    expect(projection.model).toBe("claude-sonnet-4");
+
+    const unmatched = projectDescribe(one, { effort: "low", n: 3 }, PRICES);
+
+    expect(unmatched.cost_usd).toBeNull();
+    expect(unmatched.model).toBe("low");
+    expect(projectDescribe(one, { n: 3 }, PRICES).model).toBe("");
   });
 });

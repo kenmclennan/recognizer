@@ -12,6 +12,7 @@ import {
   PluginManifest,
 } from "../../domain/plugins/plugin-manifest.js";
 import type { RunVerdict } from "../../domain/plugins/run-verdict.js";
+import { DESCRIBER_RUN_WORDS } from "../describing/read-describer.js";
 import type { PluginPorts } from "./internal/plugin-ports.js";
 import type { ProgramRun } from "./ports/programs.js";
 import { runManifest } from "./read-manifest.js";
@@ -460,13 +461,21 @@ export function runVerb(
 ): { facts: RunFacts; checked: PluginCheckResult } {
   const outputFile = joinPath(workspace.output, "document.json");
   const entity = new PluginManifest(manifest);
-  const args = entity.runArguments(workspace, outputFile, options.request);
-  const noModel = entity.noModelProblem(options.request);
+  const args = entity.runArguments(
+    workspace,
+    outputFile,
+    options.request,
+    DESCRIBER_RUN_WORDS,
+  );
+  const noDefault = entity.noDefaultProblem(
+    options.request,
+    DESCRIBER_RUN_WORDS,
+  );
 
-  if (noModel !== null) {
+  if (noDefault !== null) {
     return {
       facts: { ran: false, result: null, output: outputFile },
-      checked: fail("run-verb", noModel),
+      checked: fail("run-verb", noDefault),
     };
   }
 
@@ -536,11 +545,19 @@ export async function stopResult(
 ): Promise<PluginCheckResult> {
   const outputFile = joinPath(workspace.output, "stop.json");
   const entity = new PluginManifest(manifest);
-  const args = entity.runArguments(workspace, outputFile, options.request);
-  const noModel = entity.noModelProblem(options.request);
+  const args = entity.runArguments(
+    workspace,
+    outputFile,
+    options.request,
+    DESCRIBER_RUN_WORDS,
+  );
+  const noDefault = entity.noDefaultProblem(
+    options.request,
+    DESCRIBER_RUN_WORDS,
+  );
 
-  if (noModel !== null) {
-    return fail("stop", noModel);
+  if (noDefault !== null) {
+    return fail("stop", noDefault);
   }
 
   if (args === null) {

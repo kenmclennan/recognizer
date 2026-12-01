@@ -2,13 +2,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   CORE_KEYS,
+  describerValues,
   type KeyEntry,
   type KeySchema,
   type Manifest,
   type PaneSensor,
   placeholderPattern,
   publish,
-  publishedModel,
   type SettingsPane,
   settingsPanes,
 } from "@recognizer/core";
@@ -265,8 +265,8 @@ describe("the settings panes of the real manifests", () => {
 
   it("publishes the claude describer's model default, held only in the describer", () => {
     expect(
-      publishedModel(manifest("recognizer-describe-claude").settings),
-    ).toBe("haiku");
+      describerValues({}, manifest("recognizer-describe-claude").settings),
+    ).toEqual({ model: "haiku" });
   });
 
   it("validates prices for a describer and refuses them on a sensor", () => {

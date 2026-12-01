@@ -29,7 +29,6 @@ export type WrittenTicks = Omit<ScanTicks, "ticked" | "armed"> & {
 };
 
 export type DescribingSettings = {
-  model: string | null;
   batchSize: number;
   confirmAboveUsd: number;
 };
@@ -71,7 +70,6 @@ export const inertScan: ScanPort = {
   }),
   writeTicks: async () => {},
   readDescribing: async () => ({
-    model: null,
     batchSize: 1,
     confirmAboveUsd: 0,
   }),

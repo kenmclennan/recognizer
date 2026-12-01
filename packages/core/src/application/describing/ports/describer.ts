@@ -43,8 +43,8 @@ export interface Describer {
     describer: DescriberRef,
     root: string,
   ): {
-    model: string;
-    batchSize: number;
+    concurrentRuns: number;
+    values: Record<string, string | number | boolean>;
     prices: Prices | undefined;
   };
   readSource(root: string, path: string): { text: string; hash: string } | null;

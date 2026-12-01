@@ -7,8 +7,8 @@ export class DescribeRun {
   #failuresInARow = 0;
   #stopped: DescribeStop | null = null;
 
-  constructor(batchSize: number) {
-    this.threshold = Math.max(batchSize, 2);
+  constructor(concurrentRuns: number) {
+    this.threshold = Math.max(concurrentRuns, 2);
   }
 
   get stopped(): DescribeStop | null {

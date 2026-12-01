@@ -249,6 +249,7 @@ export * from "./domain/describing/describe-run.js";
 export * from "./domain/describing/responsibilities.js";
 export * from "./domain/describing/responsibilities-repository.js";
 export * from "./domain/describing/responsibility.js";
+export * from "./domain/describing/unset-placeholder.js";
 export * from "./domain/diagnosis.js";
 export * from "./domain/duplication-settings.js";
 export * from "./domain/extraction.js";

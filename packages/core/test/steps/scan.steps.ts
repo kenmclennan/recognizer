@@ -95,12 +95,14 @@ Given(
   function (this: ScanWorld, cost: number) {
     const sample = projectDescribe(
       [new DescribeRequest("f0", "source", ["f0"], "source of f0", [], [], [])],
-      "opus",
+      { model: "opus" },
       PRICES,
     );
     const files = Math.round(cost / (sample.cost_usd ?? 1));
 
-    this.fakes.describer.published = "opus";
+    this.fakes.describer.publishedSettings = [
+      { key: "model", scope: "machine", default: "opus" },
+    ];
     this.fakes.describer.prices = PRICES;
     this.fakes.scanners.languages.set("alpha", {
       modules: files,

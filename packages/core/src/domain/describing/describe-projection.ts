@@ -25,7 +25,7 @@ export function priceFor(
 
 export function projectDescribe(
   requests: unknown[],
-  model: string,
+  values: Readonly<Record<string, string | number | boolean>>,
   prices: Prices | undefined,
 ): DescribeProjection {
   const inputTokens = requests.reduce<number>(
@@ -36,7 +36,12 @@ export function projectDescribe(
     0,
   );
   const outputTokens = OUTPUT_TOKENS_PER_MODULE * requests.length;
-  const price = priceFor(model, prices);
+  const strings = Object.values(values).filter(
+    (value): value is string => typeof value === "string",
+  );
+  const matched = strings.find((value) => priceFor(value, prices) !== null);
+  const price = matched === undefined ? null : priceFor(matched, prices);
+  const model = matched ?? strings[0] ?? "";
 
   return {
     modules: requests.length,

@@ -7,14 +7,21 @@ import type {
   LocatedDescriber,
   RunningCall,
 } from "../../src/index.js";
-import { describingValues, type Prices } from "../../src/index.js";
+import {
+  describerValues,
+  describingValues,
+  type Prices,
+  unsetDescribingProblem,
+} from "../../src/index.js";
 
 export class FakeDescriber implements Describer {
   registered = false;
   described: string[] = [];
   command: readonly string[] = ["quill", "run", "{module}"];
   version = "v1";
-  published: string | null = "quill";
+  publishedSettings: unknown[] = [
+    { key: "model", scope: "machine", default: "quill" },
+  ];
   stored: Record<string, unknown> = { batch_size: 2 };
   prices: Prices | undefined = undefined;
   unavailable = new Set<string>();
@@ -55,12 +62,21 @@ export class FakeDescriber implements Describer {
       : { started: true, status: 0 };
   }
 
-  settings(): { model: string; batchSize: number; prices: Prices | undefined } {
-    const values = describingValues(this.stored, { model: this.published });
+  settings(): {
+    concurrentRuns: number;
+    values: Record<string, string | number | boolean>;
+    prices: Prices | undefined;
+  } {
+    const values = describerValues(this.stored, this.publishedSettings);
+    const unset = unsetDescribingProblem(this.command, values);
+
+    if (unset !== null) {
+      throw new Error(unset);
+    }
 
     return {
-      model: values.model as string,
-      batchSize: values.batch_size,
+      concurrentRuns: describingValues(this.stored).batch_size,
+      values,
       prices: this.prices,
     };
   }

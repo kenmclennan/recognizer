@@ -3,7 +3,11 @@ import { applyEdits, toValues } from "../../src/settings-values";
 
 const STORED = {
   editor: "code",
-  describing: { model: "haiku", batchSize: 4, confirmAboveUsd: 5 },
+  describing: {
+    batchSize: 4,
+    confirmAboveUsd: 5,
+    published: { model: "haiku" },
+  },
   setup: { model: "sonnet" },
 };
 
@@ -26,10 +30,31 @@ describe("the stored machine settings as published values", () => {
 
     expect(next).toEqual({
       editor: "zed",
-      describing: { model: "haiku", batchSize: 8, confirmAboveUsd: 5 },
+      describing: {
+        batchSize: 8,
+        confirmAboveUsd: 5,
+        published: { model: "haiku" },
+      },
       setup: { model: "sonnet" },
     });
     expect(STORED.describing.batchSize).toBe(4);
+  });
+
+  it("an unknown describing key is a published value", () => {
+    const next = applyEdits(STORED, [
+      { key: "describing.effort", value: "high" },
+      { key: "describing.confirm_above_usd", value: 9 },
+    ]);
+
+    expect(next.describing).toEqual({
+      batchSize: 4,
+      confirmAboveUsd: 9,
+      published: { model: "haiku", effort: "high" },
+    });
+    expect(STORED.describing.published).toEqual({ model: "haiku" });
+    expect(() => applyEdits(STORED, [{ key: "nope", value: 1 }])).toThrow(
+      "nope is not a machine setting",
+    );
   });
 
   it("refuses a key that is not a machine setting and a value of the wrong type", () => {

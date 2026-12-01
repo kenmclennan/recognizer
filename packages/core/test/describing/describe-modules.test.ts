@@ -112,7 +112,9 @@ describe("describeModules projection and confirmation", () => {
       world.request(repository, { onProjection: (one) => seen.push(one) }),
     );
 
-    expect(seen).toEqual([projectDescribe(documents, "opus", PRICES)]);
+    expect(seen).toEqual([
+      projectDescribe(documents, { model: "opus" }, PRICES),
+    ]);
   });
 
   it("a refusal selects nothing and reports a start of 0", async () => {
@@ -206,7 +208,7 @@ describe("describeModules writing", () => {
 
     const result = await describeModules(
       world.ports,
-      world.request(world.repository(...IDS), { batchSize: 4 }),
+      world.request(world.repository(...IDS), { concurrentRuns: 4 }),
     );
 
     expect(result.failed).toEqual([
@@ -218,7 +220,67 @@ describe("describeModules writing", () => {
   });
 });
 
+describe("describeModules published settings", () => {
+  it("fills every published setting into the command", async () => {
+    const world = new DescribingWorld();
+
+    world.describer.command = [
+      "quill",
+      "--model",
+      "{model}",
+      "--effort",
+      "{effort}",
+      "{module}",
+    ];
+
+    await describeModules(
+      world.ports,
+      world.request(world.repository("a.py"), {
+        values: { model: "opus", effort: "low" },
+      }),
+    );
+
+    expect(world.describer.started[0]).toEqual([
+      "quill",
+      "--model",
+      "opus",
+      "--effort",
+      "low",
+      "a.py",
+    ]);
+  });
+
+  it("refuses a placeholder with no value", async () => {
+    const world = new DescribingWorld();
+
+    world.describer.command = ["quill", "{effort}", "{module}"];
+
+    await expect(
+      describeModules(
+        world.ports,
+        world.request(world.repository("a.py"), { values: { model: "opus" } }),
+      ),
+    ).rejects.toThrow(
+      "describing.effort is not set in config.json and the describer publishes no default",
+    );
+    expect(world.describer.started).toEqual([]);
+  });
+});
+
 describe("describeModules stop rules", () => {
+  it("keeps concurrentRuns lanes and stops after that many failures in a row", async () => {
+    const world = new DescribingWorld();
+
+    failing(world, "a.py", "b.py", "c.py");
+
+    const result = await describeModules(
+      world.ports,
+      world.request(world.repository(...IDS), { concurrentRuns: 3 }),
+    );
+
+    expect(result.stopped).toMatchObject({ cause: "failures", threshold: 3 });
+  });
+
   it("stops a batch of 1 on the second failure in a row, not the first", async () => {
     const world = new DescribingWorld();
 
@@ -258,7 +320,7 @@ describe("describeModules stop rules", () => {
 
     const spared = await describeModules(
       third.ports,
-      third.request(third.repository(...ids), { batchSize: 4 }),
+      third.request(third.repository(...ids), { concurrentRuns: 4 }),
     );
 
     expect(spared.stopped).toBeNull();
@@ -270,7 +332,7 @@ describe("describeModules stop rules", () => {
 
     const stopped = await describeModules(
       fourth.ports,
-      fourth.request(fourth.repository(...ids), { batchSize: 4 }),
+      fourth.request(fourth.repository(...ids), { concurrentRuns: 4 }),
     );
 
     expect(stopped.stopped).toMatchObject({
@@ -317,7 +379,7 @@ describe("describeModules stop rules", () => {
     const result = await describeModules(
       world.ports,
       world.request(world.repository("a.py", "b.py", "c.py"), {
-        batchSize: 2,
+        concurrentRuns: 2,
       }),
     );
 
