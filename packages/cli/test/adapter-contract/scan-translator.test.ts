@@ -4,13 +4,13 @@ import { describe, expect, it } from "vitest";
 import {
   readRepository,
   scanDocumentOf,
-} from "../src/adapters/filesystem/scan-translator.js";
-import { StructureAdapter } from "../src/adapters/filesystem/structure-adapter.js";
-import type { InputError } from "../src/errors.js";
-import { SCAN_SCHEMA_VERSION, validateAcceptedScan } from "../src/scan.js";
-import { fakeIo, ROOT } from "./scan-helpers.js";
+} from "../../src/adapters/filesystem/scan-translator.js";
+import { StructureAdapter } from "../../src/adapters/filesystem/structure-adapter.js";
+import type { InputError } from "../../src/errors.js";
+import { SCAN_SCHEMA_VERSION, validateAcceptedScan } from "../../src/scan.js";
+import { fakeIo, ROOT } from "../scan-helpers.js";
 
-const root = new URL("../../../", import.meta.url);
+const root = new URL("../../../../", import.meta.url);
 
 function read(path: string): unknown {
   return JSON.parse(readFileSync(new URL(path, root), "utf8"));
