@@ -1,7 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { type DescribeAnswer, parseAnswer } from "../src/scan-answer.js";
+import {
+  type DescribeAnswer,
+  parseAnswer,
+} from "../src/adapters/filesystem/scan-answer-translator.js";
 import { REPO } from "./helpers.js";
 
 const EXAMPLES = join(REPO, "schema/scan-answer-examples");

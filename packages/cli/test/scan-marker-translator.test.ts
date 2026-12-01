@@ -4,13 +4,10 @@ import { join } from "node:path";
 import { boundReason, REASON_LIMIT } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
+import { parseMarker } from "../src/adapters/filesystem/scan-marker-translator.js";
 import { nodeIo, run, stopEverything } from "../src/cli.js";
 import { validateRunRecord } from "../src/log-document.js";
-import {
-  parseMarker,
-  type ScanRunRecord,
-  startedNoLaterThan,
-} from "../src/scan-marker.js";
+import { type ScanRunRecord, startedNoLaterThan } from "../src/scan-marker.js";
 import { REPO } from "./helpers.js";
 import {
   FAKE_PID,
