@@ -40,6 +40,7 @@ describe("fakes", () => {
     const fakeKeys = Object.keys(fakes).sort();
 
     expect(ports).toEqual([
+      "agent-files",
       "analysis",
       "assistant",
       "changes",
@@ -84,6 +85,7 @@ describe("fakes", () => {
     expect(fakeKeys).toEqual(
       [
         "active",
+        "agentFiles",
         "analysis",
         "appSettings",
         "assistant",

@@ -9,6 +9,7 @@ import {
   setupReadsOver,
 } from "../../src/index.js";
 import { FakeActiveRunRepository } from "./fake-active-run-repository.js";
+import { FakeAgentFiles } from "./fake-agent-files.js";
 import { FakeAnalysis } from "./fake-analysis.js";
 import { FakeAppSettings } from "./fake-app-settings.js";
 import { FakeAssistant } from "./fake-assistant.js";
@@ -64,6 +65,7 @@ import { FIXTURE_LANGUAGES } from "./fixture-languages.js";
 
 export interface Fakes {
   active: FakeActiveRunRepository;
+  agentFiles: FakeAgentFiles;
   appSettings: FakeAppSettings;
   recentFolders: FakeRecentFolders;
   recentViews: FakeRecentViews;
@@ -132,6 +134,7 @@ export function createFakes(commit: string | null = "c0ffee"): Fakes {
 
   return {
     active: new FakeActiveRunRepository(),
+    agentFiles: new FakeAgentFiles(),
     appSettings: new FakeAppSettings(),
     recentFolders: new FakeRecentFolders(),
     recentViews: new FakeRecentViews(),
