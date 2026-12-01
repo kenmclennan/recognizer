@@ -19,6 +19,7 @@ import type { Io } from "../../cli.js";
 import { ensureCacheIgnore } from "./cache-ignore.js";
 import {
   overlayDocumentOf,
+  readOverlayDocument,
   readSensorFindings,
   sensorFindingsDocument,
 } from "./findings-translator.js";
@@ -95,14 +96,18 @@ export function readStoredOverlays(
   }
 
   return names.map((name): StoredOverlay => {
+    let text: string;
+
     try {
-      return {
-        name,
-        status: "read",
-        text: io.readFile(overlayFile(root, name, scope)),
-      };
+      text = io.readFile(overlayFile(root, name, scope));
     } catch (error) {
       return { name, status: "invalid", reason: (error as Error).message };
+    }
+
+    try {
+      return { name, status: "read", overlay: readOverlayDocument(text) };
+    } catch (error) {
+      return { name, status: "refused", reason: (error as Error).message };
     }
   });
 }

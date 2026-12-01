@@ -22,8 +22,10 @@ import {
   overlayFile,
   readStoredFindings,
 } from "../../src/adapters/filesystem/findings-files.js";
+import { readOverlayDocument } from "../../src/adapters/filesystem/findings-translator.js";
 import { type Io, nodeIo } from "../../src/cli.js";
 import { buildFreshness } from "../../src/result-freshness.js";
+import { REPO } from "../helpers.js";
 import { repositoryFrom } from "../repository-from.js";
 
 const ROOT = "/repo";
@@ -1051,4 +1053,112 @@ it("modifiedMs agrees between the adapter and the fake", () => {
 
   expect(bare.modifiedMs(ROOT, "structure")).toBeNull();
   expect(new FakeFindingsRepository().modifiedMs(ROOT, "structure")).toBeNull();
+});
+
+describe("stored overlays on disk", () => {
+  const folder = (root: string) =>
+    join(root, ".recognizer", "cache", "overlays");
+  const examples = (kind: "valid" | "invalid") =>
+    join(REPO, "schema", "overlay-examples", kind);
+
+  function write(root: string, name: string, text: string): void {
+    mkdirSync(folder(root), { recursive: true });
+    writeFileSync(join(folder(root), `${name}.json`), text);
+  }
+
+  const crap = () => readFileSync(join(examples("valid"), "crap.json"), "utf8");
+
+  it("readOverlays_returns_the_parsed_overlay_for_a_valid_file", () => {
+    const root = makeTempDir("overlays-read-");
+
+    write(root, "crap", crap());
+
+    const [one, ...rest] = new FindingsAdapter(nodeIo()).readOverlays(root);
+
+    expect(rest).toEqual([]);
+    expect(one?.status).toBe("read");
+    expect(one?.status === "read" && one.overlay.producer.name).toBe("crap");
+  });
+
+  it("readOverlays_refuses_text_that_is_not_json_with_the_parse_message", () => {
+    const root = makeTempDir("overlays-notjson-");
+
+    write(root, "bad", "not json");
+
+    const [one] = new FindingsAdapter(nodeIo()).readOverlays(root);
+
+    expect(one?.status).toBe("refused");
+    expect(one?.status === "refused" && one.reason).toMatch(/JSON/);
+  });
+
+  it("readOverlays_refuses_json_that_fails_validation", () => {
+    const root = makeTempDir("overlays-shape-");
+
+    write(root, "bad", '{"overlay":1}');
+
+    const [one] = new FindingsAdapter(nodeIo()).readOverlays(root);
+
+    expect(one?.status).toBe("refused");
+    expect(one?.status === "refused" && one.reason).toMatch(/^overlay/);
+  });
+
+  it("readOverlays_returns_every_outcome_in_name_order_when_one_file_is_unreadable", () => {
+    const root = makeTempDir("overlays-mixed-");
+
+    write(root, "a-good", crap());
+    write(root, "b-notjson", "not json");
+    write(root, "c-shape", '{"overlay":1}');
+    write(root, "d-unreadable", crap());
+
+    const io: Io = {
+      ...nodeIo(),
+      readFile: (path: string) => {
+        if (path.endsWith("d-unreadable.json")) {
+          throw new Error("unreadable");
+        }
+
+        return nodeIo().readFile(path);
+      },
+    };
+    const found = new FindingsAdapter(io).readOverlays(root);
+
+    expect(found.map((one) => [one.name, one.status])).toEqual([
+      ["a-good", "read"],
+      ["b-notjson", "refused"],
+      ["c-shape", "refused"],
+      ["d-unreadable", "invalid"],
+    ]);
+  });
+
+  it("readOverlayDocument_accepts_every_committed_valid_example", () => {
+    const files = readdirSync(examples("valid"));
+
+    expect(files).toHaveLength(6);
+
+    for (const file of files) {
+      const text = readFileSync(join(examples("valid"), file), "utf8");
+
+      expect(readOverlayDocument(text).producer.name).toBeTypeOf("string");
+    }
+  });
+
+  it("(non-gating) readOverlays_reads_none_of_the_committed_invalid_examples", () => {
+    const root = makeTempDir("overlays-invalid-");
+    const files = readdirSync(examples("invalid"));
+
+    expect(files).toHaveLength(8);
+
+    for (const file of files) {
+      write(
+        root,
+        file.replace(/\.json$/, ""),
+        readFileSync(join(examples("invalid"), file), "utf8"),
+      );
+    }
+
+    const found = new FindingsAdapter(nodeIo()).readOverlays(root);
+
+    expect(found).toHaveLength(8);
+    expect(found.filter((one) => one.status === "read")).toEqual([]);
+  });
 });

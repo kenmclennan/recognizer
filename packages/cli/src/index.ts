@@ -215,10 +215,6 @@ export {
   sensorSettingsOf,
   type TestSuite,
 } from "./config-parse.js";
-export {
-  readFindingsText,
-  readOverlayText,
-} from "./document-text.js";
 export { InputError } from "./errors.js";
 export {
   type FolderMetrics,
