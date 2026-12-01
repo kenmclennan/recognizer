@@ -2,6 +2,13 @@ import { describe, expect, it } from "vitest";
 import { CORE_FINDING_GROUPS } from "../../src/index.js";
 
 describe("core finding groups", () => {
+  it("gives an owner to the duplication group only", () => {
+    const owned = CORE_FINDING_GROUPS.filter((one) => one.owner !== undefined);
+
+    expect(owned.map((one) => one.key)).toEqual(["kind:duplication"]);
+    expect(owned[0]?.owner).toBe("duplication");
+  });
+
   it("has the structure sensor's eight unique keys and names with plain help sentences", () => {
     expect(CORE_FINDING_GROUPS.map((one) => one.key)).toEqual([
       "kind:rule-violation",

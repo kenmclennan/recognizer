@@ -1,8 +1,7 @@
 import { InvalidRequest } from "../../domain/invalid-request.js";
-import { Neighbours } from "../../domain/neighbours.js";
+import { View } from "../../domain/visualisation/view.js";
 import { ViewNotes } from "../../domain/visualisation/view-notes.js";
 import { mutateView, type ViewMutation } from "./internal/mutate-view.js";
-import { folderPath } from "./internal/view-access.js";
 import { withNotes } from "./internal/view-checks.js";
 import type { VisualisationPorts } from "./internal/visualisation-ports.js";
 
@@ -55,16 +54,13 @@ export function noteView(
     }
 
     const resolved = view.resolve(repository);
-    const modules = [...resolved.modules, ...resolved.planned];
 
-    if (path.endsWith("/")) {
-      if (
-        !modules.some((module) => Neighbours.under(module, folderPath(path)))
-      ) {
-        throw new InvalidRequest([`${path} has no file on the view`]);
-      }
-    } else if (!modules.includes(path)) {
-      throw new InvalidRequest([`${path} is not on the view`]);
+    if (!View.onView(resolved, path)) {
+      throw new InvalidRequest([
+        path.endsWith("/")
+          ? `${path} has no file on the view`
+          : `${path} is not on the view`,
+      ]);
     }
 
     const text = (request.text as string).trim();

@@ -5,6 +5,46 @@ import { describe, expect, it } from "vitest";
 import { View } from "../../src/index.js";
 import { repositoryWith, viewOf } from "./world.js";
 
+describe("View.onView", () => {
+  const resolved = (modules: string[], planned: string[] = []) => ({
+    modules,
+    planned,
+    ghosts: [],
+    folded: [],
+    focus: null,
+    unresolved: [],
+  });
+  const view = resolved(["shop/order/x.py", "main.py"], ["shop/new.py"]);
+
+  it("is on for a listed file and a planned-only file", () => {
+    expect(View.onView(view, "main.py")).toBe(true);
+    expect(View.onView(view, "shop/new.py")).toBe(true);
+  });
+
+  it("is off for an absent file", () => {
+    expect(view.modules.length).toBeGreaterThan(0);
+    expect(View.onView(view, "other.py")).toBe(false);
+  });
+
+  it("is on for a folder with a file under it, with or without the trailing slash", () => {
+    expect(View.onView(view, "shop/order/")).toBe(true);
+    expect(View.onView(view, "shop//")).toBe(true);
+    expect(View.onView(view, "shop/")).toBe(true);
+  });
+
+  it("is off for an empty folder and for a prefix sibling", () => {
+    const only = resolved(["shop/order/x.py"]);
+
+    expect(only.modules.length).toBeGreaterThan(0);
+    expect(View.onView(only, "empty/")).toBe(false);
+    expect(View.onView(only, "shop/ord/")).toBe(false);
+  });
+
+  it("is on for a folder equal to a listed module name", () => {
+    expect(View.onView(resolved(["shop"]), "shop/")).toBe(true);
+  });
+});
+
 describe("View", () => {
   it("sameContent ignores the key order of steps and notes", () => {
     const a = View.of({

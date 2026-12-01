@@ -2,7 +2,6 @@ import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
   type CheckedView,
-  Neighbours,
   type ResolvedView,
   staleReasonText,
   View,
@@ -107,10 +106,6 @@ interface Context {
   json: boolean;
   values: Record<string, string | boolean | undefined>;
   positionals: string[];
-}
-
-function folderPath(path: string): string {
-  return path.replace(/\/+$/, "");
 }
 
 function plural(count: number, word: string): string {
@@ -525,11 +520,6 @@ function runShow(argv: string[], io: Io): number {
       ),
   ];
 
-  const onView = new Set([...resolved.modules, ...resolved.planned]);
-  const notedOnView = (path: string) =>
-    path.endsWith("/")
-      ? [...onView].some((module) => Neighbours.under(module, folderPath(path)))
-      : onView.has(path);
   const notes = view.noteList();
 
   if (notes.length > 0) {
@@ -537,7 +527,7 @@ function runShow(argv: string[], io: Io): number {
       "notes:",
       ...notes.map(
         (note, index) =>
-          `  ${index + 1}. ${note.module}: ${note.text} (${note.by})${notedOnView(note.module) ? "" : " (not on the view)"}`,
+          `  ${index + 1}. ${note.module}: ${note.text} (${note.by})${View.onView(resolved, note.module) ? "" : " (not on the view)"}`,
       ),
     );
   }

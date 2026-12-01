@@ -1,3 +1,4 @@
+import type { ScanFileText } from "../../domain/visualisation/scan-cache-repository.js";
 import type { HistoricalPorts } from "./internal/historical-ports.js";
 import {
   type Failed,
@@ -5,7 +6,6 @@ import {
   scanAt,
   validCommit,
 } from "./internal/historical-scan.js";
-import type { ScanFileText } from "./ports/scan-cache.js";
 
 export type ScansAtCommit =
   | { ok: true; scans: readonly ScanFileText[] }

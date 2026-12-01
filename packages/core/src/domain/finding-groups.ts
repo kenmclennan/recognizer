@@ -3,6 +3,7 @@ export interface CoreFindingGroup {
   name: string;
   means: string;
   todo: string;
+  owner?: string;
 }
 
 export const CORE_FINDING_GROUPS: readonly CoreFindingGroup[] = [
@@ -57,6 +58,7 @@ export const CORE_FINDING_GROUPS: readonly CoreFindingGroup[] = [
   },
   {
     key: "kind:duplication",
+    owner: "duplication",
     name: "Duplicated code",
     means:
       "The same structure written more than once; a fix in one copy can miss the others.",

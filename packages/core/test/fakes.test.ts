@@ -66,7 +66,6 @@ describe("fakes", () => {
       "recorded-scans",
       "repository-checks",
       "repository-files",
-      "scan-cache",
       "scan-lock",
       "scanners",
       "scratch",

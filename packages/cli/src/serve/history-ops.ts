@@ -15,7 +15,7 @@ import {
   readRefFacts,
   readWorkingTree,
   type ScanBaselinePorts,
-  type ScanCache,
+  type ScanCacheRepository,
   seedScanBaseline,
   takeScanOrigin,
   WindowBaselines,
@@ -56,7 +56,7 @@ export class HistoryOps {
 
   constructor(
     io: Io,
-    adapters: { cache?: ScanCache; workTree?: WorkTree } = {},
+    adapters: { cache?: ScanCacheRepository; workTree?: WorkTree } = {},
   ) {
     this.ports = {
       git: new GitAdapter(io),

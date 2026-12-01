@@ -19,7 +19,7 @@ import {
   readViewAuthor,
   requestFaults,
   type Scan,
-  type ScanCache,
+  type ScanCacheRepository,
   type ScanChangesPoll,
   type ScanDocuments,
   type Scratch,
@@ -130,7 +130,7 @@ export interface ServiceOptions {
   adapters?: {
     git?: Git;
     scratch?: Scratch;
-    cache?: ScanCache;
+    cache?: ScanCacheRepository;
     documents?: ScanDocuments;
     staging?: ScopeStaging;
   };
@@ -150,7 +150,7 @@ export class Service {
   private readonly backstopMs: number;
   private readonly shared: Io;
   private readonly polls: Polls;
-  private readonly cache: ScanCache;
+  private readonly cache: ScanCacheRepository;
   private readonly documents: ScanDocuments;
   private readonly staging: ScopeStaging;
   private readonly planner: Scan;

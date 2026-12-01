@@ -130,7 +130,7 @@ export function plannedRun(
 
   return {
     ...base,
-    idle: label === "Up to date",
+    idle: model.action.primary.status === "idle",
     progress:
       base.modules > 0
         ? `Updating ${plural(base.modules, "file")}\u2026`

@@ -1,8 +1,8 @@
 import { MEMBER_MARKS_TEXT_LIMIT } from "../../domain/history/member-marks.js";
+import type { ScanFileText } from "../../domain/visualisation/scan-cache-repository.js";
 import { ViewRange } from "../../domain/visualisation/view-range.js";
 import type { HistoricalPorts } from "./internal/historical-ports.js";
 import { type Failed, notACommit, scanAt } from "./internal/historical-scan.js";
-import type { ScanFileText } from "./ports/scan-cache.js";
 
 export const MEMBER_FILE_LIMIT = 200;
 
