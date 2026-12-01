@@ -577,9 +577,14 @@ function noResultOf(
   const found: NoResult[] = [];
 
   for (const entry of input.plan?.view.missed ?? []) {
-    const state = rows.find(({ key }) => key === entry.sensor)?.state;
+    const kind = rows.find(({ key }) => key === entry.sensor)?.state.kind;
 
-    if (state?.kind !== "current" && state?.kind !== "out-of-date") {
+    if (
+      kind === undefined ||
+      kind === "never-run" ||
+      kind === "checking" ||
+      kind === "not-measured"
+    ) {
       continue;
     }
 

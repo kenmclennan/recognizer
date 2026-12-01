@@ -6,6 +6,7 @@ import { Repository } from "../domain/repository.js";
 import type { ScanOutcome } from "../domain/run/scan-outcome.js";
 import type { PlanRequest, ScanPlanView } from "../domain/run/scan-plan.js";
 import type { ScanRequest } from "../domain/run/scan-request.js";
+import type { LiveRowFacts } from "../domain/run/settled-missed-modules.js";
 import type { RunLogRepository } from "../domain/run-log-repository.js";
 import type { ScanEvent } from "../domain/scan-event.js";
 import type { SensorRow } from "../domain/scan-plan.js";
@@ -158,6 +159,7 @@ interface CommonPorts {
 
 export interface ScanPorts extends CommonPorts {
   scanners: Scanners;
+  liveRows?: { facts(root: string): LiveRowFacts };
 }
 
 export interface SyncPorts extends CommonPorts {
@@ -227,9 +229,13 @@ export interface PlanningPorts {
   >;
   tests: { current(root: string): string | null };
   sensors: { registered(root: string): SensorRow[] };
+  liveRows?: { facts(root: string): LiveRowFacts };
 }
 
-function planningOver(ports: CommonPorts): PlanningPorts {
+function planningOver(
+  ports: CommonPorts,
+  live?: { facts(root: string): LiveRowFacts },
+): PlanningPorts {
   return {
     structure: ports.structure,
     describer: ports.describer,
@@ -242,7 +248,14 @@ function planningOver(ports: CommonPorts): PlanningPorts {
       registered: (root) =>
         readSensorRows({ config: ports.config, catalog: ports.catalog }, root),
     },
+    ...(live === undefined ? {} : { liveRows: live }),
   };
+}
+
+function liveFactsOf(live: {
+  facts(root: string): LiveRowFacts;
+}): (root: string) => LiveRowFacts {
+  return (root) => live.facts(root);
 }
 
 function planPhasesOver(ports: PlanningPorts): PlanPhases {
@@ -255,6 +268,9 @@ function planPhasesOver(ports: PlanningPorts): PlanPhases {
     findDescribeGap: (root, modules) => findDescribeGap(ports, root, modules),
     findMissedModules: (root, rows, found) =>
       findMissedModules(ports, root, rows, found),
+    ...(ports.liveRows === undefined
+      ? {}
+      : { liveRowFacts: liveFactsOf(ports.liveRows) }),
   };
 }
 
@@ -328,7 +344,7 @@ function syncPhasesOver(ports: SyncPorts): RunPhases {
 export function createScan(ports: ScanPorts): Scan {
   const run = runPorts(ports);
   const phases = phasesOver(ports);
-  const plan = createPlanner(planningOver(ports));
+  const plan = createPlanner(planningOver(ports, ports.liveRows));
 
   return {
     start(request: ScanRequest): RunningScan {

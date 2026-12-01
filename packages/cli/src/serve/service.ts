@@ -174,7 +174,12 @@ export class Service {
     this.polls = options.polls ?? DEFAULT_POLLS;
     const ports = scanPorts(this.shared, "all");
 
-    this.planner = createScan(ports);
+    this.planner = createScan({
+      ...ports,
+      liveRows: {
+        facts: (root) => this.repositories.peek(resolve(root)),
+      },
+    });
     this.findings = ports.findings;
     this.structure = ports.structure;
     const git = options.adapters?.git ?? new GitAdapter(this.shared);

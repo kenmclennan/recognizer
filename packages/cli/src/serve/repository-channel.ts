@@ -76,6 +76,10 @@ export class RepositoryChannel {
     return holder.current();
   }
 
+  peek(repository: string): RepositoryState {
+    return this.heldFor(repository).holder.current();
+  }
+
   scanAdopted(repository: string): void {
     const held = this.heldFor(repository);
 
