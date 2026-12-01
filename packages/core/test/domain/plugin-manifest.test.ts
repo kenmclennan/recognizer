@@ -30,6 +30,28 @@ const withSettings = (settings: unknown[], extra: object = {}): Manifest =>
   }) as Manifest;
 
 describe("PluginManifest", () => {
+  it("passes the manifest protocol to the sentence check", () => {
+    const base = sensor();
+    const [first] = base.findings as NonNullable<Manifest["findings"]>;
+    const counted = {
+      ...(first as NonNullable<typeof first>),
+      sentence: {
+        requires: [],
+        parts: [[{ text: "{evidence.members|count}" }]],
+      },
+    };
+    const at = (protocol: number) =>
+      new PluginManifest({
+        ...base,
+        protocol,
+        findings: [counted],
+      } as Manifest).sentenceProblems();
+
+    expect(at(4)).toHaveLength(1);
+    expect(at(4)[0]).toContain("which needs protocol 5");
+    expect(at(5)).toEqual([]);
+  });
+
   it("passes_a_command_named_for_its_kind_and_name", () => {
     expect(
       new PluginManifest(sensor()).namingProblem(`/opt/bin/${SENSE}`),

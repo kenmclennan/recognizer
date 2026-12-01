@@ -566,7 +566,11 @@
     },
     "path": {
       "type": "string",
-      "pattern": "^[A-Za-z_][A-Za-z0-9_-]*(\\.[A-Za-z0-9_-]+)*$"
+      "pattern": "^[A-Za-z_][A-Za-z0-9_-]*(?:\\.(?:[A-Za-z0-9_-]+|\\*|\\?[A-Za-z_][A-Za-z0-9_-]*))*$"
+    },
+    "expression": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_-]*(?:\\.(?:[A-Za-z0-9_-]+|\\*|\\?[A-Za-z_][A-Za-z0-9_-]*))*(?:\\|(?:short|num|whole|percent|span|count|distinct|max|before-last:[^:{}|]+|join:[^:{}|]*(?::[^:{}|]*)?|plural:[^:{}|]*:[^:{}|]*|minus:[0-9]+))*$"
     },
     "nonEmpty": {
       "type": "string",
@@ -582,7 +586,7 @@
           ],
           "properties": {
             "has": {
-              "$ref": "#/$defs/path"
+              "$ref": "#/$defs/expression"
             }
           }
         },
@@ -595,7 +599,7 @@
           ],
           "properties": {
             "path": {
-              "$ref": "#/$defs/path"
+              "$ref": "#/$defs/expression"
             },
             "is": {
               "type": "string"
@@ -612,7 +616,7 @@
           ],
           "properties": {
             "left": {
-              "$ref": "#/$defs/path"
+              "$ref": "#/$defs/expression"
             },
             "op": {
               "enum": [
@@ -622,7 +626,31 @@
               ]
             },
             "right": {
-              "$ref": "#/$defs/path"
+              "$ref": "#/$defs/expression"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "left",
+            "op",
+            "value"
+          ],
+          "properties": {
+            "left": {
+              "$ref": "#/$defs/expression"
+            },
+            "op": {
+              "enum": [
+                "gt",
+                "lt",
+                "eq"
+              ]
+            },
+            "value": {
+              "type": "number"
             }
           }
         }
@@ -644,7 +672,7 @@
         },
         "text": {
           "type": "string",
-          "pattern": "^(?:[^{}]|\\{[A-Za-z_][A-Za-z0-9_-]*(?:\\.[A-Za-z0-9_-]+)*(?:\\|(?:short|num|whole|percent|plural:[^:{}|]*:[^:{}|]*))?\\})*$"
+          "pattern": "^(?:[^{}]|\\{[A-Za-z_][A-Za-z0-9_-]*(?:\\.(?:[A-Za-z0-9_-]+|\\*|\\?[A-Za-z_][A-Za-z0-9_-]*))*(?:\\|(?:short|num|whole|percent|span|count|distinct|max|before-last:[^:{}|]+|join:[^:{}|]*(?::[^:{}|]*)?|plural:[^:{}|]*:[^:{}|]*|minus:[0-9]+))*\\})*$"
         }
       }
     },

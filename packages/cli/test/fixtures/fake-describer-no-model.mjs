@@ -4,7 +4,7 @@ const manifest = {
   display: "Bare",
   description: "A describer that publishes no model.",
   version: "1.0.0",
-  protocol: 4,
+  protocol: 5,
   install: "none",
   check: true,
   long_running: false,

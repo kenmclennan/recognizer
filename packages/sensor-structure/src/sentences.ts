@@ -1,8 +1,7 @@
 const MEMBER = "evidence.members.0";
 const MEASURES = "evidence.measures";
-const EDGE = "evidence.edges.0";
 
-function variant(text: string, ...when: Record<string, string>[]) {
+function variant(text: string, ...when: object[]) {
   return when.length === 0 ? { text } : { when, text };
 }
 
@@ -10,58 +9,84 @@ function has(path: string) {
   return { has: path };
 }
 
-function summaryOnly() {
-  return { requires: [], parts: [[variant("{summary}")]] };
+const EDGES = "evidence.edges";
+const MEMBERS = "evidence.members";
+const MODULES = "evidence.modules";
+const TESTERS = "evidence.test_importers";
+const MARKED = `${MEMBERS}.?test_files`;
+const HINT =
+  "a library can list its public API in warnings.orphan.entry_points.";
+
+function same(expression: string, total: string) {
+  return [
+    { left: `${expression}|distinct`, op: "eq", value: 1 },
+    { left: `${expression}|count`, op: "eq", right: total },
+  ];
 }
 
 function violation() {
-  const several = has("evidence.edges.1");
-  const kind = `${EDGE}.kind`;
-  const rule = `${EDGE}.rules.0.type`;
+  const several = has(`${EDGES}.1`);
+  const kind = `${EDGES}.0.kind`;
+  const rule = `${EDGES}.0.rules.0`;
+  const type = { path: `${rule}.type` };
+  const edges = `${EDGES}|count`;
 
   return {
-    requires: [`${EDGE}.from`, `${EDGE}.to`],
+    requires: [`${EDGES}.0.from`, `${EDGES}.0.to`],
     parts: [
-      [variant("{summary}", several), variant(`{${EDGE}.from|short}`)],
+      [variant(`{${EDGES}.0.from|short}`)],
       [
-        variant("", several),
         variant(" imports", { path: kind, is: "depends" }),
-        variant(` {${kind}}`, has(kind)),
+        variant(` {${kind}}`, ...same(`${EDGES}.*.kind`, edges), has(kind)),
         variant(" imports"),
       ],
       [
-        variant("", several),
-        variant(` {${EDGE}.to|short}, which the policy forbids`),
+        variant(` {${edges}} files`, several),
+        variant(` {${EDGES}.0.to|short}`),
       ],
       [
-        variant("", several),
+        variant(` from {${rule}.to_level}`, several, { ...type, is: "level" }),
+        variant(` from {${rule}.to_component}`, several, {
+          ...type,
+          is: "uses",
+        }),
+        variant(""),
+      ],
+      [variant(", which the policy forbids")],
+      [
+        variant(`: {${rule}.from_level} may not use {${rule}.to_level}`, {
+          ...type,
+          is: "level",
+        }),
         variant(
-          `: {${EDGE}.rules.0.from_level} may not use {${EDGE}.rules.0.to_level}`,
-          { path: rule, is: "level" },
+          `: {${rule}.from_component} may not use {${rule}.to_component}`,
+          {
+            ...type,
+            is: "uses",
+          },
         ),
-        variant(
-          `: {${EDGE}.rules.0.from_component} may not use {${EDGE}.rules.0.to_component}`,
-          { path: rule, is: "uses" },
-        ),
-        variant(`: nothing may match {${EDGE}.rules.0.pattern}`, {
-          path: rule,
+        variant(`: nothing may match {${rule}.pattern}`, {
+          ...type,
           is: "forbid",
         }),
         variant(""),
       ],
-      [variant("", several), variant(".")],
+      [variant(".")],
     ],
   };
 }
 
 function cycle() {
   return {
-    requires: ["evidence.modules.0", "evidence.modules.1"],
+    requires: [`${MODULES}.0`, `${MODULES}.1`],
     parts: [
       [
-        variant("{summary}", has("evidence.modules.2")),
         variant(
-          "{evidence.modules.0|short} and {evidence.modules.1|short} import each other.",
+          `{${MODULES}|short|join:, : and } form a cycle of {${MODULES}|count}.`,
+          has(`${MODULES}.2`),
+        ),
+        variant(
+          `{${MODULES}.0|short} and {${MODULES}.1|short} import each other.`,
         ),
       ],
     ],
@@ -69,15 +94,99 @@ function cycle() {
 }
 
 function orphan() {
+  const tests = `${TESTERS}|count`;
+
   return {
-    requires: ["evidence.modules.0"],
+    requires: [`${MODULES}.0`],
     parts: [
       [
-        variant("{summary}", has("evidence.test_importers.0")),
         variant(
-          "{evidence.modules.0|short} is imported by nothing and is not an entry point; a library can list its public API in warnings.orphan.entry_points.",
+          `{${MODULES}.0|short} is imported only by {${tests}} test {${tests}|plural:file:files} and is not an entry point; if it only supports tests, move it next to {${tests}|plural:it:them}; ${HINT}`,
+          has(`${TESTERS}.0`),
+        ),
+        variant(
+          `{${MODULES}.0|short} is imported by nothing and is not an entry point; ${HINT}`,
         ),
       ],
+    ],
+  };
+}
+
+function unusedExports() {
+  const count = `${MEMBERS}|count`;
+  const marked = `${MARKED}|count`;
+
+  return {
+    requires: [`${MODULES}.0`, `${MEMBERS}.0.name`],
+    parts: [
+      [
+        variant(
+          `{${MODULES}.0|short} exports {${count}} {${count}|plural:name:names} no other file imports: {${MEMBERS}.*.name|join:, }.`,
+        ),
+      ],
+      [
+        variant(
+          ` Only tests import {${MARKED}.name|join:, }: if nothing outside the repository uses {${marked}|plural:it:them}, delete {${marked}|plural:it:them} with {${marked}|plural:its:their} tests; ${HINT}`,
+          has(MARKED),
+        ),
+        variant(""),
+      ],
+    ],
+  };
+}
+
+function privateImports() {
+  const count = `${MEMBERS}|count`;
+  const owners = `${MEMBERS}.*.module|distinct`;
+
+  return {
+    requires: [`${MODULES}.0`, `${MEMBERS}.0.module`],
+    parts: [
+      [
+        variant(
+          `{${MODULES}.0|short} imports {${count}} private {${count}|plural:name:names} from {${owners}} {${owners}|plural:file:files}.`,
+        ),
+      ],
+    ],
+  };
+}
+
+function located(index: number) {
+  return `{${MEMBERS}.${index}.name} in {${MEMBERS}.${index}.module|short}`;
+}
+
+function duplication() {
+  const count = `${MEMBERS}|count`;
+  const names = `${MEMBERS}.*.name|before-last:.`;
+
+  return {
+    requires: [`${MEMBERS}.0`, `${MEMBERS}.1`],
+    parts: [
+      [
+        variant(
+          `{${count}} methods of {${MEMBERS}.0.name|before-last:.} repeat one structure`,
+          has(`${MEMBERS}.2`),
+          ...same(`${MEMBERS}.*.file`, count),
+          ...same(names, count),
+        ),
+        variant(
+          `{${count}} functions repeat one structure: ${located(0)}, ${located(1)}, ${located(2)} and {${count}|minus:3} more`,
+          has(`${MEMBERS}.3`),
+        ),
+        variant(
+          `{${count}} functions repeat one structure: ${located(0)}, ${located(1)} and ${located(2)}`,
+          has(`${MEMBERS}.2`),
+        ),
+        variant(`${located(0)} repeats the structure of ${located(1)}`),
+      ],
+      [
+        variant(
+          ` ({${MEMBERS}.*.lines|span|max} lines)`,
+          has(`${MEMBERS}.*.lines`),
+        ),
+        variant(""),
+      ],
+      [variant(".")],
     ],
   };
 }
@@ -142,7 +251,7 @@ const GROUPS = [
     means:
       "A file exports names that no other file imports. A name only a test file imports still counts as unused.",
     todo: "Remove the export, or keep it if code outside this repository uses it.",
-    sentence: summaryOnly,
+    sentence: unusedExports,
   },
   {
     kind: "private_imports",
@@ -150,7 +259,7 @@ const GROUPS = [
     means:
       "A file imports names another file marks private. This reaches past the file's interface, which is all importers may depend on (information hiding, Parnas, 1972).",
     todo: "Check whether the name is meant to be public.",
-    sentence: summaryOnly,
+    sentence: privateImports,
   },
   {
     kind: "long_function",
@@ -174,7 +283,7 @@ const GROUPS = [
     means:
       "The same structure written more than once; a fix in one copy can miss the others.",
     todo: "Extract the shared part once the copies are truly the same, largest first.",
-    sentence: summaryOnly,
+    sentence: duplication,
   },
 ];
 

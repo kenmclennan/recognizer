@@ -32,6 +32,29 @@ describe("recognizer help plugin-guide", () => {
     expect(captured.out()).toBe(pluginGuide());
   });
 
+  it("lists the sentence formats and the protocol that introduced them", () => {
+    const guide = pluginGuide();
+
+    for (const format of [
+      "short",
+      "num",
+      "whole",
+      "percent",
+      "span",
+      "before-last",
+      "count",
+      "distinct",
+      "max",
+      "join",
+      "plural",
+      "minus",
+    ]) {
+      expect(guide).toContain(format);
+    }
+
+    expect(guide).toContain("need protocol 5");
+  });
+
   it("documents the optional start counts", () => {
     expect(pluginGuide()).toContain("queued");
     expect(pluginGuide()).toContain("not_measured");

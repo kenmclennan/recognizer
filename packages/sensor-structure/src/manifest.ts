@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { findingEntries } from "./sentences.js";
 
-export const PROTOCOL = 4;
+export const PROTOCOL = 5;
 
 export const NAME = "structural";
 
