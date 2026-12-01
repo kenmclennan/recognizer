@@ -1,6 +1,7 @@
 import {
   boundReason,
   type Diagnosis,
+  type EarlierFailure,
   type PluginOutcome,
   type RunningWork,
   type RunView,
@@ -56,6 +57,7 @@ export type ProgressUpdate = {
 export type RunSnapshotPort = {
   run: () => RunView | null;
   outcomes: () => Record<string, PluginOutcome>;
+  earlierFailure: () => EarlierFailure | null;
   work: () => RunningWork;
   onRun: (handler: (run: RunView | null) => void) => () => void;
 };
@@ -676,6 +678,36 @@ export function createRescanner<Carried>(
     return { name: sensor, id: held.id, reason: held.reason };
   }
 
+  function failedText(
+    failure: EarlierFailure["failure"],
+    exit: number | null,
+  ): MessageInput {
+    return {
+      kind: "error",
+      text: `Scan failed - ${
+        failure === null
+          ? `recognizer scan exited ${exit ?? 1}`
+          : `${failure.sensor}: ${failure.reason}`
+      }`,
+    };
+  }
+
+  function postEarlierFailure() {
+    const notice = ports.snapshot.earlierFailure();
+
+    if (
+      notice === null ||
+      own === null ||
+      scanStartedWall === null ||
+      endedRunIds.has(notice.runId)
+    ) {
+      return;
+    }
+
+    endedRunIds.add(notice.runId);
+    ports.post(failedText(notice.failure, notice.exit));
+  }
+
   function endText(scan: ScanRunRecord): MessageInput {
     if (scan.phase === "finished") {
       const began = Date.parse(scan.started_at);
@@ -689,14 +721,7 @@ export function createRescanner<Carried>(
       };
     }
 
-    return {
-      kind: "error",
-      text: `Scan failed - ${
-        scan.failure === null
-          ? `recognizer scan exited ${scan.exit ?? 1}`
-          : `${scan.failure.sensor}: ${scan.failure.reason}`
-      }`,
-    };
+    return failedText(scan.failure, scan.exit);
   }
 
   async function endRun(scan: ScanRunRecord, late = false) {
@@ -998,6 +1023,8 @@ export function createRescanner<Carried>(
 
   ports.snapshot.onRun((next) => {
     seenRun = next;
+
+    externalQueue = externalQueue.then(postEarlierFailure).catch(() => {});
 
     if (
       next !== null &&

@@ -1,4 +1,6 @@
 import {
+  type EarlierFailure,
+  earlierFailureOf,
   InvalidEntity,
   outcomesAfter,
   type PendingStart,
@@ -47,12 +49,14 @@ export function fakeRunSnapshot(
 ): FakeRunSnapshot {
   let held: RunView | null = null;
   let outcomes: Record<string, PluginOutcome> = {};
+  let earlier: EarlierFailure | null = null;
   let run: Run | null = null;
   let pending: PendingStart | null = null;
   let analysisRun: string | null = null;
   const handlers = new Set<(run: RunView | null) => void>();
 
   const publish = (next: RunView | null) => {
+    earlier = earlierFailureOf(earlier, held, next);
     outcomes = outcomesAfter(outcomes, held, next, Date.now());
     held = next;
 
@@ -159,6 +163,7 @@ export function fakeRunSnapshot(
   return {
     run: () => held,
     outcomes: () => outcomes,
+    earlierFailure: () => earlier,
     work: (): RunningWork =>
       workOf(held, run !== null && analysisRun === run.id, pending),
     onRun(handler) {

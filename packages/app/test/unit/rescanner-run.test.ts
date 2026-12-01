@@ -5642,3 +5642,183 @@ describe("two flows reading the cache for one adoption", () => {
     expect(adopts.count()).toBe(1);
   });
 });
+
+describe("an earlier scan's failure", () => {
+  const FAILED = "Scan failed - scan: scanner-failed - exit 1: boom";
+
+  const failsOnlyTheFirstRun = (): Program => {
+    const real = typescriptScanner();
+    const failed = failingWith(real, "boom\n");
+    let runs = 0;
+
+    return (call) => {
+      if (call.args[0] !== "run") {
+        return real(call);
+      }
+
+      runs += 1;
+
+      return runs === 1 ? failed(call) : real(call);
+    };
+  };
+
+  async function afterFailedScan() {
+    const gate = gated();
+    const { root, host } = await begin(
+      { alpha: { gate } },
+      {
+        alignedWallClock: true,
+        held: ["run"],
+        override: { "recognizer-scan-typescript": failsOnlyTheFirstRun() },
+      },
+    );
+    const records = root.delivery.hold("run");
+
+    await root.service.signal(3000);
+
+    return { root, host, records, gate, started: root.service.started.length };
+  }
+
+  const failureTexts = (root: Root) =>
+    root.view.tray.posted
+      .map((one) => one.input.text)
+      .filter((text) => text.startsWith("Scan failed"));
+
+  it("posts_the_earlier_scans_failure_from_core_while_the_next_scan_runs", async () => {
+    const { root, host, records, gate, started } = await afterFailedScan();
+
+    host.run(null);
+    await reaches(root, () =>
+      root.service.started.length > started && host.running()
+        ? true
+        : undefined,
+    );
+    await reaches(root, postedText(root, /^Scan failed/));
+
+    expect(failureTexts(root)).toEqual([FAILED]);
+    expect(host.running()).toBe(true);
+
+    records.release(endedRecord);
+    await root.service.signal(1500);
+
+    expect(failureTexts(root)).toEqual([FAILED]);
+    expect(host.running()).toBe(true);
+
+    gate.open();
+    await settledRun(root, started);
+    await reaches(root, postedText(root, /^Scan complete/));
+
+    expect(failureTexts(root)).toEqual([FAILED]);
+    expect(
+      root.view.tray.posted.filter((one) =>
+        /^Scan complete/.test(one.input.text),
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("posts_the_earlier_scans_failure_once_when_the_snapshot_republishes_the_notice", async () => {
+    const { root, host, gate, started } = await afterFailedScan();
+
+    host.run(null);
+    await reaches(root, postedText(root, /^Scan failed/));
+    await root.service.signal(1500);
+    await root.service.signal(1500);
+    await root.service.signal(1500);
+
+    expect(host.running()).toBe(true);
+    expect(failureTexts(root)).toEqual([FAILED]);
+
+    gate.open();
+    await settledRun(root, started);
+  });
+
+  it("posts_nothing_when_a_notice_arrives_with_no_own_scan_in_flight", async () => {
+    const gate = gated();
+    const { root, host } = await begin(
+      { alpha: { gate } },
+      {
+        alignedWallClock: true,
+        held: ["run"],
+        override: { "recognizer-scan-typescript": failsOnlyTheFirstRun() },
+      },
+    );
+
+    root.delivery.hold("run");
+
+    gate.open();
+
+    const first = startExternal(root, { describe: false, sense: ["alpha"] });
+
+    await first.until(() => first.lines.find((line) => "outcome" in line));
+
+    gate.hold();
+
+    const next = startExternal(root, { describe: false, sense: ["alpha"] });
+
+    await untilTogether(root, next, () =>
+      host.runView?.().run?.state === "running" ? true : undefined,
+    );
+    await root.service.signal(1500);
+
+    expect(failureTexts(root)).toEqual([]);
+
+    gate.open();
+  });
+
+  it("posts_nothing_for_an_earlier_scans_finished_end_that_lands_after_the_next_scan_started", async () => {
+    const gate = gated();
+    const { root, host } = await begin(
+      { alpha: { gate } },
+      { alignedWallClock: true, held: ["run"] },
+    );
+    const records = root.delivery.hold("run");
+
+    gate.open();
+    await root.service.signal(3000);
+
+    const started = root.service.started.length;
+
+    gate.hold();
+    host.run(null);
+    await reaches(root, () =>
+      root.service.started.length > started && host.running()
+        ? true
+        : undefined,
+    );
+
+    records.release(endedRecord);
+    await root.service.signal(1500);
+
+    expect(failureTexts(root)).toEqual([]);
+    expect(host.running()).toBe(true);
+    expect(
+      root.view.tray.posted.filter((one) =>
+        /^Scan complete/.test(one.input.text),
+      ),
+    ).toHaveLength(0);
+
+    gate.open();
+    await settledRun(root, started);
+  });
+
+  it("posts_nothing_for_an_earlier_failure_already_reported_from_its_own_record", async () => {
+    const { root, host, records, gate, started } = await afterFailedScan();
+
+    records.release(endedRecord);
+    await reaches(root, postedText(root, /^Scan failed/));
+    await root.service.signal(1500);
+
+    host.run(null);
+    await reaches(root, () =>
+      root.service.started.length > started && host.running()
+        ? true
+        : undefined,
+    );
+    await root.service.signal(1500);
+
+    expect(failureTexts(root)).toEqual([FAILED]);
+
+    gate.open();
+    await settledRun(root, started);
+  });
+});
