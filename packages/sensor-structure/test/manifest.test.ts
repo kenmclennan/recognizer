@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
+import { CORE_FINDING_GROUPS, CORE_KEYS } from "@recognizer/core";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
@@ -10,6 +11,26 @@ import { BIN, CLI, REPO } from "./helpers.js";
 const validate = new Ajv2020({ allErrors: true }).compile(
   JSON.parse(readFileSync(join(REPO, "schema/manifest.schema.json"), "utf8")),
 );
+
+const FIELDS = [
+  "key",
+  "type",
+  "default",
+  "defaults",
+  "minimum",
+  "exclusiveMinimum",
+  "maximum",
+  "multi",
+];
+
+function pick(entry: Record<string, unknown>) {
+  return Object.fromEntries(
+    FIELDS.filter((field) => entry[field] !== undefined).map((field) => [
+      field,
+      entry[field],
+    ]),
+  );
+}
 
 function printed() {
   const result = spawnSync(process.execPath, [BIN, "manifest"], {
@@ -34,7 +55,7 @@ describe("the manifest verb", () => {
     expect(validate(printed()), JSON.stringify(validate.errors)).toBe(true);
   });
 
-  it("declares long_function_limit 20 and huge_function_limit 50", () => {
+  it("declares every sensors.structure key and huge_function_limit", () => {
     const manifest = printed();
 
     expect(manifest).toMatchObject({
@@ -45,22 +66,121 @@ describe("the manifest verb", () => {
       units: ["modules"],
       runs_tests: false,
       scoped: false,
-      findings: [],
     });
-    expect(manifest.settings).toEqual([
-      expect.objectContaining({
-        key: "long_function_limit",
-        type: "integer",
-        default: 20,
-        minimum: 1,
-      }),
-      expect.objectContaining({
-        key: "huge_function_limit",
-        type: "integer",
-        default: 50,
-        minimum: 1,
-      }),
+
+    const core = CORE_KEYS.keys
+      .filter((entry) => entry.key.startsWith("sensors.structure."))
+      .map((entry) => ({
+        ...entry,
+        key: entry.key.slice("sensors.structure.".length),
+      }));
+    const declared = manifest.settings.filter(
+      (entry: { key: string }) => entry.key !== "huge_function_limit",
+    );
+
+    expect(declared.map((entry: { key: string }) => entry.key)).toEqual(
+      core.map((entry) => entry.key),
+    );
+    expect(declared.map((entry: { key: string }) => entry.key)).toEqual([
+      "duplication",
+      "duplication.threshold",
+      "duplication.min_lines",
+      "duplication.pair_min_lines",
+      "duplication.min_nodes",
+      "warnings.<warning>",
+      "warnings.long_function.limit",
+      "warnings.complexity.limit",
+      "warnings.orphan.entry_points",
+      "warnings.orphan.entry_annotations",
     ]);
+
+    for (const [index, entry] of core.entries()) {
+      expect(pick(declared[index])).toEqual(pick(entry));
+    }
+
+    expect(manifest.settings).toHaveLength(11);
+    expect(manifest.settings.at(-1)).toMatchObject({
+      key: "huge_function_limit",
+      type: "integer",
+      default: 50,
+      minimum: 1,
+    });
+    expect(manifest.placeholders.warning.values).toEqual([
+      "cycle",
+      "orphan",
+      "unused_exports",
+      "private_imports",
+      "long_function",
+      "complexity",
+    ]);
+    expect(
+      manifest.settings.find(
+        (entry: { key: string }) =>
+          entry.key === "warnings.long_function.limit",
+      ).limit,
+    ).toEqual({ metric: "function_length", direction: "above" });
+    expect(
+      manifest.settings.find(
+        (entry: { key: string }) => entry.key === "warnings.complexity.limit",
+      ).limit,
+    ).toEqual({ metric: "complexity", direction: "above" });
+  });
+
+  it("declares the metrics of the structure overlay", () => {
+    const declared = printed().metrics.map(
+      (metric: Record<string, unknown>) => ({
+        name: metric.name,
+        type: metric.type,
+        granularity: metric.granularity,
+        bad: metric.bad,
+      }),
+    );
+
+    expect(declared).toEqual(
+      JSON.parse(
+        readFileSync(
+          join(REPO, "fixtures/structure/plugin-parity-expected/metrics.json"),
+          "utf8",
+        ),
+      ),
+    );
+
+    const unlisted = printed()
+      .metrics.filter((metric: { unlisted?: boolean }) => metric.unlisted)
+      .map((metric: { name: string }) => metric.name);
+
+    expect(unlisted).toHaveLength(12);
+    expect(unlisted).not.toContain("complexity");
+    expect(unlisted).not.toContain("function_length");
+    expect(unlisted).not.toContain("duplication");
+  });
+
+  it("declares the eight finding kinds", () => {
+    const findings = printed().findings;
+
+    expect(findings.map((entry: { kind: string }) => entry.kind)).toEqual([
+      "rule-violation",
+      "cycle",
+      "orphan",
+      "unused_exports",
+      "private_imports",
+      "long_function",
+      "complexity",
+      "duplication",
+    ]);
+
+    for (const entry of findings) {
+      const group = CORE_FINDING_GROUPS.find(
+        (candidate) => candidate.key === `kind:${entry.kind}`,
+      );
+
+      expect(entry.group).toEqual({
+        name: group?.name,
+        means: group?.means,
+        todo: group?.todo,
+      });
+      expect(entry.help).toBe(group?.means);
+    }
   });
 
   it("exits 2 on a first argument that is not a verb", () => {

@@ -1,0 +1,92 @@
+[
+  {
+    "name": "complexity",
+    "type": "count",
+    "granularity": "member",
+    "bad": "high"
+  },
+  {
+    "name": "function_length",
+    "type": "count",
+    "granularity": "member",
+    "bad": "high"
+  },
+  {
+    "name": "duplication",
+    "type": "count",
+    "granularity": "module",
+    "bad": "high"
+  },
+  {
+    "name": "afferent",
+    "type": "count",
+    "granularity": "module",
+    "bad": "high"
+  },
+  {
+    "name": "efferent",
+    "type": "count",
+    "granularity": "module",
+    "bad": "high"
+  },
+  {
+    "name": "instability",
+    "type": "ratio",
+    "granularity": "module",
+    "bad": "high"
+  },
+  {
+    "name": "abstractness",
+    "type": "ratio",
+    "granularity": "module",
+    "bad": "low"
+  },
+  {
+    "name": "folder_modules",
+    "type": "count",
+    "granularity": "module",
+    "bad": "low"
+  },
+  {
+    "name": "folder_afferent",
+    "type": "count",
+    "granularity": "module",
+    "bad": "high"
+  },
+  {
+    "name": "folder_efferent",
+    "type": "count",
+    "granularity": "module",
+    "bad": "high"
+  },
+  {
+    "name": "folder_instability",
+    "type": "ratio",
+    "granularity": "module",
+    "bad": "high"
+  },
+  {
+    "name": "folder_exported_members",
+    "type": "count",
+    "granularity": "module",
+    "bad": "low"
+  },
+  {
+    "name": "folder_abstract_members",
+    "type": "count",
+    "granularity": "module",
+    "bad": "low"
+  },
+  {
+    "name": "folder_abstractness",
+    "type": "ratio",
+    "granularity": "module",
+    "bad": "low"
+  },
+  {
+    "name": "folder_distance",
+    "type": "ratio",
+    "granularity": "module",
+    "bad": "high"
+  }
+]

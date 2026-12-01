@@ -1,11 +1,14 @@
 import { cpSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { Repository } from "@recognizer/core";
+import { Finding, Repository } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
 import { parsePolicy } from "../../src/adapters/filesystem/policy-translator.js";
 import { readRepository } from "../../src/adapters/filesystem/scan-translator.js";
-import { loadStructureInputs } from "../../src/sensor-library.js";
+import {
+  duplicatedLines,
+  loadStructureInputs,
+} from "../../src/sensor-library.js";
 import { FIXTURE } from "../helpers.js";
 
 describe("loadStructureInputs", () => {
@@ -46,5 +49,34 @@ describe("loadStructureInputs", () => {
 
     expect(loaded.repository).toEqual(Repository.empty);
     expect(loaded.policy).toBeNull();
+  });
+});
+
+describe("duplicatedLines", () => {
+  it("exports duplicatedLines", () => {
+    const finding = (id: string, lines: [number, number][]) =>
+      Finding.stored({
+        id,
+        kind: "duplication",
+        severity: "warning",
+        principle: "dry",
+        summary: id,
+        files: ["a.ts"],
+        members: lines.map((span, index) => ({
+          file: "a.ts",
+          name: `f${index}`,
+          lines: span,
+        })),
+      });
+
+    expect(
+      duplicatedLines([
+        finding("one", [
+          [1, 5],
+          [10, 12],
+        ]),
+        finding("two", [[4, 8]]),
+      ]),
+    ).toEqual({ "a.ts": 11 });
   });
 });

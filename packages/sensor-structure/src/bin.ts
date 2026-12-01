@@ -1,12 +1,21 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process";
-import { renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { validateOverlay } from "recognizer";
 import {
   sensorFindingsDocument,
   validateFindings,
 } from "recognizer/sensor-library";
-import { manifestText, NAME, PROGRAM, packageVersion } from "./manifest.js";
+import {
+  manifestText,
+  NAME,
+  overlayMetrics,
+  PROGRAM,
+  packageVersion,
+} from "./manifest.js";
 import { measure } from "./measure.js";
+import { overlayDocument } from "./overlay.js";
 import { parseSettings, UsageError } from "./settings.js";
 
 const VERBS = "manifest, check, run, guide";
@@ -14,6 +23,11 @@ const USAGE = `usage: ${PROGRAM} manifest | check [--repository <dir>] | guide |
 const EVENT_PREFIX = "recognizer-event ";
 const UNIT = "modules";
 const STOP_EXIT = 143;
+const REPORTING_PROTOCOL = 4;
+
+function reportingMode(): boolean {
+  return Number(process.env.RECOGNIZER_PROTOCOL) >= REPORTING_PROTOCOL;
+}
 
 function emit(event: Record<string, unknown>): void {
   process.stderr.write(`${EVENT_PREFIX}${JSON.stringify(event)}\n`);
@@ -80,7 +94,8 @@ function modifiedIn(repository: string): boolean {
 
 async function run(args: string[]): Promise<number> {
   const { repository, commit, output, settings } = parseRunArguments(args);
-  const limits = parseSettings(settings);
+  const sensed = parseSettings(settings);
+  const limits = { huge_function_limit: sensed.huge_function_limit };
   const modified = modifiedIn(repository);
   const version = packageVersion();
   const state = { measured: 0, total: 1 };
@@ -101,7 +116,7 @@ async function run(args: string[]): Promise<number> {
 
   emit({ event: "start", total: state.total, unit: UNIT });
 
-  const measured = await measure(repository, limits);
+  const measured = await measure(repository, sensed);
 
   if (measured.error !== null || measured.document === null) {
     process.stderr.write(`${measured.error ?? "no findings"}\n`);
@@ -120,8 +135,52 @@ async function run(args: string[]): Promise<number> {
     settings: { ...measured.document.settings, ...limits },
   });
 
+  for (const [index, record] of document.findings.entries()) {
+    record.summary = measured.summaries[index] ?? record.summary;
+  }
+
   validateFindings(document, { name: NAME, commit });
-  writeDocument(output, document);
+
+  if (reportingMode()) {
+    const findings = document.findings;
+    const result: Record<string, unknown> = {
+      event: "result",
+      overlay: measured.values,
+    };
+
+    if (findings.length > 0) {
+      result.findings = findings;
+    }
+
+    emit(result);
+    emit({
+      event: "settled",
+      modified,
+      settings: document.settings,
+      inputs: document.inputs,
+    });
+  } else {
+    const overlay = overlayDocument(
+      NAME,
+      version,
+      commit,
+      modified,
+      measured.values,
+      measured.overlayInputs,
+    );
+
+    validateOverlay(overlay, { commit, modified, metrics: overlayMetrics() });
+
+    const overlayFile = join(
+      repository,
+      ".recognizer/cache/overlays/structural.json",
+    );
+
+    mkdirSync(dirname(overlayFile), { recursive: true });
+    writeDocument(overlayFile, overlay);
+    writeDocument(output, document);
+  }
+
   emit({
     event: "progress",
     done: state.measured,

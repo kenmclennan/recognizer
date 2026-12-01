@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { findingEntries } from "./sentences.js";
 
 export const PROTOCOL = 4;
 
@@ -8,6 +9,15 @@ export const PROGRAM = "recognizer-sense-structural";
 
 export const LONG_FUNCTION_LIMIT_DEFAULT = 20;
 
+export const WARNINGS = [
+  "cycle",
+  "orphan",
+  "unused_exports",
+  "private_imports",
+  "long_function",
+  "complexity",
+];
+
 export const HUGE_FUNCTION_LIMIT_DEFAULT = 50;
 
 const PACKAGE_FILE = new URL("../package.json", import.meta.url);
@@ -15,6 +25,171 @@ const PACKAGE_FILE = new URL("../package.json", import.meta.url);
 export function packageVersion(): string {
   return (JSON.parse(readFileSync(PACKAGE_FILE, "utf8")) as { version: string })
     .version;
+}
+
+type Row = [string, string, string, "count" | "ratio", "high" | "low", string];
+
+interface MetricEntry {
+  name: string;
+  label: string;
+  title: string;
+  help: string;
+  type: "count" | "ratio";
+  granularity: "module" | "member";
+  bad: "high" | "low";
+  unlisted?: boolean;
+}
+
+const METRICS: MetricEntry[] = [
+  {
+    name: "complexity",
+    label: "cc",
+    title: "Complexity",
+    help: "How many independent paths run through the function; more paths are harder to test and to change.",
+    type: "count" as const,
+    granularity: "member" as const,
+    bad: "high" as const,
+  },
+  {
+    name: "function_length",
+    label: "len",
+    title: "Function length",
+    help: "How many lines the function's body has, not counting its signature.",
+    type: "count" as const,
+    granularity: "member" as const,
+    bad: "high",
+  },
+  {
+    name: "duplication",
+    label: "dup",
+    title: "Duplicated lines",
+    help: "How many lines of the module sit in a structure written more than once.",
+    type: "count",
+    granularity: "module",
+    bad: "high",
+  },
+  ...(
+    [
+      [
+        "afferent",
+        "ca",
+        "Afferent coupling",
+        "count",
+        "high",
+        "How many modules depend on this one.",
+      ],
+      [
+        "efferent",
+        "ce",
+        "Efferent coupling",
+        "count",
+        "high",
+        "How many modules this one depends on.",
+      ],
+      [
+        "instability",
+        "inst",
+        "Instability",
+        "ratio",
+        "high",
+        "Efferent coupling as a share of all coupling; absent when the module has no edges.",
+      ],
+      [
+        "abstractness",
+        "abs",
+        "Abstractness",
+        "ratio",
+        "low",
+        "1 for an interface, 0 for anything else.",
+      ],
+      [
+        "folder_modules",
+        "fm",
+        "Folder modules",
+        "count",
+        "low",
+        "How many modules the folder holds.",
+      ],
+      [
+        "folder_afferent",
+        "fca",
+        "Folder afferent coupling",
+        "count",
+        "high",
+        "How many modules outside the folder depend on it.",
+      ],
+      [
+        "folder_efferent",
+        "fce",
+        "Folder efferent coupling",
+        "count",
+        "high",
+        "How many modules outside the folder it depends on.",
+      ],
+      [
+        "folder_instability",
+        "finst",
+        "Folder instability",
+        "ratio",
+        "high",
+        "The folder's efferent coupling as a share of all its coupling.",
+      ],
+      [
+        "folder_exported_members",
+        "fem",
+        "Folder exported members",
+        "count",
+        "low",
+        "How many members the folder exports.",
+      ],
+      [
+        "folder_abstract_members",
+        "fam",
+        "Folder abstract members",
+        "count",
+        "low",
+        "How many of the folder's members are abstract.",
+      ],
+      [
+        "folder_abstractness",
+        "fabs",
+        "Folder abstractness",
+        "ratio",
+        "low",
+        "Abstract members as a share of exported members.",
+      ],
+      [
+        "folder_distance",
+        "fdist",
+        "Folder distance",
+        "ratio",
+        "high",
+        "How far the folder sits from the line between abstractness and instability.",
+      ],
+    ] as Row[]
+  ).map(([name, label, title, type, bad, help]) => ({
+    name,
+    label,
+    title,
+    help,
+    type,
+    granularity: "module" as const,
+    bad,
+    unlisted: true,
+  })),
+];
+
+export function overlayMetrics() {
+  return METRICS.map(({ name, type, granularity, bad }) => ({
+    name,
+    type,
+    granularity,
+    bad,
+  }));
+}
+
+function scope() {
+  return { scope: "repository" };
 }
 
 export function manifest() {
@@ -30,24 +205,125 @@ export function manifest() {
     check: true,
     long_running: true,
     units: ["modules"],
+    placeholders: {
+      warning: {
+        values: WARNINGS,
+        description: "the name of a structure warning",
+      },
+    },
     settings: [
       {
-        key: "long_function_limit",
+        key: "duplication",
+        type: "boolean",
+        ...scope(),
+        description:
+          "false switches the duplication check of structural analysis off; it runs with every scan by default",
+        example: "duplication false",
+      },
+      {
+        key: "duplication.threshold",
+        type: "number",
+        ...scope(),
+        description:
+          "the similarity two functions need to count as duplicates, above 0 and at most 1; default 0.82",
+        example: "duplication.threshold 0.9",
+        exclusiveMinimum: 0,
+        maximum: 1,
+        default: 0.82,
+      },
+      {
+        key: "duplication.min_lines",
         type: "integer",
-        scope: "repository",
+        ...scope(),
+        description:
+          "the fewest lines a function needs to be compared; default 4",
+        example: "duplication.min_lines 6",
+        minimum: 1,
+        default: 4,
+      },
+      {
+        key: "duplication.pair_min_lines",
+        type: "integer",
+        ...scope(),
+        description:
+          "the fewest lines the shorter function of a pair needs; default 6",
+        example: "duplication.pair_min_lines 8",
+        minimum: 1,
+        default: 6,
+      },
+      {
+        key: "duplication.min_nodes",
+        type: "integer",
+        ...scope(),
+        description:
+          "the fewest syntax nodes a function needs to be compared; default 20",
+        example: "duplication.min_nodes 30",
+        minimum: 1,
+        default: 20,
+      },
+      {
+        key: "warnings.<warning>",
+        type: "boolean",
+        ...scope(),
+        description: `a switch for one structure warning: ${WARNINGS.join(", ")}`,
+        example: "warnings.unused_exports true",
+        defaults: {
+          cycle: true,
+          orphan: true,
+          unused_exports: false,
+          private_imports: true,
+          long_function: true,
+          complexity: true,
+        },
+      },
+      {
+        key: "warnings.long_function.limit",
+        type: "integer",
+        ...scope(),
         label: "Long function",
         unit: "lines",
-        default: LONG_FUNCTION_LIMIT_DEFAULT,
-        minimum: 1,
         description:
-          "the length in lines above which a function is long and gets a finding",
-        example: "long_function_limit 20",
-        order: 1,
+          "the most lines a function's body may have, not counting its signature, before the long_function warning reports it; default 20 (Clean Code)",
+        example: "warnings.long_function.limit 30",
+        minimum: 1,
+        default: LONG_FUNCTION_LIMIT_DEFAULT,
+        limit: { metric: "function_length", direction: "above" },
+      },
+      {
+        key: "warnings.complexity.limit",
+        type: "integer",
+        ...scope(),
+        label: "Complexity",
+        unit: "paths",
+        description:
+          "the most branch paths a function may have, as cyclomatic complexity, before the complexity warning reports it; default 10 (McCabe)",
+        example: "warnings.complexity.limit 15",
+        minimum: 1,
+        default: 10,
+        limit: { metric: "complexity", direction: "above" },
+      },
+      {
+        key: "warnings.orphan.entry_points",
+        type: "string",
+        ...scope(),
+        multi: true,
+        description:
+          "globs of the files the orphan and unused_exports warnings treat as entry points",
+        example: "--add warnings.orphan.entry_points src/main.ts",
+      },
+      {
+        key: "warnings.orphan.entry_annotations",
+        type: "string",
+        ...scope(),
+        multi: true,
+        description:
+          "simple names of annotations that make a file an entry point for the orphan and unused_exports warnings, beside the shipped container annotations",
+        example: "--add warnings.orphan.entry_annotations UseCase",
       },
       {
         key: "huge_function_limit",
         type: "integer",
-        scope: "repository",
+        ...scope(),
         label: "Huge function",
         unit: "lines",
         default: HUGE_FUNCTION_LIMIT_DEFAULT,
@@ -55,11 +331,10 @@ export function manifest() {
         description:
           "the length in lines above which a long function counts as huge, never below the long function limit",
         example: "huge_function_limit 50",
-        order: 2,
       },
     ],
-    metrics: [],
-    findings: [],
+    metrics: METRICS,
+    findings: findingEntries(),
     runs_tests: false,
     scoped: false,
   };

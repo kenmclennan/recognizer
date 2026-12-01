@@ -1,11 +1,14 @@
 import {
-  DEFAULT_STRUCTURE_SETTINGS,
+  coreSentenceOf,
+  functionLengths,
   grammarFor,
+  LanguageBehaviour,
   measureStructure,
   type SensorFindings,
 } from "@recognizer/core";
 import {
   DigestAdapter,
+  duplicatedLines,
   GrammarRulesAdapter,
   installedScannerPlugins,
   loadParsers,
@@ -14,6 +17,7 @@ import {
   PublishedLanguagesAdapter,
   SourceFilesAdapter,
 } from "recognizer/sensor-library";
+import { type OverlayValues, overlayInputs, overlayValues } from "./overlay.js";
 import type { SensorSettings } from "./settings.js";
 
 export interface Measured {
@@ -21,6 +25,9 @@ export interface Measured {
   commit: string | null;
   modified: boolean;
   files: number;
+  summaries: string[];
+  values: OverlayValues;
+  overlayInputs: Record<string, string>;
   error: string | null;
 }
 
@@ -55,20 +62,38 @@ export async function measure(
       root,
       repository,
       policy,
-      settings: {
-        ...DEFAULT_STRUCTURE_SETTINGS,
-        long_function_limit: settings.long_function_limit,
-      },
+      settings: settings.structure,
       parsers,
       rules,
     },
   );
+
+  const behaviour = new LanguageBehaviour(
+    new PublishedLanguagesAdapter(installedScannerPlugins).rules(),
+  );
+  const values = overlayValues({
+    complexity: measured.complexityValues,
+    functionLength: functionLengths(repository, policy, behaviour),
+    duplication:
+      measured.duplicationWarnings === null
+        ? null
+        : duplicatedLines(
+            measured.duplicationWarnings.map((warning) => warning.toFinding()),
+          ),
+    modules: measured.sensed.metrics,
+    folders: measured.sensed.folder_metrics,
+  });
 
   return {
     document: measured.error === null ? measured.sensed.document : null,
     commit: measured.commit,
     modified: measured.modified,
     files: repository.files.length,
+    summaries: measured.sensed.document.findings.map(
+      (finding) => coreSentenceOf(finding) ?? finding.summary,
+    ),
+    values,
+    overlayInputs: overlayInputs(repository, values),
     error: measured.error,
   };
 }
