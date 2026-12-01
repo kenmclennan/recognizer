@@ -5,7 +5,6 @@ import type {
   DescriberRef,
   Repository,
 } from "@recognizer/core";
-import { readDescribing } from "./app-settings.js";
 import type { Io } from "./cli.js";
 import { describeSummaryText, projectionText } from "./describe-projection.js";
 import { describingFor } from "./describing-container.js";
@@ -126,11 +125,9 @@ function runCheck(loaded: Loaded, io: Io): number {
 async function runDescribe(loaded: Loaded, io: Io): Promise<number> {
   let projection: DescribeProjection | null = null;
 
-  const {
-    values,
-    concurrent_runs: concurrentRuns,
-    prices,
-  } = readDescribing(io, loaded.describer, loaded.root);
+  const { values, concurrentRuns, prices } = describingFor(
+    io,
+  ).describingSettings(loaded.describer, loaded.root);
 
   const result = await describingFor(io).describeRecorded({
     root: loaded.root,

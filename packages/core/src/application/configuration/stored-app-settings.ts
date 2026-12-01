@@ -1,5 +1,6 @@
 import {
   appSettingsProblem,
+  CORE_DESCRIBING_KEYS,
   describerValues,
   describingProblem,
   describingValues,
@@ -42,8 +43,6 @@ export type SettingsRead =
 function isRecord(value: unknown): value is Section {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
-
-const CORE_KEYS = ["batch_size", "confirm_above_usd"];
 
 const describingAliases: Record<string, string> = {
   batchSize: "batch_size",
@@ -189,9 +188,7 @@ export function readAppSettings(
 
   const storedPublished = describerValues(
     stored.describing,
-    Object.keys(stored.describing)
-      .filter((key) => !CORE_KEYS.includes(key))
-      .map((key) => ({ key, scope: "machine" })),
+    storedPublishedEntries(stored.describing),
   );
   const filled = withDefaults
     ? describerValues(stored.describing, published.describerSettings())
@@ -301,4 +298,34 @@ export function saveAppSettings(
   repository.store(object);
 
   return { problem: null };
+}
+
+function storedPublishedEntries(describing: Section): unknown[] {
+  return Object.keys(describing)
+    .filter((key) => !CORE_DESCRIBING_KEYS.includes(key))
+    .map((key) => ({ key, scope: "machine" }));
+}
+
+export function describingValuesFrom(
+  stored: Section,
+  published: readonly unknown[],
+): {
+  concurrentRuns: number;
+  values: Record<string, PublishedValue>;
+} {
+  const values = describerValues(stored, published);
+
+  for (const [key, value] of Object.entries(stored)) {
+    if (
+      !(key in values) &&
+      !CORE_DESCRIBING_KEYS.includes(key) &&
+      (typeof value === "string" ||
+        typeof value === "number" ||
+        typeof value === "boolean")
+    ) {
+      values[key] = value;
+    }
+  }
+
+  return { concurrentRuns: describingValues(stored).batch_size, values };
 }

@@ -32,6 +32,12 @@ export interface DescribeSession {
   close(): void;
 }
 
+export interface DescribingSource {
+  config: Record<string, unknown> | null;
+  published: readonly unknown[];
+  prices: Prices | undefined;
+}
+
 export interface Describer {
   locate(root: string): LocatedDescriber;
   probe(
@@ -39,14 +45,7 @@ export interface Describer {
     args: string[],
     cwd: string,
   ): { started: boolean; status: number | null };
-  settings(
-    describer: DescriberRef,
-    root: string,
-  ): {
-    concurrentRuns: number;
-    values: Record<string, string | number | boolean>;
-    prices: Prices | undefined;
-  };
+  describingSource(describer: DescriberRef, root: string): DescribingSource;
   readSource(root: string, path: string): { text: string; hash: string } | null;
   requestDocument(request: DescribeRequest): unknown;
   open(root: string, say: Say): DescribeSession;

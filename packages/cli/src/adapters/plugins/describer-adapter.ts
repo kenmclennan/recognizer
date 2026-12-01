@@ -5,17 +5,22 @@ import type {
   Describer,
   DescriberRef,
   DescribeSession,
+  DescribingSource,
   LocatedDescriber,
-  Prices,
   RunningCall,
   Say,
 } from "@recognizer/core";
-import { describerInEffect } from "@recognizer/core";
-import { readDescribing } from "../../app-settings.js";
+import {
+  describerInEffect,
+  readManifestOf,
+  splitAtRun,
+} from "@recognizer/core";
 import type { Io } from "../../cli.js";
+import { InputError } from "../../errors.js";
 import { manifestPorts } from "../../manifest-ports.js";
 import { readSource } from "../../module-source.js";
 import { createPluginLimits, prepareCall } from "../../plugin-run.js";
+import { AppSettingsAdapter } from "../filesystem/app-settings-adapter.js";
 import { ResponsibilitiesAdapter } from "../filesystem/responsibilities-adapter.js";
 import { documentKind, documentMember } from "../filesystem/scan-translator.js";
 import { sinkIo } from "./sink-io.js";
@@ -55,21 +60,26 @@ export class DescriberAdapter implements Describer {
     return { started, status };
   }
 
-  settings(
-    describer: DescriberRef,
-    root: string,
-  ): {
-    concurrentRuns: number;
-    values: Record<string, string | number | boolean>;
-    prices: Prices | undefined;
-  } {
-    const {
-      concurrent_runs: concurrentRuns,
-      values,
-      prices,
-    } = readDescribing(this.io, describer, root);
+  describingSource(describer: DescriberRef, root: string): DescribingSource {
+    const config = new AppSettingsAdapter(this.io).load();
+    const split = splitAtRun(describer.command);
+    const manifest =
+      split === null || split.prefix.length === 0
+        ? null
+        : readManifestOf(
+            manifestPorts(this.io),
+            split.prefix.map((item) => item.split("{repository}").join(root)),
+          );
 
-    return { concurrentRuns, values, prices };
+    if (manifest !== null && !manifest.ok) {
+      throw new InputError([manifest.reason]);
+    }
+
+    return {
+      config,
+      published: manifest === null ? [] : manifest.manifest.settings,
+      prices: manifest?.manifest.prices,
+    };
   }
 
   readSource(
