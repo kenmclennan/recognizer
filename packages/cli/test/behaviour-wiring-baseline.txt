@@ -1,2 +1,0 @@
-packages/cli/test/sensors-adapter-reported-results.test.ts
-packages/cli/test/sensors-adapter-run-sensors.test.ts

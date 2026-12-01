@@ -4,12 +4,12 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { Repository } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { scaledTimeout } from "../../../tools/scripts/pool-scale.mjs";
-import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
-import { FindingsAdapter } from "../src/adapters/filesystem/findings-adapter.js";
-import { nodeIo } from "../src/cli.js";
-import { validateFindings } from "../src/findings-document.js";
-import { repositoryFrom } from "./repository-from.js";
+import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
+import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
+import { FindingsAdapter } from "../../src/adapters/filesystem/findings-adapter.js";
+import { nodeIo } from "../../src/cli.js";
+import { validateFindings } from "../../src/findings-document.js";
+import { repositoryFrom } from "../repository-from.js";
 import {
   COMMIT,
   event,
@@ -19,8 +19,8 @@ import {
   pluginFile,
   senseWith,
   setup,
-} from "./run-sensors-plugin.js";
-import { signalGroup } from "./signal-group.js";
+} from "../run-sensors-plugin.js";
+import { signalGroup } from "../signal-group.js";
 
 const WRITES_FINDINGS = `
 const fs = require("fs");
@@ -265,9 +265,9 @@ describe("runSensors ceiling", () => {
 
   it("leaves no sensor process behind when the scan's process group is killed", async () => {
     const marker = `47.${process.pid}`;
-    const dist = pathToFileURL(resolve(__dirname, "../dist")).href;
+    const dist = pathToFileURL(resolve(__dirname, "../../dist")).href;
     const coreDist = pathToFileURL(
-      resolve(__dirname, "../../core/dist/src"),
+      resolve(__dirname, "../../../core/dist/src"),
     ).href;
     const script = `
       const core = await import("${coreDist}/index.js");
