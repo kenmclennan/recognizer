@@ -98,10 +98,29 @@ export function attachedCoreListeners(from: Bridge = bridge): number {
   return [...handlers].filter((handler) => !from.transient.has(handler)).length;
 }
 
+function withoutStructureAge(loaded: Loaded): string {
+  return JSON.stringify({
+    ...loaded,
+    sensors: loaded.sensors.map((one) =>
+      one.name === "structure" && one.status === "ran"
+        ? { ...one, modifiedMs: null }
+        : one,
+    ),
+  });
+}
+
+function onlyStructureAgeMoved(previous: Loaded, next: Loaded): boolean {
+  return (
+    JSON.stringify(previous) !== JSON.stringify(next) &&
+    withoutStructureAge(previous) === withoutStructureAge(next)
+  );
+}
+
 export type Line = Record<string, unknown>;
 
 export type RecordedExplorer = Explorer & {
   loads: Loaded[];
+  ages: Loaded[];
   reloads: number;
   host: ScanHost;
   select(selection: Selection): void;
@@ -341,6 +360,7 @@ export function recordingView(): RecordingView {
 
       const recorded: RecordedExplorer = {
         loads: [request.loaded],
+        ages: [],
         reloads: 0,
         host: request.scanHost,
         shown: [],
@@ -353,6 +373,15 @@ export function recordingView(): RecordingView {
           return null as never;
         },
         update: (next) => {
+          const last = recorded.loads[recorded.loads.length - 1];
+
+          if (last !== undefined && onlyStructureAgeMoved(last, next)) {
+            recorded.ages.push(next);
+            recorded.loads[recorded.loads.length - 1] = next;
+
+            return;
+          }
+
           recorded.loads.push(next);
         },
         reloadSensors: async () => {

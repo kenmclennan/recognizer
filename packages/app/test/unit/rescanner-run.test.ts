@@ -1007,7 +1007,7 @@ describe("createRescanner", () => {
     expect(failed.root.view.progress.at(-1)).toBeNull();
   });
 
-  it("loads the explorer once for a two-sensor scan with describe on and once more for the structure file's new time, whatever the number of sense entries", async () => {
+  it("loads the explorer once for a two-sensor scan with describe on, whatever the number of sense entries", async () => {
     const { root, opened, host } = await begin(
       { alpha: {}, beta: {} },
       {
@@ -1030,7 +1030,7 @@ describe("createRescanner", () => {
     records.release(endedRecord);
     await root.service.signal(1500);
 
-    expect((root.view.explorer()?.loads.length ?? 0) - loaded).toBe(2);
+    expect((root.view.explorer()?.loads.length ?? 0) - loaded).toBe(1);
     expect(
       root.view.tray.posted.filter((one) =>
         /^Describe wrote 15 lines/.test(one.input.text),
@@ -1121,7 +1121,7 @@ describe("createRescanner", () => {
     await reaches(root, postedText(root, /^Scan complete/));
 
     expect(adopted).toEqual(["adopt_scan"]);
-    expect(root.view.explorer()?.loads).toHaveLength(3);
+    expect(root.view.explorer()?.loads).toHaveLength(2);
     expect(root.view.tray.posted.map((one) => one.input.text)).toEqual([
       "Scan started - Alpha",
       expect.stringMatching(/^Scan complete/),
@@ -1883,7 +1883,10 @@ describe("createRescanner", () => {
   it("re-reads the sensor findings after a stopped Scan", async () => {
     const gate = gated();
     const { root, opened, host } = await begin({ alpha: { gate } });
-    const loads = root.view.explorer()?.loads.length ?? 0;
+    const delivered = () =>
+      (root.view.explorer()?.loads.length ?? 0) +
+      (root.view.explorer()?.ages.length ?? 0);
+    const before = delivered();
 
     host.run(null);
     await reaches(root, () =>
@@ -1892,7 +1895,43 @@ describe("createRescanner", () => {
     host.stop();
     await settledRun(root, opened);
 
-    expect(root.view.explorer()?.loads.length ?? 0).toBeGreaterThan(loads);
+    expect(delivered()).toBeGreaterThan(before);
+  });
+
+  it("delivers the structure file's new time to the explorer without loading it again", async () => {
+    const { root, opened, host } = await begin(
+      { alpha: {}, beta: {} },
+      {
+        alignedWallClock: true,
+        held: ["run"],
+        describer: describerProgram(),
+        ticks: { ...FRESH, describe: true },
+      },
+    );
+    const explorer = root.view.explorer();
+    const loads = explorer?.loads.length ?? 0;
+    const ages = explorer?.ages.length ?? 0;
+
+    root.delivery.discard("run");
+
+    const records = root.delivery.hold("run");
+    const states = root.delivery.hold("state");
+
+    host.run(null);
+    await settledRun(root, opened);
+    states.release();
+    records.release(endedRecord);
+    await root.service.signal(1500);
+
+    const last = root.view.explorer()?.loads.at(-1);
+    const structure = last?.sensors.find((one) => one.name === "structure");
+
+    expect((root.view.explorer()?.ages.length ?? 0) - ages).toBeGreaterThan(0);
+    expect((root.view.explorer()?.loads.length ?? 0) - loads).toBe(1);
+    expect(structure).toMatchObject({ status: "ran" });
+    expect(structure?.status === "ran" ? structure.modifiedMs : null).not.toBe(
+      null,
+    );
   });
 
   it("keeps the ticks as set when the Scan fails or is stopped", async () => {
