@@ -55,7 +55,7 @@ export const CHECKING_HEAD = "Checking tools";
 
 export const NOTHING_RAN_TEXT = "Nothing ran";
 
-export const SET_UP_LINE = "Set it up or untick the suite.";
+export const SET_UP_LINE = "Set it up or untick the sensor.";
 
 export const FINISHED_HEAD = "Scan finished";
 

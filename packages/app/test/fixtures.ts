@@ -462,6 +462,7 @@ export function publishedAnalysisSensor(): InstalledSensor {
     planInputsDigest: "p",
     analysis: analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
     rows: {},
+    unreadable: {},
     outcomes: {},
     structure: { kind: "never-run" },
     descriptions: { kind: "unread" },

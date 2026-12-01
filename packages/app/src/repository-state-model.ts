@@ -98,6 +98,12 @@ export function sensorRows(state: RepositoryState): SensorRow[] {
   });
 }
 
+export function unreadableReasonsOf(
+  state: RepositoryState,
+): Record<string, string> {
+  return state.unreadable;
+}
+
 export function registeredRows(state: RepositoryState): SensorRow[] {
   return sensorRows(state).filter((row) => row.registered);
 }

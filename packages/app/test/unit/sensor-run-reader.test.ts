@@ -116,6 +116,24 @@ describe("senseRepository over the row states core publishes", () => {
     }),
   };
 
+  it("names the unreadable manifest's reason on a failed row core publishes with no findings file", async () => {
+    const reader = readerOf({});
+    const run = await senseRepository(
+      scans,
+      { ...NO_INPUTS, registeredSensors: ["crap"] },
+      reader,
+      analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
+      { crap: "failed" },
+      { crap: "recognizer-sense-crapp manifest exited 127" },
+    );
+
+    expect(statusOf(run, "crap")).toEqual({
+      name: "crap",
+      status: "failed",
+      reason: "recognizer-sense-crapp manifest exited 127",
+    });
+  });
+
   it("takes a ran or stale status from the published state", async () => {
     const ran = await statusesFor(lint, { lint: "ran" });
     const stale = await statusesFor(lint, { lint: "stale" });

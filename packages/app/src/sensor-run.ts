@@ -160,6 +160,7 @@ export type SensorsPort = {
   sensorList(): Promise<InstalledSensors>;
   analysis(): Promise<AnalysisDescriptor>;
   rows(): Promise<Record<string, SensorRowState>>;
+  unreadable(): Promise<Record<string, string>>;
   rereadSensors(): Promise<void>;
   describer(): Promise<DescriberInEffect>;
   plannedWork(request: WorkRequest): Promise<PlannedWork | null>;
@@ -200,6 +201,7 @@ export const inertSensors: SensorsPort = {
   }),
   analysis: async () => analysisDescriptorOf("off"),
   rows: async () => ({}),
+  unreadable: async () => ({}),
   rereadSensors: async () => {},
   describer: async () => ({
     status: "unavailable",
@@ -228,6 +230,7 @@ export async function senseRepository(
   port: Pick<SensorsPort, "readResults">,
   analysis: Pick<AnalysisDescriptor, "status" | "unmeasured"> | null,
   rows: Record<string, SensorRowState>,
+  unreadable: Record<string, string> = {},
 ): Promise<SensorRun> {
   const statuses: SensorStatus[] = [];
 
@@ -282,6 +285,7 @@ export async function senseRepository(
       status: "failed",
       reason:
         read.refused.find((one) => one.name === name)?.reason ??
+        unreadable[name] ??
         "could not be read",
     });
   }
@@ -385,12 +389,14 @@ export async function withSensors(
   const stored = await port.readResults(tests);
   const descriptor = await port.analysis().catch(() => null);
   const rows = await port.rows().catch(() => ({}));
+  const unreadable = await port.unreadable().catch(() => ({}));
   const run = await senseRepository(
     loaded.scans,
     inputs,
     { readResults: async () => stored },
     descriptor,
     rows,
+    unreadable,
   );
   const overlays = stored.overlays;
   const refusals = stored.refusals;

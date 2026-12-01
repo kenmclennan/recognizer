@@ -2174,7 +2174,7 @@ describe("the run card", () => {
 
     expect(model.run?.card).toMatchObject({
       head: "Nothing ran",
-      line: "Set it up or untick the suite.",
+      line: "Set it up or untick the sensor.",
     });
     expect(model.run?.card.gaps.map((item) => [item.line, item.where])).toEqual(
       [
