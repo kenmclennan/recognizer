@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { PRINCIPLES } from "./principles.js";
 import { findingEntries } from "./sentences.js";
 
 export const PROTOCOL = 6;
@@ -340,6 +341,7 @@ export function manifest() {
     ],
     metrics: METRICS,
     findings: findingEntries(),
+    principles: PRINCIPLES,
     runs_tests: false,
     scoped: false,
   };
