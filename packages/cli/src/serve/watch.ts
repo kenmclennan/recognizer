@@ -1,4 +1,4 @@
-import { ACTIVE_POLL_MS, IDLE_POLL_MS } from "@recognizer/core";
+import { ACTIVE_POLL_MS, IDLE_POLL_MS, isActive } from "@recognizer/core";
 import { ActiveRunAdapter } from "../adapters/filesystem/active-run-adapter.js";
 import type { Io } from "../cli.js";
 import type { ScanRunRecord } from "../scan-marker.js";
@@ -15,10 +15,6 @@ export interface WatchState {
 
 export function newWatchState(): WatchState {
   return { run: null, announced: false, offset: 0 };
-}
-
-export function isActive(run: ScanRunRecord | null): boolean {
-  return run !== null && (run.phase === "checking" || run.phase === "running");
 }
 
 export interface Polls {

@@ -7,7 +7,7 @@ import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { parseMarker } from "../src/adapters/filesystem/scan-marker-translator.js";
 import { nodeIo, run, stopEverything } from "../src/cli.js";
 import { validateRunRecord } from "../src/log-document.js";
-import { type ScanRunRecord, startedNoLaterThan } from "../src/scan-marker.js";
+import type { ScanRunRecord } from "../src/scan-marker.js";
 import { REPO } from "./helpers.js";
 import {
   FAKE_PID,
@@ -768,25 +768,6 @@ describe("the guarded readRun", () => {
     );
 
     expect(readRun(io, root)?.ended_at).toBe("2026-11-12T09:00:00.000Z");
-  });
-
-  it("a process that started long after the run is a recycled pid", () => {
-    const recorded = "2026-11-12T09:00:00.000Z";
-
-    expect(startedNoLaterThan("Thu Nov 12 09:00:00 2026", recorded)).toBe(true);
-    expect(startedNoLaterThan("Thu Nov 12 08:00:00 2026", recorded)).toBe(true);
-    expect(startedNoLaterThan("Thu Nov 12 09:00:10 2026", recorded)).toBe(
-      false,
-    );
-    expect(startedNoLaterThan("Thu Nov 12 09:00:05 2026", recorded)).toBe(true);
-    expect(startedNoLaterThan("Thu Nov 12 09:00:06 2026", recorded)).toBe(
-      false,
-    );
-    expect(startedNoLaterThan("Thu Nov  5 09:00:06 2026", recorded)).toBe(true);
-    expect(startedNoLaterThan("Thu 12 Nov 09:00:05 2026", recorded)).toBe(true);
-    expect(startedNoLaterThan("Thu 12 Nov 09:00:06 2026", recorded)).toBe(
-      false,
-    );
   });
 
   it("a live pid that started after the record reads stopped", () => {

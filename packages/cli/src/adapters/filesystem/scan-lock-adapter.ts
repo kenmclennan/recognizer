@@ -1,10 +1,11 @@
 import { dirname, join } from "node:path";
-import type {
-  AcquiredLock,
-  HeldLock,
-  LockDetails,
-  ScanLock,
-  ScanStatus,
+import {
+  type AcquiredLock,
+  acceptsAnswer,
+  type HeldLock,
+  type LockDetails,
+  type ScanLock,
+  type ScanStatus,
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import { errorText } from "../../errors.js";
@@ -78,7 +79,7 @@ export class ScanLockAdapter implements ScanLock {
   answer(root: string, describe: boolean): void {
     const run = readRun(this.io, root);
 
-    if (run === null || run.phase !== "running") {
+    if (run === null || !acceptsAnswer(run)) {
       throw new Error("no scan is waiting for an answer");
     }
 

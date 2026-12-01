@@ -1,13 +1,16 @@
-import type {
-  ActiveRunRead,
-  ActiveRunRepository,
-  MarkerFacts,
-  ReadCursor,
-  RunReport,
+import {
+  type ActiveRunRead,
+  type ActiveRunRepository,
+  isActive,
+  isHeldBy,
+  type MarkerFacts,
+  type ReadCursor,
+  type RunReport,
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import { errorText } from "../../errors.js";
-import { processIsTheScan, type ScanRunRecord } from "../../scan-marker.js";
+import type { ScanRunRecord } from "../../scan-marker.js";
+import { ProcessStartsAdapter } from "../plugins/process-starts-adapter.js";
 import { markerFactsOf, reportOfLine } from "./progress-translator.js";
 import { parseMarker } from "./scan-marker-translator.js";
 import {
@@ -57,8 +60,10 @@ export class ActiveRunAdapter implements ActiveRunRepository {
       }
     }
 
-    const active = record.phase === "checking" || record.phase === "running";
-    const killed = active && !processIsTheScan(this.io, record);
+    const active = isActive(record);
+    const killed =
+      active &&
+      !isHeldBy(record, new ProcessStartsAdapter(this.io).startOf(record.pid));
     const kind = killed ? "killed" : active ? "live" : "ended";
     const endedAt = killed
       ? endedAtFor(this.io, root, record)
