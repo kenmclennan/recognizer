@@ -69,7 +69,7 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
 
   it("matches the run card while running: A scan is running., every planned row running, the Scanning card with a row bar and a single Stop", () => {
     expect(f.run.first).not.toBeNull();
-    expect(f.run.heldSamples).toBe(4);
+    expect(f.run.heldSamples).toBe(0);
     expect(f.run.heldPlans).toBe(1);
     expect(f.run.plans).toEqual([
       {
@@ -85,7 +85,7 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
       f.run.first.rows
         .filter((r: Facts) => r.spinner > 0)
         .map((r: Facts) => r.key),
-    ).toEqual(["describe", "crap", "tally"]);
+    ).toEqual(["structure", "describe", "crap", "tally"]);
     expect([1, 4, 6].map((i) => f.run.first.rows[i].state)).toEqual([
       "0 of 2",
       "running",

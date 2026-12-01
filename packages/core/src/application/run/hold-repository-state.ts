@@ -31,11 +31,8 @@ import {
   ResultSet,
 } from "../../domain/run/result-set.js";
 import { ANALYSIS_KEY } from "../../domain/run/result-state.js";
-import {
-  type PlannedEstimates,
-  Run,
-  type RunReport,
-} from "../../domain/run/run.js";
+import { Run, type RunReport } from "../../domain/run/run.js";
+import { type PendingStart, workOf } from "../../domain/run/running-work.js";
 import {
   type InstalledFacts,
   type ManifestFacts,
@@ -208,7 +205,8 @@ export class RepositoryStateHolder {
   private settling: Settling | null = null;
   private readonly settled = new Set<string>();
   private killedRunning: string[] = [];
-  private pendingPlan: PlannedEstimates | null = null;
+  private pendingStart: PendingStart | null = null;
+  private analysisRun: string | null = null;
 
   constructor(
     readonly root: string,
@@ -223,8 +221,16 @@ export class RepositoryStateHolder {
     return this.published as RepositoryState;
   }
 
-  expectPlan(planned: PlannedEstimates | null): void {
-    this.pendingPlan = planned;
+  expectStart(start: PendingStart | null): void {
+    this.pendingStart = start;
+
+    if (this.published === null) {
+      this.refresh();
+
+      return;
+    }
+
+    this.publish();
   }
 
   scanAdopted(): void {
@@ -338,10 +344,13 @@ export class RepositoryStateHolder {
     const { record } = read;
 
     if (this.run === null || this.run.id !== record.runId) {
-      const planned = record.startedBy === "app" ? this.pendingPlan : null;
+      const start = record.startedBy === "app" ? this.pendingStart : null;
+      const planned = start === null ? null : start.planned;
+
+      this.analysisRun = start?.analysis ? record.runId : null;
 
       if (record.startedBy === "app") {
-        this.pendingPlan = null;
+        this.pendingStart = null;
       }
 
       this.run = Run.begin({
@@ -1020,6 +1029,11 @@ export class RepositoryStateHolder {
       outcomes: this.outcomes,
       structure: structureRowStateOf(this.scan),
       descriptions: this.descriptions,
+      work: workOf(
+        this.run?.view() ?? null,
+        this.run !== null && this.analysisRun === this.run.id,
+        this.pendingStart,
+      ),
     };
     const text = JSON.stringify(state);
 

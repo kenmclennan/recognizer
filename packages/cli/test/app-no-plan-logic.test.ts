@@ -28,7 +28,7 @@ const PLANNING = [
   "visibleSuiteTicks",
   "sensorArmed",
   "onlyArmed",
-  "workOf",
+  "plannedWorkOf",
   "describeGap",
   "phasesFor",
   "buildFreshness",

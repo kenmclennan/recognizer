@@ -5,6 +5,7 @@ import {
   type LanguageRule,
   NO_CHANGES,
   type Overlay,
+  type PendingStart,
   type RepositoryState,
   RepositoryStateHolder,
   type RunReport,
@@ -1378,6 +1379,15 @@ describe("repository state holder", () => {
   });
 
   describe("expected planned figures", () => {
+    function crapStart(): PendingStart {
+      return {
+        analysis: false,
+        describe: false,
+        sense: ["crap"],
+        planned: { crap: 40_000 },
+      };
+    }
+
     function crapRun(startedBy: "app" | "cli", runId: string) {
       return {
         runId,
@@ -1402,7 +1412,7 @@ describe("repository state holder", () => {
       const fakes = fakesWith("crap");
       const holder = holderOver(fakes);
 
-      holder.expectPlan({ crap: 40_000 });
+      holder.expectStart(crapStart());
       fakes.active.start(crapRun("app", "run-1"));
       fakes.active.report(started("crap"));
       holder.refresh();
@@ -1421,7 +1431,7 @@ describe("repository state holder", () => {
       const fakes = fakesWith("crap");
       const holder = holderOver(fakes);
 
-      holder.expectPlan({ crap: 40_000 });
+      holder.expectStart(crapStart());
       fakes.active.start(crapRun("cli", "run-1"));
       fakes.active.report(started("crap"));
       holder.refresh();
@@ -1440,13 +1450,207 @@ describe("repository state holder", () => {
       const fakes = fakesWith("crap");
       const holder = holderOver(fakes);
 
-      holder.expectPlan({ crap: 40_000 });
-      holder.expectPlan(null);
+      holder.expectStart(crapStart());
+      holder.expectStart(null);
       fakes.active.start(crapRun("app", "run-1"));
       fakes.active.report(started("crap"));
       holder.refresh();
 
       expect(remainingOf(holder)).toEqual({ ms: null, silent: ["crap"] });
+    });
+  });
+});
+
+describe("repository state holder running work", () => {
+  const START: PendingStart = {
+    analysis: true,
+    describe: false,
+    sense: ["crap", "lint"],
+    planned: null,
+  };
+
+  it("publishes the planned plugins as running as soon as a start is expected", () => {
+    const fakes = fakesWith("crap", "lint");
+    const holder = holderOver(fakes);
+    const before = holder.current().revision;
+
+    holder.expectStart(START);
+
+    const state = holder.current();
+
+    expect(state.work.running).toEqual(["structure", "crap", "lint"]);
+    expect(state.work.started).toBeNull();
+    expect(state.revision).toBeGreaterThan(before);
+  });
+
+  it("keeps running unbroken from the start request through the marker", () => {
+    const fakes = fakesWith("crap", "lint");
+    const holder = holderOver(fakes);
+    const seen: string[][] = [];
+
+    holder.expectStart(START);
+    seen.push(holder.current().work.running);
+    holder.refresh();
+    seen.push(holder.current().work.running);
+    fakes.active.start({
+      runId: "run-1",
+      startedBy: "app",
+      sensors: ["crap", "lint"],
+      phase: "checking",
+    });
+    holder.refresh();
+    seen.push(holder.current().work.running);
+
+    expect(holder.current().run?.id).toBe("run-1");
+
+    expect(seen[0]).toEqual(["structure", "crap", "lint"]);
+    expect(seen[1]).toEqual(["structure", "crap", "lint"]);
+    expect(seen[2]).toEqual(["structure", "crap", "lint"]);
+  });
+
+  it("clears running when the start ends without a run", () => {
+    const fakes = fakesWith("crap", "lint");
+    const holder = holderOver(fakes);
+
+    holder.expectStart(START);
+
+    const before = holder.current().revision;
+
+    expect(holder.current().work.running).toHaveLength(3);
+
+    holder.expectStart(null);
+
+    expect(holder.current().work.running).toEqual([]);
+    expect(holder.current().revision).toBeGreaterThan(before);
+  });
+
+  it("reports the pending start while an ended run is still held", () => {
+    const fakes = fakesWith("crap", "lint");
+    const holder = holderOver(fakes);
+
+    fakes.active.start({
+      runId: "run-1",
+      startedBy: "app",
+      sensors: ["crap"],
+      phase: "running",
+    });
+    fakes.active.end("finished");
+    holder.refresh();
+
+    expect(holder.current().work.running).toEqual([]);
+
+    holder.expectStart(START);
+
+    expect(holder.current().work.running).toEqual([
+      "structure",
+      "crap",
+      "lint",
+    ]);
+
+    holder.expectStart(null);
+
+    expect(holder.current().work.running).toEqual([]);
+  });
+
+  it("moves started to the next plugin as each sense plugin ends", () => {
+    const fakes = fakesWith("alpha", "beta");
+    const holder = holderOver(fakes);
+
+    fakes.active.start({
+      runId: "run-1",
+      startedBy: "cli",
+      sensors: ["alpha", "beta"],
+      phase: "running",
+    });
+    fakes.active.report(started("alpha"));
+    holder.refresh();
+
+    expect(holder.current().work).toEqual({
+      running: ["alpha", "beta"],
+      started: "alpha",
+    });
+
+    fakes.active.report(ended("alpha"), started("beta"));
+    holder.refresh();
+
+    expect(holder.current().work).toEqual({
+      running: ["beta"],
+      started: "beta",
+    });
+
+    fakes.active.report(ended("beta"));
+    holder.refresh();
+
+    expect(holder.current().work).toEqual({ running: [], started: null });
+  });
+
+  it("lists no structure key for a run the app did not start", () => {
+    const fakes = fakesWith("crap", "lint");
+    const holder = holderOver(fakes);
+
+    fakes.active.start({
+      runId: "run-1",
+      startedBy: "cli",
+      sensors: ["crap", "lint"],
+      phase: "running",
+    });
+    holder.refresh();
+
+    expect(holder.current().work.running).toEqual(["crap", "lint"]);
+  });
+
+  it("keeps the structure key in running for an app-started run until it ends", () => {
+    const fakes = fakesWith("crap", "lint");
+    const holder = holderOver(fakes);
+
+    holder.expectStart(START);
+    fakes.active.start({
+      runId: "run-1",
+      startedBy: "app",
+      sensors: ["crap", "lint"],
+      phase: "running",
+    });
+    fakes.active.report(started("crap"));
+    holder.refresh();
+
+    expect(holder.current().work).toEqual({
+      running: ["structure", "crap", "lint"],
+      started: "crap",
+    });
+
+    fakes.active.report(ended("crap"), started("lint"), ended("lint"));
+    holder.refresh();
+
+    expect(holder.current().work.running).toEqual(["structure"]);
+
+    fakes.active.end("finished");
+    holder.refresh();
+
+    expect(holder.current().work.running).toEqual([]);
+  });
+
+  it("lists each plugin of a mixed run as its own entry", () => {
+    const fakes = fakesWith("crap", "lint", "mutation");
+    const holder = holderOver(fakes);
+
+    fakes.active.start({
+      runId: "run-1",
+      startedBy: "cli",
+      sensors: ["crap", "lint", "mutation"],
+      phase: "running",
+    });
+    fakes.active.report(
+      started("crap"),
+      ended("crap"),
+      started("lint"),
+      { kind: "plugin-ended", name: "lint", state: "stopped" },
+      started("mutation"),
+    );
+    holder.refresh();
+
+    expect(holder.current().work).toEqual({
+      running: ["mutation"],
+      started: "mutation",
     });
   });
 });

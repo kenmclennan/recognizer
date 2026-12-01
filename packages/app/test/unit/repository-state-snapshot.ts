@@ -42,6 +42,7 @@ export function snapshotOf(
     outcomes: {},
     structure: { kind: "never-run" },
     descriptions: { kind: "unread" },
+    work: { running: [], started: null },
     ...extra,
   };
 }

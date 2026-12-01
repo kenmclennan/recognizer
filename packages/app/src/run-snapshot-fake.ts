@@ -1,12 +1,16 @@
 import {
   InvalidEntity,
   outcomesAfter,
+  type PendingStart,
   type PluginOutcome,
   Run,
+  type RunningWork,
   type RunReport,
   type RunView,
+  workOf,
 } from "@recognizer/core";
 import type { RunSnapshotPort } from "./rescanner";
+import type { ScanPlan } from "./scan-panel-model";
 import type { RunEvent } from "./scan-port";
 
 export type FakeRunSnapshot = RunSnapshotPort & {
@@ -18,6 +22,7 @@ export type FakeRunSnapshot = RunSnapshotPort & {
 export type RunFeed = {
   onRun: (handler: (event: RunEvent) => void) => () => void;
   onReport?: (handler: (report: RunReport) => void) => () => void;
+  onStart?: (handler: (plan: ScanPlan | null) => void) => () => void;
 };
 
 type RunRecord = NonNullable<RunEvent["run"]>;
@@ -43,6 +48,8 @@ export function fakeRunSnapshot(
   let held: RunView | null = null;
   let outcomes: Record<string, PluginOutcome> = {};
   let run: Run | null = null;
+  let pending: PendingStart | null = null;
+  let analysisRun: string | null = null;
   const handlers = new Set<(run: RunView | null) => void>();
 
   const publish = (next: RunView | null) => {
@@ -102,6 +109,14 @@ export function fakeRunSnapshot(
 
     if (run === null || run.id !== record.run_id) {
       run = begun(record);
+      analysisRun =
+        record.started_by === "app" && pending !== null && pending.analysis
+          ? record.run_id
+          : null;
+
+      if (record.started_by === "app") {
+        pending = null;
+      }
     }
 
     const active = record.phase === "checking" || record.phase === "running";
@@ -129,9 +144,23 @@ export function fakeRunSnapshot(
 
   feed?.onReport?.((one) => report(one));
 
+  feed?.onStart?.((plan) => {
+    pending =
+      plan === null
+        ? null
+        : {
+            analysis: plan.analysis,
+            describe: plan.describe,
+            sense: plan.sense,
+            planned: null,
+          };
+  });
+
   return {
     run: () => held,
     outcomes: () => outcomes,
+    work: (): RunningWork =>
+      workOf(held, run !== null && analysisRun === run.id, pending),
     onRun(handler) {
       handlers.add(handler);
 

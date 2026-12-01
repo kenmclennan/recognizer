@@ -465,6 +465,7 @@ export function publishedAnalysisSensor(): InstalledSensor {
     outcomes: {},
     structure: { kind: "never-run" },
     descriptions: { kind: "unread" },
+    work: { running: [], started: null },
   }) as { status: "ok"; sensors: InstalledSensor[] };
 
   return installed.sensors[0] as InstalledSensor;

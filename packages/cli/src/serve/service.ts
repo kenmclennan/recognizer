@@ -769,9 +769,8 @@ export class Service {
       ...(start.plannedFault === null ? [] : [start.plannedFault]),
     ];
 
-    this.write({ id, ok: scanId });
-
     if (faults.length > 0) {
+      this.write({ id, ok: scanId });
       this.write({
         stream: scanId,
         outcome: {
@@ -791,7 +790,8 @@ export class Service {
     let running: RunningScan;
 
     liveScopes.add(scope);
-    this.repositories.planned(start.repository, start.planned);
+    this.repositories.expectStart(start.repository, start.pending);
+    this.write({ id, ok: scanId });
 
     try {
       const io = quiet(this.scopedIo(scope));
@@ -806,7 +806,7 @@ export class Service {
     } catch (error) {
       files?.remove();
       liveScopes.delete(scope);
-      this.repositories.planned(start.repository, null);
+      this.repositories.expectStart(start.repository, null);
       this.write({
         stream: scanId,
         outcome: wireOutcome({ status: "failed", reason: "crashed", error }),
@@ -835,7 +835,7 @@ export class Service {
     const outcome = await running.outcome;
 
     files.remove();
-    this.repositories.planned(repository, null);
+    this.repositories.expectStart(repository, null);
     this.started.delete(scanId);
     liveScopes.delete(scope);
     this.write({ stream: scanId, outcome: wireOutcome(outcome) });
