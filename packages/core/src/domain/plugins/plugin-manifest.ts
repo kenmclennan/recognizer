@@ -78,6 +78,17 @@ export class PluginManifest {
     };
   }
 
+  folderGranularityProblem(): string | null {
+    const { protocol, metrics } = this.manifest;
+    const folder = (
+      (metrics ?? []) as { name: string; granularity?: string }[]
+    ).find((entry) => entry.granularity === "folder");
+
+    return protocol < 6 && folder !== undefined
+      ? `${folder.name} declares folder granularity, which needs protocol 6`
+      : null;
+  }
+
   sentenceProblems(): string[] {
     return (this.manifest.findings ?? []).flatMap((entry) =>
       sentenceProblems(entry.sentence, this.manifest.protocol).map(

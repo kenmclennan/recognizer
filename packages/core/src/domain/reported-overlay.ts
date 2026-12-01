@@ -1,7 +1,7 @@
 export interface MetricDeclaration {
   name: string;
   type: "ratio" | "count" | "number" | "boolean";
-  granularity: "module" | "member";
+  granularity: "module" | "member" | "folder";
   bad: "high" | "low";
 }
 

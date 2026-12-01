@@ -172,8 +172,8 @@ describe("the description, expansion and title keys", () => {
     expect(validateManifest({ ...sensor, metrics })).not.toBeNull();
   });
 
-  it("keeps the protocol at 5", () => {
-    expect(example("sensor-mutation").protocol).toBe(5);
+  it("keeps the protocol at 6", () => {
+    expect(example("sensor-mutation").protocol).toBe(6);
   });
 });
 
@@ -187,15 +187,15 @@ describe("judgeProtocol", () => {
     expect(judgeProtocol({ protocol }, 2)).toBe(judged);
   });
 
-  it("supports the real current protocol 5 and the previous protocol 4 only", () => {
-    expect(CURRENT_PROTOCOL).toBe(5);
-    expect(judgeProtocol({ protocol: 5 })).toBe("current");
-    expect(judgeProtocol({ protocol: 4 })).toBe("previous");
+  it("supports the real current protocol 6 and the previous protocol 5 only", () => {
+    expect(CURRENT_PROTOCOL).toBe(6);
+    expect(judgeProtocol({ protocol: 6 })).toBe("current");
+    expect(judgeProtocol({ protocol: 5 })).toBe("previous");
     expect(judgeProtocol({ protocol: 3 })).toBe("unsupported");
     expect(judgeProtocol({ protocol: 2 })).toBe("unsupported");
     expect(judgeProtocol({ protocol: 1 })).toBe("unsupported");
     expect(judgeProtocol({ protocol: 0 })).toBe("unsupported");
-    expect(judgeProtocol({ protocol: 6 })).toBe("unsupported");
+    expect(judgeProtocol({ protocol: 7 })).toBe("unsupported");
   });
 });
 

@@ -118,6 +118,18 @@ export class ResultAccumulator {
       }
 
       for (const [id, value] of Object.entries(byId)) {
+        const idProblem = OverlayRules.idProblem(declared.granularity, id);
+
+        if (idProblem !== null) {
+          this.refuse(
+            new InvalidEntity(
+              "ResultAccumulator",
+              `overlay ${metric} ${idProblem}`,
+              value,
+            ),
+          );
+        }
+
         const problem = OverlayRules.valueProblem(declared.type, value);
 
         if (problem !== null) {

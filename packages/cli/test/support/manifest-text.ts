@@ -10,7 +10,7 @@ const LANGUAGE_RULES = JSON.parse(
 export function scannerManifestText(
   name: string,
   languages: string[] = [name],
-  protocol = 5,
+  protocol = 6,
 ): string {
   const manifest = JSON.parse(
     readFileSync(

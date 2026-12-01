@@ -30,6 +30,12 @@ export class OverlayRules {
     return null;
   }
 
+  static idProblem(granularity: string, id: string): string | null {
+    return granularity === "folder" && id.includes("::")
+      ? `${id} is not a folder id`
+      : null;
+  }
+
   static sameDeclaration(a: MetricDeclaration, b: MetricDeclaration): boolean {
     return (
       a.name === b.name &&
@@ -69,6 +75,12 @@ export class OverlayRules {
       }
 
       for (const [id, entry] of Object.entries(byId)) {
+        const idProblem = OverlayRules.idProblem(metric.granularity, id);
+
+        if (idProblem !== null) {
+          return `overlay values ${name} ${idProblem}`;
+        }
+
         const problem = OverlayRules.valueProblem(metric.type, entry);
 
         if (problem !== null) {

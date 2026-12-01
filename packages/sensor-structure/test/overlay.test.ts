@@ -119,6 +119,36 @@ describe.skipIf(!HAS_UV)("the structural sensor's overlay", () => {
   );
 
   it(
+    "every folder value sits under a folder-granularity declaration",
+    () => {
+      const box = world();
+      const at = scanned(box);
+      const plugin = sense(box, at);
+      const declared = overlayMetrics();
+      const named = Object.keys(plugin.overlay?.values ?? {}).filter((name) =>
+        name.startsWith("folder_"),
+      );
+
+      expect(named.length).toBeGreaterThan(0);
+
+      for (const name of named) {
+        expect(
+          declared.find((metric) => metric.name === name)?.granularity,
+        ).toBe("folder");
+      }
+
+      expect(() =>
+        validateOverlay(plugin.overlay, {
+          commit: at.commit,
+          modified: false,
+          metrics: declared,
+        }),
+      ).not.toThrow();
+    },
+    scaledTimeout(120_000),
+  );
+
+  it(
     "the overlay validates",
     () => {
       const box = world();

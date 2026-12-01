@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { findingEntries } from "./sentences.js";
 
-export const PROTOCOL = 5;
+export const PROTOCOL = 6;
 
 export const NAME = "structural";
 
@@ -38,7 +38,7 @@ interface MetricEntry {
   title: string;
   help: string;
   type: "count" | "ratio";
-  granularity: "module" | "member";
+  granularity: "module" | "member" | "folder";
   bad: "high" | "low";
   unlisted?: boolean;
 }
@@ -176,7 +176,9 @@ const METRICS: MetricEntry[] = [
     title,
     help,
     type,
-    granularity: "module" as const,
+    granularity: name.startsWith("folder_")
+      ? ("folder" as const)
+      : ("module" as const),
     bad,
     unlisted: true,
   })),

@@ -30,7 +30,7 @@ function manifestText(language: string, reportsTests: boolean): string {
   return JSON.stringify({
     ...base,
     name: language,
-    protocol: 5,
+    protocol: 6,
     ...(reportsTests ? { reports_tests: true } : {}),
     languages: [LANGUAGES.find((rule) => rule.name === language)],
   });

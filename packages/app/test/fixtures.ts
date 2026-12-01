@@ -345,7 +345,7 @@ const EXAMPLES = join(
   "../../../schema/manifest-examples/valid",
 );
 
-const SENSOR_EXAMPLE = /^sensor-(.+)\.json$/;
+const SENSOR_EXAMPLE = /^sensor-(?!folder-metrics\.json$)(.+)\.json$/;
 
 export function installedNames(): string[] {
   return readdirSync(EXAMPLES)

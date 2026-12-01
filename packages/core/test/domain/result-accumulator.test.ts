@@ -222,6 +222,41 @@ describe("result accumulator", () => {
     expect(held.refused()).toBe(1);
   });
 
+  it("refuses a folder-metric result keyed by a member id", () => {
+    const held = new ResultAccumulator({
+      name: "structural",
+      version: "1",
+      metrics: [
+        {
+          name: "folder_modules",
+          type: "count",
+          granularity: "folder",
+          bad: "low",
+        },
+      ],
+      commit: COMMIT,
+      scope: { kind: "working-tree" },
+    });
+
+    held.take(START);
+    refused(() =>
+      held.take({
+        event: "result",
+        overlay: { folder_modules: { src: 1, "src/a.ts::f": 2, ".": 3 } },
+      }),
+    );
+    held.take({
+      event: "result",
+      overlay: { folder_modules: { src: 1, ".": 3 } },
+    });
+    held.take(SETTLED);
+
+    expect(held.refused()).toBe(1);
+    expect(held.complete({ modified: false }).overlay?.values).toEqual({
+      folder_modules: { ".": 3, src: 1 },
+    });
+  });
+
   it("a_finding_with_an_empty_id_is_refused", () => {
     const held = accumulator();
 
