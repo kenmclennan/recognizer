@@ -301,6 +301,10 @@ export function createRescanner<Carried>(
   function apply(loaded: Loaded) {
     const previous = applied;
 
+    if (loadedUnchanged(previous, loaded) && ports.hasExplorer()) {
+      return;
+    }
+
     applied = loaded;
 
     if (sameStructure(previous, loaded) && ports.update(loaded)) {
