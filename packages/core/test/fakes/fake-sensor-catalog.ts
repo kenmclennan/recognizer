@@ -2,6 +2,7 @@ import {
   commandKey,
   type InstalledRead,
   type InstalledSensorEntry,
+  installedSensorNames,
   type PluginRegistrations,
   type RegisteredRead,
   type RegisteredSensorInput,
@@ -62,7 +63,16 @@ export class FakeSensorCatalog implements SensorCatalog {
       throw new Error("the plugin listing failed");
     }
 
-    return [...this.sensors.installed.keys()].sort();
+    return [
+      ...new Set([
+        ...this.sensors.installed.keys(),
+        ...(this.registrations === undefined
+          ? []
+          : installedSensorNames({ registrations: this.registrations })),
+      ]),
+    ]
+      .filter((name) => name !== "structure")
+      .sort();
   }
 
   unreadableFolders(): string[] {
@@ -77,7 +87,11 @@ export class FakeSensorCatalog implements SensorCatalog {
     this.reads.push(names);
 
     const chosen = [...this.sensors.installed.values()]
-      .filter((sensor) => names === undefined || names.includes(sensor.name))
+      .filter(
+        (sensor) =>
+          sensor.name !== "structure" &&
+          (names === undefined || names.includes(sensor.name)),
+      )
       .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     const entries: InstalledSensorEntry[] = chosen
       .filter((sensor) => sensor.unreadable === undefined)

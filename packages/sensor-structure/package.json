@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "bin": {
-    "recognizer-sense-structural": "dist/bin.js"
+    "recognizer-sense-structure": "dist/bin.js"
   },
   "files": [
     "dist"

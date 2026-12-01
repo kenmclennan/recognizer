@@ -140,6 +140,10 @@ function registeredSensors(ports: {
   );
 }
 
+function isCoreSensor(name: string): boolean {
+  return name === "structure";
+}
+
 export interface SensorInEffect {
   name: string;
   command: string[];
@@ -150,7 +154,7 @@ export function sensorsInEffect(ports: {
   registrations?: PluginRegistrations;
 }): SensorInEffect[] {
   return registeredSensors(ports)
-    .filter((entry) => entry.name !== "structure")
+    .filter((entry) => !isCoreSensor(entry.name))
     .map((entry) => ({
       name: entry.name,
       command: [...entry.command],
@@ -163,6 +167,7 @@ export function installedSensorNames(ports: {
   registrations?: PluginRegistrations;
 }): string[] {
   return registeredSensors(ports)
+    .filter((entry) => !isCoreSensor(entry.name))
     .map((entry) => entry.name)
     .sort();
 }

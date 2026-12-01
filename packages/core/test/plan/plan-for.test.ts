@@ -424,31 +424,31 @@ describe("a plan", () => {
   it("a_result_without_a_digest_stays_current_after_a_test_edit", async () => {
     const edited = world();
 
-    edited.addSensor("structure", { display: "Structure" });
-    edited.measure("structure", { inputs: FILES });
+    edited.addSensor("nodigest", { display: "No digest" });
+    edited.measure("nodigest", { inputs: FILES });
     seedTests(edited, "v2");
 
     const planned = await edited.plan({
-      ticks: ticksOf({ ticked: ["structure"], armed: [] }),
+      ticks: ticksOf({ ticked: ["nodigest"], armed: [] }),
     });
 
-    expect(planned.gaps.structure).toEqual([]);
+    expect(planned.gaps.nodigest).toEqual([]);
   });
 
   it("an_unknown_digest_gaps_digest_carrying_results_and_no_others", async () => {
     const unknown = world();
 
-    unknown.addSensor("structure", { display: "Structure" });
+    unknown.addSensor("nodigest", { display: "No digest" });
     unknown.measure("crap", CURRENT);
-    unknown.measure("structure", { inputs: FILES });
+    unknown.measure("nodigest", { inputs: FILES });
     unknown.fakes.repositoryFiles.listed = null;
 
     const planned = await unknown.plan({
-      ticks: ticksOf({ ticked: ["crap", "structure"], armed: [] }),
+      ticks: ticksOf({ ticked: ["crap", "nodigest"], armed: [] }),
     });
 
     expect(planned.gaps.crap).toEqual(MODULES);
-    expect(planned.gaps.structure).toEqual([]);
+    expect(planned.gaps.nodigest).toEqual([]);
     expect(planned.never).toEqual([]);
     expect(planned.gaps.mutation).toEqual(MODULES);
   });

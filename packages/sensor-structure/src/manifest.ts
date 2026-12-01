@@ -4,12 +4,12 @@ import { findingEntries } from "./sentences.js";
 
 export const PROTOCOL = 6;
 
-export const NAME = "structural";
+export const NAME = "structure";
 
-export const PROGRAM = "recognizer-sense-structural";
+export const PROGRAM = "recognizer-sense-structure";
 
 export const INSTALL =
-  "brew upgrade kenmclennan/tap/recognizer-sense-structural || brew install kenmclennan/tap/recognizer-sense-structural";
+  "brew upgrade kenmclennan/tap/recognizer-sense-structure || brew install kenmclennan/tap/recognizer-sense-structure";
 
 export const LONG_FUNCTION_LIMIT_DEFAULT = 20;
 

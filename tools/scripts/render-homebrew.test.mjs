@@ -225,17 +225,17 @@ describe("renderUnit and renderBundle on the committed templates", () => {
     }
   });
 
-  it("renders the sense-structural unit on node with its command and registration file", () => {
+  it("renders the sense-structure unit on node with its command and registration file", () => {
     const { text } = formulaFor(
-      "sense-structural",
-      "recognizer-sense-structural",
+      "sense-structure",
+      "recognizer-sense-structure",
     );
 
     expect(text).toContain('depends_on "node"');
     expect(text).toContain(
-      'bin.install_symlink libexec/"bin/recognizer-sense-structural"',
+      'bin.install_symlink libexec/"bin/recognizer-sense-structure"',
     );
-    expect(text).toContain('share/"recognizer/plugins/sensor-structural.json"');
+    expect(text).toContain('share/"recognizer/plugins/sensor-structure.json"');
   });
 
   it("the sensors unit writes two different files", () => {

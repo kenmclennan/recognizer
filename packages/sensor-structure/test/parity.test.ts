@@ -63,7 +63,7 @@ describe.skipIf(!HAS_UV)("the structural sensor against core", () => {
         huge_function_limit: 50,
       });
       expect(plugin.document?.inputs).toEqual(at.core.inputs);
-      expect(plugin.document?.sensor.name).toBe("structural");
+      expect(plugin.document?.sensor.name).toBe("structure");
       expect(plugin.document?.commit).toBe(at.commit);
 
       const declared = PRINCIPLES.map((entry) => entry.id);

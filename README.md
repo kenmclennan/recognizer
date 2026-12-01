@@ -19,7 +19,7 @@ brew trust kenmclennan/tap
 brew install --cask kenmclennan/tap/recognizer
 ```
 
-Homebrew 7 refuses formulae from a tap it does not trust, so the second command is needed: the cask depends on formulae in the same tap. The cask installs the app and the `recognizer` command. It depends on the `recognizer-plugins` bundle formula, which brings every official plugin: the five `recognizer-scan-<language>` scanners, the three sensors (`recognizer-sense-crap`, `recognizer-sense-mutation` and `recognizer-sense-structural`) and `recognizer-describe-claude`. The plugins run on Homebrew's `node` and `python@3.13`, which Homebrew installs as dependencies. Each plugin formula registers its plugin for the machine when it installs, and `brew uninstall` unregisters it. Check the install with `recognizer --version` and `recognizer plugins`.
+Homebrew 7 refuses formulae from a tap it does not trust, so the second command is needed: the cask depends on formulae in the same tap. The cask installs the app and the `recognizer` command. It depends on the `recognizer-plugins` bundle formula, which brings every official plugin: the five `recognizer-scan-<language>` scanners, the three sensors (`recognizer-sense-crap`, `recognizer-sense-mutation` and `recognizer-sense-structure`) and `recognizer-describe-claude`. The plugins run on Homebrew's `node` and `python@3.13`, which Homebrew installs as dependencies. Each plugin formula registers its plugin for the machine when it installs, and `brew uninstall` unregisters it. Check the install with `recognizer --version` and `recognizer plugins`.
 
 Writing file responsibilities (`recognizer describe`) uses the [Claude Code](https://claude.com/claude-code) `claude` command, which you install and sign in to separately. Everything else works without it.
 
@@ -72,7 +72,7 @@ Remove the agent skills first, while the command is still installed, then the ca
 ```sh
 recognizer agents uninstall
 brew uninstall --cask kenmclennan/tap/recognizer
-brew uninstall recognizer-plugins recognizer-scan-python recognizer-scan-typescript recognizer-scan-kotlin recognizer-scan-csharp recognizer-scan-rust recognizer-sense-crap recognizer-sense-mutation recognizer-sense-structural recognizer-describe-claude
+brew uninstall recognizer-plugins recognizer-scan-python recognizer-scan-typescript recognizer-scan-kotlin recognizer-scan-csharp recognizer-scan-rust recognizer-sense-crap recognizer-sense-mutation recognizer-sense-structure recognizer-describe-claude
 brew autoremove
 ```
 
@@ -144,6 +144,7 @@ Start with `recognizer doctor` in the repository: it checks the config, the poli
 
 - **`recognizer: command not found`.** The cask is not installed, or its links were removed. Run `brew install --cask kenmclennan/tap/recognizer`.
 - **A plugin installed before registration shipped is unregistered, and doctor reports it.** Run `brew reinstall <formula>` (for example `brew reinstall recognizer-sense-crap`), which writes its registration; the formula's next release does too.
+- **The `structural` sensor is still registered after an upgrade.** The sensor plugin is now named `structure` and its program is `recognizer-sense-structure`. Remove the old registration with `brew uninstall recognizer-sense-structural`, or `recognizer plugin unregister structural` if you registered it by hand, then run `brew install kenmclennan/tap/recognizer-sense-structure`.
 - **Doctor reports `plugin-missing` for a registered sensor or describer.** The registered program does not start on this machine, so its manifest cannot be read and no install line is known. The fix is to install the program, or to remove the registration with `recognizer plugin unregister <name>`.
 - **Doctor reports `plugin-manifest`.** The program is on `PATH` but its `manifest` verb did not answer or did not validate. `recognizer plugin check <program>` says which result failed.
 - **Doctor reports `plugin-protocol`.** The plugin speaks a protocol the installed Recognizer does not. The previous protocol is a warning (the plugin still runs); any other is a problem and the plugin is refused. The fix is the plugin's install line: upgrade it.

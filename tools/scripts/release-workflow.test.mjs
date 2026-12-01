@@ -87,6 +87,16 @@ describe("release.yml", () => {
     expect(writers).toEqual(["release.yml"]);
   });
 
+  it("removes the old structural formula and maps it to the structure formula in the tap's rename file", () => {
+    expect(SOURCE).toContain(
+      "git rm -f --ignore-unmatch Formula/recognizer-sense-structural.rb",
+    );
+    expect(SOURCE).toContain("formula_renames.json");
+    expect(SOURCE).toContain(
+      'renames["recognizer-sense-structural"] = "recognizer-sense-structure"',
+    );
+  });
+
   it("builds the planned units before the release job and publishes the tap after it", () => {
     expect(WORKFLOW.jobs["build-plugins"].needs).toBe("plan");
     expect(WORKFLOW.jobs.release.needs).toContain("build-plugins");
