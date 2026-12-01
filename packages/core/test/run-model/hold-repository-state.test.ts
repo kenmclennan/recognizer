@@ -4,6 +4,7 @@ import {
   type DescriptionLines,
   type LanguageRule,
   NO_CHANGES,
+  type Overlay,
   type RepositoryState,
   RepositoryStateHolder,
   type RunReport,
@@ -23,6 +24,14 @@ import {
   structureOf,
 } from "./support.js";
 
+const emptyOverlay: Overlay = {
+  overlay_version: 2,
+  commit: "c",
+  modified: false,
+  producer: { name: "p", version: "1" },
+  metrics: [],
+  values: {},
+};
 const SENSORS = ["tally", "margin", "ledger"];
 const SORTED = [...SENSORS].sort();
 
@@ -690,12 +699,12 @@ describe("repository state holder", () => {
     fakes.findings.storedOverlays.set("tally", {
       name: "tally",
       status: "read",
-      text: "{}",
+      overlay: emptyOverlay,
     });
     fakes.findings.storedOverlays.set("margin", {
       name: "margin",
       status: "read",
-      text: "{}",
+      overlay: emptyOverlay,
     });
     holder.refresh();
 
@@ -715,6 +724,25 @@ describe("repository state holder", () => {
     expect(state.results.margin?.results[0]?.overlayUnreadable).toBe(true);
     expect(state.results.margin?.results[0]?.overlay).toBe("overlay:margin");
     expect(state.results.margin?.overlayUnreadable).toBe(1);
+    expect(state.results.tally?.overlayUnreadable).toBe(0);
+  });
+
+  it("a_refused_overlay_is_not_counted_unreadable_and_keeps_its_reference", () => {
+    const fakes = fakesWith("tally");
+    const holder = holderOver(fakes);
+
+    fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+    fakes.findings.storedOverlays.set("tally", {
+      name: "tally",
+      status: "refused",
+      reason: "overlay is wrong",
+    });
+    holder.refresh();
+
+    const state = holder.current();
+
+    expect(state.results.tally?.results[0]?.overlayUnreadable).toBe(false);
+    expect(state.results.tally?.results[0]?.overlay).toBe("overlay:tally");
     expect(state.results.tally?.overlayUnreadable).toBe(0);
   });
 

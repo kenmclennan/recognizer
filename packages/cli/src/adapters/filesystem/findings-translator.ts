@@ -10,7 +10,11 @@ import {
   type ExpectedSensor,
   validateFindings,
 } from "../../findings-document.js";
-import { type MetricDeclaration, validateOverlay } from "../../overlays.js";
+import {
+  type MetricDeclaration,
+  type Overlay,
+  validateOverlay,
+} from "../../overlays.js";
 import { diagnosisDocumentOf, diagnosisOf } from "./diagnosis-translator.js";
 import type {
   DocumentEdge,
@@ -336,4 +340,14 @@ export function overlayDocumentOf(
   });
 
   return document;
+}
+
+export function readOverlayDocument(text: string): Overlay {
+  const parsed = JSON.parse(text) as Overlay;
+
+  return validateOverlay(parsed, {
+    commit: parsed.commit,
+    modified: parsed.modified,
+    metrics: parsed.metrics,
+  });
 }

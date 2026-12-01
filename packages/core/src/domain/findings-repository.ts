@@ -1,6 +1,6 @@
 import type { AccumulatedDocument } from "./accumulated-document.js";
 import type { Finding } from "./finding.js";
-import type { AccumulatedOverlay } from "./reported-overlay.js";
+import type { AccumulatedOverlay, Overlay } from "./reported-overlay.js";
 import type { Repository } from "./repository.js";
 import type { RunScope } from "./run-scope.js";
 import type { Measured } from "./scan-plan.js";
@@ -12,8 +12,9 @@ export type StoredFindings =
   | { name: string; status: "invalid"; reason: string };
 
 export type StoredOverlay =
-  | { name: string; status: "read"; text: string }
-  | { name: string; status: "invalid"; reason: string };
+  | { name: string; status: "read"; overlay: Overlay }
+  | { name: string; status: "invalid"; reason: string }
+  | { name: string; status: "refused"; reason: string };
 
 export interface StructureOverlayInput {
   commit: string;

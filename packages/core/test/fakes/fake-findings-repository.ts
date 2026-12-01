@@ -5,6 +5,7 @@ import type {
   CompletedRun,
   FindingsRepository,
   Measured,
+  Overlay,
   ReportedFindings,
   RunScope,
   SensorFindings,
@@ -16,6 +17,22 @@ import type {
   UnitCacheRead,
 } from "../../src/index.js";
 import { checkpointReplaces, isCheckpoint } from "../../src/index.js";
+
+function overlayOf(
+  findings: SensorFindings,
+  accumulated: AccumulatedOverlay,
+): Overlay {
+  return {
+    overlay_version: 2,
+    commit: findings.commit,
+    modified: findings.modified,
+    producer: { name: findings.sensor.name, version: findings.sensor.version },
+    metrics: accumulated.metrics as Overlay["metrics"],
+    values: accumulated.values,
+    inputs: findings.inputs ?? {},
+    ...(findings.tests === undefined ? {} : { tests: findings.tests }),
+  };
+}
 
 export class FakeFindingsRepository implements FindingsRepository {
   readonly measured = new Map<string, Measured>();
@@ -212,14 +229,19 @@ export class FakeFindingsRepository implements FindingsRepository {
       }
     }
 
-    const text = `overlay of ${name}`;
     const stored: StoredFindings = {
       name,
       status: "read",
       document: staged.document,
     };
     const overlay: StoredOverlay | undefined =
-      staged.overlay === null ? undefined : { name, status: "read", text };
+      staged.overlay === null
+        ? undefined
+        : {
+            name,
+            status: "read",
+            overlay: overlayOf(staged.document, staged.overlay),
+          };
 
     if (scope.kind === "commit") {
       this.holdCommit(scope.commit, stored, overlay);
@@ -274,7 +296,11 @@ export class FakeFindingsRepository implements FindingsRepository {
     const overlay: StoredOverlay | undefined =
       staged.overlay === null
         ? undefined
-        : { name, status: "read", text: `overlay of ${name}` };
+        : {
+            name,
+            status: "read",
+            overlay: overlayOf(staged.document, staged.overlay),
+          };
 
     if (scope.kind === "commit") {
       this.holdCommit(scope.commit, stored, overlay);

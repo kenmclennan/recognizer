@@ -1,9 +1,5 @@
 import type { Finding, SensorFindings } from "@recognizer/core";
-import {
-  readFindingsText,
-  readSensorFindings,
-  sensorFindingsDocument,
-} from "recognizer";
+import { readSensorFindings, sensorFindingsDocument } from "recognizer";
 
 export type FindingsLiteral = {
   [key: string]: unknown;
@@ -29,7 +25,9 @@ export function findingFrom(record: FindingLiteral): Finding {
   return finding as Finding;
 }
 
-export { readFindingsText };
+export function readFindingsText(text: string, name: string): SensorFindings {
+  return readSensorFindings(JSON.parse(text), { name }) as SensorFindings;
+}
 
 export function documentText(findings: SensorFindings): string {
   return JSON.stringify(sensorFindingsDocument(findings));

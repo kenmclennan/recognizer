@@ -4,6 +4,7 @@ import {
   measuredFiles,
   moduleStandings,
   Repository,
+  type SensorFindings,
   type SensorFindingsHeader,
   selectionStandings,
   splitDocument,
@@ -11,7 +12,7 @@ import {
   visibleFindings,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { readFindingsText } from "../src/document-text.js";
+import { readSensorFindings } from "../src/index.js";
 import { readCachedRepository } from "../src/scan-command.js";
 import { readPolicy } from "../src/serve/inputs-ops.js";
 import { typescriptScenario } from "./support/index.js";
@@ -22,6 +23,10 @@ const TESTS = "digest";
 
 function ids(findings: { id: string }[]): string[] {
   return findings.map((finding) => finding.id);
+}
+
+function readFindingsText(text: string, name: string): SensorFindings {
+  return readSensorFindings(JSON.parse(text), { name }) as SensorFindings;
 }
 
 describe("results.read answers each document's freshness and split", () => {

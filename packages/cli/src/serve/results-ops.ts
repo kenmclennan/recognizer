@@ -23,7 +23,6 @@ import {
   visibleFindings,
 } from "@recognizer/core";
 import type { Io } from "../cli.js";
-import { readOverlayText } from "../document-text.js";
 import type { Overlay } from "../overlays.js";
 import { readInputs } from "./inputs-ops.js";
 import {
@@ -150,16 +149,10 @@ export function readPluginResults(
   for (const one of findings.readOverlays(root)) {
     const held = entry(one.name);
 
-    if (one.status === "invalid") {
+    if (one.status === "read") {
+      held.overlay = one.overlay;
+    } else {
       held.overlayProblem = one.reason;
-
-      continue;
-    }
-
-    try {
-      held.overlay = readOverlayText(one.text);
-    } catch (error) {
-      held.overlayProblem = (error as Error).message;
     }
   }
 
