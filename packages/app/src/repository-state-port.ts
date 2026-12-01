@@ -20,7 +20,7 @@ export type PluginResults = {
   overlay: Overlay | null;
   findingsProblem: string | null;
   overlayProblem: string | null;
-  modifiedMs: number | null;
+  modifiedMs?: number | null;
   freshness: DocumentFreshness | null;
   measured: string[] | null;
   shown: Finding[] | null;

@@ -28,7 +28,6 @@ const NO_RESULTS: PluginResults = {
   overlay: null,
   findingsProblem: null,
   overlayProblem: null,
-  modifiedMs: null,
   freshness: null,
   shown: null,
   hidden: null,
