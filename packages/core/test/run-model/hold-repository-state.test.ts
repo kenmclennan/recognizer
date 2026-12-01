@@ -114,6 +114,36 @@ describe("repository state holder", () => {
     }
   });
 
+  it("a registered sensor whose manifest cannot be read is a failed row naming why, and the catalog failing leaves every row unflagged", () => {
+    const fakes = fakesWith(...SENSORS);
+    const holder = holderOver(fakes);
+    const REASON = "tally manifest exited 127";
+
+    fakes.sensors.installed.set("tally", {
+      name: "tally",
+      runsTests: false,
+      held: false,
+      display: "TALLY",
+      unreadable: REASON,
+    });
+    holder.refresh();
+
+    const state = holder.current();
+
+    expect(state.rows.tally).toBe("failed");
+    expect(state.rows.margin).not.toBe("failed");
+    expect(
+      state.registry.entries.find(({ name }) => name === "tally")?.reason,
+    ).toBe(REASON);
+    expect(state.unreadable).toEqual({ tally: REASON });
+
+    fakes.catalog.failReads = true;
+    holder.refresh();
+
+    expect(holder.current().rows.margin).not.toBe("failed");
+    expect(holder.current().unreadable).toEqual({});
+  });
+
   it("a failed catalog read keeps every registered plugin", () => {
     const fakes = fakesWith(...SENSORS);
     const holder = holderOver(fakes);

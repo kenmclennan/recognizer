@@ -2,7 +2,11 @@ import { PolicyRule, type PolicyRuleFields } from "@recognizer/core";
 import { invoke } from "@tauri-apps/api/core";
 import type { PlannedWork } from "./estimate-text";
 import type { RepositoryStateHolder } from "./repository-state-holder";
-import { installedSensorsOf, storedResultsOf } from "./repository-state-model";
+import {
+  installedSensorsOf,
+  storedResultsOf,
+  unreadableReasonsOf,
+} from "./repository-state-model";
 import type { RepositoryStatePort } from "./repository-state-port";
 import { coreReply } from "./scan-source";
 import type {
@@ -62,6 +66,7 @@ export function createSensorsSource(deps: SensorsSourceDeps): SensorsPort {
         ),
       );
     },
+    unreadable: async () => unreadableReasonsOf(await deps.state.latest()),
     rereadSensors: async () => {
       coreReply<null>(
         await invoke<unknown>("core_call", {

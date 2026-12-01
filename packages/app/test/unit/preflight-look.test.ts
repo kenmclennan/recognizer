@@ -116,7 +116,7 @@ describe.skipIf(webkit === undefined)("the preflight panel", () => {
 
   it("lists each gap with its sensor and no count", () => {
     expect(f.gaps.head).toBe("Nothing ran");
-    expect(f.gaps.line).toBe("Set it up or untick the suite.");
+    expect(f.gaps.line).toBe("Set it up or untick the sensor.");
     expect(f.gaps.count).toBeNull();
     expect(f.gaps.title).toBeNull();
     expect(f.gaps.gaps.map((g: Facts) => [g.line, g.where])).toEqual([

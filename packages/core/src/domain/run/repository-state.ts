@@ -23,6 +23,7 @@ export interface RepositoryState {
   planInputsDigest: string;
   analysis: AnalysisDescriptor;
   rows: Record<string, SensorRowState>;
+  unreadable: Record<string, string>;
   outcomes: Record<string, PluginOutcome>;
   structure: StructureRowState;
   descriptions: DescriptionLines;

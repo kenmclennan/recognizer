@@ -922,7 +922,11 @@ export class RepositoryStateHolder {
       this.run?.id ?? null,
       this.run?.state ?? null,
       [...this.storedFacts],
-      this.registry.entries.map(({ name, registered }) => [name, registered]),
+      this.registry.entries.map(({ name, registered, manifest }) => [
+        name,
+        registered,
+        manifest === null,
+      ]),
     ]);
 
     if (key === this.freshnessKey) {
@@ -960,6 +964,14 @@ export class RepositoryStateHolder {
     this.freshnessKey = key;
   }
 
+  private brokenSensors() {
+    return this.registry.catalog.state === "read"
+      ? this.registry.entries.filter(
+          ({ registered, manifest }) => registered && manifest === null,
+        )
+      : [];
+  }
+
   private workOutRows(
     structure: Repository,
     currentTests: string | null,
@@ -975,6 +987,7 @@ export class RepositoryStateHolder {
       added,
     );
     const registered = new Set(this.registered);
+    const broken = new Set(this.brokenSensors().map(({ name }) => name));
     const names = new Set([
       ...this.registry.entries
         .map(({ name }) => name)
@@ -999,8 +1012,8 @@ export class RepositoryStateHolder {
       rows[name] = sensorRowStateOf({
         scanned: scope.scanned,
         registered: registered.has(name),
-        unreadable: stored?.unreadable === true,
-        read: stored !== undefined && !stored.unreadable,
+        unreadable: stored?.unreadable === true || broken.has(name),
+        read: stored !== undefined && !stored.unreadable && !broken.has(name),
         stale: measured !== null && sensorStale(scope, measured, scoped),
       });
     }
@@ -1026,6 +1039,11 @@ export class RepositoryStateHolder {
       planInputsDigest: this.planInputs,
       analysis: this.analysis,
       rows: this.rows,
+      unreadable: Object.fromEntries(
+        this.brokenSensors().flatMap(({ name, reason }) =>
+          reason === null ? [] : [[name, reason]],
+        ),
+      ),
       outcomes: this.outcomes,
       structure: structureRowStateOf(this.scan),
       descriptions: this.descriptions,

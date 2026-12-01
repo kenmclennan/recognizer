@@ -168,7 +168,7 @@ describe("the run model", () => {
 
     expect(run?.card).toMatchObject({
       head: "Nothing ran",
-      line: "Set it up or untick the suite.",
+      line: "Set it up or untick the sensor.",
       gaps: [
         { line: "coverage is missing", where: "C.R.A.P." },
         { line: "no suites", where: "C.R.A.P." },
