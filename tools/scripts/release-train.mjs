@@ -35,7 +35,12 @@ export function plannedUnits(units, facts) {
     .filter((entry) => {
       const tag = facts.latestTag(entry.unit);
 
-      return tag === null || facts.changed(tag, entry.folder);
+      return (
+        tag === null ||
+        [entry.folder, ...(entry.inputs ?? [])].some((folder) =>
+          facts.changed(tag, folder),
+        )
+      );
     })
     .map((entry) => entry.unit);
 }

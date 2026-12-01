@@ -98,6 +98,22 @@
       ]
     },
     {
+      "unit": "sense-structural",
+      "folder": "packages/sensor-structure",
+      "inputs": ["packages/cli", "packages/core"],
+      "ci_workflow": "sensor-structure",
+      "runtime": "node",
+      "formulae": [
+        {
+          "formula": "recognizer-sense-structural",
+          "kind": "sensor",
+          "name": "structural",
+          "command": "recognizer-sense-structural",
+          "desc": "Recognizer structural sensor"
+        }
+      ]
+    },
+    {
       "unit": "describe-claude",
       "folder": "packages/describers/claude",
       "ci_workflow": "describer-claude",

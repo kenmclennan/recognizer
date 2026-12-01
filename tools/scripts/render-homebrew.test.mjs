@@ -225,6 +225,19 @@ describe("renderUnit and renderBundle on the committed templates", () => {
     }
   });
 
+  it("renders the sense-structural unit on node with its command and registration file", () => {
+    const { text } = formulaFor(
+      "sense-structural",
+      "recognizer-sense-structural",
+    );
+
+    expect(text).toContain('depends_on "node"');
+    expect(text).toContain(
+      'bin.install_symlink libexec/"bin/recognizer-sense-structural"',
+    );
+    expect(text).toContain('share/"recognizer/plugins/sensor-structural.json"');
+  });
+
   it("the sensors unit writes two different files", () => {
     const out = makeTempDir("brew-sensors-files-");
     const names = renderUnit(ROOT, "sensors", "4.5.6", UNIT_SHA, out);
@@ -254,7 +267,7 @@ describe("renderUnit and renderBundle on the committed templates", () => {
     }
   });
 
-  it("renders the bundle depending on the eight formulae and nothing else", () => {
+  it("renders the bundle depending on the nine formulae and nothing else", () => {
     const out = makeTempDir("brew-bundle-");
 
     renderBundle(ROOT, 3, UNIT_SHA, out);
@@ -272,7 +285,7 @@ describe("renderUnit and renderBundle on the committed templates", () => {
         .map((one) => one.formula)
         .sort(),
     );
-    expect(dependencies).toHaveLength(8);
+    expect(dependencies).toHaveLength(9);
     expect(text).toContain("recognizer-plugins-v3/recognizer-plugins-3.tar.gz");
     expect(text).toContain("class RecognizerPlugins < Formula");
   });

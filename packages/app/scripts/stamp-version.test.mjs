@@ -29,6 +29,8 @@ const FILES = {
     '[project]\nname = "recognizer-scan-csharp"\nversion = "0.1.0"\ndependencies = []\n\n[tool.x]\nversion = "1"\n',
   "packages/sensors/pyproject.toml":
     '[project]\nname = "recognizer-sensors"\nversion = "0.1.0"\ndependencies = []\n\n[tool.x]\nversion = "1"\n',
+  "packages/sensor-structure/package.json":
+    '{\n  "name": "recognizer-sense-structure",\n  "version": "0.1.0"\n}\n',
   "packages/describers/claude/package.json":
     '{\n  "name": "recognizer-describe-claude",\n  "version": "0.1.0"\n}\n',
   "packages/scanners/rust/Cargo.toml":
@@ -48,6 +50,7 @@ function fixture() {
   mkdirSync(join(root, "packages/scanners/csharp"), { recursive: true });
   mkdirSync(join(root, "packages/scanners/rust"), { recursive: true });
   mkdirSync(join(root, "packages/sensors"), { recursive: true });
+  mkdirSync(join(root, "packages/sensor-structure"), { recursive: true });
   mkdirSync(join(root, "packages/describers/claude"), { recursive: true });
 
   for (const [path, text] of Object.entries(FILES)) {
@@ -134,6 +137,7 @@ describe("stampVersion", () => {
     ["scan-kotlin", ["packages/scanners/kotlin/pyproject.toml"]],
     ["scan-csharp", ["packages/scanners/csharp/pyproject.toml"]],
     ["sensors", ["packages/sensors/pyproject.toml"]],
+    ["sense-structural", ["packages/sensor-structure/package.json"]],
     ["describe-claude", ["packages/describers/claude/package.json"]],
   ])("stamping %s rewrites only its own files", (unit, own) => {
     const root = fixture();
@@ -169,6 +173,7 @@ describe("stampVersion on the real manifests", () => {
       "packages/scanners/kotlin/pyproject.toml",
       "packages/scanners/csharp/pyproject.toml",
       "packages/sensors/pyproject.toml",
+      "packages/sensor-structure/package.json",
       "packages/describers/claude/package.json",
       "packages/scanners/rust/Cargo.toml",
       "packages/scanners/rust/Cargo.lock",

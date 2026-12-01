@@ -106,6 +106,30 @@ describe("plannedUnits", () => {
   });
 });
 
+describe("plannedUnits with inputs", () => {
+  const vendoring = [
+    {
+      unit: "sense-structural",
+      folder: "packages/sensor-structure",
+      inputs: ["packages/cli"],
+      ci_workflow: "sensor-structure",
+    },
+  ];
+  const tagged = { tags: { "sense-structural": "sense-structural-v0.1.0" } };
+
+  it("plans a tagged unit when only one of its inputs changed", () => {
+    expect(
+      plannedUnits(vendoring, facts({ ...tagged, changed: ["packages/cli"] })),
+    ).toEqual(["sense-structural"]);
+  });
+
+  it("plans nothing when neither the folder nor any input changed", () => {
+    expect(
+      plannedUnits(vendoring, facts({ ...tagged, changed: ["other"] })),
+    ).toEqual([]);
+  });
+});
+
 describe("ciVerdict", () => {
   it("is green when the run on the commit succeeded", () => {
     expect(

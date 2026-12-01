@@ -7,6 +7,9 @@ export const NAME = "structural";
 
 export const PROGRAM = "recognizer-sense-structural";
 
+export const INSTALL =
+  "brew upgrade kenmclennan/tap/recognizer-sense-structural || brew install kenmclennan/tap/recognizer-sense-structural";
+
 export const LONG_FUNCTION_LIMIT_DEFAULT = 20;
 
 export const WARNINGS = [
@@ -201,7 +204,7 @@ export function manifest() {
       "Finds rule violations, cycles, orphans, private imports, long and complex functions and duplicated code from the scan.",
     version: packageVersion(),
     protocol: PROTOCOL,
-    install: `put ${PROGRAM} on PATH`,
+    install: INSTALL,
     check: true,
     long_running: true,
     units: ["modules"],

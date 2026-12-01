@@ -10,7 +10,7 @@ import { ioOverFolders } from "./plugin-registrations-subject.js";
 const ROOT = join(import.meta.dirname, "../../..");
 
 describe("the Homebrew registration files", () => {
-  it("the committed formulae register eight readable plugins", () => {
+  it("the committed formulae register nine readable plugins", () => {
     const root = makeTempDir("recognizer-brew-registrations-");
     const rendered = join(root, "rendered");
     const optBin = join(root, "opt-bin");
@@ -40,7 +40,7 @@ describe("the Homebrew registration files", () => {
     ).entries();
 
     expect(entries.unreadable).toEqual([]);
-    expect(entries.plugins).toHaveLength(8);
+    expect(entries.plugins).toHaveLength(9);
     expect(entries.describer?.name).toBe("claude");
     expect(entries.plugins.map((plugin) => plugin.kind).sort()).toEqual([
       "describer",
@@ -49,6 +49,7 @@ describe("the Homebrew registration files", () => {
       "scanner",
       "scanner",
       "scanner",
+      "sensor",
       "sensor",
       "sensor",
     ]);
@@ -61,6 +62,7 @@ describe("the Homebrew registration files", () => {
         "rust",
         "crap",
         "mutation",
+        "structural",
         "claude",
       ].sort(),
     );

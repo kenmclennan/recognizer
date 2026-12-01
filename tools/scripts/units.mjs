@@ -34,6 +34,26 @@ export function parseUnits(text, root) {
       );
     }
 
+    if (entry.inputs !== undefined) {
+      const valid =
+        Array.isArray(entry.inputs) &&
+        entry.inputs.every((input) => typeof input === "string");
+
+      if (!valid) {
+        throw new Error(`unit ${name} has an invalid inputs list`);
+      }
+
+      if (root !== undefined) {
+        for (const input of entry.inputs) {
+          if (!existsSync(join(root, input))) {
+            throw new Error(
+              `unit ${name} names an input that does not exist: ${input}`,
+            );
+          }
+        }
+      }
+    }
+
     if (entry.runtime !== null && typeof entry.runtime !== "string") {
       throw new Error(
         `unit ${name} has a runtime that is neither a string nor null`,

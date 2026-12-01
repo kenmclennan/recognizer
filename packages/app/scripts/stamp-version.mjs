@@ -28,6 +28,9 @@ export const UNIT_FILES = {
     ],
   ],
   sensors: [["packages/sensors/pyproject.toml", TOML_VERSION]],
+  "sense-structural": [
+    ["packages/sensor-structure/package.json", JSON_VERSION],
+  ],
   "describe-claude": [
     ["packages/describers/claude/package.json", JSON_VERSION],
   ],

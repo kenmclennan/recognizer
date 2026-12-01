@@ -14,10 +14,12 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { tarballName } from "./build-toolchain.mjs";
 import { cargoTargetDir, withCargoTarget } from "./cargo-target.mjs";
 import {
   assertNoInstallScripts,
   closureFromLock,
+  TOOLCHAIN_WORKSPACES,
   verifyVendored,
 } from "./toolchain-closure.mjs";
 import { findUnit, loadUnits } from "./units.mjs";
@@ -58,8 +60,22 @@ const KINDS = {
   },
   "scan-typescript": { kind: "node", package: "recognizer-scan-typescript" },
   "describe-claude": { kind: "node", package: "recognizer-describe-claude" },
+  "sense-structural": {
+    kind: "node",
+    package: "recognizer-sense-structure",
+    vendors: [
+      { name: "recognizer", folder: "packages/cli" },
+      { name: "@recognizer/core", folder: "packages/core" },
+    ],
+  },
   "scan-rust": { kind: "rust" },
 };
+
+const VENDORED_FILES = [
+  "node_modules/recognizer/dist/sensor-library.js",
+  "node_modules/recognizer/grammars/PROVENANCE.json",
+  "node_modules/@recognizer/core/dist/src/index.js",
+];
 
 export function kindOf(unit) {
   const found = KINDS[unit];
@@ -69,6 +85,14 @@ export function kindOf(unit) {
   }
 
   return found;
+}
+
+export function closureWorkspaces(entry) {
+  const recipe = kindOf(entry.unit);
+
+  return recipe.vendors === undefined
+    ? [entry.folder]
+    : [entry.folder, ...TOOLCHAIN_WORKSPACES];
 }
 
 export function wrapperScript(
@@ -147,9 +171,15 @@ export function archiveEntries(entry, version, closurePaths = []) {
   }
 
   if (recipe.kind === "node") {
+    const vendored = (recipe.vendors ?? []).length > 0;
+
     return [
       `node_modules/${recipe.package}/package.json`,
       ...closurePaths.map((path) => `${path}/package.json`),
+      ...(recipe.vendors ?? []).map(
+        (vendor) => `node_modules/${vendor.name}/package.json`,
+      ),
+      ...(vendored ? VENDORED_FILES : []),
       ...commands,
       ...common,
     ];
@@ -364,6 +394,37 @@ function buildNode(root, entry, version, folder, packed, closurePaths, lock) {
   ]);
   chmodSync(join(dir, "dist", "bin.js"), 0o755);
 
+  const vendors = recipe.vendors ?? [];
+
+  if (vendors.length > 0) {
+    run(
+      "npm",
+      [
+        "pack",
+        ...vendors.flatMap((vendor) => ["-w", vendor.name]),
+        "--pack-destination",
+        packed,
+      ],
+      { cwd: root },
+    );
+  }
+
+  for (const vendor of vendors) {
+    const vendorVersion = JSON.parse(
+      readFileSync(join(root, vendor.folder, "package.json"), "utf8"),
+    ).version;
+    const vendorDir = join(folder, "node_modules", vendor.name);
+
+    mkdirSync(vendorDir, { recursive: true });
+    run("tar", [
+      "-xzf",
+      join(packed, tarballName(vendor.name, vendorVersion)),
+      "-C",
+      vendorDir,
+      "--strip-components=1",
+    ]);
+  }
+
   const versions = {};
 
   for (const path of closurePaths) {
@@ -382,7 +443,7 @@ function buildNode(root, entry, version, folder, packed, closurePaths, lock) {
     ).version;
   }
 
-  verifyVendored(lock, versions, [entry.folder]);
+  verifyVendored(lock, versions, closureWorkspaces(entry));
   mkdirSync(join(folder, "bin"), { recursive: true });
 
   for (const { command } of entry.formulae) {
@@ -428,11 +489,13 @@ export function buildPlugin(root, unit, version, outDir) {
   const folder = join(outDir, `${unit}-${version}`);
   const packed = mkdtempSync(join(tmpdir(), "plugin-packed-"));
   const closure =
-    recipe.kind === "node" ? closureFromLock(lock, [entry.folder]) : new Map();
+    recipe.kind === "node"
+      ? closureFromLock(lock, closureWorkspaces(entry))
+      : new Map();
   const closurePaths = [...closure.keys()];
 
   if (recipe.kind === "node") {
-    assertNoInstallScripts(lock, [entry.folder]);
+    assertNoInstallScripts(lock, closureWorkspaces(entry));
   }
 
   try {

@@ -91,7 +91,7 @@ describe("missingPluginCommands", () => {
 });
 
 describe("the registration files the smoke checks", () => {
-  const eight = expectedRegistrationFiles(
+  const nine = expectedRegistrationFiles(
     allFormulae(loadUnits(fileURLToPath(new URL("../..", import.meta.url)))),
   );
 
@@ -117,8 +117,8 @@ describe("the registration files the smoke checks", () => {
     expect(registrationFiles(join(folder, "absent"))).toEqual([]);
   });
 
-  it("the expected registration files are the eight units.json names", () => {
-    expect(eight).toEqual([
+  it("the expected registration files are the nine units.json names", () => {
+    expect(nine).toEqual([
       "describer-claude.json",
       "scanner-csharp.json",
       "scanner-kotlin.json",
@@ -127,19 +127,20 @@ describe("the registration files the smoke checks", () => {
       "scanner-typescript.json",
       "sensor-crap.json",
       "sensor-mutation.json",
+      "sensor-structural.json",
     ]);
   });
 
-  it("a folder holding seven of the eight differs from the expected eight", () => {
-    const folder = makeTempDir("tap-smoke-seven-");
+  it("a folder holding eight of the nine differs from the expected nine", () => {
+    const folder = makeTempDir("tap-smoke-eight-");
 
     mkdirSync(folder, { recursive: true });
 
-    for (const name of eight.slice(1)) {
+    for (const name of nine.slice(1)) {
       writeFileSync(join(folder, name), "{}");
     }
 
-    expect(registrationFiles(folder)).toHaveLength(7);
-    expect(registrationFiles(folder)).not.toEqual(eight);
+    expect(registrationFiles(folder)).toHaveLength(8);
+    expect(registrationFiles(folder)).not.toEqual(nine);
   });
 });

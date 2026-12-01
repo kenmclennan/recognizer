@@ -16,6 +16,7 @@ import {
   archiveEntries,
   buildGrammarWheel,
   buildPlugin,
+  closureWorkspaces,
   exportArguments,
   GRAMMARS,
   grammarSource,
@@ -56,6 +57,7 @@ describe("archiveEntries", () => {
       "scan-csharp": ["bin/recognizer-scan-csharp"],
       "scan-rust": ["bin/recognizer-scan-rust"],
       sensors: ["bin/recognizer-sense-crap", "bin/recognizer-sense-mutation"],
+      "sense-structural": ["bin/recognizer-sense-structural"],
       "describe-claude": ["bin/recognizer-describe-claude"],
     });
 
@@ -85,6 +87,61 @@ describe("archiveEntries", () => {
       "LICENSE",
     ]);
   });
+});
+
+describe("the vendored structural unit", () => {
+  const VENDORED = [
+    "node_modules/recognizer/dist/sensor-library.js",
+    "node_modules/recognizer/grammars/PROVENANCE.json",
+    "node_modules/@recognizer/core/dist/src/index.js",
+  ];
+
+  it("closureWorkspaces adds the toolchain workspaces only for a unit with vendors", () => {
+    expect(closureWorkspaces(unit("describe-claude"))).toEqual([
+      "packages/describers/claude",
+    ]);
+    expect(closureWorkspaces(unit("sense-structural"))).toEqual([
+      "packages/sensor-structure",
+      "packages/cli",
+      "packages/core",
+    ]);
+  });
+
+  it("archiveEntries lists the plugin, closure, vendored packages, named files, command and notices", () => {
+    expect(archiveEntries(unit("sense-structural"), "1.2.3", closure)).toEqual([
+      "node_modules/recognizer-sense-structure/package.json",
+      "node_modules/ajv/package.json",
+      "node_modules/yaml/package.json",
+      "node_modules/recognizer/package.json",
+      "node_modules/@recognizer/core/package.json",
+      ...VENDORED,
+      "bin/recognizer-sense-structural",
+      "THIRD-PARTY-NOTICES.md",
+      "LICENSE",
+    ]);
+  });
+
+  it.each(VENDORED.map((name) => [name]))(
+    "verifyArchive fails when %s is missing",
+    (name) => {
+      const entry = unit("sense-structural");
+      const listing = archiveEntries(entry, "1.2.3", closure).join("\n");
+
+      expect(() =>
+        verifyArchive(listing, entry, "1.2.3", closure),
+      ).not.toThrow();
+      expect(() =>
+        verifyArchive(
+          listing
+            .replace(`${name}\n`, "")
+            .replace(new RegExp(`\\n${name}`), ""),
+          entry,
+          "1.2.3",
+          closure,
+        ),
+      ).toThrow(name);
+    },
+  );
 });
 
 describe("the wrapper table", () => {
