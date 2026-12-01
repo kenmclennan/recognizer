@@ -3,7 +3,6 @@ import {
   type AnalysisDescriptor,
   type AnalysisLimits,
   analysisDescriptorOf,
-  DEFAULT_STRUCTURE_SETTINGS,
   type Diagnosis,
   type DocumentFreshness,
   emptySelectionStandings,
@@ -227,7 +226,7 @@ export async function senseRepository(
     | "registeredSensors"
   >,
   port: Pick<SensorsPort, "readResults">,
-  analysis: Pick<AnalysisDescriptor, "status" | "unmeasured">,
+  analysis: Pick<AnalysisDescriptor, "status" | "unmeasured"> | null,
   rows: Record<string, SensorRowState>,
 ): Promise<SensorRun> {
   const statuses: SensorStatus[] = [];
@@ -249,23 +248,22 @@ export async function senseRepository(
   }
 
   const read = (await port.readResults()).findings;
-  const structureFile = read.files.find(({ name }) => name === "structure");
-  const { status } = analysis;
+  const status = analysis?.status ?? null;
 
   const structureFailed = rows[ANALYSIS_KEY] === "failed";
 
-  if (!structureFailed && status.status === "ran") {
+  if (!structureFailed && analysis !== null && status?.status === "ran") {
     statuses.push({
       name: "structure",
       status: "ran",
       commit: status.commit,
       modified: status.modified,
-      modifiedMs: structureFile?.modifiedMs ?? null,
+      modifiedMs: status.modifiedMs,
       ...(analysis.unmeasured.length > 0
         ? { notMeasured: [...analysis.unmeasured] }
         : {}),
     });
-  } else if (!structureFailed) {
+  } else if (!structureFailed && status !== null) {
     statuses.push({ name: "structure", status: status.status });
   }
 
@@ -391,12 +389,7 @@ export async function withSensors(
     loaded.scans,
     inputs,
     { readResults: async () => stored },
-    descriptor ??
-      analysisDescriptorOf(
-        DEFAULT_STRUCTURE_SETTINGS,
-        stored.findings.files.find(({ name }) => name === "structure")
-          ?.document ?? null,
-      ),
+    descriptor,
     rows,
   );
   const overlays = stored.overlays;

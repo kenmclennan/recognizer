@@ -1030,3 +1030,25 @@ describe("settle validates its staged file", () => {
     expect(readdirSync(commits)).toHaveLength(20);
   });
 });
+
+it("modifiedMs agrees between the adapter and the fake", () => {
+  const file = findingsFile(ROOT, "structure");
+  const times = new Map<string, number>([[file, 1234.9]]);
+
+  const adapter = new FindingsAdapter({
+    modified: (path: string) => times.get(path) ?? null,
+  } as unknown as Io);
+  const bare = new FindingsAdapter({} as unknown as Io);
+  const fake = new FakeFindingsRepository();
+
+  fake.stamp("structure", 1234.9);
+
+  expect(adapter.modifiedMs(ROOT, "structure")).toBe(1234);
+  expect(fake.modifiedMs(ROOT, "structure")).toBe(1234);
+
+  expect(adapter.modifiedMs(ROOT, "absent")).toBeNull();
+  expect(fake.modifiedMs(ROOT, "absent")).toBeNull();
+
+  expect(bare.modifiedMs(ROOT, "structure")).toBeNull();
+  expect(new FakeFindingsRepository().modifiedMs(ROOT, "structure")).toBeNull();
+});

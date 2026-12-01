@@ -115,6 +115,14 @@ export class FindingsAdapter implements FindingsRepository {
     }
   }
 
+  modifiedMs(root: string, sensor: string): number | null {
+    const modified = this.io.modified?.(findingsFile(root, sensor));
+
+    return modified === undefined || modified === null
+      ? null
+      : Math.floor(modified);
+  }
+
   save(root: string, document: SensorFindings): void {
     writeFindings(this.io, root, document);
   }

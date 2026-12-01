@@ -23,6 +23,7 @@ export type AnalysisStatus =
       status: "ran";
       commit: string;
       modified: boolean;
+      modifiedMs: number | null;
       unknownFiles?: UnknownFiles;
     };
 
@@ -165,6 +166,7 @@ export function analysisLimitsOf(
 function statusOf(
   structure: StructureSettings | "off",
   stored: SensorFindingsHeader | null,
+  modifiedMs: number | null,
 ): AnalysisStatus {
   if (structure === "off") {
     return { status: "off" };
@@ -178,6 +180,7 @@ function statusOf(
     status: "ran",
     commit: stored.commit,
     modified: stored.modified,
+    modifiedMs,
     ...(stored.unknownFiles === undefined
       ? {}
       : { unknownFiles: stored.unknownFiles }),
@@ -188,6 +191,7 @@ export function analysisDescriptorOf(
   structure: StructureSettings | "off",
   stored: SensorFindingsHeader | null = null,
   rules: readonly LanguageRule[] = [],
+  modifiedMs: number | null = null,
 ): AnalysisDescriptor {
   return {
     manifest: STRUCTURAL_ANALYSIS_MANIFEST,
@@ -195,6 +199,6 @@ export function analysisDescriptorOf(
     unmeasured: unmeasuredOf(structure, stored),
     unchecked: uncheckedKindsOf(null),
     uncheckedByLanguage: uncheckedByLanguageOf(rules),
-    status: statusOf(structure, stored),
+    status: statusOf(structure, stored, modifiedMs),
   };
 }

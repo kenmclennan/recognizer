@@ -35,7 +35,18 @@ export class FakeFindingsRepository implements FindingsRepository {
     string,
     { document: SensorFindings; overlay: AccumulatedOverlay | null }
   >();
+  readonly stamps = new Map<string, number | null>();
   unitCache: UnitCache = {};
+
+  stamp(name: string, ms: number | null): void {
+    this.stamps.set(name, ms);
+  }
+
+  modifiedMs(_root: string, sensor: string): number | null {
+    const held = this.stamps.get(sensor);
+
+    return held === undefined || held === null ? null : Math.floor(held);
+  }
 
   holdCommit(
     commit: string,

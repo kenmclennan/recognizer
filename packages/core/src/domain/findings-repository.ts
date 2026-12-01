@@ -60,6 +60,7 @@ export interface FindingsRepository {
   readAll(root: string): StoredFindings[];
   readOverlays(root: string): StoredOverlay[];
   readStructure(root: string): SensorFindings | null;
+  modifiedMs(root: string, sensor: string): number | null;
   save(root: string, document: SensorFindings): void;
   remove(root: string, sensor: string): void;
   readUnitCache(root: string): UnitCacheRead;
