@@ -3038,7 +3038,11 @@ describe("the preflight flow", () => {
 
   it("applies the fresh sensor results before the finished state shows", async () => {
     const gate = gated();
-    const { root, opened, host } = await begin({ alpha: { gate } });
+    const hold = new Gate();
+    const { root, host } = await begin(
+      { alpha: { gate } },
+      { holds: { "results.read": hold } },
+    );
     const explorer = root.view.explorer();
     const atUpdate: (string | null)[] = [];
 
@@ -3053,23 +3057,26 @@ describe("the preflight flow", () => {
       update(next);
     };
 
+    hold.hold();
     host.run(null);
     await reaches(root, () =>
       host.runState().started === "alpha" ? true : undefined,
     );
     gate.open();
-    await settledRun(root, opened);
     await reaches(root, () =>
-      host.runView?.().run?.state === "finished" &&
-      root.view.progress.at(-1) === null
-        ? true
-        : undefined,
+      host.runView?.().run?.state === "finished" ? true : undefined,
+    );
+
+    expect(root.view.progress.at(-1) ?? null).not.toBeNull();
+    expect(atUpdate).toEqual([]);
+
+    hold.open();
+    await reaches(root, () =>
+      root.view.progress.at(-1) === null ? true : undefined,
     );
 
     expect(atUpdate.length).toBeGreaterThan(0);
-    expect(atUpdate[0]).not.toBeNull();
-    expect(atUpdate.at(-1)).toBeNull();
-    expect(root.view.progress.at(-1)).toBeNull();
+    expect(atUpdate.every((label) => label !== null)).toBe(true);
   });
 
   it("shows the stopped card with no gaps when the user stops the scan", async () => {
