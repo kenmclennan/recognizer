@@ -322,6 +322,7 @@ export * from "./domain/run/scan-plan.js";
 export * from "./domain/run/scan-request.js";
 export * from "./domain/run/sensor-registry.js";
 export * from "./domain/run/sensor-row-state.js";
+export * from "./domain/run/settled-missed-modules.js";
 export * from "./domain/run/structural-analysis.js";
 export * from "./domain/run/structure-row-state.js";
 export * from "./domain/run/unreadable-findings.js";

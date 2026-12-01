@@ -637,33 +637,6 @@ describe("freshness model sensor gaps and excluded files", () => {
   });
 });
 
-describe("a failed row's missed modules", () => {
-  it("drops an entry whose row failed", () => {
-    const model = modelOf(IDS, {
-      sensors: [
-        ran("crap", IDS),
-        ran("mutation", IDS, {}, { functions: 2, files: ["a.py"] }),
-      ],
-      run: run({
-        failures: { mutation: "boom" },
-        ranAt: { mutation: NOW - MINUTE },
-      }),
-    });
-
-    expect(kindOf(model, "mutation")).toBe("failed");
-    expect(model.noResult).toEqual([]);
-
-    const present = modelOf(IDS, {
-      sensors: [
-        ran("crap", IDS),
-        ran("mutation", IDS, {}, { functions: 2, files: ["a.py"] }),
-      ],
-    });
-
-    expect(present.noResult).toHaveLength(1);
-  });
-});
-
 describe("unknown files of the structure row", () => {
   const withUnknown = (
     files: string[],
