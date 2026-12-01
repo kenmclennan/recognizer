@@ -195,6 +195,7 @@ export function createRescanner<Carried>(
   let ticksLoaded = false;
   let progressRunId: string | null = null;
   let overlay: ProgressOverlay = NO_OVERLAY;
+  let appliedRunId: string | null = null;
   let processed: RunView | null = null;
   let queueSeen: RunView | null = null;
   let linkedFailures = new Set<number>();
@@ -242,11 +243,28 @@ export function createRescanner<Carried>(
       seenRun.id === activeSeen;
     const shown = beganRun || stoppedBeforeBegin ? seenRun : null;
 
-    return progressOfRun(shown, overlay);
+    const progress = progressOfRun(shown, overlay);
+
+    if (
+      shown !== null &&
+      progress.done &&
+      !progress.stopped &&
+      !overlay.done &&
+      appliedRunId !== shown.id
+    ) {
+      return { ...progress, done: false };
+    }
+
+    return progress;
+  }
+
+  function isOver(run: RunView): boolean {
+    return run.state !== "checking" && run.state !== "running";
   }
 
   function resetProgress() {
     progressRunId = null;
+    appliedRunId = null;
     overlay = NO_OVERLAY;
   }
 
@@ -529,6 +547,10 @@ export function createRescanner<Carried>(
     const draining = liveRunId ?? begunRunId;
 
     if (after === null || draining === null || after.id !== draining) {
+      if (after !== null && isOver(after)) {
+        appliedRunId = after.id;
+      }
+
       return false;
     }
 
@@ -566,8 +588,15 @@ export function createRescanner<Carried>(
       publish();
     }
 
-    for (const effect of effects) {
-      await effect();
+    try {
+      for (const effect of effects) {
+        await effect();
+      }
+    } finally {
+      if (isOver(after)) {
+        appliedRunId = after.id;
+        publish();
+      }
     }
 
     return owesSettle;
