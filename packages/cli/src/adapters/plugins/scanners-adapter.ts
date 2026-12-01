@@ -18,7 +18,7 @@ import { detectLanguages, type Language } from "../../detect.js";
 import { InputError } from "../../errors.js";
 import { documentValidators } from "../../manifest-ports.js";
 import { type createPluginLimits, prepareCall } from "../../plugin-run.js";
-import { judgeScanVersion, SCAN_SCHEMA_VERSION } from "../../scan.js";
+import { refusesScanVersion, SCAN_SCHEMA_VERSION } from "../../scan.js";
 import {
   buildArgs,
   chooseScanner,
@@ -69,7 +69,7 @@ function checkScan(bytes: string, language: string): Outcome {
   if (
     typeof version === "number" &&
     Number.isInteger(version) &&
-    ["newer", "broken"].includes(judgeScanVersion(version))
+    refusesScanVersion(version)
   ) {
     return failure(
       "unknown-schema-version",

@@ -189,6 +189,13 @@ function readsDomainFolder(file: string, specifier: string): boolean {
   }
 
   if (
+    file === "visualisation/read-scan-documents.ts" &&
+    specifier === "../../domain/plugins/manifest.js"
+  ) {
+    return false;
+  }
+
+  if (
     file === "configuration/recent-views.ts" &&
     specifier === "../../domain/visualisation/view-name.js"
   ) {
@@ -297,6 +304,7 @@ describe("core layers", () => {
       "describing/ports/describer-ref.ts",
       "run/ports/scan.ts",
       "visualisation/ports/changes.ts",
+      "visualisation/ports/scan-documents.ts",
       "visualisation/ports/windows.ts",
       "configuration/ports/setup-files.ts",
       "configuration/ports/survey-plugins.ts",

@@ -15,15 +15,18 @@ import {
   type RunningScan,
   rangeMembers,
   readChangeRange,
+  readStructure,
   readViewAuthor,
   requestFaults,
   type Scan,
   type ScanCache,
   type ScanChangesPoll,
+  type ScanDocuments,
   type Scratch,
   type StructureRepository,
   scansAtCommit,
   testsHashOf,
+  typedHistorical,
 } from "@recognizer/core";
 import { ActiveRunAdapter } from "../adapters/filesystem/active-run-adapter.js";
 import {
@@ -33,6 +36,7 @@ import {
 import { RepositoryFilesAdapter } from "../adapters/filesystem/repository-files-adapter.js";
 import { ResponsibilitiesAdapter } from "../adapters/filesystem/responsibilities-adapter.js";
 import { ScanCacheAdapter } from "../adapters/filesystem/scan-cache-adapter.js";
+import { ScanDocumentsAdapter } from "../adapters/filesystem/scan-documents-adapter.js";
 import { ScanLockAdapter } from "../adapters/filesystem/scan-lock-adapter.js";
 import { SourceFilesAdapter } from "../adapters/filesystem/source-files-adapter.js";
 import {
@@ -53,7 +57,6 @@ import { manifestPorts } from "../manifest-ports.js";
 import { installedLanguages } from "../published-languages.js";
 import { scanPorts } from "../scan-container.js";
 import { liveScopes, processScope, StopScope } from "../stop-scope.js";
-import { readStructure, typedHistorical } from "../structure-read.js";
 import { visualisationFor } from "../visualisation-container.js";
 import {
   recentFoldersReply,
@@ -128,6 +131,7 @@ export interface ServiceOptions {
     git?: Git;
     scratch?: Scratch;
     cache?: ScanCache;
+    documents?: ScanDocuments;
     staging?: ScopeStaging;
   };
 }
@@ -147,6 +151,7 @@ export class Service {
   private readonly shared: Io;
   private readonly polls: Polls;
   private readonly cache: ScanCache;
+  private readonly documents: ScanDocuments;
   private readonly staging: ScopeStaging;
   private readonly planner: Scan;
   private readonly historical: HistoricalPorts;
@@ -184,6 +189,7 @@ export class Service {
     this.structure = ports.structure;
     const git = options.adapters?.git ?? new GitAdapter(this.shared);
     this.cache = options.adapters?.cache ?? new ScanCacheAdapter();
+    this.documents = options.adapters?.documents ?? new ScanDocumentsAdapter();
     this.staging =
       options.adapters?.staging ?? new ScopeStagingAdapter(this.shared);
     const limiter = new Limiter(
@@ -380,7 +386,7 @@ export class Service {
       case "structure.read": {
         const repository = resolve(text(args, "repository"));
 
-        reply(readStructure(this.cache.read(repository)));
+        reply(readStructure(this.documents, this.cache.read(repository)));
 
         return;
       }
@@ -568,6 +574,7 @@ export class Service {
       case "view.scans":
         reply(
           typedHistorical(
+            this.documents,
             await scansAtCommit(
               this.historical,
               resolve(text(args, "repository")),
@@ -580,6 +587,7 @@ export class Service {
       case "view.members": {
         const repository = resolve(text(args, "repository"));
         const members = typedHistorical(
+          this.documents,
           await rangeMembers(
             this.historical,
             repository,
@@ -593,6 +601,7 @@ export class Service {
             ? {
                 ...members,
                 ...(await viewMembers(
+                  this.documents,
                   this.historical,
                   repository,
                   text(args, "base"),
@@ -610,6 +619,7 @@ export class Service {
 
         reply(
           await viewMarks(
+            this.documents,
             this.historical,
             repository,
             text(args, "base"),

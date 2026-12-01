@@ -99,6 +99,14 @@ export function judgeScanVersion(
   return breaks.some((b) => found < b && b <= current) ? "broken" : "older";
 }
 
+export function refusesScanVersion(
+  found: number,
+  current: number,
+  breaks: readonly number[],
+): boolean {
+  return ["newer", "broken"].includes(judgeScanVersion(found, current, breaks));
+}
+
 export function interpretManifest(
   command: string,
   run: ManifestRun,

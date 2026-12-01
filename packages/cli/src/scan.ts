@@ -1,5 +1,6 @@
 import {
   judgeScanVersion as judgeVersion,
+  refusesScanVersion as refusesVersion,
   type ScanVersionVerdict,
 } from "@recognizer/core";
 import type { ScanDoc } from "./adapters/filesystem/scan-document-types.js";
@@ -23,6 +24,14 @@ export function judgeScanVersion(
   breaks: readonly number[] = SCAN_BREAKING_VERSIONS,
 ): ScanVersionVerdict {
   return judgeVersion(found, current, breaks);
+}
+
+export function refusesScanVersion(
+  found: number,
+  current: number = SCAN_SCHEMA_VERSION,
+  breaks: readonly number[] = SCAN_BREAKING_VERSIONS,
+): boolean {
+  return refusesVersion(found, current, breaks);
 }
 
 export function validateScan(value: unknown): ScanDoc {
@@ -49,15 +58,13 @@ export function validateAcceptedScan(
     return validateScan(value);
   }
 
-  const verdict = judgeScanVersion(version, current, breaks);
-
-  if (verdict === "newer" || verdict === "broken") {
+  if (refusesScanVersion(version, current, breaks)) {
     throw new InputError([
       `scan has schema_version ${version}, recognizer accepts ${current}`,
     ]);
   }
 
-  if (verdict === "current") {
+  if (judgeScanVersion(version, current, breaks) === "current") {
     return validateScan(value);
   }
 
