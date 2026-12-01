@@ -16,11 +16,8 @@ packages/cli/test/doctor.test.ts
 packages/cli/test/parsing-adapter-duplication-functions.test.ts
 packages/cli/test/parsing-adapter-duplication-grammars.test.ts
 packages/cli/test/duplication-helpers.ts
-packages/cli/test/duplication-scan.test.ts
-packages/cli/test/duplication-settings.test.ts
 packages/cli/test/duplication-shapes.test.ts
 packages/cli/test/filesystem-repositories-plan-reads.test.ts
-packages/cli/test/findings.test.ts
 packages/cli/test/freshness.test.ts
 packages/cli/test/git-adapter-history.test.ts
 packages/cli/test/git-adapter-refs.test.ts

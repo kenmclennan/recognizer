@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { run } from "../src/cli.js";
 import { parseConfig } from "../src/config-parse.js";
 import { resolveStructureSettings } from "../src/structure-sensor.js";
-import { fakeIo, ROOT } from "./scan-helpers.js";
+import { fakeIo, ROOT } from "./support/scan-fake-io.js";
 
 const CONFIG = `${ROOT}/.recognizer/config.yaml`;
 const MESSAGE =
