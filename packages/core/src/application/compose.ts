@@ -283,6 +283,10 @@ export function describingOver(ports: DescribingPorts) {
     checkDescriptions: (request: Parameters<typeof checkDescriptions>[1]) =>
       checkDescriptions(ports, request),
     readDescriber: (root: string) => readDescriber(ports, root),
+    describingSettings: (
+      describer: Parameters<typeof describingSettings>[1],
+      root: string,
+    ) => describingSettings(ports, describer, root),
     readResponsibility: (request: Parameters<typeof readResponsibility>[1]) =>
       readResponsibility(ports, request),
   };

@@ -20,6 +20,8 @@ export function describingFor(io: Io): Describing {
 
   return {
     readDescriber: (root) => asInputError(() => core.readDescriber(root)),
+    describingSettings: (describer, root) =>
+      asInputError(() => core.describingSettings(describer, root)),
     readResponsibility: (request) =>
       asInputError(() => core.readResponsibility(request)),
     checkDescriptions: (request) =>

@@ -19,7 +19,7 @@ function argumentProblem(key: string, value: unknown): string | null {
     : null;
 }
 
-const CORE_DESCRIBING_KEYS = ["batch_size", "confirm_above_usd"];
+export const CORE_DESCRIBING_KEYS = ["batch_size", "confirm_above_usd"];
 
 export type PublishedValue = string | number | boolean;
 

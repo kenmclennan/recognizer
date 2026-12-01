@@ -4,14 +4,10 @@ import type {
   Describer,
   DescriberRef,
   DescribeSession,
+  DescribingSource,
   LocatedDescriber,
+  Prices,
   RunningCall,
-} from "../../src/index.js";
-import {
-  describerValues,
-  describingValues,
-  type Prices,
-  unsetDescribingProblem,
 } from "../../src/index.js";
 
 export class FakeDescriber implements Describer {
@@ -62,21 +58,10 @@ export class FakeDescriber implements Describer {
       : { started: true, status: 0 };
   }
 
-  settings(): {
-    concurrentRuns: number;
-    values: Record<string, string | number | boolean>;
-    prices: Prices | undefined;
-  } {
-    const values = describerValues(this.stored, this.publishedSettings);
-    const unset = unsetDescribingProblem(this.command, values);
-
-    if (unset !== null) {
-      throw new Error(unset);
-    }
-
+  describingSource(): DescribingSource {
     return {
-      concurrentRuns: describingValues(this.stored).batch_size,
-      values,
+      config: { describing: this.stored },
+      published: this.publishedSettings,
       prices: this.prices,
     };
   }
