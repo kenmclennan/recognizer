@@ -1,6 +1,5 @@
 import type { Diagnosis } from "@recognizer/core";
 import type { Io } from "./cli.js";
-import validate from "./generated/scan-marker-validator.js";
 import type { PhaseName } from "./run-log.js";
 import { processScope } from "./stop-scope.js";
 
@@ -79,18 +78,6 @@ export type Acquired =
   | { ok: false; marker: ScanRunRecord; path: string };
 
 const STOPPED_BY_SIGNAL = 143;
-
-export function parseMarker(text: string): ScanRunRecord | null {
-  let value: unknown;
-
-  try {
-    value = JSON.parse(text);
-  } catch {
-    return null;
-  }
-
-  return validate(value) ? (value as unknown as ScanRunRecord) : null;
-}
 
 export function markerOrigin(io: Io): MarkerOrigin {
   return io.env(STARTED_BY_VARIABLE) === "app" ? "app" : "cli";

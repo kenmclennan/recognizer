@@ -1,6 +1,4 @@
-import validate from "./generated/scan-answer-validator.js";
-
-export const ANSWER_POLL_MS = 250;
+import validate from "../../generated/scan-answer-validator.js";
 
 export interface DescribeAnswer {
   version: 1;

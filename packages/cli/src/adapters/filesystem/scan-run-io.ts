@@ -1,20 +1,22 @@
 import { randomUUID } from "node:crypto";
 import { boundReason } from "@recognizer/core";
 import type { Io } from "../../cli.js";
-import { ANSWER_POLL_MS, parseAnswer } from "../../scan-answer.js";
 import {
   type Acquired,
   CRASHED_EXIT,
   type HeldMarker,
   type MarkerDetails,
   markerOrigin,
-  parseMarker,
   processIsTheScan,
   type ScanRunRecord,
 } from "../../scan-marker.js";
 import { processScope } from "../../stop-scope.js";
 import { ensureCacheIgnore } from "./cache-ignore.js";
+import { parseAnswer } from "./scan-answer-translator.js";
+import { parseMarker } from "./scan-marker-translator.js";
 import { answerPath, markerPath, progressPath } from "./scan-run-paths.js";
+
+const ANSWER_POLL_MS = 250;
 
 const GENERIC_REASON = "the scan ended on an error";
 

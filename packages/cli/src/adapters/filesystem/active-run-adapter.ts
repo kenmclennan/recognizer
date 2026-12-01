@@ -7,12 +7,9 @@ import type {
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import { errorText } from "../../errors.js";
-import {
-  parseMarker,
-  processIsTheScan,
-  type ScanRunRecord,
-} from "../../scan-marker.js";
+import { processIsTheScan, type ScanRunRecord } from "../../scan-marker.js";
 import { markerFactsOf, reportOfLine } from "./progress-translator.js";
+import { parseMarker } from "./scan-marker-translator.js";
 import {
   appendedLines,
   endedAtFor,

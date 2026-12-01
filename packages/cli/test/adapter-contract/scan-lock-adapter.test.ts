@@ -1,13 +1,13 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
 import { ScanLockAdapter } from "../../src/adapters/filesystem/scan-lock-adapter.js";
+import { parseMarker } from "../../src/adapters/filesystem/scan-marker-translator.js";
 import {
   answerPath,
   markerPath,
 } from "../../src/adapters/filesystem/scan-run-paths.js";
 import { nodeIo } from "../../src/cli.js";
-import { parseMarker } from "../../src/scan-marker.js";
 
 describe("scan lock adapter", () => {
   it("the_held_lock_reports_the_start_the_marker_records", () => {
@@ -130,6 +130,46 @@ describe("scan lock adapter", () => {
     );
 
     expect(adapter.status(root)).toEqual({ running: false });
+
+    acquired.lock.release();
+  });
+
+  it("an_answer_file_that_is_invalid_or_for_another_run_is_removed_and_ignored_until_the_held_run_is_answered", async () => {
+    const root = makeTempDir("scan-lock-answer-");
+    const files: string[] = [];
+    const seen: boolean[] = [];
+    const io = {
+      ...nodeIo(),
+      env: () => undefined,
+      readLine: () => new Promise<string | null>(() => {}),
+      wait: async () => {
+        seen.push(existsSync(answerPath(root)));
+        writeFileSync(answerPath(root), files[seen.length]);
+      },
+    };
+    const acquired = new ScanLockAdapter(io).acquire(root, {
+      sensors: [],
+      describe: false,
+    });
+
+    if (!acquired.ok) {
+      throw new Error("not acquired");
+    }
+
+    files.push(
+      "{",
+      JSON.stringify({ version: 1, run_id: "another-run", describe: true }),
+      JSON.stringify({
+        version: 1,
+        run_id: acquired.lock.runId,
+        describe: true,
+      }),
+    );
+    writeFileSync(answerPath(root), files[0]);
+
+    await expect(acquired.lock.awaitAnswer()).resolves.toBe(true);
+    expect(seen).toEqual([false, false]);
+    expect(existsSync(answerPath(root))).toBe(false);
 
     acquired.lock.release();
   });
