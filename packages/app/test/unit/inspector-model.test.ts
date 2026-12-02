@@ -885,7 +885,7 @@ describe("findings", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       kind: "finding-group",
-      key: "findings:kind:rule",
+      key: "findings:unknown:rule",
       open: false,
       group: { severity: "violation" },
     });
@@ -900,7 +900,7 @@ describe("findings", () => {
       inputsFor([scan], {
         tab: "findings",
         findingRows: () => [warningRow, violationRow],
-        expanded: new Set(["findings:kind:rule"]),
+        expanded: new Set(["findings:unknown:rule"]),
       }),
     ).rows;
 
@@ -993,7 +993,7 @@ describe("findings", () => {
     expect(content.rows).toHaveLength(1);
     expect(content.rows[0]).toMatchObject({
       kind: "finding-group",
-      key: "findings:kind:rule",
+      key: "findings:unknown:rule",
       open: false,
     });
     expect(

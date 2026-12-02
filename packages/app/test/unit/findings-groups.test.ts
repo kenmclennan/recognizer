@@ -87,7 +87,7 @@ describe("groupsOf", () => {
     ]);
     const [group] = groupsOf(findingRows([old]), CATALOG);
 
-    expect(group?.key).toBe("kind:stable_abstractions");
+    expect(group?.key).toBe("unknown:stable_abstractions");
     expect(group?.name).toBe("Stable abstractions");
   });
 
@@ -100,7 +100,9 @@ describe("groupsOf", () => {
     ]);
     const rows = findingRows([old]);
     const groups = groupsOf(rows, CATALOG);
-    const shown = groups.find((one) => one.key === "kind:stable_dependencies");
+    const shown = groups.find(
+      (one) => one.key === "unknown:stable_dependencies",
+    );
 
     expect(groups.map((one) => one.key)).toContain("kind:cycle");
     expect(shown?.rows).toHaveLength(1);
@@ -123,9 +125,9 @@ describe("groupsOf", () => {
       record("c", "cycle"),
     ]);
     const groups = groupsOf(findingRows([old]));
-    const shown = groups.find((one) => one.key === "kind:hub");
+    const shown = groups.find((one) => one.key === "unknown:hub");
 
-    expect(groups.map((one) => one.key)).toContain("kind:cycle");
+    expect(groups.map((one) => one.key)).toContain("unknown:cycle");
     expect(shown?.rows).toHaveLength(1);
     expect(
       sentenceOf(
@@ -147,7 +149,7 @@ describe("groupsOf", () => {
     const rows = findingRows([old]);
     const [group] = groupsOf(rows, CATALOG);
 
-    expect(group?.key).toBe("kind:folder_cycle");
+    expect(group?.key).toBe("unknown:folder_cycle");
     expect(group?.rows).toHaveLength(1);
     const [row] = rows;
 
@@ -165,7 +167,7 @@ describe("groupsOf", () => {
     const rows = findingRows([old]);
     const [group] = groupsOf(rows, CATALOG);
 
-    expect(group?.key).toBe("kind:policy_drift");
+    expect(group?.key).toBe("unknown:policy_drift");
     expect(group?.rows).toHaveLength(1);
     const [row] = rows;
 
@@ -224,7 +226,7 @@ describe("groupsOf", () => {
       CATALOG,
     );
 
-    expect(groups[0]?.key).toBe("kind:flaky_thing");
+    expect(groups[0]?.key).toBe("unknown:flaky_thing");
     expect(groups[0]?.name).toBe("Flaky thing");
     expect(groups[0]?.help).toBeNull();
   });
@@ -242,9 +244,9 @@ describe("groupsOf", () => {
     );
 
     expect(groups.map((group) => [group.key, group.name, group.help])).toEqual([
-      ["kind:coverage", "Coverage", null],
-      ["kind:crap", "Crap", null],
-      ["kind:mutation", "Mutation", null],
+      ["unknown:coverage", "Coverage", null],
+      ["unknown:crap", "Crap", null],
+      ["unknown:mutation", "Mutation", null],
     ]);
   });
 
@@ -260,8 +262,8 @@ describe("groupsOf", () => {
     );
 
     expect(groups.map((group) => [group.key, group.name, group.help])).toEqual([
-      ["kind:cycle", "Cycle", null],
-      ["kind:rule-violation", "Rule violation", null],
+      ["unknown:cycle", "Cycle", null],
+      ["unknown:rule-violation", "Rule violation", null],
     ]);
   });
 

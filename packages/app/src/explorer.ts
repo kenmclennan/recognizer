@@ -303,6 +303,7 @@ export type Carried = {
   metricTicks?: string[];
   camera?: Viewport | null;
   view?: ViewMemory;
+  sensors?: InstalledSensors | null;
 };
 
 export type ScanHost = {
@@ -506,8 +507,8 @@ export function showExplorer(
   let scanConfigProblem: string | null = null;
   let scanRegisteredSensors: string[] = [];
   let scanDescriberRegistered = false;
-  let installedSensors: InstalledSensors | null = null;
-  let catalog: FindingCatalog = buildCatalog(null);
+  let installedSensors: InstalledSensors | null = carried?.sensors ?? null;
+  let catalog: FindingCatalog = buildCatalog(installedSensors);
   let scrollTarget: string | null = null;
   let graph: CanvasGraph = emptyGraph();
   let scene: Scene | null = null;
@@ -5517,6 +5518,7 @@ export function showExplorer(
       metricTicks,
       camera: canvas.camera(),
       view: memory(),
+      sensors: installedSensors,
     }),
     update(next) {
       loaded = next;
