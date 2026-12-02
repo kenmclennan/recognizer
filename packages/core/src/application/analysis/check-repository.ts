@@ -16,13 +16,10 @@ import type { PolicyRule } from "../../domain/policy-rule.js";
 import type { Repository } from "../../domain/repository.js";
 import type { UnknownFiles } from "../../domain/unknown-files.js";
 import {
-  type BaselineEntry,
   type BaselineFlags,
   type BaselineReport,
   type BaselineRepository,
-  identityOfViolationId,
   type Ranked,
-  type ReportedViolation,
   settleBaseline,
 } from "../history/settle-baseline.js";
 import {
@@ -141,27 +138,8 @@ function refuseInitWithHiddenFindings(sensors: SensorStatus[]): void {
   ]);
 }
 
-function violationModules(value: ReportedViolation): string[] {
-  if (value.type === "violation") {
-    const { violation } = value.value;
-
-    return [violation.file, ...violation.dependencies.map((one) => one.to)];
-  }
-
-  return [
-    ...value.value.files,
-    ...(value.value.dependencies ?? []).flatMap((edge) => [edge.from, edge.to]),
-  ];
-}
-
 function warningModules(warning: ReportedWarning): string[] {
   return [...warning.value.files];
-}
-
-function entryModules(entry: BaselineEntry): string[] {
-  const identity = "id" in entry ? identityOfViolationId(entry.id) : entry;
-
-  return identity === null ? [] : [identity.from, identity.to];
 }
 
 function touches(modules: Set<string>, names: string[]): boolean {
@@ -246,17 +224,7 @@ export function reportOver(
     results.hiddenKeys,
   );
   const ranked: Ranked = narrowed
-    ? {
-        violations: settled.result.violations.filter((one) =>
-          touches(listed, violationModules(one)),
-        ),
-        new: settled.result.new.filter((one) =>
-          touches(listed, violationModules(one)),
-        ),
-        fixed: settled.result.fixed.filter((one) =>
-          touches(listed, entryModules(one)),
-        ),
-      }
+    ? settled.result.narrowedTo(listed)
     : settled.result;
 
   return {

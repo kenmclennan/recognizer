@@ -4,7 +4,7 @@ import type { SensorFindings } from "../../domain/sensor-findings.js";
 import { Violation } from "../../domain/violation.js";
 import { Warning } from "../../domain/warning.js";
 import {
-  type Candidate,
+  Candidate,
   type Identity,
   identityKey,
 } from "../history/settle-baseline.js";
@@ -30,7 +30,7 @@ export function violationOf(sensor: string, record: Finding): Candidate {
       kind: edge.kind as string,
     }));
 
-    return {
+    return new Candidate({
       entries,
       keys: entries.map(identityKey),
       value: {
@@ -48,14 +48,14 @@ export function violationOf(sensor: string, record: Finding): Candidate {
           grown: false,
         },
       },
-    };
+    });
   }
 
-  return {
+  return new Candidate({
     entries: [{ id: record.id }],
     keys: [identityKey({ id: record.id })],
     value: { type: "other", value: record },
-  };
+  });
 }
 
 export function warningOf(sensor: string, record: Finding): ReportedWarning {
