@@ -1,10 +1,68 @@
 import { basename, dirname } from "node:path";
+import type { ScopeFiles, ScopeStaging } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { ScopeStagingAdapter } from "../../src/adapters/plugins/scope-staging-adapter.js";
-import type { ScopeFiles } from "../../src/serve/scope-staging.js";
-import { FakeIo, REPOSITORY, typescriptScenario } from "../support/index.js";
+import {
+  FakeIo,
+  FakeScopeStaging,
+  REPOSITORY,
+  typescriptScenario,
+} from "../support/index.js";
 
 const cache = `${REPOSITORY}/.recognizer/cache`;
+
+type Subject = { staging: ScopeStaging; present: (path: string) => boolean };
+
+function suite(title: string, make: () => Subject): void {
+  describe(title, () => {
+    it("a modules file is returned only when modules are given", () => {
+      const { staging, present } = make();
+      const files = staging.stage(REPOSITORY, "work", ["a"], undefined);
+
+      expect(present(files.modules as string)).toBe(true);
+      expect(files.suites).toBeUndefined();
+    });
+
+    it("a suites file is returned only when suites are given", () => {
+      const { staging, present } = make();
+      const files = staging.stage(REPOSITORY, "scan", undefined, {
+        crap: ["unit"],
+      });
+
+      expect(present(files.suites as string)).toBe(true);
+      expect(files.modules).toBeUndefined();
+    });
+
+    it("remove leaves no staged file", () => {
+      const { staging, present } = make();
+      const files = staging.stage(REPOSITORY, "scan", ["a"], {
+        crap: ["unit"],
+      });
+      const paths = [files.modules as string, files.suites as string];
+
+      expect(paths.map(present)).toEqual([true, true]);
+
+      files.remove();
+
+      expect(paths.map(present)).toEqual([false, false]);
+    });
+  });
+}
+
+suite("Scope staging contract (fake)", () => {
+  const staging = new FakeScopeStaging();
+
+  return { staging, present: (path) => staging.staged.has(path) };
+});
+
+suite("Scope staging contract (shared, real adapter)", () => {
+  const io = new FakeIo();
+
+  return {
+    staging: new ScopeStagingAdapter(io),
+    present: (path) => io.exists(path),
+  };
+});
 
 describe("Scope staging contract (real adapter)", () => {
   it("the_suites_scope_file_is_written_for_the_run_and_removed_after_it", () => {

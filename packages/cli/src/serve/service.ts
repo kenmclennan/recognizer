@@ -14,6 +14,7 @@ import {
   type PendingStart,
   type PlanRequest,
   type PublishedLanguages,
+  plannedWork,
   publishedPrinciplesOf,
   Repository,
   type RunningScan,
@@ -26,6 +27,8 @@ import {
   type ScanCacheRepository,
   type ScanChangesPoll,
   type ScanDocumentRepository,
+  type ScopeFiles,
+  type ScopeStaging,
   type Scratch,
   type StopOwner,
   type StructureRepository,
@@ -57,6 +60,7 @@ import { type Io, nodeIo } from "../cli.js";
 import { describingFor } from "../describing-container.js";
 import { errorText } from "../errors.js";
 import { manifestPorts } from "../manifest-ports.js";
+import { pluginPorts } from "../plugins-container.js";
 import {
   installedLanguages,
   readableInstalledLanguages,
@@ -83,8 +87,6 @@ import {
   readResponsibilitiesOp,
 } from "./responsibilities-ops.js";
 import { clearPlugin, readPluginResults } from "./results-ops.js";
-import type { ScopeFiles, ScopeStaging } from "./scope-staging.js";
-import { sensorWork } from "./sensor-work.js";
 import { settingsReadReply, settingsWriteReply } from "./settings-ops.js";
 import { settingsPanesReply } from "./settings-panes.js";
 import {
@@ -722,13 +724,17 @@ export class Service {
     const repository = resolve(text(args, "repository"));
     const sensor = text(args, "sensor");
 
-    return sensorWork(
-      this.shared,
-      this.staging,
+    const modules = textList(args, "modules");
+    const suites = textList(args, "suites");
+
+    return plannedWork(
+      { ...pluginPorts(this.shared), staging: this.staging },
       repository,
       sensor,
-      textList(args, "modules"),
-      textList(args, "suites"),
+      {
+        ...(modules === undefined ? {} : { modules }),
+        ...(suites === undefined ? {} : { suites }),
+      },
     );
   }
 

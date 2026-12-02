@@ -7,15 +7,20 @@ import {
   diagnose,
   discoverPlugins,
   guideSensor,
+  type InstalledPlugin,
   InvalidRequest,
+  type PlannedWork,
   type PluginCheckReport,
   type PluginKind,
   type ProgramRun,
+  plannedWork,
   pluginCheck,
   registrationFileName,
   type SensorReport,
+  scannerChoices,
   sensorsToCheck,
   serializeRegistration,
+  type WorkScope,
 } from "../../src/index.js";
 import { pluginPortsOf } from "../fakes/container.js";
 import type { ScanWorld } from "../fakes/world.js";
@@ -35,6 +40,9 @@ interface PluginState {
   answers: Map<string, Partial<ProgramRun>>;
   selection: CheckableSensor[];
   guide: { text: string } | { failure: string } | null;
+  scanners: InstalledPlugin[];
+  choices: ReadonlyMap<string, readonly string[]> | null | undefined;
+  planned: PlannedWork | null | undefined;
 }
 
 const states = new WeakMap<ScanWorld, PluginState>();
@@ -52,6 +60,9 @@ function state(world: ScanWorld): PluginState {
       answers: new Map(),
       selection: [],
       guide: null,
+      scanners: [],
+      choices: undefined,
+      planned: undefined,
     };
     states.set(world, found);
   }
@@ -352,8 +363,12 @@ function installSensor(
   });
 }
 
-function registerMachineWide(world: ScanWorld, name: string): void {
-  const command = [`recognizer-sense-${name}`];
+function registerMachineWide(
+  world: ScanWorld,
+  name: string,
+  directory = "",
+): void {
+  const command = [`${directory}recognizer-sense-${name}`];
 
   world.fakes.pluginRegistrations.place(
     "user",
@@ -674,3 +689,238 @@ Given(
     );
   },
 );
+
+function scanner(name: string, languages: string): InstalledPlugin {
+  return {
+    kind: "scanner",
+    name,
+    command: name,
+    manifest: {
+      ...manifest("scanner", name, 1),
+      languages: languages.split(",").map((language) => ({ name: language })),
+    } as unknown as InstalledPlugin["manifest"],
+    judgement: "current",
+    schema: "current",
+  };
+}
+
+function useScanners(world: ScanWorld, pairs: [string, string][]): void {
+  state(world).scanners = pairs.map(([name, languages]) =>
+    scanner(name, languages),
+  );
+}
+
+function listOf(text: string): string[] | undefined {
+  return text === "" ? undefined : text.split(",");
+}
+
+function readPlannedWork(
+  world: ScanWorld,
+  name: string,
+  scope: WorkScope,
+): void {
+  state(world).planned = plannedWork(
+    { ...ports(world), staging: world.fakes.scopeStaging },
+    "/repo",
+    name,
+    scope,
+  );
+}
+
+Given(
+  "the scanners {string} claiming {string} and {string} claiming {string}",
+  function (
+    this: ScanWorld,
+    first: string,
+    firstLanguages: string,
+    second: string,
+    secondLanguages: string,
+  ) {
+    useScanners(this, [
+      [first, firstLanguages],
+      [second, secondLanguages],
+    ]);
+  },
+);
+
+Given(
+  "the scanners {string} claiming {string}, {string} claiming {string} and {string} claiming {string}",
+  function (
+    this: ScanWorld,
+    first: string,
+    firstLanguages: string,
+    second: string,
+    secondLanguages: string,
+    third: string,
+    thirdLanguages: string,
+  ) {
+    useScanners(this, [
+      [first, firstLanguages],
+      [second, secondLanguages],
+      [third, thirdLanguages],
+    ]);
+  },
+);
+
+Given(
+  "the detected languages are {string}",
+  function (this: ScanWorld, languages: string) {
+    this.fakes.repositoryChecks.languageNames = languages.split(",");
+  },
+);
+
+Given(
+  "the config names the scanner {string} for {string}",
+  function (this: ScanWorld, name: string, language: string) {
+    this.fakes.config.scanners = { [language]: name };
+  },
+);
+
+Given("the scanner setup cannot be read", function (this: ScanWorld) {
+  this.fakes.config.failScannerSetup = true;
+});
+
+Given(
+  "the repository registers the sensor {string} with a readiness check",
+  function (this: ScanWorld, name: string) {
+    installSensor(this, name, true);
+    registerMachineWide(this, name, "/bin/");
+  },
+);
+
+When("the scanner choices are read", function (this: ScanWorld) {
+  state(this).choices = scannerChoices(
+    { config: this.fakes.config, repository: this.fakes.repositoryChecks },
+    "/repo",
+    state(this).scanners,
+  );
+});
+
+When(
+  "the planned work of {string} is read with modules {string} and suites {string}",
+  function (this: ScanWorld, name: string, modules: string, suites: string) {
+    const moduleNames = listOf(modules);
+    const suiteNames = listOf(suites);
+
+    readPlannedWork(this, name, {
+      ...(moduleNames === undefined ? {} : { modules: moduleNames }),
+      ...(suiteNames === undefined ? {} : { suites: suiteNames }),
+    });
+  },
+);
+
+When(
+  "the planned work of {string} is read with an empty modules list",
+  function (this: ScanWorld, name: string) {
+    try {
+      readPlannedWork(this, name, { modules: [] });
+    } catch (error) {
+      assert.ok(error instanceof InvalidRequest);
+      state(this).refusal = JSON.stringify(error.messages);
+    }
+  },
+);
+
+Then(
+  "the scanner choices are {string}",
+  function (this: ScanWorld, expected: string) {
+    const choices = state(this).choices;
+
+    assert.ok(choices !== null && choices !== undefined);
+    assert.deepEqual(
+      [...choices].map(([name, languages]) => [name, [...languages]]),
+      expected.split("; ").map((entry) => {
+        const [name, languages] = entry.split(": ") as [string, string];
+
+        return [name, languages.split(", ")];
+      }),
+    );
+  },
+);
+
+Then("there are no scanner choices", function (this: ScanWorld) {
+  assert.equal(state(this).choices, null);
+});
+
+Then(
+  "the planned work is {string} with {int} to perform",
+  function (this: ScanWorld, unit: string, perform: number) {
+    assert.deepEqual(state(this).planned, { unit, to_perform: perform });
+  },
+);
+
+Then("there is no planned work", function (this: ScanWorld) {
+  assert.equal(state(this).planned, null);
+});
+
+Then("one check call was made", function (this: ScanWorld) {
+  assert.equal(checkCalls(this).length, 1);
+});
+
+Then(
+  "the scope was staged once as {string} with modules {string} and no suites",
+  function (this: ScanWorld, kind: string, modules: string) {
+    assert.deepEqual(this.fakes.scopeStaging.calls, [
+      {
+        repository: "/repo",
+        kind,
+        modules: modules.split(","),
+        suites: undefined,
+      },
+    ]);
+  },
+);
+
+Then(
+  "the scope was staged once as {string} with no modules and no suites",
+  function (this: ScanWorld, kind: string) {
+    assert.deepEqual(this.fakes.scopeStaging.calls, [
+      { repository: "/repo", kind, modules: undefined, suites: undefined },
+    ]);
+  },
+);
+
+Then(
+  "the check call passes --work, the staged modules file and the suites {string}",
+  function (this: ScanWorld, suites: string) {
+    const [call] = checkCalls(this);
+    assert.ok(call !== undefined);
+    assert.equal(checkCalls(this).length, 1);
+
+    const work = call.args.indexOf("--work");
+    const modules = call.args.indexOf("--modules");
+    const suitesAt = call.args.indexOf("--suites");
+
+    assert.ok(work >= 0 && work < modules && modules < suitesAt);
+    assert.equal(
+      call.args[modules + 1],
+      "/repo/.recognizer/cache/serve-work-modules-1.json",
+    );
+    assert.equal(call.args[suitesAt + 1], suites);
+  },
+);
+
+Then("the check call passes --work and no scope", function (this: ScanWorld) {
+  const calls = checkCalls(this);
+
+  assert.equal(calls.length, 1);
+  assert.ok(calls[0]?.args.includes("--work"));
+  assert.ok(!calls[0]?.args.includes("--modules"));
+  assert.ok(!calls[0]?.args.includes("--suites"));
+});
+
+Then("the staged scope was removed once", function (this: ScanWorld) {
+  assert.equal(this.fakes.scopeStaging.removals, 1);
+  assert.equal(this.fakes.scopeStaging.staged.size, 0);
+});
+
+Then(
+  "the planned work is refused with exactly {string}",
+  function (this: ScanWorld, message: string) {
+    assert.equal(state(this).refusal, JSON.stringify([message]));
+  },
+);
+
+Then("no scope was staged", function (this: ScanWorld) {
+  assert.deepEqual(this.fakes.scopeStaging.calls, []);
+});

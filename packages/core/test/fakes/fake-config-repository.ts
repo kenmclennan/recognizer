@@ -17,11 +17,17 @@ export class FakeConfigRepository implements ConfigRepository {
   sensorSettingsByName: Record<string, Record<string, unknown>> = {};
   failSensorConfig: string | null = null;
   failSettings = false;
+  scanners: Record<string, string> = {};
+  failScannerSetup = false;
 
   constructor(private readonly invented: FakeSensors) {}
 
   scannerSetup(): { scanners: Record<string, string> } {
-    return { scanners: {} };
+    if (this.failScannerSetup) {
+      throw new Error("the config cannot be parsed");
+    }
+
+    return { scanners: this.scanners };
   }
 
   run(): ConfigDocument | null {

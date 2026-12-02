@@ -184,3 +184,91 @@ Feature: Managing plugins
     Given the guide of "alpha" exits 2 with stderr ""
     When the setup guide of the command "/bin/recognizer-sense-alpha run" with the manifest "/bin/recognizer-sense-alpha manifest" is read
     Then the setup guide fails with "alpha exited 2"
+
+  Scenario: Scanner choices list each scanner's languages in detection order
+    Given the scanners "py" claiming "python" and "multi" claiming "kotlin,java"
+    And the detected languages are "kotlin,python,java"
+    When the scanner choices are read
+    Then the scanner choices are "multi: kotlin, java; py: python"
+
+  Scenario: Scanner choices leave out a language with no single scanner
+    Given the scanners "py" claiming "python", "k1" claiming "kotlin" and "k2" claiming "kotlin"
+    And the detected languages are "python,kotlin,swift"
+    When the scanner choices are read
+    Then the scanner choices are "py: python"
+
+  Scenario: A scanner the config names takes its language
+    Given the scanners "py" claiming "python", "k1" claiming "kotlin" and "k2" claiming "kotlin"
+    And the detected languages are "python,kotlin,swift"
+    And the config names the scanner "k2" for "kotlin"
+    When the scanner choices are read
+    Then the scanner choices are "py: python; k2: kotlin"
+
+  Scenario: Scanner choices are none when the repository has no config
+    Given the scanners "py" claiming "python" and "multi" claiming "kotlin,java"
+    And the detected languages are "python"
+    And the repository has no config
+    When the scanner choices are read
+    Then there are no scanner choices
+
+  Scenario: Scanner choices are none when the config cannot be read
+    Given the scanners "py" claiming "python" and "multi" claiming "kotlin,java"
+    And the detected languages are "python"
+    And the scanner setup cannot be read
+    When the scanner choices are read
+    Then there are no scanner choices
+
+  Scenario: Planned work reads the unit and count from the sensor's work answer
+    Given the repository registers the sensor "alpha" with a readiness check
+    And the check of "alpha" prints "{\"gaps\":[],\"work\":{\"unit\":\"modules\",\"to_perform\":4,\"reusable\":2}}" and exits 0 with stderr ""
+    When the planned work of "alpha" is read with modules "" and suites ""
+    Then the planned work is "modules" with 4 to perform
+
+  Scenario: Planned work of zero to perform is kept
+    Given the repository registers the sensor "alpha" with a readiness check
+    And the check of "alpha" prints "{\"gaps\":[],\"work\":{\"unit\":\"modules\",\"to_perform\":0,\"reusable\":0}}" and exits 0 with stderr ""
+    When the planned work of "alpha" is read with modules "" and suites ""
+    Then the planned work is "modules" with 0 to perform
+
+  Scenario Outline: Planned work is none when the check gives no usable work
+    Given the repository registers the sensor "alpha" with a readiness check
+    And the check of "alpha" prints "<stdout>" and exits 0 with stderr ""
+    When the planned work of "alpha" is read with modules "" and suites ""
+    Then there is no planned work
+    And one check call was made
+
+    Examples:
+      | stdout                                                                    |
+      | {\"gaps\":[]}                                                             |
+      | {\"gaps\":[],\"work\":{\"unit\":\"\",\"to_perform\":1,\"reusable\":1}}          |
+      | {\"gaps\":[],\"work\":{\"unit\":\"modules\",\"to_perform\":-1,\"reusable\":1}}  |
+      | not json                                                                  |
+
+  Scenario: Planned work passes the staged modules file and the suites to the check
+    Given the repository registers the sensor "alpha" with a readiness check
+    And the check of "alpha" prints "{\"gaps\":[],\"work\":{\"unit\":\"modules\",\"to_perform\":1,\"reusable\":0}}" and exits 0 with stderr ""
+    When the planned work of "alpha" is read with modules "a" and suites "unit"
+    Then the scope was staged once as "work" with modules "a" and no suites
+    And the check call passes --work, the staged modules file and the suites "[\"unit\"]"
+    And the staged scope was removed once
+
+  Scenario: Planned work passes no scope when none is given
+    Given the repository registers the sensor "alpha" with a readiness check
+    When the planned work of "alpha" is read with modules "" and suites ""
+    Then the scope was staged once as "work" with no modules and no suites
+    And the check call passes --work and no scope
+    And the staged scope was removed once
+
+  Scenario: Planned work is none for an unknown sensor and still removes the staged files
+    Given the repository registers the sensor "alpha" with a readiness check
+    When the planned work of "nope" is read with modules "a" and suites ""
+    Then there is no planned work
+    And no check call was made
+    And the scope was staged once as "work" with modules "a" and no suites
+    And the staged scope was removed once
+
+  Scenario: An invalid work scope is refused before anything is staged
+    Given the repository registers the sensor "alpha" with a readiness check
+    When the planned work of "alpha" is read with an empty modules list
+    Then the planned work is refused with exactly "the file scope is empty"
+    And no scope was staged

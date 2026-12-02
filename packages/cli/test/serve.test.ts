@@ -3,7 +3,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
-import { plannedWorkFrom, workArgs } from "../src/serve/sensor-work.js";
 import { parseStart } from "../src/serve/start-request.js";
 import {
   ACTIVE_POLL_MS,
@@ -265,52 +264,18 @@ describe("recognizer serve: the watch", () => {
 });
 
 describe("recognizer serve: sensor work", () => {
-  it("sensor_work_reads_the_unit_and_count_from_the_sensor_check", () => {
-    expect(
-      plannedWorkFrom(
-        JSON.stringify({
-          sensors: [{ work: { unit: "functions", to_perform: 12 } }],
-        }),
-      ),
-    ).toEqual({ unit: "functions", to_perform: 12 });
-  });
+  it("sensor_work_refuses_an_empty_file_scope_with_the_fault", async () => {
+    const { root, repository } = typescriptScenario();
+    const reply = await root.call("sensor.work", {
+      repository,
+      sensor: "crap",
+      modules: [],
+    });
 
-  it("sensor_work_with_no_work_line_or_a_bad_count_is_null", () => {
-    expect(plannedWorkFrom("not json")).toBeNull();
-    expect(plannedWorkFrom(JSON.stringify({ sensors: [{}] }))).toBeNull();
-    expect(
-      plannedWorkFrom(
-        JSON.stringify({ sensors: [{ work: { unit: "f", to_perform: -1 } }] }),
-      ),
-    ).toBeNull();
-    expect(
-      plannedWorkFrom(
-        JSON.stringify({ sensors: [{ work: { unit: "", to_perform: 1 } }] }),
-      ),
-    ).toBeNull();
-  });
+    expect(reply.error).toBe("the file scope is empty");
+    expect(reply.ok).toBeUndefined();
 
-  it("sensor_work_passes_the_scope_files_only_when_given", () => {
-    expect(workArgs("/r", "crap", undefined, undefined)).toEqual([
-      "check",
-      "crap",
-      "--work",
-      "--json",
-      "--repository",
-      "/r",
-    ]);
-    expect(workArgs("/r", "crap", "/m.json", "/s.json")).toEqual([
-      "check",
-      "crap",
-      "--work",
-      "--json",
-      "--repository",
-      "/r",
-      "--modules",
-      "/m.json",
-      "--suites",
-      "/s.json",
-    ]);
+    await root.close();
   });
 });
 

@@ -1,6 +1,6 @@
 import { join } from "node:path";
+import type { ScopeFiles, ScopeStaging } from "@recognizer/core";
 import type { Io } from "../../cli.js";
-import type { ScopeFiles, ScopeStaging } from "../../serve/scope-staging.js";
 import { ensureCacheIgnore } from "../filesystem/cache-ignore.js";
 
 let counter = 0;
