@@ -2,6 +2,7 @@ import {
   type Diagnosis,
   Repository,
   type RunView,
+  senseWithPublished,
   suiteStandings,
 } from "@recognizer/core";
 import type { ScanRunRecord } from "recognizer";
@@ -2415,7 +2416,18 @@ describe("scanPanel estimate line", () => {
       ...rest,
       ...(known === undefined || asked === null
         ? {}
-        : { estimate: estimateFrom(known, asked) }),
+        : {
+            estimate: estimateFrom(known, {
+              ...asked,
+              intent: {
+                ...asked.intent,
+                sense: senseWithPublished(
+                  asked.intent.sense,
+                  asked.intent.analysis,
+                ),
+              },
+            }),
+          }),
     });
   };
   const toPerform = (count: number) => ({

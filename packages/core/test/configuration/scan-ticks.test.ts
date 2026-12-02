@@ -14,7 +14,6 @@ const NONE = {
 
 const write = (over: Record<string, unknown> = {}) => ({
   describe: true,
-  analysis: true,
   ticked: ["a"],
   onlyView: false,
   suites: {},
@@ -123,7 +122,6 @@ describe("scan ticks", () => {
 
     expect(Object.keys(held["/repo"])).toEqual([
       "describe",
-      "analysis",
       "ticked",
       "only_view",
       "suites",
@@ -163,7 +161,6 @@ describe("scan ticks", () => {
     expect(readScanTicks(fake, "/other")).toEqual(before);
     expect((fake.value as Record<string, unknown>)["/other"]).toEqual({
       describe: true,
-      analysis: true,
       ticked: [],
       only_view: false,
       suites: {},
@@ -258,7 +255,6 @@ describe("scan ticks", () => {
 
     expect((fake.value as Record<string, unknown>)["/repo"]).toEqual({
       describe: true,
-      analysis: true,
       ticked: [],
       only_view: false,
       suites: {},
@@ -282,5 +278,103 @@ describe("scan ticks", () => {
 
     expect(readScanTicks(valid, "/a").remembered).toBe(true);
     expect(readScanTicks(valid, "/b").remembered).toBe(true);
+  });
+
+  describe("the legacy analysis key", () => {
+    const entry = (over: Record<string, unknown>) =>
+      FakeScanTicks.holding({
+        "/repo": { describe: false, only_view: false, ...over },
+      });
+
+    it("a stored analysis false reads the structure sensor unticked", () => {
+      const fake = entry({ analysis: false, ticked: ["structure", "crap"] });
+      const read = readScanTicks(fake, "/repo");
+
+      expect(
+        (fake.value as Record<string, { ticked: string[] }>)["/repo"]?.ticked,
+      ).toEqual(["structure", "crap"]);
+      expect(read.ticked).toEqual(["crap"]);
+      expect(read.analysis).toBe(false);
+    });
+
+    it("a stored analysis true reads the structure sensor ticked", () => {
+      const read = readScanTicks(
+        entry({ analysis: true, ticked: ["crap"] }),
+        "/repo",
+      );
+
+      expect(read.ticked).toEqual(["structure", "crap"]);
+      expect(read.analysis).toBe(true);
+      expect(
+        readScanTicks(
+          entry({ analysis: true, ticked: ["structure", "crap"] }),
+          "/repo",
+        ).ticked,
+      ).toEqual(["structure", "crap"]);
+    });
+
+    it("a stored record with no analysis key reads ticked as stored", () => {
+      const crap = readScanTicks(entry({ ticked: ["crap"] }), "/repo");
+
+      expect(crap.ticked).toEqual(["crap"]);
+      expect(crap.analysis).toBe(true);
+      expect(
+        readScanTicks(entry({ ticked: ["structure", "crap"] }), "/repo").ticked,
+      ).toEqual(["structure", "crap"]);
+    });
+
+    it("sensors false still reads nothing ticked", () => {
+      for (const analysis of [true, false]) {
+        expect(
+          readScanTicks(
+            entry({ analysis, ticked: ["structure", "crap"], sensors: false }),
+            "/repo",
+          ).ticked,
+        ).toEqual([]);
+      }
+    });
+
+    it("a write without analysis stores no key", () => {
+      const fake = new FakeScanTicks();
+
+      writeScanTicks(fake, "/repo", write({ analysis: undefined }));
+
+      expect(
+        Object.hasOwn(
+          (fake.value as Record<string, object>)["/repo"] ?? {},
+          "analysis",
+        ),
+      ).toBe(false);
+
+      writeScanTicks(fake, "/repo", write({ analysis: false }));
+
+      expect(
+        (fake.value as Record<string, { analysis: boolean }>)["/repo"]
+          ?.analysis,
+      ).toBe(false);
+    });
+
+    it("a stored analysis applies to its own folder only", () => {
+      const fake = FakeScanTicks.holding({
+        "/a": {
+          describe: false,
+          analysis: false,
+          ticked: ["structure", "crap"],
+        },
+        "/b": { describe: false, analysis: true, ticked: ["crap"] },
+      });
+
+      writeScanTicks(fake, "/c", write({ analysis: undefined }));
+
+      expect(readScanTicks(fake, "/a").ticked).toEqual(["crap"]);
+      expect(readScanTicks(fake, "/b").ticked).toEqual(["structure", "crap"]);
+      expect(readScanTicks(fake, "/c").ticked).toEqual(["a"]);
+
+      writeScanTicks(fake, "/c", write({ analysis: undefined }));
+
+      expect(readScanTicks(fake, "/a").analysis).toBe(false);
+      expect(readScanTicks(fake, "/a").ticked).toEqual(["crap"]);
+      expect(readScanTicks(fake, "/b").ticked).toEqual(["structure", "crap"]);
+    });
   });
 });

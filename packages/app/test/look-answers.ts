@@ -3,6 +3,7 @@ import {
   type EstimateRequest,
   estimateFrom,
   type ScanHistory,
+  senseWithPublished,
 } from "@recognizer/core";
 import {
   parseViewFile,
@@ -64,7 +65,16 @@ export function pageAnswers(
         return history === undefined
           ? undefined
           : {
-              ok: estimateFrom(history, request as unknown as EstimateRequest),
+              ok: estimateFrom(history, {
+                ...(request as unknown as EstimateRequest),
+                intent: {
+                  ...(request.intent as EstimateRequest["intent"]),
+                  sense: senseWithPublished(
+                    (request.intent as EstimateRequest["intent"]).sense,
+                    (request.intent as EstimateRequest["intent"]).analysis,
+                  ),
+                },
+              }),
             };
       }
       case "scan.start":

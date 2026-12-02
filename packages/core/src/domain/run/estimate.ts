@@ -58,7 +58,7 @@ export type EstimatePart = {
 
 export type PlannedIntent = {
   describe: boolean;
-  analysis: boolean;
+  analysis?: boolean;
   sense: string[];
 };
 
@@ -289,7 +289,7 @@ export function estimateParts(
     const { key, name } = spec;
 
     if (key === ANALYSIS_KEY) {
-      if (!planned.intent.analysis) {
+      if (!planned.intent.sense.includes(key)) {
         continue;
       }
 

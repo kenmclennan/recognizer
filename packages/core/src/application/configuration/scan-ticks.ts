@@ -1,3 +1,4 @@
+import { corePublishedSensors } from "../../domain/configuration/published-keys.js";
 import type {
   ScanTicksRepository,
   StoredTicks,
@@ -40,6 +41,7 @@ const NONE: StoredScanTicks = {
 interface HeldTicks {
   stored: StoredTicks;
   sensors: boolean | null;
+  legacy: boolean;
 }
 
 function isStrings(value: unknown): value is string[] {
@@ -83,6 +85,7 @@ function heldEntry(value: unknown): HeldTicks | null {
     return null;
   }
 
+  const legacy = Object.hasOwn(value, "analysis");
   const analysis = value.analysis ?? true;
   const onlyView = value.only_view ?? false;
   const folds = value.folds ?? [];
@@ -104,13 +107,14 @@ function heldEntry(value: unknown): HeldTicks | null {
   return {
     stored: {
       describe: value.describe,
-      analysis,
+      ...(legacy ? { analysis } : {}),
       ticked: value.ticked,
       only_view: onlyView,
       suites,
       folds,
     },
     sensors,
+    legacy,
   };
 }
 
@@ -139,7 +143,23 @@ function loadedTicks(
 }
 
 function visibleTicked(held: HeldTicks): string[] {
-  return held.sensors === false ? [] : held.stored.ticked;
+  if (held.sensors === false) {
+    return [];
+  }
+
+  const { ticked, analysis } = held.stored;
+
+  if (!held.legacy) {
+    return ticked;
+  }
+
+  const published = corePublishedSensors();
+
+  if (analysis === false) {
+    return ticked.filter((name) => !published.includes(name));
+  }
+
+  return [...published.filter((name) => !ticked.includes(name)), ...ticked];
 }
 
 export function readScanTicks(
@@ -162,7 +182,7 @@ export function readScanTicks(
 
   return {
     describe: stored.describe,
-    analysis: stored.analysis,
+    analysis: stored.analysis ?? true,
     ticked: visibleTicked(held),
     onlyView: stored.only_view,
     remembered: true,
@@ -184,7 +204,9 @@ export function writeScanTicks(
 
   all[folder] = {
     describe: ticks.describe,
-    analysis: ticks.analysis ?? true,
+    ...(typeof ticks.analysis === "boolean"
+      ? { analysis: ticks.analysis }
+      : {}),
     ticked: ticks.ticked,
     only_view: ticks.onlyView,
     suites: ticks.suites ?? {},

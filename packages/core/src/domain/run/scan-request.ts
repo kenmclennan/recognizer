@@ -11,7 +11,7 @@ export interface ScanRequest {
   mode: ScanMode;
   sensors: null | "all" | SensorRequest[];
   describe: DescribeIntent;
-  analysis: boolean;
+  analysis?: boolean;
   confirmAbove?: number;
   modules?: ScopeFile;
   by?: string;
