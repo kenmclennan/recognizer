@@ -10,6 +10,7 @@ const layout = [
 const real = ["test/real/**"];
 
 const endToEndService = [
+  "test/end-to-end/app-root-shared-disposal.test.ts",
   "test/end-to-end/app-root-timing.test.ts",
   "test/end-to-end/packaged-service-run.test.ts",
   "test/end-to-end/serve-after-stop.test.ts",
