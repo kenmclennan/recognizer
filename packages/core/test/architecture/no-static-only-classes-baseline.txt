@@ -1,0 +1,4 @@
+packages/core/src/domain/overlay-rules.ts: OverlayRules
+packages/core/src/domain/visualisation/change-kind.ts: ChangeKinds
+packages/core/src/domain/visualisation/view-notes.ts: ViewNotes
+packages/core/src/domain/visualisation/view-range.ts: ViewRange

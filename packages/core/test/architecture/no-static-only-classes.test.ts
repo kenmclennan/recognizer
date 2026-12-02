@@ -1,0 +1,107 @@
+import { describe, expect, it } from "vitest";
+import {
+  realTreeComparison,
+  WORKED_EXAMPLE,
+  writeTree,
+} from "./fixture-tree.js";
+import { noStaticOnlyClasses } from "./no-static-only-classes.js";
+
+describe("no exported class whose members are all static", () => {
+  it("reports nothing in the worked example, whose classes are empty or have instance methods", () => {
+    expect(noStaticOnlyClasses(writeTree(WORKED_EXAMPLE))).toEqual([]);
+  });
+
+  it("reports exported classes of static members only, in core, the CLI and the app", () => {
+    const root = writeTree({
+      "packages/core/src/index.ts": [
+        "export class Paths {",
+        "  static join(a: string, b: string) {",
+        "    return a + b;",
+        "  }",
+        "}",
+        "",
+      ].join("\n"),
+      "packages/cli/src/format.ts": [
+        "export class Format {",
+        "  private constructor() {}",
+        "  static readonly WIDTH = 80;",
+        "  static {",
+        "    Format.ready = true;",
+        "  }",
+        "  static ready = false;",
+        "  static get width() {",
+        "    return Format.WIDTH;",
+        "  }",
+        "}",
+        "class Listed {",
+        "  static one() {",
+        "    return 1;",
+        "  }",
+        "}",
+        "export { Listed };",
+        "",
+      ].join("\n"),
+      "packages/app/src/keys.ts": [
+        "export default class {",
+        "  static key() {",
+        '    return "k";',
+        "  }",
+        "}",
+        "",
+      ].join("\n"),
+    });
+
+    expect(noStaticOnlyClasses(root)).toEqual([
+      "packages/app/src/keys.ts: default",
+      "packages/cli/src/format.ts: Format",
+      "packages/cli/src/format.ts: Listed",
+      "packages/core/src/index.ts: Paths",
+    ]);
+  });
+
+  it("reports nothing for static factories beside instance behaviour, stateful constructors, subclasses or unexported classes", () => {
+    const root = writeTree({
+      "packages/core/src/domain/shared/commit-id.value-object.ts": [
+        "export class CommitId {",
+        "  private constructor(readonly value: string) {}",
+        "  static of(value: string) {",
+        "    return new CommitId(value);",
+        "  }",
+        "}",
+        "export class Counter {",
+        "  static zero() {",
+        "    return new Counter();",
+        "  }",
+        "  count = 0;",
+        "}",
+        "export class Holder {",
+        "  constructor(value: string) {",
+        "    Holder.last = value;",
+        "  }",
+        "  static last = '';",
+        "}",
+        "export class Special extends Error {",
+        "  static code = 1;",
+        "}",
+        "class Hidden {",
+        "  static one() {",
+        "    return 1;",
+        "  }",
+        "}",
+        "export class Empty {}",
+        "export interface Shape {",
+        "  size(): number;",
+        "}",
+        "",
+      ].join("\n"),
+    });
+
+    expect(noStaticOnlyClasses(root)).toEqual([]);
+  });
+
+  it("the real tree matches its baseline", () => {
+    expect(
+      realTreeComparison("no-static-only-classes", noStaticOnlyClasses),
+    ).toEqual({ unlisted: [], stale: [] });
+  });
+});
