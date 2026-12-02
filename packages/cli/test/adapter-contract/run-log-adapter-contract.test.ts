@@ -8,6 +8,11 @@ import { RunLogAdapter } from "../../src/adapters/filesystem/run-log-adapter.js"
 import { logDirectory } from "../../src/adapters/filesystem/run-log-files.js";
 import { nodeIo } from "../../src/cli.js";
 import { validateRunRecord } from "../../src/log-document.js";
+import type {
+  RunPhase as DocumentRunPhase,
+  RunRecord as DocumentRunRecord,
+} from "../../src/run-log.js";
+import { REPO } from "../helpers.js";
 
 interface Seen {
   runId: string | undefined;
@@ -30,6 +35,38 @@ function killed(runId: string, startedAt: number) {
     startedBy: "cli",
     running: [],
   };
+}
+
+const LEGACY_STRUCTURE_PHASE: DocumentRunPhase = {
+  phase: "structure",
+  entries: [
+    {
+      name: "structure",
+      command: [],
+      status: null,
+      outcome: "failed",
+      duration_ms: 5,
+      stderr: "",
+    },
+  ],
+  duration_ms: 5,
+};
+
+function legacyStructureRecord(): DocumentRunRecord {
+  const original = validateRunRecord(
+    JSON.parse(
+      readFileSync(
+        join(REPO, "schema/log-examples/valid/scan-phases-timed.json"),
+        "utf8",
+      ),
+    ),
+  );
+  const [extract, ...rest] = original.phases ?? [];
+
+  return validateRunRecord({
+    ...original,
+    phases: [extract, LEGACY_STRUCTURE_PHASE, ...rest],
+  });
 }
 
 function scanAt(started: string, kind: RunKind = "scan"): RunRecord {
@@ -242,27 +279,67 @@ suite("Run log contract (real adapter)", () => {
 });
 
 describe("Run log adapter document", () => {
-  it("writes an analysis phase as structure", () => {
+  it("a stored structure phase is left out when the record is read", () => {
     const root = makeTempDir("run-log-document-");
-    const log = new RunLogAdapter(nodeIo()).open(
-      root,
-      START,
-      "tester",
-      ["scan"],
-      "run-a",
-    );
-
-    log.update([{ phase: "analysis", entries: [] }]);
-
     const directory = logDirectory(root);
-    const [name] = readdirSync(directory).filter((one) =>
-      one.endsWith("-scan.json"),
-    );
-    const record = validateRunRecord(
-      JSON.parse(readFileSync(join(directory, name as string), "utf8")),
+    const file = join(directory, "20261102T093000120Z-scan.json");
+
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(file, JSON.stringify(legacyStructureRecord()));
+
+    const repository = new RunLogAdapter(nodeIo());
+    const read = repository.read(root, "20261102T093000120Z-scan");
+
+    expect(read.status).toBe("found");
+    expect(
+      read.status === "found"
+        ? read.run.record.phases?.map((phase) => phase.phase)
+        : undefined,
+    ).toEqual(["extract", "describe", "sense"]);
+    expect(repository.list(root).runs[0]).toMatchObject({
+      entries: 3,
+      failed: 0,
+    });
+    expect(
+      validateRunRecord(JSON.parse(readFileSync(file, "utf8"))).phases?.map(
+        (phase) => phase.phase,
+      ),
+    ).toContain("structure");
+  });
+
+  it("settling an open legacy record writes it back without its structure phase", () => {
+    const root = makeTempDir("run-log-document-");
+    const directory = logDirectory(root);
+    const file = join(directory, "20261127T023851494Z-scan.json");
+    const legacy = legacyStructureRecord();
+    const [extract] = legacy.phases ?? [];
+
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(
+      file,
+      JSON.stringify({
+        ...legacy,
+        started: new Date(START).toISOString(),
+        finished: null,
+        outcome: "running",
+        exit: 0,
+        run_id: "run-a",
+        phases: [extract, LEGACY_STRUCTURE_PHASE],
+      }),
     );
 
-    expect(record.phases?.map((phase) => phase.phase)).toEqual(["structure"]);
+    expect(
+      validateRunRecord(JSON.parse(readFileSync(file, "utf8"))).phases?.map(
+        (phase) => phase.phase,
+      ),
+    ).toEqual(["extract", "structure"]);
+
+    new RunLogAdapter(nodeIo()).settleKilled(root, killed("run-a", START));
+
+    const settled = validateRunRecord(JSON.parse(readFileSync(file, "utf8")));
+
+    expect(settled.outcome).toBe("stopped");
+    expect(settled.phases?.map((phase) => phase.phase)).toEqual(["extract"]);
   });
 });
 
