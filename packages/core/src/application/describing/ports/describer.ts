@@ -1,7 +1,7 @@
 import type { Prices } from "../../../domain/describing/describe-projection.js";
 import type { DescribeRequest } from "../../../domain/describing/describe-request.js";
 import type { PluginProgress } from "../../../domain/scan-event.js";
-import type { Say } from "../../shared/ports/process.js";
+import type { Say } from "../../../domain/shared/process.port.js";
 import type { DescriberRef } from "./describer-ref.js";
 
 export interface LocatedDescriber {

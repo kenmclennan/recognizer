@@ -1,12 +1,13 @@
 import {
   type CachedScansState,
+  CachedScansStateService,
   type ConfigDocumentRead,
-  cachedScansState,
   type InstalledPlugin,
   type PolicyFacts,
   type PolicyParse,
   type PublishedKeyValues,
   type RepositoryChecks,
+  RepositoryRoot,
 } from "@recognizer/core";
 import { parse } from "yaml";
 import type { Io } from "../../cli.js";
@@ -58,8 +59,8 @@ function readIfPresent(io: Io, file: string): string | null {
 }
 
 export class RepositoryChecksAdapter implements RepositoryChecks {
-  readonly configDisplayName = ".recognizer/config.yaml";
-  readonly policyDisplayName = ".recognizer/policy.yaml";
+  readonly configDisplayName = `${RepositoryRoot.FOLDER}/config.yaml`;
+  readonly policyDisplayName = `${RepositoryRoot.FOLDER}/policy.yaml`;
 
   constructor(private readonly io: Io) {}
 
@@ -67,11 +68,11 @@ export class RepositoryChecksAdapter implements RepositoryChecks {
     const git = new GitAdapter(this.io);
     const files = new SourceFilesAdapter(this.io);
 
-    return cachedScansState(
+    return CachedScansStateService.stateOf(
       {
         readCached: (language) => readCachedRepository(this.io, root, language),
-        commit: () => git.commit(root),
-        dirtyPaths: () => git.dirtyPaths(root),
+        commit: () => git.commit(RepositoryRoot.of(root)),
+        dirtyPaths: () => git.dirtyPaths(RepositoryRoot.of(root)),
         hashOf: (path) => files.hashOf(root, path),
       },
       languages,

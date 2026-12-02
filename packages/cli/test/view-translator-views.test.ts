@@ -472,9 +472,9 @@ describe("changeChip", () => {
     ).toEqual({ text: "branch feat", title: "main..feat" });
   });
 
-  it("shortens two 40-hex refs to 8 characters", () => {
+  it("shortens two 40-hex refs to 7 characters", () => {
     expect(changeChip({ base: hex40("a"), head: hex40("b") })).toEqual({
-      text: "aaaaaaaa..bbbbbbbb",
+      text: "aaaaaaa..bbbbbbb",
       title: `${hex40("a")}..${hex40("b")}`,
     });
   });
@@ -485,7 +485,7 @@ describe("changeChip", () => {
 
   it("shortens a 64-hex ref", () => {
     expect(changeChip({ base: "c".repeat(64), head: "main" }).text).toBe(
-      "cccccccc..main",
+      "ccccccc..main",
     );
   });
 

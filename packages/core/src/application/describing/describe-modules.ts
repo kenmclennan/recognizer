@@ -18,7 +18,7 @@ import type {
   DescribeResult,
   PluginProgress,
 } from "../../domain/scan-event.js";
-import type { Say } from "../shared/ports/process.js";
+import type { Say } from "../../domain/shared/process.port.js";
 import type { DescribingPorts } from "./internal/describing-ports.js";
 import { type Subject, subjectFor } from "./internal/subjects.js";
 import type { CallResult, RunningCall } from "./ports/describer.js";

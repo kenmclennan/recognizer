@@ -3,6 +3,7 @@ import {
   DETECTION_LISTING,
   detectLanguageNames,
   type LanguageRule,
+  RepositoryRoot,
 } from "@recognizer/core";
 import { RepositoryFilesAdapter } from "./adapters/filesystem/repository-files-adapter.js";
 import type { Io } from "./cli.js";
@@ -12,7 +13,10 @@ export type { LanguageRule };
 export type Language = string;
 
 function gitListing(io: Io, root: string): Set<string> | null {
-  const listing = new RepositoryFilesAdapter(io).list(root, DETECTION_LISTING);
+  const listing = new RepositoryFilesAdapter(io).list(
+    RepositoryRoot.of(root),
+    DETECTION_LISTING,
+  );
 
   if (listing.from === "none") {
     if (listing.warning !== null) {

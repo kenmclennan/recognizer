@@ -1,4 +1,5 @@
-import type { NameStatusEntry } from "../shared/ports/git.js";
+import type { NameStatusEntry } from "../../domain/shared/git.port.js";
+import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
 import type { HistoryPorts } from "./history-ports.js";
 
 export const REF_LIMIT = 100;
@@ -24,15 +25,23 @@ async function factsFor(
   limit: number,
 ): Promise<RefFacts> {
   const { git, limiter } = ports;
-  const resolved = await limiter.run(async () => git.resolveRef(root, ref));
+  const resolved = await limiter.run(async () =>
+    git.resolveRef(RepositoryRoot.of(root), ref),
+  );
 
   if (resolved === null) {
     return empty(ref);
   }
 
-  const mergeBase = await limiter.run(() => git.mergeBase(root, base, ref));
-  const counts = await limiter.run(() => git.aheadBehind(root, base, ref));
-  const diff = await limiter.run(() => git.diffRefs(root, base, ref));
+  const mergeBase = await limiter.run(() =>
+    git.mergeBase(RepositoryRoot.of(root), base, ref),
+  );
+  const counts = await limiter.run(() =>
+    git.aheadBehind(RepositoryRoot.of(root), base, ref),
+  );
+  const diff = await limiter.run(() =>
+    git.diffRefs(RepositoryRoot.of(root), base, ref),
+  );
 
   return {
     ref,
@@ -49,7 +58,7 @@ export async function readRefFacts(
   refs: readonly string[],
   changesLimit: number = CHANGES_LIMIT,
 ): Promise<RefFacts[]> {
-  const base = ports.git.defaultRef(root);
+  const base = ports.git.defaultRef(RepositoryRoot.of(root));
   const facts: RefFacts[] = [];
 
   for (const ref of refs.slice(0, REF_LIMIT)) {

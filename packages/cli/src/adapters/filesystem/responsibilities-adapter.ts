@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import {
   InvalidRequest,
+  RepositoryRoot,
   Responsibilities,
   type ResponsibilitiesRepository,
   type StampedResponsibilities,
@@ -15,7 +16,7 @@ import {
 import { readRepositoryText } from "./repository-text.js";
 
 function responsibilitiesFile(root: string): string {
-  return join(root, ".recognizer", "responsibilities.json");
+  return join(root, RepositoryRoot.FOLDER, "responsibilities.json");
 }
 
 export class ResponsibilitiesAdapter implements ResponsibilitiesRepository {

@@ -1,3 +1,4 @@
+import { PluginName } from "@recognizer/core";
 import { documentValidators } from "./manifest-ports.js";
 
 const CURRENT_PROTOCOL = documentValidators.facts.protocol;
@@ -36,7 +37,7 @@ function manifest(): string[] {
     "3. The manifest",
     "Every manifest carries:",
     "  - kind: scanner, sensor or describer.",
-    "  - name: matches ^[a-z0-9][a-z0-9_-]*$, at most 64 characters; the program is named recognizer-scan-<name>, recognizer-sense-<name> or recognizer-describe-<name>.",
+    `  - name: matches ${PluginName.PATTERN.source}, at most ${PluginName.MAX_LENGTH} characters; the program is named recognizer-scan-<name>, recognizer-sense-<name> or recognizer-describe-<name>.`,
     "  - display: the label the app shows.",
     "  - version: the plugin's own release.",
     "  - protocol: the integer protocol version it speaks.",

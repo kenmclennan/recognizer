@@ -266,7 +266,7 @@ describe.skipIf(webkit === undefined)("change views in a real browser", () => {
     const full = `${"a".repeat(40)}..${"b".repeat(40)}`;
 
     expect(f.named).toEqual({ chip: "branch feat", title: full });
-    expect(f.unnamed).toEqual({ chip: "aaaaaaaa..bbbbbbbb", title: full });
+    expect(f.unnamed).toEqual({ chip: "aaaaaaa..bbbbbbb", title: full });
   });
 
   it("carries the change entries in the Legend only while a change view is open", () => {

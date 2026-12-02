@@ -9,7 +9,7 @@ import {
   type Git,
   type HistoricalPorts,
   isActive,
-  Limiter,
+  LimiterService,
   listRenamesSince,
   MemoisedComparisons,
   type PendingStart,
@@ -221,7 +221,7 @@ export class Service {
     this.documents = options.adapters?.documents ?? new ScanDocumentsAdapter();
     this.staging =
       options.adapters?.staging ?? new ScopeStagingAdapter(this.shared);
-    const limiter = new Limiter(
+    const limiter = new LimiterService(
       Math.max(1, Math.min(MAX_HISTORICAL_SCANS, availableParallelism())),
     );
 

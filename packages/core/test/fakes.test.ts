@@ -2,7 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { Repository } from "../src/index.js";
+import { CommitId, Repository, RepositoryRoot } from "../src/index.js";
 import { createFakes } from "./fakes/container.js";
 import { FakeFindingsRepository } from "./fakes/fake-findings-repository.js";
 import { FakeGit } from "./fakes/fake-git.js";
@@ -31,6 +31,11 @@ describe("fakes", () => {
           ),
       )
       .map((name) => (name.split("/").pop() as string).replace(/\.ts$/, ""))
+      .concat(
+        readdirSync(resolve(here, "../src/domain/shared"))
+          .filter((name) => name.endsWith(".port.ts"))
+          .map((name) => name.replace(/\.port\.ts$/, "")),
+      )
       .sort();
     const fakes = createFakes();
     const fakeKeys = Object.keys(fakes).sort();
@@ -148,21 +153,26 @@ describe("fakes", () => {
 
   it("the scan lock refuses a second acquire and release is idempotent", () => {
     const { lock } = createFakes();
-    const first = lock.acquire("/repo", { sensors: [], describe: false });
+    const first = lock.acquire(RepositoryRoot.of("/repo"), {
+      sensors: [],
+      describe: false,
+    });
 
     expect(first.ok).toBe(true);
-    expect(lock.acquire("/repo", { sensors: [], describe: false }).ok).toBe(
-      false,
-    );
+    expect(
+      lock.acquire(RepositoryRoot.of("/repo"), { sensors: [], describe: false })
+        .ok,
+    ).toBe(false);
 
     if (first.ok) {
       first.lock.release();
       first.lock.release();
     }
 
-    expect(lock.acquire("/repo", { sensors: [], describe: false }).ok).toBe(
-      true,
-    );
+    expect(
+      lock.acquire(RepositoryRoot.of("/repo"), { sensors: [], describe: false })
+        .ok,
+    ).toBe(true);
   });
 
   it("git returns the commit it was given and the dirty flag", () => {
@@ -182,16 +192,22 @@ describe("fakes", () => {
     git.refs.set("main", "c1");
     git.refs.set("a..b", "never");
     git.ancestors.add("c1>c2");
-    git.renames.set("c1", new Map([["a", "b"]]));
+    git.renames.set("c1c1c1c", new Map([["a", "b"]]));
 
-    expect(git.resolveRef("/r", "main")).toBe("c1");
-    expect(git.resolveRef("/r", "a..b")).toBeNull();
-    expect(git.resolveRef("/r", "unknown")).toBeNull();
-    expect(git.isAncestor("/r", "c1", "c2")).toBe(true);
-    expect(git.isAncestor("/r", "c1", "c1")).toBe(true);
-    expect(git.isAncestor("/r", "c2", "c1")).toBe(false);
-    expect(git.renamesSince("/r", "c1").get("a")).toBe("b");
-    expect(git.renamesSince("/r", "c9").size).toBe(0);
+    expect(git.resolveRef(RepositoryRoot.of("/r"), "main")).toBe("c1");
+    expect(git.resolveRef(RepositoryRoot.of("/r"), "a..b")).toBeNull();
+    expect(git.resolveRef(RepositoryRoot.of("/r"), "unknown")).toBeNull();
+    expect(git.isAncestor(RepositoryRoot.of("/r"), "c1", "c2")).toBe(true);
+    expect(git.isAncestor(RepositoryRoot.of("/r"), "c1", "c1")).toBe(true);
+    expect(git.isAncestor(RepositoryRoot.of("/r"), "c2", "c1")).toBe(false);
+    expect(
+      git
+        .renamesSince(RepositoryRoot.of("/r"), CommitId.of("c1c1c1c"))
+        .get("a"),
+    ).toBe("b");
+    expect(
+      git.renamesSince(RepositoryRoot.of("/r"), CommitId.of("c9c9c9c")).size,
+    ).toBe(0);
   });
 
   it("scanners report the counts they were told and remove nothing themselves", async () => {

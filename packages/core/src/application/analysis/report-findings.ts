@@ -2,8 +2,10 @@ import type { FindingsRepository } from "../../domain/findings-repository.js";
 import { InvalidRequest } from "../../domain/invalid-request.js";
 import type { Repository } from "../../domain/repository.js";
 import type { SensorFindings } from "../../domain/sensor-findings.js";
-import type { Clock } from "../shared/ports/clock.js";
-import type { Git } from "../shared/ports/git.js";
+import type { Clock } from "../../domain/shared/clock.port.js";
+import type { Git } from "../../domain/shared/git.port.js";
+import { PluginName } from "../../domain/shared/plugin-name.value-object.js";
+import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
 import type { Analysis } from "./ports/analysis.js";
 import { measuredInputs } from "./sense-structure.js";
 import type { SensorsInEffect } from "./sensors-in-effect.js";
@@ -27,8 +29,6 @@ export type ReportOutcome =
   | { ok: true; name: string; commit: string; document: SensorFindings }
   | { ok: false; message: string };
 
-const NAME_PATTERN = /^[a-z0-9][a-z0-9_-]*$/;
-
 function requireName(
   ports: ReportPorts,
   root: string,
@@ -38,7 +38,7 @@ function requireName(
     throw new InvalidRequest(["report needs --as <name>"]);
   }
 
-  if (!NAME_PATTERN.test(name) || name.length > 64) {
+  if (!PluginName.isValid(name)) {
     throw new InvalidRequest([
       `--as ${name} is not a sensor name: lowercase letters, digits, - and _, at most 64`,
     ]);
@@ -73,7 +73,7 @@ export function reportFindings(
 ): ReportOutcome {
   const { root } = request;
   const name = requireName(ports, root, request.as);
-  const commit = ports.git.commit(root);
+  const commit = ports.git.commit(RepositoryRoot.of(root));
 
   if (commit === null) {
     throw new InvalidRequest([
@@ -106,7 +106,7 @@ export function reportFindings(
       name,
       version: ownVersion(parsed),
       commit,
-      modified: ports.git.dirty(root),
+      modified: ports.git.dirty(RepositoryRoot.of(root)),
       reportedAt: new Date(ports.clock.now()).toISOString(),
       findings,
       inputs: measuredInputs(repository),

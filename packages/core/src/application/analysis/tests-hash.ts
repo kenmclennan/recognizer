@@ -4,7 +4,8 @@ import type { Repository } from "../../domain/repository.js";
 import {
   type RepositoryFiles,
   SOURCE_LISTING,
-} from "../shared/ports/repository-files.js";
+} from "../../domain/shared/repository-files.port.js";
+import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
 import type { Digest } from "./ports/digest.js";
 import type { PublishedLanguages } from "./ports/published-languages.js";
 import type { SourceFiles } from "./ports/source-files.js";
@@ -42,7 +43,10 @@ export function testsHashOf(
   root: string,
   known: ReadonlyMap<string, string>,
 ): string | null {
-  const listing = ports.repositoryFiles.list(root, SOURCE_LISTING);
+  const listing = ports.repositoryFiles.list(
+    RepositoryRoot.of(root),
+    SOURCE_LISTING,
+  );
 
   if (listing.from === "none") {
     return null;

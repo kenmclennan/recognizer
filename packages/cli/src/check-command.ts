@@ -7,9 +7,9 @@ import {
   type Finding,
   InvalidRequest,
   type Ranked,
-  RECOGNIZER_FOLDER,
   type ReportedViolation,
   type ReportedWarning,
+  RepositoryRoot,
   readScanFile,
   refuseBadBaselineFlags,
   replayScan,
@@ -395,7 +395,9 @@ function executeRepository(
   const baselinePath =
     values.baseline ??
     join(
-      policyFile === null ? join(root, RECOGNIZER_FOLDER) : dirname(policyFile),
+      policyFile === null
+        ? join(root, RepositoryRoot.FOLDER)
+        : dirname(policyFile),
       "baselines",
       "violations.json",
     );

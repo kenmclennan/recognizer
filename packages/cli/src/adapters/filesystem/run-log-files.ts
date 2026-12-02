@@ -7,8 +7,9 @@ import {
   finishedRecord,
   phasedRecord,
   placedFileName,
+  RepositoryRoot,
+  RunId,
   type RunKind,
-  runIdOfFileName,
   runningRecord,
   type SkippedPhase,
 } from "@recognizer/core";
@@ -17,7 +18,7 @@ import { askedBy, type RunRecord } from "../../run-log.js";
 import { ensureCacheIgnore } from "./cache-ignore.js";
 import { runDocumentOf } from "./run-record-translator.js";
 
-const RUN_LOG_FOLDER = [".recognizer", "cache", "log"];
+const RUN_LOG_FOLDER = [RepositoryRoot.FOLDER, "cache", "log"];
 
 export function logDirectory(root: string): string {
   return join(root, ...RUN_LOG_FOLDER);
@@ -116,7 +117,7 @@ function openWriter(
 
   return {
     write,
-    id: () => (file === null ? null : runIdOfFileName(basename(file))),
+    id: () => (file === null ? null : RunId.ofFileName(basename(file))),
   };
 }
 

@@ -1,3 +1,4 @@
+import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
 import type { HistoryPorts } from "./history-ports.js";
 import { type BranchRow, parseBranches } from "./history-rows.js";
 
@@ -19,17 +20,19 @@ export async function listBranches(
   root: string,
 ): Promise<BranchesReply> {
   const result = await ports.limiter.run(() =>
-    ports.git.branches(root, BRANCH_LIMIT),
+    ports.git.branches(RepositoryRoot.of(root), BRANCH_LIMIT),
   );
 
   if (!result.ok) {
     throw new Error(result.error);
   }
 
-  const counted = await ports.limiter.run(() => ports.git.branchCount(root));
+  const counted = await ports.limiter.run(() =>
+    ports.git.branchCount(RepositoryRoot.of(root)),
+  );
 
   return {
-    defaultRef: ports.git.defaultRef(root),
+    defaultRef: ports.git.defaultRef(RepositoryRoot.of(root)),
     total: Math.max(counted ?? 0, lines(result.text)),
     ...parseBranches(result.text),
   };

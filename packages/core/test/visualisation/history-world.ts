@@ -3,7 +3,7 @@ import {
   type HistoricalScan,
   type HistoricalScanOutcome,
   type HistoricalScanRequest,
-  Limiter,
+  LimiterService,
   MemoisedComparisons,
 } from "../../src/index.js";
 import { FakeClock } from "../fakes/fake-clock.js";
@@ -58,7 +58,7 @@ export class HistoryWorld {
   readonly scan = new ScriptedScan();
   readonly cache = new FakeScanCache();
   readonly clock = new FakeClock();
-  private readonly limiter = new Limiter(3);
+  private readonly limiter = new LimiterService(3);
 
   constructor() {
     this.cache.fallback = [{ file: "scan.typescript.json", text: "{}" }];

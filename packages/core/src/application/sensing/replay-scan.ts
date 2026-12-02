@@ -5,6 +5,8 @@ import type { Repository } from "../../domain/repository.js";
 import { EntryOutcome } from "../../domain/run/entry-outcome.js";
 import type { RunEntry } from "../../domain/run-record.js";
 import type { ScanSink } from "../../domain/scan-sink.js";
+import type { ProcessControl, Say } from "../../domain/shared/process.port.js";
+import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
 import {
   type CheckAnalysis,
   type CheckReport,
@@ -12,7 +14,6 @@ import {
   reportOver,
 } from "../analysis/check-repository.js";
 import type { BaselineFlags } from "../history/settle-baseline.js";
-import type { ProcessControl, Say } from "../shared/ports/process.js";
 import type { SensingPorts } from "./internal/sensing-ports.js";
 import { planSensors } from "./plan-sensors.js";
 import type { ScanStaging } from "./ports/scan-staging.js";
@@ -100,7 +101,7 @@ export async function replayScan(
     const recorder = new Collected();
 
     if (ports.catalog.sensorsInEffect().length > 0) {
-      const limits = ports.process.limits(staged);
+      const limits = ports.process.limits(RepositoryRoot.of(staged));
       const config = readRunConfig(ports, staged, false);
       const selection = selectSensors(ports, {
         root: staged,

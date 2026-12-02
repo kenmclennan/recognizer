@@ -274,7 +274,7 @@ export const RULES: Rule[] = [
     "recognizer-folder",
     RECOGNIZER_FOLDER_SPELLING,
     {},
-    "packages/core/src/domain/recognizer-folder.ts",
+    "packages/core/src/domain/shared/repository-root.value-object.ts",
   ),
   entityRule("config-file-names", CONFIG_FILE_NAMES_SPELLING, {}),
 ];

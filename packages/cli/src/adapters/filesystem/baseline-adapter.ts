@@ -1,4 +1,5 @@
 import type { BaselineEntry, BaselineRepository } from "@recognizer/core";
+import { RepositoryRoot } from "@recognizer/core";
 import { parseBaseline, serialiseBaseline } from "../../baseline-document.js";
 import type { Io } from "../../cli.js";
 import { InputError } from "../../errors.js";
@@ -6,7 +7,7 @@ import { readRepositoryText } from "./repository-text.js";
 
 export { parseBaseline, serialiseBaseline };
 
-export const BASELINE_RELATIVE = ".recognizer/baselines/violations.json";
+export const BASELINE_RELATIVE = `${RepositoryRoot.FOLDER}/baselines/violations.json`;
 
 export function baselineFile(root: string): string {
   return `${root.replace(/\/+$/, "")}/${BASELINE_RELATIVE}`;

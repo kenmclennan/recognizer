@@ -1,5 +1,6 @@
 import { InvalidRequest } from "../../../domain/invalid-request.js";
 import { RequestRefused } from "../../../domain/request-refused.js";
+import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type { View, ViewChange } from "../../../domain/visualisation/view.js";
 import { ViewName } from "../../../domain/visualisation/view-name.js";
 import { ViewRange } from "../../../domain/visualisation/view-range.js";
@@ -61,7 +62,7 @@ export function parseChangeFlag(
   }
 
   for (const ref of [change.base, change.head]) {
-    if (ports.git.resolveRef(root, ref) === null) {
+    if (ports.git.resolveRef(RepositoryRoot.of(root), ref) === null) {
       throw new RequestRefused([`unknown ref: ${ref}`]);
     }
   }

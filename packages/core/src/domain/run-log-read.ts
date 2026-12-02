@@ -1,6 +1,7 @@
-import { isRunFileName, runIdOfFileName } from "./run-log-names.js";
+import { isRunFileName } from "./run-log-names.js";
 import type { RunKind, RunRecord } from "./run-log-record.js";
 import type { RunEntry } from "./run-record.js";
+import { RunId } from "./shared/run-id.value-object.js";
 
 export const HISTORY_KINDS = ["scan", "sense"] as const;
 
@@ -20,7 +21,7 @@ export function runIdsOf(names: readonly string[], kind?: RunKind): string[] {
     .filter(isRunFileName)
     .sort()
     .reverse()
-    .map(runIdOfFileName)
+    .map((name) => RunId.ofFileName(name))
     .filter((id) => kind === undefined || id.endsWith(`-${kind}`));
 }
 

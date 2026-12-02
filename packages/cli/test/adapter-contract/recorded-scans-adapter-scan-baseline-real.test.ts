@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import {
   adoptScanBaseline,
   compareScanBaseline,
-  Limiter,
+  LimiterService,
   ScanBaseline,
   type ScanChanges,
   scanCandidates,
@@ -50,7 +50,7 @@ const ports = {
   files: new RepositoryFilesAdapter(nodeIo()),
   recordedScans: new RecordedScansAdapter(),
   workTree: new WorkTreeAdapter(),
-  limiter: new Limiter(4),
+  limiter: new LimiterService(4),
 };
 
 function git(dir: string, ...args: string[]): void {

@@ -1,3 +1,4 @@
+import { CommitId } from "../shared/commit-id.value-object.js";
 import type { ViewChange } from "./view.js";
 
 export class ViewRange {
@@ -28,12 +29,8 @@ export class ViewRange {
     return {
       text:
         change.name ??
-        `${ViewRange.shortRef(change.base)}..${ViewRange.shortRef(change.head)}`,
+        `${CommitId.shorten(change.base)}..${CommitId.shorten(change.head)}`,
       title: ViewRange.text(change),
     };
-  }
-
-  private static shortRef(ref: string): string {
-    return /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(ref) ? ref.slice(0, 8) : ref;
   }
 }

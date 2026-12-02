@@ -1,5 +1,7 @@
 import { InvalidRequest } from "../../domain/invalid-request.js";
 import { Neighbours } from "../../domain/neighbours.js";
+import { CommitId } from "../../domain/shared/commit-id.value-object.js";
+import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
 import type { StaleReason } from "../../domain/visualisation/stale-reason.js";
 import { View, type ViewStep } from "../../domain/visualisation/view.js";
 import { ViewNotes } from "../../domain/visualisation/view-notes.js";
@@ -60,7 +62,11 @@ export function checkViews(
       return cached;
     }
 
-    const renames = ports.git.renamesSince(root, commit);
+    const id = CommitId.parse(commit);
+    const renames =
+      id === null
+        ? new Map<string, string>()
+        : ports.git.renamesSince(RepositoryRoot.of(root), id);
 
     renameCache.set(commit, renames);
 

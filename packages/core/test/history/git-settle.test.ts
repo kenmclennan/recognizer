@@ -3,7 +3,7 @@ import {
   beginGitWatch,
   endGitWatch,
   GitSettle,
-  Limiter,
+  LimiterService,
   pollGitWatch,
   WindowBaselines,
 } from "../../src/index.js";
@@ -20,7 +20,7 @@ describe("GitSettle", () => {
   it("snapshot changed is false for equal snapshots and true otherwise", async () => {
     const git = new FakeGit(null);
     const windows = new WindowBaselines();
-    const ports = { git, limiter: new Limiter(4) };
+    const ports = { git, limiter: new LimiterService(4) };
 
     await beginGitWatch(ports, windows, "w-1", "/r");
 

@@ -1,4 +1,4 @@
-import type { Clock } from "../shared/ports/clock.js";
+import type { Clock } from "../../domain/shared/clock.port.js";
 
 export const MEMO_LIMIT = 16;
 export const MEMO_FOUND_MS = 600_000;

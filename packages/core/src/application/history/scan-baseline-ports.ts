@@ -1,7 +1,7 @@
 import type { RecordedScanRepository } from "../../domain/history/recorded-scan-repository.js";
-import type { Limiter } from "../shared/limiter.js";
-import type { Git } from "../shared/ports/git.js";
-import type { RepositoryFiles } from "../shared/ports/repository-files.js";
+import type { Git } from "../../domain/shared/git.port.js";
+import type { RepositoryFiles } from "../../domain/shared/repository-files.port.js";
+import type { LimiterService } from "../services/limiter.service.js";
 import type { WorkTree } from "./ports/work-tree.js";
 
 export interface ScanBaselinePorts {
@@ -9,5 +9,5 @@ export interface ScanBaselinePorts {
   readonly files: RepositoryFiles;
   readonly recordedScans: RecordedScanRepository;
   readonly workTree: WorkTree;
-  readonly limiter: Limiter;
+  readonly limiter: LimiterService;
 }

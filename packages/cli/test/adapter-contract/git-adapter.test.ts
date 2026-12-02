@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { CommitFile, CommitId, RepositoryRoot } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
 import { GitAdapter } from "../../src/adapters/git/git-adapter.js";
@@ -47,44 +48,55 @@ describe("GitAdapter", () => {
     const { root, second } = repository();
     const adapter = new GitAdapter(nodeIo());
 
-    expect(adapter.commit(root)).toBe(second);
-    expect(adapter.commit(makeTempDir("recognizer-git-adapter-none-"))).toBe(
-      null,
-    );
+    expect(adapter.commit(RepositoryRoot.of(root))).toBe(second);
+    expect(
+      adapter.commit(
+        RepositoryRoot.of(makeTempDir("recognizer-git-adapter-none-")),
+      ),
+    ).toBe(null);
   });
 
   it("dirtyPaths is empty for a clean tree, lists changes, and leaves out the recognizer folder", () => {
     const { root } = repository();
     const adapter = new GitAdapter(nodeIo());
 
-    expect(adapter.dirtyPaths(root)).toEqual([]);
+    expect(adapter.dirtyPaths(RepositoryRoot.of(root))).toEqual([]);
 
     writeFileSync(join(root, "src/b.txt"), "edited\n");
     mkdirSync(join(root, ".recognizer"));
     writeFileSync(join(root, ".recognizer/config.yaml"), "a: 1\n");
 
-    expect(adapter.dirtyPaths(root)).toEqual(["src/b.txt"]);
+    expect(adapter.dirtyPaths(RepositoryRoot.of(root))).toEqual(["src/b.txt"]);
   });
 
   it("dirtyPaths is null where git cannot answer, and dirty is then true", () => {
     const outside = makeTempDir("recognizer-git-adapter-none-");
     const adapter = new GitAdapter(nodeIo());
 
-    expect(adapter.dirtyPaths(outside)).toBeNull();
-    expect(adapter.dirty(outside)).toBe(true);
+    expect(adapter.dirtyPaths(RepositoryRoot.of(outside))).toBeNull();
+    expect(adapter.dirty(RepositoryRoot.of(outside))).toBe(true);
   });
 
   it("renamesSince reads one entry per renamed file", () => {
     const { root, first } = repository();
 
     expect(
-      [...new GitAdapter(nodeIo()).renamesSince(root, first)].sort(),
+      [
+        ...new GitAdapter(nodeIo()).renamesSince(
+          RepositoryRoot.of(root),
+          CommitId.of(first),
+        ),
+      ].sort(),
     ).toEqual([["src/a.txt", "src/c.txt"]]);
   });
 
   it("nameStatus reads a rename as old then new path and the other letters", () => {
     const { root, first, second } = repository();
-    const entries = new GitAdapter(nodeIo()).nameStatus(root, first, second);
+    const entries = new GitAdapter(nodeIo()).nameStatus(
+      RepositoryRoot.of(root),
+      first,
+      second,
+    );
 
     expect(entries).toEqual(
       expect.arrayContaining([
@@ -100,20 +112,26 @@ describe("GitAdapter", () => {
     const { root, first } = repository();
     const adapter = new GitAdapter(nodeIo());
 
-    expect(adapter.nameStatus(root, first, "0".repeat(40))).toBeNull();
-    expect(adapter.nameStatus(root, first, "--output=x")).toBeNull();
+    expect(
+      adapter.nameStatus(RepositoryRoot.of(root), first, "0".repeat(40)),
+    ).toBeNull();
+    expect(
+      adapter.nameStatus(RepositoryRoot.of(root), first, "--output=x"),
+    ).toBeNull();
   });
 
   it("userName reads the configured name and gives null when unset", () => {
     const { root } = repository();
     const adapter = new GitAdapter(nodeIo());
 
-    expect(adapter.userName(root)?.trim()).toBe("Ada Lovelace");
+    expect(adapter.userName(RepositoryRoot.of(root))?.trim()).toBe(
+      "Ada Lovelace",
+    );
 
     git(root, "config", "--unset", "user.name");
 
     const outside = makeTempDir("recognizer-git-adapter-none-");
-    const value = adapter.userName(outside);
+    const value = adapter.userName(RepositoryRoot.of(outside));
 
     expect(value === null || typeof value === "string").toBe(true);
   });
@@ -122,13 +140,33 @@ describe("GitAdapter", () => {
     const { root, first, second } = repository();
     const adapter = new GitAdapter(nodeIo());
 
-    expect(await adapter.showText(root, first, "src/a.txt", 1000)).toBe(
-      "one\ntwo\nthree\nfour\nfive\n",
-    );
-    expect(await adapter.showText(root, second, "src/a.txt", 1000)).toBeNull();
-    expect(await adapter.showText(root, first, "big.txt", 1000)).toBeNull();
     expect(
-      await adapter.showText(root, "0".repeat(40), "big.txt", 5),
+      await adapter.showText(
+        RepositoryRoot.of(root),
+        CommitFile.of(CommitId.of(first), "src/a.txt"),
+        1000,
+      ),
+    ).toBe("one\ntwo\nthree\nfour\nfive\n");
+    expect(
+      await adapter.showText(
+        RepositoryRoot.of(root),
+        CommitFile.of(CommitId.of(second), "src/a.txt"),
+        1000,
+      ),
+    ).toBeNull();
+    expect(
+      await adapter.showText(
+        RepositoryRoot.of(root),
+        CommitFile.of(CommitId.of(first), "big.txt"),
+        1000,
+      ),
+    ).toBeNull();
+    expect(
+      await adapter.showText(
+        RepositoryRoot.of(root),
+        CommitFile.of(CommitId.of("0".repeat(40)), "big.txt"),
+        5,
+      ),
     ).toBeNull();
   });
 
@@ -137,9 +175,14 @@ describe("GitAdapter", () => {
     const adapter = new GitAdapter(nodeIo());
     const target = makeTempDir("recognizer-git-archive-");
 
-    expect(await adapter.archive(root, first, ["src/b.txt"], target)).toBe(
-      true,
-    );
+    expect(
+      await adapter.archive(
+        RepositoryRoot.of(root),
+        CommitId.of(first),
+        ["src/b.txt"],
+        target,
+      ),
+    ).toBe(true);
     expect(readFileSync(join(target, "src/b.txt"), "utf8")).toBe("keep\n");
     expect(existsSync(join(target, "src/a.txt"))).toBe(false);
     expect(existsSync(join(target, "big.txt"))).toBe(false);
@@ -147,13 +190,20 @@ describe("GitAdapter", () => {
 
     const whole = makeTempDir("recognizer-git-archive-whole-");
 
-    expect(await adapter.archive(root, first, [], whole)).toBe(true);
+    expect(
+      await adapter.archive(
+        RepositoryRoot.of(root),
+        CommitId.of(first),
+        [],
+        whole,
+      ),
+    ).toBe(true);
     expect(existsSync(join(whole, "big.txt"))).toBe(true);
 
     expect(
       await adapter.archive(
-        root,
-        "0".repeat(40),
+        RepositoryRoot.of(root),
+        CommitId.of("0".repeat(40)),
         [],
         makeTempDir("recognizer-x-"),
       ),
@@ -186,7 +236,7 @@ describe("git optional locks", () => {
 
     const reads = (async () => {
       while (reading) {
-        adapter.dirty(root);
+        adapter.dirty(RepositoryRoot.of(root));
         await new Promise((resolve) => setTimeout(resolve, 0));
       }
     })();

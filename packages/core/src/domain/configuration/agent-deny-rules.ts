@@ -1,8 +1,13 @@
-const BASE_RULES = ["Read(**/.recognizer/**)", "Edit(**/.recognizer/**)"];
+import { RepositoryRoot } from "../shared/repository-root.value-object.js";
+
+const BASE_RULES = [
+  `Read(**/${RepositoryRoot.FOLDER}/**)`,
+  `Edit(**/${RepositoryRoot.FOLDER}/**)`,
+];
 
 const CARVE_OUTS = [
-  "Read(!**/.recognizer/config.yaml)",
-  "Edit(!**/.recognizer/config.yaml)",
+  `Read(!**/${RepositoryRoot.FOLDER}/config.yaml)`,
+  `Edit(!**/${RepositoryRoot.FOLDER}/config.yaml)`,
 ];
 
 export const DENY_RULES = [...BASE_RULES, ...CARVE_OUTS];

@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import type { ScopeFiles, ScopeStaging } from "@recognizer/core";
+import { RepositoryRoot } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import { ensureCacheIgnore } from "../filesystem/cache-ignore.js";
 
@@ -44,7 +45,7 @@ export class ScopeStagingAdapter implements ScopeStaging {
     suites: unknown | undefined,
   ): ScopeFiles {
     const io = this.io;
-    const directory = join(repository, ".recognizer", "cache");
+    const directory = join(repository, RepositoryRoot.FOLDER, "cache");
     const files: string[] = [];
 
     ensureCacheIgnore(io, join(directory, "staged"));

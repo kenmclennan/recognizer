@@ -10,6 +10,12 @@ import type { LiveRowFacts } from "../domain/run/settled-missed-modules.js";
 import type { RunLogRepository } from "../domain/run-log-repository.js";
 import type { ScanEvent } from "../domain/scan-event.js";
 import type { SensorRow } from "../domain/scan-plan.js";
+import type { Clock } from "../domain/shared/clock.port.js";
+import type { Git } from "../domain/shared/git.port.js";
+import type { ProcessControl, Say } from "../domain/shared/process.port.js";
+import type { RepositoryFiles } from "../domain/shared/repository-files.port.js";
+import { RepositoryRoot } from "../domain/shared/repository-root.value-object.js";
+import type { ScanLock } from "../domain/shared/scan-lock.port.js";
 import type { StructureRepository } from "../domain/structure-repository.js";
 import {
   type CheckReport,
@@ -98,11 +104,6 @@ import { readRunConfig } from "./sensing/read-run-config.js";
 import { readSensorRows } from "./sensing/read-sensor-rows.js";
 import { runSensors } from "./sensing/run-sensors.js";
 import { selectSensors } from "./sensing/select-sensors.js";
-import type { Clock } from "./shared/ports/clock.js";
-import type { Git } from "./shared/ports/git.js";
-import type { ProcessControl, Say } from "./shared/ports/process.js";
-import type { RepositoryFiles } from "./shared/ports/repository-files.js";
-import type { ScanLock } from "./shared/ports/scan-lock.js";
 import { addToView } from "./visualisation/add-to-view.js";
 import { askCallers } from "./visualisation/ask-callers.js";
 import { askPath } from "./visualisation/ask-path.js";
@@ -349,7 +350,8 @@ export function createScan(ports: ScanPorts): Scan {
         },
       };
     },
-    status: (repository) => Promise.resolve(ports.lock.status(repository)),
+    status: (repository) =>
+      Promise.resolve(ports.lock.status(RepositoryRoot.of(repository))),
     plan,
   };
 }
@@ -385,8 +387,8 @@ function freshSources(ports: FreshPorts, request: FreshRequest): FreshSources {
       return ports.scanners.detect(root);
     },
     readCached: (root, language) => ports.scanners.readCached(root, language),
-    commit: (root) => ports.git.commit(root),
-    dirty: (root) => ports.git.dirty(root),
+    commit: (root) => ports.git.commit(RepositoryRoot.of(root)),
+    dirty: (root) => ports.git.dirty(RepositoryRoot.of(root)),
     hashOf: (root, path) => ports.source.hashOf(root, path),
     extract: () => scanSync(request.scan, ports, ports.onScanEvent),
   };

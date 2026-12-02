@@ -1,4 +1,4 @@
-export class Limiter {
+export class LimiterService {
   private active = 0;
   private readonly waiting: (() => void)[] = [];
 

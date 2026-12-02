@@ -2,6 +2,7 @@ import type {
   InstalledPlugin,
   PluginLimits,
   ProcessControl,
+  RepositoryRoot,
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import { createPluginLimits } from "../../plugin-run.js";
@@ -13,7 +14,9 @@ export class ProcessAdapter implements ProcessControl {
     private readonly plugins: () => InstalledPlugin[],
   ) {}
 
-  limits(root: string): PluginLimits {
+  limits(repository: RepositoryRoot): PluginLimits {
+    const root = repository.value;
+
     return createPluginLimits(
       this.io,
       root,

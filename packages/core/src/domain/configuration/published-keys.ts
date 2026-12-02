@@ -1,4 +1,5 @@
 import { InvalidRequest } from "../invalid-request.js";
+import { PluginName } from "../shared/plugin-name.value-object.js";
 import type { PublishedValues } from "./survey-answer.js";
 
 export const REGISTRATION_KEY = "sensors.<name>.command";
@@ -72,9 +73,9 @@ export interface PublishedKeys {
   subject: "config" | "policy";
 }
 
-const SENSOR_NAME = "^[a-z0-9][a-z0-9_-]{0,63}$";
+const SENSOR_NAME = PluginName.BOUNDED_PATTERN;
 
-const PROGRAM_NAME = "^recognizer-(scan|sense|describe)-[a-z0-9][a-z0-9_-]*$";
+const PROGRAM_NAME = `^recognizer-(scan|sense|describe)-${PluginName.BODY}$`;
 
 export const CORE_KEYS: KeySchema = {
   keys_version: 1,

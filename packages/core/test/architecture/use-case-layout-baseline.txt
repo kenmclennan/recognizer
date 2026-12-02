@@ -142,9 +142,6 @@ packages/core/src/application/sensing/sense-one.ts: not inside a use-case folder
 packages/core/src/application/sensing/sensor-freshness.ts: not inside a use-case folder
 packages/core/src/application/sensing/suite-fold.ts: not inside a use-case folder
 packages/core/src/application/sensing/suite-state.ts: not inside a use-case folder
-packages/core/src/application/shared/cached-scans-state.ts: not inside a use-case folder
-packages/core/src/application/shared/limiter.ts: not inside a use-case folder
-packages/core/src/application/shared/ports: folder holds no ports.use-case.ts
 packages/core/src/application/visualisation/add-to-view.ts: not inside a use-case folder
 packages/core/src/application/visualisation/ask-callers.ts: not inside a use-case folder
 packages/core/src/application/visualisation/ask-path.ts: not inside a use-case folder

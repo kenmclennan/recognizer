@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { Limiter, type RepositoryStateHolder } from "@recognizer/core";
+import { LimiterService, type RepositoryStateHolder } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { GitAdapter } from "../src/adapters/git/git-adapter.js";
@@ -46,7 +46,7 @@ function committed(): string {
 function ports() {
   return {
     git: new GitAdapter(nodeIo(processScope)),
-    limiter: new Limiter(2),
+    limiter: new LimiterService(2),
     stamp: nodeIo(processScope).stamp,
   };
 }

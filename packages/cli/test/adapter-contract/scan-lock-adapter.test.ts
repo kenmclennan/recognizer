@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { RepositoryRoot } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
 import { ScanLockAdapter } from "../../src/adapters/filesystem/scan-lock-adapter.js";
@@ -13,7 +14,7 @@ describe("scan lock adapter", () => {
   it("the_held_lock_reports_the_start_the_marker_records", () => {
     const root = makeTempDir("scan-lock-start-");
     const io = { ...nodeIo(), now: () => 1_764_211_131_494 };
-    const acquired = new ScanLockAdapter(io).acquire(root, {
+    const acquired = new ScanLockAdapter(io).acquire(RepositoryRoot.of(root), {
       sensors: [],
       describe: false,
     });
@@ -36,10 +37,13 @@ describe("scan lock adapter", () => {
 
   it("the_held_lock_reports_the_run_the_marker_records", () => {
     const root = makeTempDir("scan-lock-run-");
-    const acquired = new ScanLockAdapter(nodeIo()).acquire(root, {
-      sensors: [],
-      describe: false,
-    });
+    const acquired = new ScanLockAdapter(nodeIo()).acquire(
+      RepositoryRoot.of(root),
+      {
+        sensors: [],
+        describe: false,
+      },
+    );
 
     expect(acquired.ok).toBe(true);
 
@@ -58,7 +62,10 @@ describe("scan lock adapter", () => {
   it("refusal names the marker path", () => {
     const root = makeTempDir("scan-lock-refusal-");
     const adapter = new ScanLockAdapter(nodeIo());
-    const acquired = adapter.acquire(root, { sensors: [], describe: false });
+    const acquired = adapter.acquire(RepositoryRoot.of(root), {
+      sensors: [],
+      describe: false,
+    });
 
     expect(acquired.ok).toBe(true);
 
@@ -86,7 +93,10 @@ describe("scan lock adapter", () => {
       "no scan is waiting for an answer",
     );
 
-    const acquired = adapter.acquire(root, { sensors: [], describe: false });
+    const acquired = adapter.acquire(RepositoryRoot.of(root), {
+      sensors: [],
+      describe: false,
+    });
 
     if (!acquired.ok) {
       throw new Error("not acquired");
@@ -114,13 +124,16 @@ describe("scan lock adapter", () => {
   it("status reports no scan when the marker's pid is alive but started after the run", () => {
     const root = makeTempDir("scan-lock-recycled-");
     const adapter = new ScanLockAdapter(nodeIo());
-    const acquired = adapter.acquire(root, { sensors: [], describe: false });
+    const acquired = adapter.acquire(RepositoryRoot.of(root), {
+      sensors: [],
+      describe: false,
+    });
 
     if (!acquired.ok) {
       throw new Error("not acquired");
     }
 
-    expect(adapter.status(root).running).toBe(true);
+    expect(adapter.status(RepositoryRoot.of(root)).running).toBe(true);
 
     const marker = JSON.parse(readFileSync(markerPath(root), "utf8"));
 
@@ -129,7 +142,7 @@ describe("scan lock adapter", () => {
       JSON.stringify({ ...marker, started_at: "2020-01-01T00:00:00.000Z" }),
     );
 
-    expect(adapter.status(root)).toEqual({ running: false });
+    expect(adapter.status(RepositoryRoot.of(root))).toEqual({ running: false });
 
     acquired.lock.release();
   });
@@ -147,7 +160,7 @@ describe("scan lock adapter", () => {
         writeFileSync(answerPath(root), files[seen.length]!);
       },
     };
-    const acquired = new ScanLockAdapter(io).acquire(root, {
+    const acquired = new ScanLockAdapter(io).acquire(RepositoryRoot.of(root), {
       sensors: [],
       describe: false,
     });

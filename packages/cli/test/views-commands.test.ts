@@ -7,7 +7,7 @@ import { VIEW_FLAGS, VIEW_SUBCOMMANDS } from "../src/views-command.js";
 import { REPO } from "./helpers.js";
 import { type Fake, fakeIo, ROOT } from "./scan-helpers.js";
 
-const COMMIT = "abc123";
+const COMMIT = "abc1234";
 const CACHE = `${ROOT}/.recognizer/cache/scan.python.json`;
 const VIEWS = `${ROOT}/.recognizer/views`;
 const fixture = JSON.parse(
@@ -402,7 +402,7 @@ describe("views show", () => {
     const { code, out } = go(repository(view("a", steps)), "show", "a");
 
     expect(code).toBe(0);
-    expect(out).toContain("a: p\nsaved at abc123\n");
+    expect(out).toContain("a: p\nsaved at abc1234\n");
     expect(out).toContain("  1. pick shop/domain/gone.py");
     expect(out).toContain("resolves to 1 file\n  shop/domain/order.py");
     expect(out).toContain("  step 1 pick shop/domain/gone.py - no such file");
@@ -449,8 +449,8 @@ describe("views list", () => {
     const { out } = go(fake, "list");
     const lines = out.trimEnd().split("\n");
 
-    expect(lines[0]).toBe("a  0 steps  abc123  p");
-    expect(lines[1]).toBe("b  1 step  abc123  p");
+    expect(lines[0]).toBe("a  0 steps  abc1234  p");
+    expect(lines[1]).toBe("b  1 step  abc1234  p");
     expect(lines[2]).toBe("  stale: step 1 x no longer resolves");
     expect(lines[3]).toMatch(/^c {2}invalid: /);
 

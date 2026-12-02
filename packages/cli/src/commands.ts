@@ -1,3 +1,4 @@
+import { PluginName, RepositoryRoot } from "@recognizer/core";
 import { runAgents } from "./agents-command.js";
 import { executeCheck } from "./check-command.js";
 import type { Io } from "./cli.js";
@@ -131,8 +132,7 @@ export const COMMANDS: Command[] = [
         note: "check the sample repository's current scan",
       },
       {
-        command:
-          "recognizer check --scan fixtures/check/scan.json --policy fixtures/check/.recognizer/policy.yaml",
+        command: `recognizer check --scan fixtures/check/scan.json --policy fixtures/check/${RepositoryRoot.FOLDER}/policy.yaml`,
         note: "stage the check fixture's scan and run the default-tick sensors over it against its policy",
       },
     ],
@@ -1193,8 +1193,7 @@ export const COMMANDS: Command[] = [
       },
       {
         flag: "--name <name>",
-        description:
-          "with init: the plugin's name, matching ^[a-z0-9][a-z0-9_-]*$ and at most 64 characters; the program is named recognizer-scan-<name>, recognizer-sense-<name> or recognizer-describe-<name>; required",
+        description: `with init: the plugin's name, matching ${PluginName.PATTERN.source} and at most ${PluginName.MAX_LENGTH} characters; the program is named recognizer-scan-<name>, recognizer-sense-<name> or recognizer-describe-<name>; required`,
       },
       { flag: "--json", description: "with check: print JSON instead of text" },
     ],
@@ -1598,7 +1597,8 @@ export const COMMANDS: Command[] = [
       {
         name: "install|uninstall",
         description:
-          "install writes ~/.claude/skills/recognizer/SKILL.md, which points at `recognizer help agents`, and ~/.claude/skills/recognizer-setup/SKILL.md, which walks a user through setting up or updating a repository, and denies Read and Edit of **/.recognizer/** in ~/.claude/settings.json; uninstall reverses both",
+          "install writes ~/.claude/skills/recognizer/SKILL.md, which points at `recognizer help agents`, and ~/.claude/skills/recognizer-setup/SKILL.md, which walks a user through setting up or updating a repository, and denies Read and Edit of " +
+          `**/${RepositoryRoot.FOLDER}/** in ~/.claude/settings.json; uninstall reverses both`,
       },
     ],
     options: [

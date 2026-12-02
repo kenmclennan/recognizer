@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   type AssistantResult,
   outcomeOf as outcomeWith,
+  RepositoryRoot,
   recommendPolicy,
   SETUP_ASSISTANT_TEXT,
 } from "../../src/index.js";
@@ -200,7 +201,10 @@ describe("recommendPolicy", () => {
   it("is refused while a scan holds the repository", async () => {
     const world = worldOf();
 
-    world.fakes.lock.acquire(ROOT, { sensors: [], describe: false });
+    world.fakes.lock.acquire(RepositoryRoot.of(ROOT), {
+      sensors: [],
+      describe: false,
+    });
 
     expect(await recommendPolicy(world.ports, ask)).toEqual({
       status: "refused",

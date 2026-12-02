@@ -1,5 +1,5 @@
 import { type Gap, outside } from "../../domain/gap.js";
-import type { PluginLimits } from "../shared/ports/process.js";
+import type { PluginLimits } from "../../domain/shared/process.port.js";
 import type { SensingPorts } from "./internal/sensing-ports.js";
 
 export interface ReadinessInput {

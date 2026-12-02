@@ -2,7 +2,7 @@ import {
   type BaselineRepository,
   identityKey,
   type PolicyRule,
-  RECOGNIZER_FOLDER,
+  RepositoryRoot,
   type RepositoryText,
 } from "@recognizer/core";
 import {
@@ -107,7 +107,7 @@ function readBaseline(
 export function readPolicy(io: Io, root: string): PolicyRule[] | null {
   const text = readInput(
     () => new PolicyAdapter(io).text(root),
-    `${RECOGNIZER_FOLDER}/policy.yaml`,
+    `${RepositoryRoot.FOLDER}/policy.yaml`,
     [],
   );
 
@@ -119,13 +119,13 @@ export function readInputs(io: Io, root: string): InputsAnswer {
   const checks = new RepositoryChecksAdapter(io);
   const configRead = readText(
     () => new ConfigAdapter(io, "all").text(root),
-    `${RECOGNIZER_FOLDER}/config.yaml`,
+    `${RepositoryRoot.FOLDER}/config.yaml`,
     refused,
   );
   const configText = configRead.text;
   const policyText = readInput(
     () => new PolicyAdapter(io).text(root),
-    `${RECOGNIZER_FOLDER}/policy.yaml`,
+    `${RepositoryRoot.FOLDER}/policy.yaml`,
     refused,
   );
   const config = parsed(configText, (text) => parseConfig(text));
