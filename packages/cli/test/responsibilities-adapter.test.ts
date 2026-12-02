@@ -7,7 +7,11 @@ import {
   statSync,
 } from "node:fs";
 import { join } from "node:path";
-import { InvalidRequest, Responsibilities } from "@recognizer/core";
+import {
+  InvalidRequest,
+  RepositoryRoot,
+  Responsibilities,
+} from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { ResponsibilitiesAdapter } from "../src/adapters/filesystem/responsibilities-adapter.js";
@@ -32,12 +36,12 @@ describe("the responsibilities adapter", () => {
   it("reads an empty set when the file is absent", () => {
     const adapter = new ResponsibilitiesAdapter(nodeIo());
 
-    expect(adapter.read(rootWith(null)).ids()).toEqual([]);
+    expect(adapter.read(RepositoryRoot.of(rootWith(null))).ids()).toEqual([]);
   });
 
   it("reports no modified time when the file is absent", () => {
     const stamped = new ResponsibilitiesAdapter(nodeIo()).readWithTime(
-      rootWith(null),
+      RepositoryRoot.of(rootWith(null)),
     );
 
     expect(stamped.modifiedAtMs).toBeNull();
@@ -48,7 +52,9 @@ describe("the responsibilities adapter", () => {
       readFileSync(join(EXAMPLES, "valid", "one.json"), "utf8"),
     );
     const file = join(root, ".recognizer/responsibilities.json");
-    const stamped = new ResponsibilitiesAdapter(nodeIo()).readWithTime(root);
+    const stamped = new ResponsibilitiesAdapter(nodeIo()).readWithTime(
+      RepositoryRoot.of(root),
+    );
 
     expect(stamped.responsibilities.ids()).toHaveLength(1);
     expect(stamped.modifiedAtMs).toBe(Math.floor(statSync(file).mtimeMs));
@@ -56,7 +62,9 @@ describe("the responsibilities adapter", () => {
 
   it.each(readdirSync(join(EXAMPLES, "valid")))("reads %s", (file) => {
     const root = rootWith(readFileSync(join(EXAMPLES, "valid", file), "utf8"));
-    const lines = new ResponsibilitiesAdapter(nodeIo()).read(root);
+    const lines = new ResponsibilitiesAdapter(nodeIo()).read(
+      RepositoryRoot.of(root),
+    );
 
     expect(lines.ids()).toHaveLength(file === "one.json" ? 1 : 0);
   });
@@ -65,7 +73,8 @@ describe("the responsibilities adapter", () => {
     const root = rootWith(
       readFileSync(join(EXAMPLES, "invalid", file), "utf8"),
     );
-    const read = () => new ResponsibilitiesAdapter(nodeIo()).read(root);
+    const read = () =>
+      new ResponsibilitiesAdapter(nodeIo()).read(RepositoryRoot.of(root));
 
     expect(read).toThrow(InvalidRequest);
     expect(read).toThrow(/^responsibilities/);
@@ -74,9 +83,9 @@ describe("the responsibilities adapter", () => {
   it("refuses text that is not JSON", () => {
     const root = rootWith("{nope");
 
-    expect(() => new ResponsibilitiesAdapter(nodeIo()).read(root)).toThrow(
-      /^responsibilities is not valid JSON: /,
-    );
+    expect(() =>
+      new ResponsibilitiesAdapter(nodeIo()).read(RepositoryRoot.of(root)),
+    ).toThrow(/^responsibilities is not valid JSON: /);
   });
 
   it("writes sorted ids, ordered keys, two-space indent and a trailing newline through a rename", () => {
@@ -97,7 +106,7 @@ describe("the responsibilities adapter", () => {
       describer: ["d", "{request}"],
       version: "v1",
     });
-    adapter.write(root, lines);
+    adapter.write(RepositoryRoot.of(root), lines);
 
     const entry = (line: string) =>
       `      "line": "${line}",\n      "source_hash": "${hash}",\n      "describer": [\n        "d",\n        "{request}"\n      ],\n      "version": "v1"\n`;
@@ -110,21 +119,27 @@ describe("the responsibilities adapter", () => {
     expect(
       existsSync(join(root, ".recognizer/responsibilities.json.tmp")),
     ).toBe(false);
-    expect(adapter.read(root).ids()).toEqual(["a.py", "b.py"]);
+    expect(adapter.read(RepositoryRoot.of(root)).ids()).toEqual([
+      "a.py",
+      "b.py",
+    ]);
   });
 
   it("hashes the text of the file it holds", () => {
     const root = rootWith("{}\n");
 
-    expect(new ResponsibilitiesAdapter(nodeIo()).hash(root)).toBe(
-      createHash("sha256").update("{}\n", "utf8").digest("hex"),
-    );
+    expect(
+      new ResponsibilitiesAdapter(nodeIo()).digest(RepositoryRoot.of(root))
+        .value,
+    ).toBe(createHash("sha256").update("{}\n", "utf8").digest("hex"));
   });
 
   it("hashes an absent file as empty text", () => {
-    expect(new ResponsibilitiesAdapter(nodeIo()).hash(rootWith(null))).toBe(
-      createHash("sha256").update("", "utf8").digest("hex"),
-    );
+    expect(
+      new ResponsibilitiesAdapter(nodeIo()).digest(
+        RepositoryRoot.of(rootWith(null)),
+      ).value,
+    ).toBe(createHash("sha256").update("", "utf8").digest("hex"));
   });
 
   it("hashes every committed example as its own text", () => {
@@ -135,9 +150,11 @@ describe("the responsibilities adapter", () => {
     for (const file of files) {
       const text = readFileSync(join(EXAMPLES, "valid", file), "utf8");
 
-      expect(new ResponsibilitiesAdapter(nodeIo()).hash(rootWith(text))).toBe(
-        createHash("sha256").update(text, "utf8").digest("hex"),
-      );
+      expect(
+        new ResponsibilitiesAdapter(nodeIo()).digest(
+          RepositoryRoot.of(rootWith(text)),
+        ).value,
+      ).toBe(createHash("sha256").update(text, "utf8").digest("hex"));
     }
   });
 });

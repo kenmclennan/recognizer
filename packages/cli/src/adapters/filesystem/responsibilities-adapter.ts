@@ -3,6 +3,7 @@ import {
   InvalidRequest,
   RepositoryRoot,
   Responsibilities,
+  ResponsibilitiesDigest,
   type ResponsibilitiesRepository,
   type StampedResponsibilities,
 } from "@recognizer/core";
@@ -15,23 +16,21 @@ import {
 } from "../../responsibilities.js";
 import { readRepositoryText } from "./repository-text.js";
 
-function responsibilitiesFile(root: string): string {
-  return join(root, RepositoryRoot.FOLDER, "responsibilities.json");
-}
-
 export class ResponsibilitiesAdapter implements ResponsibilitiesRepository {
   constructor(private readonly io: Io) {}
 
-  hash(root: string): string {
-    return readRepositoryText(this.io, responsibilitiesFile(root)).hash;
+  digest(root: RepositoryRoot): ResponsibilitiesDigest {
+    return ResponsibilitiesDigest.of(
+      readRepositoryText(this.io, this.responsibilitiesFile(root)).hash,
+    );
   }
 
-  read(root: string): Responsibilities {
+  read(root: RepositoryRoot): Responsibilities {
     return this.readWithTime(root).responsibilities;
   }
 
-  readWithTime(root: string): StampedResponsibilities {
-    const file = responsibilitiesFile(root);
+  readWithTime(root: RepositoryRoot): StampedResponsibilities {
+    const file = this.responsibilitiesFile(root);
     const held = new Responsibilities();
 
     if (!this.io.exists(file)) {
@@ -71,8 +70,8 @@ export class ResponsibilitiesAdapter implements ResponsibilitiesRepository {
     }
   }
 
-  write(root: string, responsibilities: Responsibilities): void {
-    const file = responsibilitiesFile(root);
+  write(root: RepositoryRoot, responsibilities: Responsibilities): void {
+    const file = this.responsibilitiesFile(root);
     const temp = `${file}.tmp`;
     const modules: Record<string, ResponsibilityEntry> = {};
 
@@ -94,5 +93,9 @@ export class ResponsibilitiesAdapter implements ResponsibilitiesRepository {
       `${JSON.stringify({ schema_version: 1, modules }, null, 2)}\n`,
     );
     this.io.rename(temp, file);
+  }
+
+  private responsibilitiesFile(root: RepositoryRoot): string {
+    return join(root.value, RepositoryRoot.FOLDER, "responsibilities.json");
   }
 }

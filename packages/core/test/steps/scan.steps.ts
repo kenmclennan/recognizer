@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { Given, Then, When } from "@cucumber/cucumber";
 import {
+  DescribePrices,
   DescribeRequest,
-  projectDescribe,
+  RepositoryRoot,
   type SensorRequest,
 } from "../../src/index.js";
 import { cachePath } from "../fakes/fake-structure-repository.js";
@@ -111,10 +112,9 @@ Given("a Quill describer is registered", function (this: ScanWorld) {
 Given(
   "describing would cost {int} dollars",
   function (this: ScanWorld, cost: number) {
-    const sample = projectDescribe(
+    const sample = new DescribePrices(PRICES).project(
       [new DescribeRequest("f0", "source", ["f0"], "source of f0", [], [], [])],
       { model: "opus" },
-      PRICES,
     );
     const files = Math.round(cost / (sample.cost_usd ?? 1));
 
@@ -222,7 +222,7 @@ Then("the scan finishes", function (this: ScanWorld) {
 });
 
 Then("each described module has its line saved", function (this: ScanWorld) {
-  const saved = this.fakes.responsibilities.read(REPOSITORY);
+  const saved = this.fakes.responsibilities.read(RepositoryRoot.of(REPOSITORY));
 
   assert.deepEqual(saved.ids(), [...this.fakes.describer.described].sort());
   assert.ok(saved.ids().length > 0);

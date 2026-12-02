@@ -19,6 +19,7 @@ import {
   PublishedPrinciples,
   plannedWork,
   ReadChangeRangeUseCase,
+  ReadDescriptionLinesUseCase,
   ReadRangeMembersUseCase,
   type ReadResultsAnswerPorts,
   ReadViewAuthorUseCase,
@@ -62,7 +63,7 @@ import { DigestAdapter } from "../adapters/system/digest-adapter.js";
 import { ScratchAdapter } from "../adapters/system/scratch-adapter.js";
 import { type Io, nodeIo } from "../cli.js";
 import { CompositionRoot } from "../composition-root.js";
-import { describingFor } from "../describing-container.js";
+import { DescribingContainer } from "../describing-container.js";
 import { errorText } from "../errors.js";
 import { manifestPorts } from "../manifest-ports.js";
 import { pluginPorts } from "../plugins-container.js";
@@ -226,29 +227,38 @@ export class Service {
     );
 
     this.repositories = new RepositoryChannel(
-      () => ({
-        active: new ActiveRunAdapter(this.shared),
-        runLog: ports.runLog,
-        config: ports.config,
-        catalog: ports.catalog,
-        findings: ports.findings,
-        structure: ports.structure,
-        policy: ports.policy,
-        baseline: new BaselineAdapter(this.shared),
-        responsibilities: new ResponsibilitiesAdapter(this.shared),
-        describer: ports.describer,
-        currentTests: {
-          digest: (root) =>
-            currentTestsDigest(
-              testsHashPortsOf(
-                this.shared,
-                readableInstalledLanguages(this.shared),
+      () => {
+        const responsibilities = new ResponsibilitiesAdapter(this.shared);
+
+        return {
+          active: new ActiveRunAdapter(this.shared),
+          runLog: ports.runLog,
+          config: ports.config,
+          catalog: ports.catalog,
+          findings: ports.findings,
+          structure: ports.structure,
+          policy: ports.policy,
+          baseline: new BaselineAdapter(this.shared),
+          responsibilities,
+          descriptions: new ReadDescriptionLinesUseCase({
+            structure: ports.structure,
+            describer: ports.describer,
+            responsibilities,
+            config: ports.config,
+          }),
+          currentTests: {
+            digest: (root) =>
+              currentTestsDigest(
+                testsHashPortsOf(
+                  this.shared,
+                  readableInstalledLanguages(this.shared),
+                ),
+                root,
               ),
-              root,
-            ),
-        },
-        clock: new ClockAdapter(this.shared),
-      }),
+          },
+          clock: new ClockAdapter(this.shared),
+        };
+      },
       (message) => this.write(message),
       () => this.nextId("r"),
       { git, limiter, stamp: (path) => this.shared.stamp(path) },
@@ -513,8 +523,8 @@ export class Service {
         return;
       case "describer.read":
         reply(
-          describingFor(this.shared).readDescriber(
-            resolve(text(args, "repository")),
+          new DescribingContainer(this.shared).readDescriber(
+            RepositoryRoot.of(resolve(text(args, "repository"))),
           ),
         );
 

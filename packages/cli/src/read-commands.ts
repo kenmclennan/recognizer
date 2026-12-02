@@ -2,7 +2,6 @@ import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
   DiscoverPluginsUseCase,
-  describerInEffect,
   type FileKind,
   type FindingNote,
   findingsByModuleFrom,
@@ -14,6 +13,7 @@ import {
   type ModuleSort,
   PublishedPrinciples,
   type Repository,
+  RepositoryRoot,
   type SensorResults,
   type ShownMemberFacts,
   showModule,
@@ -21,7 +21,7 @@ import {
 import { documentKind } from "./adapters/filesystem/scan-translator.js";
 import type { Io } from "./cli.js";
 import type { ConfigRead } from "./config.js";
-import { describingFor } from "./describing-container.js";
+import { DescribingContainer } from "./describing-container.js";
 import { InputError } from "./errors.js";
 import { metricsLine, metricsTable } from "./folder-metrics.js";
 import { freshScans } from "./freshness.js";
@@ -288,19 +288,10 @@ export function runShow(argv: string[], io: Io): number {
   );
   const hidden = shownModule.hidden;
   const counts = { uses: shownModule.uses, usedBy: shownModule.usedBy };
-  const found = describerInEffect(manifestPorts(io));
-  const responsibility = describingFor(io).readResponsibility({
-    root: loaded.root,
+  const responsibility = new DescribingContainer(io).readResponsibility({
+    root: RepositoryRoot.of(loaded.root),
     repository: loaded.repository,
     id,
-    describer:
-      found === null || "unreadable" in found
-        ? null
-        : {
-            describerRef: true,
-            command: found.command,
-            version: found.version,
-          },
   });
   const findings = findingsOf(loaded, io).get(id) ?? [];
   const kind = displayKind(shownModule.kind);

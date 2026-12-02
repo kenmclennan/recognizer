@@ -1,13 +1,14 @@
-import type {
-  CallResult,
-  DescribeRequest,
-  Describer,
+import {
+  type CallResult,
+  type DescribeRequest,
+  type Describer,
   DescriberRef,
-  DescribeSession,
-  DescribingSource,
-  LocatedDescriber,
-  Prices,
-  RunningCall,
+  type DescribeSession,
+  type DescribingSource,
+  type LocatedDescriber,
+  type Prices,
+  type RunningCall,
+  type SourceText,
 } from "../../src/index.js";
 
 export class FakeDescriber implements Describer {
@@ -43,11 +44,7 @@ export class FakeDescriber implements Describer {
     return {
       ...(this.install === undefined ? {} : { install: this.install }),
       describer: this.registered
-        ? ({
-            describerRef: true,
-            command: this.command,
-            version: this.version,
-          } satisfies DescriberRef)
+        ? new DescriberRef(this.command, this.version)
         : null,
     };
   }
@@ -66,10 +63,7 @@ export class FakeDescriber implements Describer {
     };
   }
 
-  readSource(
-    _root: string,
-    path: string,
-  ): { text: string; hash: string } | null {
+  readSource(_root: unknown, path: string): SourceText | null {
     return this.unreadable.has(path)
       ? null
       : { text: `source of ${path}`, hash: `hash-${path}` };

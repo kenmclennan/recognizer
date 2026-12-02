@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  DescribeModulesUseCase,
+  DescribePrices,
   type DescribeProjection,
   DescribeRequest,
-  describeModules,
   InvalidRequest,
-  projectDescribe,
 } from "../../src/index.js";
 import { PRICES } from "../fakes/prices.js";
 import { DescribingWorld } from "./describing-world.js";
@@ -17,7 +17,7 @@ function failing(world: DescribingWorld, ...ids: string[]): void {
   }
 }
 
-describe("describeModules selection", () => {
+describe("DescribeModulesUseCase selection", () => {
   it("stale picks the missing, out-of-date and unreadable files", async () => {
     const world = new DescribingWorld();
     const repository = world.repository(...IDS);
@@ -26,8 +26,7 @@ describe("describeModules selection", () => {
     world.line("b.py", { sourceHash: "old" });
     world.describer.unreadable.add("d.py");
 
-    const result = await describeModules(
-      world.ports,
+    const result = await new DescribeModulesUseCase(world.ports).describe(
       world.request(repository),
     );
 
@@ -43,8 +42,7 @@ describe("describeModules selection", () => {
 
     world.line("a.py");
 
-    const result = await describeModules(
-      world.ports,
+    const result = await new DescribeModulesUseCase(world.ports).describe(
       world.request(world.repository("a.py", "b.py"), {
         selection: { kind: "all" },
       }),
@@ -56,8 +54,7 @@ describe("describeModules selection", () => {
 
   it("names describes only the named files", async () => {
     const world = new DescribingWorld();
-    const result = await describeModules(
-      world.ports,
+    const result = await new DescribeModulesUseCase(world.ports).describe(
       world.request(world.repository(...IDS), {
         selection: { kind: "names", names: ["c.py"] },
       }),
@@ -68,8 +65,7 @@ describe("describeModules selection", () => {
 
   it("refuses unknown names one by one before any call", async () => {
     const world = new DescribingWorld();
-    const run = describeModules(
-      world.ports,
+    const run = new DescribeModulesUseCase(world.ports).describe(
       world.request(world.repository("a.py"), {
         selection: { kind: "names", names: ["x.py", "a.py", "y.py"] },
       }),
@@ -85,8 +81,7 @@ describe("describeModules selection", () => {
 
   it("notes a within name no file has and skips it", async () => {
     const world = new DescribingWorld();
-    const result = await describeModules(
-      world.ports,
+    const result = await new DescribeModulesUseCase(world.ports).describe(
       world.request(world.repository("a.py", "b.py"), {
         selection: { kind: "stale", within: ["a.py", "gone.py"] },
       }),
@@ -97,7 +92,7 @@ describe("describeModules selection", () => {
   });
 });
 
-describe("describeModules projection and confirmation", () => {
+describe("DescribeModulesUseCase projection and confirmation", () => {
   it("projects over the serialised request documents", async () => {
     const world = new DescribingWorld();
     const repository = world.repository("a.py", "b.py");
@@ -107,21 +102,19 @@ describe("describeModules projection and confirmation", () => {
         new DescribeRequest(id, "source", [id], `source of ${id}`, [], [], []),
     );
 
-    await describeModules(
-      world.ports,
+    await new DescribeModulesUseCase(world.ports).describe(
       world.request(repository, { onProjection: (one) => seen.push(one) }),
     );
 
     expect(seen).toEqual([
-      projectDescribe(documents, { model: "opus" }, PRICES),
+      new DescribePrices(PRICES).project(documents, { model: "opus" }),
     ]);
   });
 
   it("a refusal selects nothing and reports a start of 0", async () => {
     const world = new DescribingWorld();
     const starts: number[] = [];
-    const result = await describeModules(
-      world.ports,
+    const result = await new DescribeModulesUseCase(world.ports).describe(
       world.request(world.repository("a.py", "b.py"), {
         confirm: () => Promise.resolve(false),
         onStart: (total) => starts.push(total),
@@ -137,8 +130,7 @@ describe("describeModules projection and confirmation", () => {
     const world = new DescribingWorld();
 
     await expect(
-      describeModules(
-        world.ports,
+      new DescribeModulesUseCase(world.ports).describe(
         world.request(world.repository("a.py"), {
           confirm: () => Promise.reject(new Error("boom")),
         }),
@@ -149,14 +141,13 @@ describe("describeModules projection and confirmation", () => {
   });
 });
 
-describe("describeModules writing", () => {
+describe("DescribeModulesUseCase writing", () => {
   it("saves each line before the next completion and keeps them after a stop", async () => {
     const world = new DescribingWorld();
 
     failing(world, "c.py", "d.py");
 
-    const result = await describeModules(
-      world.ports,
+    const result = await new DescribeModulesUseCase(world.ports).describe(
       world.request(world.repository(...IDS)),
     );
 
@@ -178,8 +169,7 @@ describe("describeModules writing", () => {
     world.line("gone.py");
 
     const before = world.responsibilities.writes;
-    const result = await describeModules(
-      world.ports,
+    const result = await new DescribeModulesUseCase(world.ports).describe(
       world.request(world.repository("a.py")),
     );
 
@@ -189,7 +179,9 @@ describe("describeModules writing", () => {
 
     const quiet = world.responsibilities.writes;
 
-    await describeModules(world.ports, world.request(world.repository("a.py")));
+    await new DescribeModulesUseCase(world.ports).describe(
+      world.request(world.repository("a.py")),
+    );
 
     expect(world.responsibilities.writes).toBe(quiet);
   });
@@ -206,8 +198,7 @@ describe("describeModules writing", () => {
     world.describer.results.set("c.py", { status: 0, stdout: "" });
     world.describer.results.set("d.py", { status: 0, stdout: "one\ntwo\n" });
 
-    const result = await describeModules(
-      world.ports,
+    const result = await new DescribeModulesUseCase(world.ports).describe(
       world.request(world.repository(...IDS), { concurrentRuns: 4 }),
     );
 
@@ -220,7 +211,7 @@ describe("describeModules writing", () => {
   });
 });
 
-describe("describeModules published settings", () => {
+describe("DescribeModulesUseCase published settings", () => {
   it("fills every published setting into the command", async () => {
     const world = new DescribingWorld();
 
@@ -233,8 +224,7 @@ describe("describeModules published settings", () => {
       "{module}",
     ];
 
-    await describeModules(
-      world.ports,
+    await new DescribeModulesUseCase(world.ports).describe(
       world.request(world.repository("a.py"), {
         values: { model: "opus", effort: "low" },
       }),
@@ -256,8 +246,7 @@ describe("describeModules published settings", () => {
     world.describer.command = ["quill", "{effort}", "{module}"];
 
     await expect(
-      describeModules(
-        world.ports,
+      new DescribeModulesUseCase(world.ports).describe(
         world.request(world.repository("a.py"), { values: { model: "opus" } }),
       ),
     ).rejects.toThrow(
@@ -267,14 +256,13 @@ describe("describeModules published settings", () => {
   });
 });
 
-describe("describeModules stop rules", () => {
+describe("DescribeModulesUseCase stop rules", () => {
   it("keeps concurrentRuns lanes and stops after that many failures in a row", async () => {
     const world = new DescribingWorld();
 
     failing(world, "a.py", "b.py", "c.py");
 
-    const result = await describeModules(
-      world.ports,
+    const result = await new DescribeModulesUseCase(world.ports).describe(
       world.request(world.repository(...IDS), { concurrentRuns: 3 }),
     );
 
@@ -286,8 +274,7 @@ describe("describeModules stop rules", () => {
 
     failing(world, "a.py");
 
-    const one = await describeModules(
-      world.ports,
+    const one = await new DescribeModulesUseCase(world.ports).describe(
       world.request(world.repository("a.py", "b.py")),
     );
 
@@ -298,8 +285,7 @@ describe("describeModules stop rules", () => {
 
     failing(second, "a.py", "b.py");
 
-    const two = await describeModules(
-      second.ports,
+    const two = await new DescribeModulesUseCase(second.ports).describe(
       second.request(second.repository(...IDS)),
     );
 
@@ -318,8 +304,7 @@ describe("describeModules stop rules", () => {
 
     failing(third, "a.py", "b.py", "c.py");
 
-    const spared = await describeModules(
-      third.ports,
+    const spared = await new DescribeModulesUseCase(third.ports).describe(
       third.request(third.repository(...ids), { concurrentRuns: 4 }),
     );
 
@@ -330,8 +315,7 @@ describe("describeModules stop rules", () => {
 
     failing(fourth, "a.py", "b.py", "c.py", "d.py");
 
-    const stopped = await describeModules(
-      fourth.ports,
+    const stopped = await new DescribeModulesUseCase(fourth.ports).describe(
       fourth.request(fourth.repository(...ids), { concurrentRuns: 4 }),
     );
 
@@ -347,8 +331,7 @@ describe("describeModules stop rules", () => {
 
     failing(world, "a.py", "c.py");
 
-    const result = await describeModules(
-      world.ports,
+    const result = await new DescribeModulesUseCase(world.ports).describe(
       world.request(world.repository(...IDS)),
     );
 
@@ -361,8 +344,7 @@ describe("describeModules stop rules", () => {
 
     world.describer.results.set("a.py", { status: 75, stdout: "" });
 
-    const result = await describeModules(
-      world.ports,
+    const result = await new DescribeModulesUseCase(world.ports).describe(
       world.request(world.repository(...IDS)),
     );
 
@@ -376,8 +358,7 @@ describe("describeModules stop rules", () => {
     world.describer.held.add("a.py");
     world.describer.results.set("b.py", { status: 75, stdout: "" });
 
-    const result = await describeModules(
-      world.ports,
+    const result = await new DescribeModulesUseCase(world.ports).describe(
       world.request(world.repository("a.py", "b.py", "c.py"), {
         concurrentRuns: 2,
       }),
@@ -394,11 +375,13 @@ describe("describeModules stop rules", () => {
   });
 });
 
-describe("describeModules entries", () => {
+describe("DescribeModulesUseCase entries", () => {
   it("streams one entry per file with the filled command and awake time", async () => {
     const world = new DescribingWorld();
 
-    await describeModules(world.ports, world.request(world.repository("a.py")));
+    await new DescribeModulesUseCase(world.ports).describe(
+      world.request(world.repository("a.py")),
+    );
 
     expect(world.entries).toHaveLength(1);
     expect(world.entries[0]).toMatchObject({

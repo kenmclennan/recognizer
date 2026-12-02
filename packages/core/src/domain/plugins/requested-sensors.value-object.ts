@@ -3,9 +3,6 @@ import { InvalidRequest } from "../invalid-request.js";
 export const NO_SENSORS_REGISTERED =
   "no sensors are registered: register one with recognizer plugin register <program|path>";
 
-export const NO_DESCRIBER_REGISTERED =
-  "no describer is registered: install a describer plugin and register it with recognizer plugin register <program|path>";
-
 export class RequestedSensors {
   constructor(private readonly requested: "all" | readonly string[]) {}
 

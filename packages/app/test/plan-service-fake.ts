@@ -1,8 +1,9 @@
 import {
   createPlanner,
+  DescriberRef,
   type LocatedDescriber,
   Repository,
-  type Responsibility,
+  Responsibilities,
   type SensorFindings,
   type UnknownFiles,
 } from "@recognizer/core";
@@ -51,7 +52,7 @@ export function planReads(data: LoadedPlanData) {
   const kinds = modules.map((id) => data.lineKinds(id));
   const describer = ["describer"];
   const located: LocatedDescriber = data.describerRegistered
-    ? { describer: { describerRef: true, command: describer, version: "v" } }
+    ? { describer: new DescriberRef(describer, "v") }
     : { describer: null };
 
   return {
@@ -65,21 +66,22 @@ export function planReads(data: LoadedPlanData) {
           });
         }
 
-        return {
-          get: (id: string): Responsibility | undefined => {
-            const kind = data.lineKinds(id);
-
-            return kind === "missing"
-              ? undefined
-              : {
-                  line: "",
-                  sourceHash:
-                    kind === "current" ? (hashes.get(id) ?? "") : "stale",
-                  describer,
-                  version: "v",
-                };
-          },
-        };
+        return new Responsibilities(
+          modules
+            .filter((id) => data.lineKinds(id) !== "missing")
+            .map((id) => [
+              id,
+              {
+                line: "",
+                sourceHash:
+                  data.lineKinds(id) === "current"
+                    ? (hashes.get(id) ?? "")
+                    : "stale",
+                describer,
+                version: "v",
+              },
+            ]),
+        );
       },
     },
     findings: {

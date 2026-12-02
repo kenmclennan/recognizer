@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { findDescribeGap } from "../../src/index.js";
+import { FindDescribeGapUseCase } from "../../src/index.js";
 import { createFakes } from "../fakes/container.js";
-import { DescribingWorld, ROOT } from "./describing-world.js";
+import { AT, DescribingWorld, ROOT } from "./describing-world.js";
 
 function setup() {
   const world = new DescribingWorld();
@@ -10,20 +10,16 @@ function setup() {
   structure.save(ROOT, "python", world.repository("a.py", "b.py", "c.py"));
 
   const gap = () =>
-    findDescribeGap(
-      {
-        structure,
-        describer: world.describer,
-        responsibilities: world.responsibilities,
-      },
-      ROOT,
-      ["a.py", "b.py", "c.py"],
-    );
+    new FindDescribeGapUseCase({
+      structure,
+      describer: world.describer,
+      responsibilities: world.responsibilities,
+    }).find(AT, ["a.py", "b.py", "c.py"]);
 
   return { world, gap };
 }
 
-describe("findDescribeGap", () => {
+describe("FindDescribeGapUseCase", () => {
   it("is not registered when there is no describer", () => {
     const { world, gap } = setup();
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { findDescribeGap } from "../../src/index.js";
+import { FindDescribeGapUseCase } from "../../src/index.js";
 import { createFakes } from "../fakes/container.js";
-import { DescribingWorld, ROOT } from "./describing-world.js";
+import { AT, DescribingWorld } from "./describing-world.js";
 
 describe("the filesystem repositories plan reads", () => {
   it("reads no lines when no describer is registered", () => {
@@ -11,15 +11,11 @@ describe("the filesystem repositories plan reads", () => {
     world.describer.registered = false;
 
     expect(
-      findDescribeGap(
-        {
-          structure,
-          describer: world.describer,
-          responsibilities: world.responsibilities,
-        },
-        ROOT,
-        ["a.py"],
-      ),
+      new FindDescribeGapUseCase({
+        structure,
+        describer: world.describer,
+        responsibilities: world.responsibilities,
+      }).find(AT, ["a.py"]),
     ).toBeNull();
   });
 });

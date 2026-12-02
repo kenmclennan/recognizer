@@ -1,9 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
+  DescriberRef,
   InvalidResponsibility,
-  lineStatus,
-  makeResponsibility,
+  Responsibilities,
+  type Responsibility,
 } from "../../src/index.js";
+
+function lineStatus(
+  entry: Responsibility | undefined,
+  hash: string,
+  command: string[],
+  version: string,
+) {
+  return new DescriberRef(command, version).statusOf(entry, hash);
+}
 
 const HASH = "a".repeat(64);
 const entry = {
@@ -13,7 +23,7 @@ const entry = {
   version: "v1",
 };
 
-describe("lineStatus", () => {
+describe("DescriberRef.statusOf", () => {
   it("is missing without an entry", () => {
     expect(lineStatus(undefined, HASH, ["node", "x"], "v1")).toEqual({
       status: "missing",
@@ -34,7 +44,7 @@ describe("lineStatus", () => {
   });
 });
 
-describe("lineStatus and the recorded model", () => {
+describe("DescriberRef.statusOf and the recorded model", () => {
   const recorded = (version: string, command: string[]) => ({
     line: "Places orders.",
     sourceHash: "h",
@@ -68,7 +78,7 @@ describe("lineStatus and the recorded model", () => {
   });
 });
 
-describe("makeResponsibility", () => {
+describe("Responsibilities.line", () => {
   const fields = {
     line: "Places orders.",
     sourceHash: HASH,
@@ -77,7 +87,7 @@ describe("makeResponsibility", () => {
   };
 
   it("returns an entity with a copy of the describer", () => {
-    const made = makeResponsibility(fields);
+    const made = Responsibilities.line(fields);
 
     expect(made).toEqual(fields);
     expect(made.describer).not.toBe(fields.describer);
@@ -92,7 +102,7 @@ describe("makeResponsibility", () => {
     ["an empty describer item", { describer: ["node", ""] }],
     ["an empty version", { version: "" }],
   ])("rejects %s", (_, patch) => {
-    expect(() => makeResponsibility({ ...fields, ...patch })).toThrow(
+    expect(() => Responsibilities.line({ ...fields, ...patch })).toThrow(
       InvalidResponsibility,
     );
   });

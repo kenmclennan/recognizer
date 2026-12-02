@@ -1,4 +1,11 @@
 import type { ConfigDocument } from "../../domain/configuration/config-document.entity.js";
+import type {
+  DescribeFilesInput,
+  DescribeOutcome,
+  FindDescriberGapsInput,
+} from "../../domain/describing/describe-files.value-object.js";
+import type { DescribingSettings } from "../../domain/describing/describing-settings.value-object.js";
+import type { LocatedDescriber } from "../../domain/describing/located-describer.value-object.js";
 import type { Gap } from "../../domain/gap.js";
 import type { DetectLanguagesInput } from "../../domain/scanning/detected-languages.value-object.js";
 import type {
@@ -9,13 +16,6 @@ import type {
   ScannerDiscovery,
   ScannerSetup,
 } from "../../domain/scanning/scanners.port.js";
-import type {
-  DescribeFilesInput,
-  DescribeOutcome,
-} from "../describing/describe-files.js";
-import type { DescribingSettings } from "../describing/describing-settings.js";
-import type { FindDescriberGapsInput } from "../describing/find-describer-gaps.js";
-import type { LocatedDescriber } from "../describing/locate-describer.js";
 import type { CommitGapsInput } from "../sensing/find-commit-gaps.js";
 import type { ProgramGapsInput } from "../sensing/find-program-gaps.js";
 import type { ReadinessInput } from "../sensing/find-readiness-gaps.js";

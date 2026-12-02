@@ -36,7 +36,7 @@ describe("library load without code generation", () => {
     expect(result.stdout).not.toContain("buildCallerIndex");
     expect(result.stdout).not.toContain("resolveView");
     expect(result.stdout).toContain("validateResponsibilities");
-    expect(result.stdout).toContain("lineStatus");
+    expect(result.stdout).toContain("DescriberRef");
     expect(result.stdout).toContain("findingsByModuleFrom");
     expect(result.stdout).not.toContain("freshScans");
   });

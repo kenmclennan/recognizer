@@ -22,22 +22,6 @@ packages/core/src/application/analysis/show-module.ts: not inside a use-case fol
 packages/core/src/application/analysis/tests-hash.ts: not inside a use-case folder
 packages/core/src/application/analysis/unused-exports-findings.ts: not inside a use-case folder
 packages/core/src/application/compose.ts: not inside a subdomain
-packages/core/src/application/describing/check-descriptions.ts: not inside a use-case folder
-packages/core/src/application/describing/describe-files.ts: not inside a use-case folder
-packages/core/src/application/describing/describe-gap.ts: not inside a use-case folder
-packages/core/src/application/describing/describe-modules.ts: not inside a use-case folder
-packages/core/src/application/describing/describe-recorded.ts: not inside a use-case folder
-packages/core/src/application/describing/describing-settings.ts: not inside a use-case folder
-packages/core/src/application/describing/find-describe-gap.ts: not inside a use-case folder
-packages/core/src/application/describing/find-describer-gaps.ts: not inside a use-case folder
-packages/core/src/application/describing/internal: folder holds no internal.use-case.ts
-packages/core/src/application/describing/is-describer-registered.ts: not inside a use-case folder
-packages/core/src/application/describing/locate-describer.ts: not inside a use-case folder
-packages/core/src/application/describing/ports: folder holds no ports.use-case.ts
-packages/core/src/application/describing/read-describer.ts: not inside a use-case folder
-packages/core/src/application/describing/read-description-lines.ts: not inside a use-case folder
-packages/core/src/application/describing/read-responsibility-states.ts: not inside a use-case folder
-packages/core/src/application/describing/read-responsibility.ts: not inside a use-case folder
 packages/core/src/application/run/clear-sensor-results.ts: not inside a use-case folder
 packages/core/src/application/run/fresh-structure.ts: not inside a use-case folder
 packages/core/src/application/run/hold-repository-state.ts: not inside a use-case folder

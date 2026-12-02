@@ -3,17 +3,6 @@ import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
 export const NO_RUN_LINE =
   "the describer does not speak the plugin verbs: its command has no run element";
 
-export type DescriberCheck =
-  | { readonly kind: "no-run" }
-  | { readonly kind: "passed" }
-  | {
-      readonly kind: "failed";
-      readonly program: string;
-      readonly words: string[];
-      readonly started: boolean;
-      readonly status: number | null;
-    };
-
 export type DescriberCheckRun = (
   program: string,
   args: string[],

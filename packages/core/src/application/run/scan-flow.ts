@@ -1,3 +1,6 @@
+import type { DescribeOutcome } from "../../domain/describing/describe-files.value-object.js";
+import type { DescribingSettings } from "../../domain/describing/describing-settings.value-object.js";
+import type { LocatedDescriber } from "../../domain/describing/located-describer.value-object.js";
 import type { Gap } from "../../domain/gap.js";
 import { EntryOutcome } from "../../domain/run/entry-outcome.js";
 import type { ScanOutcome } from "../../domain/run/scan-outcome.js";
@@ -14,9 +17,6 @@ import type { ProcessControl } from "../../domain/shared/process.port.js";
 import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
 import type { HeldLock, ScanLock } from "../../domain/shared/scan-lock.port.js";
 import type { StructureRepository } from "../../domain/structure-repository.js";
-import type { DescribeOutcome } from "../describing/describe-files.js";
-import type { DescribingSettings } from "../describing/describing-settings.js";
-import type { LocatedDescriber } from "../describing/locate-describer.js";
 import { installLines } from "../sensing/install-lines.js";
 import type { PlannedSensor } from "../sensing/plan-sensors.js";
 import type { FlowContext } from "./internal/flow-context.js";
@@ -209,7 +209,7 @@ export function* scanFlow(
     const early = [
       ...phases.findCommitGaps({ commit, sensors: ticked }),
       ...phases.findDescriberGaps({
-        root,
+        root: RepositoryRoot.of(root),
         describe: describeOn,
         located,
         install,
@@ -266,7 +266,7 @@ export function* scanFlow(
         kind: "describe",
         invoke: () =>
           phases.describeFiles({
-            root,
+            root: RepositoryRoot.of(root),
             repository,
             missing,
             located,

@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { findDescribeGap, readDescriptionLines } from "../../src/index.js";
+import {
+  FindDescribeGapUseCase,
+  ReadDescriptionLinesUseCase,
+} from "../../src/index.js";
 import { createFakes } from "../fakes/container.js";
-import { DescribingWorld, ROOT } from "./describing-world.js";
+import { AT, DescribingWorld, ROOT } from "./describing-world.js";
 
 function setup() {
   const world = new DescribingWorld();
@@ -22,11 +25,11 @@ function setup() {
     config,
     ids,
     ports,
-    lines: () => readDescriptionLines(ports, ROOT),
+    lines: () => new ReadDescriptionLinesUseCase(ports).read(AT),
   };
 }
 
-describe("readDescriptionLines", () => {
+describe("ReadDescriptionLinesUseCase", () => {
   it("lines are grouped against the scan's hashes", () => {
     const { world, lines } = setup();
 
@@ -93,7 +96,7 @@ describe("readDescriptionLines", () => {
 
     expect(read.kind).toBe("read");
     expect(read.kind === "read" ? read.stale : null).toEqual(
-      findDescribeGap(ports, ROOT, ids),
+      new FindDescribeGapUseCase(ports).find(AT, ids),
     );
   });
 });

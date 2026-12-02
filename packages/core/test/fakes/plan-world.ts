@@ -4,6 +4,7 @@ import {
   type PlanMode,
   type PlanRequest,
   type Repository,
+  RepositoryRoot,
   Responsibilities,
   type ScanPlanView,
   type ScanTicks,
@@ -102,7 +103,7 @@ export class PlanWorld {
       }
     }
 
-    responsibilities.write(PLAN_REPOSITORY, held);
+    responsibilities.write(RepositoryRoot.of(PLAN_REPOSITORY), held);
   }
 
   request(over: Partial<PlanRequest> & { mode?: PlanMode } = {}): PlanRequest {

@@ -24,12 +24,7 @@ describe("fakes", () => {
           : [],
       )
       .filter((name) => name.endsWith(".ts"))
-      .filter(
-        (name) =>
-          !["describing/ports/describer-ref.ts", "run/ports/scan.ts"].includes(
-            name,
-          ),
-      )
+      .filter((name) => !["run/ports/scan.ts"].includes(name))
       .map((name) => (name.split("/").pop() as string).replace(/\.ts$/, ""))
       .concat(
         readdirSync(resolve(here, "../src/domain"), { withFileTypes: true })

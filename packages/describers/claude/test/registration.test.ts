@@ -3,9 +3,9 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   DESCRIBER_RUN_WORDS,
+  DescribePrices,
   type Manifest,
   PluginManifest,
-  projectDescribe,
   StoredSection,
 } from "@recognizer/core";
 import { Ajv2020 } from "ajv/dist/2020.js";
@@ -138,8 +138,9 @@ describe("the committed registration", () => {
     const values = StoredSection.of({ model: "sonnet" }).describerValues(
       real.settings,
     );
-    const sonnet = projectDescribe([{}], values, real.prices);
-    const haiku = projectDescribe([{}], { model: "haiku" }, real.prices);
+    const prices = new DescribePrices(real.prices);
+    const sonnet = prices.project([{}], values);
+    const haiku = prices.project([{}], { model: "haiku" });
 
     expect(values).toEqual({ model: "sonnet" });
     expect(sonnet.model).toBe("sonnet");

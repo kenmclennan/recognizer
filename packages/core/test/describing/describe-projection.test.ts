@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  DescribePrices,
   FIXED_INPUT_TOKENS,
   OUTPUT_TOKENS_PER_MODULE,
-  projectDescribe,
 } from "../../src/index.js";
 import { PRICES } from "../fakes/prices.js";
 
@@ -10,12 +10,11 @@ function request(characters: number): string {
   return "x".repeat(characters - 2);
 }
 
-describe("projectDescribe", () => {
+describe("DescribePrices.project", () => {
   it("sums request tokens plus the fixed part and prices them at haiku", () => {
-    const projection = projectDescribe(
+    const projection = new DescribePrices(PRICES).project(
       [request(3000), request(600)],
       { model: "haiku" },
-      PRICES,
     );
 
     expect(projection).toEqual({
@@ -31,26 +30,34 @@ describe("projectDescribe", () => {
 
   it("prices claude-sonnet-5-5 and Sonnet as sonnet", () => {
     const one = [request(3000)];
-    const expected = projectDescribe(one, { model: "sonnet" }, PRICES).cost_usd;
+    const expected = new DescribePrices(PRICES).project(one, {
+      model: "sonnet",
+    }).cost_usd;
 
     expect(expected).not.toBeNull();
     expect(
-      projectDescribe(one, { model: "claude-sonnet-5-5" }, PRICES).cost_usd,
+      new DescribePrices(PRICES).project(one, { model: "claude-sonnet-5-5" })
+        .cost_usd,
     ).toBe(expected);
-    expect(projectDescribe(one, { model: "Sonnet" }, PRICES).cost_usd).toBe(
-      expected,
-    );
     expect(
-      projectDescribe(one, { model: "claude-haiku-5-5" }, PRICES).cost_usd,
-    ).toBe(projectDescribe(one, { model: "haiku" }, PRICES).cost_usd);
+      new DescribePrices(PRICES).project(one, { model: "Sonnet" }).cost_usd,
+    ).toBe(expected);
+    expect(
+      new DescribePrices(PRICES).project(one, { model: "claude-haiku-5-5" })
+        .cost_usd,
+    ).toBe(
+      new DescribePrices(PRICES).project(one, { model: "haiku" }).cost_usd,
+    );
   });
 
   it("gives a null cost for a model in no family", () => {
     expect(
-      projectDescribe([request(300)], { model: "mystery" }, PRICES).cost_usd,
+      new DescribePrices(PRICES).project([request(300)], { model: "mystery" })
+        .cost_usd,
     ).toBeNull();
     expect(
-      projectDescribe([request(300)], { model: "haikuz" }, PRICES).cost_usd,
+      new DescribePrices(PRICES).project([request(300)], { model: "haikuz" })
+        .cost_usd,
     ).toBeNull();
   });
 
@@ -59,20 +66,24 @@ describe("projectDescribe", () => {
     const one = [request(3000)];
 
     expect(
-      projectDescribe(one, { model: "alpha-1" }, alpha).cost_usd,
+      new DescribePrices(alpha).project(one, { model: "alpha-1" }).cost_usd,
     ).not.toBeNull();
     expect(
-      projectDescribe(one, { model: "alpha" }, alpha).cost_usd,
+      new DescribePrices(alpha).project(one, { model: "alpha" }).cost_usd,
     ).not.toBeNull();
-    expect(projectDescribe(one, { model: "beta" }, alpha).cost_usd).toBeNull();
     expect(
-      projectDescribe(one, { model: "alpha" }, undefined).cost_usd,
+      new DescribePrices(alpha).project(one, { model: "beta" }).cost_usd,
     ).toBeNull();
-    expect(projectDescribe(one, { model: "haiku" }, alpha).cost_usd).toBeNull();
+    expect(
+      new DescribePrices(undefined).project(one, { model: "alpha" }).cost_usd,
+    ).toBeNull();
+    expect(
+      new DescribePrices(alpha).project(one, { model: "haiku" }).cost_usd,
+    ).toBeNull();
   });
 
   it("projects nothing for no requests", () => {
-    expect(projectDescribe([], { model: "haiku" }, PRICES)).toEqual({
+    expect(new DescribePrices(PRICES).project([], { model: "haiku" })).toEqual({
       modules: 0,
       model: "haiku",
       input_tokens: 0,
@@ -83,21 +94,23 @@ describe("projectDescribe", () => {
 
   it("prices from the first value that names a family", () => {
     const one = [request(300)];
-    const projection = projectDescribe(
-      one,
-      { effort: "low", model: "claude-sonnet-4" },
-      PRICES,
-    );
+    const projection = new DescribePrices(PRICES).project(one, {
+      effort: "low",
+      model: "claude-sonnet-4",
+    });
 
     expect(projection.cost_usd).toBe(
-      projectDescribe(one, { model: "sonnet" }, PRICES).cost_usd,
+      new DescribePrices(PRICES).project(one, { model: "sonnet" }).cost_usd,
     );
     expect(projection.model).toBe("claude-sonnet-4");
 
-    const unmatched = projectDescribe(one, { effort: "low", n: 3 }, PRICES);
+    const unmatched = new DescribePrices(PRICES).project(one, {
+      effort: "low",
+      n: 3,
+    });
 
     expect(unmatched.cost_usd).toBeNull();
     expect(unmatched.model).toBe("low");
-    expect(projectDescribe(one, { n: 3 }, PRICES).model).toBe("");
+    expect(new DescribePrices(PRICES).project(one, { n: 3 }).model).toBe("");
   });
 });

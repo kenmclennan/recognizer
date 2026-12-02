@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
-  describerInEffect,
   InvalidRequest,
-  NO_DESCRIBER_REGISTERED,
+  LocatedDescriber,
+  ManifestReaderService,
+  NONE_REGISTERED,
+  type PluginPorts,
+  ReadDescriberUseCase,
   Registration,
   RegistrationFileName,
-  readDescriber,
 } from "../../src/index.js";
 import { createFakes, pluginPortsOf } from "../fakes/container.js";
-import { DescribingWorld, ROOT } from "./describing-world.js";
+import { AT, DescribingWorld } from "./describing-world.js";
 
 function registryWorld() {
   const fakes = createFakes();
@@ -54,11 +56,22 @@ function registryWorld() {
   return { fakes, register, ports: () => pluginPortsOf(fakes) };
 }
 
-describe("readDescriber", () => {
+function locatedIn(ports: PluginPorts): LocatedDescriber {
+  const registered = ports.registrations.entries().describer;
+
+  return LocatedDescriber.of(
+    registered?.command ?? null,
+    registered === null
+      ? null
+      : new ManifestReaderService(ports).readCommand(registered.manifest),
+  );
+}
+
+describe("ReadDescriberUseCase", () => {
   it("gives the command and version of a registered describer", () => {
     const world = new DescribingWorld();
 
-    expect(readDescriber(world.ports, ROOT)).toEqual({
+    expect(new ReadDescriberUseCase(world.describer).read(AT)).toMatchObject({
       command: ["quill", "run", "{module}"],
       version: "v1",
     });
@@ -69,20 +82,32 @@ describe("readDescriber", () => {
 
     world.describer.registered = false;
 
-    expect(() => readDescriber(world.ports, ROOT)).toThrow(InvalidRequest);
-    expect(() => readDescriber(world.ports, ROOT)).toThrow(
-      NO_DESCRIBER_REGISTERED,
+    expect(() => new ReadDescriberUseCase(world.describer).read(AT)).toThrow(
+      InvalidRequest,
+    );
+    expect(() => new ReadDescriberUseCase(world.describer).read(AT)).toThrow(
+      NONE_REGISTERED,
     );
   });
+});
 
+describe("LocatedDescriber.of", () => {
   it("uses the registered describer with its manifest prompt version", () => {
     const { register, ports } = registryWorld();
 
     register("quill", 1);
 
-    expect(describerInEffect(ports())).toEqual({
-      command: ["/registered/quill", "run", "--model", "{model}", "{request}"],
-      version: "pv-quill",
+    expect(locatedIn(ports())).toMatchObject({
+      describer: {
+        command: [
+          "/registered/quill",
+          "run",
+          "--model",
+          "{model}",
+          "{request}",
+        ],
+        version: "pv-quill",
+      },
       install: "brew install quill",
     });
   });
@@ -90,7 +115,7 @@ describe("readDescriber", () => {
   it("finds none registered when the registry holds no describer", () => {
     const { ports } = registryWorld();
 
-    expect(describerInEffect(ports())).toBeNull();
+    expect(locatedIn(ports())).toEqual(new LocatedDescriber(null));
   });
 
   it("reports the manifest reason when the describer manifest cannot be read", () => {
@@ -98,9 +123,10 @@ describe("readDescriber", () => {
 
     register("quill", 1, null);
 
-    const found = describerInEffect(ports());
+    const found = locatedIn(ports());
 
-    expect(found !== null && "unreadable" in found).toBe(true);
+    expect(found.describer).toBeNull();
+    expect(found.unreadable).toBeDefined();
   });
 
   it("reports an unreadable describer with no prompt version", () => {
@@ -108,11 +134,12 @@ describe("readDescriber", () => {
 
     register("quill", 1, { prompt_version: undefined });
 
-    const found = describerInEffect(ports());
+    const found = locatedIn(ports());
 
-    expect(found).toEqual({
-      unreadable: "/registered/quill manifest has no prompt_version",
-    });
+    expect(found.describer).toBeNull();
+    expect(found.unreadable).toBe(
+      "/registered/quill manifest has no prompt_version",
+    );
   });
 
   it("takes the describer registered later when two are registered", () => {
@@ -121,18 +148,20 @@ describe("readDescriber", () => {
     register("first", 1);
     register("second", 2);
 
-    expect(describerInEffect(ports())).toMatchObject({
+    expect(locatedIn(ports()).describer).toMatchObject({
       command: ["/registered/second", "run", "--model", "{model}", "{request}"],
       version: "pv-second",
     });
   });
+});
 
+describe("ReadDescriberUseCase", () => {
   it("refuses with the manifest reason when the describer manifest cannot be read", () => {
     const world = new DescribingWorld();
 
     world.describer.unreadableReason = "quill manifest could not be started";
 
-    expect(() => readDescriber(world.ports, ROOT)).toThrow(
+    expect(() => new ReadDescriberUseCase(world.describer).read(AT)).toThrow(
       "quill manifest could not be started",
     );
   });
