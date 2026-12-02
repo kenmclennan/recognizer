@@ -62,6 +62,13 @@ describe("recognizer help plugin-guide", () => {
     expect(guide).toContain("need protocol 6");
   });
 
+  it("defines unmeasured_parts on the settled line", () => {
+    const guide = pluginGuide();
+
+    expect(guide).toContain("unmeasured_parts?");
+    expect(guide).toContain("never fails the run");
+  });
+
   it("documents the optional start counts", () => {
     expect(pluginGuide()).toContain("queued");
     expect(pluginGuide()).toContain("not_measured");

@@ -199,6 +199,10 @@ export function sensorFindingsOf(document: FindingsDocument): SensorFindings {
       },
     ),
     ...given(
+      "unmeasuredParts",
+      document.unmeasured_parts?.map((one) => ({ ...one })),
+    ),
+    ...given(
       "unknownFiles",
       document.unknown_files && {
         languages: document.unknown_files.languages,
@@ -256,6 +260,10 @@ export function sensorFindingsDocument(
         functions: findings.unowned.functions,
         modules: [...findings.unowned.files],
       },
+    ),
+    ...given(
+      "unmeasured_parts",
+      findings.unmeasuredParts?.map((one) => ({ ...one })),
     ),
     ...given(
       "unknown_files",

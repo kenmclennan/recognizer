@@ -61,7 +61,7 @@ function scannerManifestText(name: string): string {
   return `${JSON.stringify({
     ...manifest,
     name,
-    protocol: 6,
+    protocol: 7,
     languages: FIXTURE_LANGUAGES.filter((rule) => rule.name === name),
   })}\n`;
 }

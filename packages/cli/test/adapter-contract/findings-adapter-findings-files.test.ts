@@ -194,6 +194,45 @@ describe("readFindingsFiles judges per module", () => {
   });
 });
 
+describe("readFindingsFiles carries unmeasured_parts", () => {
+  const parts = [
+    { part: "duplication", reason: "switched off by the duplication setting" },
+    {
+      part: "complexity",
+      reason: "switched off by the warnings.complexity setting",
+    },
+  ];
+
+  it("unmeasured_parts round-trips through the findings file", () => {
+    const outcome = read(
+      document({ inputs: { "pkg/a.py": H1 }, unmeasured_parts: parts }),
+    );
+
+    expect(
+      outcome?.status === "read" && outcome.document.unmeasuredParts,
+    ).toEqual(parts);
+  });
+
+  it("an unmeasured_parts entry with an empty reason is refused", () => {
+    const outcome = read(
+      document({
+        inputs: { "pkg/a.py": H1 },
+        unmeasured_parts: [{ part: "duplication", reason: "" }],
+      }),
+    );
+
+    expect(outcome?.status).toBe("invalid");
+  });
+
+  it("an empty unmeasured_parts array is refused", () => {
+    const outcome = read(
+      document({ inputs: { "pkg/a.py": H1 }, unmeasured_parts: [] }),
+    );
+
+    expect(outcome?.status).toBe("invalid");
+  });
+});
+
 describe("readFindingsFiles tolerates a stored thresholds.complexity record", () => {
   const record = (kind: string) => ({
     ...finding(`thresholds:${kind}:pkg/a.py::f`, ["pkg/a.py"]),

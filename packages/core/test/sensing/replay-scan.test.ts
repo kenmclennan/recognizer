@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   InvalidRequest,
+  measuredInputs,
   type ReplayPorts,
   replayScan,
 } from "../../src/index.js";
@@ -96,6 +97,34 @@ describe("replayScan", () => {
       reason: "it broke",
     });
     expect(fakes.scratch.folders.size).toBe(0);
+  });
+
+  it("a failed sensor's unmeasured parts are not reported", async () => {
+    const fakes = createFakes();
+    const said: string[] = [];
+    const given = input();
+
+    fakes.sensors.installed.set("plain", {
+      name: "plain",
+      runsTests: false,
+      held: false,
+    });
+    fakes.sensors.scripted.set("plain", {
+      document: {
+        inputs: measuredInputs(given.repository),
+        unmeasuredParts: [{ part: "one", reason: "r" }],
+      },
+      spawned: { reason: "it broke", status: 1 },
+    });
+
+    const report = await replayScan(portsOf(fakes), say(said), given);
+
+    expect(report.sensors).toContainEqual({
+      name: "plain",
+      status: "failed",
+      reason: "it broke",
+    });
+    expect(report.unmeasuredParts).toEqual([]);
   });
 
   it("no registered sensor runs nothing and reports not measured", async () => {

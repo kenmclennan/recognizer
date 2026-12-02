@@ -1,0 +1,13 @@
+{
+  "event": "settled",
+  "modified": false,
+  "settings": {
+    "duplication": false
+  },
+  "unmeasured_parts": [
+    {
+      "part": "duplication",
+      "reason": "switched off by the duplication setting"
+    }
+  ]
+}

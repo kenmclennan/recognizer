@@ -183,7 +183,7 @@ describe("the manifest verb", () => {
         .every((metric) => metric.granularity === "folder"),
     ).toBe(true);
     expect(metrics).toHaveLength(15);
-    expect(PROTOCOL).toBe(6);
+    expect(PROTOCOL).toBe(7);
   });
 
   it("declares the eight finding kinds", () => {

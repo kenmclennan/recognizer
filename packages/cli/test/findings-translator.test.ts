@@ -106,7 +106,7 @@ describe("readSensorFindings", () => {
   it("writes back what it read", () => {
     const names = readdirSync(join(EXAMPLES, "valid"));
 
-    expect(names).toHaveLength(23);
+    expect(names).toHaveLength(24);
 
     for (const name of names) {
       const document = example("valid", name);

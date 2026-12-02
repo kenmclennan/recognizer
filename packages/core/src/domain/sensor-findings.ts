@@ -30,6 +30,11 @@ export interface SensorExclusion {
   readonly files: readonly string[];
 }
 
+export interface UnmeasuredPart {
+  readonly part: string;
+  readonly reason: string;
+}
+
 export interface SensorFindings {
   readonly sensor: { readonly name: string; readonly version: string };
   readonly commit: string;
@@ -41,6 +46,7 @@ export interface SensorFindings {
   readonly counts?: SensorCounts;
   readonly excluded?: SensorExclusion;
   readonly unowned?: SensorExclusion;
+  readonly unmeasuredParts?: readonly UnmeasuredPart[];
   readonly unknownFiles?: UnknownFiles;
   readonly findings: readonly Finding[];
   readonly inputs?: Readonly<Record<string, string>>;

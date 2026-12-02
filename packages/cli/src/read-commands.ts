@@ -94,6 +94,7 @@ function measuredFields(results: SensorResults) {
   return {
     measured: results.measured,
     not_measured: results.notMeasured,
+    unmeasured_parts: results.unmeasuredParts,
   };
 }
 

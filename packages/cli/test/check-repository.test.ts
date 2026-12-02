@@ -92,6 +92,7 @@ describe("check in repository mode", () => {
       "not_measured",
       "partly_checked",
       "sensors",
+      "unmeasured_parts",
       "warnings",
     ]);
   });

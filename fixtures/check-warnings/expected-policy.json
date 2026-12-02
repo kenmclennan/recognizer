@@ -221,5 +221,6 @@
     }
   ],
   "measured": true,
-  "not_measured": []
+  "not_measured": [],
+  "unmeasured_parts": []
 }

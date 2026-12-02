@@ -56,6 +56,7 @@ function hold(
   repository: Repository,
   name: string,
   stale = false,
+  parts: { part: string; reason: string }[] = [],
 ): void {
   fakes.catalog.named.push(name);
   fakes.findings.stored.set(name, {
@@ -64,6 +65,7 @@ function hold(
     document: {
       ...document(name, repository),
       ...(stale ? { inputs: undefined } : {}),
+      ...(parts.length > 0 ? { unmeasuredParts: parts } : {}),
     },
   });
 }
@@ -85,6 +87,57 @@ describe("readSensorResults", () => {
     expect(results.notMeasured).toEqual([]);
     expect(results.measured).toBe(true);
     expect(fakes.sensors.calls).toEqual([]);
+  });
+
+  it("a ran sensor's unmeasured parts are listed and said on stderr", () => {
+    const fakes = createFakes();
+    const repository = breaching("c0ffee");
+
+    hold(fakes, repository, "alpha", false, [
+      { part: "one", reason: "because a" },
+      { part: "two", reason: "because b" },
+    ]);
+    hold(fakes, repository, "beta");
+
+    const { results, said } = read(fakes, repository);
+
+    expect(results.unmeasuredParts).toEqual([
+      { sensor: "alpha", part: "one", reason: "because a" },
+      { sensor: "alpha", part: "two", reason: "because b" },
+    ]);
+    expect(said).toContain(
+      "not measured: alpha did not measure one: because a\n",
+    );
+    expect(said).toContain(
+      "not measured: alpha did not measure two: because b\n",
+    );
+    expect(results.notMeasured).toEqual([]);
+    expect(results.measured).toBe(true);
+  });
+
+  it("a stale sensor contributes no unmeasured parts", () => {
+    const fakes = createFakes();
+    const repository = breaching("c0ffee");
+
+    hold(fakes, repository, "alpha", false, [{ part: "one", reason: "r" }]);
+    hold(fakes, repository, "beta", true, [{ part: "old", reason: "r" }]);
+
+    const { results } = read(fakes, repository);
+
+    expect(results.unmeasuredParts.map((one) => one.part)).toEqual(["one"]);
+    expect(results.notMeasured).toEqual([{ sensor: "beta", state: "stale" }]);
+  });
+
+  it("no sensor carrying parts says nothing", () => {
+    const fakes = createFakes();
+    const repository = breaching("c0ffee");
+
+    hold(fakes, repository, "alpha");
+
+    const { results, said } = read(fakes, repository);
+
+    expect(results.unmeasuredParts).toEqual([]);
+    expect(said.some((line) => line.includes("did not measure"))).toBe(false);
   });
 
   it("a missing and a stale sensor are marked not measured", () => {

@@ -112,6 +112,33 @@ describe("checkRepository", () => {
     expect(report.folderMetrics).toBeNull();
   });
 
+  it("check reports a sensor's unmeasured parts and still measures", () => {
+    const { fakes, say } = worldOf();
+    const repository = breaching("c0ffee");
+    const parts = [{ part: "one", reason: "r" }];
+
+    hold(fakes, "sizes", repository);
+    fakes.findings.stored.set("sizes", {
+      name: "sizes",
+      status: "read",
+      document: {
+        ...documentOf("sizes", repository, []),
+        unmeasuredParts: parts,
+      },
+    });
+
+    const report = checkRepository(
+      checkPortsOf(fakes),
+      say,
+      requestOf(),
+      repository,
+    );
+
+    expect(report.unmeasuredParts).toEqual([{ sensor: "sizes", ...parts[0] }]);
+    expect(report.measured).toBe(true);
+    expect(report.exit).toBe(0);
+  });
+
   it("check marks a never-run sensor not measured and reports measured false", () => {
     const { fakes, say, said } = worldOf();
 

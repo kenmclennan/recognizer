@@ -533,7 +533,7 @@ describe("doctor: registered plugins", () => {
     writeShim(
       fixture.bin,
       "recognizer-sense-mine",
-      manifestFor("sensor", "mine", { protocol: 7, install: "get mine" }),
+      manifestFor("sensor", "mine", { protocol: 8, install: "get mine" }),
     );
 
     const { report, code } = await doctor(fixture);
@@ -544,8 +544,8 @@ describe("doctor: registered plugins", () => {
       code: "plugin-protocol",
       severity: "problem",
     });
-    expect(problem?.line).toContain("protocol 7");
-    expect(problem?.line).toContain("protocols 5 and 6");
+    expect(problem?.line).toContain("protocol 8");
+    expect(problem?.line).toContain("protocols 6 and 7");
     expect(problem?.fix.text).toBe("get mine");
   });
 
@@ -1000,7 +1000,7 @@ describe("doctor: titles name their subject", () => {
     writeShim(
       sensor.bin,
       "recognizer-sense-mine",
-      manifestFor("sensor", "mine", { protocol: 7, display: "Mine" }),
+      manifestFor("sensor", "mine", { protocol: 8, display: "Mine" }),
     );
 
     expect(await titleOf(sensor, "sensors")).toEqual([

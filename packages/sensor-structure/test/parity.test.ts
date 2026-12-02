@@ -74,4 +74,52 @@ describe.skipIf(!HAS_UV)("the structural sensor against core", () => {
     },
     scaledTimeout(120_000),
   );
+
+  const DUPLICATION_OFF = [
+    { part: "duplication", reason: "switched off by the duplication setting" },
+  ];
+
+  it(
+    "the default run carries no unmeasured_parts",
+    () => {
+      const box = world();
+      const plugin = sense(box, scanned(box));
+
+      expect(plugin.status).toBe(0);
+      expect(plugin.document).not.toBeNull();
+      expect("unmeasured_parts" in (plugin.document ?? {})).toBe(false);
+    },
+    scaledTimeout(120_000),
+  );
+
+  it(
+    "a switched-off duplication is listed in the findings file",
+    () => {
+      const box = world();
+      const plugin = sense(box, scanned(box), { duplication: false });
+
+      expect(plugin.status).toBe(0);
+      expect(plugin.document?.unmeasured_parts).toEqual(DUPLICATION_OFF);
+    },
+    scaledTimeout(120_000),
+  );
+
+  it(
+    "a switched-off duplication is listed on the settled event in reporting mode",
+    () => {
+      const box = world();
+      const plugin = sense(
+        box,
+        scanned(box),
+        { duplication: false },
+        null,
+        "4",
+      );
+      const settled = plugin.events.find((one) => one.event === "settled");
+
+      expect(plugin.status).toBe(0);
+      expect(settled?.unmeasured_parts).toEqual(DUPLICATION_OFF);
+    },
+    scaledTimeout(120_000),
+  );
 });
