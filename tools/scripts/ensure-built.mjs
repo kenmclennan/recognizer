@@ -6,6 +6,7 @@ export const REQUIRED_BUILDS = [
   "packages/cli/dist/bin.js",
   "packages/scanners/typescript/dist/bin.js",
   "packages/describers/claude/dist/bin.js",
+  "packages/sensor-structure/dist/bin.js",
 ];
 
 export function missingBuilds(root, exists = existsSync) {
