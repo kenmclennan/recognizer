@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import type { Repository, ScanDocuments } from "@recognizer/core";
+import type { Repository, ScanDocumentRepository } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import {
   SCAN_BREAKING_VERSIONS,
@@ -9,7 +9,7 @@ import {
 import type { ScanDoc } from "./scan-document-types.js";
 import { assemble, languageOfDocument } from "./scan-translator.js";
 
-export class ScanDocumentsAdapter implements ScanDocuments {
+export class ScanDocumentsAdapter implements ScanDocumentRepository {
   readonly schemaVersion = SCAN_SCHEMA_VERSION;
   readonly breakingVersions = SCAN_BREAKING_VERSIONS;
 

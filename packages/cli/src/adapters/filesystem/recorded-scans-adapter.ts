@@ -1,4 +1,4 @@
-import type { RecordedScan, RecordedScans } from "@recognizer/core";
+import type { RecordedScan, RecordedScanRepository } from "@recognizer/core";
 import { ScanCacheAdapter } from "./scan-cache-adapter.js";
 import type { DocumentSelection } from "./scan-document-types.js";
 import { selectionOf } from "./scan-translator.js";
@@ -68,7 +68,7 @@ function recordedOf(text: string): RecordedScan | null {
   };
 }
 
-export class RecordedScansAdapter implements RecordedScans {
+export class RecordedScansAdapter implements RecordedScanRepository {
   constructor(private readonly cache = new ScanCacheAdapter()) {}
 
   read(root: string): readonly RecordedScan[] {

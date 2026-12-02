@@ -314,7 +314,6 @@ describe("core layers", () => {
       "describing/ports/describer-ref.ts",
       "run/ports/scan.ts",
       "visualisation/ports/changes.ts",
-      "visualisation/ports/scan-documents.ts",
       "visualisation/ports/windows.ts",
       "configuration/ports/setup-files.ts",
       "configuration/ports/survey-plugins.ts",
@@ -680,5 +679,30 @@ describe("core layers", () => {
     ).toEqual(["run/x"]);
     expect(files.length).toBeGreaterThan(0);
     expect(missing(root, files)).toEqual([]);
+  });
+
+  it("scan persistence is declared in the domain", () => {
+    const root = readFileSync(join(source, "index.ts"), "utf8");
+
+    expect(
+      existsSync(join(domain, "history/recorded-scan-repository.ts")),
+    ).toBe(true);
+    expect(
+      existsSync(join(domain, "visualisation/scan-document-repository.ts")),
+    ).toBe(true);
+    expect(
+      existsSync(join(application, "history/ports/recorded-scans.ts")),
+    ).toBe(false);
+    expect(
+      existsSync(join(application, "visualisation/ports/scan-documents.ts")),
+    ).toBe(false);
+    expect(root).toContain(
+      'export * from "./domain/history/recorded-scan-repository.js";',
+    );
+    expect(root).toContain(
+      'export * from "./domain/visualisation/scan-document-repository.js";',
+    );
+    expect(root).not.toContain("ports/recorded-scans.js");
+    expect(root).not.toContain("ports/scan-documents.js");
   });
 });

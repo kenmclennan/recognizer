@@ -1,6 +1,6 @@
-import type { Repository } from "../../../domain/repository.js";
+import type { Repository } from "../repository.js";
 
-export interface ScanDocuments {
+export interface ScanDocumentRepository {
   readonly schemaVersion: number;
   readonly breakingVersions: readonly number[];
   text(path: string): string;

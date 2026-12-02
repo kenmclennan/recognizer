@@ -23,7 +23,7 @@ import {
   type Scan,
   type ScanCacheRepository,
   type ScanChangesPoll,
-  type ScanDocuments,
+  type ScanDocumentRepository,
   type Scratch,
   type StopOwner,
   type StructureRepository,
@@ -132,7 +132,7 @@ export interface ServiceOptions {
     git?: Git;
     scratch?: Scratch;
     cache?: ScanCacheRepository;
-    documents?: ScanDocuments;
+    documents?: ScanDocumentRepository;
     staging?: ScopeStaging;
   };
 }
@@ -152,7 +152,7 @@ export class Service {
   private readonly shared: Io;
   private readonly polls: Polls;
   private readonly cache: ScanCacheRepository;
-  private readonly documents: ScanDocuments;
+  private readonly documents: ScanDocumentRepository;
   private readonly staging: ScopeStaging;
   private readonly planner: Scan;
   private readonly historical: HistoricalPorts;

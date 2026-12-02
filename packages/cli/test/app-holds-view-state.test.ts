@@ -120,4 +120,23 @@ describe("the app holds only view state", () => {
 
     expect(hits).toEqual([]);
   });
+
+  it("the_app_ships_no_node_file_access", () => {
+    expect(grep(["-lE", 'from "node:', "--", "packages/app/src"])).toEqual([
+      "packages/app/src/look-page.ts",
+    ]);
+
+    expect(
+      grep([
+        "-l",
+        "-F",
+        "look-page",
+        "--",
+        "packages/app/src",
+        "packages/app/index.html",
+        "packages/app/vite.config.ts",
+        "packages/app/src-tauri",
+      ]),
+    ).toEqual([]);
+  });
 });

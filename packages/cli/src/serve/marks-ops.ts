@@ -11,7 +11,7 @@ import {
   rangeMembers,
   readChangeRange,
   repositoryOfScans,
-  type ScanDocuments,
+  type ScanDocumentRepository,
   scansAtCommit,
 } from "@recognizer/core";
 import { ArgsError } from "./wire.js";
@@ -37,7 +37,7 @@ function fileChangesOf(
 }
 
 async function scansOf(
-  documents: ScanDocuments,
+  documents: ScanDocumentRepository,
   ports: HistoricalPorts,
   root: string,
   commit: string | null,
@@ -52,7 +52,7 @@ async function scansOf(
 }
 
 export async function viewMarks(
-  documents: ScanDocuments,
+  documents: ScanDocumentRepository,
   ports: HistoricalPorts,
   root: string,
   base: string,
@@ -78,7 +78,7 @@ export async function viewMarks(
 }
 
 export async function viewMembers(
-  documents: ScanDocuments,
+  documents: ScanDocumentRepository,
   ports: HistoricalPorts,
   root: string,
   base: string,

@@ -1,6 +1,6 @@
+import type { RecordedScan } from "../../domain/history/recorded-scan-repository.js";
 import type { WindowBaselines } from "../../domain/history/window-baselines.js";
 import { adoptScanBaseline } from "./adopt-scan-baseline.js";
-import type { RecordedScan } from "./ports/recorded-scans.js";
 import type { ScanBaselinePorts } from "./scan-baseline-ports.js";
 import { takeScanOrigin } from "./take-scan-origin.js";
 
