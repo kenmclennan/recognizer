@@ -505,9 +505,6 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
     ...unplanned,
     plannedMs: plannedMsOf(answered?.parts ?? []),
   };
-  const plain = sensors
-    .filter(({ runsTests }) => !runsTests)
-    .map(({ name }) => name);
   const titles = new Map<string, string>([
     [DESCRIBE_KEY, DESCRIBE_TITLE],
     ...sensors.map((one): [string, string] => [one.name, one.title]),
@@ -644,12 +641,7 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
         row.state.kind === "current" && row.state.at !== null
           ? { icon: full.icon, text: ageText(row.state.at, input.now, "short") }
           : full;
-      const isTicked =
-        row.key === DESCRIBE_KEY
-          ? input.ticks.describe
-          : sensor?.runsTests === true
-            ? input.ticks.armed.includes(row.key)
-            : (input.ticks.ticked ?? plain).includes(row.key);
+      const isTicked = freshness.ticked(row.key);
 
       if (sensorSettingsError !== null && sensor !== undefined) {
         return {

@@ -1055,6 +1055,94 @@ describe("scanPanel ticks", () => {
       model.rows.filter((row) => row.ticked).map((row) => row.key),
     ).toEqual([]);
   });
+
+  describe("a test-running sensor's checkbox outside its fold", () => {
+    const SUITED = `${CONFIG}tests:
+  - name: unit
+    language: python
+    directory: tests/unit
+    command: pytest
+    coverage: { path: coverage.xml, format: lcov }
+`;
+
+    const shapes: {
+      armed: string[];
+      suites: ScanTicks["suites"];
+      ticked: boolean;
+    }[] = [
+      {
+        armed: ["crap"],
+        suites: { crap: { ticked: [], known: ["unit"] } },
+        ticked: false,
+      },
+      {
+        armed: ["crap"],
+        suites: { crap: { ticked: ["unit"], known: ["unit"] } },
+        ticked: true,
+      },
+      { armed: ["crap"], suites: {}, ticked: true },
+      { armed: [], suites: {}, ticked: false },
+    ];
+
+    const failed = {
+      run: run({ failures: { crap: "boom" }, ranAt: { crap: NOW } }),
+    };
+
+    it.each([
+      {
+        state: "checking",
+        text: "checking",
+        build: (given: PanelInput) =>
+          scanPanelAsked({ ...given, freshness: {} }),
+      },
+      {
+        state: "failed",
+        text: "failed, just now",
+        build: (given: PanelInput) => scanPanel({ ...given, ...failed }),
+      },
+      {
+        state: "settings error",
+        text: "settings error",
+        build: (given: PanelInput) =>
+          scanPanel({
+            ...given,
+            configProblem: "tests: unit needs a language",
+          }),
+      },
+    ])("shows core's tick on a $state row", ({ text, build }) => {
+      for (const shape of shapes) {
+        const given = input({ config: configOf(SUITED) });
+        const model = build({
+          ...given,
+          ticks: { ...given.ticks, armed: shape.armed, suites: shape.suites },
+        });
+        const row = model.rows.find(({ key }) => key === "crap");
+
+        expect(row?.fold).toBeNull();
+        expect(row?.text.text).toBe(text);
+        expect(row?.ticked).toBe(shape.ticked);
+        expect(row?.tick).toBe(shape.ticked ? "on" : "off");
+        expect(row?.ticked).toBe(model.freshness.ticked("crap"));
+      }
+    });
+
+    it("keeps the armed tick for a sensor without suites", () => {
+      const given = input(failed);
+      const tickedWith = (armed: string[]) => {
+        const row = scanPanel({
+          ...given,
+          ticks: { ...given.ticks, armed },
+        }).rows.find(({ key }) => key === "crap");
+
+        expect(row?.fold).toBeNull();
+
+        return row?.ticked;
+      };
+
+      expect(tickedWith(["crap"])).toBe(true);
+      expect(tickedWith([])).toBe(false);
+    });
+  });
 });
 
 function phasesFor(
