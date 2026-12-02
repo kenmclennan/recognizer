@@ -630,16 +630,14 @@ export function showExplorer(
   let notePending: { focus: NoteFocus; draft: string } | null = null;
   let canvasNotes: CanvasNotes | undefined;
   let canvasNotesKey = "";
-  const publishedSentences = (sensor: string) =>
-    loaded.split[sensor]?.sentences ?? {};
-  let allFindings = findingRows(health.documents, publishedSentences);
-  let hiddenRows = findingRows(health.hidden, publishedSentences);
+  let allFindings = findingRows(health.documents);
+  let hiddenRows = findingRows(health.hidden);
 
   function refreshHealth() {
     health = computeHealth(loaded);
     described = describeTree(root, health);
-    allFindings = findingRows(health.documents, publishedSentences);
-    hiddenRows = findingRows(health.hidden, publishedSentences);
+    allFindings = findingRows(health.documents);
+    hiddenRows = findingRows(health.hidden);
   }
 
   let orientedFinding: string | null = remembered?.findings.oriented ?? null;

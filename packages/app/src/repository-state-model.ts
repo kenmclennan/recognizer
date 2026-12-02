@@ -261,7 +261,6 @@ export function storedResultsOf(documents: ResultDocuments): StoredResults {
         shown: one.shown,
         hidden: one.hidden,
         visible: one.visible,
-        sentences: one.sentences,
         measured: one.measured,
         suites: one.suites,
       });

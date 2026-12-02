@@ -856,7 +856,6 @@ describe("findings", () => {
     principle,
     sensor: "structure",
     reported: false,
-    published: null,
     record: Finding.stored({
       id: `${severity}-${summary}`,
       kind: "rule",

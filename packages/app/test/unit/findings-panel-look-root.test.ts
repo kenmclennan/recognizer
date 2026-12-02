@@ -1,7 +1,7 @@
-import { CORE_FINDING_GROUPS } from "@recognizer/core";
 import { beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { sensorProgram } from "../../../cli/test/support/index";
+import { findingEntries } from "../../../sensor-structure/src/sentences";
 import { collectFacts, FAKE_WORKER, here, webkit } from "../../src/look-page";
 import { structureDocumentOf } from "../fixtures";
 import {
@@ -12,6 +12,10 @@ import {
 } from "../look-root";
 import { repositoryFrom } from "./repository-from";
 import { documentText } from "./sensor-findings-from";
+
+const POLICY_GROUP = findingEntries().find(
+  (entry) => entry.kind === "rule-violation",
+)?.group;
 
 const IDS = ["app/a.py", "app/b.py", "lib/c.py"];
 const LONG_NAME = `${"a-very-long-module-name-".repeat(5)}x.py`;
@@ -770,8 +774,8 @@ describe.skipIf(webkit === undefined)("the Findings panel", () => {
     expect(f.info.hiddenAtRest).toBe(true);
     expect(f.info.focused.shown).toBe(true);
     expect(f.info.focused.lines).toEqual([
-      `What it means${CORE_FINDING_GROUPS[0]?.means}`,
-      `What to do${CORE_FINDING_GROUPS[0]?.todo}`,
+      `What it means${POLICY_GROUP?.means}`,
+      `What to do${POLICY_GROUP?.todo}`,
     ]);
     expect(f.info.focused.focusColor).toBe(f.info.focused.sel);
     expect(f.info.blurred).toBe(true);

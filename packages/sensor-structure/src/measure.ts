@@ -1,5 +1,4 @@
 import {
-  coreSentenceOf,
   functionLengths,
   grammarFor,
   LanguageBehaviour,
@@ -27,7 +26,6 @@ export interface Measured {
   commit: string | null;
   modified: boolean;
   files: number;
-  summaries: string[];
   values: OverlayValues;
   overlayInputs: Record<string, string>;
   unmeasuredParts: UnmeasuredPart[];
@@ -92,9 +90,6 @@ export async function measure(
     commit: measured.commit,
     modified: measured.modified,
     files: repository.files.length,
-    summaries: measured.sensed.document.findings.map(
-      (finding) => coreSentenceOf(finding) ?? finding.summary,
-    ),
     values,
     overlayInputs: overlayInputs(repository, values),
     unmeasuredParts: unmeasuredPartsOf(settings.structure),

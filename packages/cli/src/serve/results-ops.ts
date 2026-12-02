@@ -1,5 +1,4 @@
 import {
-  coreSentenceOf,
   type DocumentFreshness,
   documentFreshness,
   type Finding,
@@ -41,7 +40,6 @@ export interface PluginResults {
   shown: Finding[] | null;
   hidden: Finding[] | null;
   visible: Finding[] | null;
-  sentences: Record<string, string> | null;
   suites: SuiteStanding[] | null;
 }
 
@@ -54,23 +52,6 @@ export interface ResultsAnswer {
   selections: SelectionStandings;
   refusals: Record<string, SensorRefusal>;
   lastRun: string | null;
-}
-
-function sentencesOf(
-  visible: readonly Finding[],
-  hidden: readonly Finding[],
-): Record<string, string> {
-  const sentences: Record<string, string> = {};
-
-  for (const finding of [...visible, ...hidden]) {
-    const sentence = coreSentenceOf(finding);
-
-    if (sentence !== null) {
-      sentences[finding.id] = sentence;
-    }
-  }
-
-  return sentences;
 }
 
 export function readPluginResults(
@@ -96,7 +77,6 @@ export function readPluginResults(
       shown: null,
       hidden: null,
       visible: null,
-      sentences: null,
       suites: null,
     };
 
@@ -140,7 +120,6 @@ export function readPluginResults(
       held.shown = split.shown;
       held.hidden = split.hidden;
       held.visible = visibleFindings(split.shown, accepted);
-      held.sentences = sentencesOf(held.visible, split.hidden);
       held.suites = suiteStandings(one.document.suites);
     }
   }

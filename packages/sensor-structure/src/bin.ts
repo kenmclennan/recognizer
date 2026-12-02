@@ -16,6 +16,7 @@ import {
 } from "./manifest.js";
 import { measure } from "./measure.js";
 import { overlayDocument } from "./overlay.js";
+import { declaredSentenceOf } from "./sentences.js";
 import { parseSettings, UsageError } from "./settings.js";
 
 const VERBS = "manifest, check, run, guide";
@@ -138,8 +139,8 @@ async function run(args: string[]): Promise<number> {
       : {}),
   });
 
-  for (const [index, record] of document.findings.entries()) {
-    record.summary = measured.summaries[index] ?? record.summary;
+  for (const record of document.findings) {
+    record.summary = declaredSentenceOf(record);
   }
 
   validateFindings(document, { name: NAME, commit });

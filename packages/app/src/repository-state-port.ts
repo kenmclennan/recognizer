@@ -27,7 +27,6 @@ export type PluginResults = {
   shown: Finding[] | null;
   hidden: Finding[] | null;
   visible: Finding[] | null;
-  sentences: Record<string, string> | null;
   suites: SuiteStanding[] | null;
 };
 

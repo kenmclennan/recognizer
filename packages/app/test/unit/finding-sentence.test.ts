@@ -1,19 +1,18 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { coreSentenceOf } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { buildCatalog } from "../../src/finding-catalog";
+import { EMPTY_CATALOG } from "../../src/finding-catalog";
 import { sentenceOf } from "../../src/finding-sentence";
 import { findingRows } from "../../src/findings-order";
-import { installedSensors } from "../fixtures";
+import { structureCatalog } from "../fixtures";
 import {
   type FindingLiteral,
   findingFrom,
   sensorFindingsFrom,
 } from "./sensor-findings-from";
 
-const CATALOG = buildCatalog({ status: "ok", sensors: installedSensors() });
+const CATALOG = structureCatalog();
 
 const srcUrl = new URL("../../src/index.ts", import.meta.url).href;
 
@@ -65,10 +64,7 @@ function record(over: FindingLiteral) {
 const sentence = (over: FindingLiteral, reported = false) => {
   const found = record(over);
 
-  return sentenceOf(
-    { record: found, reported, published: coreSentenceOf(found) },
-    CATALOG,
-  );
+  return sentenceOf({ record: found, reported }, CATALOG);
 };
 
 describe("the committed findings examples", () => {
@@ -77,14 +73,7 @@ describe("the committed findings examples", () => {
 
     expect(
       rows.map((row) =>
-        sentenceOf(
-          {
-            record: row.record,
-            reported: row.reported,
-            published: coreSentenceOf(row.record),
-          },
-          CATALOG,
-        ),
+        sentenceOf({ record: row.record, reported: row.reported }, CATALOG),
       ),
     ).toEqual(PINNED);
   });
@@ -99,6 +88,21 @@ describe("the committed findings examples", () => {
 });
 
 describe("sentenceOf", () => {
+  it("uses the stored summary for a structural kind when the catalog is empty", () => {
+    const orphan = record({
+      kind: "orphan",
+      summary: "s",
+      evidence: { modules: ["app/x.py"] },
+    });
+
+    expect(sentenceOf({ record: orphan, reported: false }, EMPTY_CATALOG)).toBe(
+      "s",
+    );
+    expect(sentenceOf({ record: orphan, reported: false }, CATALOG)).toBe(
+      "x.py is imported by nothing and is not an entry point; a library can list its public API in warnings.orphan.entry_points.",
+    );
+  });
+
   it("says unknown coverage when the crap finding has none", () => {
     expect(
       sentence({

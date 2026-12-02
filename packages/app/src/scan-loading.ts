@@ -35,7 +35,6 @@ export type Loaded = {
       shown: Finding[];
       hidden: Finding[];
       visible: Finding[];
-      sentences?: Record<string, string>;
     }
   >;
   standing: Record<string, ModuleStanding>;

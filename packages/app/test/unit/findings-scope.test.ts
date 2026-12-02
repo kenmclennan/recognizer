@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { groupsOf } from "../../src/findings-groups";
 import { findingRows } from "../../src/findings-order";
 import { scopeCaption, scopedRows, scopeOf } from "../../src/findings-scope";
+import { structureCatalog } from "../fixtures";
 
 function record(
   id: string,
@@ -80,7 +81,10 @@ describe("counts over the shown findings only", () => {
 
   it("counts each group over the shown findings and hides an emptied group", () => {
     expect(
-      groupsOf(shown).map((group) => [group.name, group.rows.length]),
+      groupsOf(shown, structureCatalog()).map((group) => [
+        group.name,
+        group.rows.length,
+      ]),
     ).toEqual([
       ["Breaks the policy", 1],
       ["Orphan", 1],

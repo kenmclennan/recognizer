@@ -1,18 +1,14 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import {
-  CORE_FINDING_GROUPS,
-  Finding,
-  type SensorFindings,
-} from "@recognizer/core";
+import { Finding, type SensorFindings } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { buildCatalog, EMPTY_CATALOG } from "../../src/finding-catalog";
+import { EMPTY_CATALOG } from "../../src/finding-catalog";
 import { sentenceOf } from "../../src/finding-sentence";
 import { groupsOf, ownerOf, withEmptyGroups } from "../../src/findings-groups";
 import { findingRows } from "../../src/findings-order";
-import { installedSensors } from "../fixtures";
+import { structureCatalog } from "../fixtures";
 
-const CATALOG = buildCatalog({ status: "ok", sensors: installedSensors() });
+const CATALOG = structureCatalog();
 
 function record(
   id: string,
@@ -50,7 +46,7 @@ const names = (documents: SensorFindings[], catalog = CATALOG) =>
   groupsOf(findingRows(documents), catalog).map((group) => group.name);
 
 describe("groupsOf", () => {
-  it("returns the fixed order and omits empty groups", () => {
+  it("orders groups by installed sensor display name and omits empty groups", () => {
     const all = [
       record("lc", "coverage"),
       record("mu", "mutation"),
@@ -63,14 +59,14 @@ describe("groupsOf", () => {
     ];
 
     expect(names([document("structure", all)])).toEqual([
+      "C.R.A.P.",
+      "Low coverage",
+      "Mutations",
       "Breaks the policy",
       "Import cycle",
       "Orphan",
       "Unused exports",
       "Duplicated code",
-      "C.R.A.P.",
-      "Low coverage",
-      "Mutations",
     ]);
     expect(names([document("structure", [record("or", "orphan")])])).toEqual([
       "Orphan",
@@ -196,7 +192,7 @@ describe("groupsOf", () => {
     expect(groups[0]?.rows).toHaveLength(2);
   });
 
-  it("gives the three installed sensors' keys in the order crap, coverage, mutation after the structure groups", () => {
+  it("gives the three installed sensors' keys in the order crap, coverage, mutation before the structure groups", () => {
     const groups = groupsOf(
       findingRows([
         document("t", [
@@ -210,10 +206,10 @@ describe("groupsOf", () => {
     );
 
     expect(groups.map((group) => group.key)).toEqual([
-      "kind:orphan",
       "kind:crap",
       "kind:coverage",
       "kind:mutation",
+      "kind:orphan",
     ]);
   });
 
@@ -247,6 +243,23 @@ describe("groupsOf", () => {
     ]);
   });
 
+  it("gives structural kinds the generic group and no help when the catalog is empty", () => {
+    const groups = groupsOf(
+      findingRows([
+        document("structure", [
+          record("rv", "rule-violation"),
+          record("cy", "cycle"),
+        ]),
+      ]),
+      EMPTY_CATALOG,
+    );
+
+    expect(groups.map((group) => [group.key, group.name, group.help])).toEqual([
+      ["kind:cycle", "Cycle", null],
+      ["kind:rule-violation", "Rule violation", null],
+    ]);
+  });
+
   it("marks a group red when a row is a violation and keeps rule-violation first", () => {
     const groups = groupsOf(
       findingRows([
@@ -257,6 +270,7 @@ describe("groupsOf", () => {
           record("v", "rule-violation", "violation"),
         ]),
       ]),
+      CATALOG,
     );
 
     expect(groups.map((group) => [group.name, group.severity])).toEqual([
@@ -282,11 +296,11 @@ describe("withEmptyGroups", () => {
     );
 
     expect(groups.map((group) => [group.key, group.rows.length])).toEqual([
-      ["kind:orphan", 1],
-      ["kind:duplication", 1],
       ["kind:crap", 0],
       ["kind:coverage", 0],
       ["kind:mutation", 0],
+      ["kind:orphan", 1],
+      ["kind:duplication", 1],
     ]);
   });
 
@@ -296,11 +310,17 @@ describe("withEmptyGroups", () => {
     expect(
       withEmptyGroups(groups, () => true, CATALOG).map((g) => g.key),
     ).toEqual([
-      "kind:orphan",
-      "kind:duplication",
       "kind:crap",
       "kind:coverage",
       "kind:mutation",
+      "kind:rule-violation",
+      "kind:cycle",
+      "kind:orphan",
+      "kind:unused_exports",
+      "kind:private_imports",
+      "kind:long_function",
+      "kind:complexity",
+      "kind:duplication",
     ]);
     expect(withEmptyGroups(groups, () => false, CATALOG)).toEqual(groups);
   });
@@ -346,36 +366,32 @@ describe("complexity group", () => {
 });
 
 describe("withEmptyGroups with an empty catalog", () => {
-  it("adds only the structure sensor's duplication group", () => {
+  it("adds no group", () => {
     const groups = withEmptyGroups([], () => true, EMPTY_CATALOG);
 
-    expect(groups.map((g) => g.key)).toEqual(["kind:duplication"]);
+    expect(groups.map((g) => g.key)).toEqual([]);
   });
 });
 
 describe("ownerOf", () => {
   it("names the structure sensor for duplication and no one for another kind", () => {
-    expect(ownerOf(EMPTY_CATALOG, "kind:duplication")).toBe("duplication");
-    expect(ownerOf(EMPTY_CATALOG, "kind:cycle")).toBeUndefined();
+    expect(ownerOf(CATALOG, "kind:duplication")).toBe("structure");
+    expect(ownerOf(EMPTY_CATALOG, "kind:duplication")).toBeUndefined();
+    expect(ownerOf(CATALOG, "kind:flaky_thing")).toBeUndefined();
   });
 });
 
-describe("core finding groups", () => {
-  const entries = CORE_FINDING_GROUPS;
+describe("the structure sensor's finding groups", () => {
+  const entries = CATALOG.groups.filter((one) => one.sensor === "structure");
 
   it("is what groupsOf names, orders and explains", () => {
-    const all = entries.map((one, index) =>
-      record(`r${index}`, one.key.slice("kind:".length)),
-    );
-    const groups = groupsOf(
-      findingRows([document("structure", all)]),
-      EMPTY_CATALOG,
-    );
+    expect(entries).toHaveLength(8);
+
+    const all = entries.map((one, index) => record(`r${index}`, one.pattern));
+    const groups = groupsOf(findingRows([document("structure", all)]), CATALOG);
 
     expect(groups.map((g) => g.name)).toEqual(entries.map((one) => one.name));
-    expect(groups.map((g) => g.help)).toEqual(
-      entries.map((one) => ({ means: one.means, todo: one.todo })),
-    );
+    expect(groups.map((g) => g.help)).toEqual(entries.map((one) => one.help));
   });
 
   it("gives no help to a reported group or an unknown kind", () => {
@@ -410,10 +426,10 @@ describe("core finding groups", () => {
 
     expect(row).toBeDefined();
 
-    const every = [
-      ...entries,
-      ...CATALOG.groups.map((one) => ({ name: one.name, ...one.help })),
-    ];
+    const every = CATALOG.groups.map((one) => ({
+      name: one.name,
+      ...one.help,
+    }));
 
     for (const one of every) {
       expect(row).toContain(one.name);

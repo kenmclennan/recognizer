@@ -1,3 +1,9 @@
+import {
+  type FindingEntry,
+  renderSentence,
+  type SentenceRecord,
+} from "@recognizer/core";
+
 const MEMBER = "evidence.members.0";
 const MEASURES = "evidence.measures";
 
@@ -294,4 +300,12 @@ export function findingEntries() {
     help: group.means,
     sentence: group.sentence(),
   }));
+}
+
+export function declaredSentenceOf(record: SentenceRecord): string {
+  const entry = (findingEntries() as FindingEntry[]).find(
+    (candidate) => candidate.kind === record.kind,
+  );
+
+  return entry === undefined ? record.summary : renderSentence(entry, record);
 }

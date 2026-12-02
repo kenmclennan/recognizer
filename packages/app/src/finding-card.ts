@@ -122,10 +122,7 @@ export function cardOf(
     id: row.id,
     name: subject.name,
     folder: subject.folder,
-    sentence: sentenceOf(
-      { record, reported: row.reported, published: row.published },
-      catalog,
-    ),
+    sentence: sentenceOf({ record, reported: row.reported }, catalog),
     rows,
   };
 }
