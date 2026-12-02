@@ -1,12 +1,12 @@
-import type {
-  PluginFailure,
-  PluginPhase,
-  PluginRunState,
-  PluginTally,
-  RunView,
-} from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { runChangesBetween } from "../../src/run-snapshot-events";
+import {
+  type PluginFailure,
+  type PluginPhase,
+  type PluginRunState,
+  type PluginTally,
+  type RunView,
+  runChangesBetween,
+} from "../../src/index.js";
 
 type Spec = [string, PluginRunState, PluginPhase?];
 

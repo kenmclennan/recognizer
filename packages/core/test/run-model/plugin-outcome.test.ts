@@ -3,8 +3,13 @@ import {
   outcomesAfter,
   type PluginEnd,
   type PluginOutcome,
+  type PluginPhase,
+  type PluginRunState,
   type PluginRunView,
+  pluginBegan,
+  pluginEnded,
   pluginEndOf,
+  pluginFailureReason,
   Run,
   type RunReport,
   type RunView,
@@ -116,5 +121,88 @@ describe("plugin outcome", () => {
     expect(Object.keys(outcomesAfter({}, withExtract, ended, 1))).toEqual([
       "crap",
     ]);
+  });
+});
+
+function plugin(
+  state: PluginRunState,
+  more: Partial<PluginRunView> = {},
+  phase: PluginPhase = "sense",
+): PluginRunView {
+  return {
+    name: "crap",
+    phase,
+    state,
+    progress: null,
+    stage: null,
+    estimateMs: null,
+    effectiveEstimate: null,
+    failure: null,
+    tally: null,
+    durationMs: null,
+    ...more,
+  };
+}
+
+const STAGE = { name: "build", index: 1, of: 3 };
+
+const FIRST_FAILURE = {
+  ok: 1,
+  failed: 1,
+  firstFailure: { item: "a.ts", reason: "timed out" },
+};
+
+describe("plugin lifecycle", () => {
+  it("pluginBegan: running, finished and failed have begun and queued has not", () => {
+    expect(pluginBegan(plugin("running"))).toBe(true);
+    expect(pluginBegan(plugin("finished"))).toBe(true);
+    expect(pluginBegan(plugin("failed"))).toBe(true);
+    expect(pluginBegan(plugin("queued"))).toBe(false);
+  });
+
+  it("pluginBegan: a stopped plugin has begun only with progress or a stage", () => {
+    expect(
+      pluginBegan(
+        plugin("stopped", { progress: { done: 1, total: 2, unit: "files" } }),
+      ),
+    ).toBe(true);
+    expect(pluginBegan(plugin("stopped", { stage: STAGE }))).toBe(true);
+    expect(pluginBegan(plugin("stopped"))).toBe(false);
+  });
+
+  it("pluginEnded: finished, failed and stopped have ended and running has not", () => {
+    expect(pluginEnded(plugin("finished"))).toBe(true);
+    expect(pluginEnded(plugin("failed"))).toBe(true);
+    expect(pluginEnded(plugin("stopped"))).toBe(true);
+    expect(pluginEnded(plugin("running"))).toBe(false);
+  });
+
+  it("pluginFailureReason: a describe plugin falls back to its first failed file, then failed", () => {
+    expect(
+      pluginFailureReason(
+        plugin(
+          "failed",
+          {
+            failure: { reason: "no model", diagnosis: null },
+            tally: FIRST_FAILURE,
+          },
+          "describe",
+        ),
+      ),
+    ).toBe("no model");
+    expect(
+      pluginFailureReason(
+        plugin("stopped", { tally: FIRST_FAILURE }, "describe"),
+      ),
+    ).toBe("timed out");
+    expect(pluginFailureReason(plugin("failed", {}, "describe"))).toBe(
+      "failed",
+    );
+  });
+
+  it("pluginFailureReason: a sense plugin ignores its tally", () => {
+    expect(
+      pluginFailureReason(plugin("failed", { tally: FIRST_FAILURE }, "sense")),
+    ).toBe("failed");
   });
 });
