@@ -69,6 +69,15 @@ describe("recognizer help plugin-guide", () => {
     expect(guide).toContain("never fails the run");
   });
 
+  it("says adding an optional manifest key is not breaking", () => {
+    const guide = pluginGuide();
+
+    expect(guide).toContain(
+      "Adding an optional key to the manifest is not a breaking change",
+    );
+    expect(guide).toContain("ignores it");
+  });
+
   it("documents the optional start counts", () => {
     expect(pluginGuide()).toContain("queued");
     expect(pluginGuide()).toContain("not_measured");

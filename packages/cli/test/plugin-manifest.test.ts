@@ -244,6 +244,17 @@ describe("the section, scope and switch keys of a setting", () => {
     expect(validateManifest(withSetting({ switch: {} }))).not.toBeNull();
   });
 
+  it("accepts a switch form beside a key it does not know", () => {
+    expect(
+      validateManifest(
+        withSetting({ switch: { key: "warnings.cycle", later_key: 1 } }),
+      ),
+    ).toBeNull();
+    expect(
+      validateManifest(withSetting({ switch: { later_key: 1 } })),
+    ).not.toBeNull();
+  });
+
   it("refuses switch value true without off", () => {
     expect(
       validateManifest(withSetting({ switch: { value: true } })),

@@ -8,6 +8,9 @@ import {
   type SectionEntry,
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
+import keySchema from "../../generated/config-keys.schema.json" with {
+  type: "json",
+};
 import { manifestPorts } from "../../manifest-ports.js";
 
 interface Published {
@@ -18,18 +21,13 @@ interface Published {
 
 const SENSORS_OWNER = "sensors";
 
-const DISPLAY_FIELDS = new Set([
-  "label",
-  "labels",
-  "unit",
-  "units",
-  "order",
-  "limit",
-  "section",
-  "scope",
-  "switch",
-  "choices_by",
-]);
+const KEY_FIELDS = new Set(
+  Object.keys(keySchema.properties.keys.items.properties),
+);
+
+const SECTION_FIELDS = new Set(
+  Object.keys(keySchema.properties.sections.items.properties),
+);
 
 const PLACEHOLDER = /<([a-z][a-z0-9_]*)>/g;
 
@@ -51,10 +49,16 @@ function keysOf(sensor: InstalledSensorEntry): string[] {
   ];
 }
 
-function undisplayed(entry: KeyEntry): KeyEntry {
+function only<T>(fields: Set<string>, entry: T): T {
   return Object.fromEntries(
-    Object.entries(entry).filter(([name]) => !DISPLAY_FIELDS.has(name)),
-  ) as unknown as KeyEntry;
+    Object.entries(entry as Record<string, unknown>).filter(([name]) =>
+      fields.has(name),
+    ),
+  ) as T;
+}
+
+function keyEntryOf(entry: KeyEntry): KeyEntry {
+  return only(KEY_FIELDS, entry);
 }
 
 function sameEntry(a: unknown, b: unknown): boolean {
@@ -145,8 +149,11 @@ export class KeyOwnersAdapter implements KeyOwners {
       }
 
       if (sensor.suite_keys !== undefined) {
-        const section = sensor.suite_keys.section as SectionEntry;
-        const entries = (sensor.suite_keys.keys as KeyEntry[]).map(undisplayed);
+        const section = only(
+          SECTION_FIELDS,
+          sensor.suite_keys.section as SectionEntry,
+        );
+        const entries = (sensor.suite_keys.keys as KeyEntry[]).map(keyEntryOf);
         const clash =
           (sections.has(section.key) &&
           !sameEntry(sections.get(section.key), section)
@@ -187,10 +194,8 @@ export class KeyOwnersAdapter implements KeyOwners {
       }
 
       for (const entry of sensor.settings as KeyEntry[]) {
-        const published = undisplayed(entry);
-
         keys.push({
-          ...published,
+          ...keyEntryOf(entry),
           key: `sensors.${id}.${entry.key}`,
         });
       }
