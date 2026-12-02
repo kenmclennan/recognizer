@@ -68,7 +68,7 @@ const sentence = (over: FindingLiteral, reported = false) => {
 };
 
 describe("the committed findings examples", () => {
-  it("render exactly the 11 pinned sentences", () => {
+  it("render exactly the 10 pinned sentences", () => {
     const rows = FILES.flatMap((name) => findingRows([load(name)]));
 
     expect(
