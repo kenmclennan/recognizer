@@ -30,6 +30,7 @@ import {
   readSensorResults,
   type SensorResults,
   type SensorStatus,
+  type UnmeasuredPartNote,
 } from "../sensing/read-sensor-results.js";
 import type { Say } from "../shared/ports/process.js";
 import type { RepositoryFiles } from "../shared/ports/repository-files.js";
@@ -77,6 +78,7 @@ export interface CheckReport {
   folderMetrics: CouplingRow[] | null;
   measured: boolean;
   notMeasured: NotMeasured[];
+  unmeasuredParts: UnmeasuredPartNote[];
   sensors: SensorStatus[];
   unknownFiles: UnknownFiles | null;
   partlyChecked: PartlyChecked[];
@@ -222,6 +224,7 @@ export function reportOver(
     folderMetrics: results.measured ? folderMetrics : null,
     measured: results.measured,
     notMeasured: results.notMeasured,
+    unmeasuredParts: results.unmeasuredParts,
     sensors: results.sensors,
     unknownFiles,
     partlyChecked,

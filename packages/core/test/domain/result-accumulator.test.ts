@@ -103,6 +103,31 @@ describe("result accumulator", () => {
     expect(document.partial).toBeUndefined();
   });
 
+  it("a_settled_unmeasured_parts_reaches_the_rendered_document", () => {
+    const held = accumulator();
+    const parts = [{ part: "p", reason: "r" }];
+
+    held.take(START);
+    held.take({ event: "result", findings: [finding("crap:a")] });
+    held.take({ ...SETTLED, unmeasured_parts: parts });
+
+    expect(held.complete({ modified: true }).document.unmeasured_parts).toEqual(
+      parts,
+    );
+  });
+
+  it("a_settled_event_without_unmeasured_parts_renders_none", () => {
+    const held = accumulator();
+
+    held.take(START);
+    held.take({ event: "result", findings: [finding("crap:a")] });
+    held.take(SETTLED);
+
+    const { document } = held.complete({ modified: true });
+
+    expect("unmeasured_parts" in document).toBe(false);
+  });
+
   it("an_undeclared_metric_is_refused", () => {
     const held = accumulator();
 

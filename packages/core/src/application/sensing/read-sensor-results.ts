@@ -30,10 +30,17 @@ export interface NotMeasured {
   state: "missing" | "stale";
 }
 
+export interface UnmeasuredPartNote {
+  sensor: string;
+  part: string;
+  reason: string;
+}
+
 export interface SensorResults {
   documents: SensorFindings[];
   sensors: SensorStatus[];
   notMeasured: NotMeasured[];
+  unmeasuredParts: UnmeasuredPartNote[];
   measured: boolean;
   coupling: Coupling;
   hiddenKeys: Set<string>;
@@ -53,6 +60,7 @@ export function readSensorResults(
   const registered = ports.catalog.sensorsInEffect().map(({ name }) => name);
   const sensors: SensorStatus[] = [];
   const documents: SensorFindings[] = [];
+  const unmeasuredParts: UnmeasuredPartNote[] = [];
   const hiddenKeys = new Set<string>();
 
   for (const outcome of gatherFindingsFiles(ports, say, root, repository, {
@@ -71,6 +79,17 @@ export function readSensorResults(
       }
 
       documents.push(document);
+
+      if (valid) {
+        for (const one of document.unmeasuredParts ?? []) {
+          unmeasuredParts.push({
+            sensor: outcome.name,
+            part: one.part,
+            reason: one.reason,
+          });
+        }
+      }
+
       sensors.push({
         name: outcome.name,
         status: valid ? "ran" : "stale",
@@ -107,6 +126,13 @@ export function readSensorResults(
     );
   }
 
+  for (const one of unmeasuredParts) {
+    say(
+      "stderr",
+      `not measured: ${one.sensor} did not measure ${one.part}: ${one.reason}\n`,
+    );
+  }
+
   let tests: string | null | undefined;
   const fresh = (overlay: Overlay): boolean => {
     if (overlay.tests !== undefined && tests === undefined) {
@@ -130,6 +156,7 @@ export function readSensorResults(
     documents,
     sensors,
     notMeasured,
+    unmeasuredParts,
     measured: sensors.some(
       (one) => registered.includes(one.name) && one.status === "ran",
     ),

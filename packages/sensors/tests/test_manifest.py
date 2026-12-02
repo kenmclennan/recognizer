@@ -46,7 +46,7 @@ def test_protocol_equals_the_shared_protocol_file():
     shared = json.loads((REPOSITORY / "schema" / "protocol.json").read_text())
 
     assert shared == {"protocol": PROTOCOL}
-    assert PROTOCOL == 6
+    assert PROTOCOL == 7
 
 
 @pytest.mark.parametrize("name", NAMES)
@@ -307,8 +307,8 @@ def test_crap_and_mutation_manifests_declare_name_and_variable_placeholders_with
     assert all(entry["description"] for entry in crap.values())
 
 
-def test_both_sensors_declare_protocol_6():
-    assert [build(name)["protocol"] for name in NAMES] == [6, 6]
+def test_both_sensors_declare_protocol_7():
+    assert [build(name)["protocol"] for name in NAMES] == [7, 7]
 
 
 def test_crap_and_mutation_publish_the_principles_their_findings_cite():

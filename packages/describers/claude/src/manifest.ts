@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { promptVersion } from "./prompt.js";
 
-export const PROTOCOL = 6;
+export const PROTOCOL = 7;
 
 export const INSTALL =
   "brew upgrade kenmclennan/tap/recognizer-describe-claude || brew install kenmclennan/tap/recognizer-describe-claude";

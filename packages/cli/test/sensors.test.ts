@@ -589,6 +589,47 @@ describe("check reading registered sensors", () => {
     expect(report.violations).toHaveLength(4);
   });
 
+  it("check and show carry the unmeasured parts of a registered sensor", async () => {
+    const parts = [{ part: "one", reason: "because" }];
+    const withParts = setup(REGISTER, {
+      files: { [FAKE]: fakeDocument({ unmeasured_parts: parts }) },
+    });
+    const report = JSON.parse((await check(withParts, "--json")).out);
+
+    expect(report.unmeasured_parts).toEqual([
+      { sensor: "fake-sensor", part: "one", reason: "because" },
+    ]);
+
+    const shown = setup(REGISTER, {
+      files: { [FAKE]: fakeDocument({ unmeasured_parts: parts }) },
+    });
+
+    await run(
+      ["show", "shop/main.py", "--repository", ROOT, "--json"],
+      shown.io,
+    );
+
+    expect(JSON.parse(shown.out()).unmeasured_parts).toEqual(
+      report.unmeasured_parts,
+    );
+  });
+
+  it("check and show carry an empty unmeasured_parts for a sensor with none", async () => {
+    const none = setup(REGISTER, { files: { [FAKE]: fakeDocument() } });
+    const report = JSON.parse((await check(none, "--json")).out);
+
+    expect(report.unmeasured_parts).toEqual([]);
+
+    const shown = setup(REGISTER, { files: { [FAKE]: fakeDocument() } });
+
+    await run(
+      ["show", "shop/main.py", "--repository", ROOT, "--json"],
+      shown.io,
+    );
+
+    expect(JSON.parse(shown.out()).unmeasured_parts).toEqual([]);
+  });
+
   it("accepts the sensor's violation once the baseline lists it by id", async () => {
     const yaml = `${REGISTER}sensors:\n  structure:\n    warnings:\n      cycle: true\n`;
     const baseline = JSON.stringify({

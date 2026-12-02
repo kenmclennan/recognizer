@@ -35,7 +35,7 @@ function manifestOf(extra: Record<string, unknown> = {}) {
     name: "quick",
     display: "Quick",
     version: "1",
-    protocol: 6,
+    protocol: 7,
     install: "brew install --cask kenmclennan/tap/recognizer",
     check: false,
     long_running: true,

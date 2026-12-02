@@ -133,6 +133,9 @@ async function run(args: string[]): Promise<number> {
     commit,
     modified,
     settings: { ...measured.document.settings, ...limits },
+    ...(measured.unmeasuredParts.length > 0
+      ? { unmeasuredParts: measured.unmeasuredParts }
+      : {}),
   });
 
   for (const [index, record] of document.findings.entries()) {
@@ -162,6 +165,9 @@ async function run(args: string[]): Promise<number> {
       modified,
       settings: document.settings,
       inputs: document.inputs,
+      ...(document.unmeasured_parts === undefined
+        ? {}
+        : { unmeasured_parts: document.unmeasured_parts }),
     });
   } else {
     const overlay = overlayDocument(

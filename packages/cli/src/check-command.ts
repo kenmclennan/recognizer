@@ -227,6 +227,7 @@ function analysisReport(report: CheckReport) {
     folder_metrics: report.folderMetrics,
     measured: report.measured,
     not_measured: report.notMeasured,
+    unmeasured_parts: report.unmeasuredParts,
     ...(unknownFiles === null
       ? {}
       : {

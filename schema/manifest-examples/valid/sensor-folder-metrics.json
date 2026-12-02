@@ -4,7 +4,7 @@
   "display": "Folders",
   "description": "Mutates covered functions, reruns the tests, and warns where a mutated copy still passes, naming each surviving mutation.",
   "version": "0.1.0",
-  "protocol": 6,
+  "protocol": 7,
   "install": "brew upgrade kenmclennan/tap/recognizer-sense-folders || brew install kenmclennan/tap/recognizer-sense-folders",
   "check": true,
   "long_running": true,

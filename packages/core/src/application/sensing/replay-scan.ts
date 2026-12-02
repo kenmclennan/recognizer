@@ -166,6 +166,9 @@ export async function replayScan(
         notMeasured: results.notMeasured.filter(
           (one) => !failures.has(one.sensor),
         ),
+        unmeasuredParts: results.unmeasuredParts.filter(
+          (one) => !failures.has(one.sensor),
+        ),
       },
       { failed: failures.size > 0 },
     );

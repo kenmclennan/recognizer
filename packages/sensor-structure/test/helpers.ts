@@ -39,6 +39,7 @@ export interface FindingsFile {
   settings: Record<string, unknown>;
   inputs: Record<string, string>;
   findings: { id: string; kind: string }[];
+  unmeasured_parts?: { part: string; reason: string }[];
 }
 
 export interface World {

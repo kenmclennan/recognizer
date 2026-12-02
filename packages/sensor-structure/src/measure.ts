@@ -5,6 +5,7 @@ import {
   LanguageBehaviour,
   measureStructure,
   type SensorFindings,
+  type UnmeasuredPart,
 } from "@recognizer/core";
 import {
   DigestAdapter,
@@ -19,6 +20,7 @@ import {
 } from "recognizer/sensor-library";
 import { type OverlayValues, overlayInputs, overlayValues } from "./overlay.js";
 import type { SensorSettings } from "./settings.js";
+import { unmeasuredPartsOf } from "./unmeasured.js";
 
 export interface Measured {
   document: SensorFindings | null;
@@ -28,6 +30,7 @@ export interface Measured {
   summaries: string[];
   values: OverlayValues;
   overlayInputs: Record<string, string>;
+  unmeasuredParts: UnmeasuredPart[];
   error: string | null;
 }
 
@@ -94,6 +97,7 @@ export async function measure(
     ),
     values,
     overlayInputs: overlayInputs(repository, values),
+    unmeasuredParts: unmeasuredPartsOf(settings.structure),
     error: measured.error,
   };
 }

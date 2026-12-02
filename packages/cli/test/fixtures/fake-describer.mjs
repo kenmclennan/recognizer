@@ -14,7 +14,7 @@ const MANIFEST = {
   display: "Fake",
   description: "A describer that answers from a script.",
   version: "1.0.0",
-  protocol: 6,
+  protocol: 7,
   install: "none",
   check: true,
   long_running: false,

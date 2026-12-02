@@ -41,6 +41,7 @@ const FACT_KEYS = [
   "partial",
   "excluded",
   "unowned",
+  "unmeasured_parts",
   "suites",
   "work",
 ] as const;
