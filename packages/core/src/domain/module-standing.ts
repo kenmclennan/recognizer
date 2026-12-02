@@ -1,11 +1,8 @@
-import { findingsStanding } from "../../domain/finding-order.js";
-import {
-  type FindingNote,
-  findingsByModuleFrom,
-} from "../../domain/finding-text.js";
-import { Folder } from "../../domain/folder.js";
-import type { Principle } from "../../domain/principles.js";
-import type { SensorFindings } from "../../domain/sensor-findings.js";
+import { findingsStanding } from "./finding-order.js";
+import { type FindingNote, findingsByModuleFrom } from "./finding-text.js";
+import { Folder } from "./folder.js";
+import type { Principle } from "./principles.js";
+import type { SensorFindings } from "./sensor-findings.js";
 
 export type HealthDisc = "red" | "amber" | "grey" | "green";
 

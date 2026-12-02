@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Repository, type SensorFindings } from "@recognizer/core";
-import { describe, expect, it } from "vitest";
 import {
-  buildFreshness,
-  moduleOf,
-  splitFindings,
-} from "../src/result-freshness.js";
+  Repository,
+  type SensorFindings,
+  SensorResult,
+} from "@recognizer/core";
+import { describe, expect, it } from "vitest";
+import { buildFreshness, moduleOf } from "../src/result-freshness.js";
 import { repositoryFrom } from "./repository-from.js";
 
 const H0 = "0".repeat(64);
@@ -154,7 +154,7 @@ describe("the committed sample scan", () => {
   });
 });
 
-describe("splitFindings", () => {
+describe("SensorResult.split", () => {
   function record(id: string, modules: string[]) {
     return {
       id,
@@ -187,39 +187,38 @@ describe("splitFindings", () => {
   const ids = (records: { id: string }[]) => records.map((one) => one.id);
 
   it("splits current from hidden by the modules each finding names", () => {
-    const split = splitFindings(
+    const split = SensorResult.of(
       documentOf({ inputs: { "a.py": H1, "b.py": H0 }, tests: T }),
-      buildFreshness(SCAN, T),
-    );
+    ).split(buildFreshness(SCAN, T));
 
-    expect(ids(split.current)).toEqual(["a", "none"]);
+    expect(ids(split.shown)).toEqual(["a", "none"]);
     expect(ids(split.hidden)).toEqual(["b", "ab"]);
   });
 
   it("hides every finding when the tests hash differs", () => {
-    const split = splitFindings(
+    const split = SensorResult.of(
       documentOf({ inputs: { "a.py": H1, "b.py": H0 }, tests: T }),
-      buildFreshness(SCAN, T2),
-    );
+    ).split(buildFreshness(SCAN, T2));
 
-    expect(split.current).toEqual([]);
+    expect(split.shown).toEqual([]);
     expect(split.hidden).toHaveLength(4);
   });
 
   it("hides every finding when the document has no inputs", () => {
-    const split = splitFindings(documentOf({}), buildFreshness(SCAN, T));
+    const split = SensorResult.of(documentOf({})).split(
+      buildFreshness(SCAN, T),
+    );
 
-    expect(split.current).toEqual([]);
+    expect(split.shown).toEqual([]);
     expect(split.hidden).toHaveLength(4);
   });
 
   it("hides nothing when every input matches", () => {
-    const split = splitFindings(
+    const split = SensorResult.of(
       documentOf({ inputs: { "a.py": H1, "b.py": H2 }, tests: T }),
-      buildFreshness(SCAN, T),
-    );
+    ).split(buildFreshness(SCAN, T));
 
     expect(split.hidden).toEqual([]);
-    expect(split.current).toHaveLength(4);
+    expect(split.shown).toHaveLength(4);
   });
 });

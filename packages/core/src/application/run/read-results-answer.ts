@@ -1,5 +1,15 @@
 import type { Finding } from "../../domain/finding.js";
 import type { FindingsRepository } from "../../domain/findings-repository.js";
+import {
+  buildFreshness,
+  type DocumentFreshness,
+} from "../../domain/freshness.js";
+import {
+  folderStandings,
+  type HealthDisc,
+  type ModuleStanding,
+  moduleStandings,
+} from "../../domain/module-standing.js";
 import type { PolicyRule } from "../../domain/policy-rule.js";
 import type { Principle } from "../../domain/principles.js";
 import type { Overlay } from "../../domain/reported-overlay.js";
@@ -13,24 +23,13 @@ import {
 import { reportedMs } from "../../domain/run/working-result.js";
 import type { RunLogRepository } from "../../domain/run-log-repository.js";
 import type { SensorFindingsHeader } from "../../domain/sensor-findings.js";
+import { SensorResult } from "../../domain/sensor-result.js";
 import type { SensorsInEffect } from "../analysis/sensors-in-effect.js";
 import {
   type AcceptedBaselinePorts,
   acceptedBaseline,
 } from "../history/accepted-baseline.js";
-import { visibleFindings } from "../history/visible-findings.js";
-import {
-  type DocumentFreshness,
-  documentFreshness,
-  splitDocument,
-} from "../sensing/freshness.js";
 import { measuredFiles } from "../sensing/measured-files.js";
-import {
-  folderStandings,
-  type HealthDisc,
-  type ModuleStanding,
-  moduleStandings,
-} from "../sensing/module-standing.js";
 import {
   type SelectionStandings,
   selectionStandings,
@@ -123,18 +122,9 @@ export function readResultsAnswer(
 
       held.findings = header;
 
-      held.freshness = documentFreshness(
-        structure,
-        {
-          ...(one.document.inputs === undefined
-            ? {}
-            : { inputs: one.document.inputs }),
-          ...(one.document.tests === undefined
-            ? {}
-            : { tests: one.document.tests }),
-        },
-        tests,
-      );
+      const result = SensorResult.of(one.document);
+
+      held.freshness = result.freshness(structure, tests);
 
       held.measured = measuredFiles(
         structure,
@@ -143,11 +133,12 @@ export function readResultsAnswer(
         held.freshness,
       );
 
-      const split = splitDocument(structure, one.document, tests);
+      const judge = buildFreshness(structure, tests);
+      const split = result.split(judge);
 
       held.shown = split.shown;
       held.hidden = split.hidden;
-      held.visible = visibleFindings(split.shown, accepted);
+      held.visible = result.visible(judge, accepted);
       held.suites = suiteStandings(one.document.suites);
     }
   }

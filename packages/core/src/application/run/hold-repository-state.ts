@@ -6,6 +6,7 @@ import type {
   StoredFindings,
   StoredOverlay,
 } from "../../domain/findings-repository.js";
+import { buildFreshness } from "../../domain/freshness.js";
 import { InvalidEntity } from "../../domain/invalid-entity.js";
 import type { PolicyRepository } from "../../domain/policy-repository.js";
 import { Repository } from "../../domain/repository.js";
@@ -72,7 +73,6 @@ import type {
   InstalledRead,
   SensorInEffect,
 } from "../plugins/installed-sensors.js";
-import { buildFreshness } from "../sensing/freshness.js";
 import { freshnessScope, sensorStale } from "../sensing/sensor-freshness.js";
 import type { Clock } from "../shared/ports/clock.js";
 import type { CurrentTests } from "./ports/current-tests.js";

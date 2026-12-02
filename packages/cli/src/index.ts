@@ -250,8 +250,6 @@ export {
   type Freshness,
   type Measured,
   moduleOf,
-  namedModules,
-  splitFindings,
 } from "./result-freshness.js";
 export type { RunEntry, RunPhase, RunRecord } from "./run-log.js";
 export {

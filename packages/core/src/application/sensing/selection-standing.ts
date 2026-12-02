@@ -5,7 +5,7 @@ import {
 } from "../../domain/finding-order.js";
 import type { FindingNote } from "../../domain/finding-text.js";
 import { Folder } from "../../domain/folder.js";
-import type { ModuleStanding } from "./module-standing.js";
+import type { ModuleStanding } from "../../domain/module-standing.js";
 
 export type SelectionStanding = {
   count: number;

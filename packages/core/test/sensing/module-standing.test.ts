@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  baselineAcceptance,
   Finding,
   folderStandings,
   type HealthDisc,
   moduleStandings,
   type Principle,
   type SensorFindings,
-  visibleFindings,
+  SensorResult,
   worstDisc,
 } from "../../src/index.js";
 
@@ -73,7 +74,16 @@ function documentOf(name: string, findings: Finding[]): SensorFindings {
 
 const key = (from: string, to: string) => `${from}\u0000${to}\u0000depends`;
 
-describe("visibleFindings", () => {
+const ALL_CURRENT = { valid: () => true, current: () => true };
+
+function visibleOf(findings: Finding[], accepted: ReadonlySet<string>) {
+  return SensorResult.of(documentOf("s", findings)).visible(
+    ALL_CURRENT,
+    baselineAcceptance(accepted),
+  );
+}
+
+describe("SensorResult.visible", () => {
   it("keeps a warning and an unlisted violation and drops a listed one", () => {
     const listed = violation("a.py", "b.py");
     const unlisted = violation("c.py", "d.py");
@@ -81,7 +91,7 @@ describe("visibleFindings", () => {
     const accepted = new Set([key("a.py", "b.py")]);
 
     expect(accepted.size).toBeGreaterThan(0);
-    expect(visibleFindings([listed, unlisted, risky], accepted)).toEqual([
+    expect(visibleOf([listed, unlisted, risky], accepted)).toEqual([
       unlisted,
       risky,
     ]);
@@ -89,13 +99,36 @@ describe("visibleFindings", () => {
 
   it("keeps only the unlisted imports of a grouped finding", () => {
     const accepted = new Set([key("a.py", "b.py")]);
-    const [kept] = visibleFindings(
-      [grouped("a.py", ["b.py", "c.py"])],
-      accepted,
-    );
+    const [kept] = visibleOf([grouped("a.py", ["b.py", "c.py"])], accepted);
 
     expect(accepted.size).toBeGreaterThan(0);
     expect(kept?.dependencies?.map((edge) => edge.to)).toEqual(["c.py"]);
+  });
+
+  it("passes a warning through an acceptance that drops every finding", () => {
+    const risky = warning("a.py");
+    const result = SensorResult.of(
+      documentOf("s", [risky, violation("c.py", "d.py")]),
+    );
+
+    expect(result.visible(ALL_CURRENT, { narrow: () => null })).toEqual([
+      risky,
+    ]);
+  });
+
+  it("leaves out a finding the split hides", () => {
+    const judge = {
+      valid: () => true,
+      current: (_measured: unknown, module: string) => module !== "c.py",
+    };
+    const result = SensorResult.of(
+      documentOf("s", [warning("a.py"), warning("c.py")]),
+    );
+
+    expect(result.visible(judge, baselineAcceptance(new Set()))).toEqual([
+      warning("a.py"),
+    ]);
+    expect(result.split(judge).hidden).toEqual([warning("c.py")]);
   });
 });
 
@@ -130,7 +163,7 @@ describe("moduleStandings", () => {
 
   it("is amber with only the warning when the violation is baselined", () => {
     const accepted = new Set([key("a.py", "b.py")]);
-    const visible = visibleFindings(
+    const visible = visibleOf(
       [violation("a.py", "b.py"), warning("a.py")],
       accepted,
     );
@@ -145,7 +178,7 @@ describe("moduleStandings", () => {
 
   it("is green when measured and absent when not, once a lone violation is baselined", () => {
     const accepted = new Set([key("a.py", "b.py"), key("d.py", "a.py")]);
-    const visible = visibleFindings(
+    const visible = visibleOf(
       [violation("a.py", "b.py"), violation("d.py", "a.py")],
       accepted,
     );

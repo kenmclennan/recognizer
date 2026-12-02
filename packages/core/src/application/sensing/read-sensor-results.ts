@@ -3,6 +3,7 @@ import {
   couplingRowsOf,
 } from "../../domain/coupling-metrics.js";
 import type { FindingsRepository } from "../../domain/findings-repository.js";
+import { documentFreshness } from "../../domain/freshness.js";
 import type { Overlay } from "../../domain/reported-overlay.js";
 import type { Repository } from "../../domain/repository.js";
 import type { SensorFindings } from "../../domain/sensor-findings.js";
@@ -14,7 +15,6 @@ import {
   type TestsHashPorts,
 } from "../analysis/tests-hash.js";
 import type { Say } from "../shared/ports/process.js";
-import { documentFreshness } from "./freshness.js";
 
 export interface SensorStatus {
   name: string;

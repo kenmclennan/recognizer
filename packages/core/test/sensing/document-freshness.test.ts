@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { documentFreshness } from "../../src/index.js";
+import { documentFreshness, measuredWithin } from "../../src/index.js";
 import { repositoryOf } from "../fakes/repository-of.js";
 
 const SCAN = repositoryOf({ "a.py": "ha", "b.py": "hb", "c.py": "hc" }, [
@@ -75,5 +75,32 @@ describe("documentFreshness", () => {
       outOfDate: 0,
       stale: true,
     });
+  });
+});
+
+describe("measuredWithin", () => {
+  const freshness = { current: ["a.py", "b.py", "c.py"] };
+
+  it("returns every current file in order when nothing narrows it", () => {
+    const measured = measuredWithin(freshness, null);
+
+    expect(measured).toEqual(["a.py", "b.py", "c.py"]);
+    expect(measured).not.toBe(freshness.current);
+  });
+
+  it("keeps only the covered current files", () => {
+    expect(measuredWithin(freshness, new Set(["b.py", "z.py"]))).toEqual([
+      "b.py",
+    ]);
+  });
+
+  it("returns every current file when every one is covered", () => {
+    expect(
+      measuredWithin(freshness, new Set(["a.py", "b.py", "c.py"])),
+    ).toEqual(["a.py", "b.py", "c.py"]);
+  });
+
+  it("returns nothing when no current file is covered", () => {
+    expect(measuredWithin(freshness, new Set())).toEqual([]);
   });
 });

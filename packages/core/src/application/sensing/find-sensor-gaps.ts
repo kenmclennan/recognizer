@@ -1,7 +1,7 @@
 import type { FindingsRepository } from "../../domain/findings-repository.js";
+import { buildFreshness } from "../../domain/freshness.js";
 import type { SensorRow } from "../../domain/scan-plan.js";
 import type { StructureRepository } from "../../domain/structure-repository.js";
-import { buildFreshness } from "./freshness.js";
 import {
   addedInScope,
   freshnessScope,

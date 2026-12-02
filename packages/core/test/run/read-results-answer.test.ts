@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  baselineAcceptance,
+  buildFreshness,
   documentFreshness,
   Finding,
   measuredInputs,
@@ -11,9 +13,8 @@ import {
   type RunRecord,
   readResultsAnswer,
   type SensorFindings,
-  splitDocument,
+  SensorResult,
   suiteStandings,
-  visibleFindings,
 } from "../../src/index.js";
 import { breaching } from "../analysis/analysis-world.js";
 import { FakeBaselineRepository } from "../fakes/fake-baseline-repository.js";
@@ -148,7 +149,9 @@ describe("readResultsAnswer", () => {
     const document = hold(findings, "lint");
 
     const held = readResultsAnswer(ports, request()).plugins.lint;
-    const split = splitDocument(STRUCTURE, document, null);
+    const split = SensorResult.of(document).split(
+      buildFreshness(STRUCTURE, null),
+    );
 
     expect(split.shown.length).toBeGreaterThan(0);
     expect(held).toBeDefined();
@@ -159,7 +162,12 @@ describe("readResultsAnswer", () => {
     );
     expect(held?.shown).toEqual(split.shown);
     expect(held?.hidden).toEqual(split.hidden);
-    expect(held?.visible).toEqual(visibleFindings(split.shown, new Set()));
+    expect(held?.visible).toEqual(
+      SensorResult.of(document).visible(
+        buildFreshness(STRUCTURE, null),
+        baselineAcceptance(new Set()),
+      ),
+    );
     expect(held?.suites).toEqual(suiteStandings(document.suites));
   });
 

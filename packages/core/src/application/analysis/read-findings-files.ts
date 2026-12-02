@@ -1,13 +1,13 @@
 import type { Finding } from "../../domain/finding.js";
 import type { StoredFindings } from "../../domain/findings-repository.js";
-import type { Repository } from "../../domain/repository.js";
-import type { SensorFindings } from "../../domain/sensor-findings.js";
 import {
   buildFreshness,
   type Freshness,
   type Measured,
-} from "../sensing/freshness.js";
-import { splitFindings } from "./split-findings.js";
+} from "../../domain/freshness.js";
+import type { Repository } from "../../domain/repository.js";
+import type { SensorFindings } from "../../domain/sensor-findings.js";
+import { SensorResult } from "../../domain/sensor-result.js";
 import { currentTestsHash, type TestsHashPorts } from "./tests-hash.js";
 
 export type ReadOutcome =
@@ -67,12 +67,12 @@ export function readFindingsFiles(
 
       const reported = outside ? { reported: true as const } : {};
       const freshness = freshnessOf(document);
-      const { current, hidden } = splitFindings(document, freshness);
+      const { shown, hidden } = SensorResult.of(document).split(freshness);
 
       return {
         name,
         status: "read",
-        document: { ...document, findings: current },
+        document: { ...document, findings: shown },
         hidden,
         valid: freshness.valid(document),
         ...reported,
