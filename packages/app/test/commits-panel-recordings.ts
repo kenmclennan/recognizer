@@ -7,7 +7,7 @@ import {
   type Program,
 } from "../../cli/test/support/index";
 import { FAKE_WORKER, here } from "../src/look-page";
-import { bridge } from "./app-harness";
+import type { Bridge } from "./app-harness";
 import { REPOSITORY } from "./in-process-root";
 import {
   digestOf,
@@ -199,10 +199,11 @@ export type World = {
 };
 
 export function ask(
+  via: Bridge,
   op: string,
   args: Record<string, unknown> = {},
 ): Promise<unknown> {
-  return bridge.invoke("core_call", { op, args });
+  return via.invoke("core_call", { op, args });
 }
 
 type Ref = { ref?: string; mergeBase?: string | null };
@@ -217,11 +218,12 @@ type Facted = Ref & { changes?: unknown[] };
 type Listed = { sha?: string; parents?: string[]; changes?: unknown[] };
 
 export async function readRange(
+  via: Bridge,
   base: string,
   head: string,
   changes: unknown[] | undefined,
 ): Promise<void> {
-  const range = okOf<Range>(await ask("view.range", { base, head }));
+  const range = okOf<Range>(await ask(via, "view.range", { base, head }));
 
   if (
     range?.baseCommit === undefined ||
@@ -232,28 +234,28 @@ export async function readRange(
     return;
   }
 
-  await ask("view.scans", { commit: range.headCommit });
-  await ask("view.scans", { commit: range.baseCommit });
+  await ask(via, "view.scans", { commit: range.headCommit });
+  await ask(via, "view.scans", { commit: range.baseCommit });
 
   const marks = okOf<Marked>(
-    await ask("view.marks", {
+    await ask(via, "view.marks", {
       base: range.baseCommit,
       head: range.headCommit,
     }),
   );
 
-  await ask("view.members", {
+  await ask(via, "view.members", {
     base: range.baseCommit,
     head: range.headCommit,
   });
 
   if (marks?.files !== undefined && changes !== undefined) {
-    await ask("view.classify", { marked: marks.files, changes });
+    await ask(via, "view.classify", { marked: marks.files, changes });
   }
 }
 
-export async function readAll(): Promise<void> {
-  const history = okOf<{ rows?: Listed[] }>(await ask("history.list"));
+export async function readAll(via: Bridge): Promise<void> {
+  const history = okOf<{ rows?: Listed[] }>(await ask(via, "history.list"));
   const rows = history?.rows ?? [];
 
   for (let newer = 0; newer < rows.length; newer += 1) {
@@ -261,24 +263,33 @@ export async function readAll(): Promise<void> {
       const base = rows[older]?.parents?.[0];
 
       if (base !== undefined) {
-        await readRange(base, rows[newer]?.sha as string, rows[newer]?.changes);
+        await readRange(
+          via,
+          base,
+          rows[newer]?.sha as string,
+          rows[newer]?.changes,
+        );
       }
     }
   }
 
-  const branches = okOf<Rows>(await ask("history.branches"));
+  const branches = okOf<Rows>(await ask(via, "history.branches"));
   const names = (branches?.rows ?? []).map((row) => row.name);
-  const named = okOf<Facted[]>(await ask("history.facts", { refs: names }));
-  const pulls = okOf<Rows>(await ask("history.pulls"));
+  const named = okOf<Facted[]>(
+    await ask(via, "history.facts", { refs: names }),
+  );
+  const pulls = okOf<Rows>(await ask(via, "history.pulls"));
   const shas = (pulls?.rows ?? []).map((row) => row.sha);
-  const headed = okOf<Facted[]>(await ask("history.facts", { refs: shas }));
+  const headed = okOf<Facted[]>(
+    await ask(via, "history.facts", { refs: shas }),
+  );
 
   for (const { ref, mergeBase, changes } of [
     ...(named ?? []),
     ...(headed ?? []),
   ]) {
     if (mergeBase !== null && mergeBase !== undefined) {
-      await readRange(mergeBase, ref as string, changes);
+      await readRange(via, mergeBase, ref as string, changes);
     }
   }
 }
@@ -420,7 +431,7 @@ export function stage(
     name,
     run: async (root) => {
       await change(root);
-      await readAll();
+      await readAll(root.bridge);
     },
   };
 }
