@@ -1,0 +1,165 @@
+packages/app/src/agent-line.ts: declares no class, interface or type
+packages/app/src/app-info.ts: declares no class, interface or type
+packages/app/src/dom-view.ts: declares no class, interface or type
+packages/app/src/dom.ts: declares no class, interface or type
+packages/app/src/edge-evidence.ts: declares no class, interface or type
+packages/app/src/editor-open.ts: declares no class, interface or type
+packages/app/src/editor-source.ts: declares no class, interface or type
+packages/app/src/empty-view.ts: declares no class, interface or type
+packages/app/src/finding-focus.ts: declares no class, interface or type
+packages/app/src/gh-notice.ts: declares no class, interface or type
+packages/app/src/holding-settled.ts: declares no class, interface or type
+packages/app/src/lightcycle-shaped-graph.ts: declares no class, interface or type
+packages/app/src/loaded-unchanged.ts: declares no class, interface or type
+packages/app/src/member-mark-view.ts: declares no class, interface or type
+packages/app/src/message-view.ts: declares no class, interface or type
+packages/app/src/responsibilities-source.ts: declares no class, interface or type
+packages/app/src/revision-refresh.ts: declares no class, interface or type
+packages/app/src/scans-commit.ts: declares no class, interface or type
+packages/app/src/settings-modal-source.ts: declares no class, interface or type
+packages/app/src/show-private.ts: declares no class, interface or type
+packages/app/src/single-flight.ts: declares no class, interface or type
+packages/app/src/spinner-view.ts: declares no class, interface or type
+packages/app/src/view-modified.ts: declares no class, interface or type
+packages/app/src/view-notes.ts: declares no class, interface or type
+packages/cli/src/adapters/filesystem/app-state-file.ts: declares no class, interface or type
+packages/cli/src/adapters/filesystem/cache-ignore.ts: declares no class, interface or type
+packages/cli/src/adapters/filesystem/config-files.ts: declares no class, interface or type
+packages/cli/src/adapters/filesystem/diagnosis-translator.ts: declares no class, interface or type
+packages/cli/src/adapters/filesystem/policy-translator.ts: declares no class, interface or type
+packages/cli/src/adapters/filesystem/repository-text.ts: declares no class, interface or type
+packages/cli/src/adapters/filesystem/save-repository-text.ts: declares no class, interface or type
+packages/cli/src/adapters/filesystem/scan-marker-translator.ts: declares no class, interface or type
+packages/cli/src/adapters/filesystem/scan-run-io.ts: declares no class, interface or type
+packages/cli/src/adapters/filesystem/scan-run-paths.ts: declares no class, interface or type
+packages/cli/src/adapters/filesystem/scan-ticks-translator.ts: declares no class, interface or type
+packages/cli/src/adapters/git/name-status-parse.ts: declares no class, interface or type
+packages/cli/src/adapters/plugins/installed-scanners.ts: declares no class, interface or type
+packages/cli/src/adapters/plugins/sink-io.ts: declares no class, interface or type
+packages/cli/src/agent-guide.ts: declares no class, interface or type
+packages/cli/src/agents-command.ts: declares no class, interface or type
+packages/cli/src/app-settings.ts: declares no class, interface or type
+packages/cli/src/awake-clock.ts: declares no class, interface or type
+packages/cli/src/baseline-document.ts: declares no class, interface or type
+packages/cli/src/config-command.ts: declares no class, interface or type
+packages/cli/src/config-keys.ts: declares no class, interface or type
+packages/cli/src/config-retired.ts: declares no class, interface or type
+packages/cli/src/config.ts: declares no class, interface or type
+packages/cli/src/describe-projection.ts: declares no class, interface or type
+packages/cli/src/doctor-command.ts: declares no class, interface or type
+packages/cli/src/doctor.ts: declares no class, interface or type
+packages/cli/src/environment-io.ts: declares no class, interface or type
+packages/cli/src/folder-metrics.ts: declares no class, interface or type
+packages/cli/src/fresh-ports.ts: declares no class, interface or type
+packages/cli/src/gap.ts: declares no class, interface or type
+packages/cli/src/help.ts: declares no class, interface or type
+packages/cli/src/key-text.ts: declares no class, interface or type
+packages/cli/src/library-check.ts: declares no class, interface or type
+packages/cli/src/load-findings.ts: declares no class, interface or type
+packages/cli/src/log-command.ts: declares no class, interface or type
+packages/cli/src/log-document.ts: declares no class, interface or type
+packages/cli/src/manifest-ports.ts: declares no class, interface or type
+packages/cli/src/module-source.ts: declares no class, interface or type
+packages/cli/src/open-command.ts: declares no class, interface or type
+packages/cli/src/overlays.ts: declares no class, interface or type
+packages/cli/src/pending-checkpoints.ts: declares no class, interface or type
+packages/cli/src/plugin-bootstrap.ts: declares no class, interface or type
+packages/cli/src/plugin-check.ts: declares no class, interface or type
+packages/cli/src/plugin-command.ts: declares no class, interface or type
+packages/cli/src/plugin-guide.ts: declares no class, interface or type
+packages/cli/src/plugin-schema.ts: declares no class, interface or type
+packages/cli/src/plugins-command.ts: declares no class, interface or type
+packages/cli/src/plugins-container.ts: declares no class, interface or type
+packages/cli/src/policy-command.ts: declares no class, interface or type
+packages/cli/src/policy-problems.ts: declares no class, interface or type
+packages/cli/src/published-languages.ts: declares no class, interface or type
+packages/cli/src/report-command.ts: declares no class, interface or type
+packages/cli/src/result-freshness.ts: declares no class, interface or type
+packages/cli/src/scan-command.ts: declares no class, interface or type
+packages/cli/src/scan-container.ts: declares no class, interface or type
+packages/cli/src/scan-main.ts: declares no class, interface or type
+packages/cli/src/scan-wire.ts: declares no class, interface or type
+packages/cli/src/scan.ts: declares no class, interface or type
+packages/cli/src/scanners.ts: declares no class, interface or type
+packages/cli/src/sensor-library.ts: declares no class, interface or type
+packages/cli/src/sensors-check.ts: declares no class, interface or type
+packages/cli/src/sensors-command.ts: declares no class, interface or type
+packages/cli/src/serve/app-state-ops.ts: declares no class, interface or type
+packages/cli/src/serve/config-run.ts: declares no class, interface or type
+packages/cli/src/serve/estimate-ops.ts: declares no class, interface or type
+packages/cli/src/serve/quiet.ts: declares no class, interface or type
+packages/cli/src/serve/responsibilities-ops.ts: declares no class, interface or type
+packages/cli/src/serve/settings-panes.ts: declares no class, interface or type
+packages/cli/src/serve/ticks-ops.ts: declares no class, interface or type
+packages/cli/src/setup-command.ts: declares no class, interface or type
+packages/cli/src/structure-sensor.ts: declares no class, interface or type
+packages/core/src/application/analysis/check-violations.ts: declares no class, interface or type
+packages/core/src/application/analysis/orphan-findings.ts: declares no class, interface or type
+packages/core/src/application/analysis/private-imports-findings.ts: declares no class, interface or type
+packages/core/src/application/analysis/unused-exports-findings.ts: declares no class, interface or type
+packages/core/src/application/configuration/gap-notes.ts: declares no class, interface or type
+packages/core/src/application/configuration/internal/configuration-ports.ts: under internal/
+packages/core/src/application/configuration/internal/key-publication.ts: under internal/
+packages/core/src/application/configuration/internal/recommend-cards.ts: under internal/
+packages/core/src/application/configuration/internal/run-change.ts: under internal/
+packages/core/src/application/configuration/internal/snapshot.ts: under internal/
+packages/core/src/application/configuration/internal/survey-facts.ts: under internal/
+packages/core/src/application/configuration/internal/text-paths.ts: under internal/
+packages/core/src/application/configuration/policy-reading.ts: declares no class, interface or type
+packages/core/src/application/configuration/recent-folders.ts: declares no class, interface or type
+packages/core/src/application/configuration/recent-views.ts: declares no class, interface or type
+packages/core/src/application/describing/describe-gap.ts: declares no class, interface or type
+packages/core/src/application/describing/find-describe-gap.ts: declares no class, interface or type
+packages/core/src/application/describing/internal/describing-ports.ts: under internal/
+packages/core/src/application/describing/internal/subjects.ts: under internal/
+packages/core/src/application/describing/internal/valid-config.ts: under internal/
+packages/core/src/application/describing/is-describer-registered.ts: declares no class, interface or type
+packages/core/src/application/describing/locate-describer.ts: declares no class, interface or type
+packages/core/src/application/describing/read-description-lines.ts: declares no class, interface or type
+packages/core/src/application/history/adopt-scan-baseline.ts: declares no class, interface or type
+packages/core/src/application/history/clear-scan-origin.ts: declares no class, interface or type
+packages/core/src/application/history/seed-scan-baseline.ts: declares no class, interface or type
+packages/core/src/application/history/settle-baseline.ts: declares no class, interface or type
+packages/core/src/application/history/take-scan-origin.ts: declares no class, interface or type
+packages/core/src/application/plugins/discover-plugins.ts: declares no class, interface or type
+packages/core/src/application/plugins/internal/plugin-ports.ts: under internal/
+packages/core/src/application/plugins/resolve-plugin-environment.ts: declares no class, interface or type
+packages/core/src/application/run/clear-sensor-results.ts: declares no class, interface or type
+packages/core/src/application/run/internal/async-driver.ts: under internal/
+packages/core/src/application/run/internal/event-queue.ts: under internal/
+packages/core/src/application/run/internal/flow-context.ts: under internal/
+packages/core/src/application/run/internal/run-recorder.ts: under internal/
+packages/core/src/application/run/internal/sync-driver.ts: under internal/
+packages/core/src/application/run/work-out-freshness.ts: declares no class, interface or type
+packages/core/src/application/scanning/extract-scans-sync.ts: declares no class, interface or type
+packages/core/src/application/scanning/extract-scans.ts: declares no class, interface or type
+packages/core/src/application/scanning/find-language-gaps.ts: declares no class, interface or type
+packages/core/src/application/scanning/internal/extract-process.ts: under internal/
+packages/core/src/application/scanning/internal/scanning-ports.ts: under internal/
+packages/core/src/application/sensing/find-missed-modules.ts: declares no class, interface or type
+packages/core/src/application/sensing/install-lines.ts: declares no class, interface or type
+packages/core/src/application/sensing/internal/sensing-ports.ts: under internal/
+packages/core/src/application/sensing/measured-files.ts: declares no class, interface or type
+packages/core/src/application/sensing/plan-sensors.ts: declares no class, interface or type
+packages/core/src/application/sensing/read-run-config.ts: declares no class, interface or type
+packages/core/src/application/sensing/read-sensor-rows.ts: declares no class, interface or type
+packages/core/src/application/sensing/select-sensors.ts: declares no class, interface or type
+packages/core/src/application/visualisation/ask-used-by.ts: declares no class, interface or type
+packages/core/src/application/visualisation/ask-uses.ts: declares no class, interface or type
+packages/core/src/application/visualisation/internal/ask-neighbours.ts: under internal/
+packages/core/src/application/visualisation/internal/change-facts.ts: under internal/
+packages/core/src/application/visualisation/internal/historical-ports.ts: under internal/
+packages/core/src/application/visualisation/internal/historical-scan.ts: under internal/
+packages/core/src/application/visualisation/internal/mutate-view.ts: under internal/
+packages/core/src/application/visualisation/internal/view-access.ts: under internal/
+packages/core/src/application/visualisation/internal/view-checks.ts: under internal/
+packages/core/src/application/visualisation/internal/view-steps.ts: under internal/
+packages/core/src/application/visualisation/internal/visualisation-ports.ts: under internal/
+packages/core/src/application/visualisation/read-view-author.ts: declares no class, interface or type
+# Permanent exclusions
+# violation prefix|reason
+packages/app/src/layout.worker.ts:|the ELK layout web worker's entry point
+packages/app/src/main.ts:|the app's entry point and composition root
+packages/cli/src/bin.ts:|the CLI's bin entry point
+packages/cli/src/serve/front-worker.ts:|a worker thread's entry point in the service
+packages/cli/src/serve/history-worker.ts:|a worker thread's entry point in the service

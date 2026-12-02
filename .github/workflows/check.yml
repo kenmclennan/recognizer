@@ -43,6 +43,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --prefer-offline --no-audit --no-fund
+      - if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: node tools/scripts/architecture-baselines-shrink.mjs "$BASE"
       - run: npm run lint -w packages/core
       - run: npm run lint -w packages/cli
       - uses: ./.github/actions/install-uv
