@@ -31,7 +31,6 @@ describe("fakes", () => {
             "run/ports/description-lines.ts",
             "run/ports/scan.ts",
             "run/ports/published-rules.ts",
-            "visualisation/ports/scan-documents.ts",
           ].includes(name),
       )
       .map((name) => (name.split("/").pop() as string).replace(/\.ts$/, ""))
@@ -63,7 +62,6 @@ describe("fakes", () => {
       "process",
       "programs",
       "published-languages",
-      "recorded-scans",
       "repository-checks",
       "repository-files",
       "scan-lock",

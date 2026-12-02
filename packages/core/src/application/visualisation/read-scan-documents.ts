@@ -5,7 +5,7 @@ import {
   repositoryToWire,
 } from "../../domain/visualisation/repository-wire.js";
 import type { ScanFileText } from "../../domain/visualisation/scan-cache-repository.js";
-import type { ScanDocuments } from "./ports/scan-documents.js";
+import type { ScanDocumentRepository } from "../../domain/visualisation/scan-document-repository.js";
 
 export interface StructureScan {
   file: string;
@@ -41,7 +41,7 @@ function isList(value: unknown): boolean {
 }
 
 function refusal(
-  documents: ScanDocuments,
+  documents: ScanDocumentRepository,
   file: string,
   text: string,
 ): ReadScan | string {
@@ -96,7 +96,7 @@ function refusal(
 }
 
 function readScans(
-  documents: ScanDocuments,
+  documents: ScanDocumentRepository,
   files: readonly ScanFileText[],
 ): ScansRead {
   const read: ScansRead = { scans: [], notices: [] };
@@ -115,7 +115,7 @@ function readScans(
 }
 
 export function readStructure(
-  documents: ScanDocuments,
+  documents: ScanDocumentRepository,
   files: readonly ScanFileText[],
 ): StructureRead {
   const read = readScans(documents, files);
@@ -135,7 +135,7 @@ type Historical =
   | ({ ok: true } & Record<string, unknown>);
 
 function typedScans(
-  documents: ScanDocuments,
+  documents: ScanDocumentRepository,
   files: readonly ScanFileText[],
 ): StructureScan[] | string {
   const read = readStructure(documents, files);
@@ -144,7 +144,7 @@ function typedScans(
 }
 
 export function typedHistorical(
-  documents: ScanDocuments,
+  documents: ScanDocumentRepository,
   reply: Historical,
 ): Historical {
   if (!reply.ok) {
@@ -169,7 +169,7 @@ export function typedHistorical(
 }
 
 export function repositoryOfScans(
-  documents: ScanDocuments,
+  documents: ScanDocumentRepository,
   files: readonly ScanFileText[],
 ): Repository | null {
   const read = readScans(documents, files);
@@ -189,7 +189,7 @@ export type ReadScanFile =
   | { ok: false; stage: "read" | "parse"; detail: string };
 
 export function readScanFile(
-  documents: ScanDocuments,
+  documents: ScanDocumentRepository,
   path: string,
   options: { validate: boolean },
 ): ReadScanFile {

@@ -1,6 +1,6 @@
-import type { RecordedScan, RecordedScans } from "../../src/index.js";
+import type { RecordedScan, RecordedScanRepository } from "../../src/index.js";
 
-export class FakeRecordedScans implements RecordedScans {
+export class FakeRecordedScans implements RecordedScanRepository {
   scans: readonly RecordedScan[] = [];
 
   read(): readonly RecordedScan[] {

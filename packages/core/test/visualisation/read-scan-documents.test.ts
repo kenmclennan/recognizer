@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { ScanDocuments } from "../../src/application/visualisation/ports/scan-documents.js";
 import {
   languageOfScanFile,
   readScanFile,
@@ -8,10 +7,11 @@ import {
 } from "../../src/application/visualisation/read-scan-documents.js";
 import { Repository } from "../../src/domain/repository.js";
 import { repositoryToWire } from "../../src/domain/visualisation/repository-wire.js";
+import type { ScanDocumentRepository } from "../../src/domain/visualisation/scan-document-repository.js";
 
 function portOf(texts: Record<string, string> = {}) {
   const modes: string[] = [];
-  const port: ScanDocuments = {
+  const port: ScanDocumentRepository = {
     schemaVersion: 7,
     breakingVersions: [7],
     text(path) {
@@ -145,7 +145,7 @@ describe("repositoryOfScans", () => {
   it("hands the port each accepted scan's language in order", () => {
     const seen: (string | null)[][] = [];
     const { port } = portOf();
-    const spying: ScanDocuments = {
+    const spying: ScanDocumentRepository = {
       ...port,
       repository(inputs, mode) {
         seen.push(inputs.map((one) => one.language));
