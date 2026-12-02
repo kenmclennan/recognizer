@@ -2,9 +2,11 @@ import {
   type DescribeAsk,
   type DescribeHalt,
   type Diagnosis,
+  type PluginEnd,
   type PluginRunView,
   pluginBegan,
   pluginEnded,
+  pluginEndOf,
   type RunView,
 } from "@recognizer/core";
 import { roundedTime } from "./estimate-text";
@@ -25,7 +27,7 @@ export type PluginProgress = {
 
 export type EntryResult = {
   name: string;
-  outcome: "ok" | "failed" | "stopped";
+  outcome: PluginEnd;
   reason: string | null;
   diagnosis: Diagnosis | null;
 };
@@ -95,15 +97,10 @@ export const NO_PROGRESS: RunProgress = {
   extractRuns: {},
 };
 
-function entryOf(plugin: PluginRunView): EntryResult {
+function entryOf(plugin: PluginRunView, run: RunView): EntryResult {
   return {
     name: plugin.name,
-    outcome:
-      plugin.state === "finished"
-        ? "ok"
-        : plugin.state === "stopped"
-          ? "stopped"
-          : "failed",
+    outcome: pluginEndOf(plugin, run),
     reason: plugin.failure?.reason ?? null,
     diagnosis: plugin.failure?.diagnosis ?? null,
   };
@@ -185,7 +182,9 @@ export function progressOfRun(
             ? "current"
             : "pending",
     languages: extracts.length > 0 ? extracts.map((one) => one.name) : null,
-    extractEntries: extracts.filter(pluginEnded).map(entryOf),
+    extractEntries: extracts
+      .filter(pluginEnded)
+      .map((one) => entryOf(one, run)),
     extractEstimateMs:
       extracts.find((one) => one.state === "running")?.estimateMs ?? null,
     describe: describeOf(describing),
@@ -198,7 +197,7 @@ export function progressOfRun(
     sense: senses.some(pluginBegan)
       ? {
           total: senses.length,
-          entries: senses.filter(pluginEnded).map(entryOf),
+          entries: senses.filter(pluginEnded).map((one) => entryOf(one, run)),
         }
       : null,
     sensorProgress: sensorProgressOf(run.plugins),

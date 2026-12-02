@@ -119,6 +119,66 @@ describe("progressOfRun", () => {
     });
   });
 
+  it("reads finished, failed and stopped extract and sense plugins as ok, failed and stopped entries", () => {
+    const state = of(
+      [
+        planned("python", "rust", "go"),
+        extractEnded("python"),
+        extractEnded("rust", "no cargo"),
+        {
+          kind: "plugin-ended",
+          name: "go",
+          state: "stopped",
+          phase: "extract",
+        },
+        sensed("crap"),
+        sensorEnded("crap"),
+        sensed("duplication"),
+        { kind: "plugin-ended", name: "duplication", state: "stopped" },
+        sensed("mutation"),
+        sensorEnded("mutation", "z"),
+      ],
+      { sensors: ["crap", "duplication", "mutation"] },
+    );
+
+    expect(state.extractEntries).toEqual([
+      { name: "python", outcome: "ok", reason: null, diagnosis: null },
+      { name: "rust", outcome: "failed", reason: "no cargo", diagnosis: null },
+      { name: "go", outcome: "stopped", reason: null, diagnosis: null },
+    ]);
+    expect(state.sense?.entries).toEqual([
+      { name: "crap", outcome: "ok", reason: null, diagnosis: null },
+      {
+        name: "duplication",
+        outcome: "stopped",
+        reason: null,
+        diagnosis: null,
+      },
+      { name: "mutation", outcome: "failed", reason: "z", diagnosis: null },
+    ]);
+  });
+
+  it("reads a sensor still running when the run is stopped as a stopped entry", () => {
+    const state = of([
+      extractCurrent,
+      sensed("crap"),
+      sensorEnded("crap"),
+      sensed("duplication"),
+      { kind: "ended", end: { state: "stopped", endedAt: null, exit: null } },
+    ]);
+
+    expect(state.sense?.entries).toEqual([
+      { name: "crap", outcome: "ok", reason: null, diagnosis: null },
+      {
+        name: "duplication",
+        outcome: "stopped",
+        reason: null,
+        diagnosis: null,
+      },
+    ]);
+    expect(state.stopped).toBe(true);
+  });
+
   it("reads the running extract language as the plugin progress", () => {
     const state = of([
       planned("python"),
