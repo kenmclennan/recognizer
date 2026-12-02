@@ -1,10 +1,9 @@
+import { PluginName } from "../shared/plugin-name.value-object.js";
 import type { PluginKind } from "./manifest.js";
 
 export const REGISTRATION_VERSION = 1;
 
 const KINDS: readonly PluginKind[] = ["scanner", "sensor", "describer"];
-const NAME_PATTERN = /^[a-z0-9][a-z0-9_-]*$/;
-const NAME_LIMIT = 64;
 
 export type RegistrationSource = "user" | "homebrew";
 
@@ -102,14 +101,10 @@ export function parseRegistration(
     };
   }
 
-  if (
-    typeof name !== "string" ||
-    !NAME_PATTERN.test(name) ||
-    name.length > NAME_LIMIT
-  ) {
+  if (typeof name !== "string" || !PluginName.isValid(name)) {
     return {
       ok: false,
-      reason: `name must match ${NAME_PATTERN.source} and be at most ${NAME_LIMIT} characters`,
+      reason: `name must match ${PluginName.PATTERN.source} and be at most ${PluginName.MAX_LENGTH} characters`,
     };
   }
 

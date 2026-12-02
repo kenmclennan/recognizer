@@ -1,5 +1,6 @@
 import {
   type ChangeFacts,
+  CommitId,
   type Repository,
   type StaleReason,
   staleReasonText,
@@ -32,17 +33,13 @@ export function rangeOf(view: View): string | null {
   return view.change === undefined ? null : ViewRange.text(view.change);
 }
 
-function shortRef(ref: string): string {
-  return /^[0-9a-f]{40}$/i.test(ref) ? ref.slice(0, 7) : ref;
-}
-
 export function metaOf(view: View): string | null {
   const parts: string[] = [];
   const notes = view.noteList().length;
 
   if (view.change !== undefined) {
     parts.push(
-      `Changes ${shortRef(view.change.base)} to ${shortRef(view.change.head)}`,
+      `Changes ${CommitId.shorten(view.change.base)} to ${CommitId.shorten(view.change.head)}`,
     );
   }
 

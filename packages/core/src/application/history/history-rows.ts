@@ -1,4 +1,5 @@
-import type { NameStatusEntry } from "../shared/ports/git.js";
+import { CommitId } from "../../domain/shared/commit-id.value-object.js";
+import type { NameStatusEntry } from "../../domain/shared/git.port.js";
 
 export interface HistoryRow {
   readonly sha: string;
@@ -36,7 +37,6 @@ export interface Parsed<Row> {
   readonly skipped: number;
 }
 
-const SHA = /^[0-9a-f]{40,64}$/;
 const REMOTES = new Set(["origin", "upstream"]);
 const STATUSES = new Set(["A", "M", "D", "T"]);
 
@@ -145,7 +145,11 @@ export function parseHistory(text: string): Parsed<HistoryRow> {
     const [sha = "", short = "", parents = "", author, time, subject] = fields;
     const seconds = Number(time);
 
-    if (fields.length < 7 || !SHA.test(sha) || !Number.isFinite(seconds)) {
+    if (
+      fields.length < 7 ||
+      !CommitId.isFull(sha) ||
+      !Number.isFinite(seconds)
+    ) {
       skipped += 1;
 
       continue;
@@ -255,7 +259,7 @@ function pullRequestOf(entry: unknown): PullRequestRow | null {
     typeof one.title !== "string" ||
     typeof one.headRefName !== "string" ||
     typeof one.headRefOid !== "string" ||
-    !SHA.test(one.headRefOid) ||
+    !CommitId.isFull(one.headRefOid) ||
     Number.isNaN(time)
   ) {
     return null;

@@ -5,6 +5,7 @@ import {
   DETECTION_LISTING,
   type RepositoryFiles,
   type RepositoryListing,
+  RepositoryRoot,
   SETUP_LISTING,
   SOURCE_LISTING,
 } from "@recognizer/core";
@@ -144,7 +145,9 @@ function suite(title: string, make: Builder): void {
   describe(title, () => {
     it("the source listing keeps a tracked deleted file and a nested own-state folder, and drops the ignored file and the top-level own state", () => {
       const { files, root } = make.repository();
-      const paths = pathsOf(files.list(root, SOURCE_LISTING));
+      const paths = pathsOf(
+        files.list(RepositoryRoot.of(root), SOURCE_LISTING),
+      );
 
       expect(paths).toContain("gone.ts");
       expect(paths).toContain("new.ts");
@@ -155,7 +158,7 @@ function suite(title: string, make: Builder): void {
 
     it("the setup listing omits the deleted file and keeps the top-level own state", () => {
       const { files, root } = make.repository();
-      const paths = pathsOf(files.list(root, SETUP_LISTING));
+      const paths = pathsOf(files.list(RepositoryRoot.of(root), SETUP_LISTING));
 
       expect(paths).toContain("new.ts");
       expect(paths).toContain(".recognizer/p");
@@ -165,7 +168,9 @@ function suite(title: string, make: Builder): void {
 
     it("the detection listing keeps the deleted file and the top-level own state", () => {
       const { files, root } = make.repository();
-      const paths = pathsOf(files.list(root, DETECTION_LISTING));
+      const paths = pathsOf(
+        files.list(RepositoryRoot.of(root), DETECTION_LISTING),
+      );
 
       expect(paths).toContain("gone.ts");
       expect(paths).toContain(".recognizer/p");
@@ -174,7 +179,7 @@ function suite(title: string, make: Builder): void {
     it("outside git the detection listing is none without a warning", () => {
       const { files, root } = make.outside(["a.txt"]);
 
-      expect(files.list(root, DETECTION_LISTING)).toEqual({
+      expect(files.list(RepositoryRoot.of(root), DETECTION_LISTING)).toEqual({
         from: "none",
         warning: null,
       });
@@ -196,7 +201,7 @@ function suite(title: string, make: Builder): void {
           "target/x.rs",
           "node_modules/y.ts",
         ]);
-        const listing = files.list(root, request);
+        const listing = files.list(RepositoryRoot.of(root), request);
 
         expect(listing.from).toBe("walk");
 
@@ -216,9 +221,11 @@ function suite(title: string, make: Builder): void {
       (_name, listed, present) => {
         const { files, root } = make.presence(listed, present);
 
-        expect([...pathsOf(files.list(root, SETUP_LISTING))].sort()).toEqual(
-          present,
-        );
+        expect(
+          [
+            ...pathsOf(files.list(RepositoryRoot.of(root), SETUP_LISTING)),
+          ].sort(),
+        ).toEqual(present);
       },
     );
   });

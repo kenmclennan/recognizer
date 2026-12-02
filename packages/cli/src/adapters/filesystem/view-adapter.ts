@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import {
+  RepositoryRoot,
   type View,
   ViewName,
   type ViewRead,
@@ -55,7 +56,7 @@ export class ViewAdapter implements ViewRepository {
   }
 
   private directory(root: string): string {
-    return join(root, ".recognizer", "views");
+    return join(root, RepositoryRoot.FOLDER, "views");
   }
 
   private file(root: string, name: string): string {

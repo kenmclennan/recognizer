@@ -5,7 +5,7 @@ import {
   beginGitWatch,
   clearScanOrigin,
   endGitWatch,
-  Limiter,
+  LimiterService,
   listBranches,
   listHistory,
   listPullRequests,
@@ -64,7 +64,7 @@ export class HistoryOps {
       forge: new ForgeAdapter(io),
       recordedScans: new RecordedScansAdapter(adapters.cache),
       workTree: adapters.workTree ?? new WorkTreeAdapter(),
-      limiter: new Limiter(
+      limiter: new LimiterService(
         Math.max(1, Math.min(MAX_HISTORY_READS, availableParallelism())),
       ),
     };

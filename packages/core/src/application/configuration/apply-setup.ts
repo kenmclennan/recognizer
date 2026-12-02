@@ -5,6 +5,7 @@ import type {
   SetupRunOutcome,
 } from "../../domain/configuration/setup-event.js";
 import { scanRefusalReason } from "../../domain/scan-status.js";
+import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
 import type {
   ConfigurationPorts,
   SetupDoctorReport,
@@ -50,7 +51,7 @@ export async function applySetup(
   const { root, changes, onEvent } = input;
   const stop = input.stop ?? NO_STOP;
   const onEntry = input.onEntry ?? (() => {});
-  const status = ports.lock.status(root);
+  const status = ports.lock.status(RepositoryRoot.of(root));
 
   if (status.running) {
     stop.settled();

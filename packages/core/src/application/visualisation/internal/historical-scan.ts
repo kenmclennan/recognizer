@@ -1,3 +1,5 @@
+import { CommitId } from "../../../domain/shared/commit-id.value-object.js";
+import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type { ScanFileText } from "../../../domain/visualisation/scan-cache-repository.js";
 import type {
   HistoricalPorts,
@@ -6,14 +8,8 @@ import type {
 
 export type Failed = { ok: false; reason: string };
 
-const COMMIT = /^[0-9a-f]{7,64}$/;
-
-export function validCommit(commit: string): boolean {
-  return COMMIT.test(commit);
-}
-
 export function short(commit: string): string {
-  return commit.slice(0, 7);
+  return commit.slice(0, CommitId.SHORT_LENGTH);
 }
 
 export function notACommit(ref: string): Failed {
@@ -98,7 +94,12 @@ export async function scanAt(
   }
 
   try {
-    if (!(await ports.git.archive(root, commit, paths, folder))) {
+    const id = CommitId.parse(commit);
+
+    if (
+      id === null ||
+      !(await ports.git.archive(RepositoryRoot.of(root), id, paths, folder))
+    ) {
       return { ok: false, reason: `git could not extract ${short(commit)}` };
     }
 

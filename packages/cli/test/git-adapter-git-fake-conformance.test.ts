@@ -8,6 +8,7 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Git } from "@recognizer/core";
+import { CommitFile, CommitId, RepositoryRoot } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { FakeGit } from "../../core/test/fakes/fake-git.js";
@@ -54,13 +55,38 @@ describe("the fake and the adapter agree", () => {
     const target = makeTempDir("recognizer-git-conformance-target-");
 
     for (const git of [real, fake]) {
-      expect(git.nameStatus(root, commit, unknown)).toBeNull();
-      expect(await git.showText(root, commit, "big.txt", 10)).toBeNull();
-      expect(await git.showText(root, commit, "missing.txt", 1000)).toBeNull();
-      expect(await git.showText(root, commit, "big.txt", 1000)).toBe(
-        "x".repeat(100),
-      );
-      expect(await git.archive(root, unknown, [], target)).toBe(false);
+      expect(
+        git.nameStatus(RepositoryRoot.of(root), commit, unknown),
+      ).toBeNull();
+      expect(
+        await git.showText(
+          RepositoryRoot.of(root),
+          CommitFile.of(CommitId.of(commit), "big.txt"),
+          10,
+        ),
+      ).toBeNull();
+      expect(
+        await git.showText(
+          RepositoryRoot.of(root),
+          CommitFile.of(CommitId.of(commit), "missing.txt"),
+          1000,
+        ),
+      ).toBeNull();
+      expect(
+        await git.showText(
+          RepositoryRoot.of(root),
+          CommitFile.of(CommitId.of(commit), "big.txt"),
+          1000,
+        ),
+      ).toBe("x".repeat(100));
+      expect(
+        await git.archive(
+          RepositoryRoot.of(root),
+          CommitId.of(unknown),
+          [],
+          target,
+        ),
+      ).toBe(false);
     }
   });
 
@@ -71,13 +97,13 @@ describe("the fake and the adapter agree", () => {
 
     seeded.branchName = "main";
 
-    expect(real.branch(root)).toBe("main");
+    expect(real.branch(RepositoryRoot.of(root))).toBe("main");
     expect(seeded.branch()).toBe("main");
-    expect(real.insideWorkTree(root)).toBe(true);
+    expect(real.insideWorkTree(RepositoryRoot.of(root))).toBe(true);
     expect(seeded.insideWorkTree()).toBe(true);
-    expect(real.defaultRef(root)).toBeNull();
+    expect(real.defaultRef(RepositoryRoot.of(root))).toBeNull();
     expect(seeded.defaultRef()).toBeNull();
-    expect(real.insideWorkTree(outside)).toBe(false);
+    expect(real.insideWorkTree(RepositoryRoot.of(outside))).toBe(false);
 
     seeded.inside = false;
 
@@ -101,20 +127,30 @@ describe("the fake and the adapter agree", () => {
     seeded.refDiffs.set("main...topic", [{ status: "A", path: "new.txt" }]);
 
     for (const one of [real, fake]) {
-      expect(await one.mergeBase(root, "main", "topic")).toBe(
-        git(root, "rev-parse", "main"),
-      );
-      expect(await one.aheadBehind(root, "main", "topic")).toEqual({
+      expect(
+        await one.mergeBase(RepositoryRoot.of(root), "main", "topic"),
+      ).toBe(git(root, "rev-parse", "main"));
+      expect(
+        await one.aheadBehind(RepositoryRoot.of(root), "main", "topic"),
+      ).toEqual({
         behind: 0,
         ahead: 1,
       });
-      expect(await one.diffRefs(root, "main", "topic")).toEqual([
-        { status: "A", path: "new.txt" },
-      ]);
-      expect(await one.mergeBase(root, "main", "nope")).toBeNull();
-      expect(await one.aheadBehind(root, "main", "nope")).toBeNull();
-      expect(await one.diffRefs(root, "main", "nope")).toBeNull();
-      expect(await one.diffRefs(root, "--output=x", "topic")).toBeNull();
+      expect(
+        await one.diffRefs(RepositoryRoot.of(root), "main", "topic"),
+      ).toEqual([{ status: "A", path: "new.txt" }]);
+      expect(
+        await one.mergeBase(RepositoryRoot.of(root), "main", "nope"),
+      ).toBeNull();
+      expect(
+        await one.aheadBehind(RepositoryRoot.of(root), "main", "nope"),
+      ).toBeNull();
+      expect(
+        await one.diffRefs(RepositoryRoot.of(root), "main", "nope"),
+      ).toBeNull();
+      expect(
+        await one.diffRefs(RepositoryRoot.of(root), "--output=x", "topic"),
+      ).toBeNull();
     }
 
     expect(topic).not.toBe("");
@@ -125,14 +161,16 @@ describe("the fake and the adapter agree", () => {
     const outside = makeTempDir("recognizer-git-conformance-wt-outside-");
     const seeded = fake as FakeGit;
 
-    expect(await real.workingTree(root)).toEqual([]);
+    expect(await real.workingTree(RepositoryRoot.of(root))).toEqual([]);
     expect(await seeded.workingTree()).toEqual([]);
 
     writeFileSync(join(root, "fresh.txt"), "n");
     seeded.workingTreeEntries = [{ code: "??", path: "fresh.txt" }];
 
-    expect(await real.workingTree(root)).toEqual(await seeded.workingTree());
-    expect(await real.workingTree(outside)).toBeNull();
+    expect(await real.workingTree(RepositoryRoot.of(root))).toEqual(
+      await seeded.workingTree(),
+    );
+    expect(await real.workingTree(RepositoryRoot.of(outside))).toBeNull();
 
     seeded.inside = false;
 
@@ -143,9 +181,9 @@ describe("the fake and the adapter agree", () => {
     const { root, real, fake } = both();
     const outside = makeTempDir("recognizer-git-conformance-outside-");
     const seeded = fake as FakeGit;
-    const first = await real.stateSnapshot(root);
+    const first = await real.stateSnapshot(RepositoryRoot.of(root));
 
-    expect(await real.stateSnapshot(root)).toBe(first);
+    expect(await real.stateSnapshot(RepositoryRoot.of(root))).toBe(first);
     expect(await seeded.stateSnapshot()).toBe(await seeded.stateSnapshot());
 
     seeded.state = "state-1";
@@ -153,9 +191,9 @@ describe("the fake and the adapter agree", () => {
     git(root, "add", ".");
     git(root, "commit", "-q", "-m", "more");
 
-    expect(await real.stateSnapshot(root)).not.toBe(first);
+    expect(await real.stateSnapshot(RepositoryRoot.of(root))).not.toBe(first);
     expect(await seeded.stateSnapshot()).not.toBe("state-0");
-    expect(await real.stateSnapshot(outside)).toBeNull();
+    expect(await real.stateSnapshot(RepositoryRoot.of(outside))).toBeNull();
 
     seeded.inside = false;
 
@@ -261,51 +299,69 @@ describe("the fake git program and the adapter agree over history", () => {
   it("on resolving refs and ancestry", async () => {
     const h = history();
 
-    expect(h.real.resolveRef(h.root, "HEAD")).toBe(h.third.real);
-    expect(h.fake.resolveRef(h.work, "HEAD")).toBe(h.third.fake);
+    expect(h.real.resolveRef(RepositoryRoot.of(h.root), "HEAD")).toBe(
+      h.third.real,
+    );
+    expect(h.fake.resolveRef(RepositoryRoot.of(h.work), "HEAD")).toBe(
+      h.third.fake,
+    );
 
     for (const [side, root, shas] of [
       [h.real, h.root, h.second.real],
       [h.fake, h.work, h.second.fake],
     ] as const) {
-      expect(side.resolveRef(root, shas)).toBe(shas);
-      expect(side.resolveRef(root, shas.slice(0, 8))).toBe(shas);
-      expect(side.resolveRef(root, "other")).not.toBeNull();
-      expect(side.resolveRef(root, "nope")).toBeNull();
-      expect(side.resolveRef(root, "0".repeat(40))).toBeNull();
-      expect(side.commit(root)).not.toBeNull();
-      expect(side.userName(root)?.trim()).toBe("t");
-      expect(side.branch(root)).toBe("main");
+      expect(side.resolveRef(RepositoryRoot.of(root), shas)).toBe(shas);
+      expect(side.resolveRef(RepositoryRoot.of(root), shas.slice(0, 8))).toBe(
+        shas,
+      );
+      expect(side.resolveRef(RepositoryRoot.of(root), "other")).not.toBeNull();
+      expect(side.resolveRef(RepositoryRoot.of(root), "nope")).toBeNull();
+      expect(
+        side.resolveRef(RepositoryRoot.of(root), "0".repeat(40)),
+      ).toBeNull();
+      expect(side.commit(RepositoryRoot.of(root))).not.toBeNull();
+      expect(side.userName(RepositoryRoot.of(root))?.trim()).toBe("t");
+      expect(side.branch(RepositoryRoot.of(root))).toBe("main");
     }
 
     for (const [side, root, a, b] of [
       [h.real, h.root, h.first.real, h.third.real],
       [h.fake, h.work, h.first.fake, h.third.fake],
     ] as const) {
-      expect(side.isAncestor(root, a, b)).toBe(true);
-      expect(side.isAncestor(root, b, a)).toBe(false);
+      expect(side.isAncestor(RepositoryRoot.of(root), a, b)).toBe(true);
+      expect(side.isAncestor(RepositoryRoot.of(root), b, a)).toBe(false);
     }
   });
 
   it("on the merge base, ahead and behind and the diffs across a branch", async () => {
     const h = history();
 
-    expect(await h.real.mergeBase(h.root, "main", "other")).toBe(h.first.real);
-    expect(await h.fake.mergeBase(h.work, "main", "other")).toBe(h.first.fake);
+    expect(
+      await h.real.mergeBase(RepositoryRoot.of(h.root), "main", "other"),
+    ).toBe(h.first.real);
+    expect(
+      await h.fake.mergeBase(RepositoryRoot.of(h.work), "main", "other"),
+    ).toBe(h.first.fake);
 
     for (const [side, root] of [
       [h.real, h.root],
       [h.fake, h.work],
     ] as const) {
-      expect(await side.aheadBehind(root, "main", "other")).toEqual({
+      expect(
+        await side.aheadBehind(RepositoryRoot.of(root), "main", "other"),
+      ).toEqual({
         behind: 2,
         ahead: 1,
       });
-      expect(await side.diffRefs(root, "main", "other")).toEqual([
-        { status: "A", path: "src/e.txt" },
-      ]);
-      expect(await side.mergeBase(root, "main", "nope")).toBeNull();
-      expect(await side.aheadBehind(root, "main", "nope")).toBeNull();
+      expect(
+        await side.diffRefs(RepositoryRoot.of(root), "main", "other"),
+      ).toEqual([{ status: "A", path: "src/e.txt" }]);
+      expect(
+        await side.mergeBase(RepositoryRoot.of(root), "main", "nope"),
+      ).toBeNull();
+      expect(
+        await side.aheadBehind(RepositoryRoot.of(root), "main", "nope"),
+      ).toBeNull();
     }
   });
 
@@ -316,11 +372,11 @@ describe("the fake git program and the adapter agree over history", () => {
       [h.fake, h.work, h.first.fake, h.second.fake, h.third.fake],
     ] as const;
     const results = seen.map(([side, root, first, second, third]) => [
-      side.nameStatus(root, first, second),
-      side.nameStatus(root, second, third),
-      side.nameStatus(root, first, third),
-      [...side.renamesSince(root, second)],
-      [...side.renamesSince(root, third)],
+      side.nameStatus(RepositoryRoot.of(root), first, second),
+      side.nameStatus(RepositoryRoot.of(root), second, third),
+      side.nameStatus(RepositoryRoot.of(root), first, third),
+      [...side.renamesSince(RepositoryRoot.of(root), CommitId.of(second))],
+      [...side.renamesSince(RepositoryRoot.of(root), CommitId.of(third))],
     ]);
 
     expect(results[1]).toEqual(results[0]);
@@ -342,13 +398,27 @@ describe("the fake git program and the adapter agree over history", () => {
       [h.real, h.root, h.first.real, h.third.real],
       [h.fake, h.work, h.first.fake, h.third.fake],
     ] as const) {
-      expect(await side.showText(root, first, "src/b.txt", 1000)).toBe(
-        `${LINES}b\n`,
-      );
-      expect(await side.showText(root, third, "src/b.txt", 1000)).toBeNull();
-      expect(await side.showText(root, third, "src/d.txt", 1000)).toBe(
-        `${LINES}b\nrenamed\n`,
-      );
+      expect(
+        await side.showText(
+          RepositoryRoot.of(root),
+          CommitFile.of(CommitId.of(first), "src/b.txt"),
+          1000,
+        ),
+      ).toBe(`${LINES}b\n`);
+      expect(
+        await side.showText(
+          RepositoryRoot.of(root),
+          CommitFile.of(CommitId.of(third), "src/b.txt"),
+          1000,
+        ),
+      ).toBeNull();
+      expect(
+        await side.showText(
+          RepositoryRoot.of(root),
+          CommitFile.of(CommitId.of(third), "src/d.txt"),
+          1000,
+        ),
+      ).toBe(`${LINES}b\nrenamed\n`);
     }
   });
 
@@ -362,7 +432,12 @@ describe("the fake git program and the adapter agree over history", () => {
       [h.real, h.root, h.second.real, ["missing.txt"]],
     ] as const) {
       const target = makeTempDir("recognizer-git-history-archive-");
-      const archived = await side.archive(root, commit, paths, target);
+      const archived = await side.archive(
+        RepositoryRoot.of(root),
+        CommitId.of(commit),
+        paths,
+        target,
+      );
 
       extracted.push(archived ? filesUnder(target) : { failed: "" });
     }
@@ -374,8 +449,8 @@ describe("the fake git program and the adapter agree over history", () => {
     ] as const) {
       const target = h.io.files.makeTempDir();
       const archived = await h.fake.archive(
-        h.work,
-        h.second.fake,
+        RepositoryRoot.of(h.work),
+        CommitId.of(h.second.fake),
         paths,
         target,
       );
@@ -546,13 +621,13 @@ describe("the fake git program and the adapter agree over refs", () => {
     const h = refsHistory();
 
     for (const limit of [10, 2]) {
-      const real = await h.real.history(h.root, limit);
-      const fake = await h.fake.history(h.work, limit);
+      const real = await h.real.history(RepositoryRoot.of(h.root), limit);
+      const fake = await h.fake.history(RepositoryRoot.of(h.work), limit);
 
       expect(okText(fake)).toBe(h.align(okText(real)));
     }
 
-    const text = okText(await h.fake.history(h.work, 10));
+    const text = okText(await h.fake.history(RepositoryRoot.of(h.work), 10));
 
     expect(text).toContain("HEAD -> main, origin/main, origin/HEAD");
     expect(text).toContain("tag: v0.1.0, tie, feature/x");
@@ -564,17 +639,17 @@ describe("the fake git program and the adapter agree over refs", () => {
 
   it("on the branch listing, its order with a tie, and the count", async () => {
     const h = refsHistory();
-    const real = await h.real.branches(h.root, 10);
-    const fake = await h.fake.branches(h.work, 10);
+    const real = await h.real.branches(RepositoryRoot.of(h.root), 10);
+    const fake = await h.fake.branches(RepositoryRoot.of(h.work), 10);
 
     expect(okText(fake)).toBe(h.align(okText(real)));
-    expect(okText(await h.fake.branches(h.work, 2))).toBe(
-      h.align(okText(await h.real.branches(h.root, 2))),
+    expect(okText(await h.fake.branches(RepositoryRoot.of(h.work), 2))).toBe(
+      h.align(okText(await h.real.branches(RepositoryRoot.of(h.root), 2))),
     );
-    expect(await h.fake.branchCount(h.work)).toBe(
-      await h.real.branchCount(h.root),
+    expect(await h.fake.branchCount(RepositoryRoot.of(h.work))).toBe(
+      await h.real.branchCount(RepositoryRoot.of(h.root)),
     );
-    expect(await h.fake.branchCount(h.work)).toBe(4);
+    expect(await h.fake.branchCount(RepositoryRoot.of(h.work))).toBe(4);
 
     const names = okText(fake)
       .split("\n")
@@ -587,10 +662,16 @@ describe("the fake git program and the adapter agree over refs", () => {
   it("on the default ref from origin", () => {
     const h = refsHistory();
 
-    expect(h.fake.defaultRef(h.work)).toBe(h.real.defaultRef(h.root));
-    expect(h.fake.defaultRef(h.work)).toBe("origin/main");
-    expect(h.fake.resolveRef(h.work, "origin/main")).toBe(h.newest.fake);
-    expect(h.fake.resolveRef(h.work, "v0.1.0")).toBe(h.middle.fake);
+    expect(h.fake.defaultRef(RepositoryRoot.of(h.work))).toBe(
+      h.real.defaultRef(RepositoryRoot.of(h.root)),
+    );
+    expect(h.fake.defaultRef(RepositoryRoot.of(h.work))).toBe("origin/main");
+    expect(h.fake.resolveRef(RepositoryRoot.of(h.work), "origin/main")).toBe(
+      h.newest.fake,
+    );
+    expect(h.fake.resolveRef(RepositoryRoot.of(h.work), "v0.1.0")).toBe(
+      h.middle.fake,
+    );
 
     const bare = new FakeIo();
     const repositories = new FakeRepositories(bare.files);
@@ -599,7 +680,9 @@ describe("the fake git program and the adapter agree over refs", () => {
     bare.files.writeFile("/bare/a.txt", "a\n");
     repositories.commitAll("/bare", "only");
 
-    expect(new GitAdapter(bare).defaultRef("/bare")).toBeNull();
+    expect(
+      new GitAdapter(bare).defaultRef(RepositoryRoot.of("/bare")),
+    ).toBeNull();
   });
 
   it("on the commit detail and the tip summary, and an unknown ref", async () => {
@@ -608,21 +691,31 @@ describe("the fake git program and the adapter agree over refs", () => {
     for (const ref of ["HEAD", "feature/x", "v0.1.0", h.root0.real]) {
       const fakeRef = ref === h.root0.real ? h.root0.fake : ref;
 
-      expect(await h.fake.commitDetail(h.work, fakeRef)).toBe(
-        await h.real.commitDetail(h.root, ref),
-      );
-      expect(await h.fake.tipSummary(h.work, fakeRef)).toBe(
-        await h.real.tipSummary(h.root, ref),
+      expect(
+        await h.fake.commitDetail(RepositoryRoot.of(h.work), fakeRef),
+      ).toBe(await h.real.commitDetail(RepositoryRoot.of(h.root), ref));
+      expect(await h.fake.tipSummary(RepositoryRoot.of(h.work), fakeRef)).toBe(
+        await h.real.tipSummary(RepositoryRoot.of(h.root), ref),
       );
     }
 
-    expect(await h.fake.commitDetail(h.work, "feature/x")).toBe(
+    expect(
+      await h.fake.commitDetail(RepositoryRoot.of(h.work), "feature/x"),
+    ).toBe(
       `Ken${String.fromCharCode(31)}1700000100${String.fromCharCode(31)}Middle\n\nwith a body\n\n`,
     );
-    expect(await h.real.commitDetail(h.root, "nope")).toBeNull();
-    expect(await h.fake.commitDetail(h.work, "nope")).toBeNull();
-    expect(await h.real.tipSummary(h.root, "nope")).toBeNull();
-    expect(await h.fake.tipSummary(h.work, "nope")).toBeNull();
+    expect(
+      await h.real.commitDetail(RepositoryRoot.of(h.root), "nope"),
+    ).toBeNull();
+    expect(
+      await h.fake.commitDetail(RepositoryRoot.of(h.work), "nope"),
+    ).toBeNull();
+    expect(
+      await h.real.tipSummary(RepositoryRoot.of(h.root), "nope"),
+    ).toBeNull();
+    expect(
+      await h.fake.tipSummary(RepositoryRoot.of(h.work), "nope"),
+    ).toBeNull();
   });
 
   it("on a verb made to fail", async () => {
@@ -630,17 +723,19 @@ describe("the fake git program and the adapter agree over refs", () => {
 
     h.repositories.fail(h.work, "log", "fatal: bad object HEAD");
 
-    expect(await h.fake.history(h.work, 10)).toEqual({
+    expect(await h.fake.history(RepositoryRoot.of(h.work), 10)).toEqual({
       ok: false,
       error: "fatal: bad object HEAD",
     });
 
     h.repositories.heal(h.work, "log");
 
-    expect((await h.fake.history(h.work, 10)).ok).toBe(true);
+    expect((await h.fake.history(RepositoryRoot.of(h.work), 10)).ok).toBe(true);
 
     h.repositories.fail(h.work, "diff", "fatal: bad revision");
 
-    expect(await h.fake.diffRefs(h.work, "main", "spike")).toBeNull();
+    expect(
+      await h.fake.diffRefs(RepositoryRoot.of(h.work), "main", "spike"),
+    ).toBeNull();
   });
 });

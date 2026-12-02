@@ -3,7 +3,7 @@ import type { Repository } from "../../domain/repository.js";
 import type { RunScope } from "../../domain/run-scope.js";
 import type { ScanSink } from "../../domain/scan-sink.js";
 import type { ScopeFile } from "../../domain/sensor-request.js";
-import type { PluginLimits } from "../shared/ports/process.js";
+import type { PluginLimits } from "../../domain/shared/process.port.js";
 import type { SensingPorts } from "./internal/sensing-ports.js";
 import type { PlannedSensor } from "./ports/sensors.js";
 import { senseOne } from "./sense-one.js";

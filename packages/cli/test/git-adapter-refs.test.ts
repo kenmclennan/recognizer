@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { CommitId, RepositoryRoot } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { GitAdapter } from "../src/adapters/git/git-adapter.js";
@@ -60,17 +61,25 @@ describe("git adapter refs", () => {
   it("resolves a valid ref to its commit", () => {
     const { root, second } = repositoryWithRename();
 
-    expect(new GitAdapter(nodeIo()).resolveRef(root, "main")).toBe(second);
+    expect(
+      new GitAdapter(nodeIo()).resolveRef(RepositoryRoot.of(root), "main"),
+    ).toBe(second);
   });
 
   it("returns null for an invalid ref without running git", () => {
     const { root } = repositoryWithRename();
     const { io, runs } = counting();
 
-    expect(new GitAdapter(io).resolveRef(root, "--x")).toBeNull();
-    expect(new GitAdapter(io).resolveRef(root, "a..b")).toBeNull();
+    expect(
+      new GitAdapter(io).resolveRef(RepositoryRoot.of(root), "--x"),
+    ).toBeNull();
+    expect(
+      new GitAdapter(io).resolveRef(RepositoryRoot.of(root), "a..b"),
+    ).toBeNull();
     expect(runs()).toBe(0);
-    expect(new GitAdapter(io).resolveRef(root, "missing")).toBeNull();
+    expect(
+      new GitAdapter(io).resolveRef(RepositoryRoot.of(root), "missing"),
+    ).toBeNull();
     expect(runs()).toBe(1);
   });
 
@@ -78,15 +87,21 @@ describe("git adapter refs", () => {
     const { root, first, second } = repositoryWithRename();
     const adapter = new GitAdapter(nodeIo());
 
-    expect(adapter.isAncestor(root, first, second)).toBe(true);
-    expect(adapter.isAncestor(root, second, first)).toBe(false);
+    expect(adapter.isAncestor(RepositoryRoot.of(root), first, second)).toBe(
+      true,
+    );
+    expect(adapter.isAncestor(RepositoryRoot.of(root), second, first)).toBe(
+      false,
+    );
   });
 
   it("lists a rename since a commit", () => {
     const { root, first } = repositoryWithRename();
 
     expect(
-      new GitAdapter(nodeIo()).renamesSince(root, first).get("old.txt"),
+      new GitAdapter(nodeIo())
+        .renamesSince(RepositoryRoot.of(root), CommitId.of(first))
+        .get("old.txt"),
     ).toBe("new.txt");
   });
 });

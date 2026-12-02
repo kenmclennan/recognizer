@@ -7,6 +7,7 @@ import { documentFreshness } from "../../domain/freshness.js";
 import type { Overlay } from "../../domain/reported-overlay.js";
 import type { Repository } from "../../domain/repository.js";
 import type { SensorFindings } from "../../domain/sensor-findings.js";
+import type { Say } from "../../domain/shared/process.port.js";
 import { violationOf } from "../analysis/check-findings.js";
 import { gatherFindingsFiles } from "../analysis/gather-findings-files.js";
 import type { SensorsInEffect } from "../analysis/sensors-in-effect.js";
@@ -14,7 +15,6 @@ import {
   currentTestsHash,
   type TestsHashPorts,
 } from "../analysis/tests-hash.js";
-import type { Say } from "../shared/ports/process.js";
 
 export interface SensorStatus {
   name: string;

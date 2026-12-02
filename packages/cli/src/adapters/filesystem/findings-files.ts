@@ -3,12 +3,14 @@ import {
   type AccumulatedOverlay,
   alwaysReplaces,
   type CheckpointFacts,
+  CommitId,
   type CommitResults,
   type CompletedRun,
   checkpointReplaces,
   InvalidEntity,
   isCheckpoint,
   type Replaces,
+  RepositoryRoot,
   type RunScope,
   type SensorFindings,
   type SettleEnding,
@@ -26,21 +28,19 @@ import {
 
 export const COMMIT_RETENTION = 20;
 
-const COMMIT_ID = /^[0-9a-f]{40}$/;
-
 export function commitsFolder(root: string): string {
-  return join(root, ".recognizer", "cache", "commits");
+  return join(root, RepositoryRoot.FOLDER, "cache", "commits");
 }
 
 function base(root: string, scope: RunScope): string {
   if (scope.kind === "working-tree") {
-    return join(root, ".recognizer", "cache");
+    return join(root, RepositoryRoot.FOLDER, "cache");
   }
 
-  if (!COMMIT_ID.test(scope.commit)) {
+  if (!CommitId.isFull(scope.commit)) {
     throw new InvalidEntity(
       "RunScope",
-      "a commit is a full lowercase 40-character hexadecimal id",
+      "a commit is a full lowercase 40-character or 64-character hexadecimal id",
       scope.commit,
     );
   }
@@ -210,7 +210,7 @@ export function stagePair(
 }
 
 function isCommitFolder(name: string): boolean {
-  return COMMIT_ID.test(name);
+  return CommitId.isFull(name);
 }
 
 export function readCommits(io: Io, root: string): CommitResults[] {

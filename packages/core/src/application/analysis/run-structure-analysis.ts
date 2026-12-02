@@ -6,9 +6,9 @@ import { scansCommit } from "../../domain/analysis/scans-commit.js";
 import type { FindingsRepository } from "../../domain/findings-repository.js";
 import type { PolicyRule } from "../../domain/policy-rule.js";
 import type { Repository } from "../../domain/repository.js";
+import type { Say } from "../../domain/shared/process.port.js";
 import type { StructureSettings } from "../../domain/structure-settings.js";
 import type { Warning } from "../../domain/warning.js";
-import type { Say } from "../shared/ports/process.js";
 import { functionLengths } from "./long-function-findings.js";
 import { measureComplexityValues } from "./measure-complexity.js";
 import {

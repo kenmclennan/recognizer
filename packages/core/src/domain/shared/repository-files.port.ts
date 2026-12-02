@@ -1,3 +1,5 @@
+import type { RepositoryRoot } from "./repository-root.value-object.js";
+
 export interface RepositoryListingRequest {
   readonly excludeOwnState: boolean;
   readonly onlyPresent: boolean;
@@ -9,7 +11,10 @@ export type RepositoryListing =
   | { readonly from: "none"; readonly warning: string | null };
 
 export interface RepositoryFiles {
-  list(root: string, request: RepositoryListingRequest): RepositoryListing;
+  list(
+    root: RepositoryRoot,
+    request: RepositoryListingRequest,
+  ): RepositoryListing;
 }
 
 export const SOURCE_LISTING: RepositoryListingRequest = {

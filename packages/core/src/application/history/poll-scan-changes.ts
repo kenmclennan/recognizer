@@ -6,7 +6,8 @@ import {
   sameChanges,
 } from "../../domain/history/scan-baseline.js";
 import type { WindowBaselines } from "../../domain/history/window-baselines.js";
-import { BASELINE_LISTING } from "../shared/ports/repository-files.js";
+import { BASELINE_LISTING } from "../../domain/shared/repository-files.port.js";
+import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
 import type { ScanBaselinePorts } from "./scan-baseline-ports.js";
 
 export type ScanChangesPoll =
@@ -38,7 +39,7 @@ async function listing(
   baseline: ScanBaseline,
   root: string,
 ): Promise<string[]> {
-  const listed = ports.files.list(root, BASELINE_LISTING);
+  const listed = ports.files.list(RepositoryRoot.of(root), BASELINE_LISTING);
   const found =
     listed.from === "git"
       ? listed.paths
@@ -142,7 +143,10 @@ async function gather(
     listing: paths,
     present,
     appearing,
-    head: { branch: ports.git.branch(root), commit: ports.git.commit(root) },
+    head: {
+      branch: ports.git.branch(RepositoryRoot.of(root)),
+      commit: ports.git.commit(RepositoryRoot.of(root)),
+    },
   };
 }
 

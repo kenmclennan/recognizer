@@ -6,12 +6,12 @@ import type {
 } from "../../../domain/plugin-event.js";
 import type { RunScope } from "../../../domain/run-scope.js";
 import type { SensorRequest } from "../../../domain/sensor-request.js";
+import type { PluginLimits } from "../../../domain/shared/process.port.js";
 import type { SensorReport } from "../../plugins/check-sensor.js";
 import type {
   InstalledRead,
   ManifestCommandReader,
 } from "../../plugins/installed-sensors.js";
-import type { PluginLimits } from "../../shared/ports/process.js";
 
 export interface SensorSelectionInput {
   root: string;

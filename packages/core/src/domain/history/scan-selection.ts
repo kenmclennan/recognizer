@@ -1,5 +1,5 @@
 import type { ExtractionSelection } from "../extraction.js";
-import { RECOGNIZER_FOLDER } from "../recognizer-folder.js";
+import { RepositoryRoot } from "../shared/repository-root.value-object.js";
 
 function nameOf(relative: string): string {
   return relative.slice(relative.lastIndexOf("/") + 1);
@@ -54,7 +54,7 @@ export class ScanSelection {
     const name = nameOf(relativeDirectory);
 
     return (
-      name === RECOGNIZER_FOLDER ||
+      name === RepositoryRoot.FOLDER ||
       this.underSkipPath(relativeDirectory) ||
       this.selection.skipDirectoryNames.includes(name) ||
       this.selection.skipDirectoryPrefixes.some((prefix) =>

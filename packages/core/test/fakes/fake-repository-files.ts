@@ -2,6 +2,7 @@ import {
   type RepositoryFiles,
   type RepositoryListing,
   type RepositoryListingRequest,
+  type RepositoryRoot,
   SKIPPED_DIRECTORIES,
 } from "../../src/index.js";
 import type { FakeSetupFiles } from "./fake-setup-files.js";
@@ -16,9 +17,13 @@ export class FakeRepositoryFiles implements RepositoryFiles {
 
   constructor(private readonly setup: FakeSetupFiles) {}
 
-  list(root: string, request: RepositoryListingRequest): RepositoryListing {
+  list(
+    repository: RepositoryRoot,
+    request: RepositoryListingRequest,
+  ): RepositoryListing {
     this.calls.push("list");
 
+    const root = repository.value;
     const prefix = root.endsWith("/") ? root : `${root}/`;
     const seeded = [...this.setup.files.keys()]
       .filter((path) => path.startsWith(prefix))

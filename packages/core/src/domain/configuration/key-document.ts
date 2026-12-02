@@ -1,3 +1,4 @@
+import { ConfigKey } from "../shared/config-key.value-object.js";
 import {
   guardRegistration,
   inWarnings,
@@ -29,7 +30,6 @@ import {
   renderListItem,
   renderScalar,
 } from "./key-listing-rules.js";
-import { parseKeyPath, splitKeyPath } from "./key-path.js";
 import { typedValue } from "./key-value.js";
 import type {
   KeyedDocument,
@@ -330,7 +330,7 @@ export class KeyDocument {
 
   unset(key: string, raw?: string): DocumentEdit {
     const published = this.published;
-    const typed = splitKeyPath(key);
+    const typed = ConfigKey.segmentsOf(key);
     const retired = retiredUnsetDecision(key, raw);
 
     if (retired.kind === "unset-retired") {
@@ -560,7 +560,7 @@ export class KeyDocument {
 
   get(key: string): KeyReadOutcome {
     const published = this.published;
-    const typed = splitKeyPath(key);
+    const typed = ConfigKey.segmentsOf(key);
     const entry = resolveKey(published, typed);
 
     if (!("found" in entry)) {
@@ -721,13 +721,13 @@ export class KeyDocument {
     | { typed: string[]; entry: PublishedKey; doc: KeyedDocument }
     | DocumentEdit {
     const published = this.published;
-    const parsed = parseKeyPath(key, "key");
+    const parsed = ConfigKey.parse(key, "key");
 
     if ("reason" in parsed) {
       return refuse(parsed.reason);
     }
 
-    const typed = parsed.path;
+    const typed = parsed.key.segments();
     const entry = resolveKey(published, typed);
     const retired = retiredWriteRefusal(key, "found" in entry);
 
@@ -751,13 +751,13 @@ export class KeyDocument {
   private sectionOf(
     section: string,
   ): { typed: string[]; found: PublishedSection } | DocumentEdit {
-    const parsed = parseKeyPath(section, "section");
+    const parsed = ConfigKey.parse(section, "section");
 
     if ("reason" in parsed) {
       return refuse(parsed.reason);
     }
 
-    const typed = parsed.path;
+    const typed = parsed.key.segments();
     const found = resolveSection(this.published, section, typed);
 
     return "found" in found

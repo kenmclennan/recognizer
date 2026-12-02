@@ -1,3 +1,4 @@
+import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
 import type { HistoryPorts } from "./history-ports.js";
 import {
   type BranchTip,
@@ -48,7 +49,7 @@ export async function readChangeDetail(
 
   if (kind === "commit" || kind === "branch") {
     const resolved = await limiter.run(async () =>
-      git.resolveRef(root, reference),
+      git.resolveRef(RepositoryRoot.of(root), reference),
     );
 
     if (resolved === null) {
@@ -58,7 +59,9 @@ export async function readChangeDetail(
     if (kind === "commit") {
       return {
         commit: parseCommitDetail(
-          await limiter.run(() => git.commitDetail(root, reference)),
+          await limiter.run(() =>
+            git.commitDetail(RepositoryRoot.of(root), reference),
+          ),
         ),
         tip: null,
         pull: null,
@@ -66,7 +69,9 @@ export async function readChangeDetail(
       };
     }
 
-    const tip = await limiter.run(() => git.tipSummary(root, reference));
+    const tip = await limiter.run(() =>
+      git.tipSummary(RepositoryRoot.of(root), reference),
+    );
     const pull = await runGh(
       ports,
       root,
@@ -89,7 +94,7 @@ export async function readChangeDetail(
       commit: null,
       tip: parseBranchTip(tip),
       pull: pullDetailOf(pull),
-      defaultRef: git.defaultRef(root),
+      defaultRef: git.defaultRef(RepositoryRoot.of(root)),
     };
   }
 
@@ -113,7 +118,7 @@ export async function readChangeDetail(
       commit: null,
       tip: null,
       pull: pullDetailOf(pull),
-      defaultRef: git.defaultRef(root),
+      defaultRef: git.defaultRef(RepositoryRoot.of(root)),
     };
   }
 

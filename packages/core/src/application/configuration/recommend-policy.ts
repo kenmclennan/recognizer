@@ -1,5 +1,6 @@
 import { Repository } from "../../domain/repository.js";
 import { scanRefusalReason } from "../../domain/scan-status.js";
+import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
 import type { ConfigurationPorts } from "./internal/configuration-ports.js";
 import { recommendCards } from "./internal/recommend-cards.js";
 import type { AssistantAllow, AssistantResult } from "./ports/assistant.js";
@@ -107,7 +108,7 @@ export async function recommendPolicy(
   input: RecommendPolicyInput,
 ): Promise<RecommendOutcome> {
   const stop = input.stop ?? NO_STOP;
-  const status = ports.lock.status(input.root);
+  const status = ports.lock.status(RepositoryRoot.of(input.root));
 
   if (status.running) {
     return {

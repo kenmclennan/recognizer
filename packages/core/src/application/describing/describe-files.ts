@@ -5,7 +5,7 @@ import type {
   DescribeResult,
 } from "../../domain/scan-event.js";
 import type { ScanSink } from "../../domain/scan-sink.js";
-import type { HeldLock } from "../shared/ports/scan-lock.js";
+import type { HeldLock } from "../../domain/shared/scan-lock.port.js";
 import { describeModules } from "./describe-modules.js";
 import type { DescribingSettings } from "./describing-settings.js";
 import type { DescribingPorts } from "./internal/describing-ports.js";

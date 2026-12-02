@@ -16,6 +16,7 @@ import {
   Neighbours,
   ownerOf,
   Repository,
+  RepositoryRoot,
   View,
   type ViewChange,
   type ViewFields,
@@ -4510,7 +4511,7 @@ export function showExplorer(
       condition(
         `policy-problem:${problem.kind}:${problem.subject}`,
         "warning",
-        `.recognizer/policy.yaml: ${problem.text}`,
+        `${RepositoryRoot.FOLDER}/policy.yaml: ${problem.text}`,
       );
     }
 

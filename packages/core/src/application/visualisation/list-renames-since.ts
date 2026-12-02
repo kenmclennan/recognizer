@@ -1,5 +1,6 @@
-import type { Git } from "../shared/ports/git.js";
-import { validCommit } from "./internal/historical-scan.js";
+import { CommitId } from "../../domain/shared/commit-id.value-object.js";
+import type { Git } from "../../domain/shared/git.port.js";
+import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
 
 export interface RenamedFile {
   from: string;
@@ -11,12 +12,16 @@ export function listRenamesSince(
   root: string,
   commit: string,
 ): RenamedFile[] {
-  if (!validCommit(commit)) {
+  const id = CommitId.parse(commit);
+
+  if (id === null) {
     return [];
   }
 
-  return [...ports.git.renamesSince(root, commit)].map(([from, to]) => ({
-    from,
-    to,
-  }));
+  return [...ports.git.renamesSince(RepositoryRoot.of(root), id)].map(
+    ([from, to]) => ({
+      from,
+      to,
+    }),
+  );
 }

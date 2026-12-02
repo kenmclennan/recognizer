@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildChanges,
+  RepositoryRoot,
   rehearsalChanges,
   type TryEvent,
   trySetup,
@@ -222,7 +223,10 @@ describe("setup try", () => {
   it("is refused while a scan holds the repository", async () => {
     const world = runWorldOf();
 
-    world.fakes.lock.acquire(ROOT, { sensors: [], describe: false });
+    world.fakes.lock.acquire(RepositoryRoot.of(ROOT), {
+      sensors: [],
+      describe: false,
+    });
 
     expect(
       await trySetup(world.ports, {

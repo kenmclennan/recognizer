@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   applySetup,
   type PlannedChange,
+  RepositoryRoot,
   type SetupApplyEvent,
   type SetupEntry,
 } from "../../src/index.js";
@@ -287,7 +288,10 @@ describe("setup apply", () => {
   it("is refused while a scan holds the repository", async () => {
     const world = runWorldOf();
 
-    world.fakes.lock.acquire(ROOT, { sensors: [], describe: false });
+    world.fakes.lock.acquire(RepositoryRoot.of(ROOT), {
+      sensors: [],
+      describe: false,
+    });
 
     const outcome = await applySetup(world.ports, {
       root: ROOT,

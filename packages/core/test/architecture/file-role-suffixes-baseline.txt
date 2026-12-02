@@ -261,14 +261,6 @@ packages/core/src/application/sensing/sense-one.ts: not a .use-case.ts, .port.ts
 packages/core/src/application/sensing/sensor-freshness.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/sensing/suite-fold.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/sensing/suite-state.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/shared/cached-scans-state.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/shared/limiter.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/shared/ports/clock.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/shared/ports/git.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/shared/ports/process.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/shared/ports/repository-files.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/shared/ports/scan-lock.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/shared/ports/scratch.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/visualisation/add-to-view.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/visualisation/ask-callers.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/visualisation/ask-path.ts: not a .use-case.ts, .port.ts or .service.ts
@@ -346,7 +338,6 @@ packages/core/src/domain/configuration/edit-step.ts: no domain role suffix
 packages/core/src/domain/configuration/key-document.ts: no domain role suffix
 packages/core/src/domain/configuration/key-edit-rules.ts: no domain role suffix
 packages/core/src/domain/configuration/key-listing-rules.ts: no domain role suffix
-packages/core/src/domain/configuration/key-path.ts: no domain role suffix
 packages/core/src/domain/configuration/key-value.ts: no domain role suffix
 packages/core/src/domain/configuration/keyed-nodes.ts: no domain role suffix
 packages/core/src/domain/configuration/node-kind.ts: no domain role suffix
@@ -440,7 +431,6 @@ packages/core/src/domain/plugins/sentence.ts: no domain role suffix
 packages/core/src/domain/policy-repository.ts: no domain role suffix
 packages/core/src/domain/policy-rule.ts: no domain role suffix
 packages/core/src/domain/principles.ts: no domain role suffix
-packages/core/src/domain/recognizer-folder.ts: no domain role suffix
 packages/core/src/domain/reported-overlay.ts: no domain role suffix
 packages/core/src/domain/repository-text.ts: no domain role suffix
 packages/core/src/domain/repository.ts: no domain role suffix

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CORE_KEYS,
+  ConfigKey,
   descentRefusal,
   dropsEmptyHolder,
   forbidRuleRemoval,
@@ -9,14 +10,12 @@ import {
   notAListRefusal,
   notASectionRefusal,
   occupantRefusal,
-  parseKeyPath,
   publish,
   resolveKey,
   resolveSection,
   retiredUnsetDecision,
   retiredWriteRefusal,
   sectionUnsetRefusal,
-  splitKeyPath,
   stepsFor,
   switchesToMap,
   unreachableRefusal,
@@ -29,29 +28,31 @@ const RETIRED = "sensors.structure.hub_threshold";
 
 describe("key paths", () => {
   it("refuses a key path with an empty segment", () => {
-    expect(parseKeyPath("a..b", "key")).toEqual({
+    expect(ConfigKey.parse("a..b", "key")).toEqual({
       reason: "a key is dotted names with none empty",
     });
   });
 
   it("refuses the empty string as a key path", () => {
-    expect(parseKeyPath("", "key")).toEqual({
+    expect(ConfigKey.parse("", "key")).toEqual({
       reason: "a key is dotted names with none empty",
     });
   });
 
   it("refuses a section path with an empty segment", () => {
-    expect(parseKeyPath("a..b", "section")).toEqual({
+    expect(ConfigKey.parse("a..b", "section")).toEqual({
       reason: "a section is dotted names with none empty",
     });
   });
 
   it("accepts a path with no empty segment", () => {
-    expect(parseKeyPath("a", "key")).toEqual({ path: ["a"] });
+    const parsed = ConfigKey.parse("a", "key");
+
+    expect("key" in parsed ? parsed.key.segments() : parsed).toEqual(["a"]);
   });
 
   it("splits without refusing an empty segment", () => {
-    expect(splitKeyPath("a..b")).toEqual(["a", "", "b"]);
+    expect(ConfigKey.segmentsOf("a..b")).toEqual(["a", "", "b"]);
   });
 });
 

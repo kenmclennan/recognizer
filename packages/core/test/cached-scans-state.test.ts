@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   type CachedScansSources,
-  cachedScansState,
+  CachedScansStateService,
   type Extraction,
   Repository,
 } from "../src/index.js";
@@ -51,11 +51,11 @@ function sources(overrides: Partial<CachedScansSources> = {}) {
   return { made, hashed, read };
 }
 
-describe("cachedScansState", () => {
+describe("CachedScansStateService.stateOf", () => {
   it("is current for a cache at the current commit with a clean tree", () => {
     const { made } = sources();
 
-    expect(cachedScansState(made, ["python"])).toMatchObject({
+    expect(CachedScansStateService.stateOf(made, ["python"])).toMatchObject({
       state: "current",
     });
   });
@@ -63,7 +63,9 @@ describe("cachedScansState", () => {
   it("is missing when a language has no cache", () => {
     const { made } = sources({ readCached: () => null });
 
-    expect(cachedScansState(made, ["python"])).toEqual({ state: "missing" });
+    expect(CachedScansStateService.stateOf(made, ["python"])).toEqual({
+      state: "missing",
+    });
   });
 
   it("is missing when one of two languages has no cache", () => {
@@ -72,9 +74,11 @@ describe("cachedScansState", () => {
         language === "python" ? scanned("python") : null,
     });
 
-    expect(cachedScansState(made, ["python", "kotlin"])).toEqual({
-      state: "missing",
-    });
+    expect(CachedScansStateService.stateOf(made, ["python", "kotlin"])).toEqual(
+      {
+        state: "missing",
+      },
+    );
   });
 
   it("is stale when the commit differs", () => {
@@ -82,7 +86,7 @@ describe("cachedScansState", () => {
       readCached: (language) => scanned(language, "old"),
     });
 
-    expect(cachedScansState(made, ["python"])).toEqual({
+    expect(CachedScansStateService.stateOf(made, ["python"])).toEqual({
       state: "stale",
       reason: "scan",
     });
@@ -91,7 +95,7 @@ describe("cachedScansState", () => {
   it("is stale for a scan when there is no commit", () => {
     const { made } = sources({ commit: () => null });
 
-    expect(cachedScansState(made, ["python"])).toEqual({
+    expect(CachedScansStateService.stateOf(made, ["python"])).toEqual({
       state: "stale",
       reason: "scan",
     });
@@ -102,7 +106,7 @@ describe("cachedScansState", () => {
       readCached: (language) => scanned(language, "old"),
     });
 
-    expect(cachedScansState(made, ["python"])).toEqual({
+    expect(CachedScansStateService.stateOf(made, ["python"])).toEqual({
       state: "stale",
       reason: "scan",
     });
@@ -111,7 +115,7 @@ describe("cachedScansState", () => {
   it("is stale for a scan when a file's hash differs", () => {
     const { made } = sources({ hashOf: () => "changed" });
 
-    expect(cachedScansState(made, ["python"])).toEqual({
+    expect(CachedScansStateService.stateOf(made, ["python"])).toEqual({
       state: "stale",
       reason: "scan",
     });
@@ -120,7 +124,7 @@ describe("cachedScansState", () => {
   it("is stale for a scan when git could not report the dirty paths", () => {
     const { made } = sources({ dirtyPaths: () => null });
 
-    expect(cachedScansState(made, ["python"])).toEqual({
+    expect(CachedScansStateService.stateOf(made, ["python"])).toEqual({
       state: "stale",
       reason: "scan",
     });
@@ -131,7 +135,7 @@ describe("cachedScansState", () => {
       dirtyPaths: () => ["a.py", "b.py"],
     });
 
-    expect(cachedScansState(made, ["python"])).toEqual({
+    expect(CachedScansStateService.stateOf(made, ["python"])).toEqual({
       state: "stale",
       reason: "uncommitted",
       paths: ["a.py", "b.py"],

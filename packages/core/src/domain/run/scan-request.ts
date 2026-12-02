@@ -1,3 +1,5 @@
+import { PluginName } from "../shared/plugin-name.value-object.js";
+
 export { InvalidRequest } from "../invalid-request.js";
 
 import type { ScopeFile, SensorRequest } from "../sensor-request.js";
@@ -21,10 +23,6 @@ export interface ScanRequest {
 
 const NAME_LIMIT = 200;
 
-export function sensorNameOk(name: string): boolean {
-  return /^[a-z0-9][a-z0-9_-]*$/.test(name);
-}
-
 export function requestFaults(request: ScanRequest): string[] {
   const faults: string[] = [];
   const names = request.modules?.names;
@@ -40,9 +38,7 @@ export function requestFaults(request: ScanRequest): string[] {
   }
 
   if (Array.isArray(request.sensors)) {
-    const unfit = request.sensors.find(
-      (one) => !sensorNameOk(one.name) || one.name.length > NAME_LIMIT,
-    );
+    const unfit = request.sensors.find((one) => !PluginName.isValid(one.name));
 
     if (unfit !== undefined) {
       faults.push(`${unfit.name} is not a sensor name`);

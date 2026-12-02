@@ -1,9 +1,11 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import {
+  type CommitFile,
+  CommitId,
   type Git,
   type GitText,
   type NameStatusEntry,
-  RECOGNIZER_FOLDER,
+  RepositoryRoot,
   ViewRange,
   type WorkingTreeEntry,
 } from "@recognizer/core";
@@ -23,7 +25,6 @@ function parseRenames(stdout: string): Map<string, string> {
   return renames;
 }
 
-const COMMIT = /^[0-9a-f]{7,64}$/;
 const HISTORY_FORMAT = "--format=%x1e%H%x1f%h%x1f%P%x1f%an%x1f%ct%x1f%s%x1f%D";
 const BRANCH_FORMAT =
   "--format=%(refname:short)%1f%(objectname:short)%1f%(authorname)%1f%(committerdate:unix)";
@@ -82,15 +83,21 @@ export class GitAdapter implements Git {
     return result.started && result.status === 0 && text !== "" ? text : null;
   }
 
-  branch(root: string): string | null {
+  branch(repository: RepositoryRoot): string | null {
+    const root = repository.value;
+
     return this.text(root, ["symbolic-ref", "--short", "-q", "HEAD"]);
   }
 
-  insideWorkTree(root: string): boolean {
+  insideWorkTree(repository: RepositoryRoot): boolean {
+    const root = repository.value;
+
     return this.text(root, ["rev-parse", "--is-inside-work-tree"]) === "true";
   }
 
-  defaultRef(root: string): string | null {
+  defaultRef(repository: RepositoryRoot): string | null {
+    const root = repository.value;
+
     const name = this.text(root, [
       "symbolic-ref",
       "--short",
@@ -100,7 +107,9 @@ export class GitAdapter implements Git {
     return name !== null && ViewRange.isValidRef(name) ? name : null;
   }
 
-  async history(root: string, limit: number): Promise<GitText> {
+  async history(repository: RepositoryRoot, limit: number): Promise<GitText> {
+    const root = repository.value;
+
     const result = await this.io.runAsync("git", [
       "-C",
       root,
@@ -121,7 +130,9 @@ export class GitAdapter implements Git {
       : { ok: false, error: firstLine(result.stderr) };
   }
 
-  async branches(root: string, limit: number): Promise<GitText> {
+  async branches(repository: RepositoryRoot, limit: number): Promise<GitText> {
+    const root = repository.value;
+
     const result = await this.io.runAsync("git", [
       "-C",
       root,
@@ -137,7 +148,9 @@ export class GitAdapter implements Git {
       : { ok: false, error: firstLine(result.stderr) };
   }
 
-  async branchCount(root: string): Promise<number | null> {
+  async branchCount(repository: RepositoryRoot): Promise<number | null> {
+    const root = repository.value;
+
     const result = await this.io.runAsync("git", [
       "-C",
       root,
@@ -151,7 +164,13 @@ export class GitAdapter implements Git {
       : null;
   }
 
-  async mergeBase(root: string, a: string, b: string): Promise<string | null> {
+  async mergeBase(
+    repository: RepositoryRoot,
+    a: string,
+    b: string,
+  ): Promise<string | null> {
+    const root = repository.value;
+
     if (!ViewRange.isValidRef(a) || !ViewRange.isValidRef(b)) {
       return null;
     }
@@ -162,10 +181,12 @@ export class GitAdapter implements Git {
   }
 
   async aheadBehind(
-    root: string,
+    repository: RepositoryRoot,
     base: string,
     head: string,
   ): Promise<{ behind: number; ahead: number } | null> {
+    const root = repository.value;
+
     if (!ViewRange.isValidRef(base) || !ViewRange.isValidRef(head)) {
       return null;
     }
@@ -189,10 +210,12 @@ export class GitAdapter implements Git {
   }
 
   async diffRefs(
-    root: string,
+    repository: RepositoryRoot,
     base: string,
     head: string,
   ): Promise<readonly NameStatusEntry[] | null> {
+    const root = repository.value;
+
     if (!ViewRange.isValidRef(base) || !ViewRange.isValidRef(head)) {
       return null;
     }
@@ -212,7 +235,12 @@ export class GitAdapter implements Git {
       : null;
   }
 
-  async commitDetail(root: string, ref: string): Promise<string | null> {
+  async commitDetail(
+    repository: RepositoryRoot,
+    ref: string,
+  ): Promise<string | null> {
+    const root = repository.value;
+
     if (!ViewRange.isValidRef(ref)) {
       return null;
     }
@@ -229,7 +257,12 @@ export class GitAdapter implements Git {
     return result.started && result.status === 0 ? result.stdout : null;
   }
 
-  async tipSummary(root: string, ref: string): Promise<string | null> {
+  async tipSummary(
+    repository: RepositoryRoot,
+    ref: string,
+  ): Promise<string | null> {
+    const root = repository.value;
+
     if (!ViewRange.isValidRef(ref)) {
       return null;
     }
@@ -246,7 +279,11 @@ export class GitAdapter implements Git {
     return result.started && result.status === 0 ? result.stdout : null;
   }
 
-  async workingTree(root: string): Promise<readonly WorkingTreeEntry[] | null> {
+  async workingTree(
+    repository: RepositoryRoot,
+  ): Promise<readonly WorkingTreeEntry[] | null> {
+    const root = repository.value;
+
     const result = await this.io.runAsync("git", [
       "-C",
       root,
@@ -287,7 +324,9 @@ export class GitAdapter implements Git {
     return entries;
   }
 
-  async stateSnapshot(root: string): Promise<string | null> {
+  async stateSnapshot(repository: RepositoryRoot): Promise<string | null> {
+    const root = repository.value;
+
     const paths = await this.textAsync(root, [
       "rev-parse",
       "--path-format=absolute",
@@ -333,17 +372,21 @@ export class GitAdapter implements Git {
     );
   }
 
-  commit(root: string): string | null {
+  commit(repository: RepositoryRoot): string | null {
+    const root = repository.value;
+
     return this.text(root, ["rev-parse", "HEAD"]);
   }
 
-  dirty(root: string): boolean {
-    const paths = this.dirtyPaths(root);
+  dirty(repository: RepositoryRoot): boolean {
+    const paths = this.dirtyPaths(repository);
 
     return paths === null || paths.length > 0;
   }
 
-  dirtyPaths(root: string): readonly string[] | null {
+  dirtyPaths(repository: RepositoryRoot): readonly string[] | null {
+    const root = repository.value;
+
     const result = this.io.run("git", [
       "-C",
       root,
@@ -351,7 +394,7 @@ export class GitAdapter implements Git {
       "--porcelain",
       "--",
       ".",
-      `:!${RECOGNIZER_FOLDER}`,
+      `:!${RepositoryRoot.FOLDER}`,
     ]);
 
     if (!result.started || result.status !== 0) {
@@ -364,7 +407,9 @@ export class GitAdapter implements Git {
       .map((line) => line.slice(3));
   }
 
-  resolveRef(root: string, ref: string): string | null {
+  resolveRef(repository: RepositoryRoot, ref: string): string | null {
+    const root = repository.value;
+
     if (!ViewRange.isValidRef(ref)) {
       return null;
     }
@@ -384,7 +429,13 @@ export class GitAdapter implements Git {
       : null;
   }
 
-  isAncestor(root: string, ancestor: string, descendant: string): boolean {
+  isAncestor(
+    repository: RepositoryRoot,
+    ancestor: string,
+    descendant: string,
+  ): boolean {
+    const root = repository.value;
+
     const result = this.io.run("git", [
       "-C",
       root,
@@ -397,7 +448,13 @@ export class GitAdapter implements Git {
     return result.started && result.status === 0;
   }
 
-  renamesSince(root: string, commit: string): ReadonlyMap<string, string> {
+  renamesSince(
+    repository: RepositoryRoot,
+    id: CommitId,
+  ): ReadonlyMap<string, string> {
+    const root = repository.value;
+    const commit = id.value;
+
     const result = this.io.run("git", [
       "-C",
       root,
@@ -416,11 +473,13 @@ export class GitAdapter implements Git {
   }
 
   nameStatus(
-    root: string,
+    repository: RepositoryRoot,
     base: string,
     head: string,
   ): readonly NameStatusEntry[] | null {
-    if (!COMMIT.test(base) || !COMMIT.test(head)) {
+    const root = repository.value;
+
+    if (!CommitId.isAbbreviated(base) || !CommitId.isAbbreviated(head)) {
       return null;
     }
 
@@ -439,7 +498,9 @@ export class GitAdapter implements Git {
       : null;
   }
 
-  userName(root: string): string | null {
+  userName(repository: RepositoryRoot): string | null {
+    const root = repository.value;
+
     const result = this.io.run("git", ["-C", root, "config", "user.name"]);
 
     return result.started && result.status === 0 && result.stdout.trim() !== ""
@@ -448,14 +509,13 @@ export class GitAdapter implements Git {
   }
 
   async showText(
-    root: string,
-    commit: string,
-    path: string,
+    repository: RepositoryRoot,
+    file: CommitFile,
     limit: number,
   ): Promise<string | null> {
-    if (!COMMIT.test(commit)) {
-      return null;
-    }
+    const root = repository.value;
+    const commit = file.commit.value;
+    const path = file.relativePath;
 
     const result = await this.io.runAsync("git", [
       "-C",
@@ -477,14 +537,13 @@ export class GitAdapter implements Git {
   }
 
   async archive(
-    root: string,
-    commit: string,
+    repository: RepositoryRoot,
+    id: CommitId,
     paths: readonly string[],
     target: string,
   ): Promise<boolean> {
-    if (!COMMIT.test(commit)) {
-      return false;
-    }
+    const root = repository.value;
+    const commit = id.value;
 
     const tarball = `${target}.tar`;
 

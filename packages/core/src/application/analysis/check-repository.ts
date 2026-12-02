@@ -14,6 +14,8 @@ import {
 import type { PolicyRepository } from "../../domain/policy-repository.js";
 import type { PolicyRule } from "../../domain/policy-rule.js";
 import type { Repository } from "../../domain/repository.js";
+import type { Say } from "../../domain/shared/process.port.js";
+import type { RepositoryFiles } from "../../domain/shared/repository-files.port.js";
 import type { UnknownFiles } from "../../domain/unknown-files.js";
 import {
   type BaselineFlags,
@@ -29,8 +31,6 @@ import {
   type SensorStatus,
   type UnmeasuredPartNote,
 } from "../sensing/read-sensor-results.js";
-import type { Say } from "../shared/ports/process.js";
-import type { RepositoryFiles } from "../shared/ports/repository-files.js";
 import {
   candidatesOf,
   type ReportedWarning,

@@ -1,11 +1,11 @@
 import type { Repository } from "../../domain/repository.js";
 import type { SensorFindings } from "../../domain/sensor-findings.js";
+import type { Say } from "../../domain/shared/process.port.js";
 import {
   type ReadSensorResultsPorts,
   readSensorResults,
   type SensorResults,
 } from "../sensing/read-sensor-results.js";
-import type { Say } from "../shared/ports/process.js";
 
 export type LoadFindingsPorts = ReadSensorResultsPorts;
 

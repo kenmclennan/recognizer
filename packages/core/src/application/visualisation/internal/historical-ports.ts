@@ -1,8 +1,8 @@
+import type { Clock } from "../../../domain/shared/clock.port.js";
+import type { Git } from "../../../domain/shared/git.port.js";
+import type { Scratch } from "../../../domain/shared/scratch.port.js";
 import type { ScanCacheRepository } from "../../../domain/visualisation/scan-cache-repository.js";
-import type { Limiter } from "../../shared/limiter.js";
-import type { Clock } from "../../shared/ports/clock.js";
-import type { Git } from "../../shared/ports/git.js";
-import type { Scratch } from "../../shared/ports/scratch.js";
+import type { LimiterService } from "../../services/limiter.service.js";
 import type { MemoisedComparisons } from "../memoised-comparisons.js";
 
 export interface HistoricalScanRequest {
@@ -42,5 +42,5 @@ export interface HistoricalPorts {
   cache: ScanCacheRepository;
   clock: Clock;
   comparisons: MemoisedComparisons;
-  limiter: Limiter;
+  limiter: LimiterService;
 }

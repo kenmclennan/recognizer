@@ -7,6 +7,11 @@ import {
   requestFaults,
 } from "../../domain/run/scan-request.js";
 import type { RunLogRepository } from "../../domain/run-log-repository.js";
+import type { Clock } from "../../domain/shared/clock.port.js";
+import type { Git } from "../../domain/shared/git.port.js";
+import type { ProcessControl } from "../../domain/shared/process.port.js";
+import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
+import type { HeldLock, ScanLock } from "../../domain/shared/scan-lock.port.js";
 import type { StructureRepository } from "../../domain/structure-repository.js";
 import type { DescribeOutcome } from "../describing/describe-files.js";
 import type { DescribingSettings } from "../describing/describing-settings.js";
@@ -14,10 +19,6 @@ import type { LocatedDescriber } from "../describing/locate-describer.js";
 import type { ExtractOutcome } from "../scanning/extract-scans.js";
 import { installLines } from "../sensing/install-lines.js";
 import type { PlannedSensor } from "../sensing/plan-sensors.js";
-import type { Clock } from "../shared/ports/clock.js";
-import type { Git } from "../shared/ports/git.js";
-import type { ProcessControl } from "../shared/ports/process.js";
-import type { HeldLock, ScanLock } from "../shared/ports/scan-lock.js";
 import type { FlowContext } from "./internal/flow-context.js";
 import { RunRecorder } from "./internal/run-recorder.js";
 import type { RunPhases } from "./phases.js";
@@ -50,7 +51,7 @@ export function* scanFlow(
   const wantsConfig = describeOn || sense !== null;
   const startedAt = clock.now();
   const discovery = phases.discoverScanners();
-  const limits = ports.process.limits(root);
+  const limits = ports.process.limits(RepositoryRoot.of(root));
   let named: Record<string, string> = {};
   let install: Record<string, string> = {};
   let located: LocatedDescriber = { describer: null };
@@ -98,7 +99,7 @@ export function* scanFlow(
   } catch (error) {
     if (ctx.takeLock && folderKnown) {
       try {
-        const acquired = lock.acquire(root, {
+        const acquired = lock.acquire(RepositoryRoot.of(root), {
           sensors: senseNames,
           describe: describeOn,
         });
@@ -116,7 +117,7 @@ export function* scanFlow(
   }
 
   if (ctx.takeLock) {
-    const acquired = lock.acquire(root, {
+    const acquired = lock.acquire(RepositoryRoot.of(root), {
       sensors: selected.map((one) => one.name),
       describe: describeOn,
       suites: chosen,
@@ -135,8 +136,9 @@ export function* scanFlow(
   const openLog: { close: (() => void) | null } = { close: null };
 
   function* scanRest(): Generator<RunStep, ScanOutcome, unknown> {
-    const commit = git.commit(root);
-    const modified = commit === null ? null : git.dirty(root);
+    const commit = git.commit(RepositoryRoot.of(root));
+    const modified =
+      commit === null ? null : git.dirty(RepositoryRoot.of(root));
     const detected = phases.detectLanguages({
       root,
       installed: discovery.installed,

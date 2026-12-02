@@ -4,6 +4,7 @@ import {
   acceptsAnswer,
   type HeldLock,
   type LockDetails,
+  type RepositoryRoot,
   type ScanLock,
   type ScanStatus,
 } from "@recognizer/core";
@@ -23,7 +24,9 @@ import { ANSWER_FILE, answerPath, markerPath } from "./scan-run-paths.js";
 export class ScanLockAdapter implements ScanLock {
   constructor(private readonly io: Io) {}
 
-  acquire(root: string, details: LockDetails): AcquiredLock {
+  acquire(repository: RepositoryRoot, details: LockDetails): AcquiredLock {
+    const root = repository.value;
+
     const acquired = acquireMarker(this.io, root, details);
 
     if (!acquired.ok) {
@@ -57,7 +60,9 @@ export class ScanLockAdapter implements ScanLock {
     return { ok: true, lock };
   }
 
-  status(root: string): ScanStatus {
+  status(repository: RepositoryRoot): ScanStatus {
+    const root = repository.value;
+
     const marker = readLiveMarker(this.io, root);
 
     return marker === null

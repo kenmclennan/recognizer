@@ -1,14 +1,14 @@
 import { join } from "node:path";
 import {
   type Git,
-  type Limiter,
+  type LimiterService,
   type RepositoryStateHolder,
   readWorkingTree,
 } from "@recognizer/core";
 
 export interface WorkingTreePorts {
   git: Git;
-  limiter: Limiter;
+  limiter: LimiterService;
   stamp(path: string): string;
 }
 

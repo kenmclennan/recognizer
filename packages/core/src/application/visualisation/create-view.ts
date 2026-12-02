@@ -1,5 +1,6 @@
 import { InvalidRequest } from "../../domain/invalid-request.js";
 import type { Repository } from "../../domain/repository.js";
+import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
 import {
   View,
   type ViewChange,
@@ -92,7 +93,7 @@ export function createView(
   const view = View.of({
     schema_version: 4,
     description,
-    commit: ports.git.commit(request.root),
+    commit: ports.git.commit(RepositoryRoot.of(request.root)),
     ...(change === undefined ? {} : { change }),
     ...(request.plan ? { plan: true as const } : {}),
     steps: fromWindow?.steps ?? [],

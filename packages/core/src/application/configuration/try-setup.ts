@@ -4,6 +4,7 @@ import type {
   TryEvent,
 } from "../../domain/configuration/setup-event.js";
 import { scanRefusalReason } from "../../domain/scan-status.js";
+import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
 import type { ConfigurationPorts } from "./internal/configuration-ports.js";
 import { runChange, undoChanges } from "./internal/run-change.js";
 import { restore, snapshotOf } from "./internal/snapshot.js";
@@ -43,7 +44,7 @@ export async function trySetup(
 ): Promise<SetupRunOutcome<TryResultEvent>> {
   const { root, changes, onEvent } = input;
   const stop = input.stop ?? NO_STOP;
-  const status = ports.lock.status(root);
+  const status = ports.lock.status(RepositoryRoot.of(root));
 
   if (status.running) {
     stop.settled();

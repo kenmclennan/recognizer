@@ -1,6 +1,6 @@
 import type { FindingsRepository } from "../../domain/findings-repository.js";
 import type { Repository } from "../../domain/repository.js";
-import type { Say } from "../shared/ports/process.js";
+import type { Say } from "../../domain/shared/process.port.js";
 import {
   freshnessFor,
   type ReadOutcome,

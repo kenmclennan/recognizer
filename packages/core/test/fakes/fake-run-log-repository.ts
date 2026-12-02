@@ -2,7 +2,6 @@ import {
   type DescribeLog,
   type FiledRun,
   isHistoryFileName,
-  isRunId,
   KILLED_REASON,
   type KilledRun,
   killedRecord,
@@ -10,6 +9,7 @@ import {
   placedFileName,
   RUN_LOG_KEEP,
   type RunEntry,
+  RunId,
   type RunKind,
   type RunListing,
   type RunLog,
@@ -119,7 +119,7 @@ export class FakeRunLogRepository implements RunLogRepository {
   }
 
   read(_root: string, id: string): RunRead {
-    if (!isRunId(id)) {
+    if (!RunId.isValid(id)) {
       return { status: "not-an-id" };
     }
 

@@ -3,9 +3,9 @@ import type { PhaseRecorder } from "../../../domain/phase-recorder.js";
 import { Repository } from "../../../domain/repository.js";
 import { entryFrom } from "../../../domain/run-log-record.js";
 import type { ScanSink } from "../../../domain/scan-sink.js";
+import type { PluginLimits } from "../../../domain/shared/process.port.js";
 import { languageChoices } from "../../plugins/scanner-choices.js";
 import { scannerProtocolOutcome } from "../../plugins/scanner-protocol-outcome.js";
-import type { PluginLimits } from "../../shared/ports/process.js";
 import type { ExtractCall, ExtractResult } from "../ports/scanners.js";
 import type { ScanningQueries } from "./scanning-ports.js";
 

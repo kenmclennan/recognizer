@@ -58,6 +58,7 @@ import {
 import { unreadableFindingsOf } from "../../domain/run/unreadable-findings.js";
 import type { RunLogRepository } from "../../domain/run-log-repository.js";
 import type { Measured } from "../../domain/scan-plan.js";
+import type { Clock } from "../../domain/shared/clock.port.js";
 import type { StructureRepository } from "../../domain/structure-repository.js";
 import {
   DEFAULT_STRUCTURE_SETTINGS,
@@ -74,7 +75,6 @@ import type {
   SensorInEffect,
 } from "../plugins/installed-sensors.js";
 import { freshnessScope, sensorStale } from "../sensing/sensor-freshness.js";
-import type { Clock } from "../shared/ports/clock.js";
 import type { CurrentTests } from "./ports/current-tests.js";
 import { workOutFreshness } from "./work-out-freshness.js";
 

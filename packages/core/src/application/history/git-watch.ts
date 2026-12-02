@@ -1,11 +1,12 @@
 import { GitSettle } from "../../domain/history/git-settle.js";
 import type { WindowBaselines } from "../../domain/history/window-baselines.js";
-import type { Limiter } from "../shared/limiter.js";
-import type { Git } from "../shared/ports/git.js";
+import type { Git } from "../../domain/shared/git.port.js";
+import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
+import type { LimiterService } from "../services/limiter.service.js";
 
 export interface GitWatchPorts {
   readonly git: Git;
-  readonly limiter: Limiter;
+  readonly limiter: LimiterService;
 }
 
 export async function beginGitWatch(
@@ -14,7 +15,9 @@ export async function beginGitWatch(
   window: string,
   root: string,
 ): Promise<void> {
-  const snapshot = await ports.limiter.run(() => ports.git.stateSnapshot(root));
+  const snapshot = await ports.limiter.run(() =>
+    ports.git.stateSnapshot(RepositoryRoot.of(root)),
+  );
 
   windows.entry(window).settle = new GitSettle<string | null>(snapshot);
 }
@@ -31,7 +34,9 @@ export async function pollGitWatch(
     return { changed: false };
   }
 
-  const snapshot = await ports.limiter.run(() => ports.git.stateSnapshot(root));
+  const snapshot = await ports.limiter.run(() =>
+    ports.git.stateSnapshot(RepositoryRoot.of(root)),
+  );
 
   if (snapshot === null) {
     return { changed: false };

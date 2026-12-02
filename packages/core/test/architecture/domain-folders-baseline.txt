@@ -38,7 +38,6 @@ packages/core/src/domain/plugin-order.ts: at the domain root
 packages/core/src/domain/policy-repository.ts: at the domain root
 packages/core/src/domain/policy-rule.ts: at the domain root
 packages/core/src/domain/principles.ts: at the domain root
-packages/core/src/domain/recognizer-folder.ts: at the domain root
 packages/core/src/domain/reported-overlay.ts: at the domain root
 packages/core/src/domain/repository-text.ts: at the domain root
 packages/core/src/domain/repository.ts: at the domain root

@@ -16,8 +16,8 @@ import {
   ResultAccumulator,
 } from "../../domain/sensing/result-accumulator.js";
 import type { SensorFindings } from "../../domain/sensor-findings.js";
+import type { PluginLimits } from "../../domain/shared/process.port.js";
 import { measuredInputs } from "../analysis/sense-structure.js";
-import type { PluginLimits } from "../shared/ports/process.js";
 import type { SensingPorts } from "./internal/sensing-ports.js";
 import type { PlannedSensor } from "./ports/sensors.js";
 

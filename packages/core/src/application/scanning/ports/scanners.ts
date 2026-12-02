@@ -2,7 +2,7 @@ import type { Extraction } from "../../../domain/extraction.js";
 import type { Repository } from "../../../domain/repository.js";
 import type { RunEntry } from "../../../domain/run-record.js";
 import type { PluginProgress } from "../../../domain/scan-event.js";
-import type { PluginLimits, Say } from "../../shared/ports/process.js";
+import type { PluginLimits, Say } from "../../../domain/shared/process.port.js";
 
 export interface ExtractCall {
   root: string;

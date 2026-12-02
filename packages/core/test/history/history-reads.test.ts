@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   type HistoryPorts,
-  Limiter,
+  LimiterService,
   listBranches,
   listHistory,
   listPullRequests,
@@ -18,7 +18,7 @@ function world(): { git: FakeGit; forge: FakeForge; ports: HistoryPorts } {
   const git = new FakeGit("c".repeat(40));
   const forge = new FakeForge();
 
-  return { git, forge, ports: { git, forge, limiter: new Limiter(4) } };
+  return { git, forge, ports: { git, forge, limiter: new LimiterService(4) } };
 }
 
 function branched(): ReturnType<typeof world> {

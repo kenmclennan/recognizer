@@ -5,7 +5,7 @@ import {
   adoptScanBaseline,
   compareScanBaseline,
   type ExtractionSelection,
-  Limiter,
+  LimiterService,
   type RecordedScan,
   type ScanBaseline,
   type ScanChanges,
@@ -78,7 +78,7 @@ export class ScanWorld {
     files: this.repositoryFiles,
     recordedScans: this.scans,
     workTree: this.tree,
-    limiter: new Limiter(4),
+    limiter: new LimiterService(4),
   };
 
   constructor() {

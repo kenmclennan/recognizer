@@ -66,11 +66,17 @@ const SUBDOMAINS = [
   "visualisation",
   "plugins",
 ];
-const RUN_PORTS = ["clock", "git", "process", "scan-lock", "scratch"];
-const SHARED_PORTS = [...RUN_PORTS, "repository-files"];
+const SHARED_PORTS = [
+  "clock",
+  "git",
+  "process",
+  "repository-files",
+  "scan-lock",
+  "scratch",
+];
 
 function misplacedSharedPort(file: string): boolean {
-  const match = /^shared\/ports\/([^/]+)\.ts$/.exec(file);
+  const match = /^([^/]+)\.port\.ts$/.exec(file);
 
   return match !== null && !SHARED_PORTS.includes(match[1] as string);
 }
@@ -113,10 +119,7 @@ function importsPhasePort(file: string, specifier: string): boolean {
     return false;
   }
 
-  return !(
-    target.startsWith("run/ports/") ||
-    RUN_PORTS.some((name) => target === `shared/ports/${name}.js`)
-  );
+  return !target.startsWith("run/ports/");
 }
 
 function applicationFiles(folder: string): string[] {
@@ -161,6 +164,8 @@ const DOMAIN_FOLDERS = [
   "visualisation",
   "plugins",
 ];
+
+const SHARED_KERNEL = "shared";
 
 const domain = join(source, "domain");
 
@@ -310,11 +315,6 @@ describe("core layers", () => {
       "scanning/ports/scanners.ts",
       "describing/ports/describer.ts",
       "describing/ports/confirm.ts",
-      "shared/ports/clock.ts",
-      "shared/ports/git.ts",
-      "shared/ports/process.ts",
-      "shared/ports/repository-files.ts",
-      "shared/ports/scan-lock.ts",
       "analysis/ports/analysis.ts",
       "analysis/ports/published-languages.ts",
       "sensing/ports/sensors.ts",
@@ -330,7 +330,7 @@ describe("core layers", () => {
       "configuration/ports/config-schema.ts",
     ];
 
-    for (const folder of [...SUBDOMAINS, "shared"]) {
+    for (const folder of [...SUBDOMAINS, "services"]) {
       expect(existsSync(join(application, folder))).toBe(true);
     }
 
@@ -349,19 +349,22 @@ describe("core layers", () => {
     expect(text).not.toMatch(/DescribeCall/);
   });
 
-  it("shared ports hold only cross-cutting infrastructure", () => {
-    const shared = applicationFiles("shared/ports");
+  it("the shared kernel's ports hold only cross-cutting infrastructure", () => {
+    const shared = readdirSync(join(domain, SHARED_KERNEL)).filter((name) =>
+      name.endsWith(".port.ts"),
+    );
 
     expect(shared.length).toBeGreaterThan(0);
-    expect(misplacedSharedPort("shared/ports/sensors.ts")).toBe(true);
-    expect(misplacedSharedPort("shared/ports/analysis.ts")).toBe(true);
-    expect(misplacedSharedPort("shared/ports/scan-lock.ts")).toBe(false);
+    expect(misplacedSharedPort("sensors.port.ts")).toBe(true);
+    expect(misplacedSharedPort("analysis.port.ts")).toBe(true);
+    expect(misplacedSharedPort("scan-lock.port.ts")).toBe(false);
     expect(shared.filter(misplacedSharedPort)).toEqual([]);
-    expect(misplacedSharedPort("shared/ports/opaque.ts")).toBe(true);
-    expect(misplacedSharedPort("shared/ports/describer-ref.ts")).toBe(true);
-    expect(
-      shared.map((file) => file.replace(/^shared\/ports\//, "")).sort(),
-    ).toEqual(SHARED_PORTS.map((name) => `${name}.ts`).sort());
+    expect(misplacedSharedPort("opaque.port.ts")).toBe(true);
+    expect(misplacedSharedPort("describer-ref.port.ts")).toBe(true);
+    expect(shared.sort()).toEqual(
+      SHARED_PORTS.map((name) => `${name}.port.ts`).sort(),
+    );
+    expect(existsSync(join(application, "shared"))).toBe(false);
   });
 
   it("the describer handle is named only inside describing", () => {
@@ -451,13 +454,15 @@ describe("core layers", () => {
     expect(offences("analysis", readsHistoryDomain)).toEqual([]);
   });
 
-  it("shared reaches no subdomain", () => {
-    expect(applicationFiles("shared").length).toBeGreaterThan(0);
-    expect(reachesSubdomain("shared/ports/x.ts", "../../run/phases.js")).toBe(
+  it("services reach no subdomain", () => {
+    expect(applicationFiles("services").length).toBeGreaterThan(0);
+    expect(reachesSubdomain("services/x.service.ts", "../run/phases.js")).toBe(
       true,
     );
-    expect(reachesSubdomain("shared/ports/x.ts", "./scan-lock.js")).toBe(false);
-    expect(offences("shared", reachesSubdomain)).toEqual([]);
+    expect(
+      reachesSubdomain("services/x.service.ts", "./limiter.service.js"),
+    ).toBe(false);
+    expect(offences("services", reachesSubdomain)).toEqual([]);
   });
 
   it("only compose and the root reach run", () => {
@@ -489,9 +494,9 @@ describe("core layers", () => {
     expect(importsPhasePort("run/x.ts", "../scanning/ports/scanners.js")).toBe(
       true,
     );
-    expect(importsPhasePort("run/x.ts", "../shared/ports/scan-lock.js")).toBe(
-      false,
-    );
+    expect(
+      importsPhasePort("run/x.ts", "../../domain/shared/scan-lock.port.js"),
+    ).toBe(false);
     expect(importsPhasePort("run/x.ts", "./ports/scan.js")).toBe(false);
     expect(offences("run", importsPhasePort)).toEqual([]);
   });
@@ -568,12 +573,15 @@ describe("core layers", () => {
 
   it("domain holds only the folders the design names", () => {
     const unnamed = (names: string[]) =>
-      names.filter((name) => !DOMAIN_FOLDERS.includes(name));
+      names.filter(
+        (name) => !DOMAIN_FOLDERS.includes(name) && name !== SHARED_KERNEL,
+      );
     const actual = readdirSync(domain, { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name);
 
-    expect(unnamed(["shared"])).toEqual(["shared"]);
+    expect(unnamed(["misc"])).toEqual(["misc"]);
+    expect(actual).toContain(SHARED_KERNEL);
     expect(actual).toContain("run");
     expect(actual).toContain("sensing");
     expect(unnamed(actual)).toEqual([]);

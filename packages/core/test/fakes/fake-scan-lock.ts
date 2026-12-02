@@ -3,6 +3,7 @@ import type {
   GapRecord,
   HeldLock,
   LockDetails,
+  RepositoryRoot,
   RunFailure,
   RunSummary,
   ScanEvent,
@@ -27,7 +28,7 @@ export class FakeScanLock implements ScanLock {
   readonly locks: LockRecord[] = [];
   private holder: LockRecord | null = null;
 
-  acquire(_root: string, details: LockDetails): AcquiredLock {
+  acquire(_root: RepositoryRoot, details: LockDetails): AcquiredLock {
     if (this.holder !== null && !this.holder.released) {
       return {
         ok: false,

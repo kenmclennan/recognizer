@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { RepositoryRoot } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import {
   type Config,
@@ -8,11 +9,11 @@ import {
 } from "../../config-parse.js";
 
 export function configFile(root: string): string {
-  return join(root, ".recognizer", "config.yaml");
+  return join(root, RepositoryRoot.FOLDER, "config.yaml");
 }
 
 export function policyFile(root: string): string {
-  return join(root, ".recognizer", "policy.yaml");
+  return join(root, RepositoryRoot.FOLDER, "policy.yaml");
 }
 
 export function readConfig(

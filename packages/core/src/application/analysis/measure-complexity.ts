@@ -9,9 +9,9 @@ import type { LanguageBehaviour } from "../../domain/analysis/language-behaviour
 import { COMPLEXITY_LIMIT } from "../../domain/function-length.js";
 import type { PolicyRule } from "../../domain/policy-rule.js";
 import type { Repository } from "../../domain/repository.js";
+import type { Say } from "../../domain/shared/process.port.js";
 import type { StructureSettings } from "../../domain/structure-settings.js";
 import { Warning } from "../../domain/warning.js";
-import type { Say } from "../shared/ports/process.js";
 import { decode } from "./measure-duplication.js";
 import type { Parsers } from "./ports/parsing.js";
 import type { SourceFiles } from "./ports/source-files.js";

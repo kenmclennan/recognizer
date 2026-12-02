@@ -1,7 +1,7 @@
 import type { InstalledPlugin } from "../../../domain/plugins/installed-plugin.js";
 import type { PublishedKeyValues } from "../../configuration/inspect-config-document.js";
 import type { PolicyRead } from "../../configuration/policy-reading.js";
-import type { CachedScansState } from "../../shared/cached-scans-state.js";
+import type { CachedScansState } from "../../services/cached-scans-state.service.js";
 
 export type ConfigDocumentRead =
   | { kind: "absent" }

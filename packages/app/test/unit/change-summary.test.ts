@@ -383,7 +383,7 @@ describe("summariseChange", () => {
       "UTC",
     );
 
-    expect(summary.title).toBe("bbbbbbbb..aaaaaaaa");
+    expect(summary.title).toBe("bbbbbbb..aaaaaaa");
     expect(summary.lead).toBeNull();
     expect(summary.facts).toEqual([
       "3 files on the canvas, 2 not on the canvas",

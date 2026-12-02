@@ -3,6 +3,7 @@ import {
   type RepositoryFiles,
   type RepositoryListing,
   type RepositoryListingRequest,
+  RepositoryRoot,
   SKIPPED_DIRECTORIES,
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
@@ -16,10 +17,15 @@ function compareText(a: string, b: string): number {
 export class RepositoryFilesAdapter implements RepositoryFiles {
   constructor(private readonly io: Io) {}
 
-  list(root: string, request: RepositoryListingRequest): RepositoryListing {
+  list(
+    repository: RepositoryRoot,
+    request: RepositoryListingRequest,
+  ): RepositoryListing {
+    const root = repository.value;
+
     const flags = ["-z", "--cached", "--others", "--exclude-standard"];
     const pathspec = request.excludeOwnState
-      ? ["--", ".", ":!.recognizer"]
+      ? ["--", ".", `:!${RepositoryRoot.FOLDER}`]
       : [];
     const listed = this.io.run("git", [
       "-C",

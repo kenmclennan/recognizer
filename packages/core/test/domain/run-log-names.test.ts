@@ -2,11 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   expiredFileNames,
   isRunFileName,
-  isRunId,
   placedFileName,
   RUN_LOG_KEEP,
+  RunId,
   runFileName,
-  runIdOfFileName,
 } from "../../src/index.js";
 
 const START = Date.parse("2026-11-02T09:30:00.120Z");
@@ -51,20 +50,20 @@ describe("placedFileName", () => {
   });
 });
 
-describe("isRunFileName and isRunId", () => {
+describe("isRunFileName and RunId.isValid", () => {
   it("accept a scan name and id", () => {
     expect(isRunFileName("20261102T093000120Z-scan.json")).toBe(true);
-    expect(isRunId("20261102T093000120Z-scan")).toBe(true);
+    expect(RunId.isValid("20261102T093000120Z-scan")).toBe(true);
   });
 
   it("reject a path-like value", () => {
     expect(isRunFileName("../20261102T093000120Z-scan.json")).toBe(false);
-    expect(isRunId("../20261102T093000120Z-scan")).toBe(false);
+    expect(RunId.isValid("../20261102T093000120Z-scan")).toBe(false);
   });
 
   it("accept setup as a file name but not as an id", () => {
     expect(isRunFileName("20261102T093000120Z-setup.json")).toBe(true);
-    expect(isRunId("20261102T093000120Z-setup")).toBe(false);
+    expect(RunId.isValid("20261102T093000120Z-setup")).toBe(false);
   });
 });
 
@@ -90,9 +89,9 @@ describe("expiredFileNames", () => {
   });
 });
 
-describe("runIdOfFileName", () => {
+describe("RunId.ofFileName", () => {
   it("drops the extension", () => {
-    expect(runIdOfFileName("20261102T093000120Z-scan.json")).toBe(
+    expect(RunId.ofFileName("20261102T093000120Z-scan.json")).toBe(
       "20261102T093000120Z-scan",
     );
   });

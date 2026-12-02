@@ -1,6 +1,6 @@
 import type { ConfigRepository } from "../../../domain/config-repository.js";
 import type { FindingsRepository } from "../../../domain/findings-repository.js";
-import type { Clock } from "../../shared/ports/clock.js";
+import type { Clock } from "../../../domain/shared/clock.port.js";
 import type { SelectionFiles } from "../ports/selection-files.js";
 import type { SensorCatalog } from "../ports/sensor-catalog.js";
 import type { Sensors } from "../ports/sensors.js";

@@ -1,7 +1,10 @@
 import {
+  type CommitFile,
+  type CommitId,
   type Git,
   type GitText,
   type NameStatusEntry,
+  type RepositoryRoot,
   ViewRange,
   type WorkingTreeEntry,
 } from "../../src/index.js";
@@ -50,7 +53,7 @@ export class FakeGit implements Git {
     return this.modified ? null : [];
   }
 
-  resolveRef(_root: string, ref: string): string | null {
+  resolveRef(_root: RepositoryRoot, ref: string): string | null {
     this.calls.push(`resolveRef ${ref}`);
 
     if (!ViewRange.isValidRef(ref)) {
@@ -60,7 +63,11 @@ export class FakeGit implements Git {
     return this.refs.get(ref) ?? null;
   }
 
-  isAncestor(_root: string, ancestor: string, descendant: string): boolean {
+  isAncestor(
+    _root: RepositoryRoot,
+    ancestor: string,
+    descendant: string,
+  ): boolean {
     this.calls.push(`isAncestor ${ancestor} ${descendant}`);
 
     return (
@@ -68,14 +75,19 @@ export class FakeGit implements Git {
     );
   }
 
-  renamesSince(_root: string, commit: string): ReadonlyMap<string, string> {
+  renamesSince(
+    _root: RepositoryRoot,
+    id: CommitId,
+  ): ReadonlyMap<string, string> {
+    const commit = id.value;
+
     this.calls.push(`renamesSince ${commit}`);
 
     return this.renames.get(commit) ?? new Map<string, string>();
   }
 
   nameStatus(
-    _root: string,
+    _root: RepositoryRoot,
     base: string,
     head: string,
   ): readonly NameStatusEntry[] | null {
@@ -89,22 +101,23 @@ export class FakeGit implements Git {
   }
 
   async showText(
-    _root: string,
-    commit: string,
-    path: string,
+    _root: RepositoryRoot,
+    file: CommitFile,
     limit: number,
   ): Promise<string | null> {
-    const text = this.texts.get(`${commit}:${path}`);
+    const text = this.texts.get(file.toString());
 
     return text === undefined || Buffer.byteLength(text) > limit ? null : text;
   }
 
   async archive(
-    _root: string,
-    commit: string,
+    _root: RepositoryRoot,
+    id: CommitId,
     paths: readonly string[],
     _target: string,
   ): Promise<boolean> {
+    const commit = id.value;
+
     this.calls.push(`archive ${commit}`);
 
     if (!this.archives.has(commit)) {
@@ -133,7 +146,7 @@ export class FakeGit implements Git {
       : null;
   }
 
-  async history(_root: string, limit: number): Promise<GitText> {
+  async history(_root: RepositoryRoot, limit: number): Promise<GitText> {
     this.calls.push(`history ${limit}`);
 
     return this.inside
@@ -141,7 +154,7 @@ export class FakeGit implements Git {
       : { ok: false, error: "not a git repository" };
   }
 
-  async branches(_root: string, limit: number): Promise<GitText> {
+  async branches(_root: RepositoryRoot, limit: number): Promise<GitText> {
     this.calls.push(`branches ${limit}`);
 
     return this.inside
@@ -153,14 +166,18 @@ export class FakeGit implements Git {
     return this.inside ? this.branchTotal : null;
   }
 
-  async mergeBase(_root: string, a: string, b: string): Promise<string | null> {
+  async mergeBase(
+    _root: RepositoryRoot,
+    a: string,
+    b: string,
+  ): Promise<string | null> {
     this.calls.push(`mergeBase ${a} ${b}`);
 
     return this.mergeBases.get(`${a}...${b}`) ?? null;
   }
 
   async aheadBehind(
-    _root: string,
+    _root: RepositoryRoot,
     base: string,
     head: string,
   ): Promise<{ behind: number; ahead: number } | null> {
@@ -170,7 +187,7 @@ export class FakeGit implements Git {
   }
 
   async diffRefs(
-    _root: string,
+    _root: RepositoryRoot,
     base: string,
     head: string,
   ): Promise<readonly NameStatusEntry[] | null> {
@@ -179,7 +196,10 @@ export class FakeGit implements Git {
     return this.refDiffs.get(`${base}...${head}`) ?? null;
   }
 
-  async commitDetail(_root: string, ref: string): Promise<string | null> {
+  async commitDetail(
+    _root: RepositoryRoot,
+    ref: string,
+  ): Promise<string | null> {
     this.calls.push(`commitDetail ${ref}`);
 
     return ViewRange.isValidRef(ref)
@@ -187,7 +207,7 @@ export class FakeGit implements Git {
       : null;
   }
 
-  async tipSummary(_root: string, ref: string): Promise<string | null> {
+  async tipSummary(_root: RepositoryRoot, ref: string): Promise<string | null> {
     this.calls.push(`tipSummary ${ref}`);
 
     return ViewRange.isValidRef(ref)

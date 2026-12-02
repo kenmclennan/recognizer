@@ -1,3 +1,4 @@
+import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
 import type { HistoryPorts } from "./history-ports.js";
 import { type HistoryRow, parseHistory } from "./history-rows.js";
 
@@ -14,12 +15,15 @@ export async function listHistory(
   root: string,
 ): Promise<HistoryReply> {
   const result = await ports.limiter.run(() =>
-    ports.git.history(root, HISTORY_LIMIT),
+    ports.git.history(RepositoryRoot.of(root), HISTORY_LIMIT),
   );
 
   if (!result.ok) {
     throw new Error(result.error);
   }
 
-  return { branch: ports.git.branch(root), ...parseHistory(result.text) };
+  return {
+    branch: ports.git.branch(RepositoryRoot.of(root)),
+    ...parseHistory(result.text),
+  };
 }

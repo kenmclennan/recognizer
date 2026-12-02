@@ -6,6 +6,7 @@ import {
   entryFrom,
   type InstalledPlugin,
   type PluginEvent,
+  PluginName,
   type PluginProgress,
   type Repository,
   type ScannerQueries,
@@ -27,6 +28,8 @@ import {
 import { readRepository } from "../filesystem/scan-translator.js";
 import { installedScanners } from "./installed-scanners.js";
 import { sinkIo } from "./sink-io.js";
+
+const SCAN_FILE = new RegExp(`^scan\\.(${PluginName.BODY})\\.json$`);
 
 type FailureReason =
   | "not-installed"
@@ -219,7 +222,7 @@ function cachedLanguages(io: Io, root: string): Language[] {
     return io
       .readDir(join(root, CACHE))
       .flatMap((entry) => {
-        const match = /^scan\.([a-z0-9][a-z0-9_-]*)\.json$/.exec(entry.name);
+        const match = SCAN_FILE.exec(entry.name);
 
         return entry.kind === "file" && match !== null
           ? [match[1] as string]

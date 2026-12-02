@@ -6,10 +6,10 @@ function renamedWorld(): VisualisationWorld {
   const world = new VisualisationWorld();
 
   world.structure = repositoryWith(["new.py"]);
-  world.git.renames.set("c1", new Map([["old.py", "new.py"]]));
+  world.git.renames.set("c1c1c1c", new Map([["old.py", "new.py"]]));
   world.views.views.set(
     "v",
-    viewOf([{ kind: "pick", module: "old.py" }], { commit: "c1" }),
+    viewOf([{ kind: "pick", module: "old.py" }], { commit: "c1c1c1c" }),
   );
 
   return world;

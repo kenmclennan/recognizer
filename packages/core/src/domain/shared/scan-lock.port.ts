@@ -1,7 +1,8 @@
-import type { GapRecord } from "../../../domain/gap.js";
-import type { RunFailure, RunSummary } from "../../../domain/run-record.js";
-import type { ScanEvent } from "../../../domain/scan-event.js";
-import type { ScanStatus } from "../../../domain/scan-status.js";
+import type { GapRecord } from "../gap.js";
+import type { RunFailure, RunSummary } from "../run-record.js";
+import type { ScanEvent } from "../scan-event.js";
+import type { ScanStatus } from "../scan-status.js";
+import type { RepositoryRoot } from "./repository-root.value-object.js";
 
 export interface HeldLock {
   readonly startedAt: number;
@@ -20,12 +21,12 @@ export type AcquiredLock =
   | { ok: false; text: string };
 
 export interface LockDetails {
-  sensors: string[];
-  describe: boolean;
-  suites?: Record<string, string[]>;
+  readonly sensors: string[];
+  readonly describe: boolean;
+  readonly suites?: Record<string, string[]>;
 }
 
 export interface ScanLock {
-  acquire(root: string, details: LockDetails): AcquiredLock;
-  status(root: string): ScanStatus;
+  acquire(root: RepositoryRoot, details: LockDetails): AcquiredLock;
+  status(root: RepositoryRoot): ScanStatus;
 }

@@ -650,7 +650,6 @@ packages/app/src/views-panel-model.ts: dropdownNames
 packages/app/src/views-panel-model.ts: metaOf
 packages/app/src/views-panel-model.ts: rangeOf
 packages/app/src/views-panel-model.ts: reasonsOf
-packages/app/src/views-panel-model.ts: shortRef
 packages/app/src/views-panel-model.ts: showsAllLink
 packages/app/src/views-panel-model.ts: viewsPanelModel
 packages/app/src/views-panel-view.ts: buildViewsPanelView
@@ -1672,7 +1671,6 @@ packages/core/src/application/sensing/suite-state.ts: ageText
 packages/core/src/application/sensing/suite-state.ts: suiteStanding
 packages/core/src/application/sensing/suite-state.ts: suiteStandings
 packages/core/src/application/sensing/suite-state.ts: suiteState
-packages/core/src/application/shared/cached-scans-state.ts: cachedScansState
 packages/core/src/application/visualisation/add-to-view.ts: addToView
 packages/core/src/application/visualisation/add-to-view.ts: plural
 packages/core/src/application/visualisation/ask-callers.ts: askCallers
@@ -1695,7 +1693,6 @@ packages/core/src/application/visualisation/internal/historical-scan.ts: notACom
 packages/core/src/application/visualisation/internal/historical-scan.ts: runScan
 packages/core/src/application/visualisation/internal/historical-scan.ts: scanAt
 packages/core/src/application/visualisation/internal/historical-scan.ts: short
-packages/core/src/application/visualisation/internal/historical-scan.ts: validCommit
 packages/core/src/application/visualisation/internal/mutate-view.ts: mutateView
 packages/core/src/application/visualisation/internal/view-access.ts: checkName
 packages/core/src/application/visualisation/internal/view-access.ts: folderPath
@@ -1904,8 +1901,6 @@ packages/core/src/domain/configuration/key-listing-rules.ts: isForbidList
 packages/core/src/domain/configuration/key-listing-rules.ts: isUnlistableName
 packages/core/src/domain/configuration/key-listing-rules.ts: renderListItem
 packages/core/src/domain/configuration/key-listing-rules.ts: renderScalar
-packages/core/src/domain/configuration/key-path.ts: parseKeyPath
-packages/core/src/domain/configuration/key-path.ts: splitKeyPath
 packages/core/src/domain/configuration/key-value.ts: covers
 packages/core/src/domain/configuration/key-value.ts: leafKeys
 packages/core/src/domain/configuration/key-value.ts: leafValue
@@ -2202,10 +2197,8 @@ packages/core/src/domain/principles.ts: principleOf
 packages/core/src/domain/repository.ts: byCodeUnit
 packages/core/src/domain/run-log-names.ts: expiredFileNames
 packages/core/src/domain/run-log-names.ts: isRunFileName
-packages/core/src/domain/run-log-names.ts: isRunId
 packages/core/src/domain/run-log-names.ts: placedFileName
 packages/core/src/domain/run-log-names.ts: runFileName
-packages/core/src/domain/run-log-names.ts: runIdOfFileName
 packages/core/src/domain/run-log-read.ts: isHistoryFileName
 packages/core/src/domain/run-log-read.ts: isScanFileName
 packages/core/src/domain/run-log-read.ts: runIdsOf
@@ -2275,7 +2268,6 @@ packages/core/src/domain/run/scan-plan.ts: planFor
 packages/core/src/domain/run/scan-plan.ts: plannedWorkOf
 packages/core/src/domain/run/scan-plan.ts: recorded
 packages/core/src/domain/run/scan-request.ts: requestFaults
-packages/core/src/domain/run/scan-request.ts: sensorNameOk
 packages/core/src/domain/run/scan-run-record.ts: acceptsAnswer
 packages/core/src/domain/run/scan-run-record.ts: isActive
 packages/core/src/domain/run/scan-run-record.ts: isHeldBy

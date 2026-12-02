@@ -1,4 +1,7 @@
 import { MEMBER_MARKS_TEXT_LIMIT } from "../../domain/history/member-marks.js";
+import { CommitFile } from "../../domain/shared/commit-file.value-object.js";
+import { CommitId } from "../../domain/shared/commit-id.value-object.js";
+import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
 import type { ScanFileText } from "../../domain/visualisation/scan-cache-repository.js";
 import { ViewRange } from "../../domain/visualisation/view-range.js";
 import type { HistoricalPorts } from "./internal/historical-ports.js";
@@ -29,8 +32,9 @@ export function rangeMembers(
   head: string,
 ): Promise<RangeMembers> {
   const resolved = (ref: string): string | Failed =>
-    (ViewRange.isValidRef(ref) ? ports.git.resolveRef(root, ref) : null) ??
-    notACommit(ref);
+    (ViewRange.isValidRef(ref)
+      ? ports.git.resolveRef(RepositoryRoot.of(root), ref)
+      : null) ?? notACommit(ref);
   const baseCommit = resolved(base);
 
   if (typeof baseCommit !== "string") {
@@ -55,7 +59,7 @@ async function membersIn(
   base: string,
   head: string,
 ): Promise<RangeMembers> {
-  const entries = ports.git.nameStatus(root, base, head);
+  const entries = ports.git.nameStatus(RepositoryRoot.of(root), base, head);
 
   if (entries === null) {
     return { ok: false, reason: `git could not diff ${base}...${head}` };
@@ -100,22 +104,30 @@ async function membersIn(
 
   const files: MemberFileTexts[] = [];
 
+  const repositoryRoot = RepositoryRoot.of(root);
+  const baseId = CommitId.parse(base);
+  const headId = CommitId.parse(head);
+
   for (const { basePath, path } of pairs) {
     files.push({
       path,
       basePath,
-      baseText: await ports.git.showText(
-        root,
-        base,
-        basePath,
-        MEMBER_MARKS_TEXT_LIMIT,
-      ),
-      headText: await ports.git.showText(
-        root,
-        head,
-        path,
-        MEMBER_MARKS_TEXT_LIMIT,
-      ),
+      baseText:
+        baseId === null
+          ? null
+          : await ports.git.showText(
+              repositoryRoot,
+              CommitFile.of(baseId, basePath),
+              MEMBER_MARKS_TEXT_LIMIT,
+            ),
+      headText:
+        headId === null
+          ? null
+          : await ports.git.showText(
+              repositoryRoot,
+              CommitFile.of(headId, path),
+              MEMBER_MARKS_TEXT_LIMIT,
+            ),
     });
   }
 

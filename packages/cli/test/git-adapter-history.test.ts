@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { RepositoryRoot } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { GitAdapter } from "../src/adapters/git/git-adapter.js";
@@ -76,7 +77,7 @@ function branched(): string {
 const adapter = new GitAdapter(nodeIo());
 
 async function historyText(root: string): Promise<string> {
-  const result = await adapter.history(root, 200);
+  const result = await adapter.history(RepositoryRoot.of(root), 200);
 
   if (!result.ok) {
     throw new Error(result.error);
@@ -90,7 +91,7 @@ describe("GitAdapter history", () => {
     const root = branched();
     const text = await historyText(root);
 
-    expect(adapter.branch(root)).toBe("main");
+    expect(adapter.branch(RepositoryRoot.of(root))).toBe("main");
     expect(text.split("\u001e").length - 1).toBe(3);
     expect(text).toContain("v0.1.0");
     expect(text).toContain("d.py");
@@ -110,10 +111,10 @@ describe("GitAdapter history", () => {
 
   it("list branches names the default ref when origin head is set", async () => {
     const root = branched();
-    const branches = await adapter.branches(root, 100);
+    const branches = await adapter.branches(RepositoryRoot.of(root), 100);
 
-    expect(adapter.defaultRef(root)).toBe("origin/main");
-    expect(await adapter.branchCount(root)).toBe(2);
+    expect(adapter.defaultRef(RepositoryRoot.of(root))).toBe("origin/main");
+    expect(await adapter.branchCount(RepositoryRoot.of(root))).toBe(2);
     expect(branches.ok && branches.text).toContain("feature\u001f");
     expect(branches.ok && branches.text).toContain("main\u001f");
   });
@@ -121,20 +122,26 @@ describe("GitAdapter history", () => {
   it("list branches has no default ref without origin head", async () => {
     const root = repository();
 
-    expect(adapter.defaultRef(root)).toBeNull();
-    expect(await adapter.branchCount(root)).toBe(1);
+    expect(adapter.defaultRef(RepositoryRoot.of(root))).toBeNull();
+    expect(await adapter.branchCount(RepositoryRoot.of(root))).toBe(1);
   });
 
   it("ref facts returns ahead behind and the changed files against the default ref", async () => {
     const root = branched();
     const base = git(root, "merge-base", "main", "feature");
 
-    expect(await adapter.mergeBase(root, "main", "feature")).toBe(base);
-    expect(await adapter.aheadBehind(root, "main", "feature")).toEqual({
+    expect(
+      await adapter.mergeBase(RepositoryRoot.of(root), "main", "feature"),
+    ).toBe(base);
+    expect(
+      await adapter.aheadBehind(RepositoryRoot.of(root), "main", "feature"),
+    ).toEqual({
       behind: 1,
       ahead: 2,
     });
-    expect(await adapter.diffRefs(root, "main", "feature")).toEqual([
+    expect(
+      await adapter.diffRefs(RepositoryRoot.of(root), "main", "feature"),
+    ).toEqual([
       { status: "M", path: "a.py" },
       { status: "A", path: "c.py" },
     ]);
@@ -148,9 +155,9 @@ describe("GitAdapter history", () => {
     git(root, "mv", "a.py", "renamed.py");
     git(root, "commit", "-q", "-m", "rename");
 
-    expect(await adapter.diffRefs(root, "main", "feature")).toEqual([
-      { status: "R", path: "renamed.py", from: "a.py" },
-    ]);
+    expect(
+      await adapter.diffRefs(RepositoryRoot.of(root), "main", "feature"),
+    ).toEqual([{ status: "R", path: "renamed.py", from: "a.py" }]);
   });
 
   it("list history reads a rename as a three field line", async () => {
@@ -247,7 +254,10 @@ describe("GitAdapter history", () => {
       "body text",
     );
 
-    const text = (await adapter.commitDetail(root, "HEAD")) as string;
+    const text = (await adapter.commitDetail(
+      RepositoryRoot.of(root),
+      "HEAD",
+    )) as string;
     const [author, time, message] = text.split("\u001f");
 
     expect(author).toBe("T");
@@ -259,11 +269,11 @@ describe("GitAdapter history", () => {
     const root = branched();
 
     expect(
-      ((await adapter.tipSummary(root, "feature")) as string).endsWith(
-        "\u001fedit a\n",
-      ),
+      (
+        (await adapter.tipSummary(RepositoryRoot.of(root), "feature")) as string
+      ).endsWith("\u001fedit a\n"),
     ).toBe(true);
-    expect(adapter.defaultRef(root)).toBe("origin/main");
+    expect(adapter.defaultRef(RepositoryRoot.of(root))).toBe("origin/main");
   });
 
   it("change detail commit runs over the real committed history", async () => {
@@ -275,7 +285,7 @@ describe("GitAdapter history", () => {
     }
 
     const [author, time, message] = (
-      (await adapter.commitDetail(root, "HEAD")) as string
+      (await adapter.commitDetail(RepositoryRoot.of(root), "HEAD")) as string
     ).split("\u001f");
 
     expect(author).not.toBe("");
@@ -286,7 +296,7 @@ describe("GitAdapter history", () => {
 
 describe("GitAdapter state snapshot", () => {
   async function snapshot(root: string): Promise<string> {
-    return (await adapter.stateSnapshot(root)) as string;
+    return (await adapter.stateSnapshot(RepositoryRoot.of(root))) as string;
   }
 
   async function after(
@@ -359,7 +369,9 @@ describe("GitAdapter state snapshot", () => {
 
   it("git state snapshot is empty for a folder outside git", async () => {
     expect(
-      await adapter.stateSnapshot(makeTempDir("recognizer-outside-")),
+      await adapter.stateSnapshot(
+        RepositoryRoot.of(makeTempDir("recognizer-outside-")),
+      ),
     ).toBeNull();
   });
 
@@ -402,9 +414,9 @@ describe("GitAdapter working tree", () => {
     mkdirSync(join(root, ".recognizer/cache"), { recursive: true });
     writeFileSync(join(root, ".recognizer/cache/x.json"), "{}");
 
-    const entries = [...((await adapter.workingTree(root)) ?? [])].sort(
-      (a, b) => a.path.localeCompare(b.path),
-    );
+    const entries = [
+      ...((await adapter.workingTree(RepositoryRoot.of(root))) ?? []),
+    ].sort((a, b) => a.path.localeCompare(b.path));
 
     expect(entries).toEqual([
       { code: "??", path: "fresh.ts" },
@@ -418,7 +430,7 @@ describe("GitAdapter working tree", () => {
     commitFile(root, "old-name.ts", "export const value = 1;\n".repeat(20));
     git(root, "mv", "old-name.ts", "new-name.ts");
 
-    expect(await adapter.workingTree(root)).toEqual([
+    expect(await adapter.workingTree(RepositoryRoot.of(root))).toEqual([
       { code: "R ", path: "new-name.ts" },
     ]);
   });
@@ -426,9 +438,11 @@ describe("GitAdapter working tree", () => {
   it("is empty on a clean tree and null outside git", async () => {
     const root = repository();
 
-    expect(await adapter.workingTree(root)).toEqual([]);
+    expect(await adapter.workingTree(RepositoryRoot.of(root))).toEqual([]);
     expect(
-      await adapter.workingTree(makeTempDir("recognizer-outside-")),
+      await adapter.workingTree(
+        RepositoryRoot.of(makeTempDir("recognizer-outside-")),
+      ),
     ).toBeNull();
   });
 });

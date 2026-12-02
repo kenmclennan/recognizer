@@ -7,6 +7,7 @@ import {
   type FindingsRepository,
   type Measured,
   type ReportedFindings,
+  RepositoryRoot,
   type RunScope,
   type SensorFindings,
   type SettleEnding,
@@ -45,11 +46,17 @@ import {
 } from "./findings-translator.js";
 
 export function unitCachePath(root: string): string {
-  return join(root, ".recognizer", "cache", "duplication-units.json");
+  return join(root, RepositoryRoot.FOLDER, "cache", "duplication-units.json");
 }
 
 function structureOverlayFile(root: string): string {
-  return join(root, ".recognizer", "cache", "overlays", "structure.json");
+  return join(
+    root,
+    RepositoryRoot.FOLDER,
+    "cache",
+    "overlays",
+    "structure.json",
+  );
 }
 
 export class FindingsAdapter implements FindingsRepository {

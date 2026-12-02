@@ -3,12 +3,12 @@ import {
   type DescribeLog,
   type FiledRun,
   isHistoryFileName,
-  isRunId,
   isScanFileName,
   type KilledRun,
   killedRecord,
   openScanOf,
   RUN_LOG_KEEP,
+  RunId,
   type RunKind,
   type RunListing,
   type RunLog,
@@ -106,7 +106,7 @@ export class RunLogAdapter implements RunLogRepository {
   }
 
   read(root: string, id: string): RunRead {
-    if (!isRunId(id)) {
+    if (!RunId.isValid(id)) {
       return { status: "not-an-id" };
     }
 

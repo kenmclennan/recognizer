@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import type { ScanStaging, Scratch, StagedScan } from "@recognizer/core";
+import { RepositoryRoot } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import { CACHE } from "./scan-cache-adapter.js";
 
@@ -25,7 +26,7 @@ export class ScanStagingAdapter implements ScanStaging {
 
     if (input.policyText !== null) {
       this.io.writeFile(
-        join(folder, ".recognizer", "policy.yaml"),
+        join(folder, RepositoryRoot.FOLDER, "policy.yaml"),
         input.policyText,
       );
     }

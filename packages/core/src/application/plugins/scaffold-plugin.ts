@@ -2,6 +2,7 @@ import { InvalidRequest } from "../../domain/invalid-request.js";
 import { joinPath } from "../../domain/path.js";
 import { KINDS, programName } from "../../domain/plugins/installed-plugin.js";
 import type { PluginFacts } from "../../domain/plugins/manifest.js";
+import { PluginName } from "../../domain/shared/plugin-name.value-object.js";
 import type { PluginPorts } from "./internal/plugin-ports.js";
 
 export type TemplateKind = (typeof KINDS)[number];
@@ -13,10 +14,6 @@ export const LANGUAGE_FILE = "language.json";
 export const PROGRAM_FILE = "{{program}}";
 
 export const TEMPLATE_SUFFIX = ".tmpl";
-
-export const NAME_PATTERN = /^[a-z0-9][a-z0-9_-]*$/;
-
-export const NAME_MAX = 64;
 
 export interface TemplateValues {
   name: string;
@@ -204,16 +201,13 @@ function validName(
   value: string | undefined,
   languages: readonly string[],
 ): string {
-  const choices = [
-    usageOf(languages),
-    `--name matches ${NAME_PATTERN.source} and is at most ${NAME_MAX} characters`,
-  ];
+  const choices = [usageOf(languages), `--name ${PluginName.RULE}`];
 
   if (value === undefined) {
     refuseScaffold("--name is required", choices, languages);
   }
 
-  if (!NAME_PATTERN.test(value) || value.length > NAME_MAX) {
+  if (!PluginName.isValid(value)) {
     refuseScaffold(
       `invalid --name ${JSON.stringify(value)}`,
       choices,

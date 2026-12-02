@@ -1,5 +1,6 @@
 import {
   DETECTION_LISTING,
+  RepositoryRoot,
   SETUP_LISTING,
   SOURCE_LISTING,
 } from "@recognizer/core";
@@ -18,7 +19,7 @@ describe("RepositoryFilesAdapter", () => {
       },
     });
     const listing = new RepositoryFilesAdapter(fake.io).list(
-      ROOT,
+      RepositoryRoot.of(ROOT),
       SETUP_LISTING,
     );
 
@@ -42,7 +43,7 @@ describe("RepositoryFilesAdapter", () => {
       },
     });
     const listing = new RepositoryFilesAdapter(fake.io).list(
-      ROOT,
+      RepositoryRoot.of(ROOT),
       SETUP_LISTING,
     );
     const paths = listing.from === "none" ? [] : listing.paths;
@@ -64,7 +65,10 @@ describe("RepositoryFilesAdapter", () => {
     });
 
     expect(
-      new RepositoryFilesAdapter(fake.io).list(ROOT, DETECTION_LISTING),
+      new RepositoryFilesAdapter(fake.io).list(
+        RepositoryRoot.of(ROOT),
+        DETECTION_LISTING,
+      ),
     ).toEqual({
       from: "none",
       warning: "fatal: detected dubious ownership in repository",
@@ -75,7 +79,10 @@ describe("RepositoryFilesAdapter", () => {
     const fake = fakeIo({ listing: { status: 3 } });
 
     expect(
-      new RepositoryFilesAdapter(fake.io).list(ROOT, DETECTION_LISTING),
+      new RepositoryFilesAdapter(fake.io).list(
+        RepositoryRoot.of(ROOT),
+        DETECTION_LISTING,
+      ),
     ).toEqual({ from: "none", warning: "exit 3" });
   });
 
@@ -83,7 +90,10 @@ describe("RepositoryFilesAdapter", () => {
     const fake = fakeIo({ listing: { started: false } });
 
     expect(
-      new RepositoryFilesAdapter(fake.io).list(ROOT, DETECTION_LISTING),
+      new RepositoryFilesAdapter(fake.io).list(
+        RepositoryRoot.of(ROOT),
+        DETECTION_LISTING,
+      ),
     ).toEqual({ from: "none", warning: null });
   });
 
@@ -94,12 +104,16 @@ describe("RepositoryFilesAdapter", () => {
     });
     const adapter = new RepositoryFilesAdapter(fake.io);
 
-    expect(adapter.list(ROOT, DETECTION_LISTING)).toEqual({
+    expect(adapter.list(RepositoryRoot.of(ROOT), DETECTION_LISTING)).toEqual({
       from: "none",
       warning: null,
     });
-    expect(adapter.list(ROOT, SOURCE_LISTING).from).toBe("walk");
-    expect(adapter.list(ROOT, SETUP_LISTING).from).toBe("walk");
+    expect(adapter.list(RepositoryRoot.of(ROOT), SOURCE_LISTING).from).toBe(
+      "walk",
+    );
+    expect(adapter.list(RepositoryRoot.of(ROOT), SETUP_LISTING).from).toBe(
+      "walk",
+    );
   });
 
   it("gives none without a warning when the root cannot be read", () => {
@@ -107,7 +121,10 @@ describe("RepositoryFilesAdapter", () => {
     const missing = "/does/not/exist";
 
     expect(
-      new RepositoryFilesAdapter(fake.io).list(missing, SOURCE_LISTING),
+      new RepositoryFilesAdapter(fake.io).list(
+        RepositoryRoot.of(missing),
+        SOURCE_LISTING,
+      ),
     ).toEqual({ from: "none", warning: null });
   });
 });

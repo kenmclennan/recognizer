@@ -5,11 +5,12 @@ import type {
   ScanCacheRepository,
   ScanFileText,
 } from "@recognizer/core";
+import { RepositoryRoot } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import type { Language } from "../../detect.js";
 import { readRepository } from "./scan-translator.js";
 
-export const CACHE = join(".recognizer", "cache");
+export const CACHE = join(RepositoryRoot.FOLDER, "cache");
 const SCAN_FILE = /^scan\.[^/]+\.json$/;
 
 export class ScanCacheAdapter implements ScanCacheRepository {
