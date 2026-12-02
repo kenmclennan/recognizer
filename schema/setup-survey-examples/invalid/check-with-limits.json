@@ -1,0 +1,149 @@
+{
+  "survey_version": 1,
+  "version": "0.1.0",
+  "language_display": {
+    "typescript": "TypeScript",
+    "rust": "Rust"
+  },
+  "repository": "/Users/example/loom",
+  "configured": false,
+  "files": [
+    {
+      "language": "typescript",
+      "files": 3,
+      "folders": [
+        {
+          "path": "engine",
+          "files": 2
+        },
+        {
+          "path": "app",
+          "files": 1
+        }
+      ],
+      "mark": null
+    }
+  ],
+  "checks": [
+    {
+      "id": "core.structure",
+      "display": "Structure",
+      "description": "the files, imports and policy rules of the repository, read from the scan",
+      "always_on": true,
+      "enabled": true,
+      "runs_tests": false,
+      "limits": [],
+      "mark": null
+    },
+    {
+      "id": "crap",
+      "display": "C.R.A.P.",
+      "description": "Runs the tests under coverage and flags functions that are complex and poorly covered, where a change is most likely to break something.",
+      "always_on": false,
+      "enabled": true,
+      "runs_tests": true,
+      "kind": "sensor",
+      "mark": null
+    },
+    {
+      "id": "mutation",
+      "display": "Mutation",
+      "description": "Mutates covered functions, reruns the tests, and warns where a mutated copy still passes, naming each surviving mutation.",
+      "always_on": false,
+      "enabled": true,
+      "runs_tests": true,
+      "kind": "sensor",
+      "mark": null
+    }
+  ],
+  "runners": [
+    {
+      "name": "engine",
+      "language": "typescript",
+      "runner": "vitest",
+      "settings": {
+        "runner": "vitest",
+        "coverage.path": ".recognizer/cache/coverage/engine/lcov.info",
+        "coverage.format": "lcov"
+      },
+      "directory": "engine",
+      "from": "engine/package.json",
+      "command": "npx vitest run --coverage --coverage.reporter=lcov --coverage.reportsDirectory=../.recognizer/cache/coverage/engine",
+      "tool": "@vitest/coverage-v8"
+    },
+    {
+      "name": "app",
+      "language": "typescript",
+      "runner": "vitest",
+      "settings": {
+        "runner": "vitest",
+        "coverage.path": ".recognizer/cache/coverage/app/lcov.info",
+        "coverage.format": "lcov"
+      },
+      "directory": "app",
+      "from": "app/package.json",
+      "command": "npx vitest run --coverage --coverage.reporter=lcov --coverage.reportsDirectory=../.recognizer/cache/coverage/app",
+      "tool": "@vitest/coverage-v8"
+    },
+    {
+      "name": "tauri",
+      "language": "rust",
+      "runner": "cargo",
+      "directory": "app/src-tauri",
+      "from": "app/src-tauri/Cargo.toml",
+      "command": "cargo llvm-cov --lcov --output-path ../../.recognizer/cache/coverage/tauri/lcov.info",
+      "tool": "cargo-llvm-cov",
+      "settings": {
+        "coverage.path": ".recognizer/cache/coverage/tauri/lcov.info",
+        "coverage.format": "lcov"
+      }
+    }
+  ],
+  "tools": [
+    {
+      "name": "@vitest/coverage-v8",
+      "kind": "npm",
+      "installed": false,
+      "why": "vitest writes its coverage report through this package",
+      "needed_by": [
+        "engine",
+        "app"
+      ],
+      "installs": "the repository root package.json and package-lock.json",
+      "command": [
+        "npm",
+        "install",
+        "--save-dev",
+        "@vitest/coverage-v8@3.2.4",
+        "-w",
+        "engine",
+        "-w",
+        "app"
+      ],
+      "cwd": "."
+    },
+    {
+      "name": "cargo-llvm-cov",
+      "kind": "cargo",
+      "installed": false,
+      "why": "cargo writes its coverage report through this subcommand",
+      "needed_by": [
+        "tauri"
+      ],
+      "installs": "the cargo bin folder, outside the repository",
+      "command": [
+        "cargo",
+        "install",
+        "cargo-llvm-cov",
+        "--locked"
+      ],
+      "cwd": "."
+    }
+  ],
+  "fixes": [],
+  "suites": [],
+  "policy": {
+    "present": false,
+    "uncovered": []
+  }
+}

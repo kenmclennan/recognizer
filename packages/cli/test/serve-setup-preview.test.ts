@@ -48,6 +48,35 @@ describe("recognizer serve: setup preview", () => {
     await root.close();
   });
 
+  it("answers the same preview for a survey whose checks still carry limits", async () => {
+    const { root } = typescriptScenario();
+    const legacy = {
+      ...loom,
+      checks: loom.checks.map((check, index) => ({
+        ...check,
+        limits:
+          index === 0
+            ? [
+                {
+                  key: "sensors.structure.warnings.long_function.limit",
+                  label: "long_function",
+                  default: 20,
+                  current: null,
+                },
+              ]
+            : [],
+      })),
+    };
+
+    const current = await root.call("setup.preview", { survey: loom, choices });
+    const old = await root.call("setup.preview", { survey: legacy, choices });
+
+    expect((current.ok as Preview).changes).not.toEqual([]);
+    expect(old.ok).toEqual(current.ok);
+
+    await root.close();
+  });
+
   it("refuses a survey or choices that is not an object", async () => {
     const { root } = typescriptScenario();
     const cases = [

@@ -96,7 +96,6 @@ export function checksOf(
       always_on: true,
       enabled: true,
       runs_tests: false,
-      limits: [],
       mark: configured ? "set-up" : null,
     },
     ...[
@@ -110,7 +109,6 @@ export function checksOf(
           enabled: true,
           runs_tests: sensor.runs_tests,
           kind: "sensor" as const,
-          limits: [],
           mark: null,
         },
       })),
@@ -124,7 +122,6 @@ export function checksOf(
           enabled: true,
           runs_tests: false,
           kind: "describer" as const,
-          limits: [],
           mark: null,
         },
       })),

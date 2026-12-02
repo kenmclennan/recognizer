@@ -162,7 +162,7 @@ describe("surveySetup", () => {
     expect(first.survey_version).toBe(1);
     expect(first.version).toBe("0.0.0-test");
     expect(first.checks.map((check) => check.id)).toEqual(["core.structure"]);
-    expect(first.checks[0]?.limits).toEqual([]);
+    expect(first.checks[0]).not.toHaveProperty("limits");
   });
 
   it("filterListing keeps target and node_modules folders and drops dist and .git parts", async () => {
