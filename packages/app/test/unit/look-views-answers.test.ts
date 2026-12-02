@@ -125,6 +125,7 @@ describe("the shared views answers", () => {
         changed: null,
         newlyRelevant: null,
         unavailable: "commit old1234 could not be scanned",
+        stale: true,
       },
     });
   });

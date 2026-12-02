@@ -17,6 +17,7 @@ export type ViewStaleness = {
   changed: { removed: EdgeKey[]; added: EdgeKey[] } | null;
   newlyRelevant: string[] | null;
   unavailable: string | null;
+  stale: boolean;
 };
 
 export function viewStaleness(input: {
@@ -42,16 +43,16 @@ export function viewStaleness(input: {
   }));
 
   if (view.matchesScan(now)) {
-    return {
+    return withVerdict({
       missing,
       changed: { removed: [], added: [] },
       newlyRelevant: [],
       unavailable: null,
-    };
+    });
   }
 
   if (earlier === null) {
-    return {
+    return withVerdict({
       missing,
       changed: null,
       newlyRelevant: null,
@@ -59,21 +60,27 @@ export function viewStaleness(input: {
         view.commit === null
           ? "view has no commit"
           : `commit ${view.commit} could not be scanned${reason === null ? "" : `: ${reason}`}`,
-    };
+    });
   }
 
   const before = new Set(Neighbours.moduleNames(earlier));
   const among = new Set(resolved.modules.filter((id) => before.has(id)));
 
-  return {
+  return withVerdict({
     missing,
     changed: now.edgeChangesSince(earlier, among),
     newlyRelevant: now.newNeighboursOf(earlier, new Set(resolved.modules)),
     unavailable: null,
-  };
+  });
 }
 
-export function hasStaleEntries(staleness: ViewStaleness): boolean {
+function withVerdict(report: Omit<ViewStaleness, "stale">): ViewStaleness {
+  return { ...report, stale: hasStaleEntries(report) };
+}
+
+export function hasStaleEntries(
+  staleness: Omit<ViewStaleness, "stale">,
+): boolean {
   return (
     staleness.missing.length > 0 ||
     staleness.unavailable !== null ||

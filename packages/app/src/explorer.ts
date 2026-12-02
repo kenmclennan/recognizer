@@ -12,7 +12,6 @@ import {
   type DescribeHalt,
   type DescriptionLines,
   findingsHeader,
-  hasStaleEntries,
   Neighbours,
   Repository,
   View,
@@ -4199,6 +4198,7 @@ export function showExplorer(
             changed: null,
             newlyRelevant: null,
             unavailable: "the comparison could not be read",
+            stale: true,
           })),
       },
       (message) => {
@@ -4557,7 +4557,7 @@ export function showExplorer(
 
     const report = comparisons.settled(name, view.commit, scanCommit);
 
-    return report !== null && !hasStaleEntries(report);
+    return report !== null && !report.stale;
   }
 
   async function update(name: string) {

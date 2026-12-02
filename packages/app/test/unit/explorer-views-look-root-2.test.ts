@@ -100,6 +100,12 @@ const viewAt = (...modules) => viewText(modules.map(pick), commit);
   await tick();
   facts.unavailable = nowhere.tray();
 
+  const refused = await mount({ refused: viewText([pick("app/hub.py")], "old1234") }, {}, { hold: (command, args) => command === "core_call" && args.op === "view.staleness" ? Promise.reject(new Error("refused")) : undefined });
+  click(refused.q(".view-list"));
+  click(refused.q(".view-item"));
+  await tick();
+  facts.refused = refused.tray();
+
   const five = await mount({ listed: viewAt("app/hub.py") });
   const fiveName = five.q(".view-list");
   const menuOf = () => five.q(".view-menu");
@@ -191,6 +197,16 @@ describe.skipIf(webkit === undefined)("saved views in the explorer", () => {
     expect(f.unavailable).toEqual([
       {
         text: "Could not compare gone with old1234. That commit could not be scanned.",
+        actions: [],
+      },
+    ]);
+  });
+
+  it("says the view could not be compared, with no action, when the comparison is refused", () => {
+    expect(f.refused).toHaveLength(1);
+    expect(f.refused).toEqual([
+      {
+        text: "Could not compare refused with old1234. That commit could not be scanned.",
         actions: [],
       },
     ]);

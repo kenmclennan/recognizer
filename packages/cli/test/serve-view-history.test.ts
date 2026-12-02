@@ -63,30 +63,26 @@ function drawnPaths(reply: Line): string[] {
   return (reply.ok as Drawn).drawn.files.map((file) => file.path).sort();
 }
 
-function scanText(reply: Line): string {
-  return JSON.stringify(
-    (reply.ok as { scans: { repository: unknown }[] }).scans.map(
-      (scan) => scan.repository,
-    ),
-  );
-}
-
 describe("recognizer serve: history operations", () => {
-  it("view.scans reads the modules of each commit", async () => {
+  it("view.drawn reads the scans of the base and the head commit", async () => {
     const { root, repository, first, second } = historyRepository();
-    const before = await root.call("view.scans", {
+    const reply = await root.call("view.drawn", {
       repository,
-      commit: first,
+      base: first,
+      head: second,
     });
-    const after = await root.call("view.scans", {
-      repository,
-      commit: second,
-    });
+    const found = reply.ok as Drawn;
 
-    expect(before.ok).toMatchObject({ ok: true });
-    expect(after.ok).toMatchObject({ ok: true });
-    expect(scanText(before)).not.toContain("extra-module");
-    expect(scanText(after)).toContain("extra-module");
+    expect(found.ok).toBe(true);
+    expect(found.files).toContainEqual(
+      expect.objectContaining({
+        id: "web/src/extra-module.ts",
+        mark: "added",
+      }),
+    );
+    expect(drawnPaths(reply)).toContain("web/src/extra-module.ts");
+    expect(found.headUnreadable).toBeUndefined();
+    expect(found.baseUnreadable).toBeUndefined();
 
     await root.close();
   });
@@ -227,6 +223,7 @@ describe("recognizer serve: history operations", () => {
       missing: { path: string; renamedTo: string | null }[];
       changed: unknown;
       unavailable: string | null;
+      stale: boolean;
     };
 
     expect(report.unavailable).toBeNull();
@@ -237,6 +234,7 @@ describe("recognizer serve: history operations", () => {
       { path: "web/src/gone-a.ts", renamedTo: "web/src/extra-module.ts" },
       { path: "web/src/gone-b.ts", renamedTo: null },
     ]);
+    expect(report.stale).toBe(true);
 
     await root.close();
   });
@@ -255,6 +253,7 @@ describe("recognizer serve: history operations", () => {
       changed: unknown;
       newlyRelevant: unknown;
       unavailable: string;
+      stale: boolean;
     };
 
     expect(report.changed).toBeNull();
@@ -262,6 +261,25 @@ describe("recognizer serve: history operations", () => {
     expect(report.unavailable).toMatch(
       /^commit 0000000 could not be scanned: /,
     );
+    expect(report.stale).toBe(true);
+
+    await root.close();
+  });
+
+  it("view.staleness says a view at the scan's commit whose picks all resolve is not stale", async () => {
+    const { root, repository, second } = historyRepository();
+
+    await scanned(root);
+
+    const reply = await root.call("view.staleness", {
+      repository,
+      text: viewText(second, ["web/src/orders.ts"]),
+      renames: [],
+    });
+    const report = reply.ok as { missing: unknown[]; stale: boolean };
+
+    expect(report.missing).toEqual([]);
+    expect(report.stale).toBe(false);
 
     await root.close();
   });

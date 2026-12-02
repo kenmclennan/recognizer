@@ -236,8 +236,18 @@ describe("serve history", () => {
       const slots = Math.max(1, Math.min(4, availableParallelism()));
 
       try {
-        const slow = commits.map((commit) =>
-          serve.send("view.scans", { repository: root, commit }),
+        const slow = commits.map((commit, n) =>
+          serve.send("view.staleness", {
+            repository: root,
+            text: JSON.stringify({
+              schema_version: 4,
+              title: `Extra ${n}`,
+              description: "One extra module.",
+              commit,
+              steps: [{ kind: "pick", module: `extra-${n}.ts` }],
+            }),
+            renames: [],
+          }),
         );
 
         await serve.until(() =>

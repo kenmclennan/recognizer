@@ -7,9 +7,14 @@ const empty: ViewStaleness = {
   changed: { removed: [], added: [] },
   newlyRelevant: [],
   unavailable: null,
+  stale: false,
 };
 
-const drifted: ViewStaleness = { ...empty, newlyRelevant: ["a/b.py"] };
+const drifted: ViewStaleness = {
+  ...empty,
+  newlyRelevant: ["a/b.py"],
+  stale: true,
+};
 
 function input(
   name: string,
@@ -57,7 +62,7 @@ describe("createViewComparisons", () => {
 
   it("remembers a failed comparison", async () => {
     const comparisons = createViewComparisons();
-    const failed = { ...empty, unavailable: "no" };
+    const failed = { ...empty, unavailable: "no", stale: true };
     const run = vi.fn(async () => failed);
     const post = vi.fn();
 

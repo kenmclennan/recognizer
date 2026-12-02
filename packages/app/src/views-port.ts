@@ -83,6 +83,7 @@ export const inertViews: ViewsPort = {
     changed: null,
     newlyRelevant: null,
     unavailable: "no repository is open",
+    stale: true,
   }),
   rangeMembers: async () => ({ ok: false, reason: "no repository is open" }),
   drawn: async () => ({ ok: false, reason: "no repository is open" }),

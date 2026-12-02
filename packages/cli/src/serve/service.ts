@@ -32,7 +32,6 @@ import {
   type Scratch,
   type StopOwner,
   type StructureRepository,
-  scansAtCommit,
   type TestsHashPorts,
   testsHashOf,
   typedHistorical,
@@ -602,19 +601,6 @@ export class Service {
       case "view.author":
         reply(
           readViewAuthor(this.historical, resolve(text(args, "repository"))),
-        );
-
-        return;
-      case "view.scans":
-        reply(
-          typedHistorical(
-            this.documents,
-            await scansAtCommit(
-              this.historical,
-              resolve(text(args, "repository")),
-              text(args, "commit"),
-            ),
-          ),
         );
 
         return;
