@@ -12,13 +12,16 @@ import {
   type DescribeHalt,
   type DescriptionLines,
   findingsHeader,
+  groupsOf,
   Neighbours,
+  ownerOf,
   Repository,
   View,
   type ViewChange,
   type ViewFields,
   ViewName,
   ViewRange,
+  withEmptyGroups,
 } from "@recognizer/core";
 import type {
   Config,
@@ -92,7 +95,6 @@ import { cardOf } from "./finding-card";
 import { buildCatalog, type FindingCatalog } from "./finding-catalog";
 import { keepsFocus } from "./finding-focus";
 import { litSet } from "./findings-card";
-import { groupsOf, ownerOf, withEmptyGroups } from "./findings-groups";
 import { badge, findingRows, walkFindings } from "./findings-order";
 import { buildFindingsPanelView } from "./findings-panel-view";
 import { scopeCaption, scopedRows, scopeOf } from "./findings-scope";

@@ -1,10 +1,15 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { Finding, type SensorFindings } from "@recognizer/core";
+import {
+  Finding,
+  groupsOf,
+  ownerOf,
+  type SensorFindings,
+  withEmptyGroups,
+} from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { EMPTY_CATALOG } from "../../src/finding-catalog";
 import { sentenceOf } from "../../src/finding-sentence";
-import { groupsOf, ownerOf, withEmptyGroups } from "../../src/findings-groups";
 import { findingRows } from "../../src/findings-order";
 import { structureCatalog } from "../fixtures";
 

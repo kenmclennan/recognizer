@@ -1,6 +1,10 @@
-import { Finding, findingsHeader, type SensorFindings } from "@recognizer/core";
+import {
+  Finding,
+  findingsHeader,
+  groupsOf,
+  type SensorFindings,
+} from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { groupsOf } from "../../src/findings-groups";
 import { findingRows } from "../../src/findings-order";
 import { scopeCaption, scopedRows, scopeOf } from "../../src/findings-scope";
 import { structureCatalog } from "../fixtures";

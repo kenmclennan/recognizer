@@ -1,5 +1,9 @@
-import type { PublishedFindingEntry } from "@recognizer/core";
-import { matchKind, type Sentence } from "recognizer";
+import {
+  ownerOf,
+  type PublishedFindingEntry,
+  publishedGroupFor,
+} from "@recognizer/core";
+import type { Sentence } from "recognizer";
 import type { InstalledSensors } from "./sensor-run";
 
 export type CatalogGroup = {
@@ -40,16 +44,8 @@ export function buildCatalog(
 
   return {
     groups,
-    groupFor: (kind) =>
-      groups.find((group) => {
-        const bindings = matchKind(group.pattern, kind);
-
-        return (
-          bindings !== null &&
-          Object.values(bindings).every((value) => value !== "")
-        );
-      }),
-    sensorOf: (key) => groups.find((group) => group.key === key)?.sensor,
+    groupFor: (kind) => publishedGroupFor(groups, kind),
+    sensorOf: (key) => ownerOf({ groups }, key),
   };
 }
 
