@@ -31,7 +31,9 @@ describe("describer preflight", () => {
 
     expect(outcome.status).toBe("refused");
     expect(
-      outcome.status === "refused" ? outcome.gaps.map((one) => one.id) : [],
+      outcome.status === "refused" && outcome.reason === "preflight"
+        ? outcome.gaps.map((one) => one.id)
+        : [],
     ).toEqual(["describe:arguments", "sensors:missing:ruler"]);
   });
 });

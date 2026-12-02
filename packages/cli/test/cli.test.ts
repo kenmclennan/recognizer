@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Violation } from "@recognizer/core";
+import type { Identity, Violation } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import {
   check,
@@ -103,7 +103,7 @@ describe("check against the fixture", () => {
     const baseline = parseBaseline(
       readFileSync(join(FIXTURE, BASELINE), "utf8"),
     );
-    const result = check(scan, policy, baseline);
+    const result = check(scan, policy, baseline as Identity[]);
 
     expect({
       violations: result.violations.map(printed),
@@ -195,7 +195,7 @@ describe("--update-baseline", () => {
       JSON.stringify({
         schema_version: 1,
         violations: parseBaseline(contentOf(at, baselinePath)).filter((e) =>
-          e.from.includes("domain"),
+          (e as Identity).from.includes("domain"),
         ),
       }),
     );

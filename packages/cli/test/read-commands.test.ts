@@ -442,7 +442,7 @@ describe("show", () => {
       options: FakeOptions = {},
     ) => {
       const text = extra[`${ROOT}/${order}`];
-      const cache =
+      const cache: Record<string, string> =
         text === undefined
           ? {}
           : {

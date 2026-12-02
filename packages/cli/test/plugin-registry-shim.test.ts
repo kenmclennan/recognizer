@@ -24,7 +24,9 @@ describe("useRegisteredShims", () => {
   it("finds a written shim with PATH holding no shim directory and restores the variable", () => {
     const directory = makeTempDir("recognizer-registered-shim-");
 
-    writeShim(directory, "recognizer-sense-crap", exampleManifest("crap"));
+    writeShim(directory, "recognizer-sense-crap", {
+      ...exampleManifest("crap"),
+    });
     process.env.PATH = "/usr/bin:/bin";
     process.env.RECOGNIZER_PLUGIN_DIRS = "before";
 

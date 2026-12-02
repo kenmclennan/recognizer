@@ -529,9 +529,9 @@ describe("results.read answers each plugin's visible findings and each module's 
 
     expect(before.selections.repository.violations).toBe(1);
     expect(
-      Object.values(before.selections.byPath).some(
-        (one) => one.level === "violation",
-      ),
+      Object.values(
+        before.selections.byPath as Record<string, { level: string }>,
+      ).some((one) => one.level === "violation"),
     ).toBe(true);
 
     writeBaseline(root, repository, from, to);
@@ -541,9 +541,9 @@ describe("results.read answers each plugin's visible findings and each module's 
     expect(ok.plugins.structure.shown.length).toBe(1);
     expect(ok.selections.repository.violations).toBe(0);
     expect(
-      Object.values(ok.selections.byPath).some(
-        (one) => one.level === "violation",
-      ),
+      Object.values(
+        ok.selections.byPath as Record<string, { level: string }>,
+      ).some((one) => one.level === "violation"),
     ).toBe(false);
     await root.close();
   });

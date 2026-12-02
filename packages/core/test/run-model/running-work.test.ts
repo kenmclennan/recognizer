@@ -29,6 +29,7 @@ function view(state: RunView["state"], plugins: PluginRunView[]): RunView {
   return {
     id: "run-1",
     startedBy: "app",
+    startedFrom: null,
     startedAt: "2026-11-24T10:00:00.000Z",
     scope: { kind: "working-tree" },
     sensors: [],
@@ -53,6 +54,7 @@ const PENDING: PendingStart = {
   describe: true,
   sense: ["structure", "crap", "lint"],
   planned: null,
+  window: null,
 };
 
 describe("workOf", () => {

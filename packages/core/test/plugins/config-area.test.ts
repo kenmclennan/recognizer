@@ -283,10 +283,14 @@ describe("readConfigArea", () => {
     const reading = readConfigArea(repository, registrations, ROOT, false);
 
     expect(reading.problems).toEqual([]);
-    expect(reading.registered?.specs.map((spec) => spec.subject)).toEqual([
-      "structure",
-    ]);
-    expect(reading.registered?.sensors).toEqual(["structure"]);
+    expect(
+      "skipped" in reading.registered
+        ? []
+        : reading.registered.specs.map((spec) => spec.subject),
+    ).toEqual(["structure"]);
+    expect(
+      "skipped" in reading.registered ? [] : reading.registered.sensors,
+    ).toEqual(["structure"]);
   });
 
   it("registers specs from the registry, with the settings the config holds, and the describer", () => {

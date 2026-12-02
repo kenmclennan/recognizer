@@ -574,6 +574,9 @@ describe("active run adapter", () => {
         phase: "running",
         endedAt: null,
         exit: null,
+        gaps: [],
+        failure: null,
+        ran: null,
       }),
     ).toThrow();
     expect(readFileSync(path, "utf8")).toBe("{ not json");

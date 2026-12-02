@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import type { RunResult } from "../src/cli.js";
 import { REPO } from "./helpers.js";
 import {
   type CliScenario,
   cliScenario,
   type Program,
-  type RunResult,
 } from "./support/index.js";
 import {
   describerManifestText,

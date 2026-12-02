@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { SensingPorts } from "../../src/application/sensing/internal/sensing-ports.js";
 import { planSensors } from "../../src/application/sensing/plan-sensors.js";
 import { runSensors } from "../../src/application/sensing/run-sensors.js";
 import type {
@@ -6,7 +7,6 @@ import type {
   PhaseRecorder,
   RunEntry,
   ScanSink,
-  SensingPorts,
 } from "../../src/index.js";
 import { createFakes } from "../fakes/container.js";
 import { repositoryOf } from "../fakes/repository-of.js";

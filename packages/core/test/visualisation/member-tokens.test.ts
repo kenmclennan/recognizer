@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Dependency } from "../../src/domain/dependency.js";
-import type { Member } from "../../src/domain/member.js";
+import { Member, type MemberFields } from "../../src/domain/member.js";
 import {
   classHeritage,
   fieldTokens,
@@ -14,12 +14,13 @@ import {
 const roles = (tokens: Token[]) =>
   tokens.map((token) => `${token.role}:${token.text}`);
 
-const klass = (extra: Partial<Member> = {}): Member => ({
-  name: "C",
-  kind: "class",
-  exported: true,
-  ...extra,
-});
+const klass = (extra: Partial<MemberFields> = {}): Member =>
+  new Member({
+    name: "C",
+    kind: "class",
+    exported: true,
+    ...extra,
+  });
 
 const edge = (
   kind: Dependency["kind"],
@@ -78,19 +79,28 @@ describe("member tokens", () => {
   });
 
   it("writes a field with and without a type", () => {
-    expect(tokensText(fieldTokens({ name: "id", line: 1, type: "str" }))).toBe(
-      "id: str",
-    );
-    expect(tokensText(fieldTokens({ name: "id", line: 1 }))).toBe("id");
+    expect(
+      tokensText(
+        fieldTokens({ name: "id", line: 1, type: "str", private: false }),
+      ),
+    ).toBe("id: str");
+    expect(
+      tokensText(fieldTokens({ name: "id", line: 1, private: false })),
+    ).toBe("id");
   });
 
   it("writes a constant with a built-in and a plain value", () => {
     const built = memberHeadTokens(
-      { name: "K", kind: "constant", exported: true, value: "null" },
+      new Member({
+        name: "K",
+        kind: "constant",
+        exported: true,
+        value: "null",
+      }),
       [],
     );
     const plain = memberHeadTokens(
-      { name: "K", kind: "constant", exported: true, value: "100" },
+      new Member({ name: "K", kind: "constant", exported: true, value: "100" }),
       [],
     );
 
@@ -104,7 +114,9 @@ describe("member tokens", () => {
       "plain: ",
       "name:T",
     ]);
-    expect(memberHeadTokens({ name: "x", exported: true }, [])).toBeNull();
+    expect(
+      memberHeadTokens(new Member({ name: "x", exported: true }), []),
+    ).toBeNull();
   });
 
   it("writes a class with an exception tag and extends", () => {

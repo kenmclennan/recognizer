@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
-import { fileAtMergeBase } from "./merge-base-file";
+import { fileAtMergeBase } from "./merge-base-file.js";
 import {
   baselineGrowth,
   checkBoundaries,
@@ -12,7 +12,7 @@ import {
   RULES,
   type Rule,
   readBaseline,
-} from "./path-boundary-check";
+} from "./path-boundary-check.js";
 
 const REPO = join(__dirname, "../../..");
 const BASELINE = join(REPO, "packages/cli/test/path-boundary-baseline.txt");

@@ -32,6 +32,12 @@ import { signalGroup } from "../signal-group.js";
 
 const TIMEOUT = scaledTimeout(60_000);
 
+interface Script {
+  before: string[];
+  after: string[];
+  fails?: boolean;
+}
+
 function cacheOf(repository: string): string {
   return join(repository, ".recognizer", "cache");
 }

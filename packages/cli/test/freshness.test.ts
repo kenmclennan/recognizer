@@ -25,7 +25,7 @@ function setup(
     commit?: string;
     cache?: string | null;
     files?: Record<string, string>;
-    scanners?: Parameters<typeof fakeIo>[0]["scanners"];
+    scanners?: NonNullable<Parameters<typeof fakeIo>[0]>["scanners"];
   } = {},
 ) {
   const fake = fakeIo({

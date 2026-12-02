@@ -589,7 +589,8 @@ describe("scan marker: progress and origin", () => {
     [undefined, "cli"],
   ])("records RECOGNIZER_STARTED_BY=%s as %s", async (value, expected) => {
     let during: ScanRunRecord | null = null;
-    const env = value === undefined ? {} : { RECOGNIZER_STARTED_BY: value };
+    const env: Record<string, string> =
+      value === undefined ? {} : { RECOGNIZER_STARTED_BY: value };
 
     await scan({
       env,

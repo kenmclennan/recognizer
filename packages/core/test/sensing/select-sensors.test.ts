@@ -38,6 +38,7 @@ function world(...registered: string[]) {
     clock: fakes.clock,
     catalog: fakes.catalog,
     files: fakes.files,
+    findings: fakes.findings,
   };
   const select = (sense: null | "all" | SensorRequest[]): SensorSelection =>
     selectSensors(ports, {

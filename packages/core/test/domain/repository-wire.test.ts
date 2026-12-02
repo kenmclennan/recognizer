@@ -114,7 +114,7 @@ describe("the repository wire form", () => {
     const wire = throughJson(sample());
     const broken = {
       ...wire,
-      files: [{ ...wire.files[0], path: "" }],
+      files: [{ ...wire.files[0]!, path: "" }],
       dependencies: [],
     };
 
@@ -124,7 +124,7 @@ describe("the repository wire form", () => {
 
   it("refuses a wire holding the same path twice in one language", () => {
     const wire = throughJson(sample());
-    const broken = { ...wire, files: [wire.files[0], wire.files[0]] };
+    const broken = { ...wire, files: [wire.files[0]!, wire.files[0]!] };
 
     expect(() => repositoryFromWire(broken)).toThrow(
       "a path is repeated within one language",

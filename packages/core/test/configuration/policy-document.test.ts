@@ -42,8 +42,8 @@ describe("readPolicyDocument", () => {
       "ignore",
       "entry",
     ]);
-    expect(rules[0]?.pattern).toBe("a/** -> b/**");
-    expect(rules[1]?.pattern).toBe("c/**, d/** -> e/**");
+    expect(rules[0]).toHaveProperty("pattern", "a/** -> b/**");
+    expect(rules[1]).toHaveProperty("pattern", "c/**, d/** -> e/**");
   });
 
   it.each([null, [], "text", 3])("refuses %j as not a mapping", (document) => {

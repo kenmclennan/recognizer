@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { thresholdsMigration } from "../../src/domain/configuration/thresholds-migration.js";
 
-const KEYS = [
-  {
-    key: "x.limit",
-    type: "number" as const,
-    exclusiveMinimum: 0,
-    maximum: 1,
-    off: true,
-    default: 0.6,
-    replaces: "sensors.thresholds.cov.below",
-  },
-];
+const KEY = {
+  key: "x.limit",
+  type: "number" as const,
+  exclusiveMinimum: 0,
+  maximum: 1,
+  off: true,
+  default: 0.6,
+  replaces: "sensors.thresholds.cov.below",
+};
 
-const NO_OFF = [{ ...KEYS[0], off: undefined }];
+const KEYS = [KEY];
+
+const NO_OFF = [{ ...KEY, off: undefined }];
 
 const migrate = (
   document: unknown,

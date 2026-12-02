@@ -199,6 +199,7 @@ describe("event lines", () => {
             { phase: "extract", entries: [{ name: "python", outcome: "ok" }] },
           ],
           removed: [],
+          skipped: [],
           log: "20261102T123456789Z-scan",
         }),
       ),
@@ -212,6 +213,7 @@ describe("event lines", () => {
         { phase: "extract", entries: [{ name: "python", outcome: "ok" }] },
       ],
       removed: [],
+      skipped: [],
       log: "20261102T123456789Z-scan",
     });
   });

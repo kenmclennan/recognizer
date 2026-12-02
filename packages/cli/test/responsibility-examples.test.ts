@@ -47,7 +47,7 @@ function kindsFor(
 ) {
   const states = statesFor(responsibilities, config, modules);
 
-  return modules.map((id) => states[id].kind);
+  return modules.map((id) => states[id]!.kind);
 }
 
 function parseMessages(text: string): string[] {

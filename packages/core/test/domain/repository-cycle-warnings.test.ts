@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { File, Member, Repository } from "../../src/index.js";
+import { Dependency, File, Member, Repository } from "../../src/index.js";
 import { edge, repositoryWith } from "../fakes/dependency-of.js";
 
 describe("Repository.cycleWarnings", () => {
@@ -39,7 +39,10 @@ describe("Repository.cycleWarnings", () => {
     const base = repositoryWith(
       ["Shape.kt", "Circle.kt"],
       [
-        { ...edge("Circle.kt", "Shape.kt", 1, "inherits"), toMember: "Shape" },
+        new Dependency({
+          ...edge("Circle.kt", "Shape.kt", 1, "inherits"),
+          toMember: "Shape",
+        }),
         edge("Shape.kt", "Circle.kt"),
       ],
     );

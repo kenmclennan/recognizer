@@ -24,7 +24,7 @@ describe("describeRecorded", () => {
 
     expect(world.runLog.describeRuns).toHaveLength(1);
 
-    const [run] = world.runLog.describeRuns;
+    const run = world.runLog.describeRuns[0]!;
 
     expect(run.by).toBe(BY);
     expect(run.invocation).toEqual(INVOCATION);
@@ -67,7 +67,7 @@ describe("describeRecorded", () => {
     world.describer.results.set("a", { status: 1, stdout: "" });
     await recorded(world, "a", "b")();
 
-    const [run] = world.runLog.describeRuns;
+    const run = world.runLog.describeRuns[0]!;
 
     expect(run.crashed).toBe(false);
     expect(run.entries.map((entry) => [entry.name, entry.outcome])).toEqual([
@@ -82,7 +82,7 @@ describe("describeRecorded", () => {
     world.describer.results.set("a", { status: 75, stdout: "" });
 
     const result = await recorded(world, "a", "b")();
-    const [run] = world.runLog.describeRuns;
+    const run = world.runLog.describeRuns[0]!;
 
     expect(result.stopped?.cause).toBe("limit");
     expect(run.entries).toHaveLength(1);
@@ -95,7 +95,7 @@ describe("describeRecorded", () => {
     world.describer.results.set("a", { status: 75, stdout: "" });
     await recorded(world, "a", "b")();
 
-    const [run] = world.runLog.describeRuns;
+    const run = world.runLog.describeRuns[0]!;
 
     expect(run.stopped).toBe(true);
     expect(run.finished).toBe(true);
@@ -126,7 +126,7 @@ describe("describeRecorded", () => {
       }),
     ).rejects.toThrow("boom-entry");
 
-    const [run] = world.runLog.describeRuns;
+    const run = world.runLog.describeRuns[0]!;
 
     expect(run.entries).toHaveLength(1);
     expect(run.crashed).toBe(true);
@@ -147,7 +147,7 @@ describe("describeRecorded", () => {
       }),
     ).rejects.toThrow("boom-start");
 
-    const [run] = world.runLog.describeRuns;
+    const run = world.runLog.describeRuns[0]!;
 
     expect(run.entries).toEqual([]);
     expect(run.finished).toBe(true);

@@ -158,9 +158,9 @@ describe("responsibilityStates", () => {
 
     const read = states(["a.py", "b.py", "c.py"]);
 
-    expect(read["a.py"].kind).toBe("current");
-    expect(read["b.py"].kind).toBe("out-of-date");
-    expect(read["c.py"].kind).toBe("missing");
+    expect(read["a.py"]?.kind).toBe("current");
+    expect(read["b.py"]?.kind).toBe("out-of-date");
+    expect(read["c.py"]?.kind).toBe("missing");
     expect(Object.keys(read)).toEqual(["a.py", "b.py", "c.py"]);
   });
 
@@ -243,9 +243,9 @@ describe("responsibilityStates and the model", () => {
   });
 
   it("is out of date for version under another model", () => {
-    expect(withVersion("v1+opus", "v1", ["d", "--model", "{model}"]).kind).toBe(
-      "current",
-    );
+    expect(
+      withVersion("v1+opus", "v1", ["d", "--model", "{model}"])?.kind,
+    ).toBe("current");
   });
 
   it("ignores the model for a describer whose command has no {model}", () => {
@@ -253,7 +253,7 @@ describe("responsibilityStates and the model", () => {
 
     entryOf(world, "a.py");
 
-    expect(states()["a.py"].kind).toBe("current");
+    expect(states()["a.py"]?.kind).toBe("current");
   });
 
   it("takes the fallback's version as already effective", () => {
@@ -262,7 +262,7 @@ describe("responsibilityStates and the model", () => {
     world.describer.command = ["d", "{model}"];
     entryOf(world, "a.py", { command: ["d", "{model}"] });
 
-    expect(states()["a.py"].kind).toBe("current");
+    expect(states()["a.py"]?.kind).toBe("current");
   });
 });
 
@@ -276,7 +276,7 @@ describe("responsibilityStates with the describer in effect", () => {
     world.describer.version = "p1+sonnet";
     entryOf(world, "a.py", { command, version: "p1+sonnet" });
 
-    expect(states()["a.py"].kind).toBe("current");
+    expect(states()["a.py"]?.kind).toBe("current");
   });
 
   it("treats it as out of date when no describer is in effect", () => {
@@ -285,6 +285,6 @@ describe("responsibilityStates with the describer in effect", () => {
     entryOf(world, "a.py", { command, version: "p1+sonnet" });
     world.describer.registered = false;
 
-    expect(states()["a.py"].kind).toBe("out-of-date");
+    expect(states()["a.py"]?.kind).toBe("out-of-date");
   });
 });

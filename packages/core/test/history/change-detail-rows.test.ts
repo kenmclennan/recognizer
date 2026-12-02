@@ -92,9 +92,7 @@ describe("parsePullDetail", () => {
   });
 
   it("treats an unparsable, failed or malformed reply as unknown", () => {
-    expect(
-      parsePullDetail({ status: "ok", detail: "", text: "not json" }),
-    ).toBeNull();
+    expect(parsePullDetail({ status: "ok", text: "not json" })).toBeNull();
     expect(
       parsePullDetail(reply({ ...base, state: "OPEN" }, "failed")),
     ).toBeNull();

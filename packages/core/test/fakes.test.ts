@@ -207,6 +207,7 @@ describe("fakes", () => {
     const result = await fakes.scanners.extract({
       root: "/repo",
       language: "alpha",
+      scanner: "alpha-scanner",
       commit: "c",
       modified: false,
       limits: { pluginLimits: true },
@@ -225,6 +226,7 @@ describe("fakes", () => {
     await fakes.scanners.extract({
       root: "/repo",
       language: "alpha",
+      scanner: "alpha-scanner",
       commit: "c",
       modified: false,
       limits: { pluginLimits: true },

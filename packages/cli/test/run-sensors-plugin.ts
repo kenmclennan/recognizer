@@ -9,7 +9,6 @@ import {
   type RunScope,
   runSensors,
   type ScanSink,
-  type SensingPorts,
 } from "@recognizer/core";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { FindingsAdapter } from "../src/adapters/filesystem/findings-adapter.js";
@@ -83,8 +82,7 @@ export const event = (value: Record<string, unknown>) =>
 
 export function stagingOnly(io: Io): FindingsRepository {
   const real = new FindingsAdapter(io);
-
-  return {
+  const partial: Partial<FindingsRepository> = {
     stage: () => undefined,
     settle: () => "replaced",
     promote: (root, scope, name, commit) =>
@@ -95,7 +93,9 @@ export function stagingOnly(io: Io): FindingsRepository {
       real.findingsPath(root, sensor, scope),
     readDocument: (root, sensor) => real.readDocument(root, sensor),
     save: (root, document) => real.save(root, document),
-  } as unknown as FindingsRepository;
+  };
+
+  return partial as FindingsRepository;
 }
 
 export interface SenseInput {
@@ -149,11 +149,11 @@ export async function senseWith(input: SenseInput): Promise<RunEntry[]> {
     },
   } as unknown as PhaseRecorder;
   const sized = input.selected.find((one) => one.modules !== undefined);
-  const ports: SensingPorts = {
+  const ports: Parameters<typeof runSensors>[0] = {
     sensors: new SensorsAdapter(io, input.findings),
     findings: input.findings,
     clock: new ClockAdapter(io),
-  } as unknown as SensingPorts;
+  } as unknown as Parameters<typeof runSensors>[0];
 
   await runSensors(ports, {
     root,

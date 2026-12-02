@@ -138,7 +138,7 @@ function guardToolchain(language: Language): boolean {
     expect(TOOLCHAIN[language], `${language} toolchain is missing`).toBe(true);
   }
 
-  return TOOLCHAIN[language];
+  return TOOLCHAIN[language] ?? false;
 }
 
 function gitRepository(files: Record<string, string>): string {
