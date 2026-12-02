@@ -1,9 +1,11 @@
-import type { ScanOutcome } from "../../../domain/run/scan-outcome.js";
+import {
+  outcomeOfError,
+  type ScanOutcome,
+} from "../../../domain/run/scan-outcome.js";
 import type { ScanRequest } from "../../../domain/run/scan-request.js";
 import type { RunPhases } from "../phases.js";
 import { type RunPorts, scanFlow } from "../scan-flow.js";
 import type { FlowContext } from "./flow-context.js";
-import { toOutcome } from "./outcome.js";
 
 export async function drive(
   request: ScanRequest,
@@ -35,7 +37,7 @@ export async function drive(
 
     return ctx.stopped ? { status: "stopped" } : step.value;
   } catch (error) {
-    return ctx.stopped ? { status: "stopped" } : toOutcome(error);
+    return ctx.stopped ? { status: "stopped" } : outcomeOfError(error);
   } finally {
     flow.return({ status: "stopped" });
   }
