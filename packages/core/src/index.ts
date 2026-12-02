@@ -338,6 +338,7 @@ export * from "./domain/run/result-set.js";
 export * from "./domain/run/result-state.js";
 export * from "./domain/run/run.js";
 export * from "./domain/run/run-changes.js";
+export * from "./domain/run/run-history.js";
 export * from "./domain/run/running-work.js";
 export * from "./domain/run/scan-outcome.js";
 export * from "./domain/run/scan-plan.js";

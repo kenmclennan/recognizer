@@ -14,9 +14,11 @@ import {
   type Principle,
   Repository,
   type RepositoryState,
+  RunHistory,
   reportedMs,
   type SelectionStandings,
   type SensorFindingsHeader,
+  type SensorRefusal,
   type SuiteStanding,
   scanHistory,
   selectionStandings,
@@ -27,12 +29,7 @@ import {
 import type { Io } from "../cli.js";
 import type { Overlay } from "../overlays.js";
 import { readInputs } from "./inputs-ops.js";
-import {
-  type Refusal,
-  readRunRecordFiles,
-  refusalsOf,
-  registeredNames,
-} from "./refusals.js";
+import { readRunRecordFiles, registeredNames } from "./refusals.js";
 
 export interface PluginResults {
   findings: SensorFindingsHeader | null;
@@ -56,7 +53,7 @@ export interface ResultsAnswer {
   modules: Record<string, ModuleStanding>;
   folders: Record<string, HealthDisc>;
   selections: SelectionStandings;
-  refusals: Record<string, Refusal>;
+  refusals: Record<string, SensorRefusal>;
   lastRun: string | null;
 }
 
@@ -195,8 +192,7 @@ export function readPluginResults(
       standings: modules,
       visible: documents.map((document) => document.findings),
     }),
-    refusals: refusalsOf(
-      records.map(({ record }) => record),
+    refusals: new RunHistory(records.map(({ record }) => record)).refusals(
       registeredNames(io, root),
       (name) => reportedMs(state, name),
     ),
