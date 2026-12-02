@@ -12,6 +12,7 @@ on:
       - fixtures/structure/plugin-parity-expected/**
       - fixtures/structure/plugin-parity-reference/**
       - schema/**
+      - tools/scripts/**
       - package.json
       - package-lock.json
       - biome.json
