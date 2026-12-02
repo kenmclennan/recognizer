@@ -1,0 +1,180 @@
+packages/core/src/application/analysis/check-findings.ts: not inside a use-case folder
+packages/core/src/application/analysis/check-repository.ts: not inside a use-case folder
+packages/core/src/application/analysis/check-violations.ts: not inside a use-case folder
+packages/core/src/application/analysis/find-matches.ts: not inside a use-case folder
+packages/core/src/application/analysis/gather-findings-files.ts: not inside a use-case folder
+packages/core/src/application/analysis/list-modules.ts: not inside a use-case folder
+packages/core/src/application/analysis/load-findings.ts: not inside a use-case folder
+packages/core/src/application/analysis/long-function-findings.ts: not inside a use-case folder
+packages/core/src/application/analysis/measure-complexity.ts: not inside a use-case folder
+packages/core/src/application/analysis/measure-duplication.ts: not inside a use-case folder
+packages/core/src/application/analysis/measure-folders.ts: not inside a use-case folder
+packages/core/src/application/analysis/measure-modules.ts: not inside a use-case folder
+packages/core/src/application/analysis/orphan-findings.ts: not inside a use-case folder
+packages/core/src/application/analysis/ports: folder holds no ports.use-case.ts
+packages/core/src/application/analysis/private-imports-findings.ts: not inside a use-case folder
+packages/core/src/application/analysis/read-findings-files.ts: not inside a use-case folder
+packages/core/src/application/analysis/report-findings.ts: not inside a use-case folder
+packages/core/src/application/analysis/run-structure-analysis.ts: not inside a use-case folder
+packages/core/src/application/analysis/sense-structure.ts: not inside a use-case folder
+packages/core/src/application/analysis/sensors-in-effect.ts: not inside a use-case folder
+packages/core/src/application/analysis/show-module.ts: not inside a use-case folder
+packages/core/src/application/analysis/tests-hash.ts: not inside a use-case folder
+packages/core/src/application/analysis/unused-exports-findings.ts: not inside a use-case folder
+packages/core/src/application/compose.ts: not inside a subdomain
+packages/core/src/application/configuration/accept-config.ts: not inside a use-case folder
+packages/core/src/application/configuration/apply-setup.ts: not inside a use-case folder
+packages/core/src/application/configuration/build-setup-changes.ts: not inside a use-case folder
+packages/core/src/application/configuration/edit-key.ts: not inside a use-case folder
+packages/core/src/application/configuration/gap-notes.ts: not inside a use-case folder
+packages/core/src/application/configuration/inspect-config-document.ts: not inside a use-case folder
+packages/core/src/application/configuration/install-agent-files.ts: not inside a use-case folder
+packages/core/src/application/configuration/internal: folder holds no internal.use-case.ts
+packages/core/src/application/configuration/key-edits.ts: not inside a use-case folder
+packages/core/src/application/configuration/migrate-policy.ts: not inside a use-case folder
+packages/core/src/application/configuration/policy-reading.ts: not inside a use-case folder
+packages/core/src/application/configuration/ports: folder holds no ports.use-case.ts
+packages/core/src/application/configuration/read-key-schema.ts: not inside a use-case folder
+packages/core/src/application/configuration/read-setup.ts: not inside a use-case folder
+packages/core/src/application/configuration/recent-folders.ts: not inside a use-case folder
+packages/core/src/application/configuration/recent-views.ts: not inside a use-case folder
+packages/core/src/application/configuration/recommend-policy.ts: not inside a use-case folder
+packages/core/src/application/configuration/scan-ticks.ts: not inside a use-case folder
+packages/core/src/application/configuration/settings-panes.ts: not inside a use-case folder
+packages/core/src/application/configuration/setup-assistant-text.ts: not inside a use-case folder
+packages/core/src/application/configuration/setup-stop.ts: not inside a use-case folder
+packages/core/src/application/configuration/stored-app-settings.ts: not inside a use-case folder
+packages/core/src/application/configuration/survey-setup.ts: not inside a use-case folder
+packages/core/src/application/configuration/try-setup.ts: not inside a use-case folder
+packages/core/src/application/configuration/write-config-edits.ts: not inside a use-case folder
+packages/core/src/application/describing/check-descriptions.ts: not inside a use-case folder
+packages/core/src/application/describing/describe-files.ts: not inside a use-case folder
+packages/core/src/application/describing/describe-gap.ts: not inside a use-case folder
+packages/core/src/application/describing/describe-modules.ts: not inside a use-case folder
+packages/core/src/application/describing/describe-recorded.ts: not inside a use-case folder
+packages/core/src/application/describing/describing-settings.ts: not inside a use-case folder
+packages/core/src/application/describing/find-describe-gap.ts: not inside a use-case folder
+packages/core/src/application/describing/find-describer-gaps.ts: not inside a use-case folder
+packages/core/src/application/describing/internal: folder holds no internal.use-case.ts
+packages/core/src/application/describing/is-describer-registered.ts: not inside a use-case folder
+packages/core/src/application/describing/locate-describer.ts: not inside a use-case folder
+packages/core/src/application/describing/ports: folder holds no ports.use-case.ts
+packages/core/src/application/describing/read-describer.ts: not inside a use-case folder
+packages/core/src/application/describing/read-description-lines.ts: not inside a use-case folder
+packages/core/src/application/describing/read-responsibility-states.ts: not inside a use-case folder
+packages/core/src/application/describing/read-responsibility.ts: not inside a use-case folder
+packages/core/src/application/history/accepted-baseline.ts: not inside a use-case folder
+packages/core/src/application/history/adopt-scan-baseline.ts: not inside a use-case folder
+packages/core/src/application/history/clear-scan-origin.ts: not inside a use-case folder
+packages/core/src/application/history/git-watch.ts: not inside a use-case folder
+packages/core/src/application/history/history-ports.ts: not inside a use-case folder
+packages/core/src/application/history/history-rows.ts: not inside a use-case folder
+packages/core/src/application/history/list-branches.ts: not inside a use-case folder
+packages/core/src/application/history/list-history.ts: not inside a use-case folder
+packages/core/src/application/history/list-pull-requests.ts: not inside a use-case folder
+packages/core/src/application/history/poll-scan-changes.ts: not inside a use-case folder
+packages/core/src/application/history/ports: folder holds no ports.use-case.ts
+packages/core/src/application/history/rank-against-baseline.ts: not inside a use-case folder
+packages/core/src/application/history/read-change-detail.ts: not inside a use-case folder
+packages/core/src/application/history/read-ref-facts.ts: not inside a use-case folder
+packages/core/src/application/history/read-working-tree.ts: not inside a use-case folder
+packages/core/src/application/history/scan-baseline-ports.ts: not inside a use-case folder
+packages/core/src/application/history/scan-seeding.ts: not inside a use-case folder
+packages/core/src/application/history/seed-scan-baseline.ts: not inside a use-case folder
+packages/core/src/application/history/settle-baseline.ts: not inside a use-case folder
+packages/core/src/application/history/take-scan-origin.ts: not inside a use-case folder
+packages/core/src/application/plugins/check-plugin.ts: not inside a use-case folder
+packages/core/src/application/plugins/check-sensor.ts: not inside a use-case folder
+packages/core/src/application/plugins/diagnose.ts: not inside a use-case folder
+packages/core/src/application/plugins/discover-plugins.ts: not inside a use-case folder
+packages/core/src/application/plugins/installed-sensors.ts: not inside a use-case folder
+packages/core/src/application/plugins/internal: folder holds no internal.use-case.ts
+packages/core/src/application/plugins/ports: folder holds no ports.use-case.ts
+packages/core/src/application/plugins/probe-describer-check.ts: not inside a use-case folder
+packages/core/src/application/plugins/read-config-area.ts: not inside a use-case folder
+packages/core/src/application/plugins/read-manifest.ts: not inside a use-case folder
+packages/core/src/application/plugins/read-policy-area.ts: not inside a use-case folder
+packages/core/src/application/plugins/register-with-registry.ts: not inside a use-case folder
+packages/core/src/application/plugins/registered-sensors.ts: not inside a use-case folder
+packages/core/src/application/plugins/resolve-plugin-environment.ts: not inside a use-case folder
+packages/core/src/application/plugins/scaffold-plugin.ts: not inside a use-case folder
+packages/core/src/application/plugins/scanner-choices.ts: not inside a use-case folder
+packages/core/src/application/plugins/scanner-protocol-outcome.ts: not inside a use-case folder
+packages/core/src/application/plugins/select-sensors.ts: not inside a use-case folder
+packages/core/src/application/plugins/sensors-to-check.ts: not inside a use-case folder
+packages/core/src/application/run/clear-sensor-results.ts: not inside a use-case folder
+packages/core/src/application/run/fresh-structure.ts: not inside a use-case folder
+packages/core/src/application/run/hold-repository-state.ts: not inside a use-case folder
+packages/core/src/application/run/internal: folder holds no internal.use-case.ts
+packages/core/src/application/run/phases.ts: not inside a use-case folder
+packages/core/src/application/run/plan-scan.ts: not inside a use-case folder
+packages/core/src/application/run/planned-work.ts: not inside a use-case folder
+packages/core/src/application/run/ports: folder holds no ports.use-case.ts
+packages/core/src/application/run/read-results-answer.ts: not inside a use-case folder
+packages/core/src/application/run/scan-flow.ts: not inside a use-case folder
+packages/core/src/application/run/work-out-freshness.ts: not inside a use-case folder
+packages/core/src/application/scanning/detect-languages.ts: not inside a use-case folder
+packages/core/src/application/scanning/discover-scanners.ts: not inside a use-case folder
+packages/core/src/application/scanning/extract-scans-sync.ts: not inside a use-case folder
+packages/core/src/application/scanning/extract-scans.ts: not inside a use-case folder
+packages/core/src/application/scanning/find-language-gaps.ts: not inside a use-case folder
+packages/core/src/application/scanning/internal: folder holds no internal.use-case.ts
+packages/core/src/application/scanning/ports: folder holds no ports.use-case.ts
+packages/core/src/application/scanning/read-scanner-setup.ts: not inside a use-case folder
+packages/core/src/application/sensing/find-commit-gaps.ts: not inside a use-case folder
+packages/core/src/application/sensing/find-missed-modules.ts: not inside a use-case folder
+packages/core/src/application/sensing/find-program-gaps.ts: not inside a use-case folder
+packages/core/src/application/sensing/find-readiness-gaps.ts: not inside a use-case folder
+packages/core/src/application/sensing/find-sensor-gaps.ts: not inside a use-case folder
+packages/core/src/application/sensing/install-lines.ts: not inside a use-case folder
+packages/core/src/application/sensing/internal: folder holds no internal.use-case.ts
+packages/core/src/application/sensing/measured-files.ts: not inside a use-case folder
+packages/core/src/application/sensing/missed-modules.ts: not inside a use-case folder
+packages/core/src/application/sensing/plan-sensors.ts: not inside a use-case folder
+packages/core/src/application/sensing/ports: folder holds no ports.use-case.ts
+packages/core/src/application/sensing/read-run-config.ts: not inside a use-case folder
+packages/core/src/application/sensing/read-sensor-results.ts: not inside a use-case folder
+packages/core/src/application/sensing/read-sensor-rows.ts: not inside a use-case folder
+packages/core/src/application/sensing/replay-scan.ts: not inside a use-case folder
+packages/core/src/application/sensing/run-sensors.ts: not inside a use-case folder
+packages/core/src/application/sensing/select-sensors.ts: not inside a use-case folder
+packages/core/src/application/sensing/sense-one.ts: not inside a use-case folder
+packages/core/src/application/sensing/sensor-freshness.ts: not inside a use-case folder
+packages/core/src/application/sensing/suite-fold.ts: not inside a use-case folder
+packages/core/src/application/sensing/suite-state.ts: not inside a use-case folder
+packages/core/src/application/shared/cached-scans-state.ts: not inside a use-case folder
+packages/core/src/application/shared/limiter.ts: not inside a use-case folder
+packages/core/src/application/shared/ports: folder holds no ports.use-case.ts
+packages/core/src/application/visualisation/add-to-view.ts: not inside a use-case folder
+packages/core/src/application/visualisation/ask-callers.ts: not inside a use-case folder
+packages/core/src/application/visualisation/ask-path.ts: not inside a use-case folder
+packages/core/src/application/visualisation/ask-used-by.ts: not inside a use-case folder
+packages/core/src/application/visualisation/ask-uses.ts: not inside a use-case folder
+packages/core/src/application/visualisation/change-view.ts: not inside a use-case folder
+packages/core/src/application/visualisation/check-views.ts: not inside a use-case folder
+packages/core/src/application/visualisation/create-view.ts: not inside a use-case folder
+packages/core/src/application/visualisation/diff-view.ts: not inside a use-case folder
+packages/core/src/application/visualisation/focus-view.ts: not inside a use-case folder
+packages/core/src/application/visualisation/fold-view.ts: not inside a use-case folder
+packages/core/src/application/visualisation/internal: folder holds no internal.use-case.ts
+packages/core/src/application/visualisation/list-renames-since.ts: not inside a use-case folder
+packages/core/src/application/visualisation/list-view-files.ts: not inside a use-case folder
+packages/core/src/application/visualisation/list-views.ts: not inside a use-case folder
+packages/core/src/application/visualisation/look-up-view.ts: not inside a use-case folder
+packages/core/src/application/visualisation/memoised-comparisons.ts: not inside a use-case folder
+packages/core/src/application/visualisation/note-view.ts: not inside a use-case folder
+packages/core/src/application/visualisation/ports: folder holds no ports.use-case.ts
+packages/core/src/application/visualisation/range-members.ts: not inside a use-case folder
+packages/core/src/application/visualisation/read-change-range.ts: not inside a use-case folder
+packages/core/src/application/visualisation/read-scan-documents.ts: not inside a use-case folder
+packages/core/src/application/visualisation/read-view-author.ts: not inside a use-case folder
+packages/core/src/application/visualisation/remove-from-view.ts: not inside a use-case folder
+packages/core/src/application/visualisation/remove-view.ts: not inside a use-case folder
+packages/core/src/application/visualisation/rename-view.ts: not inside a use-case folder
+packages/core/src/application/visualisation/reorder-view-notes.ts: not inside a use-case folder
+packages/core/src/application/visualisation/rule-view.ts: not inside a use-case folder
+packages/core/src/application/visualisation/save-view.ts: not inside a use-case folder
+packages/core/src/application/visualisation/scans-at-commit.ts: not inside a use-case folder
+packages/core/src/application/visualisation/set-view.ts: not inside a use-case folder
+packages/core/src/application/visualisation/show-view.ts: not inside a use-case folder
+packages/core/src/application/visualisation/view-staleness.ts: not inside a use-case folder

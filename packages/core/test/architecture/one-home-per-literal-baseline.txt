@@ -1,0 +1,43 @@
+packages/app/src/explorer.ts: .recognizer folder name
+packages/app/src/views-panel-model.ts: commit-id pattern
+packages/cli/src/adapters/filesystem/baseline-adapter.ts: .recognizer folder name
+packages/cli/src/adapters/filesystem/config-files.ts: .recognizer folder name
+packages/cli/src/adapters/filesystem/config-files.ts: .recognizer folder name
+packages/cli/src/adapters/filesystem/findings-adapter.ts: .recognizer folder name
+packages/cli/src/adapters/filesystem/findings-adapter.ts: .recognizer folder name
+packages/cli/src/adapters/filesystem/findings-files.ts: .recognizer folder name
+packages/cli/src/adapters/filesystem/findings-files.ts: .recognizer folder name
+packages/cli/src/adapters/filesystem/findings-files.ts: commit-id pattern
+packages/cli/src/adapters/filesystem/responsibilities-adapter.ts: .recognizer folder name
+packages/cli/src/adapters/filesystem/run-log-files.ts: .recognizer folder name
+packages/cli/src/adapters/filesystem/scan-cache-adapter.ts: .recognizer folder name
+packages/cli/src/adapters/filesystem/scan-run-paths.ts: .recognizer folder name
+packages/cli/src/adapters/filesystem/scan-run-paths.ts: .recognizer folder name
+packages/cli/src/adapters/filesystem/scan-run-paths.ts: .recognizer folder name
+packages/cli/src/adapters/filesystem/scan-staging-adapter.ts: .recognizer folder name
+packages/cli/src/adapters/filesystem/view-adapter.ts: .recognizer folder name
+packages/cli/src/adapters/git/git-adapter.ts: commit-id pattern
+packages/cli/src/adapters/plugins/repository-checks-adapter.ts: .recognizer folder name
+packages/cli/src/adapters/plugins/repository-checks-adapter.ts: .recognizer folder name
+packages/cli/src/adapters/plugins/scanners-adapter.ts: plugin-name pattern
+packages/cli/src/adapters/plugins/scope-staging-adapter.ts: .recognizer folder name
+packages/cli/src/commands.ts: .recognizer folder name
+packages/cli/src/commands.ts: .recognizer folder name
+packages/cli/src/commands.ts: plugin-name pattern
+packages/cli/src/plugin-guide.ts: plugin-name pattern
+packages/core/src/application/analysis/report-findings.ts: plugin-name pattern
+packages/core/src/application/history/history-rows.ts: commit-id pattern
+packages/core/src/application/plugins/scaffold-plugin.ts: plugin-name pattern
+packages/core/src/application/run/clear-sensor-results.ts: plugin-name pattern
+packages/core/src/application/visualisation/internal/historical-scan.ts: commit-id pattern
+packages/core/src/domain/configuration/agent-deny-rules.ts: .recognizer folder name
+packages/core/src/domain/configuration/agent-deny-rules.ts: .recognizer folder name
+packages/core/src/domain/configuration/agent-deny-rules.ts: .recognizer folder name
+packages/core/src/domain/configuration/agent-deny-rules.ts: .recognizer folder name
+packages/core/src/domain/configuration/published-keys.ts: plugin-name pattern
+packages/core/src/domain/run/scan-request.ts: plugin-name pattern
+# Permanent exclusions
+# violation prefix|reason
+packages/core/src/domain/plugins/registration.ts: plugin-name pattern|a registration's name rule is the home of the plugin-name pattern
+packages/core/src/domain/recognizer-folder.ts: .recognizer folder name|RECOGNIZER_FOLDER is the home of the .recognizer folder name
+packages/core/src/domain/visualisation/view-range.ts: commit-id pattern|ViewRange.isValidRef is the gate every git ref passes
