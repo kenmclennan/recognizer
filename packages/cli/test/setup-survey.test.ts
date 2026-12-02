@@ -19,6 +19,7 @@ import {
   copyLoom,
   LOOM,
   saveEnvironment,
+  shim,
   shimDirectory,
   useShims,
 } from "./setup-helpers.js";
@@ -160,6 +161,29 @@ describe("recognizer setup survey", () => {
     expect(
       after.survey.checks.find((check) => check.id === "claude")?.enabled,
     ).toBe(true);
+  });
+
+  it("lists structure once", async () => {
+    const directory = shimDirectory();
+
+    shim(directory, "recognizer-sense-structure", {
+      ...JSON.parse(
+        readFileSync(
+          join(REPO, "schema/manifest-examples/valid/sensor-crap.json"),
+          "utf8",
+        ),
+      ),
+      name: "structure",
+      display: "Structure",
+    });
+    useShims(directory);
+
+    const { survey } = await surveyOf([copyLoom()]);
+
+    expect(
+      survey.checks.filter((check) => check.id === "structure"),
+    ).toHaveLength(1);
+    expect(survey.checks.some((check) => check.id === "crap")).toBe(true);
   });
 
   it("lists no describer check when none is installed", async () => {

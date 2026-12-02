@@ -223,6 +223,14 @@ export const CORE_KEYS: KeySchema = {
   ],
 };
 
+export function corePublishesSensor(name: string): boolean {
+  return CORE_KEYS.keys.some((entry) => {
+    const [first, second] = entry.key.split(".");
+
+    return first === "sensors" && second === name && !name.startsWith("<");
+  });
+}
+
 function compile(
   owner: string,
   placeholders: Record<string, string>,

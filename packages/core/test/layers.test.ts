@@ -181,6 +181,16 @@ function readsDomainFolder(file: string, specifier: string): boolean {
     return false;
   }
 
+  if (specifier.endsWith("/domain/configuration/published-keys.js")) {
+    if (
+      file === "compose.ts" ||
+      file === "plugins/installed-sensors.ts" ||
+      file === "configuration/settings-panes.ts"
+    ) {
+      return false;
+    }
+  }
+
   if (
     file === "visualisation/range-members.ts" &&
     specifier === "../../domain/history/member-marks.js"

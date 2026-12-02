@@ -115,6 +115,28 @@ describe("settingsPanes", () => {
     ]);
   });
 
+  it("a sensor whose section core publishes adds no plugin pane", () => {
+    const structure = sensor("structure", "Structure", [
+      setting("warnings.long_function.limit", { label: "Long function limit" }),
+    ]);
+    const without = settingsPanes({
+      sensors: [zed],
+      describers: [describer()],
+      published: keys,
+    });
+    const withStructure = settingsPanes({
+      sensors: [structure, zed],
+      describers: [describer()],
+      published: keys,
+    });
+
+    expect(without.some((pane) => pane.id === "structure")).toBe(true);
+    expect(withStructure).toEqual(without);
+    expect(
+      withStructure.filter((pane) => pane.id === "structure"),
+    ).toHaveLength(1);
+  });
+
   it("orders the fields by order and then by manifest position", () => {
     const panes = settingsPanes({
       sensors: [zed],

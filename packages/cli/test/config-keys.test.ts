@@ -1,6 +1,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { CORE_KEYS, type KeySchema, publish } from "@recognizer/core";
+import {
+  CORE_KEYS,
+  corePublishesSensor,
+  type KeySchema,
+  publish,
+} from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { parseKeySchema } from "../src/config-keys.js";
 import { keysHelp } from "../src/key-command.js";
@@ -329,5 +334,14 @@ describe("merging key schemas", () => {
     expect(() =>
       publish([CORE_KEYS, other("sensors.structure.extra", "third")], "config"),
     ).not.toThrow();
+  });
+});
+
+describe("corePublishesSensor", () => {
+  it("is true for a sensor whose section core declares and false otherwise", () => {
+    expect(corePublishesSensor("structure")).toBe(true);
+    expect(corePublishesSensor("crap")).toBe(false);
+    expect(corePublishesSensor("<name>")).toBe(false);
+    expect(corePublishesSensor("command")).toBe(false);
   });
 });

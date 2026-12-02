@@ -26,7 +26,11 @@ function example(name: string): Record<string, unknown> {
   );
 }
 
-function shim(directory: string, program: string, manifest: unknown): void {
+export function shim(
+  directory: string,
+  program: string,
+  manifest: unknown,
+): void {
   const path = join(directory, program);
 
   writeFileSync(

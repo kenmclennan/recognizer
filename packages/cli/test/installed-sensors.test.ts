@@ -112,7 +112,19 @@ describe("expandShortForms", () => {
     expect(expandShortForms(entries)).toEqual(entries);
   });
 
-  it("expands every name but structure", () => {
+  it("expands an undeclared section whose name only resembles a declared one", () => {
+    const expanded = expandShortForms({
+      structured: { limit: 3 },
+      structure: { duplication: 5 },
+    }) as Record<string, { command?: string[] }>;
+
+    expect(expanded.structured?.command?.[0]).toBe(
+      "recognizer-sense-structured",
+    );
+    expect(expanded.structure).toEqual({ duplication: 5 });
+  });
+
+  it("expands a section core does not declare and leaves one it declares", () => {
     expect(
       expandShortForms({ tally: {}, structure: {}, nonesuch: { limit: 3 } }),
     ).toEqual({

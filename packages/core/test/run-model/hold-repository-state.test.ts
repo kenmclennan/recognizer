@@ -1034,7 +1034,7 @@ describe("repository state holder", () => {
     expect(holder.current().analysis.status).toEqual({ status: "off" });
   });
 
-  it("a registered structure sensor adds no second row and keeps the analysis row's document", () => {
+  it("a registered structure sensor adds no second row, lists once in the registry and keeps the analysis row's document", () => {
     const fakes = fakesWith("tally", "structure");
     const holder = holderOver(fakes);
 
@@ -1047,7 +1047,7 @@ describe("repository state holder", () => {
     expect(Object.keys(state.rows)).not.toContain("structure");
     expect(
       state.registry.entries.filter(({ name }) => name === "structure"),
-    ).toEqual([]);
+    ).toHaveLength(1);
   });
 
   it("a_ran_structure_status_carries_the_files_modified_time", () => {

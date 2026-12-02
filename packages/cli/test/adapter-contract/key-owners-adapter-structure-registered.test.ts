@@ -1,3 +1,4 @@
+import { CORE_KEYS, publish } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { KeyOwnersAdapter } from "../../src/adapters/plugins/key-owners-adapter.js";
 import { exampleManifest } from "../installed-read.js";
@@ -21,6 +22,12 @@ function structureManifest() {
         type: "boolean",
         description: "the duplication check",
         example: "sensors.structure.duplication false",
+      },
+      {
+        key: "huge_function_limit",
+        type: "number",
+        description: "the huge function limit",
+        example: "sensors.structure.huge_function_limit 500",
       },
     ],
   };
@@ -57,5 +64,13 @@ describe("a registered structure sensor and the published keys", () => {
       ),
     ).toBe(false);
     expect(withStructure.schema.keys).toEqual(without.schema.keys);
+    expect(() =>
+      publish([CORE_KEYS, withStructure.schema], "config"),
+    ).not.toThrow();
+    expect(
+      withStructure.schema.keys.some(
+        (entry) => entry.key === "sensors.structure.huge_function_limit",
+      ),
+    ).toBe(false);
   });
 });

@@ -84,6 +84,21 @@ describe("discoverPlugins with registrations", () => {
     expect(found.plugins[0]?.command).toBe("/registered/alpha");
   });
 
+  it("lists a registered sensor named structure", () => {
+    const { register, ports } = setup();
+
+    register("sensor", "alpha");
+    register("sensor", "structure");
+
+    expect(installedSensorNames(ports())).toEqual(["alpha", "structure"]);
+
+    const found = discoverPlugins(ports(), ["sensor"]);
+    const entry = found.plugins.find((plugin) => plugin.name === "structure");
+
+    expect(entry?.command).toBe("/registered/structure");
+    expect(entry?.manifest.display).toBe("structure");
+  });
+
   it("keeps two registered scanners so scanners.<language> can choose between them", () => {
     const { register, ports } = setup();
 

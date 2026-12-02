@@ -1,3 +1,4 @@
+import { corePublishesSensor } from "../../domain/configuration/published-keys.js";
 import { comparePlugins } from "../../domain/plugin-order.js";
 import type {
   Manifest,
@@ -140,10 +141,6 @@ function registeredSensors(ports: {
   );
 }
 
-function isCoreSensor(name: string): boolean {
-  return name === "structure";
-}
-
 export interface SensorInEffect {
   name: string;
   command: string[];
@@ -166,7 +163,6 @@ export function installedSensorNames(ports: {
   registrations?: PluginRegistrations;
 }): string[] {
   return registeredSensors(ports)
-    .filter((entry) => !isCoreSensor(entry.name))
     .map((entry) => entry.name)
     .sort();
 }
@@ -379,7 +375,7 @@ export function expandShortForms(
 
   return Object.fromEntries(
     Object.entries(entries).map(([name, entry]) =>
-      name !== "structure" && isSettingsMapping(entry)
+      !corePublishesSensor(name) && isSettingsMapping(entry)
         ? [name, expandedEntry(name, entry)]
         : [name, entry],
     ),

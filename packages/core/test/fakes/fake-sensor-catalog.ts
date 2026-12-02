@@ -31,16 +31,14 @@ export class FakeSensorCatalog implements SensorCatalog {
       throw new Error("the plugin listing failed");
     }
 
-    const world = [...this.sensors.installed.values()]
-      .filter((sensor) => sensor.name !== "structure")
-      .map((sensor) => ({
-        name: sensor.name,
-        command: sensor.runCommand ?? [sensorProgram(sensor.name)],
-        manifest: sensor.manifestCommand ?? [
-          sensorProgram(sensor.name),
-          "manifest",
-        ],
-      }));
+    const world = [...this.sensors.installed.values()].map((sensor) => ({
+      name: sensor.name,
+      command: sensor.runCommand ?? [sensorProgram(sensor.name)],
+      manifest: sensor.manifestCommand ?? [
+        sensorProgram(sensor.name),
+        "manifest",
+      ],
+    }));
     const seeded = [
       ...(this.registrations === undefined
         ? []
@@ -70,9 +68,7 @@ export class FakeSensorCatalog implements SensorCatalog {
           ? []
           : installedSensorNames({ registrations: this.registrations })),
       ]),
-    ]
-      .filter((name) => name !== "structure")
-      .sort();
+    ].sort();
   }
 
   unreadableFolders(): string[] {
@@ -87,11 +83,7 @@ export class FakeSensorCatalog implements SensorCatalog {
     this.reads.push(names);
 
     const chosen = [...this.sensors.installed.values()]
-      .filter(
-        (sensor) =>
-          sensor.name !== "structure" &&
-          (names === undefined || names.includes(sensor.name)),
-      )
+      .filter((sensor) => names === undefined || names.includes(sensor.name))
       .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     const entries: InstalledSensorEntry[] = chosen
       .filter((sensor) => sensor.unreadable === undefined)

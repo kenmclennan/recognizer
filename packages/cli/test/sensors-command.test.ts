@@ -60,6 +60,18 @@ describe("recognizer sensors", () => {
     ]);
   });
 
+  it("lists a registered structure sensor", () => {
+    const own = (name: string) => ({ ...exampleManifest("crap"), name });
+    const { io, out, err } = answering([], [], ["crap", "structure"], own);
+
+    expect(run(["sensors", "--json"], io)).toBe(0);
+    expect(err()).toBe("");
+    expect(JSON.parse(out()).map((e: { name: string }) => e.name)).toEqual([
+      "crap",
+      "structure",
+    ]);
+  });
+
   it("prints an empty array and exits 0 when no sensor is installed", () => {
     const { io, out, err } = answering([], [], []);
 

@@ -1359,7 +1359,11 @@ describe("createRescanner", () => {
     await settledRun(root, opened);
 
     expect(root.service.started.slice(opened)).toMatchObject([
-      { describe: "stale", analysis: true, sense: ["alpha", "beta"] },
+      {
+        describe: "stale",
+        analysis: true,
+        sense: ["alpha", "beta", "structure"],
+      },
     ]);
     expect(root.service.started[opened]?.modules ?? null).toBeNull();
     expect(root.ticksWritten).toMatchObject([
@@ -1993,7 +1997,7 @@ describe("createRescanner", () => {
     host.run(null);
     await settledRun(root, opened);
 
-    expect(root.service.started[opened]?.sense).toEqual(["crap"]);
+    expect(root.service.started[opened]?.sense).toEqual(["structure", "crap"]);
     expect(root.service.started[opened]?.suites).toEqual({
       crap: ["unit", "web"],
     });

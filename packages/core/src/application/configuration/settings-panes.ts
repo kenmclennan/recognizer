@@ -3,6 +3,7 @@ import {
   type Setting,
 } from "../../domain/configuration/core-settings.js";
 import {
+  corePublishesSensor,
   findKey,
   type PublishedKeys,
 } from "../../domain/configuration/published-keys.js";
@@ -167,7 +168,9 @@ export function settingsPanes(sources: PaneSources): SettingsPane[] {
 
   const plugins = [
     ...sources.describers.map((one) => ({ ...one, sensor: false })),
-    ...sources.sensors.map((one) => ({ ...one, sensor: true })),
+    ...sources.sensors
+      .filter((one) => !corePublishesSensor(one.name))
+      .map((one) => ({ ...one, sensor: true })),
   ].sort(comparePlugins);
 
   for (const plugin of plugins) {
