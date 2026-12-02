@@ -1,26 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
-  DEFAULT_STRUCTURE_SETTINGS,
+  Finding,
   type LoadFindingsPorts,
   loadFindings,
+  measuredInputs,
   type SensorFindings,
-  STRUCTURE_SENSOR_VERSION,
 } from "../../src/index.js";
 import { createFakes } from "../fakes/container.js";
-import { breaching, FORBID, ROOT } from "./analysis-world.js";
+import { breaching, ROOT } from "./analysis-world.js";
 
 function world() {
   const fakes = createFakes();
   const said: string[] = [];
-
-  fakes.policy.held = [FORBID];
-  fakes.config.settings = DEFAULT_STRUCTURE_SETTINGS;
-
   const ports: LoadFindingsPorts = {
-    config: fakes.config,
     catalog: fakes.catalog,
     findings: fakes.findings,
-    policy: fakes.policy,
     source: fakes.source,
     repositoryFiles: fakes.repositoryFiles,
     digest: fakes.digest,
@@ -40,136 +34,81 @@ function world() {
   return { fakes, said, load };
 }
 
-function structureOf(documents: SensorFindings[]): SensorFindings {
-  const found = documents.find(({ sensor }) => sensor.name === "structure");
-
-  if (found === undefined) {
-    throw new Error("no structure document");
-  }
-
-  return found;
+function held(name: string, commit: string | null): SensorFindings {
+  return {
+    sensor: { name, version: "1" },
+    commit: commit ?? "c0ffee",
+    modified: false,
+    settings: {},
+    findings: [
+      Finding.stored({
+        id: `${name}:a/x.py`,
+        kind: name,
+        severity: "warning",
+        principle: "p",
+        summary: "s",
+        files: ["a/x.py"],
+      }),
+    ],
+    inputs: measuredInputs(breaching(commit)),
+  };
 }
 
 describe("loadFindings", () => {
-  it("computes without saving when the scan has no commit", () => {
-    const { fakes, load } = world();
+  it("loadFindings reads stored documents and writes nothing", () => {
+    const { fakes, said, load } = world();
 
-    const documents = load(null);
+    fakes.catalog.named.push("structure");
+    fakes.findings.stored.set("structure", {
+      name: "structure",
+      status: "read",
+      document: held("structure", "c0ffee"),
+    });
 
-    expect(structureOf(documents).sensor.name).toBe("structure");
+    const documents = load("c0ffee");
+
+    expect(documents.map(({ sensor }) => sensor.name)).toEqual(["structure"]);
+    expect(documents[0]?.findings).toHaveLength(1);
     expect(fakes.findings.saved).toEqual([]);
+    expect(fakes.sensors.ran).toEqual([]);
+    expect(said).toEqual([]);
   });
 
-  it("saves the computed document when nothing is stored for the commit", () => {
-    const { fakes, load } = world();
+  it("returns no document for a sensor that has not run and says so", () => {
+    const { fakes, said, load } = world();
 
-    const documents = load("abc");
+    fakes.catalog.named.push("structure");
 
-    expect(structureOf(documents).commit).toBe("abc");
-    expect(fakes.findings.saved).toHaveLength(1);
-    expect(fakes.findings.saved[0]?.sensor.name).toBe("structure");
-  });
-
-  it("reuses the stored document on a second call", () => {
-    const { fakes, load } = world();
-
-    const first = load("abc");
-
-    expect(fakes.findings.saved).toHaveLength(1);
-
-    const second = load("abc");
-
-    expect(structureOf(second)).toEqual(structureOf(first));
-    expect(fakes.findings.saved).toHaveLength(1);
-  });
-
-  it.each([
-    ["another version", { sensor: { name: "structure", version: "0" } }],
-    ["another commit", { commit: "other" }],
-    ["a modified tree", { modified: true }],
-    ["other settings", { settings: { entry_points: ["x"] } }],
-  ])(
-    "recomputes and saves when the stored document has %s",
-    (_name, change) => {
-      const { fakes, load } = world();
-
-      load("abc");
-
-      const stored = fakes.findings.saved[0] as SensorFindings;
-
-      fakes.findings.stored.set("structure", {
-        name: "structure",
-        status: "read",
-        document: { ...stored, ...change } as SensorFindings,
-      });
-
-      const documents = load("abc");
-
-      expect(structureOf(documents).sensor.version).toBe(
-        STRUCTURE_SENSOR_VERSION,
-      );
-      expect(fakes.findings.saved).toHaveLength(2);
-    },
-  );
-
-  it("reads no structure document when settings are off", () => {
-    const { fakes, load } = world();
-
-    fakes.config.settings = "off";
-
-    const documents = load("abc");
-
-    expect(documents).toEqual([]);
+    expect(load("c0ffee")).toEqual([]);
     expect(fakes.findings.saved).toEqual([]);
+    expect(said).toEqual([
+      "not measured: structure has no current results (missing): run recognizer scan --sense structure\n",
+    ]);
   });
 
   it("reports mixed registered files by name", () => {
-    const { fakes, said, load } = world();
-    const current = {
-      sensor: { name: "alpha", version: "1" },
-      commit: "abc",
-      modified: false,
-      settings: {},
-      findings: [],
-    } as unknown as SensorFindings;
+    const { fakes, load } = world();
 
-    fakes.catalog.named = ["alpha", "beta"];
-    fakes.findings.stored.set("alpha", {
-      name: "alpha",
+    fakes.catalog.named.push("crap", "structure");
+    fakes.findings.stored.set("crap", {
+      name: "crap",
       status: "read",
-      document: current,
+      document: held("crap", "c0ffee"),
     });
-    fakes.findings.stored.set("beta", {
-      name: "beta",
-      status: "invalid",
-      reason: "bad shape",
+    fakes.findings.stored.set("structure", {
+      name: "structure",
+      status: "read",
+      document: held("structure", "c0ffee"),
     });
-    fakes.findings.stored.set("gamma", {
-      name: "gamma",
-      status: "invalid",
-      reason: "whatever",
+    fakes.findings.stored.set("ignored", {
+      name: "ignored",
+      status: "read",
+      document: held("ignored", "c0ffee"),
     });
 
-    const documents = load("abc");
-
-    expect(documents.map(({ sensor }) => sensor.name).sort()).toEqual([
-      "alpha",
+    expect(load("c0ffee").map(({ sensor }) => sensor.name)).toEqual([
+      "crap",
       "structure",
     ]);
-    expect(said).toContain("invalid beta: bad shape\n");
-    expect(said).toContain("ignored unregistered gamma\n");
-  });
-
-  it("returns the fresh document and says so when the save throws", () => {
-    const { fakes, said, load } = world();
-
-    fakes.findings.save = () => {
-      throw new Error("disk full");
-    };
-
-    const documents = load("abc");
-
-    expect(structureOf(documents).commit).toBe("abc");
-    expect(said).toContain("could not write structure findings\n");
   });
 });

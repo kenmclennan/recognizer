@@ -8,19 +8,19 @@ import {
   fieldTokens,
   findingsByModuleFrom,
   findMatches,
+  folderOf,
   listModules,
   MODULE_SORTS,
   type ModuleSort,
-  measureFolders,
   memberHeadTokens,
   methodTokens,
   publishedPrinciplesOf,
   type Repository,
+  type SensorResults,
   type ShownMemberFacts,
   showModule,
   tokensText,
 } from "@recognizer/core";
-import { PolicyAdapter } from "./adapters/filesystem/policy-adapter.js";
 import { documentKind } from "./adapters/filesystem/scan-translator.js";
 import type { Io } from "./cli.js";
 import type { ConfigRead } from "./config.js";
@@ -37,6 +37,7 @@ interface Loaded {
   repository: Repository;
   values: Record<string, string | boolean | undefined>;
   positionals: string[];
+  results?: SensorResults;
 }
 
 function load(
@@ -74,13 +75,26 @@ function load(
   };
 }
 
+function resultsOf(loaded: Loaded, io: Io): SensorResults {
+  loaded.results ??= loadFindings(io, loaded.root, loaded.repository);
+
+  return loaded.results;
+}
+
 function findingsOf(loaded: Loaded, io: Io): Map<string, FindingNote[]> {
   return findingsByModuleFrom(
-    loadFindings(io, loaded.root, loaded.repository),
+    resultsOf(loaded, io).documents,
     publishedPrinciplesOf(
       discoverPlugins(manifestPorts(io), ["sensor"]).plugins,
     ),
   );
+}
+
+function measuredFields(results: SensorResults) {
+  return {
+    measured: results.measured,
+    not_measured: results.notMeasured,
+  };
 }
 
 function row(parts: (string | number | undefined)[]): string {
@@ -196,25 +210,57 @@ const SHOW_USAGE =
 
 function showFolder(loaded: Loaded, io: Io, id: string): number {
   const folder = id.replace(/\/+$/, "");
-  const row = measureFolders(
-    loaded.repository,
-    new PolicyAdapter(io).rules(loaded.root),
-  ).rows.find((one) => one.id === folder);
+  const results = resultsOf(loaded, io);
+  const rows = results.coupling.folders;
 
-  if (row === undefined) {
+  if (rows === null) {
+    const files = loaded.repository.files.filter(
+      (file) => folderOf(file.path) === folder,
+    );
+
+    if (files.length === 0) {
+      throw new InputError([`no such file: ${id}`]);
+    }
+
+    print(
+      io,
+      loaded,
+      {
+        folder,
+        metrics: null,
+        line: null,
+        ...measuredFields(results),
+      },
+      [`${folder}  folder  ${plural(files.length, "file")}`],
+    );
+
+    return 0;
+  }
+
+  const found = rows.find((one) => one.id === folder);
+
+  if (found === undefined) {
     throw new InputError([`no such file: ${id}`]);
   }
 
+  const count = loaded.repository.files.filter(
+    (file) => folderOf(file.path) === folder,
+  ).length;
   const lines = [
-    `${row.id}  folder  ${plural(row.modules, "file")}`,
-    metricsLine(row),
-    ...metricsTable(row).map(([name, value]) => `${name}: ${value}`),
+    `${found.id}  folder  ${plural(count, "file")}`,
+    metricsLine(found),
+    ...metricsTable(found).map(([name, value]) => `${name}: ${value}`),
   ];
 
   print(
     io,
     loaded,
-    { folder: row.id, metrics: row, line: metricsLine(row) },
+    {
+      folder: found.id,
+      metrics: found,
+      line: metricsLine(found),
+      ...measuredFields(results),
+    },
     lines,
   );
 
@@ -267,6 +313,7 @@ export function runShow(argv: string[], io: Io): number {
     members: shown,
     hiddenPrivate: hidden,
     findings,
+    ...measuredFields(resultsOf(loaded, io)),
   };
   const lines = [
     `${id}  ${kind}  uses ${counts.uses}  used by ${counts.usedBy}`,
@@ -385,7 +432,12 @@ export function runModules(argv: string[], io: Io): number {
   print(
     io,
     loaded,
-    { total: listing.total, count: rows.length, modules: rows },
+    {
+      total: listing.total,
+      count: rows.length,
+      modules: rows,
+      ...measuredFields(resultsOf(loaded, io)),
+    },
     lines,
   );
 

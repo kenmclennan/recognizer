@@ -28,7 +28,7 @@
       "id": "cycle",
       "principle": "levelization",
       "fix_pattern": "break-cycle",
-      "summary": "cycle of 2 files: app/domain/money.py, app/domain/order.py",
+      "summary": "money.py and order.py import each other.",
       "evidence": {
         "modules": [
           "app/domain/money.py",
@@ -50,7 +50,7 @@
       "id": "orphan",
       "principle": "dead-code",
       "fix_pattern": "remove-or-wire-orphan",
-      "summary": "app/adapters/audit.py is imported by no file and is not an entry point; a library can list its public API in warnings.orphan.entry_points",
+      "summary": "audit.py is imported by nothing and is not an entry point; a library can list its public API in warnings.orphan.entry_points.",
       "evidence": {
         "modules": [
           "app/adapters/audit.py"
@@ -61,7 +61,7 @@
       "id": "orphan",
       "principle": "dead-code",
       "fix_pattern": "remove-or-wire-orphan",
-      "summary": "app/adapters/clock.py is imported by no file and is not an entry point; a library can list its public API in warnings.orphan.entry_points",
+      "summary": "clock.py is imported by nothing and is not an entry point; a library can list its public API in warnings.orphan.entry_points.",
       "evidence": {
         "modules": [
           "app/adapters/clock.py"
@@ -72,7 +72,7 @@
       "id": "orphan",
       "principle": "dead-code",
       "fix_pattern": "remove-or-wire-orphan",
-      "summary": "app/adapters/sql.py is imported by no file and is not an entry point; a library can list its public API in warnings.orphan.entry_points",
+      "summary": "sql.py is imported by nothing and is not an entry point; a library can list its public API in warnings.orphan.entry_points.",
       "evidence": {
         "modules": [
           "app/adapters/sql.py"
@@ -83,7 +83,7 @@
       "id": "orphan",
       "principle": "dead-code",
       "fix_pattern": "remove-or-wire-orphan",
-      "summary": "app/application/report.py is imported by no file and is not an entry point; a library can list its public API in warnings.orphan.entry_points",
+      "summary": "report.py is imported by nothing and is not an entry point; a library can list its public API in warnings.orphan.entry_points.",
       "evidence": {
         "modules": [
           "app/application/report.py"
@@ -95,8 +95,7 @@
     {
       "id": "app/adapters/audit.py",
       "kind": "module",
-      "fan_in": 0,
-      "fan_out": 1,
+      "duplication": null,
       "afferent": 0,
       "efferent": 1,
       "instability": 1,
@@ -105,8 +104,7 @@
     {
       "id": "app/adapters/clock.py",
       "kind": "module",
-      "fan_in": 0,
-      "fan_out": 1,
+      "duplication": null,
       "afferent": 0,
       "efferent": 1,
       "instability": 1,
@@ -115,8 +113,7 @@
     {
       "id": "app/adapters/memory.py",
       "kind": "module",
-      "fan_in": 1,
-      "fan_out": 1,
+      "duplication": null,
       "afferent": 1,
       "efferent": 1,
       "instability": 0.5,
@@ -125,8 +122,7 @@
     {
       "id": "app/adapters/sql.py",
       "kind": "module",
-      "fan_in": 0,
-      "fan_out": 1,
+      "duplication": null,
       "afferent": 0,
       "efferent": 1,
       "instability": 1,
@@ -135,8 +131,7 @@
     {
       "id": "app/application/place.py",
       "kind": "module",
-      "fan_in": 3,
-      "fan_out": 3,
+      "duplication": null,
       "afferent": 3,
       "efferent": 3,
       "instability": 0.5,
@@ -145,8 +140,7 @@
     {
       "id": "app/application/report.py",
       "kind": "module",
-      "fan_in": 0,
-      "fan_out": 1,
+      "duplication": null,
       "afferent": 0,
       "efferent": 1,
       "instability": 1,
@@ -155,8 +149,7 @@
     {
       "id": "app/domain/money.py",
       "kind": "module",
-      "fan_in": 2,
-      "fan_out": 1,
+      "duplication": null,
       "afferent": 2,
       "efferent": 1,
       "instability": 0.3333,
@@ -165,8 +158,7 @@
     {
       "id": "app/domain/order.py",
       "kind": "module",
-      "fan_in": 2,
-      "fan_out": 2,
+      "duplication": null,
       "afferent": 2,
       "efferent": 2,
       "instability": 0.5,
@@ -175,8 +167,7 @@
     {
       "id": "app/ports/store.py",
       "kind": "interface",
-      "fan_in": 3,
-      "fan_out": 0,
+      "duplication": null,
       "afferent": 3,
       "efferent": 0,
       "instability": 0,
@@ -186,47 +177,49 @@
   "folder_metrics": [
     {
       "id": "app/adapters",
-      "modules": 4,
-      "afferent": 1,
-      "efferent": 4,
-      "instability": 0.8,
-      "exported_members": 0,
-      "abstract_members": 0,
-      "abstractness": null,
-      "distance": null
+      "folder_modules": 4,
+      "folder_afferent": 1,
+      "folder_efferent": 4,
+      "folder_instability": 0.8,
+      "folder_exported_members": 0,
+      "folder_abstract_members": 0,
+      "folder_abstractness": null,
+      "folder_distance": null
     },
     {
       "id": "app/application",
-      "modules": 2,
-      "afferent": 2,
-      "efferent": 1,
-      "instability": 0.3333,
-      "exported_members": 0,
-      "abstract_members": 0,
-      "abstractness": null,
-      "distance": null
+      "folder_modules": 2,
+      "folder_afferent": 2,
+      "folder_efferent": 1,
+      "folder_instability": 0.3333,
+      "folder_exported_members": 0,
+      "folder_abstract_members": 0,
+      "folder_abstractness": null,
+      "folder_distance": null
     },
     {
       "id": "app/domain",
-      "modules": 2,
-      "afferent": 1,
-      "efferent": 1,
-      "instability": 0.5,
-      "exported_members": 0,
-      "abstract_members": 0,
-      "abstractness": null,
-      "distance": null
+      "folder_modules": 2,
+      "folder_afferent": 1,
+      "folder_efferent": 1,
+      "folder_instability": 0.5,
+      "folder_exported_members": 0,
+      "folder_abstract_members": 0,
+      "folder_abstractness": null,
+      "folder_distance": null
     },
     {
       "id": "app/ports",
-      "modules": 1,
-      "afferent": 3,
-      "efferent": 0,
-      "instability": 0,
-      "exported_members": 0,
-      "abstract_members": 0,
-      "abstractness": null,
-      "distance": null
+      "folder_modules": 1,
+      "folder_afferent": 3,
+      "folder_efferent": 0,
+      "folder_instability": 0,
+      "folder_exported_members": 0,
+      "folder_abstract_members": 0,
+      "folder_abstractness": null,
+      "folder_distance": null
     }
-  ]
+  ],
+  "measured": true,
+  "not_measured": []
 }

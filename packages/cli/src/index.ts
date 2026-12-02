@@ -232,7 +232,7 @@ export {
 } from "./config-parse.js";
 export { InputError } from "./errors.js";
 export {
-  type FolderMetrics,
+  type CouplingRow,
   metricsLine,
   metricsTable,
 } from "./folder-metrics.js";

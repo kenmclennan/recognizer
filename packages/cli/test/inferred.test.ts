@@ -67,12 +67,12 @@ describe("scan versions", () => {
     expect(() => validateScan(scanOf([]))).not.toThrow();
   });
 
-  it("exits 2 on a version-1 scan file", () => {
+  it("exits 2 on a version-1 scan file", async () => {
     const path = join(makeTempDir("recognizer-v1-"), "scan.json");
     writeFileSync(path, JSON.stringify(scanOf([], 1)));
     const captured = capture();
 
-    expect(run(["check", "--scan", path], captured.io)).toBe(2);
+    expect(await run(["check", "--scan", path], captured.io)).toBe(2);
     expect(captured.err()).toContain("schema_version");
   });
 

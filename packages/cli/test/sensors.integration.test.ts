@@ -243,7 +243,7 @@ describe.skipIf(!HAS_UV)(
     );
 
     it(
-      "stops naming a copy that was only on disk during a dirty run",
+      "stops naming a copy that was only on disk during a dirty run once the repository is scanned again",
       async () => {
         configure("{}");
         commit();
@@ -259,6 +259,10 @@ describe.skipIf(!HAS_UV)(
 
         rmSync(copy);
 
+        expect(
+          await run(["scan", repository, "--sense", "structure"], capture().io),
+        ).toBe(0);
+
         const captured = capture();
 
         expect(
@@ -268,9 +272,6 @@ describe.skipIf(!HAS_UV)(
           ),
         ).toBeLessThan(2);
         expect(captured.out()).not.toContain("pricing_copy.py");
-        expect(captured.err()).toContain(
-          "duplication not measured since the last scan",
-        );
       },
       scaledTimeout(180_000),
     );

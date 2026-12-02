@@ -1,7 +1,10 @@
 import { folderOf } from "../../domain/analysis/folder-of.js";
-import { scansCommit } from "../../domain/analysis/scans-commit.js";
-import { narrowUnknownFiles } from "../../domain/analysis/unknown-files.js";
-import type { ConfigRepository } from "../../domain/config-repository.js";
+import { LanguageBehaviour } from "../../domain/analysis/language-behaviour.js";
+import {
+  narrowUnknownFiles,
+  unknownFilesOf,
+} from "../../domain/analysis/unknown-files.js";
+import type { CouplingRow } from "../../domain/coupling-metrics.js";
 import type { FindingsRepository } from "../../domain/findings-repository.js";
 import { InvalidRequest } from "../../domain/invalid-request.js";
 import {
@@ -11,10 +14,7 @@ import {
 import type { PolicyRepository } from "../../domain/policy-repository.js";
 import type { PolicyRule } from "../../domain/policy-rule.js";
 import type { Repository } from "../../domain/repository.js";
-import type { SensorFindings } from "../../domain/sensor-findings.js";
-import type { StructureSettings } from "../../domain/structure-settings.js";
 import type { UnknownFiles } from "../../domain/unknown-files.js";
-import { unmeasuredOf } from "../../domain/unmeasured-metrics.js";
 import {
   type BaselineEntry,
   type BaselineFlags,
@@ -25,6 +25,12 @@ import {
   type ReportedViolation,
   settleBaseline,
 } from "../history/settle-baseline.js";
+import {
+  type NotMeasured,
+  readSensorResults,
+  type SensorResults,
+  type SensorStatus,
+} from "../sensing/read-sensor-results.js";
 import type { Say } from "../shared/ports/process.js";
 import type { RepositoryFiles } from "../shared/ports/repository-files.js";
 import {
@@ -33,30 +39,17 @@ import {
   violationOf,
   warningsOf,
 } from "./check-findings.js";
-import { gatherFindingsFiles } from "./gather-findings-files.js";
-import type { FolderMetrics } from "./measure-folders.js";
-import type { ModuleMetrics } from "./measure-modules.js";
 import type { Analysis } from "./ports/analysis.js";
 import type { Digest } from "./ports/digest.js";
 import type { PublishedLanguages } from "./ports/published-languages.js";
 import type { SourceFiles } from "./ports/source-files.js";
 import type { TestReports } from "./ports/test-reports.js";
-import { runStructureAnalysis } from "./run-structure-analysis.js";
 import type { SensorsInEffect } from "./sensors-in-effect.js";
 
-export interface SensorStatus {
-  name: string;
-  status: "ran" | "partial" | "off" | "failed" | "stale" | "missing";
-  reason?: string;
-  not_measured?: string[];
-  settings?: StructureSettings;
-  reported?: true;
-  out_of_date?: number;
-}
+export type CheckAnalysis = Analysis;
 
 export interface CheckPorts {
   analysis: Analysis;
-  config: ConfigRepository;
   catalog: SensorsInEffect;
   findings: FindingsRepository;
   policy: PolicyRepository;
@@ -80,8 +73,10 @@ export interface CheckReport {
   ranked: Ranked | null;
   baseline: BaselineReport | null;
   warnings: ReportedWarning[];
-  metrics: ModuleMetrics[];
-  folderMetrics: FolderMetrics[];
+  metrics: CouplingRow[] | null;
+  folderMetrics: CouplingRow[] | null;
+  measured: boolean;
+  notMeasured: NotMeasured[];
   sensors: SensorStatus[];
   unknownFiles: UnknownFiles | null;
   partlyChecked: PartlyChecked[];
@@ -121,159 +116,14 @@ export function refuseBadCheckRequest(request: CheckRequest): void {
   }
 }
 
-interface Gathered {
-  documents: SensorFindings[];
-  metrics: ModuleMetrics[];
-  folderMetrics: FolderMetrics[];
-  sensors: SensorStatus[];
-  hiddenKeys: Set<string>;
-  unknownFiles: UnknownFiles | null;
-  partlyChecked: PartlyChecked[];
-}
-
-function gather(
-  ports: CheckPorts,
-  say: Say,
-  root: string,
-  repository: Repository,
-  policy: readonly PolicyRule[] | null,
-): Gathered {
-  const { commit } = scansCommit(repository);
-  const hiddenKeys = new Set<string>();
-  const sensors: SensorStatus[] = [];
-  const documents: SensorFindings[] = [];
-  const resolved = ports.config.structureSettings(root);
-  const registered = ports.catalog.sensorsInEffect().map(({ name }) => name);
-  let metrics: ModuleMetrics[] = [];
-  let folderMetrics: FolderMetrics[] = [];
-  let unknownFiles: UnknownFiles | null = null;
-  let partlyChecked: PartlyChecked[] = [];
-
-  const fail = (name: string, reason: string) => {
-    ports.findings.remove(root, name);
-    say("stderr", `failed ${name}: ${reason}\n`);
-    sensors.push({ name, status: "failed", reason });
-  };
-
-  if (resolved === "off") {
-    ports.findings.remove(root, "structure");
-    sensors.push({ name: "structure", status: "off" });
-  } else {
-    const run = runStructureAnalysis(ports, {
-      say,
-      root,
-      repository,
-      policy,
-      settings: resolved,
-      parsers: null,
-      rules: [],
-    });
-    const { sensed } = run;
-
-    metrics = sensed.metrics;
-    folderMetrics = sensed.folder_metrics;
-
-    if (run.error !== null) {
-      fail("structure", run.error);
-    } else {
-      unknownFiles = sensed.document.unknownFiles ?? null;
-      partlyChecked = partlyCheckedOf(repository, ports.languages.rules());
-
-      if (commit === null) {
-        documents.push(sensed.document);
-      }
-
-      const notMeasured = unmeasuredOf(resolved, sensed.document);
-
-      for (const metric of notMeasured) {
-        say(
-          "stderr",
-          `${metric} not measured since the last scan: run recognizer scan\n`,
-        );
-      }
-
-      sensors.push(
-        notMeasured.length === 0
-          ? { name: "structure", status: "ran", settings: resolved }
-          : {
-              name: "structure",
-              status: "partial",
-              settings: resolved,
-              not_measured: notMeasured,
-            },
-      );
-    }
-  }
-
-  if (commit !== null) {
-    const allowed = [
-      ...(resolved === "off" ? [] : ["structure"]),
-      ...registered,
-    ];
-
-    for (const outcome of gatherFindingsFiles(ports, say, root, repository, {
-      skip: [],
-      allowed,
-    })) {
-      if (outcome.status === "read") {
-        const { document, hidden, valid } = outcome;
-
-        for (const record of hidden) {
-          if (record.severity === "violation") {
-            for (const key of violationOf(outcome.name, record).keys) {
-              hiddenKeys.add(key);
-            }
-          }
-        }
-
-        documents.push(document);
-
-        if (!sensors.some((one) => one.name === outcome.name)) {
-          sensors.push({
-            name: outcome.name,
-            status: valid ? "ran" : "stale",
-            ...(valid && hidden.length > 0
-              ? { out_of_date: hidden.length }
-              : {}),
-            ...(outcome.reported ? { reported: true } : {}),
-          });
-        }
-      } else if (outcome.status === "invalid") {
-        sensors.push({
-          name: outcome.name,
-          status: "failed",
-          reason: outcome.reason,
-        });
-      }
-    }
-  }
-
-  for (const name of registered) {
-    if (!sensors.some((one) => one.name === name)) {
-      sensors.push({ name, status: "missing" });
-    }
-  }
-
-  return {
-    documents,
-    metrics,
-    folderMetrics,
-    sensors,
-    hiddenKeys,
-    unknownFiles,
-    partlyChecked,
-  };
-}
-
 const REASON: Record<string, string> = { ran: "out of date", stale: "stale" };
 
 function refuseInitWithHiddenFindings(sensors: SensorStatus[]): void {
   const hidden = sensors.filter(
     (one) =>
-      one.name !== "structure" &&
-      (one.status === "stale" ||
-        one.status === "failed" ||
-        (one.out_of_date ?? 0) > 0),
+      one.status === "stale" ||
+      one.status === "failed" ||
+      (one.out_of_date ?? 0) > 0,
   );
 
   if (hidden.length === 0) {
@@ -318,77 +168,74 @@ function touches(modules: Set<string>, names: string[]): boolean {
   return names.some((name) => modules.has(name));
 }
 
-export function checkRepository(
-  ports: CheckPorts,
-  say: Say,
-  request: CheckRequest,
+export interface CheckReportRequest {
+  policy: readonly PolicyRule[] | null;
+  baselinePath: string | null;
+  flags: BaselineFlags;
+  named: string[];
+  rankWithoutPolicy: boolean;
+}
+
+export interface CheckReportPorts {
+  baselines: BaselineRepository;
+  languages: PublishedLanguages;
+}
+
+export function reportOver(
+  ports: CheckReportPorts,
+  request: CheckReportRequest,
   repository: Repository,
+  results: SensorResults,
+  extra: { failed: boolean },
 ): CheckReport {
-  const { root, policyFile, flags, named } = request;
-  const known = new Set(repository.files.map((file) => file.path));
-  const unknown = named.filter((id) => !known.has(id));
-
-  if (unknown.length > 0) {
-    throw new InvalidRequest(unknown.map((id) => `no such file: ${id}`));
-  }
-
+  const { policy, flags, named } = request;
   const listed = new Set(named);
   const narrowed = named.length > 0;
-  const policy = policyFile === null ? null : ports.policy.rulesAt(policyFile);
-
-  if (policyFile !== null) {
-    ports.analysis.reportPolicyProblems(
-      root,
-      repository,
-      policy,
-      say,
-      policyFile,
-    );
-  }
-
-  const gathered = gather(ports, say, root, repository, policy);
-
-  if (flags.init) {
-    refuseInitWithHiddenFindings(gathered.sensors);
-  }
-
-  const failed = gathered.sensors.some((one) => one.status === "failed");
-  const allWarnings = warningsOf(gathered.documents);
+  const rules = ports.languages.rules();
+  const allWarnings = warningsOf(results.documents);
   const warnings = narrowed
     ? allWarnings.filter((warning) => touches(listed, warningModules(warning)))
     : allWarnings;
-  const metrics = narrowed
-    ? gathered.metrics.filter((metric) => listed.has(metric.id))
-    : gathered.metrics;
-  const folderMetrics = narrowed
-    ? gathered.folderMetrics.filter((row) =>
-        named.some((id) => folderOf(id) === row.id),
-      )
-    : gathered.folderMetrics;
+  const { modules, folders } = results.coupling;
+  const metrics =
+    narrowed && modules !== null
+      ? modules.filter((metric) => listed.has(metric.id))
+      : modules;
+  const folderMetrics =
+    narrowed && folders !== null
+      ? folders.filter((row) => named.some((id) => folderOf(id) === row.id))
+      : folders;
+  const everything = unknownFilesOf(repository, new LanguageBehaviour(rules));
   const unknownFiles = narrowed
-    ? narrowUnknownFiles(gathered.unknownFiles, repository, listed)
-    : gathered.unknownFiles;
-  const partlyChecked =
-    narrowed && gathered.partlyChecked.length > 0
-      ? partlyCheckedOf(repository, ports.languages.rules(), listed)
-      : narrowed
-        ? []
-        : gathered.partlyChecked;
-  const candidates = candidatesOf(gathered.documents);
+    ? narrowUnknownFiles(everything, repository, listed)
+    : everything;
+  const partlyChecked = narrowed
+    ? partlyCheckedOf(repository, rules, listed)
+    : partlyCheckedOf(repository, rules);
+  const candidates = candidatesOf(results.documents);
+  const failed =
+    extra.failed || results.sensors.some((one) => one.status === "failed");
   const exit = (fresh: number): 0 | 1 => (failed ? 1 : fresh > 0 ? 1 : 0);
+  const shared = {
+    warnings,
+    metrics: results.measured ? metrics : null,
+    folderMetrics: results.measured ? folderMetrics : null,
+    measured: results.measured,
+    notMeasured: results.notMeasured,
+    sensors: results.sensors,
+    unknownFiles,
+    partlyChecked,
+  };
 
-  if (policy === null && candidates.length === 0) {
-    return {
-      ranked: null,
-      baseline: null,
-      warnings,
-      metrics,
-      folderMetrics,
-      sensors: gathered.sensors,
-      unknownFiles,
-      partlyChecked,
-      exit: exit(0),
-    };
+  if (
+    policy === null &&
+    (request.rankWithoutPolicy ? candidates.length === 0 : true)
+  ) {
+    return { ranked: null, baseline: null, ...shared, exit: exit(0) };
+  }
+
+  if (request.baselinePath === null) {
+    throw new InvalidRequest(["a policy needs a baseline path"]);
   }
 
   const settled = settleBaseline(
@@ -396,7 +243,7 @@ export function checkRepository(
     flags,
     request.baselinePath,
     candidates,
-    gathered.hiddenKeys,
+    results.hiddenKeys,
   );
   const ranked: Ranked = narrowed
     ? {
@@ -415,12 +262,54 @@ export function checkRepository(
   return {
     ranked,
     baseline: settled.report,
-    warnings,
-    metrics,
-    folderMetrics,
-    sensors: gathered.sensors,
-    unknownFiles,
-    partlyChecked,
+    ...shared,
     exit: exit(ranked.new.length),
   };
+}
+
+export function checkRepository(
+  ports: CheckPorts,
+  say: Say,
+  request: CheckRequest,
+  repository: Repository,
+): CheckReport {
+  const { root, policyFile, flags, named } = request;
+  const known = new Set(repository.files.map((file) => file.path));
+  const unknown = named.filter((id) => !known.has(id));
+
+  if (unknown.length > 0) {
+    throw new InvalidRequest(unknown.map((id) => `no such file: ${id}`));
+  }
+
+  const policy = policyFile === null ? null : ports.policy.rulesAt(policyFile);
+
+  if (policyFile !== null) {
+    ports.analysis.reportPolicyProblems(
+      root,
+      repository,
+      policy,
+      say,
+      policyFile,
+    );
+  }
+
+  const results = readSensorResults(ports, say, root, repository);
+
+  if (flags.init) {
+    refuseInitWithHiddenFindings(results.sensors);
+  }
+
+  return reportOver(
+    ports,
+    {
+      policy,
+      baselinePath: request.baselinePath,
+      flags,
+      named,
+      rankWithoutPolicy: true,
+    },
+    repository,
+    results,
+    { failed: false },
+  );
 }

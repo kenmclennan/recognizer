@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   checkRepository,
-  DEFAULT_STRUCTURE_SETTINGS,
   Finding,
   measuredInputs,
-  registrationFileName,
+  type Overlay,
+  type Repository,
   type SensorFindings,
-  serializeRegistration,
   Warning,
 } from "../../src/index.js";
+import type { Fakes } from "../fakes/container.js";
 import { repositoryInLanguages } from "../fakes/files-in-languages.js";
 import {
   BASELINE,
@@ -18,54 +18,136 @@ import {
   worldOf,
 } from "./analysis-world.js";
 
-describe("checkRepository", () => {
-  it("check with a registered structure sensor reports as without", () => {
-    const run = (registered: boolean) => {
-      const { fakes, say } = worldOf();
+const VIOLATION = Finding.stored({
+  id: "rule-violation:a/x.py",
+  kind: "rule-violation",
+  severity: "violation",
+  principle: "p",
+  summary: "a/x.py imports b/y.py",
+  files: ["a/x.py", "b/y.py"],
+  dependencies: [
+    {
+      from: "a/x.py",
+      to: "b/y.py",
+      kind: "import",
+      lines: [3],
+      rules: [{ type: "forbid", pattern: "a/** -> b/**" }],
+    },
+  ],
+});
 
-      fakes.config.settings = DEFAULT_STRUCTURE_SETTINGS;
+function documentOf(
+  name: string,
+  repository: Repository,
+  findings: Finding[],
+): SensorFindings {
+  return {
+    sensor: { name, version: "1" },
+    commit: "c0ffee",
+    modified: false,
+    settings: {},
+    findings,
+    inputs: measuredInputs(repository),
+  };
+}
 
-      if (registered) {
-        const command = ["/registered/structure"];
-
-        fakes.pluginRegistrations.place(
-          "user",
-          registrationFileName("sensor", "structure"),
-          serializeRegistration({
-            kind: "sensor",
-            name: "structure",
-            command,
-            manifest: [...command, "manifest"],
-          }),
-          1,
-        );
-      }
-
-      return checkRepository(
-        checkPortsOf(fakes),
-        say,
-        requestOf(),
-        breaching(),
-      );
-    };
-    const without = run(false);
-    const registered = run(true);
-
-    expect(without.ranked?.violations).toHaveLength(1);
-    expect(registered.sensors).toEqual(without.sensors);
-    expect(registered.ranked).toEqual(without.ranked);
-    expect(registered.exit).toBe(without.exit);
+function hold(
+  fakes: Fakes,
+  name: string,
+  repository: Repository,
+  findings: Finding[] = [],
+): void {
+  fakes.catalog.named.push(name);
+  fakes.findings.stored.set(name, {
+    name,
+    status: "read",
+    document: documentOf(name, repository, findings),
   });
+}
 
-  it("reports a new violation and exits 1", () => {
+function overlayOf(repository: Repository, values: Overlay["values"]): Overlay {
+  return {
+    overlay_version: 2,
+    commit: "c0ffee",
+    modified: false,
+    producer: { name: "sizes", version: "1" },
+    metrics: Object.keys(values).map((name) => ({
+      name,
+      type: "count" as const,
+      granularity: "module" as const,
+      bad: "high" as const,
+    })),
+    values,
+    inputs: measuredInputs(repository),
+  };
+}
+
+describe("checkRepository", () => {
+  it("check reads stored findings and never measures", () => {
     const { fakes, say } = worldOf();
-    fakes.config.settings = DEFAULT_STRUCTURE_SETTINGS;
+    const repository = breaching("c0ffee");
+
+    hold(fakes, "sizes", repository, [VIOLATION]);
+    fakes.findings.storedOverlays.set("sizes", {
+      name: "sizes",
+      status: "read",
+      overlay: overlayOf(repository, { lines: { "a/x.py": 12, "b/y.py": 4 } }),
+    });
 
     const report = checkRepository(
       checkPortsOf(fakes),
       say,
       requestOf(),
-      breaching(),
+      repository,
+    );
+
+    expect(report.sensors).toEqual([{ name: "sizes", status: "ran" }]);
+    expect(fakes.sensors.ran).toEqual([]);
+    expect(fakes.findings.saved).toEqual([]);
+    expect(report.measured).toBe(true);
+    expect(report.metrics).toEqual([
+      { id: "a/x.py", kind: "module", lines: 12 },
+      { id: "b/y.py", kind: "module", lines: 4 },
+    ]);
+    expect(report.folderMetrics).toBeNull();
+  });
+
+  it("check marks a never-run sensor not measured and reports measured false", () => {
+    const { fakes, say, said } = worldOf();
+
+    fakes.catalog.named.push("sizes");
+
+    const report = checkRepository(
+      checkPortsOf(fakes),
+      say,
+      requestOf(),
+      breaching("c0ffee"),
+    );
+
+    expect(report.sensors).toEqual([
+      { name: "sizes", status: "missing", measured: false },
+    ]);
+    expect(report.measured).toBe(false);
+    expect(report.notMeasured).toEqual([{ sensor: "sizes", state: "missing" }]);
+    expect(report.metrics).toBeNull();
+    expect(report.folderMetrics).toBeNull();
+    expect(report.exit).toBe(0);
+    expect(said).toContain(
+      "not measured: sizes has no current results (missing): run recognizer scan --sense sizes\n",
+    );
+  });
+
+  it("reports a new violation and exits 1", () => {
+    const { fakes, say } = worldOf();
+    const repository = breaching("c0ffee");
+
+    hold(fakes, "structure", repository, [VIOLATION]);
+
+    const report = checkRepository(
+      checkPortsOf(fakes),
+      say,
+      requestOf(),
+      repository,
     );
 
     expect(report.ranked?.violations).toHaveLength(1);
@@ -75,17 +157,18 @@ describe("checkRepository", () => {
 
   it("a baselined violation is not new", () => {
     const { fakes, say } = worldOf();
+    const repository = breaching("c0ffee");
 
-    fakes.config.settings = DEFAULT_STRUCTURE_SETTINGS;
+    hold(fakes, "structure", repository, [VIOLATION]);
     fakes.baseline.baselines.set(BASELINE, [
-      { from: "a/x.py", to: "b/y.py", kind: "depends" },
+      { from: "a/x.py", to: "b/y.py", kind: "import" },
     ]);
 
     const report = checkRepository(
       checkPortsOf(fakes),
       say,
       requestOf(),
-      breaching(),
+      repository,
     );
 
     expect(report.ranked?.violations).toHaveLength(1);
@@ -95,11 +178,12 @@ describe("checkRepository", () => {
 
   it("a baseline entry with no matching violation is fixed", () => {
     const { fakes, say } = worldOf();
-    const gone = { from: "a/gone.py", to: "b/y.py", kind: "depends" };
+    const repository = breaching("c0ffee");
+    const gone = { from: "a/gone.py", to: "b/y.py", kind: "import" };
 
-    fakes.config.settings = DEFAULT_STRUCTURE_SETTINGS;
+    hold(fakes, "structure", repository, [VIOLATION]);
     fakes.baseline.baselines.set(BASELINE, [
-      { from: "a/x.py", to: "b/y.py", kind: "depends" },
+      { from: "a/x.py", to: "b/y.py", kind: "import" },
       gone,
     ]);
 
@@ -107,7 +191,7 @@ describe("checkRepository", () => {
       checkPortsOf(fakes),
       say,
       requestOf(),
-      breaching(),
+      repository,
     );
 
     expect(report.ranked?.violations).toHaveLength(1);
@@ -116,29 +200,23 @@ describe("checkRepository", () => {
 
   it("stale and failed sensors refuse --init-baseline", () => {
     const { fakes, say } = worldOf();
-    const stale: SensorFindings = {
-      sensor: { name: "crap", version: "1" },
-      commit: "c0ffee",
-      modified: false,
-      settings: {},
-      findings: [
-        Finding.stored({
-          id: "x",
-          kind: "crap",
-          severity: "warning",
-          principle: "p",
-          summary: "s",
-          files: ["a/x.py"],
-        }),
-      ],
-      inputs: { "a/x.py": "other" },
-    };
+    const repository = breaching("c0ffee");
+    const stale = documentOf("crap", repository, [
+      Finding.stored({
+        id: "x",
+        kind: "crap",
+        severity: "warning",
+        principle: "p",
+        summary: "s",
+        files: ["a/x.py"],
+      }),
+    ]);
 
     fakes.catalog.named.push("crap", "mutation");
     fakes.findings.stored.set("crap", {
       name: "crap",
       status: "read",
-      document: stale,
+      document: { ...stale, inputs: { "a/x.py": "other" } },
     });
     fakes.findings.stored.set("mutation", {
       name: "mutation",
@@ -153,7 +231,7 @@ describe("checkRepository", () => {
         requestOf({
           flags: { baseline: undefined, update: false, init: true },
         }),
-        breaching("c0ffee"),
+        repository,
       ),
     ).toThrow(
       "--init-baseline refused: crap has out of date results\n--init-baseline refused: mutation has invalid results\nrerun them with recognizer scan --sense crap,mutation, then run --init-baseline again",
@@ -161,8 +239,35 @@ describe("checkRepository", () => {
     expect(fakes.baseline.baselines.size).toBe(0);
   });
 
+  it("--init-baseline is refused when structure results are stale", () => {
+    const { fakes, say } = worldOf();
+    const repository = breaching("c0ffee");
+
+    hold(fakes, "structure", repository, [VIOLATION]);
+    fakes.findings.stored.set("structure", {
+      name: "structure",
+      status: "read",
+      document: {
+        ...documentOf("structure", repository, [VIOLATION]),
+        inputs: undefined,
+      },
+    });
+
+    expect(() =>
+      checkRepository(
+        checkPortsOf(fakes),
+        say,
+        requestOf({
+          flags: { baseline: undefined, update: false, init: true },
+        }),
+        repository,
+      ),
+    ).toThrow("--init-baseline refused: structure has stale results");
+  });
+
   it("keeps hidden violation keys and sensor statuses from gathered files", () => {
-    const { fakes, say, said } = worldOf();
+    const { fakes, say } = worldOf();
+    const repository = breaching("c0ffee");
     const hidden = Finding.stored({
       id: "crap-violation:a/x.py",
       kind: "crap",
@@ -171,11 +276,6 @@ describe("checkRepository", () => {
       summary: "s",
       files: ["a/x.py"],
     });
-    const base = {
-      commit: "c0ffee",
-      modified: false,
-      settings: {},
-    };
 
     fakes.catalog.named.push("crap", "mutation");
     fakes.baseline.baselines.set(BASELINE, [{ id: "crap-violation:a/x.py" }]);
@@ -183,9 +283,7 @@ describe("checkRepository", () => {
       name: "crap",
       status: "read",
       document: {
-        ...base,
-        sensor: { name: "crap", version: "1" },
-        findings: [hidden],
+        ...documentOf("crap", repository, [hidden]),
         inputs: { "a/x.py": "other" },
       },
     });
@@ -193,9 +291,8 @@ describe("checkRepository", () => {
       name: "mutation",
       status: "read",
       document: {
-        ...base,
-        sensor: { name: "mutation", version: "1" },
-        findings: [],
+        ...documentOf("mutation", repository, []),
+        inputs: undefined,
       },
     });
 
@@ -203,102 +300,59 @@ describe("checkRepository", () => {
       checkPortsOf(fakes),
       say,
       requestOf(),
-      breaching("c0ffee"),
+      repository,
     );
 
-    expect(hidden.id).toBe("crap-violation:a/x.py");
     expect(report.ranked).not.toBeNull();
     expect(report.ranked?.fixed).toEqual([]);
-    expect(report.sensors).toContainEqual({
-      name: "crap",
-      status: "ran",
-      out_of_date: 1,
-    });
-    expect(report.sensors).toContainEqual({
-      name: "mutation",
-      status: "stale",
-    });
-    expect(said).toContain("out of date crap: 1 findings\n");
-    expect(said).toContain("stale mutation\n");
-  });
-
-  it("notices go to say in order", () => {
-    const { fakes, say, said } = worldOf();
-
-    fakes.config.settings = DEFAULT_STRUCTURE_SETTINGS;
-
-    checkRepository(checkPortsOf(fakes), say, requestOf(), breaching());
-
-    expect(said).toEqual([
-      "duplication not measured since the last scan: run recognizer scan\n",
-      "complexity not measured since the last scan: run recognizer scan\n",
-    ]);
+    expect(report.sensors.map((one) => one.name)).toEqual(["crap", "mutation"]);
   });
 });
 
 describe("checkRepository warnings", () => {
   function withWarnings() {
     const { fakes, say } = worldOf();
-    const crap: SensorFindings = {
-      sensor: { name: "crap", version: "1" },
-      commit: "c0ffee",
-      modified: false,
-      settings: {},
-      findings: [
-        Finding.stored({
-          id: "coverage:a/x.py",
-          kind: "coverage",
-          severity: "warning",
-          principle: "p",
-          summary: "s",
-          files: ["a/x.py"],
-        }),
-      ],
-      inputs: measuredInputs(breaching("c0ffee")),
-    };
+    const repository = breaching("c0ffee");
 
-    fakes.config.settings = DEFAULT_STRUCTURE_SETTINGS;
-    fakes.catalog.named.push("crap");
-    fakes.findings.stored.set("crap", {
-      name: "crap",
-      status: "read",
-      document: crap,
-    });
+    hold(fakes, "crap", repository, [
+      Finding.stored({
+        id: "coverage:a/x.py",
+        kind: "coverage",
+        severity: "warning",
+        principle: "p",
+        summary: "s",
+        files: ["a/x.py"],
+      }),
+    ]);
+    hold(fakes, "structure", repository, [
+      Finding.stored({
+        id: "orphan:a/x.py",
+        kind: "orphan",
+        severity: "warning",
+        principle: "p",
+        summary: "nothing imports a/x.py",
+        files: ["a/x.py"],
+      }),
+      Finding.stored({
+        id: "crap:a/x.py",
+        kind: "crap",
+        severity: "warning",
+        principle: "p",
+        summary: "not a structure warning",
+        files: ["a/x.py"],
+      }),
+    ]);
 
-    return { fakes, say };
+    return { fakes, say, repository };
   }
 
   it("reports a structure warning as a Warning entity", () => {
-    const { fakes, say } = withWarnings();
-
-    const save = fakes.findings.save.bind(fakes.findings);
-
-    fakes.findings.save = (root, document) =>
-      save(
-        root,
-        document.sensor.name === "structure"
-          ? {
-              ...document,
-              findings: [
-                ...document.findings,
-                Finding.stored({
-                  id: "crap:a/x.py",
-                  kind: "crap",
-                  severity: "warning",
-                  principle: "p",
-                  summary: "not a structure warning",
-                  files: ["a/x.py"],
-                }),
-              ],
-            }
-          : document,
-      );
-
+    const { fakes, say, repository } = withWarnings();
     const report = checkRepository(
       checkPortsOf(fakes),
       say,
       requestOf(),
-      breaching("c0ffee"),
+      repository,
     );
     const orphan = report.warnings.find(
       (one) => one.value instanceof Warning && one.value.kind === "orphan",
@@ -319,13 +373,13 @@ describe("checkRepository warnings", () => {
 
   it("narrows warnings to the named files", () => {
     const run = (named: string[]) => {
-      const { fakes, say } = withWarnings();
+      const { fakes, say, repository } = withWarnings();
 
       return checkRepository(
         checkPortsOf(fakes),
         say,
         requestOf({ named }),
-        breaching("c0ffee"),
+        repository,
       ).warnings.filter(
         (one) => one.type === "warning" && one.value.kind === "orphan",
       );
@@ -347,14 +401,9 @@ describe("checkRepository unknown files", () => {
 
   const run = (
     over: Parameters<typeof requestOf>[0] = {},
-    settings:
-      | "off"
-      | typeof DEFAULT_STRUCTURE_SETTINGS = DEFAULT_STRUCTURE_SETTINGS,
-    repository = scan(),
+    repository: Repository = scan(),
   ) => {
     const { fakes, say } = worldOf();
-
-    fakes.config.settings = settings;
 
     return checkRepository(
       checkPortsOf(fakes),
@@ -379,31 +428,18 @@ describe("checkRepository unknown files", () => {
     expect(run({ named: ["b/ok.py"] }).unknownFiles).toBeNull();
   });
 
-  it("reports none when structure is off", () => {
-    expect(run({}, "off").unknownFiles).toBeNull();
-  });
-
   it("reports none when every language is published", () => {
     expect(
-      run(
-        {},
-        DEFAULT_STRUCTURE_SETTINGS,
-        repositoryInLanguages({ "b/ok.py": "python" }),
-      ).unknownFiles,
+      run({}, repositoryInLanguages({ "b/ok.py": "python" })).unknownFiles,
     ).toBeNull();
   });
 
   it("exits as it does for the same scan with the language published", () => {
     const unpublished = run(
       {},
-      DEFAULT_STRUCTURE_SETTINGS,
       repositoryInLanguages({ "a/x.swift": "swift" }),
     );
-    const published = run(
-      {},
-      DEFAULT_STRUCTURE_SETTINGS,
-      repositoryInLanguages({ "a/x.py": "python" }),
-    );
+    const published = run({}, repositoryInLanguages({ "a/x.py": "python" }));
 
     expect(unpublished.unknownFiles).not.toBeNull();
     expect(unpublished.exit).toBe(published.exit);
@@ -418,15 +454,8 @@ describe("checkRepository partly checked languages", () => {
       "c/skip.swift": "swift",
     });
 
-  const run = (
-    over: Parameters<typeof requestOf>[0] = {},
-    settings:
-      | "off"
-      | typeof DEFAULT_STRUCTURE_SETTINGS = DEFAULT_STRUCTURE_SETTINGS,
-  ) => {
+  const run = (over: Parameters<typeof requestOf>[0] = {}) => {
     const { fakes, say } = worldOf();
-
-    fakes.config.settings = settings;
 
     return checkRepository(checkPortsOf(fakes), say, requestOf(over), scan());
   };
@@ -444,10 +473,6 @@ describe("checkRepository partly checked languages", () => {
     ]);
   });
 
-  it("reports none when structure is off", () => {
-    expect(run({}, "off").partlyChecked).toEqual([]);
-  });
-
   it("narrows to the named files", () => {
     expect(run({ named: ["b/ok.py"] }).partlyChecked).toEqual([
       { language: "python", unchecked: ["supertype"], files: ["b/ok.py"] },
@@ -457,50 +482,36 @@ describe("checkRepository partly checked languages", () => {
 });
 
 describe("checkRepository registered sensors", () => {
-  function withSensor(options: { suites: boolean }) {
+  function withSensor() {
     const { fakes, say, said } = worldOf();
-    const document: SensorFindings = {
-      sensor: { name: "mine", version: "1" },
-      commit: "c0ffee",
-      modified: false,
-      settings: {},
-      findings: [],
-      inputs: measuredInputs(breaching("c0ffee")),
-    };
+    const repository = breaching("c0ffee");
 
     fakes.sensors.installed.set("mine", {
       name: "mine",
       runsTests: true,
       held: false,
     });
-    fakes.catalog.named.push("mine");
-
-    if (options.suites) {
-      fakes.sensors.suites.push("unit");
-    }
-
-    fakes.findings.stored.set("mine", {
-      name: "mine",
-      status: "read",
-      document,
-    });
+    hold(fakes, "mine", repository);
+    fakes.sensors.suites.push("unit");
 
     const report = checkRepository(
       checkPortsOf(fakes),
       say,
       requestOf(),
-      breaching("c0ffee"),
+      repository,
     );
-    const status = report.sensors.find((one) => one.name === "mine");
 
-    return { report, status, said };
+    return {
+      status: report.sensors.find((one) => one.name === "mine"),
+      said,
+    };
   }
 
   it("stays ran and silent for a registered sensor with configured suites", () => {
-    const { status, said } = withSensor({ suites: true });
+    const { status, said } = withSensor();
 
     expect(status?.status).toBe("ran");
-    expect(said.some((line) => line.includes("declares nothing"))).toBe(false);
+    expect(said).toEqual([]);
   });
 
   it("leaves a missing sensor missing", () => {

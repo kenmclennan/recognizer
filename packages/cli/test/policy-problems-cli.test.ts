@@ -18,7 +18,7 @@ function problemLines(err: string): string[] {
 }
 
 describe("policy problems on check --scan", () => {
-  function checkScan_(policy: string) {
+  async function checkScan_(policy: string) {
     const fake = fakeIo({
       files: {
         "x.json": JSON.stringify(checkScan),
@@ -29,7 +29,7 @@ describe("policy problems on check --scan", () => {
         }),
       },
     });
-    const code = run(
+    const code = await run(
       ["check", "--scan", "x.json", "--policy", "p.yaml"],
       fake.io,
     );
@@ -37,9 +37,9 @@ describe("policy problems on check --scan", () => {
     return { code, out: fake.out(), err: fake.err() };
   }
 
-  it("prints the stale entry on stderr and keeps the exit code", () => {
-    const stale = checkScan_(STALE);
-    const covered = checkScan_(COVERING);
+  it("prints the stale entry on stderr and keeps the exit code", async () => {
+    const stale = await checkScan_(STALE);
+    const covered = await checkScan_(COVERING);
     const lines = problemLines(stale.err);
 
     expect(lines).toContain(
@@ -49,9 +49,9 @@ describe("policy problems on check --scan", () => {
     expect(problemLines(covered.err)).toEqual([]);
   });
 
-  it("keeps policy problems out of stdout and out of the warnings count", () => {
-    const stale = checkScan_(STALE);
-    const covered = checkScan_(COVERING);
+  it("keeps policy problems out of stdout and out of the warnings count", async () => {
+    const stale = await checkScan_(STALE);
+    const covered = await checkScan_(COVERING);
     const warnings = (out: string) => JSON.parse(out).warnings;
     const count = (err: string) => err.match(/^warnings: (\d+)$/m)?.[1];
 

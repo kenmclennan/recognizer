@@ -109,8 +109,8 @@ export const COMMANDS: Command[] = [
       },
     ],
     output: {
-      text: "repository mode: a `sensor structure:` line with the settings in effect, the summary lines and one `warning: <summary>` line per warning on stdout; with --scan: a summary on stderr and the report document on stdout. In repository mode check runs structural analysis, writes its findings file in .recognizer/cache/findings/ and reads every current findings file there; it never runs a registered sensor, so run `recognizer scan --sense all` first when their findings should count",
-      json: "the report document: violations, new, fixed, baseline, warnings and metrics, and in repository mode a sensors list of { name, status, reason?, settings? } where a registered sensor is ran only when its file is current, else stale or missing; always JSON on stdout with --scan, and with --json in repository mode",
+      text: "repository mode: one `sensor <name>: <status>` line per registered sensor, the summary lines and one `warning: <summary>` line per warning on stdout; with --scan: a summary on stderr and the report document on stdout. In repository mode check reads every current findings file and overlay in .recognizer/cache/ and never runs a sensor, so run `recognizer scan --sense all` first when their findings should count; a registered sensor with no current results is reported as not measured. With --scan check stages a temporary repository and runs the sensors a default tick runs",
+      json: "the report document: violations, new, fixed, baseline, warnings, metrics, folder_metrics, measured and not_measured, and in repository mode a sensors list of { name, status, reason? } where a registered sensor is ran only when its file is current, else stale or missing; always JSON on stdout with --scan, and with --json in repository mode",
     },
     exitCodes: [
       { code: 0, meaning: "no new violation, or no policy" },
@@ -133,7 +133,7 @@ export const COMMANDS: Command[] = [
       {
         command:
           "recognizer check --scan fixtures/check/scan.json --policy fixtures/check/.recognizer/policy.yaml",
-        note: "replay the check fixture's scan against its policy",
+        note: "stage the check fixture's scan and run the default-tick sensors over it against its policy",
       },
     ],
     run: executeCheck,
