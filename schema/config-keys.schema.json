@@ -62,6 +62,7 @@
           "maximum": { "type": "number" },
           "exclusiveMaximum": { "type": "number" },
           "off": { "type": "boolean" },
+          "holds_keys": { "const": true },
           "retired": { "type": "string", "minLength": 1 },
           "replaces": {
             "type": "string",
@@ -75,6 +76,9 @@
         },
         "then": { "required": ["values"] },
         "else": { "not": { "required": ["values"] } },
+        "dependentSchemas": {
+          "holds_keys": { "properties": { "type": { "const": "boolean" } } }
+        },
         "not": {
           "anyOf": [
             { "required": ["default", "defaults"] },

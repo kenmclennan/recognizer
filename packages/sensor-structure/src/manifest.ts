@@ -283,6 +283,7 @@ export function manifest() {
       {
         key: "warnings.<warning>",
         type: "boolean",
+        holds_keys: true,
         ...scope(),
         description: `a switch for one structure warning: ${WARNINGS.join(", ")}`,
         example: "warnings.unused_exports true",

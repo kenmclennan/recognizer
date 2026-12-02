@@ -23,6 +23,7 @@ const FIELDS = [
   "exclusiveMinimum",
   "maximum",
   "multi",
+  "holds_keys",
 ];
 
 function pick(entry: Record<string, unknown>) {
@@ -121,6 +122,7 @@ describe("the manifest verb", () => {
       {
         key: "warnings.<warning>",
         type: "boolean",
+        holds_keys: true,
         defaults: {
           cycle: true,
           orphan: true,

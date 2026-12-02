@@ -177,16 +177,26 @@ describe("what already occupies a key", () => {
     expect(occupantRefusal("k", "section", true)).toBeNull();
   });
 
-  it("switches to a map only for a section holding a boolean under warnings", () => {
-    const typed = ["sensors", "structure", "warnings", "cycle"];
-    const steps = stepsFor(published, typed);
+  it("switches to a map only for a section where a key that holds keys is set", () => {
+    const flagged = resolveKey(published, [
+      "sensors",
+      "structure",
+      "warnings",
+      "cycle",
+    ]);
+    const unflagged = resolveKey(published, [
+      "sensors",
+      "structure",
+      "duplication",
+    ]);
 
-    expect(switchesToMap("section", "boolean", steps)).toBe(true);
-    expect(switchesToMap("scalar", "boolean", steps)).toBe(false);
-    expect(switchesToMap("section", "string", steps)).toBe(false);
-    expect(
-      switchesToMap("section", "boolean", stepsFor(published, ["a", "b"])),
-    ).toBe(false);
+    if (!("found" in flagged) || !("found" in unflagged)) {
+      throw new Error("the structure keys are not published");
+    }
+
+    expect(switchesToMap("section", flagged.found)).toBe(true);
+    expect(switchesToMap("scalar", flagged.found)).toBe(false);
+    expect(switchesToMap("section", unflagged.found)).toBe(false);
   });
 
   it("states the not-a-list text", () => {
@@ -255,25 +265,34 @@ describe("policy forbid rules and emptied holders", () => {
     expect(forbidRuleText("{}")).toBe("{}");
   });
 
-  it("drops an emptied holder under warnings", () => {
-    const steps = stepsFor(published, [
+  it("drops an emptied holder below a key that holds keys", () => {
+    const flagged = stepsFor(published, [
       "sensors",
       "structure",
       "warnings",
       "long_function",
       "limit",
     ]);
+    const unflagged = stepsFor(published, [
+      "sensors",
+      "structure",
+      "duplication",
+      "threshold",
+    ]);
 
-    expect(dropsEmptyHolder(steps)).toBe(true);
+    expect(dropsEmptyHolder(published, flagged)).toBe(true);
+    expect(dropsEmptyHolder(published, unflagged)).toBe(false);
   });
 
   it("drops an emptied holder for a describer root", () => {
-    expect(dropsEmptyHolder(stepsFor(published, ["describer", "model"]))).toBe(
-      true,
-    );
+    expect(
+      dropsEmptyHolder(published, stepsFor(published, ["describer", "model"])),
+    ).toBe(true);
   });
 
   it("keeps an emptied holder elsewhere", () => {
-    expect(dropsEmptyHolder(stepsFor(published, ["a", "b"]))).toBe(false);
+    expect(dropsEmptyHolder(published, stepsFor(published, ["a", "b"]))).toBe(
+      false,
+    );
   });
 });

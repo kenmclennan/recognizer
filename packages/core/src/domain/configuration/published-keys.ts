@@ -24,6 +24,7 @@ export interface KeyEntry {
   maximum?: number;
   exclusiveMaximum?: number;
   off?: boolean;
+  holds_keys?: true;
   retired?: string;
   replaces?: string;
   description: string;

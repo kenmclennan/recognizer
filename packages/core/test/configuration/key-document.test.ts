@@ -44,11 +44,11 @@ const KEYS = publish([CORE_KEYS, OTHER, STRUCTURE_KEYS], "config");
 
 const json = (value: unknown) => JSON.stringify(value, null, 2);
 
-function documentOver(value: unknown) {
+function documentOver(value: unknown, keys = KEYS) {
   const fake = new FakeKeyedText();
   const subjects: string[] = [];
 
-  const doc = new KeyDocument(KEYS, (subject) => {
+  const doc = new KeyDocument(keys, (subject) => {
     subjects.push(subject);
 
     return fake.open(json(value), subject);
@@ -218,5 +218,125 @@ describe("KeyDocument", () => {
     const doc = new KeyDocument(KEYS, () => opened);
 
     expect(() => doc.emit()).toThrow();
+  });
+});
+
+describe("a key that holds keys", () => {
+  const MINE = {
+    keys_version: 1,
+    owner: "mine",
+    placeholders: {},
+    sections: [],
+    keys: [
+      key("sensors.mine.gate", "boolean", { holds_keys: true }),
+      key("sensors.mine.gate.limit", "integer"),
+      key("sensors.mine.gate.names", "string", { multi: true }),
+      key("sensors.mine.plain", "boolean"),
+      key("sensors.mine.plain.limit", "integer"),
+    ],
+  } as unknown as KeySchema;
+
+  const MINE_KEYS = publish([CORE_KEYS, MINE], "config");
+
+  const over = (value: unknown) => documentOver(value, MINE_KEYS).doc;
+
+  it("turns a true value into a section when a key below it is set", () => {
+    const doc = over({ sensors: { mine: { gate: true } } });
+
+    expect(doc.set("sensors.mine.gate.limit", "30")).toEqual({
+      status: "ok",
+      changed: true,
+    });
+    expect(emitted(doc)).toEqual({
+      sensors: { mine: { gate: { limit: 30 } } },
+    });
+  });
+
+  it("turns a false value into a section when a key below it is set", () => {
+    const doc = over({ sensors: { mine: { gate: false } } });
+
+    expect(doc.set("sensors.mine.gate.limit", "30")).toEqual({
+      status: "ok",
+      changed: true,
+    });
+    expect(emitted(doc)).toEqual({
+      sensors: { mine: { gate: { limit: 30 } } },
+    });
+  });
+
+  it("turns a true value into a section when a list below it is added to", () => {
+    const doc = over({ sensors: { mine: { gate: true } } });
+
+    expect(doc.add("sensors.mine.gate.names", "a")).toEqual({
+      status: "ok",
+      changed: true,
+    });
+    expect(emitted(doc)).toEqual({
+      sensors: { mine: { gate: { names: ["a"] } } },
+    });
+  });
+
+  it("replaces the section when the key itself is set", () => {
+    const doc = over({ sensors: { mine: { gate: { limit: 5 } } } });
+
+    expect(doc.set("sensors.mine.gate", "false")).toEqual({
+      status: "ok",
+      changed: true,
+    });
+    expect(emitted(doc)).toEqual({ sensors: { mine: { gate: false } } });
+  });
+
+  it("removes the emptied section when the last key below it is unset", () => {
+    const doc = over({ sensors: { mine: { gate: { limit: 5 } } } });
+
+    expect(doc.unset("sensors.mine.gate.limit")).toEqual({
+      status: "ok",
+      changed: true,
+    });
+    expect(emitted(doc)).toEqual({ sensors: { mine: {} } });
+  });
+
+  it("keeps the refusals for an unflagged key", () => {
+    const writing = over({ sensors: { mine: { plain: true } } });
+
+    expect(writing.set("sensors.mine.plain.limit", "30")).toEqual({
+      status: "refused",
+      reason: "sensors.mine.plain is a scalar, not a section",
+    });
+
+    const replacing = over({ sensors: { mine: { plain: { limit: 5 } } } });
+
+    expect(replacing.set("sensors.mine.plain", "false")).toEqual({
+      status: "refused",
+      reason:
+        "sensors.mine.plain is a section; remove it with --remove-section first",
+    });
+
+    const unsetting = over({ sensors: { mine: { plain: { limit: 5 } } } });
+
+    expect(unsetting.unset("sensors.mine.plain.limit")).toEqual({
+      status: "ok",
+      changed: true,
+    });
+    expect(emitted(unsetting)).toEqual({ sensors: { mine: { plain: {} } } });
+  });
+
+  it("does not turn the structure warnings into sections without the flag", () => {
+    const unflagged = {
+      ...STRUCTURE_KEYS,
+      keys: STRUCTURE_KEYS.keys.map(({ holds_keys: _flag, ...rest }) => rest),
+    };
+    const { doc } = documentOver(
+      { sensors: { structure: { warnings: { long_function: true } } } },
+      publish([CORE_KEYS, unflagged], "config"),
+    );
+
+    expect(
+      doc.set("sensors.structure.warnings.long_function.limit", "30"),
+    ).toEqual({
+      status: "refused",
+      reason:
+        "sensors.structure.warnings.long_function is a scalar, not a section",
+    });
   });
 });

@@ -85,6 +85,7 @@
     {
       "key": "warnings.<warning>",
       "type": "boolean",
+      "holds_keys": true,
       "scope": "repository",
       "description": "a switch for one structure warning: cycle, orphan, unused_exports, private_imports, long_function, complexity",
       "example": "warnings.unused_exports true",

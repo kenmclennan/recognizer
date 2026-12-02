@@ -1,4 +1,4 @@
-import { inWarnings, type Step } from "./edit-step.js";
+import { holdsKeys, type Step } from "./edit-step.js";
 import { describeNodeKind, type NodeKind } from "./node-kind.js";
 import {
   findKey,
@@ -118,13 +118,12 @@ export function valueCountRefusal(
 
 export function switchesToMap(
   existingKind: NodeKind,
-  entryType: PublishedKey["type"],
-  steps: Step[],
+  entry: PublishedKey,
 ): boolean {
   return (
     existingKind === "section" &&
-    entryType === "boolean" &&
-    inWarnings(steps, steps.length)
+    entry.type === "boolean" &&
+    entry.holds_keys === true
   );
 }
 
@@ -200,6 +199,14 @@ export function forbidRuleText(raw: string): string {
   return raw.replace(/^forbid=/, "");
 }
 
-export function dropsEmptyHolder(steps: Step[]): boolean {
-  return inWarnings(steps, steps.length - 1) || steps[0]?.name === "describer";
+export function dropsEmptyHolder(
+  published: PublishedKeys,
+  steps: Step[],
+): boolean {
+  return (
+    holdsKeys(
+      published,
+      steps.slice(0, -1).map((step) => step.name),
+    ) || steps[0]?.name === "describer"
+  );
 }

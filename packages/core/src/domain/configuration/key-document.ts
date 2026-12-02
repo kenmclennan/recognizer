@@ -1,6 +1,6 @@
 import {
   guardRegistration,
-  inWarnings,
+  holdsKeys,
   type Step,
   stepsFor,
 } from "./edit-step.js";
@@ -104,7 +104,7 @@ function descend(
   doc: KeyedDocument,
   steps: Step[],
   create: boolean,
-  subject: string,
+  published: PublishedKeys,
 ): Descent {
   let node: KeyedNode = doc.root();
   let place = (kind: "section" | "list"): KeyedSection | KeyedList =>
@@ -119,7 +119,10 @@ function descend(
       !wantSeq &&
       node.kind === "scalar" &&
       typeof node.value === "boolean" &&
-      inWarnings(steps, at)
+      holdsKeys(
+        published,
+        steps.slice(0, at).map((entry) => entry.name),
+      )
     ) {
       node = place("section");
     }
@@ -141,7 +144,7 @@ function descend(
       return {
         refused: descentRefusal({
           parent,
-          subject,
+          subject: published.subject,
           found: node.kind,
           wantsList: wantSeq,
         }),
@@ -223,7 +226,7 @@ export class KeyDocument {
     }
 
     const steps = stepsFor(published, typed);
-    const descent = descend(doc, steps, true, published.subject);
+    const descent = descend(doc, steps, true, published);
 
     if ("refused" in descent) {
       return refuse(descent.refused);
@@ -240,7 +243,7 @@ export class KeyDocument {
     const occupied = occupantRefusal(
       key,
       existing.kind,
-      switchesToMap(existing.kind, entry.type, steps),
+      switchesToMap(existing.kind, entry),
     );
 
     if (occupied !== null) {
@@ -285,7 +288,7 @@ export class KeyDocument {
     }
 
     const steps = stepsFor(published, typed);
-    const descent = descend(doc, steps, true, published.subject);
+    const descent = descend(doc, steps, true, published);
 
     if ("refused" in descent) {
       return refuse(descent.refused);
@@ -355,7 +358,7 @@ export class KeyDocument {
 
     const doc = opened.doc;
     const steps = stepsFor(published, typed);
-    const descent = descend(doc, steps, false, published.subject);
+    const descent = descend(doc, steps, false, published);
 
     if ("refused" in descent) {
       return refuse(descent.refused);
@@ -383,7 +386,7 @@ export class KeyDocument {
       if (
         map.names().length === 0 &&
         descent.holder !== null &&
-        dropsEmptyHolder(steps)
+        dropsEmptyHolder(published, steps)
       ) {
         descent.holder.section.remove(descent.holder.name);
       }
@@ -453,7 +456,7 @@ export class KeyDocument {
 
     const doc = opened.doc;
     const steps = stepsFor(published, base.typed);
-    const descent = descend(doc, steps, false, published.subject);
+    const descent = descend(doc, steps, false, published);
 
     if ("refused" in descent) {
       return refuse(descent.refused);
@@ -510,7 +513,7 @@ export class KeyDocument {
     const doc = opened.doc;
     const steps = stepsFor(published, base.typed);
     const step = lastStep(steps);
-    const probe = descend(doc, steps, false, published.subject);
+    const probe = descend(doc, steps, false, published);
 
     if ("refused" in probe) {
       return refuse(probe.refused);
@@ -537,7 +540,7 @@ export class KeyDocument {
       }
     }
 
-    const descent = descend(doc, steps, true, published.subject);
+    const descent = descend(doc, steps, true, published);
 
     if ("refused" in descent) {
       return refuse(descent.refused);
@@ -574,7 +577,7 @@ export class KeyDocument {
     }
 
     const steps = stepsFor(published, typed);
-    const descent = descend(opened.doc, steps, false, published.subject);
+    const descent = descend(opened.doc, steps, false, published);
 
     if ("refused" in descent) {
       return refuse(descent.refused);

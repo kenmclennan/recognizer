@@ -1,0 +1,22 @@
+{
+  "keys_version": 1,
+  "owner": "recognizer-sensors",
+  "placeholders": {},
+  "sections": [],
+  "keys": [
+    {
+      "key": "sensors.mine.gate",
+      "type": "boolean",
+      "holds_keys": true,
+      "description": "turns the gate on or off; writing a key below it turns it into a section of those keys",
+      "example": "sensors.mine.gate false"
+    },
+    {
+      "key": "sensors.mine.gate.limit",
+      "type": "integer",
+      "minimum": 1,
+      "description": "the limit the gate reports above",
+      "example": "sensors.mine.gate.limit 30"
+    }
+  ]
+}

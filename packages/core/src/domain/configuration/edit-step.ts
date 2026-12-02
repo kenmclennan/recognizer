@@ -1,4 +1,5 @@
 import {
+  findKey,
   findSection,
   type PublishedKey,
   type PublishedKeys,
@@ -8,8 +9,6 @@ import {
 export type Step =
   | { kind: "key"; name: string }
   | { kind: "entry"; identity: string; name: string };
-
-const WARNING_SECTION = "sensors.structure.warnings.";
 
 export function stepsFor(published: PublishedKeys, typed: string[]): Step[] {
   return typed.map((name, at): Step => {
@@ -27,12 +26,14 @@ export function stepsFor(published: PublishedKeys, typed: string[]): Step[] {
   });
 }
 
-export function inWarnings(steps: Step[], at: number): boolean {
-  return steps
-    .slice(0, at)
-    .map((entry) => entry.name)
-    .join(".")
-    .startsWith(WARNING_SECTION);
+export function holdsKeys(published: PublishedKeys, typed: string[]): boolean {
+  const lookup = findKey(published, typed);
+
+  return (
+    "found" in lookup &&
+    lookup.found.type === "boolean" &&
+    lookup.found.holds_keys === true
+  );
 }
 
 export function guardRegistration(
