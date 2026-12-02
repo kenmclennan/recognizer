@@ -1,33 +1,15 @@
 import type {
-  DocumentFreshness,
-  Finding,
   HealthDisc,
   ModuleStanding,
+  PluginResults,
   RepositoryState,
   SelectionStandings,
-  SensorFindingsHeader,
-  SuiteStanding,
 } from "@recognizer/core";
-import type { Overlay } from "recognizer";
 import type { Refusal } from "./sensor-run";
 
 export type RepositoryStateItem = {
   stream: string;
   state: RepositoryState;
-};
-
-export type PluginResults = {
-  findings: SensorFindingsHeader | null;
-  overlay: Overlay | null;
-  findingsProblem: string | null;
-  overlayProblem: string | null;
-  modifiedMs?: number | null;
-  freshness: DocumentFreshness | null;
-  measured: string[] | null;
-  shown: Finding[] | null;
-  hidden: Finding[] | null;
-  visible: Finding[] | null;
-  suites: SuiteStanding[] | null;
 };
 
 export type ResultDocuments = {
