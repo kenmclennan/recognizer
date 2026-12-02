@@ -1,5 +1,9 @@
 import type { ConfigRepository } from "../../domain/config-repository.js";
-import { chooseScanner } from "../../domain/plugins/choose-scanner.js";
+import {
+  type ClaimingScanner,
+  chooseScanner,
+  type ScannerChoice,
+} from "../../domain/plugins/choose-scanner.js";
 import type { InstalledPlugin } from "../../domain/plugins/installed-plugin.js";
 import type { RepositoryChecks } from "./ports/repository-checks.js";
 
@@ -21,6 +25,19 @@ function namedScanners(
   }
 }
 
+export function languageChoices<S extends ClaimingScanner>(
+  languages: readonly string[],
+  scanners: readonly S[],
+  named: Record<string, string>,
+): ReadonlyMap<string, ScannerChoice<S>> {
+  return new Map(
+    languages.map((language) => [
+      language,
+      chooseScanner(language, scanners, named[language]),
+    ]),
+  );
+}
+
 export function scannerChoices(
   ports: ScannerChoicePorts,
   root: string,
@@ -34,9 +51,13 @@ export function scannerChoices(
 
   const chosen = new Map<string, string[]>();
 
-  for (const language of ports.repository.languages(root, scanners)) {
-    const choice = chooseScanner(language, scanners, named[language]);
+  const choices = languageChoices(
+    ports.repository.languages(root, scanners),
+    scanners,
+    named,
+  );
 
+  for (const [language, choice] of choices) {
     if (choice.ok) {
       chosen.set(choice.scanner.name, [
         ...(chosen.get(choice.scanner.name) ?? []),

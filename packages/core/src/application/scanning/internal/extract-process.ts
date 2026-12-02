@@ -1,7 +1,9 @@
 import { ExtractionRule } from "../../../domain/extraction-rule.js";
 import type { PhaseRecorder } from "../../../domain/phase-recorder.js";
 import { Repository } from "../../../domain/repository.js";
+import { entryFrom } from "../../../domain/run-log-record.js";
 import type { ScanSink } from "../../../domain/scan-sink.js";
+import { languageChoices } from "../../plugins/scanner-choices.js";
 import type { PluginLimits } from "../../shared/ports/process.js";
 import type { ExtractCall, ExtractResult } from "../ports/scanners.js";
 import type { ScanningQueries } from "./scanning-ports.js";
@@ -12,6 +14,7 @@ export interface ExtractScansInput {
   commit: string | null;
   modified: boolean | null;
   detected: string[];
+  named: Record<string, string>;
   limits: PluginLimits;
   sink: ScanSink;
   recorder: PhaseRecorder;
@@ -27,12 +30,32 @@ function relativeTo(root: string, file: string): string {
   return file.startsWith(prefix) ? file.slice(prefix.length) : file;
 }
 
+function unchosen(
+  language: string,
+  { reason, message }: { reason: string; message: string },
+): ExtractResult {
+  const entry = entryFrom(language, {
+    command: [],
+    status: null,
+    stderr: "",
+    duration_ms: 0,
+    reason: `${reason} - ${message}`,
+  });
+
+  return { ok: false, entry, reason, message };
+}
+
 export function* extractProcess(
   ports: ScanningQueries,
   input: ExtractScansInput,
 ): Generator<ExtractCall, ExtractOutcome, ExtractResult> {
   const { scanners, structure } = ports;
   const { root, commit, modified, detected, limits, sink, recorder } = input;
+  const choices = languageChoices(
+    detected,
+    scanners.installedPlugins(),
+    input.named,
+  );
   const rule = ExtractionRule.of({
     force: input.force,
     commit,
@@ -46,9 +69,9 @@ export function* extractProcess(
     rule.precheck() ??
     rule.conclude(
       new Map(
-        detected.map((language) => [
+        [...choices].map(([language, choice]) => [
           language,
-          scanners.installedVersion(language),
+          choice.ok ? scanners.installedVersion(choice.scanner.name) : null,
         ]),
       ),
     );
@@ -90,31 +113,38 @@ export function* extractProcess(
   const noted = new Set<string>();
   const failed = new Set<string>();
 
-  for (const language of detected) {
+  for (const [language, choice] of choices) {
     const shown = relativeTo(root, scanners.scanFile(root, language));
 
     if (!decision.run) {
       continue;
     }
 
-    const note = scanners.previousProtocolNote(language);
+    let scanned: ExtractResult;
 
-    if (note !== null && !noted.has(note.scanner)) {
-      noted.add(note.scanner);
-      sink.say("stderr", note.text);
+    if (choice.ok) {
+      const note = scanners.previousProtocolNote(choice.scanner.name);
+
+      if (note !== null && !noted.has(note.scanner)) {
+        noted.add(note.scanner);
+        sink.say("stderr", note.text);
+      }
+
+      scanned = yield {
+        root,
+        language,
+        scanner: choice.scanner.name,
+        commit,
+        modified,
+        limits,
+        onEvent: (name, data) => {
+          sink.emit({ type: "plugin", phase: "extract", name, data });
+        },
+        say: sink.say,
+      };
+    } else {
+      scanned = unchosen(language, choice);
     }
-
-    const scanned = yield {
-      root,
-      language,
-      commit,
-      modified,
-      limits,
-      onEvent: (name, data) => {
-        sink.emit({ type: "plugin", phase: "extract", name, data });
-      },
-      say: sink.say,
-    };
 
     if (sink.stopped) {
       return { stopped: true };

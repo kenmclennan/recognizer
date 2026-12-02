@@ -3,16 +3,15 @@ import type { ScanningQueries } from "./internal/scanning-ports.js";
 
 export interface DetectLanguagesInput {
   root: string;
-  named: Record<string, string>;
   installed: number;
   sink: ScanSink;
 }
 
 export function detectLanguages(
   ports: ScanningQueries,
-  { root, named, installed, sink }: DetectLanguagesInput,
+  { root, installed, sink }: DetectLanguagesInput,
 ): string[] {
-  const detected = ports.scanners.detect(root, named);
+  const detected = ports.scanners.detect(root);
 
   if (detected.length === 0) {
     if (installed === 0) {

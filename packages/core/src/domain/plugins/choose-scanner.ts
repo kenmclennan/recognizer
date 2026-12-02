@@ -1,7 +1,12 @@
 import type { InstalledPlugin } from "./installed-plugin.js";
 
+export type ClaimingScanner = {
+  name: string;
+  manifest: { languages?: readonly unknown[] };
+};
+
 export function languageRulesOf<T = { name: string }>(
-  scanners: readonly InstalledPlugin[],
+  scanners: readonly ClaimingScanner[],
 ): T[] {
   return scanners.flatMap(
     (scanner) => (scanner.manifest.languages ?? []) as T[],
@@ -9,7 +14,7 @@ export function languageRulesOf<T = { name: string }>(
 }
 
 export function claimsLanguage(
-  scanner: InstalledPlugin,
+  scanner: ClaimingScanner,
   language: string,
 ): boolean {
   return languageRulesOf<{ name: string }>([scanner]).some(
@@ -17,8 +22,8 @@ export function claimsLanguage(
   );
 }
 
-export type ScannerChoice =
-  | { ok: true; scanner: InstalledPlugin }
+export type ScannerChoice<S extends ClaimingScanner = InstalledPlugin> =
+  | { ok: true; scanner: S }
   | {
       ok: false;
       reason: "not-installed" | "ambiguous-scanner" | "invalid-choice";
@@ -26,11 +31,11 @@ export type ScannerChoice =
       claimants: string[];
     };
 
-export function chooseScanner(
+export function chooseScanner<S extends ClaimingScanner>(
   language: string,
-  scanners: readonly InstalledPlugin[],
+  scanners: readonly S[],
   named: string | undefined,
-): ScannerChoice {
+): ScannerChoice<S> {
   const claimants = scanners.filter((one) => claimsLanguage(one, language));
   const names = claimants.map((one) => one.name);
 
@@ -74,5 +79,5 @@ export function chooseScanner(
     };
   }
 
-  return { ok: true, scanner: claimants[0] as InstalledPlugin };
+  return { ok: true, scanner: claimants[0] as S };
 }

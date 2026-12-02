@@ -69,19 +69,19 @@ describe("a stopped scan's run log", () => {
     const fakes = world();
     const scanners = {
       discover: () => fakes.scanners.discover(),
-      detect: (root: string, named: string[]) =>
-        fakes.scanners.detect(root, named),
+      installedPlugins: () => fakes.scanners.installedPlugins(),
+      detect: (root: string) => fakes.scanners.detect(root),
       cachedExtraction: (root: string, language: string) =>
         fakes.scanners.cachedExtraction(root, language),
-      installedVersion: (language: string) =>
-        fakes.scanners.installedVersion(language),
+      installedVersion: (scanner: string) =>
+        fakes.scanners.installedVersion(scanner),
       cachedLanguages: (root: string) => fakes.scanners.cachedLanguages(root),
       readCached: (root: string, language: string) =>
         fakes.scanners.readCached(root, language),
       scanFile: (root: string, language: string) =>
         fakes.scanners.scanFile(root, language),
-      previousProtocolNote: (language: string) =>
-        fakes.scanners.previousProtocolNote(language),
+      previousProtocolNote: (scanner: string) =>
+        fakes.scanners.previousProtocolNote(scanner),
       extract: (call: { language: string }): ExtractResult => ({
         ok: false,
         entry: {

@@ -37,6 +37,7 @@ export class FakeScanners implements Scanners {
   readonly log: string[];
   readonly cachedAt = new Map<string, string>();
   readonly versionProbes: string[] = [];
+  readonly extractedWith: string[] = [];
 
   constructor(
     private readonly structure: FakeStructureRepository,
@@ -76,8 +77,8 @@ export class FakeScanners implements Scanners {
     };
   }
 
-  installedVersion(language: string): string | null {
-    this.versionProbes.push(language);
+  installedVersion(scanner: string): string | null {
+    this.versionProbes.push(scanner);
 
     return "0";
   }
@@ -105,6 +106,7 @@ export class FakeScanners implements Scanners {
 
   extract(call: ExtractCall): Promise<ExtractResult> {
     this.extracted.push(call.language);
+    this.extractedWith.push(call.scanner);
     this.log.push(`extract:${call.language}`);
 
     const invented = this.languages.get(call.language) as InventedLanguage;

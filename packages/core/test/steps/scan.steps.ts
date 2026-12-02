@@ -24,9 +24,16 @@ Given(
 );
 
 Given(
-  "its Alpha scan is current at the repository's commit",
-  function (this: ScanWorld) {
-    this.cacheLanguage("alpha", "c0ffee");
+  /^its (Alpha|Beta) scan is current at the repository's commit$/,
+  function (this: ScanWorld, word: string) {
+    this.cacheLanguage(language(word), "c0ffee");
+  },
+);
+
+Given(
+  /^the config names the scanner "([a-z]+)" for (Alpha|Beta)$/,
+  function (this: ScanWorld, scanner: string, word: string) {
+    this.fakes.config.scanners[language(word)] = scanner;
   },
 );
 
@@ -244,6 +251,33 @@ Then("the Alpha entry is reported as failed", function (this: ScanWorld) {
 
   assert.equal(entry?.entry.outcome, "failed");
 });
+
+Then(
+  /^the Alpha entry fails with the reason ([a-z-]+)$/,
+  function (this: ScanWorld, reason: string) {
+    const entry = this.eventsOf("entry").find(
+      (one) => one.entry.name === "alpha",
+    );
+
+    assert.equal(entry?.entry.outcome, "failed");
+    assert.ok(entry?.entry.reason?.startsWith(`${reason} -`));
+  },
+);
+
+Then("only Beta is extracted", function (this: ScanWorld) {
+  assert.deepEqual(this.fakes.scanners.extracted, ["beta"]);
+});
+
+Then("only the Beta scanner is asked its version", function (this: ScanWorld) {
+  assert.deepEqual(this.fakes.scanners.versionProbes, ["beta"]);
+});
+
+Then(
+  "Alpha and Beta are extracted with the scanners alpha and beta",
+  function (this: ScanWorld) {
+    assert.deepEqual(this.fakes.scanners.extractedWith, ["alpha", "beta"]);
+  },
+);
 
 Then("the old Alpha scan is kept", function (this: ScanWorld) {
   assert.equal(

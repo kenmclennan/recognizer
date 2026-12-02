@@ -7,6 +7,7 @@ import type { PluginLimits, Say } from "../../shared/ports/process.js";
 export interface ExtractCall {
   root: string;
   language: string;
+  scanner: string;
   commit: string | null;
   modified: boolean | null;
   limits: PluginLimits;
@@ -32,14 +33,14 @@ export interface InstalledScanner {
 export interface ScannerQueries {
   discover(): { installed: number };
   installedPlugins(): InstalledScanner[];
-  detect(root: string, named: Record<string, string>): string[];
+  detect(root: string): string[];
   cachedExtraction(root: string, language: string): Extraction | null;
-  installedVersion(language: string): string | null;
+  installedVersion(scanner: string): string | null;
   cachedLanguages(root: string): string[];
   readCached(root: string, language: string): Repository | null;
   scanFile(root: string, language: string): string;
   previousProtocolNote(
-    language: string,
+    scanner: string,
   ): { scanner: string; text: string } | null;
 }
 

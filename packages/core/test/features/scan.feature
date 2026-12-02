@@ -28,6 +28,35 @@ Feature: Scanning a repository
     And the summary lists Alpha as failed and Beta as ok
     And the scan fails
 
+  Scenario: A language whose configured scanner is not installed fails without running a scanner
+    Given a repository with Alpha files and Beta files
+    And the config names the scanner "gone" for Alpha
+    When a full scan runs
+    Then the Alpha entry fails with the reason not-installed
+    And only Beta is extracted
+    And the scan fails
+
+  Scenario: A language whose configured scanner does not claim it fails without running a scanner
+    Given a repository with Alpha files and Beta files
+    And the config names the scanner "beta" for Alpha
+    When a full scan runs
+    Then the Alpha entry fails with the reason invalid-choice
+    And only Beta is extracted
+    And the scan fails
+
+  Scenario: A current scan asks no version of a language with no scanner choice
+    Given a repository with Alpha files and Beta files
+    And its Alpha scan is current at the repository's commit
+    And its Beta scan is current at the repository's commit
+    And the config names the scanner "gone" for Alpha
+    When an incremental scan runs
+    Then only the Beta scanner is asked its version
+
+  Scenario: Each language is extracted with the scanner chosen for it
+    Given a repository with Alpha files and Beta files
+    When a full scan runs
+    Then Alpha and Beta are extracted with the scanners alpha and beta
+
   Scenario: A ticked sensor runs after extraction and an unticked one does not
     Given a repository with Alpha files
     And a Tally sensor and a Margin sensor are registered
