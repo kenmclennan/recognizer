@@ -1,3 +1,4 @@
+import { Repository } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { changeAnswers, changeWorld } from "../look-change-answers";
 
@@ -106,6 +107,33 @@ describe("the shared views answers", () => {
         ],
         refused: ["views/x.json: unreadable"],
       },
+    });
+  });
+
+  it("answers view.staleness with a commit that could not be scanned when its documents are unseeded", () => {
+    const { ask } = answers({ present: Repository.empty });
+    const text = JSON.stringify({
+      schema_version: 4,
+      description: "d",
+      commit: "old1234",
+      steps: [{ kind: "pick", module: "lib/a.py" }],
+    });
+
+    expect(ask("view.staleness", { text, renames: [] })).toEqual({
+      ok: {
+        missing: [{ step: 1, kind: "pick", path: "lib/a.py", renamedTo: null }],
+        changed: null,
+        newlyRelevant: null,
+        unavailable: "commit old1234 could not be scanned",
+      },
+    });
+  });
+
+  it("answers view.drawn with why the change could not be read for an unseeded range", () => {
+    const { ask } = answers({ present: Repository.empty });
+
+    expect(ask("view.drawn", { base: "main", head: "topic" })).toEqual({
+      ok: { ok: false, reason: "the change could not be read" },
     });
   });
 });

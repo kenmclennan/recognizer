@@ -1,4 +1,10 @@
-import type { Repository } from "@recognizer/core";
+import {
+  Repository,
+  repositoryToWire,
+  unionScans,
+  viewStaleness,
+} from "@recognizer/core";
+import { parseViewFile } from "../../cli/src/adapters/filesystem/view-translator";
 import {
   type BranchesReply,
   type ChangeDetailReply,
@@ -10,7 +16,7 @@ import {
 } from "../src/commits-port";
 import type { ChangeRange } from "../src/views-port";
 import type { Answer } from "./look-draw";
-import { repositoryOfDocuments, wireScanOf } from "./scan-documents";
+import { repositoryOfDocuments } from "./scan-documents";
 import { changeMarks, classifyOpened } from "./unit/views-fake";
 
 export type ChangeWorld = {
@@ -105,11 +111,57 @@ export function changeAnswers(world: ChangeWorld, pages: Answer): Answer {
     return found === undefined ? null : repositoryOf(found);
   };
 
+  type Read = { ok: true; value: Repository } | { ok: false; reason?: string };
+
+  const scansAt = (commit: string): Read => {
+    const found = world.documents.get(commit);
+
+    return found === undefined
+      ? { ok: false, reason: world.reasons.get(commit) }
+      : {
+          ok: true,
+          value: Repository.join(
+            found.map((document) =>
+              repositoryOfDocuments([{ language: "python", document }]),
+            ),
+          ),
+        };
+  };
+
+  const drawnAt = (commit: string): Read =>
+    commit === world.present.currentCommit()
+      ? { ok: true, value: world.present }
+      : scansAt(commit);
+
+  const stalenessOf = (
+    text: string,
+    renames: { from: string; to: string }[],
+  ) => {
+    const parsed = parseViewFile(text);
+
+    if (!parsed.ok) {
+      return { error: `text is not a view: ${parsed.reason}` };
+    }
+
+    const { view } = parsed;
+    const read = view.commit === null ? null : scansAt(view.commit);
+
+    return {
+      ok: viewStaleness({
+        view,
+        now: world.present,
+        before: read?.ok ? read.value : null,
+        renames,
+        reason: read !== null && !read.ok ? (read.reason ?? null) : null,
+      }),
+    };
+  };
+
   const marksOf = (base: string, head: string) => {
     const found = world.ranges.get(`${base}..${head}`);
 
     if (found === undefined || found === null) {
-      return { ok: false, reason: "the change could not be read" };
+      return { ok: false as const, reason: "the change could not be read" };
     }
 
     const files = found.changes.filter((change) =>
@@ -117,7 +169,7 @@ export function changeAnswers(world: ChangeWorld, pages: Answer): Answer {
     ) as { status: ChangeStatus; path: string; from?: string }[];
 
     return {
-      ok: true,
+      ok: true as const,
       ...changeMarks(
         files,
         at(found.headCommit) ?? world.present,
@@ -210,40 +262,49 @@ export function changeAnswers(world: ChangeWorld, pages: Answer): Answer {
         return {
           ok: world.ranges.get(`${request.base}..${request.head}`) ?? null,
         };
-      case "view.scans": {
-        const found = world.documents.get(request.commit as string);
-
-        return {
-          ok:
-            found === undefined
-              ? {
-                  ok: false,
-                  reason: world.reasons.get(request.commit as string),
-                }
-              : {
-                  ok: true,
-                  scans: found.map((document) =>
-                    wireScanOf({
-                      file: "scan.python.json",
-                      language: "python",
-                      document,
-                    }),
-                  ),
-                },
-        };
-      }
-      case "view.marks": {
+      case "view.staleness":
+        return stalenessOf(
+          String(request.text),
+          request.renames as unknown as { from: string; to: string }[],
+        );
+      case "view.drawn": {
         const reply = marksOf(request.base as string, request.head as string);
 
+        if (!reply.ok) {
+          return {
+            ok: {
+              ok: false,
+              reason:
+                world.reasons.get(`${request.base}..${request.head}`) ??
+                reply.reason,
+            },
+          };
+        }
+
+        const range = world.ranges.get(
+          `${request.base}..${request.head}`,
+        ) as ChangeRange;
+        const head = drawnAt(range.headCommit as string);
+        const base = drawnAt(range.baseCommit as string);
+        const drawn = unionScans(
+          head.ok ? head.value : world.present,
+          base.ok ? base.value : null,
+          reply.files
+            .filter((one) => one.mark === "removed" && one.box === "base")
+            .map((one) => one.id),
+        );
+
         return {
-          ok: reply.ok
-            ? reply
-            : {
-                ok: false,
-                reason:
-                  world.reasons.get(`${request.base}..${request.head}`) ??
-                  reply.reason,
-              },
+          ok: {
+            ...reply,
+            drawn: repositoryToWire(drawn),
+            ...(!head.ok && head.reason !== undefined
+              ? { headUnreadable: head.reason }
+              : {}),
+            ...(!base.ok && base.reason !== undefined
+              ? { baseUnreadable: base.reason }
+              : {}),
+          },
         };
       }
       case "view.classify":

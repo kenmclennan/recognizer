@@ -1,7 +1,10 @@
+import { repositoryToWire } from "@recognizer/core";
 import { beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
+import { committedScan } from "../../../cli/test/support/index";
 import { collectFacts, FAKE_WORKER, here, webkit } from "../../src/look-page";
 import { digestOf, lookRoot, scanProgram } from "../look-root";
+import { repositoryOfDocuments } from "../scan-documents";
 
 const IDS = ["p/a.py", "p/b.py", "p/c.py", "p/d.py"];
 const TEXT = "def f():\n    return 1\n";
@@ -16,15 +19,40 @@ const SCAN = {
   foreign: [],
 };
 
+const ENVELOPE = committedScan();
+
+const DRAWN = repositoryToWire(
+  repositoryOfDocuments([
+    {
+      language: "python",
+      document: {
+        schema_version: ENVELOPE.schema_version,
+        scanner: ENVELOPE.scanner,
+        selection: ENVELOPE.selection,
+        calls: [],
+        test_imports: [],
+        ...SCAN,
+        modules: SCAN.modules.map((module) => ({
+          language: "python",
+          ...module,
+        })),
+        commit: null,
+        modified: null,
+      },
+    },
+  ]),
+);
+
 const scenario = () => ({
   config: "sensors:\n  structure: off\n",
   answers: {
     watch_views: null,
-    "view.marks": {
+    "view.drawn": {
       ok: {
         ok: true,
         files: [{ id: "p/a.py", mark: "modified", box: "current" }],
         unmatched: 0,
+        drawn: DRAWN,
       },
     },
   },

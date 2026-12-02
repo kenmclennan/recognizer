@@ -100,7 +100,7 @@ const renames = [{ from: "lib/deleted.py", to: "lib/e.py" }];
   click(two.q(".view-list"));
   click(itemOf(two, "stale"));
   await tick(3);
-  facts.reopened2 = { tray: two.tray().length, scans: two.asked("view.scans", (a) => a.commit === "old1234"), renames: two.asked("view.renames") };
+  facts.reopened2 = { tray: two.tray().length, scans: two.asked("view.staleness", (a) => JSON.parse(a.text).commit === "old1234"), renames: two.asked("view.renames") };
   two.update();
   await tick(3);
   const updated = JSON.parse(two.world.files.get("stale"));
@@ -131,7 +131,7 @@ const renames = [{ from: "lib/deleted.py", to: "lib/e.py" }];
 
   let release = () => {};
   const gate = new Promise((resolve) => { release = resolve; });
-  const three = await mount({ late: staleFile }, { documents }, { hold: (command, args) => command === "core_call" && args.op === "view.scans" && args.args.commit === "old1234" ? gate : undefined });
+  const three = await mount({ late: staleFile }, { documents }, { hold: (command, args) => command === "core_call" && args.op === "view.staleness" && JSON.parse(args.args.text).commit === "old1234" ? gate : undefined });
   click(three.q(".view-list"));
   click(three.q(".view-item"));
   await tick(3);
