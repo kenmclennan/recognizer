@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ScanTicks, tickedPhases } from "../../src/index.js";
+import { ScanIntent, ScanTicks } from "../../src/index.js";
 
 const ALL = ["unit", "integration", "web"];
 
@@ -212,14 +212,17 @@ describe("phasesFor with suites", () => {
   ];
 
   it("leaves a sensor out of sense when it is not in armed however its suites are ticked", () => {
-    const plan = tickedPhases(ticks({ suites: { crap: entry(ALL) } }), rows);
+    const plan = ScanIntent.tickedPhases(
+      ticks({ suites: { crap: entry(ALL) } }),
+      rows,
+    );
 
     expect(plan.sense).toEqual([]);
     expect(plan.suites).toEqual({});
   });
 
   it("leaves a sensor out of sense when it is in armed with no suite ticked", () => {
-    const plan = tickedPhases(
+    const plan = ScanIntent.tickedPhases(
       ticks({ armed: ["crap"], suites: { crap: entry([]) } }),
       rows,
     );
@@ -228,7 +231,7 @@ describe("phasesFor with suites", () => {
   });
 
   it("returns the ticked suites in config order for each armed sensor", () => {
-    const plan = tickedPhases(
+    const plan = ScanIntent.tickedPhases(
       ticks({
         armed: ["crap", "mutation"],
         suites: {

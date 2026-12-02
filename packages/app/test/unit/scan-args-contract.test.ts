@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { parseScanArgs, suitesForSense } from "recognizer";
+import { parseScanArgs, ScanIntent } from "recognizer";
 import { describe, expect, it } from "vitest";
 import type { FreshnessModel } from "../../src/freshness-text";
 import { OPEN_RUN } from "../../src/scan-freshness";
@@ -126,10 +126,12 @@ describe("the arguments the app hands the scan command", () => {
   });
 
   it("send no suites when none of the sensed sensors has any", () => {
-    expect(suitesForSense([], { crap: ["unit"] })).toBeUndefined();
-    expect(suitesForSense(["crap"], { crap: [] })).toBeUndefined();
-    expect(suitesForSense(["crap"], {})).toBeUndefined();
-    expect(suitesForSense(["structure"], { crap: ["unit"] })).toBeUndefined();
+    expect(ScanIntent.suitesForSense([], { crap: ["unit"] })).toBeUndefined();
+    expect(ScanIntent.suitesForSense(["crap"], { crap: [] })).toBeUndefined();
+    expect(ScanIntent.suitesForSense(["crap"], {})).toBeUndefined();
+    expect(
+      ScanIntent.suitesForSense(["structure"], { crap: ["unit"] }),
+    ).toBeUndefined();
   });
 });
 
