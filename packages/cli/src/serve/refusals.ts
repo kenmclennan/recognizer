@@ -1,9 +1,10 @@
 import {
   type Diagnosis,
+  EntryOutcome,
   type RunRecord,
+  readDiagnosis,
   sensorsInEffect,
 } from "@recognizer/core";
-import { readDiagnosis } from "../adapters/filesystem/diagnosis-translator.js";
 import { RunLogAdapter } from "../adapters/filesystem/run-log-adapter.js";
 import type { Io } from "../cli.js";
 import { manifestPorts } from "../manifest-ports.js";
@@ -61,14 +62,16 @@ export function refusalsOf(
         continue;
       }
 
-      if (entry.outcome === "failed") {
+      const outcome = new EntryOutcome(entry);
+
+      if (outcome.failed) {
         const at = Date.parse(record.finished ?? record.started);
         const modified = modifiedMs(name);
         const diagnosis = readDiagnosis(entry.diagnosis);
 
         if (!Number.isNaN(at) && (modified == null || at > modified)) {
           found[name] = {
-            reason: entry.reason ?? "failed",
+            reason: outcome.reason("failed"),
             ...(diagnosis === null ? {} : { diagnosis }),
             at,
           };

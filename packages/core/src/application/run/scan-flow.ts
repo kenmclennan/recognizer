@@ -1,4 +1,5 @@
 import type { Gap } from "../../domain/gap.js";
+import { EntryOutcome } from "../../domain/run/entry-outcome.js";
 import type { ScanOutcome } from "../../domain/run/scan-outcome.js";
 import type { ScanRequest } from "../../domain/run/scan-request.js";
 import {
@@ -326,14 +327,11 @@ export function* scanFlow(
       exit,
       exit === 0
         ? null
-        : {
-            sensor: recorder.firstFailedIsExtract()
-              ? "scan"
-              : (firstFailed?.name ?? "scan"),
-            suite: firstFailed?.diagnosis?.suite ?? null,
-            code: firstFailed?.diagnosis?.code ?? null,
-            reason: firstFailed?.reason ?? `recognizer scan exited ${exit}`,
-          },
+        : EntryOutcome.failureOf(
+            firstFailed,
+            recorder.firstFailedIsExtract(),
+            exit,
+          ),
       recorder.ranSummary(commit),
     );
 

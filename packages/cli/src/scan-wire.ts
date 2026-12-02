@@ -1,4 +1,8 @@
-import type { PluginEvent, ScanEvent } from "@recognizer/core";
+import {
+  EntryOutcome,
+  type PluginEvent,
+  type ScanEvent,
+} from "@recognizer/core";
 import type { Io } from "./cli.js";
 import {
   describeSummaryText,
@@ -81,18 +85,19 @@ function humanEntryText(
   event: Extract<ScanEvent, { type: "entry" }>,
 ): string | null {
   const { entry, phase } = event;
+  const outcome = new EntryOutcome(entry);
 
   if (phase === "extract") {
-    return entry.outcome === "ok" && event.file !== undefined
+    return outcome.ok && event.file !== undefined
       ? `${entry.name}: ${entry.modules} files, ${entry.edges} edges -> ${event.file}\n`
       : null;
   }
 
   if (phase === "describe") {
-    return entry.outcome === "ok" ? `described ${entry.name}\n` : null;
+    return outcome.ok ? `described ${entry.name}\n` : null;
   }
 
-  return `${entry.outcome === "ok" ? "ran" : entry.outcome} ${entry.name}\n`;
+  return `${outcome.word()} ${entry.name}\n`;
 }
 
 export function printEvent(event: ScanEvent, json: boolean, io: Io): void {

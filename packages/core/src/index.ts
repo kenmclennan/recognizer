@@ -321,6 +321,7 @@ export * from "./domain/run/active-run-repository.js";
 export * from "./domain/run/awake-clock.js";
 export * from "./domain/run/description-lines.js";
 export * from "./domain/run/earlier-failure.js";
+export * from "./domain/run/entry-outcome.js";
 export * from "./domain/run/estimate.js";
 export * from "./domain/run/findings-document-order.js";
 export * from "./domain/run/idle-phases.js";

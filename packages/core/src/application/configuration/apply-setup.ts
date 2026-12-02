@@ -4,6 +4,7 @@ import type {
   SetupEntry,
   SetupRunOutcome,
 } from "../../domain/configuration/setup-event.js";
+import { scanRefusalReason } from "../../domain/scan-status.js";
 import type {
   ConfigurationPorts,
   SetupDoctorReport,
@@ -56,7 +57,7 @@ export async function applySetup(
 
     return {
       status: "refused",
-      reason: status.refusal ?? "a scan is already running",
+      reason: scanRefusalReason(status),
     };
   }
 
