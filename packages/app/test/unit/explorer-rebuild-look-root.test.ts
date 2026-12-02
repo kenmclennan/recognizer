@@ -108,9 +108,9 @@ import { pageAnswers } from ${JSON.stringify(here("../test/look-answers.ts"))};
 import { changeAnswers, changeWorld } from ${JSON.stringify(here("../test/look-change-answers.ts"))};
 import { reviveLoaded } from ${JSON.stringify(here("../test/look-recording.ts"))};
 import { BranchListing, HistoryLog, PullRequests } from "@recognizer/core";
-const parseBranches = (text) => BranchListing.parse(text);
-const parseHistory = (text) => HistoryLog.parse(text);
-const parsePullRequests = (text) => PullRequests.parse(JSON.parse(text));
+const parseBranches = (text) => BranchListing.of(text).parsed();
+const parseHistory = (text) => HistoryLog.of(text).parsed();
+const parsePullRequests = (text) => PullRequests.of(JSON.parse(text)).parsed();
 ${FAKE_WORKER}
 const recordings = ${JSON.stringify(recordings)};
 

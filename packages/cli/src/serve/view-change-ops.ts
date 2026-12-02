@@ -159,7 +159,7 @@ export async function viewDrawn(
     marked.files
       .filter((one) => one.mark === "removed" && one.box === "base")
       .map((one) => one.id),
-  );
+  ).repository();
 
   return {
     ok: true,

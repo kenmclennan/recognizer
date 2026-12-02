@@ -22,7 +22,7 @@ const classifyChanges = (
 ) => ChangeClassification.ofChanges(changes, selections);
 const classifyOpened = (changes: FileChange[], marked: MarkedFile[]) =>
   ChangeClassification.ofOpened(changes, marked);
-const parseNameStatus = (stdout: string) => NameStatus.parse(stdout);
+const parseNameStatus = (stdout: string) => NameStatus.of(stdout).entries();
 
 function scan(
   modules: [string, "module" | "package"][],

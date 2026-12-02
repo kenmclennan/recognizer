@@ -10,7 +10,7 @@ import {
 } from "../../src/index.js";
 
 const MEMBER_MARKS_TEXT_LIMIT = MemberMarks.TEXT_LIMIT;
-const memberMarks = (input: MemberMarksInput) => MemberMarks.of(input);
+const memberMarks = (input: MemberMarksInput) => MemberMarks.of(input).byFile();
 
 interface DocumentMember {
   name: string;

@@ -28,13 +28,17 @@ export interface Parsed<Row> {
 export class HistoryLog {
   private static readonly REMOTES = new Set(["origin", "upstream"]);
 
-  private constructor() {}
+  private constructor(private readonly text: string) {}
 
-  static parse(text: string): Parsed<HistoryRow> {
+  static of(text: string): HistoryLog {
+    return new HistoryLog(text);
+  }
+
+  parsed(): Parsed<HistoryRow> {
     const rows: HistoryRow[] = [];
     let skipped = 0;
 
-    for (const record of text.split("\u001e")) {
+    for (const record of this.text.split("\u001e")) {
       if (record.trim() === "") {
         continue;
       }
@@ -63,7 +67,7 @@ export class HistoryLog {
         time: seconds,
         subject: subject ?? "",
         chips: HistoryLog.chipsOf(fields[6] ?? ""),
-        changes: NameStatus.ofLines(rest),
+        changes: NameStatus.ofLines(rest).entries(),
       });
     }
 
@@ -101,17 +105,21 @@ export class HistoryLog {
 }
 
 export class BranchListing {
-  private constructor() {}
+  private constructor(private readonly text: string) {}
 
-  static lineCount(text: string): number {
-    return text.split("\n").filter((line) => line !== "").length;
+  static of(text: string): BranchListing {
+    return new BranchListing(text);
   }
 
-  static parse(text: string): Parsed<BranchRow> {
+  lineCount(): number {
+    return this.text.split("\n").filter((line) => line !== "").length;
+  }
+
+  parsed(): Parsed<BranchRow> {
     const rows: BranchRow[] = [];
     let skipped = 0;
 
-    for (const line of text.split("\n")) {
+    for (const line of this.text.split("\n")) {
       if (line.trim() === "") {
         continue;
       }

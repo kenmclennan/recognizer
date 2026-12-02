@@ -292,7 +292,7 @@ export function changeAnswers(world: ChangeWorld, pages: Answer): Answer {
           reply.files
             .filter((one) => one.mark === "removed" && one.box === "base")
             .map((one) => one.id),
-        );
+        ).repository();
 
         return {
           ok: {

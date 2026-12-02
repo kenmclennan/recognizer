@@ -28,8 +28,8 @@ export class ListBranchesUseCase implements ListBranches {
     );
     return {
       defaultRef: this.ports.git.defaultRef(root),
-      total: Math.max(counted ?? 0, BranchListing.lineCount(result.text)),
-      ...BranchListing.parse(result.text),
+      total: Math.max(counted ?? 0, BranchListing.of(result.text).lineCount()),
+      ...BranchListing.of(result.text).parsed(),
     };
   }
 }

@@ -229,7 +229,7 @@ export function fakeViews(
               baseText: file.base_text,
               headText: file.head_text,
             })),
-          }),
+          }).byFile(),
         },
       };
     },
@@ -285,7 +285,7 @@ export function fakeViews(
         marked.value.files
           .filter((one) => one.mark === "removed" && one.box === "base")
           .map((one) => one.id),
-      );
+      ).repository();
 
       return {
         ok: true,

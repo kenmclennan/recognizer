@@ -2,13 +2,23 @@ import type { File } from "../file.js";
 import { Repository } from "../repository.js";
 
 export class ScanUnion {
-  private constructor() {}
+  private constructor(
+    private readonly head: Repository,
+    private readonly base: Repository | null,
+    private readonly removed: readonly string[],
+  ) {}
 
   static of(
     head: Repository,
     base: Repository | null,
     removed: readonly string[],
-  ): Repository {
+  ): ScanUnion {
+    return new ScanUnion(head, base, removed);
+  }
+
+  repository(): Repository {
+    const { head, base, removed } = this;
+
     if (base === null || removed.length === 0) {
       return head;
     }

@@ -31,6 +31,10 @@ export class ChangesAdapter implements Changes {
       return null;
     }
 
-    return MarkedChanges.of(NameStatus.parse(result.stdout), repository, base);
+    return MarkedChanges.of(
+      NameStatus.of(result.stdout).entries(),
+      repository,
+      base,
+    );
   }
 }

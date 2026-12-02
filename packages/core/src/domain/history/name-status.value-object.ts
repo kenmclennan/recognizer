@@ -3,9 +3,21 @@ import type { NameStatusEntry } from "../shared/git.port.js";
 export class NameStatus {
   private static readonly STATUSES = new Set(["A", "M", "D", "T"]);
 
-  private constructor() {}
+  private constructor(private readonly found: readonly NameStatusEntry[]) {}
 
-  static parse(stdout: string): NameStatusEntry[] {
+  static of(stdout: string): NameStatus {
+    return new NameStatus(NameStatus.parsed(stdout));
+  }
+
+  static ofLines(lines: readonly string[]): NameStatus {
+    return new NameStatus(NameStatus.lineEntries(lines));
+  }
+
+  entries(): NameStatusEntry[] {
+    return [...this.found];
+  }
+
+  private static parsed(stdout: string): NameStatusEntry[] {
     const fields = stdout.split("\0");
     const entries: NameStatusEntry[] = [];
     let index = 0;
@@ -44,7 +56,7 @@ export class NameStatus {
     return entries;
   }
 
-  static ofLines(lines: readonly string[]): NameStatusEntry[] {
+  private static lineEntries(lines: readonly string[]): NameStatusEntry[] {
     const changes: NameStatusEntry[] = [];
 
     for (const line of lines) {
@@ -60,7 +72,7 @@ export class NameStatus {
         continue;
       }
 
-      const [entry] = NameStatus.parse(`${fields.join("\0")}\0`);
+      const [entry] = NameStatus.parsed(`${fields.join("\0")}\0`);
 
       if (entry !== undefined) {
         changes.push(entry);
