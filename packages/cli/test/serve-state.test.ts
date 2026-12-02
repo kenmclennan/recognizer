@@ -1394,6 +1394,47 @@ describe("serve repository watch poll", () => {
     await root.close();
   });
 
+  it("a_config_made_invalid_publishes_unread", async () => {
+    const { root, folder } = describedFolder();
+    const watch = (await root.call("repository.watch", { repository: folder }))
+      .ok;
+
+    await untilState(
+      root,
+      watch,
+      (state) => state.descriptions.kind === "read",
+    );
+
+    root.io.files.writeFile(
+      `${folder}/.recognizer/config.yaml`,
+      "sensors: [\n",
+    );
+
+    const unread = await untilState(
+      root,
+      watch,
+      (state) => state.descriptions.kind === "unread",
+    );
+
+    expect(unread.descriptions).toEqual({ kind: "unread" });
+
+    root.io.files.writeFile(
+      `${folder}/.recognizer/config.yaml`,
+      "sensors: {}\n",
+    );
+
+    const read = await untilState(
+      root,
+      watch,
+      (state) => state.descriptions.kind === "read",
+    );
+
+    expect(read.descriptions.described).toEqual(["m0.py"]);
+
+    await root.call("repository.unwatch", { watch });
+    await root.close();
+  });
+
   it("a_poll_answer_that_began_before_an_adoption_is_dropped", async () => {
     let release: (answer: ScanChangesPoll) => void = () => {};
     const answered = new Promise<ScanChangesPoll>((resolve) => {

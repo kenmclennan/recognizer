@@ -1,5 +1,6 @@
 export type { ResponsibilitiesRepository } from "../../domain/describing/responsibilities-repository.js";
 
+import type { ConfigRepository } from "../../domain/config-repository.js";
 import {
   type LineStatusReason,
   lineStatus,
@@ -7,6 +8,7 @@ import {
 import { InvalidRequest } from "../../domain/invalid-request.js";
 import type { StructureRepository } from "../../domain/structure-repository.js";
 import type { DescribingPorts } from "./internal/describing-ports.js";
+import { requireValidConfig } from "./internal/valid-config.js";
 import type { Describer } from "./ports/describer.js";
 
 export type ResponsibilityStateView =
@@ -24,6 +26,7 @@ export interface ResponsibilityStatePorts {
   structure: Pick<StructureRepository, "read">;
   describer: Pick<Describer, "locate">;
   responsibilities: Pick<DescribingPorts["responsibilities"], "readWithTime">;
+  config: Pick<ConfigRepository, "invalidReasons">;
 }
 
 export function readResponsibilityStates(
@@ -42,6 +45,7 @@ export function readResponsibilityStates(
     const lines = stamped.responsibilities;
 
     describedAtMs = stamped.modifiedAtMs;
+    requireValidConfig(ports.config, root);
     const describer = ports.describer.locate(root).describer;
     const hashes = ports.structure.read(root).scannedHashes();
 

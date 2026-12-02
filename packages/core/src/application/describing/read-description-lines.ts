@@ -1,6 +1,7 @@
 import { InvalidRequest } from "../../domain/invalid-request.js";
 import type { DescriptionLines } from "../../domain/run/description-lines.js";
 import { lineKindOf } from "./describe-gap.js";
+import { requireValidConfig } from "./internal/valid-config.js";
 import type { ResponsibilityStatePorts } from "./read-responsibility-states.js";
 
 export function readDescriptionLines(
@@ -8,6 +9,8 @@ export function readDescriptionLines(
   root: string,
 ): DescriptionLines {
   try {
+    requireValidConfig(ports.config, root);
+
     const describer = ports.describer.locate(root).describer;
 
     if (describer === null) {

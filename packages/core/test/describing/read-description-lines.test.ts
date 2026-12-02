@@ -5,7 +5,7 @@ import { DescribingWorld, ROOT } from "./describing-world.js";
 
 function setup() {
   const world = new DescribingWorld();
-  const { structure } = createFakes();
+  const { structure, config } = createFakes();
   const ids = ["a.py", "b.py", "c.py"];
 
   structure.save(ROOT, "python", world.repository(...ids));
@@ -14,10 +14,12 @@ function setup() {
     structure,
     describer: world.describer,
     responsibilities: world.responsibilities,
+    config,
   };
 
   return {
     world,
+    config,
     ids,
     ports,
     lines: () => readDescriptionLines(ports, ROOT),
@@ -43,6 +45,18 @@ describe("readDescriptionLines", () => {
     const { world, lines } = setup();
 
     world.describer.registered = false;
+
+    expect(lines()).toEqual({ kind: "unread" });
+  });
+
+  it("an invalid config reads unread", () => {
+    const { world, config, lines } = setup();
+
+    world.line("a.py", { sourceHash: "scan-a.py" });
+
+    expect(lines()).toMatchObject({ kind: "read" });
+
+    config.invalid = ["describer must be an object"];
 
     expect(lines()).toEqual({ kind: "unread" });
   });
