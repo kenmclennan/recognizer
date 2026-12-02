@@ -1,11 +1,15 @@
 import { resolve } from "node:path";
-import { type ScanOutcome, type ScanRequest, scanSync } from "@recognizer/core";
+import {
+  exitOf as coreExitOf,
+  type ScanOutcome,
+  type ScanRequest,
+  scanSync,
+} from "@recognizer/core";
 import type { Io } from "./cli.js";
 import type { ConfigRead } from "./config-parse.js";
 import { InputError } from "./errors.js";
 import { requireBy } from "./run-log.js";
 import { createScanContainer, syncScanPorts } from "./scan-container.js";
-import { REFUSED_EXIT } from "./scan-marker.js";
 import { parseModuleScope, parseScanArgs } from "./scan-phases.js";
 import { printEvent } from "./scan-wire.js";
 
@@ -58,27 +62,17 @@ export function requestFrom(
 }
 
 export function exitOf(outcome: ScanOutcome): number {
-  if (outcome.status === "finished") {
-    return 0;
+  const exit = coreExitOf(outcome);
+
+  if ("code" in exit) {
+    return exit.code;
   }
 
-  if (outcome.status === "refused") {
-    return outcome.reason === "lock" ? REFUSED_EXIT : 4;
+  if ("invalid" in exit) {
+    throw new InputError(exit.invalid);
   }
 
-  if (outcome.status === "stopped") {
-    return 143;
-  }
-
-  if (outcome.reason === "phases") {
-    return 1;
-  }
-
-  if (outcome.reason === "invalid-request") {
-    throw new InputError(outcome.messages);
-  }
-
-  throw outcome.error ?? new Error("scan crashed");
+  throw exit.crashed;
 }
 
 export async function scanMain(argv: string[], io: Io): Promise<number> {
