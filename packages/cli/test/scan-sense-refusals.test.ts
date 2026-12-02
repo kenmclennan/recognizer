@@ -103,7 +103,7 @@ describe("recognizer scan --sense refusals", () => {
 
     expect(code).toBe(2);
     expect(err).toContain(
-      "duplication is part of structural analysis and runs with every scan\n",
+      "duplication is not a sensor: the structure sensor checks it, set under sensors.structure.duplication\n",
     );
   });
 

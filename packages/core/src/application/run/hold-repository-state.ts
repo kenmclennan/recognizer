@@ -7,7 +7,6 @@ import type {
   StoredOverlay,
 } from "../../domain/findings-repository.js";
 import { InvalidEntity } from "../../domain/invalid-entity.js";
-import type { LanguageRule } from "../../domain/language-rule.js";
 import type { PolicyRepository } from "../../domain/policy-repository.js";
 import { Repository } from "../../domain/repository.js";
 import type {
@@ -28,6 +27,10 @@ import {
   outcomesAfter,
   type PluginOutcome,
 } from "../../domain/run/plugin-outcome.js";
+import {
+  limitsFromSettings,
+  type PublishedLimits,
+} from "../../domain/run/published-limits.js";
 import type { RepositoryState } from "../../domain/run/repository-state.js";
 import { ResultFreshness } from "../../domain/run/result-freshness.js";
 import {
@@ -47,10 +50,6 @@ import {
   sensorRowStateOf,
 } from "../../domain/run/sensor-row-state.js";
 import {
-  type AnalysisDescriptor,
-  analysisDescriptorOf,
-} from "../../domain/run/structural-analysis.js";
-import {
   NO_STRUCTURE_CHANGES,
   type StructureRowChanges,
   structureRowStateOf,
@@ -58,7 +57,6 @@ import {
 import { unreadableFindingsOf } from "../../domain/run/unreadable-findings.js";
 import type { RunLogRepository } from "../../domain/run-log-repository.js";
 import type { Measured } from "../../domain/scan-plan.js";
-import type { SensorFindingsHeader } from "../../domain/sensor-findings.js";
 import type { StructureRepository } from "../../domain/structure-repository.js";
 import {
   DEFAULT_STRUCTURE_SETTINGS,
@@ -78,7 +76,6 @@ import { buildFreshness } from "../sensing/freshness.js";
 import { freshnessScope, sensorStale } from "../sensing/sensor-freshness.js";
 import type { Clock } from "../shared/ports/clock.js";
 import type { CurrentTests } from "./ports/current-tests.js";
-import type { PublishedRules } from "./ports/published-rules.js";
 import { workOutFreshness } from "./work-out-freshness.js";
 
 export interface HeldCatalog {
@@ -99,7 +96,6 @@ export interface RepositoryStateDependencies {
   responsibilities: ResponsibilitiesRepository;
   describer: ResponsibilityStatePorts["describer"];
   currentTests: CurrentTests;
-  languages: PublishedRules;
   clock: Clock;
 }
 
@@ -191,14 +187,11 @@ export class RepositoryStateHolder {
   private descriptions: DescriptionLines = { kind: "unread" };
   private descriptionsKey: string | null = null;
   private installedReads = 0;
-  private languageRules: LanguageRule[] | null = null;
-  private analysis: AnalysisDescriptor = analysisDescriptorOf(
+  private limits: PublishedLimits = limitsFromSettings(
     DEFAULT_STRUCTURE_SETTINGS,
   );
   private structureSettings: StructureSettings | "off" =
     DEFAULT_STRUCTURE_SETTINGS;
-  private structureDocument: SensorFindingsHeader | null = null;
-  private structureModifiedMs: number | null = null;
   private testsDigest: string | null | undefined = undefined;
   private lastGoodTestsDigest: string | null = null;
   private unknownDigestReads = 0;
@@ -292,7 +285,6 @@ export class RepositoryStateHolder {
   rereadInstalled(): void {
     this.installed = null;
     this.catalogNames = null;
-    this.languageRules = null;
     this.installedReads += 1;
     this.refresh();
   }
@@ -324,27 +316,9 @@ export class RepositoryStateHolder {
     this.readInputs();
     this.readPlanInputs();
     this.readDescriptions();
-    this.readLanguageRules();
-    this.analysis = analysisDescriptorOf(
-      this.structureSettings,
-      this.structureDocument,
-      this.languageRules ?? [],
-      this.structureModifiedMs,
-    );
+    this.limits = limitsFromSettings(this.structureSettings);
     this.workOutFreshness();
     this.publish();
-  }
-
-  private readLanguageRules(): void {
-    if (this.languageRules !== null) {
-      return;
-    }
-
-    try {
-      this.languageRules = this.deps.languages.rules();
-    } catch {
-      this.languageRules = null;
-    }
   }
 
   private readRun(): void {
@@ -544,18 +518,6 @@ export class RepositoryStateHolder {
     );
   }
 
-  private readStructureModifiedMs(): number | null {
-    if (this.structureDocument === null) {
-      return null;
-    }
-
-    try {
-      return this.deps.findings.modifiedMs(this.root, "structure");
-    } catch {
-      return null;
-    }
-  }
-
   private readResults(): void {
     let stored: StoredFindings[];
 
@@ -564,14 +526,6 @@ export class RepositoryStateHolder {
     } catch {
       return;
     }
-
-    const structure = stored.find((one) => one.name === "structure");
-
-    this.structureDocument =
-      structure !== undefined && structure.status !== "invalid"
-        ? structure.document
-        : null;
-    this.structureModifiedMs = this.readStructureModifiedMs();
 
     const invalidOverlays = this.readOverlays();
     const unreadable = unreadableFindingsOf(stored);
@@ -1058,7 +1012,7 @@ export class RepositoryStateHolder {
       unreadableReports: this.unreadableReports,
       inputsDigest: this.inputsDigest,
       planInputsDigest: this.planInputs,
-      analysis: this.analysis,
+      limits: this.limits,
       rows: this.rows,
       unreadable: Object.fromEntries(
         this.brokenSensors().flatMap(({ name, reason }) =>

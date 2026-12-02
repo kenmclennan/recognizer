@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  analysisDescriptorOf,
-  DEFAULT_STRUCTURE_SETTINGS,
-  type LanguageRule,
-  uncheckedKindsOf,
-} from "../../src/index.js";
+import { type LanguageRule, uncheckedKindsOf } from "../../src/index.js";
 
 const ALL = ["test-file", "supertype", "private-import"];
 
@@ -86,17 +81,5 @@ describe("uncheckedKindsOf", () => {
         }),
       ),
     ).toEqual(["supertype", "private-import"]);
-  });
-});
-
-describe("analysisDescriptorOf unchecked", () => {
-  it("publishes the three kinds with structure off", () => {
-    expect(analysisDescriptorOf("off").unchecked).toEqual(ALL);
-  });
-
-  it("publishes the three kinds with the default structure settings", () => {
-    expect(analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS).unchecked).toEqual(
-      ALL,
-    );
   });
 });

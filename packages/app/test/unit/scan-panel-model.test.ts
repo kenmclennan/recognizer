@@ -2340,11 +2340,19 @@ describe("scanPanel estimate line", () => {
         arguments: [],
         outcome: "ok",
         exit: 0,
-        analysis_ms: 6000,
         phases: [
           {
             phase: "sense",
             entries: [
+              {
+                name: "structure",
+                command: ["x"],
+                status: 0,
+                outcome: "ok",
+                duration_ms: 6000,
+                modules: 3,
+                stderr: "",
+              },
               {
                 name: "mutation",
                 command: ["x"],
@@ -2442,7 +2450,7 @@ describe("scanPanel estimate line", () => {
 
     expect(model.estimate?.text).toBe("About 3 min");
     expect(model.estimate?.title).toBe(
-      "Structural analysis: <1 min (last run)\nMutation: 3 min (3 functions at recent pace)",
+      "Structural analysis: <1 min (3 files at recent pace)\nMutation: 3 min (3 functions at recent pace)",
     );
   });
 

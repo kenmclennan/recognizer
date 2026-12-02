@@ -235,7 +235,6 @@ export class Service {
               root,
             ),
         },
-        languages: installedLanguages(this.shared),
         clock: new ClockAdapter(this.shared),
       }),
       (message) => this.write(message),

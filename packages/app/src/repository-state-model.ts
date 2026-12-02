@@ -168,7 +168,7 @@ export function panelChanged(
       state.unreadableReports,
       state.inputsDigest,
       state.planInputsDigest,
-      state.analysis,
+      state.limits,
       state.rows,
       lastFinishedAt(state),
     ]);
@@ -234,7 +234,7 @@ export function installedSensorsOf(state: RepositoryState): InstalledSensors {
     });
   }
 
-  return { status: "ok", sensors, limits: state.analysis.limits };
+  return { status: "ok", sensors, limits: state.limits };
 }
 
 export function storedResultsOf(documents: ResultDocuments): StoredResults {

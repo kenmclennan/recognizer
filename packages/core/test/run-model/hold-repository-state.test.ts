@@ -3,20 +3,17 @@ import {
   DEFAULT_STRUCTURE_SETTINGS,
   type DescriptionLines,
   type FindingEntry,
-  type LanguageRule,
   NO_CHANGES,
   type Overlay,
   type PendingStart,
   type RepositoryState,
   RepositoryStateHolder,
   type RunReport,
-  uncheckedKindsOf,
 } from "../../src/index.js";
 import {
   createFakes,
   repositoryStateDependenciesOf,
 } from "../fakes/container.js";
-import { FIXTURE_LANGUAGES } from "../fakes/fixture-languages.js";
 import {
   fakesWith,
   findingsOf,
@@ -856,52 +853,16 @@ describe("repository state holder", () => {
     expect(digests.size).toBe(4);
   });
 
-  it("publishes_the_structural_analysis_and_republishes_its_limits_when_the_config_changes", () => {
+  it("publishes_the_function_limits_and_republishes_them_when_the_config_changes", () => {
     const fakes = fakesWith("tally");
     const holder = holderOver(fakes);
 
     holder.refresh();
 
     const first = holder.current();
-    const { manifest, limits } = first.analysis;
 
-    expect(manifest.display).toBe("Structural analysis");
-    expect(manifest.listed).toBe(false);
-    expect(manifest.runsTests).toBe(false);
-    expect(manifest.scoped).toBe(false);
-    expect(manifest.findings).toEqual([]);
-    expect(manifest.settings).toEqual([]);
-    expect(manifest.metrics).toEqual([
-      {
-        name: "complexity",
-        label: "cc",
-        title: "Complexity",
-        help: "Cyclomatic complexity of each function.",
-        type: "count",
-        granularity: "member",
-        bad: "high",
-      },
-      {
-        name: "function_length",
-        label: "len",
-        title: "Function length",
-        help: "Lines in each function's body.",
-        type: "count",
-        granularity: "member",
-        bad: "high",
-      },
-      {
-        name: "duplication",
-        label: "dup",
-        title: "Duplication",
-        help: "Lines in each file repeated elsewhere.",
-        type: "count",
-        granularity: "module",
-        bad: "high",
-      },
-    ]);
-    expect(limits.longFunction).toBe(20);
-    expect(limits.cells[0]?.value).toBe(10);
+    expect(first.limits.longFunction).toBe(20);
+    expect(first.limits.cells[0]?.value).toBe(10);
 
     holder.refresh();
     expect(holder.current().revision).toBe(first.revision);
@@ -915,126 +876,14 @@ describe("repository state holder", () => {
     holder.refresh();
 
     expect(holder.current().revision).toBe(first.revision + 1);
-    expect(holder.current().analysis.limits.longFunction).toBe(30);
-    expect(holder.current().analysis.limits.cells[0]?.value).toBe(15);
-    expect(holder.current().analysis.manifest).toEqual(manifest);
+    expect(holder.current().limits.longFunction).toBe(30);
+    expect(holder.current().limits.cells[0]?.value).toBe(15);
 
     holder.refresh();
     expect(holder.current().revision).toBe(first.revision + 1);
   });
 
-  it("publishes_the_unchecked_rule_kinds_without_counting_a_quiet_refresh_as_a_change", () => {
-    const holder = holderOver(fakesWith("tally"));
-
-    holder.refresh();
-
-    const first = holder.current();
-
-    expect(first.analysis.unchecked).toEqual([
-      "test-file",
-      "supertype",
-      "private-import",
-    ]);
-
-    holder.refresh();
-
-    expect(holder.current().revision).toBe(first.revision);
-  });
-
-  it("publishes_the_metrics_the_stored_structure_document_did_not_measure", () => {
-    const fakes = fakesWith("tally");
-    const holder = holderOver(fakes);
-    const measured = {
-      duplication: { threshold: 1 },
-      complexity_limit: 10,
-    };
-
-    fakes.findings.save(
-      ROOT,
-      findingsOf("structure", {}, { settings: { complexity_limit: 10 } }),
-    );
-    holder.refresh();
-
-    expect(holder.current().analysis.unmeasured).toEqual(["duplication"]);
-
-    const before = holder.current().revision;
-
-    fakes.findings.save(
-      ROOT,
-      findingsOf("structure", {}, { settings: measured }),
-    );
-    holder.refresh();
-
-    expect(holder.current().analysis.unmeasured).toEqual([]);
-    expect(holder.current().revision).toBe(before + 1);
-
-    holder.refresh();
-
-    expect(holder.current().revision).toBe(before + 1);
-
-    fakes.findings.invalidate("structure");
-    holder.refresh();
-
-    expect(holder.current().analysis.unmeasured).toEqual([]);
-
-    fakes.findings.save(ROOT, findingsOf("structure", {}));
-    holder.refresh();
-
-    expect(holder.current().analysis.unmeasured).toEqual([
-      "duplication",
-      "complexity",
-    ]);
-
-    fakes.config.held = "sensors:\n  structure: off\n";
-    fakes.config.settings = "off";
-    holder.refresh();
-
-    expect(holder.current().analysis.unmeasured).toEqual([]);
-  });
-
-  it("publishes_the_structure_status_from_the_held_settings_and_document", () => {
-    const fakes = fakesWith("tally");
-    const holder = holderOver(fakes);
-
-    expect(holder.current().analysis.status).toEqual({ status: "not run" });
-
-    fakes.findings.save(ROOT, findingsOf("structure", {}));
-    holder.refresh();
-
-    const ran = holder.current();
-
-    expect(ran.analysis.status).toMatchObject({
-      status: "ran",
-      commit: "c0ffee",
-    });
-
-    holder.refresh();
-
-    expect(holder.current().revision).toBe(ran.revision);
-
-    fakes.findings.save(ROOT, findingsOf("structure", {}, { commit: "beef" }));
-    holder.refresh();
-
-    expect(holder.current().analysis.status).toMatchObject({
-      status: "ran",
-      commit: "beef",
-    });
-    expect(holder.current().revision).toBe(ran.revision + 1);
-
-    fakes.findings.invalidate("structure");
-    holder.refresh();
-
-    expect(holder.current().analysis.status).toEqual({ status: "not run" });
-
-    fakes.findings.save(ROOT, findingsOf("structure", {}));
-    fakes.config.held = "sensors:\n  structure: off\n";
-    fakes.config.settings = "off";
-    holder.refresh();
-
-    expect(holder.current().analysis.status).toEqual({ status: "off" });
-  });
-
-  it("a registered structure sensor holds one row, lists once in the registry and keeps the analysis row's document", () => {
+  it("a registered structure sensor holds one row and lists once in the registry", () => {
     const fakes = fakesWith("tally", "structure");
     const holder = holderOver(fakes);
 
@@ -1046,7 +895,6 @@ describe("repository state holder", () => {
       ({ name }) => name === "structure",
     );
 
-    expect(state.analysis.status).toMatchObject({ status: "ran" });
     expect(state.rows.structure).toBe("ran");
     expect(entries).toHaveLength(1);
     expect(entries[0]?.registered).toBe(true);
@@ -1068,84 +916,22 @@ describe("repository state holder", () => {
     expect(state.freshness).toHaveProperty("structure");
   });
 
-  it("a_ran_structure_status_carries_the_files_modified_time", () => {
+  it("an_invalid_structure_file_is_a_failed_row_until_a_valid_one_is_saved", () => {
     const fakes = fakesWith("tally");
     const holder = holderOver(fakes);
 
-    holder.refresh();
-
-    expect(holder.current().analysis.status).toEqual({ status: "not run" });
-
-    fakes.findings.stamp("structure", 1234);
-    fakes.findings.save(ROOT, findingsOf("structure", {}));
-    holder.refresh();
-
-    const first = holder.current();
-
-    expect(first.analysis.status).toMatchObject({
-      status: "ran",
-      modifiedMs: 1234,
-    });
-
-    fakes.findings.stamp("structure", 5678);
-    holder.refresh();
-
-    expect(holder.current().analysis.status).toMatchObject({
-      status: "ran",
-      modifiedMs: 5678,
-    });
-    expect(holder.current().revision).toBe(first.revision + 1);
-
-    holder.refresh();
-
-    expect(holder.current().revision).toBe(first.revision + 1);
-  });
-
-  it("an_unstamped_structure_file_publishes_a_null_modified_time", () => {
-    const fakes = fakesWith("tally");
-    const holder = holderOver(fakes);
-
-    fakes.findings.save(ROOT, findingsOf("structure", {}));
-    holder.refresh();
-
-    expect(holder.current().analysis.status).toMatchObject({
-      status: "ran",
-      modifiedMs: null,
-    });
-
-    fakes.findings.stamp("structure", 99);
-    fakes.findings.modifiedMs = () => {
-      throw new Error("stat failed");
-    };
-    holder.refresh();
-
-    expect(holder.current().analysis.status).toMatchObject({
-      status: "ran",
-      modifiedMs: null,
-    });
-  });
-
-  it("an_invalid_structure_file_carries_no_modified_time", () => {
-    const fakes = fakesWith("tally");
-    const holder = holderOver(fakes);
-
-    fakes.findings.stamp("structure", 1234);
     fakes.findings.invalidate("structure");
     holder.refresh();
 
-    expect(holder.current().analysis.status).toEqual({ status: "not run" });
     expect(holder.current().rows.structure).toBe("failed");
 
     fakes.findings.save(ROOT, findingsOf("structure", {}));
     holder.refresh();
 
-    expect(holder.current().analysis.status).toMatchObject({
-      status: "ran",
-      modifiedMs: 1234,
-    });
+    expect(holder.current().rows.structure).toBe("ran");
   });
 
-  it("judges_the_structure_sensor_on_defaults_when_the_config_cannot_be_parsed", () => {
+  it("judges_the_function_limits_on_defaults_when_the_config_cannot_be_parsed", () => {
     const fakes = fakesWith("tally");
     const holder = holderOver(fakes);
 
@@ -1153,19 +939,19 @@ describe("repository state holder", () => {
     fakes.config.settings = "off";
     holder.refresh();
 
-    expect(holder.current().analysis.status).toEqual({ status: "off" });
+    expect(holder.current().limits.cells[0]?.value).toBeNull();
 
     fakes.config.held = "sensors: [";
     fakes.config.failSettings = true;
     holder.refresh();
 
-    expect(holder.current().analysis.status).toEqual({ status: "not run" });
+    expect(holder.current().limits.cells[0]?.value).toBe(10);
 
     fakes.config.failSettings = false;
     fakes.config.held = "sensors:\n  structure: off\n# again\n";
     holder.refresh();
 
-    expect(holder.current().analysis.status).toEqual({ status: "off" });
+    expect(holder.current().limits.cells[0]?.value).toBeNull();
   });
 
   it("a_stage_and_estimate_reach_the_snapshot", () => {
@@ -2145,7 +1931,6 @@ describe("repository state holder installed facts", () => {
       holder.refresh();
 
       expect(holder.current().rows.structure).toBe("failed");
-      expect(holder.current().analysis.status).toEqual({ status: "off" });
     });
 
     it("an_invalid_findings_file_is_failed_even_with_no_entry_held", () => {
@@ -2267,106 +2052,6 @@ describe("repository state holder installed facts", () => {
         spare: "off",
         tally: "ran",
       });
-    });
-  });
-
-  describe("unchecked kinds per language", () => {
-    const expectedTable = () => {
-      const names = [
-        ...new Set(FIXTURE_LANGUAGES.map(({ name }) => name)),
-      ].sort();
-
-      return names
-        .map((language) => {
-          const rules = FIXTURE_LANGUAGES.filter(
-            ({ name }) => name === language,
-          );
-          const supplied = (kind: string) =>
-            rules.some((rule) => !uncheckedKindsOf(rule).includes(kind));
-
-          const display = rules.find(
-            (rule) => rule.display !== undefined && rule.display !== "",
-          )?.display;
-
-          return {
-            language,
-            display: display ?? language,
-            unchecked: ["test-file", "supertype", "private-import"].filter(
-              (kind) => !supplied(kind),
-            ),
-          };
-        })
-        .filter(({ unchecked }) => unchecked.length > 0);
-    };
-
-    it("publishes the real table from the committed language rules", () => {
-      const holder = holderOver(fakesWith());
-
-      expect(holder.current().analysis.uncheckedByLanguage).toEqual(
-        expectedTable(),
-      );
-      expect(holder.current().analysis.uncheckedByLanguage).toHaveLength(5);
-    });
-
-    it("publishes nothing when no scanner publishes a rule", () => {
-      const fakes = fakesWith();
-
-      fakes.languages.given = [];
-
-      expect(holderOver(fakes).current().analysis.uncheckedByLanguage).toEqual(
-        [],
-      );
-    });
-
-    it("reads the rules once and again only after rereadInstalled", () => {
-      const fakes = fakesWith();
-      const holder = holderOver(fakes);
-      const before = holder.current();
-
-      fakes.languages.given = [];
-      holder.refresh();
-
-      expect(holder.current().analysis.uncheckedByLanguage).toEqual(
-        before.analysis.uncheckedByLanguage,
-      );
-
-      holder.rereadInstalled();
-
-      expect(holder.current().analysis.uncheckedByLanguage).toEqual([]);
-      expect(holder.current().revision).toBe(before.revision + 1);
-    });
-
-    it("leaves the revision alone on a quiet refresh", () => {
-      const holder = holderOver(fakesWith());
-      const before = holder.current().revision;
-
-      holder.refresh();
-
-      expect(holder.current().revision).toBe(before);
-    });
-
-    it("publishes nothing on a failed read and retries on the next refresh", () => {
-      const fakes = fakesWith();
-      let failing = true;
-
-      fakes.languages.rules = (): LanguageRule[] => {
-        if (failing) {
-          throw new Error("unreadable");
-        }
-
-        return FIXTURE_LANGUAGES;
-      };
-
-      const holder = holderOver(fakes);
-
-      expect(holder.current().analysis.uncheckedByLanguage).toEqual([]);
-
-      failing = false;
-      holder.refresh();
-
-      expect(holder.current().analysis.uncheckedByLanguage).toEqual(
-        expectedTable(),
-      );
     });
   });
 });

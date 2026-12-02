@@ -19,7 +19,7 @@ Feature: Sensor selection, planning and rows
   Scenario: Duplication is refused
     Given a Tally sensor and a Margin sensor are installed and registered
     When sensors are selected for "duplication"
-    Then the sensor request is refused with "duplication is part of structural analysis and runs with every scan"
+    Then the sensor request is refused with "duplication is not a sensor: the structure sensor checks it, set under sensors.structure.duplication"
 
   Scenario: An unknown name lists the registered sensors
     Given a Tally sensor and a Margin sensor are installed and registered

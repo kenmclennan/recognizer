@@ -54,7 +54,7 @@ describe("the scan driver and duplication", () => {
       2,
     );
     expect(fake.err()).toContain(
-      "duplication is part of structural analysis and runs with every scan",
+      "duplication is not a sensor: the structure sensor checks it, set under sensors.structure.duplication",
     );
   });
 });

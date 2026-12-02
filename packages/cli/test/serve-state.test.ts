@@ -468,37 +468,6 @@ describe("serve repository state", () => {
     await root.close();
   });
 
-  it("the_structure_status_carries_the_files_modified_time", async () => {
-    const { root, repository } = typescriptScenario();
-    const file = `${repository}/.recognizer/cache/findings/structure.json`;
-
-    root.io.files.writeFile(
-      file,
-      JSON.stringify({
-        findings_version: 1,
-        sensor: { name: "structure", version: "1" },
-        commit: "c0ffee",
-        modified: false,
-        settings: {},
-        findings: [],
-      }),
-    );
-
-    const stamp = root.io.files.modified(file);
-    const watch = (await root.call("repository.watch", { repository })).ok;
-    const seen = await untilState(
-      root,
-      watch,
-      (state) => state.analysis.status.status === "ran",
-    );
-
-    expect(stamp).not.toBeNull();
-    expect(seen.analysis.status.modifiedMs).toBe(stamp);
-
-    await root.call("repository.unwatch", { watch });
-    await root.close();
-  });
-
   it("repository_watch_streams_revisions_through_a_long_run", async () => {
     const gate = new Gate();
     const { root, repository } = typescriptScenario({
@@ -1025,7 +994,7 @@ describe("serve repository state", () => {
       await root.call("scan.estimate", {
         repository,
         intent: { describe: false, sense: ["structure"] },
-        planWork: {},
+        planWork: { structure: 3 },
         parts: [
           {
             key: "structure",

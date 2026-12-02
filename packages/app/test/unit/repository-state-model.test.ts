@@ -1,6 +1,6 @@
 import {
-  analysisDescriptorOf,
   DEFAULT_STRUCTURE_SETTINGS,
+  limitsFromSettings,
   type PluginRunView,
   type RepositoryState,
   type RunView,
@@ -100,7 +100,7 @@ function snapshot(
     earlierFailure: null,
     inputsDigest: "d",
     planInputsDigest: "p",
-    analysis: analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
+    limits: limitsFromSettings(DEFAULT_STRUCTURE_SETTINGS),
     rows: {},
     unreadable: {},
     outcomes: {},

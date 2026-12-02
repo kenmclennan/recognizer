@@ -2,7 +2,6 @@ import {
   coreSentenceOf,
   emptySelectionStandings,
   type Finding,
-  findingsDocumentOrderOf,
   type HealthDisc,
   type ModuleStanding,
   type RepositoryState,
@@ -122,12 +121,9 @@ export function fakeRepositoryState(
       return {
         revision: latest?.revision ?? 0,
         plugins,
-        documentOrder: findingsDocumentOrderOf({
-          structureRan: latest?.analysis.status.status === "ran",
-          names: Object.entries(plugins)
-            .filter(([, one]) => one.findings !== null)
-            .map(([name]) => name),
-        }),
+        documentOrder: Object.entries(plugins)
+          .filter(([, one]) => one.findings !== null)
+          .map(([name]) => name),
         modules: standings,
         folders,
         selections,
