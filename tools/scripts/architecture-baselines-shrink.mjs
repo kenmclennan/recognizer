@@ -1,18 +1,28 @@
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const BASELINE_FOLDER = "packages/core/test/architecture";
+const REPOSITORY = fileURLToPath(new URL("../..", import.meta.url));
 
 const EXCLUSIONS_MARKER = "# Permanent exclusions";
+
+const PER_FILE_COUNT = /^\S+: (\d+)$/;
+
+function weight(line) {
+  const count = PER_FILE_COUNT.exec(line);
+
+  return count ? Number(count[1]) : 1;
+}
 
 export function entryCount(text) {
   const lines = text.split("\n").map((line) => line.trim());
   const marker = lines.indexOf(EXCLUSIONS_MARKER);
   const entries = marker === -1 ? lines : lines.slice(0, marker);
 
-  return entries.filter((line) => line !== "" && !line.startsWith("#")).length;
+  return entries
+    .filter((line) => line !== "" && !line.startsWith("#"))
+    .reduce((total, line) => total + weight(line), 0);
 }
 
 export function grownBaselines(baselines) {
@@ -32,6 +42,7 @@ export function grownBaselines(baselines) {
 
 function git(args) {
   return execFileSync("git", args, {
+    cwd: REPOSITORY,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "ignore"],
   });
@@ -45,21 +56,21 @@ function textAt(ref, path) {
   }
 }
 
+export function baselinePaths() {
+  return git(["ls-files", "--", "*-baseline.txt", ":!fixtures"])
+    .split("\n")
+    .filter((path) => path !== "")
+    .sort();
+}
+
 function baselinesAgainst(baseSha) {
   const mergeBase = git(["merge-base", baseSha, "HEAD"]).trim();
 
-  return readdirSync(BASELINE_FOLDER)
-    .filter((name) => name.endsWith("-baseline.txt"))
-    .sort()
-    .map((name) => {
-      const path = `${BASELINE_FOLDER}/${name}`;
-
-      return {
-        path,
-        base: textAt(mergeBase, path),
-        head: readFileSync(path, "utf8"),
-      };
-    });
+  return baselinePaths().map((path) => ({
+    path,
+    base: textAt(mergeBase, path),
+    head: readFileSync(join(REPOSITORY, path), "utf8"),
+  }));
 }
 
 if (
