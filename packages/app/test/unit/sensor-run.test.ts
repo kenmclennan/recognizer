@@ -428,7 +428,7 @@ tests:
         loaded.findings
           .map((one) => one.sensor.name)
           .filter((name) => name === "structure" || name === "lint"),
-      ).toEqual(["structure", "lint"]);
+      ).toEqual(["lint", "structure"]);
     },
     TIMEOUT,
   );

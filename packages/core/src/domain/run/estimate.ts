@@ -12,13 +12,11 @@ type EstimateEntry = {
 type EstimateRecord = {
   kind: string;
   outcome: string;
-  analysis_ms?: number;
   phases?: { phase: string; entries: EstimateEntry[]; duration_ms?: number }[];
 };
 
 export type NamedRunRecord = { name: string; record: EstimateRecord };
 
-const ANALYSIS_KEY = "structure";
 const DESCRIBE_KEY = "describe";
 
 export type SenseSample = {
@@ -34,8 +32,6 @@ export type PlannedWork = { unit: string; to_perform: number };
 export type DescribeSample = { ms: number; entries: number };
 
 export type ScanHistory = {
-  structureMs: number | null;
-  extractMs: number | null;
   describe: DescribeSample[];
   sense: Record<string, SenseSample[]>;
   lastRun: string | null;
@@ -91,8 +87,6 @@ function plural(count: number, noun: string): string {
 
 export function scanHistory(files: readonly NamedRunRecord[]): ScanHistory {
   const history: ScanHistory = {
-    structureMs: null,
-    extractMs: null,
     describe: [],
     sense: {},
     lastRun: null,
@@ -109,25 +103,10 @@ export function scanHistory(files: readonly NamedRunRecord[]): ScanHistory {
 
     history.lastRun ??= name;
 
-    if (history.structureMs === null && record.analysis_ms !== undefined) {
-      history.structureMs = record.analysis_ms;
-    }
-
     for (const phase of record.phases ?? []) {
       const usable = phase.entries.filter(
         (entry) => entry.outcome === "ok" && entry.incomplete !== true,
       );
-
-      if (phase.phase === "extract") {
-        if (history.extractMs === null && usable.length > 0) {
-          history.extractMs = usable.reduce(
-            (total, entry) => total + entry.duration_ms,
-            0,
-          );
-        }
-
-        continue;
-      }
 
       if (phase.phase === "describe") {
         if (
@@ -286,25 +265,6 @@ export function estimateParts(
 
   for (const spec of rows) {
     const { key, name } = spec;
-
-    if (key === ANALYSIS_KEY) {
-      if (!planned.intent.sense.includes(key)) {
-        continue;
-      }
-
-      parts.push(
-        history.structureMs === null
-          ? { key, name, ms: null, basis: null }
-          : {
-              key,
-              name,
-              ms: history.structureMs + (history.extractMs ?? 0),
-              basis: "last run",
-            },
-      );
-
-      continue;
-    }
 
     const n = planned.work[key] ?? 0;
     const ticked =

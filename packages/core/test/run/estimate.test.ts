@@ -217,6 +217,7 @@ describe("the structure part", () => {
       analysis_ms: 6000,
       extract: 4000,
       sense: [
+        { name: "structure", duration_ms: 3000, modules: 40 },
         { name: "crap", duration_ms: 130000, fixed_ms: 130000, modules: 40 },
       ],
     }),
@@ -226,7 +227,7 @@ describe("the structure part", () => {
       history,
       {
         plan: { describe: false, sense },
-        work: { crap: 40 },
+        work: { structure: 40, crap: 40 },
       },
       [STRUCTURE, CRAP],
     ).map((part) => part.key);
@@ -235,5 +236,33 @@ describe("the structure part", () => {
     expect(keys([])).not.toContain("structure");
     expect(keys(["structure"])).toContain("structure");
     expect(keys(["structure", "crap"])).toEqual(["structure", "crap"]);
+  });
+
+  it("the structure part takes its figure from its sense samples, not the record's analysis time", () => {
+    const structureParts = (
+      from: ReturnType<typeof scanHistory>,
+      work: Record<string, number>,
+    ) =>
+      partsOf(from, { plan: { describe: false, sense: ["structure"] }, work }, [
+        STRUCTURE,
+      ]);
+
+    expect(structureParts(history, { structure: 40 })).toEqual([
+      {
+        key: "structure",
+        name: STRUCTURE.name,
+        ms: 3000,
+        basis: "40 files at recent pace",
+      },
+    ]);
+    expect(structureParts(history, { structure: 0 })).toEqual([]);
+    expect(
+      structureParts(
+        historyOf([scanFile("20261103T090000000Z", { analysis_ms: 6000 })]),
+        { structure: 40 },
+      ),
+    ).toEqual([
+      { key: "structure", name: STRUCTURE.name, ms: null, basis: null },
+    ]);
   });
 });

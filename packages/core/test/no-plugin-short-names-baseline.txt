@@ -5,13 +5,10 @@ packages/core/src/application/analysis/sense-structure.ts: 1
 packages/core/src/application/configuration/inspect-config-document.ts: 1
 packages/core/src/application/configuration/internal/survey-facts.ts: 2
 packages/core/src/application/configuration/read-setup.ts: 1
-packages/core/src/application/run/hold-repository-state.ts: 2
 packages/core/src/application/sensing/measured-files.ts: 1
 packages/core/src/application/sensing/missed-modules.ts: 1
 packages/core/src/domain/configuration/core-settings.ts: 1
 packages/core/src/domain/configuration/retired-keys.ts: 9
 packages/core/src/domain/configuration/sensor-setting-rules.ts: 1
 packages/core/src/domain/plugin-order.ts: 1
-packages/core/src/domain/run/estimate.ts: 1
-packages/core/src/domain/run/result-state.ts: 1
 packages/core/src/domain/run/run.ts: 3

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analysisDescriptorOf, type LanguageRule } from "../../src/index.js";
+import { type LanguageRule, uncheckedByLanguageOf } from "../../src/index.js";
 
 const SKIP = {
   directory_names: [],
@@ -33,8 +33,8 @@ function rule(name: string, over: Partial<LanguageRule> = {}): LanguageRule {
   } as LanguageRule;
 }
 
-function byLanguage(rules?: LanguageRule[]) {
-  return analysisDescriptorOf("off", null, rules).uncheckedByLanguage;
+function byLanguage(rules: LanguageRule[]) {
+  return uncheckedByLanguageOf(rules);
 }
 
 describe("analysis descriptor unchecked kinds per language", () => {
@@ -104,9 +104,5 @@ describe("analysis descriptor unchecked kinds per language", () => {
       { language: "beta", display: "beta", unchecked: ["supertype"] },
       { language: "gamma", display: "gamma", unchecked: ["supertype"] },
     ]);
-  });
-
-  it("publishes an empty list with no rules argument", () => {
-    expect(byLanguage()).toEqual([]);
   });
 });

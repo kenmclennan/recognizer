@@ -398,26 +398,21 @@ describe("results.read answers the order of the findings documents", () => {
     return { root, repository };
   }
 
-  it("lists structure first and then the sensors in read order", async () => {
+  it("lists every readable document in read order, structure where it falls", async () => {
     const { root, repository } = seeded();
     const read = (await root.call("results.read", { repository })).ok;
-    const names = Object.keys(read.plugins);
 
-    expect(names[0]).not.toBe("structure");
-    expect(read.documentOrder[0]).toBe("structure");
-    expect(read.documentOrder.slice(1)).toEqual(
-      names.filter((name) => name !== "structure"),
-    );
+    expect(Object.keys(read.plugins)).toEqual(["crap", "lint", "structure"]);
+    expect(read.documentOrder).toEqual(["crap", "lint", "structure"]);
     await root.close();
   });
 
-  it("leaves structure out when the sensor is off", async () => {
+  it("lists a switched-off sensor's readable document like any other", async () => {
     const { root, repository } = seeded("sensors:\n  structure: off\n");
     const read = (await root.call("results.read", { repository })).ok;
 
     expect(read.plugins.structure.findings).not.toBeNull();
-    expect(read.documentOrder).not.toContain("structure");
-    expect(read.documentOrder).toContain("crap");
+    expect(read.documentOrder).toEqual(["crap", "lint", "structure"]);
     await root.close();
   });
 

@@ -1,5 +1,4 @@
 import {
-  type AnalysisLimits,
   type Diagnosis,
   type DocumentFreshness,
   emptySelectionStandings,
@@ -9,6 +8,7 @@ import {
   type PolicyRule,
   type Principle,
   type PublishedFindingEntry,
+  type PublishedLimits,
   type SelectionStandings,
   type SensorFindingsHeader,
   type SensorRowState,
@@ -144,7 +144,7 @@ export type DescriberInEffect =
   | { status: "unavailable"; reason: string };
 
 export type InstalledSensors =
-  | { status: "ok"; sensors: InstalledSensor[]; limits?: AnalysisLimits }
+  | { status: "ok"; sensors: InstalledSensor[]; limits?: PublishedLimits }
   | { status: "unavailable"; reason: string };
 
 export type WorkRequest = {

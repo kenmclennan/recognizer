@@ -1,6 +1,6 @@
 import {
-  analysisDescriptorOf,
   DEFAULT_STRUCTURE_SETTINGS,
+  limitsFromSettings,
   type RepositoryState,
 } from "@recognizer/core";
 
@@ -38,7 +38,7 @@ export function snapshotOf(
     earlierFailure: null,
     inputsDigest: "d",
     planInputsDigest: "p",
-    analysis: analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
+    limits: limitsFromSettings(DEFAULT_STRUCTURE_SETTINGS),
     rows: {},
     unreadable: {},
     outcomes: {},

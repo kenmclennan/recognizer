@@ -3,15 +3,15 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  type AnalysisLimits,
-  analysisDescriptorOf,
-  analysisLimitsOf,
   DEFAULT_STRUCTURE_SETTINGS,
   type DescriptionLines,
   Finding,
   findingGroupKey,
   findSensorGaps,
+  limitsFromSettings,
+  type ManifestFacts,
   missedModules,
+  type PublishedLimits,
   Repository,
   type SensorFindings,
 } from "@recognizer/core";
@@ -468,12 +468,50 @@ export function descriptionsOf(
   };
 }
 
-export function publishedLimitsOf(config: Config | null): AnalysisLimits {
-  return analysisLimitsOf(resolveStructureSettings(config));
+export function publishedLimitsOf(config: Config | null): PublishedLimits {
+  return limitsFromSettings(resolveStructureSettings(config));
 }
 
+const STRUCTURAL_ANALYSIS_FACTS: ManifestFacts = {
+  display: "Structural analysis",
+  description: "",
+  runsTests: false,
+  scoped: false,
+  listed: false,
+  findings: [],
+  settings: [],
+  metrics: [
+    {
+      name: "complexity",
+      label: "cc",
+      title: "Complexity",
+      help: "Cyclomatic complexity of each function.",
+      type: "count",
+      granularity: "member",
+      bad: "high",
+    },
+    {
+      name: "function_length",
+      label: "len",
+      title: "Function length",
+      help: "Lines in each function's body.",
+      type: "count",
+      granularity: "member",
+      bad: "high",
+    },
+    {
+      name: "duplication",
+      label: "dup",
+      title: "Duplication",
+      help: "Lines in each file repeated elsewhere.",
+      type: "count",
+      granularity: "module",
+      bad: "high",
+    },
+  ],
+};
+
 export function publishedAnalysisSensor(): InstalledSensor {
-  const analysis = analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS);
   const installed = installedSensorsOf({
     repository: "/repo",
     revision: 1,
@@ -483,7 +521,7 @@ export function publishedAnalysisSensor(): InstalledSensor {
         {
           name: "structure",
           registered: true,
-          manifest: analysis.manifest,
+          manifest: STRUCTURAL_ANALYSIS_FACTS,
           reason: null,
         },
       ],
@@ -495,7 +533,7 @@ export function publishedAnalysisSensor(): InstalledSensor {
     earlierFailure: null,
     inputsDigest: "d",
     planInputsDigest: "p",
-    analysis,
+    limits: limitsFromSettings(DEFAULT_STRUCTURE_SETTINGS),
     rows: {},
     unreadable: {},
     outcomes: {},

@@ -1,4 +1,4 @@
-import type { AnalysisLimits } from "@recognizer/core";
+import type { PublishedLimits } from "@recognizer/core";
 import { type Config, LONG_FUNCTION, sensorSettingsOf } from "recognizer";
 
 import type {
@@ -145,7 +145,7 @@ function cellLimit(
 
 function publishedCell(
   { name: metric, label }: InstalledMetric,
-  published: AnalysisLimits | null,
+  published: PublishedLimits | null,
 ): CellLimit | null {
   const cell = published?.cells.find((one) => one.metric === metric);
 
@@ -166,7 +166,7 @@ function publishedCell(
 function cellsOf(
   config: Config | null,
   installed: InstalledSensors | null,
-  published: AnalysisLimits | null,
+  published: PublishedLimits | null,
 ): CellLimit[] {
   if (installed === null || installed.status !== "ok") {
     return [];
@@ -186,7 +186,7 @@ function cellsOf(
 export function functionLimits(
   config: Config | null,
   installed: InstalledSensors | null,
-  published: AnalysisLimits | null,
+  published: PublishedLimits | null,
 ): FunctionLimits {
   return {
     longAt: published?.longFunction ?? LONG_FUNCTION,

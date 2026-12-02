@@ -6,8 +6,6 @@ import {
 
 export const SCAN_KEY = "scan";
 
-export const ANALYSIS_KEY = "structure";
-
 export const DESCRIBE_KEY = "describe";
 
 export type ResultState =
@@ -284,61 +282,4 @@ export function scanState(
   return changed.length > 0
     ? { kind: "out-of-date", modules: changed }
     : { kind: "current", at: input.scan.scannedAt };
-}
-
-export function analysisState(
-  input: ResultInput,
-  modules: string[],
-  added: readonly string[] = [],
-): ResultState {
-  const running = runningState(ANALYSIS_KEY, input);
-
-  if (running !== null) {
-    return running;
-  }
-
-  const failed = failureAt(ANALYSIS_KEY, input);
-
-  if (failed !== null) {
-    return { kind: "failed", at: failed.at };
-  }
-
-  const status = input.sensors.find(({ name }) => name === ANALYSIS_KEY);
-
-  if (
-    status === undefined ||
-    status.status === "off" ||
-    status.status === "not run" ||
-    (input.scan === null && status.commit === undefined)
-  ) {
-    return { kind: "never-run" };
-  }
-
-  const at =
-    input.run.ranAt[ANALYSIS_KEY] ??
-    status.modifiedMs ??
-    input.scan?.scannedAt ??
-    null;
-
-  if (input.plan === null || input.plan === undefined) {
-    return { kind: "checking" };
-  }
-
-  const pending = structureChanged(input, modules, added);
-
-  if (pending.length > 0) {
-    return { kind: "out-of-date", modules: pending };
-  }
-
-  if (status.commit === undefined || input.scansCommit === undefined) {
-    return { kind: "current", at };
-  }
-
-  const { commit, modified } = input.scansCommit;
-
-  if (status.commit === commit && status.modified === modified) {
-    return { kind: "current", at };
-  }
-
-  return { kind: "out-of-date", modules: [...modules] };
 }

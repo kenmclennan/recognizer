@@ -4,7 +4,6 @@ import { RunHistory, type RunRecord } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { nodeIo } from "../src/cli.js";
-import { scanHistory } from "../src/index.js";
 import { validateRunRecord } from "../src/log-document.js";
 import { readRunRecordFiles } from "../src/serve/refusals.js";
 
@@ -298,6 +297,5 @@ describe("readRunRecordFiles", () => {
     expect(files).toHaveLength(1);
     expect(files[0]?.record.analysis_ms).toBe(1800);
     expect(files[0]?.record).not.toHaveProperty("structure_ms");
-    expect(scanHistory(files).structureMs).toBe(1800);
   });
 });

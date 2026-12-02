@@ -1,13 +1,13 @@
 import type { DescriptionLines } from "./description-lines.js";
 import type { EarlierFailure } from "./earlier-failure.js";
 import type { PluginOutcome } from "./plugin-outcome.js";
+import type { PublishedLimits } from "./published-limits.js";
 import type { FreshnessView } from "./result-freshness.js";
 import type { ResultsView } from "./result-set.js";
 import type { RunView } from "./run.js";
 import type { RunningWork } from "./running-work.js";
 import type { SensorRegistryView } from "./sensor-registry.js";
 import type { SensorRowState } from "./sensor-row-state.js";
-import type { AnalysisDescriptor } from "./structural-analysis.js";
 import type { StructureRowState } from "./structure-row-state.js";
 
 export type { FreshnessView, ResultsView, RunView, SensorRegistryView };
@@ -22,7 +22,7 @@ export interface RepositoryState {
   unreadableReports: number;
   inputsDigest: string;
   planInputsDigest: string;
-  analysis: AnalysisDescriptor;
+  limits: PublishedLimits;
   rows: Record<string, SensorRowState>;
   unreadable: Record<string, string>;
   outcomes: Record<string, PluginOutcome>;

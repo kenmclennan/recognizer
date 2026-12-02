@@ -23,7 +23,7 @@ export function selectSensors(
 
   if (requested !== "all" && requested.includes("duplication")) {
     throw new InvalidRequest([
-      "duplication is part of structural analysis and runs with every scan",
+      "duplication is not a sensor: the structure sensor checks it, set under sensors.structure.duplication",
     ]);
   }
 

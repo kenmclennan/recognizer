@@ -982,11 +982,19 @@ const HISTORY_RECORD = JSON.stringify({
   arguments: [],
   outcome: "ok",
   exit: 0,
-  structure_ms: 6000,
   phases: [
     {
       phase: "sense",
       entries: [
+        {
+          name: "structure",
+          command: ["x"],
+          status: 0,
+          outcome: "ok",
+          stderr: "",
+          duration_ms: 6000,
+          modules: 2,
+        },
         {
           name: "mutation",
           command: ["x"],

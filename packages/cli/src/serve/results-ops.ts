@@ -4,7 +4,6 @@ import {
   documentFreshness,
   type Finding,
   type FindingsRepository,
-  findingsDocumentOrderOf,
   folderStandings,
   type HealthDisc,
   type ModuleStanding,
@@ -157,12 +156,9 @@ export function readPluginResults(
   }
 
   const records = readRunRecordFiles(io, root);
-  const documentOrder = findingsDocumentOrderOf({
-    structureRan: state.analysis.status.status === "ran",
-    names: Object.entries(plugins)
-      .filter(([, one]) => one.findings !== null)
-      .map(([name]) => name),
-  });
+  const documentOrder = Object.entries(plugins)
+    .filter(([, one]) => one.findings !== null)
+    .map(([name]) => name);
 
   const moduleIds = structure.files.map((file) => file.path);
   const documents = documentOrder.flatMap((name) => {

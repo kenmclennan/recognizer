@@ -658,10 +658,10 @@ describe("scanHistory exclusions", () => {
 describe("the estimate line", () => {
   const files = [
     scanFile("20261103T090000000Z", {
-      analysis_ms: 6000,
       extract: 4000,
       describe: { ms: 40000, entries: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1] },
       sense: [
+        { name: "structure", duration_ms: 6000, modules: 40 },
         { name: "crap", duration_ms: 130000, fixed_ms: 130000, modules: 40 },
       ],
     }),
@@ -670,7 +670,11 @@ describe("the estimate line", () => {
   const lineFor = (sense: string[], describe: boolean, history = files) => {
     const parts = partsOf(
       historyOf(history),
-      planned({ describe: 12, crap: 40, mutation: 40 }, sense, describe),
+      planned(
+        { structure: 40, describe: 12, crap: 40, mutation: 40 },
+        sense,
+        describe,
+      ),
       rows,
     );
 
@@ -682,7 +686,7 @@ describe("the estimate line", () => {
 
     expect(line.text).toBe("About 3 min, plus Mutation: no estimate yet");
     expect(line.title.split("\n")).toEqual([
-      "Structure: <1 min (last run)",
+      "Structure: <1 min (40 files at recent pace)",
       "Descriptions: <1 min (12 files × 4 s)",
       "C.R.A.P.: 2 min (40 files, last run's pace)",
       "Mutation: no estimate yet",
@@ -695,7 +699,7 @@ describe("the estimate line", () => {
         partsOf(
           historyOf(files),
           planned(
-            { describe: 12, crap: 40, mutation: 40 },
+            { structure: 40, describe: 12, crap: 40, mutation: 40 },
             ["crap", "mutation"],
             true,
           ),
@@ -742,15 +746,26 @@ describe("the estimate line", () => {
   });
 
   it("keeps the figure when a failed flag arrives with known parts", () => {
-    const parts = partsOf(historyOf(files), planned({}, []), [STRUCTURE]);
+    const parts = partsOf(historyOf(files), planned({ structure: 40 }, []), [
+      STRUCTURE,
+    ]);
 
     expect(estimateLine(parts, true).text).not.toBe(FAILED_ESTIMATE_TEXT);
   });
 
-  it("adds the extract time to the structure figure", () => {
-    const parts = partsOf(historyOf(files), planned({}, []), [STRUCTURE]);
+  it("takes the structure figure from its sense samples, like any sensor's", () => {
+    const parts = partsOf(historyOf(files), planned({ structure: 40 }, []), [
+      STRUCTURE,
+    ]);
 
-    expect(parts[0]?.ms).toBe(10000);
+    expect(parts).toEqual([
+      {
+        key: "structure",
+        name: "Structure",
+        ms: 6000,
+        basis: "40 files at recent pace",
+      },
+    ]);
   });
 
   it("does not name a ticked part with nothing to do", () => {
@@ -759,7 +774,7 @@ describe("the estimate line", () => {
       CRAP,
     ]);
 
-    expect(parts.map((one) => one.key)).toEqual(["structure"]);
+    expect(parts.map((one) => one.key)).toEqual([]);
   });
 });
 
