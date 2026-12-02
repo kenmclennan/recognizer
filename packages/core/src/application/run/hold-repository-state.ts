@@ -35,7 +35,6 @@ import {
   type ResultEntry,
   ResultSet,
 } from "../../domain/run/result-set.js";
-import { ANALYSIS_KEY } from "../../domain/run/result-state.js";
 import { Run, type RunReport } from "../../domain/run/run.js";
 import { type PendingStart, workOf } from "../../domain/run/running-work.js";
 import {
@@ -507,9 +506,7 @@ export class RepositoryStateHolder {
       const key = JSON.stringify(inEffect);
       const folders = this.deps.catalog.unreadableFolders();
 
-      this.registered = [...new Set(inEffect.map(({ name }) => name))].filter(
-        (name) => name !== ANALYSIS_KEY,
-      );
+      this.registered = [...new Set(inEffect.map(({ name }) => name))];
 
       if (this.installed === null || key !== this.catalogNames) {
         const read = factsOf(this.deps.catalog.readInstalled());
@@ -580,22 +577,20 @@ export class RepositoryStateHolder {
     const facts = new Map<string, StoredFacts>();
 
     for (const one of stored) {
-      if (one.name !== ANALYSIS_KEY || one.status === "invalid") {
-        facts.set(
-          one.name,
-          unreadable.has(one.name) || one.status === "invalid"
-            ? { unreadable: true }
-            : {
-                unreadable: false,
-                ...(one.document.inputs === undefined
-                  ? {}
-                  : { inputs: one.document.inputs }),
-                ...(one.document.tests === undefined
-                  ? {}
-                  : { tests: one.document.tests }),
-              },
-        );
-      }
+      facts.set(
+        one.name,
+        unreadable.has(one.name) || one.status === "invalid"
+          ? { unreadable: true }
+          : {
+              unreadable: false,
+              ...(one.document.inputs === undefined
+                ? {}
+                : { inputs: one.document.inputs }),
+              ...(one.document.tests === undefined
+                ? {}
+                : { tests: one.document.tests }),
+            },
+      );
 
       if (!wanted.has(one.name)) {
         continue;
@@ -1014,9 +1009,7 @@ export class RepositoryStateHolder {
     const registered = new Set(this.registered);
     const broken = new Set(this.brokenSensors().map(({ name }) => name));
     const names = new Set([
-      ...this.registry.entries
-        .map(({ name }) => name)
-        .filter((name) => name !== ANALYSIS_KEY),
+      ...this.registry.entries.map(({ name }) => name),
       ...this.storedFacts.keys(),
     ]);
 

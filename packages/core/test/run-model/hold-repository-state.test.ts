@@ -1034,7 +1034,7 @@ describe("repository state holder", () => {
     expect(holder.current().analysis.status).toEqual({ status: "off" });
   });
 
-  it("a registered structure sensor adds no second row, lists once in the registry and keeps the analysis row's document", () => {
+  it("a registered structure sensor holds one row, lists once in the registry and keeps the analysis row's document", () => {
     const fakes = fakesWith("tally", "structure");
     const holder = holderOver(fakes);
 
@@ -1042,12 +1042,30 @@ describe("repository state holder", () => {
     holder.refresh();
 
     const state = holder.current();
+    const entries = state.registry.entries.filter(
+      ({ name }) => name === "structure",
+    );
 
     expect(state.analysis.status).toMatchObject({ status: "ran" });
-    expect(Object.keys(state.rows)).not.toContain("structure");
-    expect(
-      state.registry.entries.filter(({ name }) => name === "structure"),
-    ).toHaveLength(1);
+    expect(state.rows.structure).toBe("ran");
+    expect(entries).toHaveLength(1);
+    expect(entries[0]?.registered).toBe(true);
+  });
+
+  it("a registered structure sensor's stored findings are held as results and freshness like any sensor's", () => {
+    const fakes = fakesWith("tally", "structure");
+    const holder = holderOver(fakes);
+
+    fakes.findings.save(ROOT, findingsOf("structure", { "a.py": "h1" }));
+    holder.refresh();
+
+    const state = holder.current();
+
+    expect(state.results.structure?.results).toHaveLength(1);
+    expect(state.results.structure?.results[0]?.reportedAt).toBe(
+      "2026-11-24T10:01:00.000Z",
+    );
+    expect(state.freshness).toHaveProperty("structure");
   });
 
   it("a_ran_structure_status_carries_the_files_modified_time", () => {
@@ -2097,7 +2115,7 @@ describe("repository state holder installed facts", () => {
       fakes.findings.save(ROOT, findingsOf("structure", {}));
       holder.refresh();
 
-      expect(holder.current().rows).not.toHaveProperty("structure");
+      expect(holder.current().rows.structure).toBe("ran");
     });
 
     it("a_failed_structure_row_is_published_beside_other_sensors_rows", () => {

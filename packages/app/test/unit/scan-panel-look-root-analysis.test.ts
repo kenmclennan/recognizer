@@ -202,4 +202,74 @@ describe("the Structural analysis row's age over the in-process service", () => 
     },
     scaledTimeout(180_000),
   );
+
+  const scannedRoot = async () => {
+    const { config, programs } = withStructure();
+    const root = await inProcessAppRoot({
+      config,
+      programs,
+      files: sampleFiles(),
+      ticks: TICKS,
+      alignedWallClock: true,
+    });
+    const opened = await afterOpen(root);
+
+    root.view.explorer()?.host.run(null);
+    await settledRun(root, opened);
+
+    return root;
+  };
+
+  const structureStatuses = (
+    root: Awaited<ReturnType<typeof inProcessAppRoot>>,
+  ) =>
+    root.view.loaded()?.sensors.filter(({ name }) => name === "structure") ??
+    [];
+
+  it(
+    "gives the structure sensor's status no time after a scan, and lists it once",
+    async () => {
+      const root = await scannedRoot();
+      const statuses = structureStatuses(root);
+
+      expect(statuses).toHaveLength(1);
+      expect(statuses[0]?.status).toBe("ran");
+      expect(statuses[0]?.modifiedMs).toBeNull();
+    },
+    scaledTimeout(180_000),
+  );
+
+  it(
+    "takes the structure sensor's status time from a stored document's reported_at",
+    async () => {
+      const root = await scannedRoot();
+      const file = `${root.repository}/.recognizer/cache/findings/structure.json`;
+      const document = JSON.parse(root.io.files.readFile(file)) as Record<
+        string,
+        unknown
+      >;
+
+      root.io.files.writeFile(
+        file,
+        JSON.stringify({
+          ...document,
+          reported_at: "2026-11-24T10:00:00.000Z",
+        }),
+      );
+
+      const { value } = await timeEndToEnd(root.service, {
+        limitMs: 10_000,
+        action: () => {},
+        until: () => {
+          const statuses = structureStatuses(root);
+
+          return statuses[0]?.modifiedMs == null ? undefined : statuses;
+        },
+      });
+
+      expect(value).toHaveLength(1);
+      expect(value[0]?.modifiedMs).toBe(Date.parse("2026-11-24T10:00:00.000Z"));
+    },
+    scaledTimeout(180_000),
+  );
 });

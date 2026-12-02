@@ -117,8 +117,8 @@ describe("opening the Scan panel re-reads the installed sensors", () => {
 
       expect(entries.map(({ name }) => name)).toEqual([
         "ledger",
-        "tally",
         "structure",
+        "tally",
       ]);
       expect(unreadable).toMatchObject({
         manifest: null,

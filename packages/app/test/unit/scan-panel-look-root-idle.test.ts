@@ -77,8 +77,8 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
       { name: "Descriptions", disabled: false },
       { name: "alpha", disabled: false },
       { name: "beta", disabled: false },
-      { name: "tally", disabled: false },
       { name: "Structural analysis", disabled: false },
+      { name: "tally", disabled: false },
       { name: "crap", disabled: false },
       { name: "mutation", disabled: false },
     ]);

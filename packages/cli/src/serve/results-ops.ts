@@ -91,7 +91,7 @@ export function readPluginResults(
       overlay: null,
       findingsProblem: null,
       overlayProblem: null,
-      ...(name === "structure" ? {} : { modifiedMs: reportedMs(state, name) }),
+      modifiedMs: reportedMs(state, name),
       freshness: null,
       measured: null,
       shown: null,
