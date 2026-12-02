@@ -17,7 +17,7 @@ const root = join(here, "../..");
 
 describe("missingBuilds", () => {
   it("names every required file that is absent", () => {
-    expect(REQUIRED_BUILDS).toHaveLength(4);
+    expect(REQUIRED_BUILDS).toHaveLength(5);
 
     const present = new Set([
       join("/r", REQUIRED_BUILDS[0]),
@@ -27,6 +27,7 @@ describe("missingBuilds", () => {
     expect(missingBuilds("/r", (path) => present.has(path))).toEqual([
       REQUIRED_BUILDS[1],
       REQUIRED_BUILDS[3],
+      REQUIRED_BUILDS[4],
     ]);
   });
 
@@ -78,7 +79,7 @@ describe("REQUIRED_BUILDS", () => {
       .filter((name) => name.endsWith(".ts"))
       .map((name) => readFileSync(join(testDir, name), "utf8"));
 
-    expect(REQUIRED_BUILDS).toHaveLength(4);
+    expect(REQUIRED_BUILDS).toHaveLength(5);
 
     for (const path of REQUIRED_BUILDS) {
       const tail = path.split("/").slice(-2).join("/");

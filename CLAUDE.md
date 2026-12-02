@@ -79,7 +79,7 @@ A fresh worktree has no `node_modules`. Run `npm ci` at the repository root befo
 
 A direct `vitest` run in `packages/app` fails at once naming the build command when the CLI or TypeScript scanner `dist` is missing.
 
-A direct `vitest` run in `packages/cli` is the exception: its global setup builds a missing core, CLI, scanner or describer `dist` first, and a stale one still needs `npm test`.
+A direct `vitest` run in `packages/cli` is the exception: its global setup builds a missing core, CLI, scanner, describer or structure sensor `dist` first, and a stale one still needs `npm test`.
 
 `check`'s `pretest` also builds the describer (`npm run build -w recognizer-describe-claude`), which `packages/cli/test/plugin-tools.ts` requires.
 
