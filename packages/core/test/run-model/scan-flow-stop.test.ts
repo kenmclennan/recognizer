@@ -3,6 +3,8 @@ import {
   type ExtractResult,
   type RunningScan,
   type ScanRequest,
+  type SyncPorts,
+  type SyncScanners,
   scanSync,
 } from "../../src/index.js";
 import { createFakes, scanOver } from "../fakes/container.js";
@@ -67,10 +69,10 @@ describe("a stopped scan's run log", () => {
 
   it("with_no_lock_held_the_run_log_has_no_run_id", () => {
     const fakes = world();
-    const scanners = {
+    const scanners: SyncScanners = {
       discover: () => fakes.scanners.discover(),
       installedPlugins: () => fakes.scanners.installedPlugins(),
-      detect: (root: string) => fakes.scanners.detect(root),
+      detect: () => fakes.scanners.detect(),
       cachedExtraction: (root: string, language: string) =>
         fakes.scanners.cachedExtraction(root, language),
       installedVersion: (scanner: string) =>
@@ -80,9 +82,8 @@ describe("a stopped scan's run log", () => {
         fakes.scanners.readCached(root, language),
       scanFile: (root: string, language: string) =>
         fakes.scanners.scanFile(root, language),
-      previousProtocolNote: (scanner: string) =>
-        fakes.scanners.previousProtocolNote(scanner),
-      extract: (call: { language: string }): ExtractResult => ({
+      previousProtocolNote: () => fakes.scanners.previousProtocolNote(),
+      extract: (call): ExtractResult => ({
         ok: false,
         entry: {
           name: call.language,
@@ -92,10 +93,14 @@ describe("a stopped scan's run log", () => {
           duration_ms: 1,
           stderr: "",
         },
+        reason: "scanner-failed",
+        message: "exit 1",
       }),
     };
 
-    scanSync(request(), { ...fakes, scanners } as never, () => {});
+    const ports: SyncPorts = { ...fakes, scanners };
+
+    scanSync(request(), ports, () => {});
 
     expect(fakes.runLog.runLogs).toHaveLength(1);
     expect(fakes.runLog.runLogs[0]?.runId).toBeUndefined();
