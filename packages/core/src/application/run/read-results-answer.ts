@@ -1,33 +1,41 @@
+import type { Finding } from "../../domain/finding.js";
+import type { FindingsRepository } from "../../domain/findings-repository.js";
+import type { PolicyRule } from "../../domain/policy-rule.js";
+import type { Principle } from "../../domain/principles.js";
+import type { Overlay } from "../../domain/reported-overlay.js";
+import type { Repository } from "../../domain/repository.js";
+import { scanHistory } from "../../domain/run/estimate.js";
+import type { RepositoryState } from "../../domain/run/repository-state.js";
+import {
+  RunHistory,
+  type SensorRefusal,
+} from "../../domain/run/run-history.js";
+import { reportedMs } from "../../domain/run/working-result.js";
+import type { RunLogRepository } from "../../domain/run-log-repository.js";
+import type { SensorFindingsHeader } from "../../domain/sensor-findings.js";
+import type { SensorsInEffect } from "../analysis/sensors-in-effect.js";
+import {
+  type AcceptedBaselinePorts,
+  acceptedBaseline,
+} from "../history/accepted-baseline.js";
+import { visibleFindings } from "../history/visible-findings.js";
 import {
   type DocumentFreshness,
   documentFreshness,
-  type Finding,
-  type FindingsRepository,
+  splitDocument,
+} from "../sensing/freshness.js";
+import { measuredFiles } from "../sensing/measured-files.js";
+import {
   folderStandings,
   type HealthDisc,
   type ModuleStanding,
-  measuredFiles,
   moduleStandings,
-  type PolicyRule,
-  type Principle,
-  Repository,
-  type RepositoryState,
-  RunHistory,
-  reportedMs,
+} from "../sensing/module-standing.js";
+import {
   type SelectionStandings,
-  type SensorFindingsHeader,
-  type SensorRefusal,
-  type SuiteStanding,
-  scanHistory,
   selectionStandings,
-  splitDocument,
-  suiteStandings,
-  visibleFindings,
-} from "@recognizer/core";
-import type { Io } from "../cli.js";
-import type { Overlay } from "../overlays.js";
-import { readInputs } from "./inputs-ops.js";
-import { readRunRecordFiles, registeredNames } from "./refusals.js";
+} from "../sensing/selection-standing.js";
+import { type SuiteStanding, suiteStandings } from "../sensing/suite-state.js";
 
 export interface PluginResults {
   findings: SensorFindingsHeader | null;
@@ -54,16 +62,36 @@ export interface ResultsAnswer {
   lastRun: string | null;
 }
 
-export function readPluginResults(
-  io: Io,
-  findings: FindingsRepository,
-  root: string,
-  state: RepositoryState,
-  structure: Repository = Repository.empty,
-  tests: string | null = null,
-  policy: readonly PolicyRule[] | null = null,
-  published: readonly Principle[] = [],
+export interface ReadResultsAnswerPorts {
+  findings: Pick<FindingsRepository, "readAll" | "readOverlays">;
+  runLog: Pick<RunLogRepository, "recent">;
+  baselines: AcceptedBaselinePorts;
+  catalog: SensorsInEffect;
+}
+
+export interface ResultsRequest {
+  root: string;
+  baselinePath: string;
+  state: RepositoryState;
+  structure: Repository;
+  tests: string | null;
+  policy: readonly PolicyRule[] | null;
+  published: readonly Principle[];
+}
+
+function registeredNames(catalog: SensorsInEffect): string[] {
+  try {
+    return catalog.sensorsInEffect().map((one) => one.name);
+  } catch {
+    return [];
+  }
+}
+
+export function readResultsAnswer(
+  ports: ReadResultsAnswerPorts,
+  request: ResultsRequest,
 ): ResultsAnswer {
+  const { root, state, structure, tests, policy, published } = request;
   const plugins: Record<string, PluginResults> = {};
   const entry = (name: string): PluginResults => {
     plugins[name] ??= {
@@ -83,9 +111,9 @@ export function readPluginResults(
     return plugins[name] as PluginResults;
   };
 
-  const accepted = new Set(readInputs(io, root).baseline ?? []);
+  const accepted = acceptedBaseline(ports.baselines, request.baselinePath);
 
-  for (const one of findings.readAll(root)) {
+  for (const one of ports.findings.readAll(root)) {
     const held = entry(one.name);
 
     if (one.status === "invalid") {
@@ -124,7 +152,7 @@ export function readPluginResults(
     }
   }
 
-  for (const one of findings.readOverlays(root)) {
+  for (const one of ports.findings.readOverlays(root)) {
     const held = entry(one.name);
 
     if (one.status === "read") {
@@ -134,7 +162,7 @@ export function readPluginResults(
     }
   }
 
-  const records = readRunRecordFiles(io, root);
+  const records = ports.runLog.recent(root);
   const documentOrder = Object.entries(plugins)
     .filter(([, one]) => one.findings !== null)
     .map(([name]) => name);
@@ -168,23 +196,9 @@ export function readPluginResults(
       visible: documents.map((document) => document.findings),
     }),
     refusals: new RunHistory(records.map(({ record }) => record)).refusals(
-      registeredNames(io, root),
+      registeredNames(ports.catalog),
       (name) => reportedMs(state, name),
     ),
     lastRun: scanHistory(records).lastRun,
   };
-}
-
-const PLUGIN_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
-
-export function clearPlugin(
-  findings: FindingsRepository,
-  root: string,
-  plugin: string,
-): void {
-  if (!PLUGIN_NAME.test(plugin)) {
-    throw new Error(`${plugin} is not a plugin name`);
-  }
-
-  findings.remove(root, plugin);
 }

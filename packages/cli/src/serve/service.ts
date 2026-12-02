@@ -1,6 +1,7 @@
 import { availableParallelism } from "node:os";
 import { resolve } from "node:path";
 import {
+  clearSensorResults,
   createScan,
   currentTestsDigest,
   discoverPlugins,
@@ -16,10 +17,12 @@ import {
   type PublishedLanguages,
   plannedWork,
   publishedPrinciplesOf,
+  type ReadResultsAnswerPorts,
   Repository,
   type RunningScan,
   rangeMembers,
   readChangeRange,
+  readResultsAnswer,
   readStructure,
   readViewAuthor,
   requestFaults,
@@ -37,7 +40,10 @@ import {
   typedHistorical,
 } from "@recognizer/core";
 import { ActiveRunAdapter } from "../adapters/filesystem/active-run-adapter.js";
-import { BaselineAdapter } from "../adapters/filesystem/baseline-adapter.js";
+import {
+  BaselineAdapter,
+  baselineFile,
+} from "../adapters/filesystem/baseline-adapter.js";
 import { RepositoryFilesAdapter } from "../adapters/filesystem/repository-files-adapter.js";
 import { ResponsibilitiesAdapter } from "../adapters/filesystem/responsibilities-adapter.js";
 import { ScanCacheAdapter } from "../adapters/filesystem/scan-cache-adapter.js";
@@ -82,7 +88,6 @@ import { classifyOpenedOp, viewMembers } from "./marks-ops.js";
 import { quiet } from "./quiet.js";
 import { RepositoryChannel } from "./repository-channel.js";
 import { readResponsibilitiesOp } from "./responsibilities-ops.js";
-import { clearPlugin, readPluginResults } from "./results-ops.js";
 import { settingsReadReply, settingsWriteReply } from "./settings-ops.js";
 import { settingsPanesReply } from "./settings-panes.js";
 import {
@@ -187,6 +192,7 @@ export class Service {
   private readonly repositories: RepositoryChannel;
   private readonly findings: FindingsRepository;
   private readonly structure: StructureRepository;
+  private readonly results: ReadResultsAnswerPorts;
   private counter = 0;
 
   constructor(private readonly options: ServiceOptions) {
@@ -204,6 +210,12 @@ export class Service {
     });
     this.findings = ports.findings;
     this.structure = ports.structure;
+    this.results = {
+      findings: ports.findings,
+      runLog: ports.runLog,
+      baselines: new BaselineAdapter(this.shared),
+      catalog: ports.catalog,
+    };
     const git = options.adapters?.git ?? new GitAdapter(this.shared);
     this.cache = options.adapters?.cache ?? new ScanCacheAdapter();
     this.documents = options.adapters?.documents ?? new ScanDocumentsAdapter();
@@ -421,18 +433,17 @@ export class Service {
         const repository = resolve(text(args, "repository"));
 
         reply(
-          readPluginResults(
-            this.shared,
-            this.findings,
-            repository,
-            this.repositories.state(repository),
-            this.structureOf(repository),
-            optionalText(args, "tests"),
-            readPolicy(this.shared, repository),
-            publishedPrinciplesOf(
+          readResultsAnswer(this.results, {
+            root: repository,
+            baselinePath: baselineFile(repository),
+            state: this.repositories.state(repository),
+            structure: this.structureOf(repository),
+            tests: optionalText(args, "tests"),
+            policy: readPolicy(this.shared, repository),
+            published: publishedPrinciplesOf(
               discoverPlugins(manifestPorts(this.shared), ["sensor"]).plugins,
             ),
-          ),
+          }),
         );
 
         return;
@@ -452,7 +463,7 @@ export class Service {
 
         return;
       case "results.clear":
-        clearPlugin(
+        clearSensorResults(
           this.findings,
           resolve(text(args, "repository")),
           text(args, "plugin"),
