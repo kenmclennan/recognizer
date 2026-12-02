@@ -1,4 +1,4 @@
-import { File, hasStaleEntries, type ViewStaleness } from "@recognizer/core";
+import { File, type ViewStaleness } from "@recognizer/core";
 
 export type StaleMessage = {
   kind: "warning";
@@ -89,7 +89,7 @@ export function staleMessage(input: StaleMessageInput): StaleMessage | null {
     return { kind: "warning", text, key, update: false };
   }
 
-  if (!hasStaleEntries(report)) {
+  if (!report.stale) {
     return null;
   }
 

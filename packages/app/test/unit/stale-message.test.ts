@@ -13,6 +13,7 @@ const report = (parts: Partial<ViewStaleness>): ViewStaleness => ({
   changed: { removed: [], added: [] },
   newlyRelevant: [],
   unavailable: null,
+  stale: true,
   ...parts,
 });
 
@@ -148,7 +149,13 @@ describe("staleMessage", () => {
   });
 
   it("gives nothing when the report has no entries", () => {
-    expect(textOf({})).toBeNull();
+    expect(textOf({ stale: false })).toBeNull();
+  });
+
+  it("posts nothing for a report that is not stale, whatever its entries", () => {
+    expect(
+      textOf({ newlyRelevant: ["engine/claim.py"], stale: false }),
+    ).toBeNull();
   });
 
   it("keys a view and a pair of commits", () => {

@@ -47,6 +47,7 @@ const LIBRARY_RULES = [
   "viewStaleness",
   "unionScans",
   "buildChanges",
+  "hasStaleEntries",
 ];
 
 function grep(args: string[]): string[] {

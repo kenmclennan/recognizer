@@ -175,7 +175,7 @@ const facts = {};
   const staleText = JSON.stringify({ schema_version: 1, description: "d", commit: "old1234", steps: [{ kind: "pick", module: "app/hub.py" }, { kind: "pick", module: "lib/gone.py" }] });
   const pages = pageAnswers(stale, { views: [{ name: "stale", text: staleText }] });
   const inner = inOrder(stale, pages);
-  const staleReport = { missing: [{ step: 2, kind: "pick", path: "lib/gone.py", renamedTo: null }], changed: { removed: [], added: [] }, newlyRelevant: [], unavailable: null };
+  const staleReport = { missing: [{ step: 2, kind: "pick", path: "lib/gone.py", renamedTo: null }], changed: { removed: [], added: [] }, newlyRelevant: [], unavailable: null, stale: true };
   const answer = (command, args) => command === "core_call" && args.op === "view.staleness" && args.args.text === staleText
     ? { ok: staleReport }
     : inner(command, args);

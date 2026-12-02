@@ -51,7 +51,6 @@ export const OPERATIONS = [
   "view.range",
   "view.renames",
   "view.author",
-  "view.scans",
   "view.members",
   "history.list",
   "history.branches",

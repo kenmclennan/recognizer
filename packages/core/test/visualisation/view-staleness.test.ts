@@ -200,7 +200,50 @@ describe("viewStaleness", () => {
       changed: { removed: [], added: [] },
       newlyRelevant: [],
       unavailable: null,
+      stale: false,
     });
     expect(none.unavailable).toBe("view has no commit");
+  });
+
+  it("is stale exactly when the report has an entry", () => {
+    const unchanged = viewStaleness({
+      view: view(picks(place)),
+      now: repositoryWith(
+        [place, order, store, refund],
+        [
+          { from: place, to: order },
+          { from: refund, to: order },
+        ],
+        { commit: "def5678" },
+      ),
+      before: original(),
+      renames: [],
+    });
+    const present = viewStaleness({
+      view: view(picks(place), "def5678"),
+      now: derived(),
+      before: null,
+      renames: [],
+    });
+    const missing = viewStaleness({
+      view: view(picks(refund), "def5678"),
+      now: derived(),
+      before: null,
+      renames: [],
+    });
+    const unscanned = viewStaleness({
+      view: view(picks(place)),
+      now: derived(),
+      before: null,
+      renames: [],
+    });
+
+    expect(unchanged.missing).toEqual([]);
+    expect(unchanged.changed).toEqual({ removed: [], added: [] });
+    expect(unchanged.newlyRelevant).toEqual([]);
+    expect(unchanged.unavailable).toBeNull();
+    expect(
+      [unchanged, present, missing, unscanned].map((report) => report.stale),
+    ).toEqual([false, false, true, true]);
   });
 });
