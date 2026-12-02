@@ -1,6 +1,7 @@
 import {
   type ConfigurationPorts,
   readSetup,
+  rehearsalChanges,
   surveySetup,
 } from "@recognizer/core";
 import {
@@ -13,14 +14,20 @@ import {
 } from "recognizer";
 import { describe, expect, it } from "vitest";
 import {
+  canNext,
+  changesOf,
+  choicesKey,
   choicesOf,
   createSetupController,
   currentKey,
+  droppedOf,
   fixChoicesOf,
   isSkipped,
   lineCount,
   linesLabel,
   pluginChecks,
+  previewOf,
+  reviewFoot,
   SETUP_STEPS,
   type SetupController,
   type StepKey,
@@ -75,6 +82,21 @@ function advanceTo(controller: SetupController, key: StepKey): void {
   }
 
   expect(currentKey(wizard(controller))).toBe(key);
+}
+
+async function turns(count = 10): Promise<void> {
+  for (let at = 0; at < count; at++) {
+    await Promise.resolve();
+  }
+}
+
+function held(): { gate: Promise<void>; release: () => void } {
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+
+  return { gate, release: () => release() };
 }
 
 async function opened(fake: FakeSetup = fakeSetup()) {
@@ -575,6 +597,172 @@ describe("the setup wizard model", () => {
     expect(end?.state).toBe("done");
     expect(end?.fill).toBe(1);
     expect(end?.checking.state).toBe("done");
+  });
+
+  it("asks the service for the changes on open and again only when a choice changes", async () => {
+    const { controller, fake } = await opened();
+
+    await turns();
+
+    expect(fake.previewed).toHaveLength(1);
+    expect(fake.previewed[0]?.survey).toBe(LOOM_SURVEY);
+    expect(fake.previewed[0]?.choices).toEqual(choicesOf(wizard(controller)));
+
+    controller.next();
+    await turns();
+
+    expect(fake.previewed).toHaveLength(1);
+
+    controller.setLimit("long_function", 30);
+    await turns();
+
+    expect(fake.previewed).toHaveLength(2);
+    expect(fake.previewed[1]?.choices).toEqual(choicesOf(wizard(controller)));
+    expect(fake.calls).toEqual(["survey+extract"]);
+  });
+
+  it("shows the changes and dropped runners the service returned", async () => {
+    const { controller } = await opened();
+
+    controller.setTool("@vitest/coverage-v8", false);
+    await turns();
+    advanceTo(controller, "review");
+
+    const state = wizard(controller);
+    const planned = buildChanges(LOOM_SURVEY, choicesOf(state));
+
+    expect(droppedOf(state).length).toBeGreaterThan(0);
+    expect(droppedOf(state)).toEqual(planned.dropped);
+    expect(changesOf(state)).toEqual(planned.changes);
+  });
+
+  it("keeps Apply off until the changes for the current choices arrive", async () => {
+    const hold = held();
+    const { controller, fake } = await opened(
+      fakeSetup({ holdPreview: hold.gate }),
+    );
+
+    advanceTo(controller, "review");
+
+    expect(canNext(wizard(controller))).toBe(false);
+    expect(reviewFoot(wizard(controller))).toEqual({ kind: "waiting" });
+
+    const pending = controller.apply();
+
+    await turns();
+
+    expect(fake.applied).toEqual([]);
+
+    const arrived: WizardState[] = [];
+
+    controller.subscribe((state) => {
+      if (
+        state.kind === "wizard" &&
+        previewOf(state) !== null &&
+        arrived.length === 0
+      ) {
+        arrived.push(state);
+      }
+    });
+    hold.release();
+    await turns();
+
+    const landed = arrived[0] as WizardState;
+    const count = buildChanges(LOOM_SURVEY, choicesOf(landed)).changes.length;
+
+    expect(count).toBeGreaterThan(0);
+    expect(currentKey(landed)).toBe("review");
+    expect(canNext(landed)).toBe(true);
+    expect(reviewFoot(landed)).toEqual({ kind: "apply", count });
+
+    await pending;
+
+    expect(fake.applied).toHaveLength(1);
+  });
+
+  it("drops an answer for choices that have since changed", async () => {
+    const hold = held();
+    const { controller } = await opened(fakeSetup({ holdPreview: hold.gate }));
+
+    controller.setLimit("long_function", 30);
+
+    const thirty = choicesKey(wizard(controller));
+
+    controller.setLimit("long_function", 40);
+
+    const forty = choicesKey(wizard(controller));
+    const seen: { preview: string | undefined; current: string }[] = [];
+
+    controller.subscribe((state) => {
+      if (state.kind === "wizard") {
+        seen.push({ preview: state.preview?.key, current: choicesKey(state) });
+      }
+    });
+    hold.release();
+    await turns(20);
+
+    expect(seen.length).toBeGreaterThan(0);
+    expect(
+      seen.some((one) => one.preview === thirty && one.current === forty),
+    ).toBe(false);
+
+    const current = previewOf(wizard(controller));
+    const expected = buildChanges(
+      LOOM_SURVEY,
+      choicesOf(wizard(controller)),
+    ).changes.find((change) => change.id === "analysis-long_function");
+
+    expect(choicesOf(wizard(controller)).analysis?.limits?.long_function).toBe(
+      40,
+    );
+    expect(expected).toBeDefined();
+    expect(
+      current?.changes.find((change) => change.id === "analysis-long_function"),
+    ).toEqual(expected);
+  });
+
+  it("shows why the changes cannot be listed and leaves Apply off", async () => {
+    const { controller, fake } = await opened(
+      fakeSetup({ previewFailure: "the service exited" }),
+    );
+
+    await turns();
+
+    const state = wizard(controller);
+
+    expect(state.previewFailure?.message).toBe("the service exited");
+    expect(state.previewFailure?.key).toBe(choicesKey(state));
+
+    advanceTo(controller, "review");
+
+    expect(canNext(wizard(controller))).toBe(false);
+
+    await controller.apply();
+
+    expect(fake.applied).toEqual([]);
+  });
+
+  it("Run once shows a row for each change of the service's Run once list", async () => {
+    const { controller } = await opened();
+
+    advanceTo(controller, "tests");
+
+    const choices = choicesOf(wizard(controller));
+    const expected = rehearsalChanges(
+      LOOM_SURVEY,
+      buildChanges(LOOM_SURVEY, choices).changes,
+    ).map((change) => change.title);
+
+    expect(expected.length).toBeGreaterThan(0);
+
+    await controller.runOnce();
+
+    const tried = wizard(controller).tried;
+
+    expect(tried.kind).toBe("done");
+    expect(
+      tried.kind === "done" ? tried.rows.map((row) => row.title) : [],
+    ).toEqual(expected);
   });
 
   describe("fixing one problem from the done screen", () => {

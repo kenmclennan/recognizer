@@ -91,6 +91,7 @@ import {
   parseSetup,
   runSetupAction,
   type SetupStopControl,
+  setupPreview,
   stopControl,
 } from "./setup-run.js";
 import { parseStart, withFiles } from "./start-request.js";
@@ -319,6 +320,10 @@ export class Service {
 
         return;
       }
+      case "setup.preview":
+        reply(setupPreview(args));
+
+        return;
       case "settings.read":
         reply(settingsReadReply(this.shared, args));
 

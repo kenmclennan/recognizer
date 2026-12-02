@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import {
+  buildChanges,
   createScan,
   entryFrom,
   finishedRecord,
@@ -10,6 +11,7 @@ import {
   type SetupEntry,
   type SetupScan,
   type SetupStop,
+  type Survey,
 } from "@recognizer/core";
 import { RunLogAdapter } from "../adapters/filesystem/run-log-adapter.js";
 import type { Io } from "../cli.js";
@@ -161,6 +163,22 @@ function choicesOf(args: Record<string, unknown>): SetupChoices {
   }
 
   return value as SetupChoices;
+}
+
+export function setupPreview(args: Record<string, unknown>) {
+  const survey = args.survey;
+
+  if (typeof survey !== "object" || survey === null || Array.isArray(survey)) {
+    throw new ArgsError(["survey must be an object"]);
+  }
+
+  const { changes, dropped } = buildChanges(survey as Survey, choicesOf(args));
+
+  return {
+    changes,
+    dropped,
+    rehearsal: rehearsalChanges(survey as Survey, changes),
+  };
 }
 
 export async function runSetupAction(

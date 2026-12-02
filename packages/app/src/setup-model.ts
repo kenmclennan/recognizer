@@ -1,6 +1,6 @@
 import {
   type ApplyEvent,
-  buildChanges,
+  type DroppedRunner,
   type PlannedChange,
   POLICY_RECOMMENDATION_PROMPT,
   POLICY_RECOMMENDATION_SCHEMA,
@@ -12,7 +12,7 @@ import {
   type SurveyRunner,
   type TryEvent,
 } from "recognizer";
-import type { DoctorRead, SetupPort } from "./setup-port";
+import type { DoctorRead, SetupPort, SetupPreview } from "./setup-port";
 import {
   applyFill,
   type LoadingState,
@@ -107,6 +107,13 @@ export type WizardState = {
   fixes: boolean[];
   removals: Record<string, boolean>;
   apply: ApplyRun | null;
+  preview: {
+    key: string;
+    changes: PlannedChange[];
+    dropped: DroppedRunner[];
+    rehearsal: PlannedChange[];
+  } | null;
+  previewFailure: { key: string; message: string } | null;
 };
 
 export type SetupState =
@@ -257,12 +264,39 @@ export function choicesOf(state: WizardState): SetupChoices {
   };
 }
 
-export function changesOf(state: WizardState): PlannedChange[] {
-  return buildChanges(state.survey, choicesOf(state)).changes;
+export function choicesKey(state: WizardState): string {
+  return JSON.stringify(choicesOf(state));
 }
 
-export function droppedOf(state: WizardState) {
-  return buildChanges(state.survey, choicesOf(state)).dropped;
+export function previewOf(state: WizardState): WizardState["preview"] {
+  return state.preview !== null && state.preview.key === choicesKey(state)
+    ? state.preview
+    : null;
+}
+
+export function changesOf(state: WizardState): PlannedChange[] {
+  return state.preview?.changes ?? [];
+}
+
+export function droppedOf(state: WizardState): DroppedRunner[] {
+  return state.preview?.dropped ?? [];
+}
+
+export type ReviewFoot =
+  | { kind: "waiting" }
+  | { kind: "close" }
+  | { kind: "apply"; count: number };
+
+export function reviewFoot(state: WizardState): ReviewFoot {
+  const current = previewOf(state);
+
+  if (current === null) {
+    return { kind: "waiting" };
+  }
+
+  return current.changes.length === 0
+    ? { kind: "close" }
+    : { kind: "apply", count: current.changes.length };
 }
 
 export function sharedBy(state: WizardState, runner: SurveyRunner): string[] {
@@ -284,7 +318,9 @@ export function canNext(state: WizardState): boolean {
   }
 
   if (key === "review") {
-    return changesOf(state).length > 0;
+    const current = previewOf(state);
+
+    return current !== null && current.changes.length > 0;
   }
 
   return key !== "apply";
@@ -363,6 +399,8 @@ function initial(survey: Survey, doctor: DoctorRead): WizardState {
         .map((suite) => [suite.name, true]),
     ),
     apply: null,
+    preview: null,
+    previewFailure: null,
   };
 }
 
@@ -383,6 +421,12 @@ export function createSetupController(deps: SetupDeps): SetupController {
   let state: SetupState = { kind: "loading", progress: startLoading(now()) };
   let stopping = false;
   let live = false;
+  let starting = false;
+  let asked: {
+    key: string;
+    choices: SetupChoices;
+    reply: Promise<SetupPreview>;
+  } | null = null;
   const listeners = new Set<(state: SetupState) => void>();
 
   function set(next: SetupState): void {
@@ -396,7 +440,75 @@ export function createSetupController(deps: SetupDeps): SetupController {
   function edit(change: (wizard: WizardState) => Partial<WizardState>): void {
     if (state.kind === "wizard") {
       set({ ...state, ...change(state) });
+      refresh();
     }
+  }
+
+  function isCurrent(key: string): boolean {
+    return state.kind === "wizard" && choicesKey(state) === key;
+  }
+
+  function refresh(): NonNullable<typeof asked> | null {
+    if (state.kind !== "wizard") {
+      return null;
+    }
+
+    const key = choicesKey(state);
+
+    if (asked !== null && asked.key === key) {
+      return asked;
+    }
+
+    const choices = choicesOf(state);
+    const reply = deps.port.preview(state.survey, choices);
+    const request = { key, choices, reply };
+
+    asked = request;
+    reply.then(
+      (answer) => {
+        if (isCurrent(key)) {
+          edit(() => ({
+            preview: { key, ...answer },
+            previewFailure: null,
+          }));
+        }
+      },
+      (error: unknown) => {
+        if (isCurrent(key)) {
+          edit(() => ({
+            previewFailure: {
+              key,
+              message: error instanceof Error ? error.message : String(error),
+            },
+          }));
+        }
+      },
+    );
+
+    return request;
+  }
+
+  async function currentPreview(): Promise<{
+    choices: SetupChoices;
+    preview: SetupPreview;
+  } | null> {
+    if (state.kind !== "wizard") {
+      return null;
+    }
+
+    const current = previewOf(state);
+
+    if (current !== null) {
+      return { choices: choicesOf(state), preview: current };
+    }
+
+    const request = refresh();
+
+    if (request === null) {
+      return null;
+    }
+
+    return { choices: request.choices, preview: await request.reply };
   }
 
   function move(step: number): void {
@@ -435,6 +547,7 @@ export function createSetupController(deps: SetupDeps): SetupController {
     async open() {
       let progress = startLoading(now());
 
+      asked = null;
       set({ kind: "loading", progress });
 
       const read = await deps.port.survey(true, (line) => {
@@ -453,6 +566,7 @@ export function createSetupController(deps: SetupDeps): SetupController {
 
       deps.onDoctor?.(read.doctor);
       set(initial(read.survey, read.doctor));
+      refresh();
     },
     next() {
       if (state.kind !== "wizard" || !canNext(state)) {
@@ -625,18 +739,43 @@ export function createSetupController(deps: SetupDeps): SetupController {
     setRemoval: (name, on) =>
       edit((wizard) => ({ removals: { ...wizard.removals, [name]: on } })),
     async runOnce() {
-      if (state.kind !== "wizard" || state.tried.kind === "running") {
+      if (
+        state.kind !== "wizard" ||
+        state.tried.kind === "running" ||
+        starting
+      ) {
+        return;
+      }
+
+      starting = true;
+
+      let plan: Awaited<ReturnType<typeof currentPreview>>;
+
+      try {
+        plan = await currentPreview();
+      } catch (error) {
+        starting = false;
+        edit(() => ({
+          tried: {
+            kind: "error",
+            message: error instanceof Error ? error.message : String(error),
+          },
+        }));
+
+        return;
+      }
+
+      starting = false;
+
+      if (plan === null) {
         return;
       }
 
       stopping = false;
       live = true;
 
-      const choices = choicesOf(state);
-      const planned = buildChanges(state.survey, choices).changes.filter(
-        (change) =>
-          change.id.startsWith("tool-") || change.id.startsWith("tests-"),
-      );
+      const { choices } = plan;
+      const planned = plan.preview.rehearsal;
       const runners: RunnerResult[] = [];
       let rows = rowsOf(planned);
 
@@ -684,17 +823,33 @@ export function createSetupController(deps: SetupDeps): SetupController {
       if (
         state.kind !== "wizard" ||
         state.apply?.state === "running" ||
-        changesOf(state).length === 0
+        starting
       ) {
+        return;
+      }
+
+      starting = true;
+
+      let plan: Awaited<ReturnType<typeof currentPreview>>;
+
+      try {
+        plan = await currentPreview();
+      } catch {
+        plan = null;
+      }
+
+      starting = false;
+
+      if (plan === null || plan.preview.changes.length === 0) {
         return;
       }
 
       stopping = false;
       live = true;
 
-      const choices = choicesOf(state);
+      const { choices } = plan;
       const startedAt = now();
-      let rows = withRow(rowsOf(changesOf(state)), 0, {
+      let rows = withRow(rowsOf(plan.preview.changes), 0, {
         state: "running",
         startedAt,
       });

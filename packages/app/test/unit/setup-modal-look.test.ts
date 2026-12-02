@@ -153,6 +153,13 @@ function snap(modal, name) {
   snap(second, "apply-failed");
   second.close();
 
+  const unlisted = openSetupModal({ port: fakeSetup({ previewFailure: "the service exited" }) });
+  await unlisted.ready;
+  await settle();
+  for (let i = 0; i < 4; i++) { unlisted.controller.next(); await settle(); }
+  snap(unlisted, "review-unlisted");
+  unlisted.close();
+
   let escCalls = 0;
   const esc = openSetupModal({ port: fakeSetup({}), onClose: () => { escCalls += 1; } });
   await esc.ready;
@@ -1128,6 +1135,17 @@ describe.skipIf(webkit === undefined)(
       expect(f.screens["apply-failed"]?.heading).toBe("Setup stopped");
       expect(f.screens["apply-failed"]?.foot).toContain("Try again");
       expect(f.screens["apply-failed"]?.foot).toContain("Back to review");
+    });
+
+    it("a Review whose changes cannot be listed says why and leaves Apply off", () => {
+      const unlisted = f.screens["review-unlisted"];
+
+      expect(unlisted?.heading).toBe("Review");
+      expect(unlisted?.text).toContain(
+        "Could not list the changes: the service exited",
+      );
+      expect(unlisted?.groups).toEqual([]);
+      expect(unlisted?.foot).toContain("Next (disabled)");
     });
 
     describe("the done screen and the output panel", () => {

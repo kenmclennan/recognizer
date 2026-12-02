@@ -1,3 +1,4 @@
+import { rehearsalChanges } from "@recognizer/core";
 import {
   type ApplyEvent,
   buildChanges,
@@ -14,6 +15,7 @@ import type {
   DoctorRead,
   RecommendRead,
   SetupPort,
+  SetupPreview,
   SetupSurveyRead,
   TryResultEvent,
 } from "../src/setup-port";
@@ -29,6 +31,9 @@ export type FakeSetup = SetupPort & {
   calls: string[];
   applied: SetupChoices[];
   tried: SetupChoices[];
+  previewed: { survey: Survey; choices: SetupChoices }[];
+  holdPreview: Promise<void> | null;
+  previewFailure: string | null;
   gate: Promise<void> | null;
   surveyLines: (SetupLine | Promise<void>)[];
   holdAfterCommand: Promise<void> | null;
@@ -116,6 +121,9 @@ export function fakeSetup(options: Partial<FakeSetup> = {}): FakeSetup {
     calls: [],
     applied: [],
     tried: [],
+    previewed: [],
+    holdPreview: null,
+    previewFailure: null,
     gate: null,
     surveyLines: [],
     holdAfterCommand: null,
@@ -221,6 +229,25 @@ export function fakeSetup(options: Partial<FakeSetup> = {}): FakeSetup {
       return {
         event: "result",
         ok: ran && Object.keys(fake.notReady).length === 0,
+      };
+    },
+    async preview(survey, choices): Promise<SetupPreview> {
+      fake.previewed.push({ survey, choices });
+
+      if (fake.holdPreview !== null) {
+        await fake.holdPreview;
+      }
+
+      if (fake.previewFailure !== null) {
+        throw new Error(fake.previewFailure);
+      }
+
+      const { changes, dropped } = buildChanges(survey, choices);
+
+      return {
+        changes,
+        dropped,
+        rehearsal: rehearsalChanges(survey, changes),
       };
     },
     async stop() {

@@ -6,6 +6,7 @@ import type {
   ApplyResultEvent,
   RecommendRead,
   SetupPort,
+  SetupPreview,
   SetupSurveyRead,
   TryResultEvent,
 } from "./setup-port";
@@ -90,6 +91,13 @@ export const setupSource: SetupPort = {
     stream<ApplyEvent, ApplyResultEvent>("apply", choices, onEvent),
   tryRunners: (choices, onEvent) =>
     stream<TryEvent, TryResultEvent>("try", choices, onEvent),
+  preview: async (survey, choices) =>
+    coreReply<SetupPreview>(
+      await invoke("core_call", {
+        op: "setup.preview",
+        args: { survey, choices },
+      }),
+    ),
   async stop() {
     await invoke("core_call", { op: "setup.stop", args: {} });
   },
