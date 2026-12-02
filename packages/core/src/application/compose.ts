@@ -1,4 +1,8 @@
 import type { ConfigRepository } from "../domain/config-repository.js";
+import type {
+  ConfigurationPorts,
+  SetupReads,
+} from "../domain/configuration/configuration-ports.port.js";
 import type { FindingsRepository } from "../domain/findings-repository.js";
 import type { BaselineRepository } from "../domain/history/baseline.repository.js";
 import type { LanguageRule } from "../domain/language-rule.js";
@@ -41,20 +45,26 @@ import {
   reportFindings,
 } from "./analysis/report-findings.js";
 import { testsHashOf } from "./analysis/tests-hash.js";
-import { applySetup } from "./configuration/apply-setup.js";
-import { buildSetupChanges } from "./configuration/build-setup-changes.js";
-import { editKey } from "./configuration/edit-key.js";
-import type {
-  ConfigurationPorts,
-  SetupReads,
-} from "./configuration/internal/configuration-ports.js";
-import { addForbid, migratePolicy } from "./configuration/migrate-policy.js";
-import { readKeySchema } from "./configuration/read-key-schema.js";
-import { readSetup } from "./configuration/read-setup.js";
-import { recommendPolicy } from "./configuration/recommend-policy.js";
-import { surveySetup } from "./configuration/survey-setup.js";
-import { trySetup } from "./configuration/try-setup.js";
-import { writeConfigEdits } from "./configuration/write-config-edits.js";
+import type { AddForbidRequest } from "./configuration/add-forbid/add-forbid.port.js";
+import { AddForbidUseCase } from "./configuration/add-forbid/add-forbid.use-case.js";
+import type { ApplySetupInput } from "./configuration/apply-setup/apply-setup.port.js";
+import { ApplySetupUseCase } from "./configuration/apply-setup/apply-setup.use-case.js";
+import type { BuildSetupChangesInput } from "./configuration/build-setup-changes/build-setup-changes.port.js";
+import { BuildSetupChangesUseCase } from "./configuration/build-setup-changes/build-setup-changes.use-case.js";
+import type { EditKeyRequest } from "./configuration/edit-key/edit-key.port.js";
+import { EditKeyUseCase } from "./configuration/edit-key/edit-key.use-case.js";
+import { MigratePolicyUseCase } from "./configuration/migrate-policy/migrate-policy.use-case.js";
+import { ReadKeySchemaUseCase } from "./configuration/read-key-schema/read-key-schema.use-case.js";
+import type { ReadSetupInput } from "./configuration/read-setup/read-setup.port.js";
+import { ReadSetupUseCase } from "./configuration/read-setup/read-setup.use-case.js";
+import type { RecommendPolicyInput } from "./configuration/recommend-policy/recommend-policy.port.js";
+import { RecommendPolicyUseCase } from "./configuration/recommend-policy/recommend-policy.use-case.js";
+import type { SurveyRequestInput } from "./configuration/services/setup-survey.service.js";
+import { SurveySetupUseCase } from "./configuration/survey-setup/survey-setup.use-case.js";
+import type { TrySetupInput } from "./configuration/try-setup/try-setup.port.js";
+import { TrySetupUseCase } from "./configuration/try-setup/try-setup.use-case.js";
+import type { WriteConfigEditsRequest } from "./configuration/write-config-edits/write-config-edits.port.js";
+import { WriteConfigEditsUseCase } from "./configuration/write-config-edits/write-config-edits.use-case.js";
 import { checkDescriptions } from "./describing/check-descriptions.js";
 import { describeFiles } from "./describing/describe-files.js";
 import { describeModules } from "./describing/describe-modules.js";
@@ -577,28 +587,50 @@ export function setupReadsOver({
   };
 }
 
-export function configurationOver(ports: ConfigurationPorts) {
-  return {
-    surveySetup: (request: Parameters<typeof surveySetup>[1]) =>
-      surveySetup(ports, request),
-    buildSetupChanges: (request: Parameters<typeof buildSetupChanges>[1]) =>
-      buildSetupChanges(ports, request),
-    recommendPolicy: (request: Parameters<typeof recommendPolicy>[1]) =>
-      recommendPolicy(ports, request),
-    applySetup: (request: Parameters<typeof applySetup>[1]) =>
-      applySetup(ports, request),
-    trySetup: (request: Parameters<typeof trySetup>[1]) =>
-      trySetup(ports, request),
-    readSetup: (request: Parameters<typeof readSetup>[1]) =>
-      readSetup(ports, request),
-    editKey: (request: Parameters<typeof editKey>[1]) =>
-      editKey(ports, request),
-    readKeySchema: () => readKeySchema(ports),
-    migratePolicy: (request: Parameters<typeof migratePolicy>[1]) =>
-      migratePolicy(ports, request),
-    addForbid: (request: Parameters<typeof addForbid>[1]) =>
-      addForbid(ports, request),
-    writeConfigEdits: (request: Parameters<typeof writeConfigEdits>[1]) =>
-      writeConfigEdits(ports, request),
-  };
+export class ConfigurationUseCases {
+  constructor(private readonly ports: ConfigurationPorts) {}
+
+  surveySetup(request: SurveyRequestInput) {
+    return new SurveySetupUseCase(this.ports).execute(request);
+  }
+
+  buildSetupChanges(request: BuildSetupChangesInput) {
+    return new BuildSetupChangesUseCase(this.ports).execute(request);
+  }
+
+  recommendPolicy(request: RecommendPolicyInput) {
+    return new RecommendPolicyUseCase(this.ports).execute(request);
+  }
+
+  applySetup(request: ApplySetupInput) {
+    return new ApplySetupUseCase(this.ports).execute(request);
+  }
+
+  trySetup(request: TrySetupInput) {
+    return new TrySetupUseCase(this.ports).execute(request);
+  }
+
+  readSetup(request: ReadSetupInput) {
+    return new ReadSetupUseCase(this.ports).execute(request);
+  }
+
+  editKey(request: EditKeyRequest) {
+    return new EditKeyUseCase(this.ports).execute(request);
+  }
+
+  readKeySchema() {
+    return new ReadKeySchemaUseCase(this.ports).execute();
+  }
+
+  migratePolicy(request: { root: string }) {
+    return new MigratePolicyUseCase(this.ports).execute(request);
+  }
+
+  addForbid(request: AddForbidRequest) {
+    return new AddForbidUseCase(this.ports).execute(request);
+  }
+
+  writeConfigEdits(request: WriteConfigEditsRequest) {
+    return new WriteConfigEditsUseCase(this.ports).execute(request);
+  }
 }

@@ -1,4 +1,4 @@
-import { CORE_KEYS, publish } from "@recognizer/core";
+import { CORE_KEYS, KeySchemas } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { KeyOwnersAdapter } from "../../src/adapters/plugins/key-owners-adapter.js";
 import { registeredPlugins } from "../registered-plugins.js";
@@ -46,7 +46,7 @@ describe("a registered structure sensor and the published keys", () => {
     );
     expect(withStructure.schema.placeholders.warning).toBeDefined();
     expect(() =>
-      publish([CORE_KEYS, withStructure.schema], "config"),
+      KeySchemas.of([CORE_KEYS, withStructure.schema]).publish("config"),
     ).not.toThrow();
   });
 
@@ -61,6 +61,8 @@ describe("a registered structure sensor and the published keys", () => {
         "sensors.crap.threshold",
       ]),
     );
-    expect(() => publish([CORE_KEYS, mixed.schema], "config")).not.toThrow();
+    expect(() =>
+      KeySchemas.of([CORE_KEYS, mixed.schema]).publish("config"),
+    ).not.toThrow();
   });
 });

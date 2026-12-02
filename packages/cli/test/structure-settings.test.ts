@@ -1,4 +1,4 @@
-import { expandedConfigOf, type StructureSettings } from "@recognizer/core";
+import { ShortFormConfig, type StructureSettings } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { resolveStructureSettings } from "../src/structure-sensor.js";
 
@@ -26,7 +26,7 @@ describe("the structure settings", () => {
     const document = {
       sensors: { structure: { warnings: { complexity: { limit: 15 } } } },
     };
-    const expanded = expandedConfigOf(document) as {
+    const expanded = ShortFormConfig.of(document).expanded() as {
       sensors: { structure: { command?: string[] } };
     };
     const fromMapping = resolveStructureSettings(

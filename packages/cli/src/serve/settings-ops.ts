@@ -1,8 +1,7 @@
 import {
   type AppSettings,
   discoverPlugins,
-  readAppSettings,
-  saveAppSettings,
+  StoredAppSettings,
 } from "@recognizer/core";
 import { AppSettingsAdapter } from "../adapters/filesystem/app-settings-adapter.js";
 import type { Io } from "../cli.js";
@@ -67,8 +66,7 @@ export function settingsReadReply(
   io: Io,
   args: Record<string, unknown>,
 ): { problem: string | null; settings: WireSettings | null } {
-  const read = readAppSettings(
-    new AppSettingsAdapter(io),
+  const read = StoredAppSettings.loadedFrom(new AppSettingsAdapter(io)).read(
     published(io),
     args.with_defaults === true,
   );
@@ -83,9 +81,15 @@ export function settingsWriteReply(
   io: Io,
   args: Record<string, unknown>,
 ): { problem: string | null } {
-  return saveAppSettings(
-    new AppSettingsAdapter(io),
+  const repository = new AppSettingsAdapter(io);
+  const saved = StoredAppSettings.loadedFrom(repository).saved(
     fromWire(args.settings as WireSettings),
     published(io),
   );
+
+  if (saved.object !== null) {
+    repository.store(saved.object);
+  }
+
+  return { problem: saved.problem };
 }

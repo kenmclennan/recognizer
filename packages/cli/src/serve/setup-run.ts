@@ -1,12 +1,12 @@
 import { resolve } from "node:path";
 import {
-  buildChanges,
   createScan,
   entryFrom,
   finishedRecord,
   type PlannedChange,
-  rehearsalChanges,
+  Rehearsal,
   resolvePluginEnvironment,
+  SetupChanges,
   type SetupChoices,
   type SetupEntry,
   type SetupScan,
@@ -15,7 +15,7 @@ import {
 } from "@recognizer/core";
 import { RunLogAdapter } from "../adapters/filesystem/run-log-adapter.js";
 import type { Io } from "../cli.js";
-import { configurationFor } from "../configuration-composition.js";
+import { ConfigurationComposition } from "../configuration-composition.js";
 import { toolchainFolderFrom } from "../plugin-bootstrap.js";
 import { askedBy } from "../run-log.js";
 import { scanPorts } from "../scan-container.js";
@@ -172,12 +172,14 @@ export function setupPreview(args: Record<string, unknown>) {
     throw new ArgsError(["survey must be an object"]);
   }
 
-  const { changes, dropped } = buildChanges(survey as Survey, choicesOf(args));
+  const { changes, dropped } = SetupChanges.of(survey as Survey).build(
+    choicesOf(args),
+  );
 
   return {
     changes,
     dropped,
-    rehearsal: rehearsalChanges(survey as Survey, changes),
+    rehearsal: Rehearsal.of(survey as Survey).changes(changes),
   };
 }
 
@@ -192,10 +194,10 @@ export async function runSetupAction(
     pairs: request.environment,
     toolchainFolder: toolchainFolderFrom(process.env),
   });
-  const configuration = configurationFor(io, {
+  const configuration = new ConfigurationComposition(io, {
     environment,
     scan: scanOver(io),
-  });
+  }).useCases();
 
   try {
     if (action === "survey") {
@@ -265,7 +267,9 @@ export async function runSetupAction(
       return { status: "finished", result: outcome.result };
     }
 
-    const changes: PlannedChange[] = rehearsalChanges(survey, built.changes);
+    const changes: PlannedChange[] = Rehearsal.of(survey).changes(
+      built.changes,
+    );
     const outcome = await configuration.trySetup({
       root,
       changes,

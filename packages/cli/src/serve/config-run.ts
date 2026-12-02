@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { type ConfigEdit, InvalidRequest } from "@recognizer/core";
 import type { Io } from "../cli.js";
-import { configurationFor } from "../configuration-composition.js";
+import { ConfigurationComposition } from "../configuration-composition.js";
 import { ArgsError, text } from "./wire.js";
 
 const OPS = ["set", "unset", "add-section"];
@@ -33,7 +33,7 @@ function editsOf(args: Record<string, unknown>): ConfigEdit[] {
 }
 
 export function configKeys(io: Io): unknown {
-  const read = configurationFor(io).readKeySchema();
+  const read = new ConfigurationComposition(io).useCases().readKeySchema();
 
   return read.status === "ok"
     ? { status: "ok", schema: read.schema }
@@ -54,7 +54,7 @@ export function configWrite(io: Io, args: Record<string, unknown>): unknown {
   }
 
   try {
-    return configurationFor(io).writeConfigEdits({
+    return new ConfigurationComposition(io).useCases().writeConfigEdits({
       root,
       edits,
       baseHash: args.baseHash,

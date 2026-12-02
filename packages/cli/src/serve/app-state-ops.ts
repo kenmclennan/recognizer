@@ -1,15 +1,15 @@
 import { resolve } from "node:path";
 import {
-  clearRecentFolders,
-  forgetRecentFolder,
-  readRecentViews,
-  readScanTicks,
-  recentFolders,
-  recordRecentFolder,
-  recordRecentView,
+  ClearRecentFoldersUseCase,
+  ForgetRecentFolderUseCase,
+  ListRecentFoldersUseCase,
+  ReadRecentViewsUseCase,
+  ReadScanTicksUseCase,
+  RecordRecentFolderUseCase,
+  RecordRecentViewUseCase,
   type ScanTicksWrite,
   type StoredScanTicks,
-  writeScanTicks,
+  WriteScanTicksUseCase,
 } from "@recognizer/core";
 import { RecentFoldersAdapter } from "../adapters/filesystem/recent-folders-adapter.js";
 import { RecentViewsAdapter } from "../adapters/filesystem/recent-views-adapter.js";
@@ -26,13 +26,21 @@ export function recentFoldersReply(
 
   switch (op) {
     case "read":
-      return { folders: recentFolders(repository) };
+      return { folders: new ListRecentFoldersUseCase(repository).execute() };
     case "record":
-      return { folders: recordRecentFolder(repository, text(args, "folder")) };
+      return {
+        folders: new RecordRecentFolderUseCase(repository).execute(
+          text(args, "folder"),
+        ),
+      };
     case "forget":
-      return { folders: forgetRecentFolder(repository, text(args, "folder")) };
+      return {
+        folders: new ForgetRecentFolderUseCase(repository).execute(
+          text(args, "folder"),
+        ),
+      };
     case "clear":
-      return { folders: clearRecentFolders(repository) };
+      return { folders: new ClearRecentFoldersUseCase(repository).execute() };
   }
 }
 
@@ -41,8 +49,7 @@ export function recentViewsReadReply(
   args: Record<string, unknown>,
 ): { views: string[] } {
   return {
-    views: readRecentViews(
-      new RecentViewsAdapter(io),
+    views: new ReadRecentViewsUseCase(new RecentViewsAdapter(io)).execute(
       resolve(text(args, "repository")),
     ),
   };
@@ -52,8 +59,7 @@ export function recentViewsRecordReply(
   io: Io,
   args: Record<string, unknown>,
 ): null {
-  recordRecentView(
-    new RecentViewsAdapter(io),
+  new RecordRecentViewUseCase(new RecentViewsAdapter(io)).execute(
     resolve(text(args, "repository")),
     text(args, "name"),
   );
@@ -65,20 +71,22 @@ export function ticksReadReply(
   io: Io,
   args: Record<string, unknown>,
 ): StoredScanTicks {
-  return readScanTicks(
-    new ScanTicksAdapter(io),
+  return new ReadScanTicksUseCase(new ScanTicksAdapter(io)).execute(
     resolve(text(args, "repository")),
   );
 }
 
 export function ticksWriteReply(io: Io, args: Record<string, unknown>): null {
-  writeScanTicks(new ScanTicksAdapter(io), resolve(text(args, "repository")), {
-    describe: args.describe,
-    ticked: args.ticked,
-    onlyView: args.onlyView,
-    suites: args.suites,
-    folds: args.folds,
-  } as ScanTicksWrite);
+  new WriteScanTicksUseCase(new ScanTicksAdapter(io)).execute(
+    resolve(text(args, "repository")),
+    {
+      describe: args.describe,
+      ticked: args.ticked,
+      onlyView: args.onlyView,
+      suites: args.suites,
+      folds: args.folds,
+    } as ScanTicksWrite,
+  );
 
   return null;
 }

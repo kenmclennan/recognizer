@@ -1,14 +1,14 @@
 import {
   type ConfigurationPorts,
-  readSetup,
-  rehearsalChanges,
-  surveySetup,
+  ReadSetupUseCase,
+  Rehearsal,
+  SurveySetupUseCase,
 } from "@recognizer/core";
 import {
   type ApplyEvent,
   buildChanges,
   type DoctorReport,
-  policyCommands,
+  ProposedCard,
   type SetupProblem,
   type Survey,
 } from "recognizer";
@@ -232,10 +232,10 @@ describe("the setup wizard model", () => {
 
     expect(policy.map((one) => one.id)).toEqual(["policy-1", "policy-2"]);
     expect(policy[0]?.steps.map((one) => one.argv)).toEqual(
-      policyCommands(first as never),
+      ProposedCard.of(first as never).commands(),
     );
     expect(policy[1]?.steps.map((one) => one.argv)).toEqual(
-      policyCommands(fourth as never),
+      ProposedCard.of(fourth as never).commands(),
     );
   });
 
@@ -776,10 +776,9 @@ describe("the setup wizard model", () => {
     advanceTo(controller, "tests");
 
     const choices = choicesOf(wizard(controller));
-    const expected = rehearsalChanges(
-      LOOM_SURVEY,
-      buildChanges(LOOM_SURVEY, choices).changes,
-    ).map((change) => change.title);
+    const expected = Rehearsal.of(LOOM_SURVEY)
+      .changes(buildChanges(LOOM_SURVEY, choices).changes)
+      .map((change) => change.title);
 
     expect(expected.length).toBeGreaterThan(0);
 
@@ -1048,10 +1047,13 @@ describe("a rerun of Setup on a configured repository", () => {
       languageRules: () => [],
       diagnose: () => doctor,
     },
+    json: JSON,
   } as unknown as ConfigurationPorts;
 
   it("lists the installed describer enabled with no mark and plans no change for it", async () => {
-    const survey = await surveySetup(ports, { root: "/repo" });
+    const survey = await new SurveySetupUseCase(ports).execute({
+      root: "/repo",
+    });
     const offered = survey.checks.find((check) => check.id === "claude");
 
     expect(offered?.mark).toBeNull();
@@ -1142,6 +1144,7 @@ describe("Setup's opening screen on the survey events the service emits", () => 
         return { ok: true };
       },
     },
+    json: JSON,
   } as unknown as ConfigurationPorts;
 
   it("keeps the read row pending until the scan row has finished", async () => {
@@ -1149,7 +1152,7 @@ describe("Setup's opening screen on the survey events the service emits", () => 
     const port: FakeSetup = {
       ...fake,
       survey: async (extract, onLine) => {
-        const read = await readSetup(ports, {
+        const read = await new ReadSetupUseCase(ports).execute({
           root: "/repo",
           extract,
           onLine: (text) => onLine(JSON.parse(text) as SetupLine),

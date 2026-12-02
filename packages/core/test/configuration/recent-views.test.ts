@@ -2,8 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   InvalidRequest,
   RECENT_VIEW_LIMIT,
-  readRecentViews,
-  recordRecentView,
+  RecentViewsService,
 } from "../../src/index.js";
 import { FakeRecentViews } from "../fakes/fake-recent-views.js";
 
@@ -11,12 +10,12 @@ describe("recent views", () => {
   it("a view name that is not valid is refused and nothing is stored", () => {
     const fake = FakeRecentViews.holding({ "/one": ["a"] });
 
-    expect(() => recordRecentView(fake, "/one", "bad name")).toThrow(
-      InvalidRequest,
-    );
-    expect(() => recordRecentView(fake, "/one", "bad name")).toThrow(
-      '"bad name" is not a valid view name',
-    );
+    expect(() =>
+      new RecentViewsService(fake).recordRecentView("/one", "bad name"),
+    ).toThrow(InvalidRequest);
+    expect(() =>
+      new RecentViewsService(fake).recordRecentView("/one", "bad name"),
+    ).toThrow('"bad name" is not a valid view name');
     expect(fake.value).not.toBeNull();
     expect(fake.value).toEqual({ "/one": ["a"] });
     expect(fake.stores).toBe(0);
@@ -25,26 +24,43 @@ describe("recent views", () => {
   it("the views list holds exactly five", () => {
     const four = FakeRecentViews.holding({ "/one": ["a", "b", "c", "d"] });
 
-    recordRecentView(four, "/one", "e");
+    new RecentViewsService(four).recordRecentView("/one", "e");
 
-    expect(readRecentViews(four, "/one")).toEqual(["e", "a", "b", "c", "d"]);
-    expect(readRecentViews(four, "/one")).toHaveLength(RECENT_VIEW_LIMIT);
+    expect(new RecentViewsService(four).readRecentViews("/one")).toEqual([
+      "e",
+      "a",
+      "b",
+      "c",
+      "d",
+    ]);
+    expect(new RecentViewsService(four).readRecentViews("/one")).toHaveLength(
+      RECENT_VIEW_LIMIT,
+    );
 
-    recordRecentView(four, "/one", "f");
+    new RecentViewsService(four).recordRecentView("/one", "f");
 
-    expect(readRecentViews(four, "/one")).toEqual(["f", "e", "a", "b", "c"]);
+    expect(new RecentViewsService(four).readRecentViews("/one")).toEqual([
+      "f",
+      "e",
+      "a",
+      "b",
+      "c",
+    ]);
   });
 
   it("recording a view again moves it first and keys by folder", () => {
     const fake = new FakeRecentViews();
 
-    recordRecentView(fake, "/two", "x");
-    recordRecentView(fake, "/one", "a");
-    recordRecentView(fake, "/one", "b");
-    recordRecentView(fake, "/one", "a");
+    new RecentViewsService(fake).recordRecentView("/two", "x");
+    new RecentViewsService(fake).recordRecentView("/one", "a");
+    new RecentViewsService(fake).recordRecentView("/one", "b");
+    new RecentViewsService(fake).recordRecentView("/one", "a");
 
-    expect(readRecentViews(fake, "/one")).toEqual(["a", "b"]);
-    expect(readRecentViews(fake, "/two")).toEqual(["x"]);
+    expect(new RecentViewsService(fake).readRecentViews("/one")).toEqual([
+      "a",
+      "b",
+    ]);
+    expect(new RecentViewsService(fake).readRecentViews("/two")).toEqual(["x"]);
     expect(Object.keys(fake.value as object)).toEqual(["/one", "/two"]);
   });
 
@@ -53,26 +69,24 @@ describe("recent views", () => {
 
     fake.place("not json");
 
-    expect(readRecentViews(fake, "/one")).toEqual([]);
+    expect(new RecentViewsService(fake).readRecentViews("/one")).toEqual([]);
     expect(fake.text).toBe("not json");
 
-    recordRecentView(fake, "/one", "a");
+    new RecentViewsService(fake).recordRecentView("/one", "a");
 
     expect(fake.value).toEqual({ "/one": ["a"] });
   });
 
   it("one bad folder entry reads the whole file as empty", () => {
     expect(
-      readRecentViews(
+      new RecentViewsService(
         FakeRecentViews.holding({ "/one": ["a"], "/two": "x" }),
-        "/one",
-      ),
+      ).readRecentViews("/one"),
     ).toEqual([]);
     expect(
-      readRecentViews(
+      new RecentViewsService(
         FakeRecentViews.holding({ "/one": ["a"], "/two": ["b"] }),
-        "/one",
-      ),
+      ).readRecentViews("/one"),
     ).toEqual(["a"]);
   });
 });

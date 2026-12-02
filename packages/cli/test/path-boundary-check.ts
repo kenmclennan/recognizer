@@ -282,7 +282,7 @@ export const RULES: Rule[] = [
 export const EXCEPTIONS: Exception[] = [
   {
     rule: "config-policy",
-    path: "packages/core/src/domain/configuration/agent-deny-rules.ts",
+    path: "packages/core/src/domain/configuration/agent-deny-rules.specification.ts",
     reason:
       "the strings are permission rules for the coding agent's settings (`Read(!**/.recognizer/config.yaml)`); the file is never opened",
   },

@@ -2,15 +2,15 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   CORE_KEYS,
-  describerValues,
   type KeyEntry,
   type KeySchema,
+  KeySchemas,
   type Manifest,
   type PaneSensor,
   placeholderPattern,
-  publish,
   type SettingsPane,
-  settingsPanes,
+  SettingsPanes,
+  StoredSection,
 } from "@recognizer/core";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
@@ -196,7 +196,7 @@ function realPanes(): SettingsPane[] {
     keys: [...keys, ...((suite?.keys ?? []) as unknown[]).map(undisplayed)],
   };
 
-  return settingsPanes({
+  return SettingsPanes.of({
     sensors: sensors.map(
       (one: Manifest): PaneSensor => ({
         name: one.name,
@@ -216,8 +216,8 @@ function realPanes(): SettingsPane[] {
         settings,
       }))(manifest("recognizer-describe-claude")),
     ],
-    published: publish([CORE_KEYS, schema], "config"),
-  });
+    published: KeySchemas.of([CORE_KEYS, schema]).publish("config"),
+  }).panes();
 }
 
 describe("the settings panes of the real manifests", () => {
@@ -270,7 +270,9 @@ describe("the settings panes of the real manifests", () => {
 
   it("publishes the claude describer's model default, held only in the describer", () => {
     expect(
-      describerValues({}, manifest("recognizer-describe-claude").settings),
+      StoredSection.of({}).describerValues(
+        manifest("recognizer-describe-claude").settings,
+      ),
     ).toEqual({ model: "haiku" });
   });
 

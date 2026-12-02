@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readScanTicks, writeScanTicks } from "../../src/index.js";
+import { HeldScanTicksService } from "../../src/index.js";
 import { FakeScanTicks } from "../fakes/fake-scan-ticks.js";
 
 const NONE = {
@@ -26,7 +26,7 @@ describe("scan ticks", () => {
       "/elsewhere": { describe: true, ticked: ["a"] },
     });
 
-    expect(readScanTicks(fake, "/repo")).toEqual(NONE);
+    expect(new HeldScanTicksService(fake).readScanTicks("/repo")).toEqual(NONE);
   });
 
   it("an old entry with sensors off reads no sensors ticked", () => {
@@ -40,7 +40,7 @@ describe("scan ticks", () => {
       },
     });
 
-    expect(readScanTicks(fake, "/repo")).toEqual({
+    expect(new HeldScanTicksService(fake).readScanTicks("/repo")).toEqual({
       describe: true,
       ticked: [],
       onlyView: false,
@@ -55,15 +55,17 @@ describe("scan ticks", () => {
       "/repo": { describe: true, ticked: ["a"], sensors: true },
     });
 
-    expect(readScanTicks(fake, "/repo").ticked).toEqual(["a"]);
+    expect(
+      new HeldScanTicksService(fake).readScanTicks("/repo").ticked,
+    ).toEqual(["a"]);
   });
 
   it("a written entry is read back for that folder only", () => {
     const fake = new FakeScanTicks();
 
-    writeScanTicks(fake, "/repo", write());
+    new HeldScanTicksService(fake).writeScanTicks("/repo", write());
 
-    expect(readScanTicks(fake, "/repo")).toEqual({
+    expect(new HeldScanTicksService(fake).readScanTicks("/repo")).toEqual({
       describe: true,
       ticked: ["a"],
       onlyView: false,
@@ -71,7 +73,9 @@ describe("scan ticks", () => {
       suites: {},
       folds: [],
     });
-    expect(readScanTicks(fake, "/other")).toEqual(NONE);
+    expect(new HeldScanTicksService(fake).readScanTicks("/other")).toEqual(
+      NONE,
+    );
   });
 
   it("an old entry without onlyView reads false and a written one reads back", () => {
@@ -79,11 +83,18 @@ describe("scan ticks", () => {
       "/repo": { describe: true, ticked: [] },
     });
 
-    expect(readScanTicks(fake, "/repo").onlyView).toBe(false);
+    expect(new HeldScanTicksService(fake).readScanTicks("/repo").onlyView).toBe(
+      false,
+    );
 
-    writeScanTicks(fake, "/repo", write({ onlyView: true }));
+    new HeldScanTicksService(fake).writeScanTicks(
+      "/repo",
+      write({ onlyView: true }),
+    );
 
-    expect(readScanTicks(fake, "/repo").onlyView).toBe(true);
+    expect(new HeldScanTicksService(fake).readScanTicks("/repo").onlyView).toBe(
+      true,
+    );
   });
 
   it("write never stores the retired fields", () => {
@@ -97,7 +108,7 @@ describe("scan ticks", () => {
       },
     });
 
-    writeScanTicks(fake, "/repo", write());
+    new HeldScanTicksService(fake).writeScanTicks("/repo", write());
 
     const held = fake.value as Record<string, Record<string, unknown>>;
 
@@ -115,10 +126,14 @@ describe("scan ticks", () => {
       "/other": { describe: true, ticked: ["b"] },
     });
 
-    writeScanTicks(fake, "/repo", write());
+    new HeldScanTicksService(fake).writeScanTicks("/repo", write());
 
-    expect(readScanTicks(fake, "/other").ticked).toEqual(["b"]);
-    expect(readScanTicks(fake, "/repo").ticked).toEqual(["a"]);
+    expect(
+      new HeldScanTicksService(fake).readScanTicks("/other").ticked,
+    ).toEqual(["b"]);
+    expect(
+      new HeldScanTicksService(fake).readScanTicks("/repo").ticked,
+    ).toEqual(["a"]);
     expect(Object.keys(fake.value as object)).toEqual(["/other", "/repo"]);
   });
 
@@ -133,13 +148,15 @@ describe("scan ticks", () => {
       },
     });
 
-    const before = readScanTicks(fake, "/other");
+    const before = new HeldScanTicksService(fake).readScanTicks("/other");
 
     expect(before.ticked).toEqual([]);
 
-    writeScanTicks(fake, "/repo", write());
+    new HeldScanTicksService(fake).writeScanTicks("/repo", write());
 
-    expect(readScanTicks(fake, "/other")).toEqual(before);
+    expect(new HeldScanTicksService(fake).readScanTicks("/other")).toEqual(
+      before,
+    );
     expect((fake.value as Record<string, unknown>)["/other"]).toEqual({
       describe: true,
       ticked: [],
@@ -157,12 +174,20 @@ describe("scan ticks", () => {
       "/null": { describe: true, ticked: ["w"], sensors: null },
     });
 
-    writeScanTicks(fake, "/repo", write());
+    new HeldScanTicksService(fake).writeScanTicks("/repo", write());
 
-    expect(readScanTicks(fake, "/off").ticked).toEqual([]);
-    expect(readScanTicks(fake, "/on").ticked).toEqual(["y"]);
-    expect(readScanTicks(fake, "/none").ticked).toEqual(["z"]);
-    expect(readScanTicks(fake, "/null").ticked).toEqual(["w"]);
+    expect(new HeldScanTicksService(fake).readScanTicks("/off").ticked).toEqual(
+      [],
+    );
+    expect(new HeldScanTicksService(fake).readScanTicks("/on").ticked).toEqual([
+      "y",
+    ]);
+    expect(
+      new HeldScanTicksService(fake).readScanTicks("/none").ticked,
+    ).toEqual(["z"]);
+    expect(
+      new HeldScanTicksService(fake).readScanTicks("/null").ticked,
+    ).toEqual(["w"]);
   });
 
   it("rewriting the folder whose own entry had sensors off stores what was written", () => {
@@ -170,19 +195,34 @@ describe("scan ticks", () => {
       "/repo": { describe: true, ticked: ["old"], sensors: false },
     });
 
-    writeScanTicks(fake, "/repo", write({ ticked: ["a"] }));
+    new HeldScanTicksService(fake).writeScanTicks(
+      "/repo",
+      write({ ticked: ["a"] }),
+    );
 
-    expect(readScanTicks(fake, "/repo").ticked).toEqual(["a"]);
+    expect(
+      new HeldScanTicksService(fake).readScanTicks("/repo").ticked,
+    ).toEqual(["a"]);
   });
 
   it("writing another folder keeps the first", () => {
     const fake = new FakeScanTicks();
 
-    writeScanTicks(fake, "/one", write({ ticked: ["x"] }));
-    writeScanTicks(fake, "/two", write({ ticked: ["y"] }));
+    new HeldScanTicksService(fake).writeScanTicks(
+      "/one",
+      write({ ticked: ["x"] }),
+    );
+    new HeldScanTicksService(fake).writeScanTicks(
+      "/two",
+      write({ ticked: ["y"] }),
+    );
 
-    expect(readScanTicks(fake, "/one").ticked).toEqual(["x"]);
-    expect(readScanTicks(fake, "/two").ticked).toEqual(["y"]);
+    expect(new HeldScanTicksService(fake).readScanTicks("/one").ticked).toEqual(
+      ["x"],
+    );
+    expect(new HeldScanTicksService(fake).readScanTicks("/two").ticked).toEqual(
+      ["y"],
+    );
   });
 
   it("a malformed file reads empty and is replaced on write", () => {
@@ -190,11 +230,13 @@ describe("scan ticks", () => {
 
     fake.place("not json");
 
-    expect(readScanTicks(fake, "/repo")).toEqual(NONE);
+    expect(new HeldScanTicksService(fake).readScanTicks("/repo")).toEqual(NONE);
 
-    writeScanTicks(fake, "/repo", write());
+    new HeldScanTicksService(fake).writeScanTicks("/repo", write());
 
-    expect(readScanTicks(fake, "/repo").remembered).toBe(true);
+    expect(
+      new HeldScanTicksService(fake).readScanTicks("/repo").remembered,
+    ).toBe(true);
   });
 
   it("suite ticks and folds round trip and survive a second write of the same entry", () => {
@@ -204,13 +246,15 @@ describe("scan ticks", () => {
       folds: ["f"],
     });
 
-    writeScanTicks(fake, "/repo", entry);
-    writeScanTicks(fake, "/repo", entry);
+    new HeldScanTicksService(fake).writeScanTicks("/repo", entry);
+    new HeldScanTicksService(fake).writeScanTicks("/repo", entry);
 
-    expect(readScanTicks(fake, "/repo")).toMatchObject({
-      suites: { unit: { ticked: ["a"], known: ["a", "b"] } },
-      folds: ["f"],
-    });
+    expect(new HeldScanTicksService(fake).readScanTicks("/repo")).toMatchObject(
+      {
+        suites: { unit: { ticked: ["a"], known: ["a", "b"] } },
+        folds: ["f"],
+      },
+    );
   });
 
   it("an old file without suites or folds reads both empty", () => {
@@ -218,16 +262,18 @@ describe("scan ticks", () => {
       "/repo": { describe: true, ticked: ["a"] },
     });
 
-    expect(readScanTicks(fake, "/repo")).toMatchObject({
-      suites: {},
-      folds: [],
-    });
+    expect(new HeldScanTicksService(fake).readScanTicks("/repo")).toMatchObject(
+      {
+        suites: {},
+        folds: [],
+      },
+    );
   });
 
   it("absent suites and folds default on write", () => {
     const fake = new FakeScanTicks();
 
-    writeScanTicks(fake, "/repo", {
+    new HeldScanTicksService(fake).writeScanTicks("/repo", {
       describe: true,
       ticked: [],
       onlyView: false,
@@ -248,15 +294,19 @@ describe("scan ticks", () => {
       "/b": { ticked: [] },
     });
 
-    expect(readScanTicks(broken, "/a")).toEqual(NONE);
-    expect(readScanTicks(broken, "/b")).toEqual(NONE);
+    expect(new HeldScanTicksService(broken).readScanTicks("/a")).toEqual(NONE);
+    expect(new HeldScanTicksService(broken).readScanTicks("/b")).toEqual(NONE);
 
     const valid = FakeScanTicks.holding({
       "/a": { describe: true, ticked: [] },
       "/b": { describe: false, ticked: [] },
     });
 
-    expect(readScanTicks(valid, "/a").remembered).toBe(true);
-    expect(readScanTicks(valid, "/b").remembered).toBe(true);
+    expect(new HeldScanTicksService(valid).readScanTicks("/a").remembered).toBe(
+      true,
+    );
+    expect(new HeldScanTicksService(valid).readScanTicks("/b").remembered).toBe(
+      true,
+    );
   });
 });

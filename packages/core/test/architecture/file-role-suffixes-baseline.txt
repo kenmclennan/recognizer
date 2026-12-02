@@ -105,46 +105,6 @@ packages/core/src/application/analysis/show-module.ts: not a .use-case.ts, .port
 packages/core/src/application/analysis/tests-hash.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/analysis/unused-exports-findings.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/compose.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/accept-config.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/apply-setup.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/build-setup-changes.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/edit-key.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/gap-notes.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/inspect-config-document.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/install-agent-files.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/internal/configuration-ports.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/internal/key-publication.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/internal/recommend-cards.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/internal/run-change.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/internal/snapshot.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/internal/survey-facts.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/internal/text-paths.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/key-edits.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/migrate-policy.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/policy-reading.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/ports/agent-files.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/ports/assistant.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/ports/config-keys.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/ports/config-schema.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/ports/key-owners.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/ports/keyed-text.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/ports/setup-files.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/ports/setup-programs.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/ports/setup-scan.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/ports/survey-plugins.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/read-key-schema.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/read-setup.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/recent-folders.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/recent-views.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/recommend-policy.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/scan-ticks.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/settings-panes.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/setup-assistant-text.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/setup-stop.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/stored-app-settings.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/survey-setup.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/try-setup.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/configuration/write-config-edits.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/describing/check-descriptions.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/describing/describe-files.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/describing/describe-gap.ts: not a .use-case.ts, .port.ts or .service.ts
@@ -182,7 +142,6 @@ packages/core/src/application/plugins/read-config-area.ts: not a .use-case.ts, .
 packages/core/src/application/plugins/read-manifest.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/plugins/read-policy-area.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/plugins/register-with-registry.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/plugins/registered-sensors.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/plugins/resolve-plugin-environment.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/plugins/scaffold-plugin.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/plugins/scanner-choices.ts: not a .use-case.ts, .port.ts or .service.ts
@@ -296,37 +255,6 @@ packages/core/src/domain/analysis/unknown-files.ts: no domain role suffix
 packages/core/src/domain/checkpoint-replaces.ts: no domain role suffix
 packages/core/src/domain/config-document.ts: no domain role suffix
 packages/core/src/domain/config-repository.ts: no domain role suffix
-packages/core/src/domain/configuration/agent-deny-rules.ts: no domain role suffix
-packages/core/src/domain/configuration/app-settings-repository.ts: no domain role suffix
-packages/core/src/domain/configuration/app-settings.ts: no domain role suffix
-packages/core/src/domain/configuration/config-read.ts: no domain role suffix
-packages/core/src/domain/configuration/config.ts: no domain role suffix
-packages/core/src/domain/configuration/core-settings.ts: no domain role suffix
-packages/core/src/domain/configuration/edit-step.ts: no domain role suffix
-packages/core/src/domain/configuration/key-document.ts: no domain role suffix
-packages/core/src/domain/configuration/key-edit-rules.ts: no domain role suffix
-packages/core/src/domain/configuration/key-listing-rules.ts: no domain role suffix
-packages/core/src/domain/configuration/key-value.ts: no domain role suffix
-packages/core/src/domain/configuration/keyed-nodes.ts: no domain role suffix
-packages/core/src/domain/configuration/node-kind.ts: no domain role suffix
-packages/core/src/domain/configuration/policy-card.ts: no domain role suffix
-packages/core/src/domain/configuration/policy-document.ts: no domain role suffix
-packages/core/src/domain/configuration/policy-keys.ts: no domain role suffix
-packages/core/src/domain/configuration/policy-migration.ts: no domain role suffix
-packages/core/src/domain/configuration/policy-recommendation-prompt.ts: no domain role suffix
-packages/core/src/domain/configuration/published-keys.ts: no domain role suffix
-packages/core/src/domain/configuration/recent-folders-repository.ts: no domain role suffix
-packages/core/src/domain/configuration/recent-views-repository.ts: no domain role suffix
-packages/core/src/domain/configuration/rehearsal.ts: no domain role suffix
-packages/core/src/domain/configuration/retired-keys.ts: no domain role suffix
-packages/core/src/domain/configuration/scan-ticks-repository.ts: no domain role suffix
-packages/core/src/domain/configuration/sensor-setting-rules.ts: no domain role suffix
-packages/core/src/domain/configuration/setup-changes.ts: no domain role suffix
-packages/core/src/domain/configuration/setup-command-grammar.ts: no domain role suffix
-packages/core/src/domain/configuration/setup-event.ts: no domain role suffix
-packages/core/src/domain/configuration/setup-survey.ts: no domain role suffix
-packages/core/src/domain/configuration/survey-answer.ts: no domain role suffix
-packages/core/src/domain/configuration/thresholds-migration.ts: no domain role suffix
 packages/core/src/domain/coupling-metrics.ts: no domain role suffix
 packages/core/src/domain/dependency.ts: no domain role suffix
 packages/core/src/domain/describing/describe-projection.ts: no domain role suffix

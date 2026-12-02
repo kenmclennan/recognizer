@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { CORE_KEYS, type KeySchema, publish } from "@recognizer/core";
+import { CORE_KEYS, type KeySchema, KeySchemas } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import {
@@ -60,7 +60,9 @@ const OTHER = {
   ],
 } as unknown as KeySchema;
 
-const KEYS = publish([CORE_KEYS, OTHER, structureKeySchema()], "config");
+const KEYS = KeySchemas.of([CORE_KEYS, OTHER, structureKeySchema()]).publish(
+  "config",
+);
 
 const SHAPES = ["scanners", "third-party", "empty-flow", "four-space"];
 
@@ -604,7 +606,7 @@ describe("listing", () => {
   it("reports a list of entries no owner publishes a section for", () => {
     const listing = listKeys(
       "tests:\n  - name: a\n    command: x\n",
-      publish([CORE_KEYS], "config"),
+      KeySchemas.of([CORE_KEYS]).publish("config"),
     );
 
     expect(listing.lines).toEqual([]);

@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { machineSetting } from "@recognizer/core";
+import { CoreSettings } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { REPO } from "./helpers.js";
 import { type Line, serveRoot } from "./support/serve-root.js";
 
-const batch = machineSetting("describing.batch_size");
-const spend = machineSetting("describing.confirm_above_usd");
-const setup = machineSetting("setup.model");
+const batch = CoreSettings.machine().setting("describing.batch_size");
+const spend = CoreSettings.machine().setting("describing.confirm_above_usd");
+const setup = CoreSettings.machine().setting("setup.model");
 const CONFIG = "/cfg/config.json";
 
 function describerRoot(stored?: unknown) {

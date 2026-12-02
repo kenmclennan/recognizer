@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { retiredKeyFor, retiredKeysIn } from "../../src/index.js";
+import { ConfigInspection, RetiredKeys } from "../../src/index.js";
 
 const paths = (document: unknown): string[] =>
-  retiredKeysIn(document).map(({ path }) => path.join("."));
+  ConfigInspection.of(document)
+    .retiredKeys()
+    .map(({ path }) => path.join("."));
 
 describe("the retired plugin keys", () => {
   it("reports the describer section once, at the section path", () => {
@@ -33,7 +35,9 @@ describe("the retired plugin keys", () => {
   });
 
   it("names the matched sensor in the removal command", () => {
-    const [retired] = retiredKeysIn({ sensors: { mine: { manifest: ["a"] } } });
+    const [retired] = ConfigInspection.of({
+      sensors: { mine: { manifest: ["a"] } },
+    }).retiredKeys();
 
     expect(retired?.message).toContain(
       "recognizer config --unset sensors.mine.manifest",
@@ -53,11 +57,13 @@ describe("the retired plugin keys", () => {
   });
 
   it("gives each report its removal command", () => {
-    const messages = retiredKeysIn({
+    const messages = ConfigInspection.of({
       describer: {},
       install: {},
       sensors: { crap: { manifest: [] } },
-    }).map(({ message }) => message);
+    })
+      .retiredKeys()
+      .map(({ message }) => message);
 
     expect(messages[0]).toContain("recognizer config --unset describer");
     expect(messages[0]).toContain("recognizer plugin register");
@@ -66,19 +72,21 @@ describe("the retired plugin keys", () => {
   });
 
   it("matches a wildcard step against any one segment by dotted key", () => {
-    expect(retiredKeyFor("sensors.mine.manifest")?.path).toEqual([
-      "sensors",
-      "mine",
-      "manifest",
-    ]);
-    expect(retiredKeyFor("sensors.mine.threshold")).toBeUndefined();
-    expect(retiredKeyFor("sensors.manifest")).toBeUndefined();
+    expect(
+      RetiredKeys.standard().keyFor("sensors.mine.manifest")?.path,
+    ).toEqual(["sensors", "mine", "manifest"]);
+    expect(
+      RetiredKeys.standard().keyFor("sensors.mine.threshold"),
+    ).toBeUndefined();
+    expect(RetiredKeys.standard().keyFor("sensors.manifest")).toBeUndefined();
   });
 
   it("matches a dotted key under a retired section", () => {
-    expect(retiredKeyFor("describer.build.command")?.path).toEqual([
-      "describer",
+    expect(
+      RetiredKeys.standard().keyFor("describer.build.command")?.path,
+    ).toEqual(["describer"]);
+    expect(RetiredKeys.standard().keyFor("install.tool")?.path).toEqual([
+      "install",
     ]);
-    expect(retiredKeyFor("install.tool")?.path).toEqual(["install"]);
   });
 });

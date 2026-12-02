@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type EditKeyRequest, editKey } from "../../src/index.js";
+import { type EditKeyRequest, EditKeyUseCase } from "../../src/index.js";
 import { ROOT, worldOf } from "./world.js";
 
 const config = (verb: EditKeyRequest["verb"], key: string, value?: string) =>
@@ -28,9 +28,11 @@ describe("editKey", () => {
   it("sets a scalar and saves the text once", () => {
     const world = seeded();
 
-    expect(editKey(world.ports, config("set", "scanners.python", "2"))).toEqual(
-      { status: "ok", lines: [] },
-    );
+    expect(
+      new EditKeyUseCase(world.ports).execute(
+        config("set", "scanners.python", "2"),
+      ),
+    ).toEqual({ status: "ok", lines: [] });
     expect(world.fakes.config.saves).toEqual([
       json({ scanners: { python: "2" } }),
     ]);
@@ -39,8 +41,12 @@ describe("editKey", () => {
   it("adds an item to a list key and does not repeat it", () => {
     const world = seeded(json({ sensors: { mine: { command: ["a"] } } }));
 
-    editKey(world.ports, config("add", "sensors.mine.command", "b"));
-    editKey(world.ports, config("add", "sensors.mine.command", "b"));
+    new EditKeyUseCase(world.ports).execute(
+      config("add", "sensors.mine.command", "b"),
+    );
+    new EditKeyUseCase(world.ports).execute(
+      config("add", "sensors.mine.command", "b"),
+    );
 
     expect(world.fakes.config.saves).toEqual([
       json({ sensors: { mine: { command: ["a", "b"] } } }),
@@ -50,13 +56,17 @@ describe("editKey", () => {
   it("reads a key and answers absent for one that is not set", () => {
     const world = seeded(json({ sensors: { mine: { command: ["a", "b"] } } }));
 
-    expect(editKey(world.ports, config("get", "sensors.mine.command"))).toEqual(
-      {
-        status: "ok",
-        lines: ["a", "b"],
-      },
-    );
-    expect(editKey(world.ports, config("get", "scanners.python"))).toEqual({
+    expect(
+      new EditKeyUseCase(world.ports).execute(
+        config("get", "sensors.mine.command"),
+      ),
+    ).toEqual({
+      status: "ok",
+      lines: ["a", "b"],
+    });
+    expect(
+      new EditKeyUseCase(world.ports).execute(config("get", "scanners.python")),
+    ).toEqual({
       status: "absent",
     });
   });
@@ -69,20 +79,30 @@ describe("editKey", () => {
       }),
     );
 
-    expect(editKey(world.ports, config("list", ""))).toEqual({
-      status: "ok",
-      lines: ["scanners.python=1", "sensors.mine.command=a"],
-    });
+    expect(new EditKeyUseCase(world.ports).execute(config("list", ""))).toEqual(
+      {
+        status: "ok",
+        lines: ["scanners.python=1", "sensors.mine.command=a"],
+      },
+    );
   });
 
   it("unsets a key, and an unset of an absent key is absent and saves nothing", () => {
     const world = seeded(json({ scanners: { python: "1" } }));
 
-    expect(editKey(world.ports, config("unset", "scanners.python"))).toEqual({
+    expect(
+      new EditKeyUseCase(world.ports).execute(
+        config("unset", "scanners.python"),
+      ),
+    ).toEqual({
       status: "ok",
       lines: [],
     });
-    expect(editKey(world.ports, config("unset", "scanners.python"))).toEqual({
+    expect(
+      new EditKeyUseCase(world.ports).execute(
+        config("unset", "scanners.python"),
+      ),
+    ).toEqual({
       status: "absent",
     });
     expect(world.fakes.config.saves).toHaveLength(1);
@@ -91,18 +111,24 @@ describe("editKey", () => {
   it("adds and removes a section", () => {
     const world = seeded(json({}));
 
-    editKey(world.ports, config("add-section", "sensors.crap"));
+    new EditKeyUseCase(world.ports).execute(
+      config("add-section", "sensors.crap"),
+    );
 
     expect(world.fakes.config.held).toBe(json({ sensors: { crap: {} } }));
 
-    editKey(world.ports, config("remove-section", "sensors.crap"));
+    new EditKeyUseCase(world.ports).execute(
+      config("remove-section", "sensors.crap"),
+    );
 
     expect(world.fakes.config.held).toBe(json({ sensors: {} }));
   });
 
   it("refuses a retired key with its message", () => {
     const world = seeded(json({}));
-    const outcome = editKey(world.ports, config("set", "overlays.x", "x"));
+    const outcome = new EditKeyUseCase(world.ports).execute(
+      config("set", "overlays.x", "x"),
+    );
 
     expect(outcome).toMatchObject({
       status: "refused",
@@ -119,7 +145,9 @@ describe("editKey", () => {
     const world = seeded(json({}));
 
     expect(
-      editKey(world.ports, config("set", "sensors.mine.command", "x")),
+      new EditKeyUseCase(world.ports).execute(
+        config("set", "sensors.mine.command", "x"),
+      ),
     ).toMatchObject({
       status: "refused",
       reason: "sensors.mine.command holds a list; add an item with --add",
@@ -130,7 +158,9 @@ describe("editKey", () => {
     const world = seeded(json({ sensors: { mine: { threshold: 1 } } }));
 
     expect(
-      editKey(world.ports, config("add", "sensors.mine.command", "mine")),
+      new EditKeyUseCase(world.ports).execute(
+        config("add", "sensors.mine.command", "mine"),
+      ),
     ).toMatchObject({
       status: "refused",
       reason:
@@ -151,7 +181,9 @@ describe("editKey", () => {
     world.fakes.config.held = json({ sensors: { mine: { command: ["m"] } } });
 
     expect(
-      editKey(world.ports, config("set", "sensors.mine.threshold", "3")),
+      new EditKeyUseCase(world.ports).execute(
+        config("set", "sensors.mine.threshold", "3"),
+      ),
     ).toMatchObject({
       status: "refused",
       reason:
@@ -163,7 +195,9 @@ describe("editKey", () => {
     const world = seeded(json({ scanners: "x" }));
 
     expect(
-      editKey(world.ports, config("set", "scanners.python", "1")),
+      new EditKeyUseCase(world.ports).execute(
+        config("set", "scanners.python", "1"),
+      ),
     ).toMatchObject({
       status: "refused",
       reason: "scanners is a scalar, not a section",
@@ -173,20 +207,26 @@ describe("editKey", () => {
   it("does not save an edit that changes nothing", () => {
     const world = seeded(json({ scanners: { python: "1" } }));
 
-    expect(editKey(world.ports, config("get", "scanners.python"))).toEqual({
+    expect(
+      new EditKeyUseCase(world.ports).execute(config("get", "scanners.python")),
+    ).toEqual({
       status: "ok",
       lines: ["1"],
     });
-    expect(editKey(world.ports, config("set", "scanners.python", "1"))).toEqual(
-      { status: "ok", lines: [] },
-    );
+    expect(
+      new EditKeyUseCase(world.ports).execute(
+        config("set", "scanners.python", "1"),
+      ),
+    ).toEqual({ status: "ok", lines: [] });
     expect(world.fakes.config.saves).toEqual([]);
   });
 
   it("saves an unchanged edit when the file is absent", () => {
     const world = seeded(null);
 
-    editKey(world.ports, config("add-section", "sensors.crap"));
+    new EditKeyUseCase(world.ports).execute(
+      config("add-section", "sensors.crap"),
+    );
 
     expect(world.fakes.config.saves).toHaveLength(1);
   });
@@ -196,7 +236,9 @@ describe("editKey", () => {
 
     world.fakes.keyOwners.notAnswering = ["crap did not answer: x"];
 
-    expect(editKey(world.ports, config("set", "nope", "1"))).toEqual({
+    expect(
+      new EditKeyUseCase(world.ports).execute(config("set", "nope", "1")),
+    ).toEqual({
       status: "refused",
       key: "nope",
       reason: "no such key",
@@ -211,7 +253,9 @@ describe("editKey", () => {
     world.fakes.policy.heldText = json({});
     world.fakes.policy.problemsByText.set(edited, ["policy: ignore is bad"]);
 
-    expect(editKey(world.ports, policy("add", "ignore", "a"))).toEqual({
+    expect(
+      new EditKeyUseCase(world.ports).execute(policy("add", "ignore", "a")),
+    ).toEqual({
       status: "refused",
       key: "ignore",
       reason: "policy: ignore is bad",
@@ -229,7 +273,9 @@ describe("editKey", () => {
     world.fakes.policy.problemsByText.set(original, ["policy: old"]);
     world.fakes.policy.problemsByText.set(edited, ["policy: old"]);
 
-    expect(editKey(world.ports, policy("add", "ignore", "b"))).toEqual({
+    expect(
+      new EditKeyUseCase(world.ports).execute(policy("add", "ignore", "b")),
+    ).toEqual({
       status: "ok",
       lines: [],
     });
@@ -239,11 +285,15 @@ describe("editKey", () => {
   it("reports a missing policy for a read and creates it for a write", () => {
     const world = worldOf();
 
-    expect(editKey(world.ports, policy("get", "entry"))).toEqual({
+    expect(
+      new EditKeyUseCase(world.ports).execute(policy("get", "entry")),
+    ).toEqual({
       status: "missing",
       reason: "there is no policy at .recognizer/policy.yaml",
     });
-    expect(editKey(world.ports, policy("add", "entry", "a"))).toEqual({
+    expect(
+      new EditKeyUseCase(world.ports).execute(policy("add", "entry", "a")),
+    ).toEqual({
       status: "ok",
       lines: [],
     });

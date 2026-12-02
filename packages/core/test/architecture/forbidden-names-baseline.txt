@@ -1,8 +1,5 @@
 packages/core/src/application/analysis/report-findings.ts: JSON.parse
 packages/core/src/application/analysis/report-findings.ts: new Date
-packages/core/src/application/configuration/install-agent-files.ts: JSON.parse
-packages/core/src/application/configuration/read-setup.ts: JSON.parse
-packages/core/src/application/configuration/try-setup.ts: JSON.parse
 packages/core/src/application/plugins/check-plugin.ts: JSON.parse
 packages/core/src/application/plugins/check-plugin.ts: JSON.parse
 packages/core/src/application/plugins/check-plugin.ts: JSON.parse
@@ -12,7 +9,6 @@ packages/core/src/application/plugins/scaffold-plugin.ts: JSON.parse
 packages/core/src/application/visualisation/read-scan-documents.ts: JSON.parse
 packages/core/src/application/visualisation/read-scan-documents.ts: JSON.parse
 packages/core/src/domain/analysis/duplication/findings.ts: JSON.parse
-packages/core/src/domain/configuration/config.ts: JSON.parse
 packages/core/src/domain/plugin-event.ts: Date.now
 packages/core/src/domain/plugin-event.ts: JSON.parse
 packages/core/src/domain/plugins/manifest.ts: JSON.parse

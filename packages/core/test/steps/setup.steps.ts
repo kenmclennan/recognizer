@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { Given, Then, When } from "@cucumber/cucumber";
 import {
-  applySetup,
-  buildChanges,
-  rehearsalChanges,
+  ApplySetupUseCase,
+  Rehearsal,
+  SetupChanges,
   type SetupRunOutcome,
   type Survey,
-  surveySetup,
-  trySetup,
+  SurveySetupUseCase,
+  TrySetupUseCase,
 } from "../../src/index.js";
 import {
   changesFor,
@@ -100,7 +100,9 @@ Given(
 When("the repository is surveyed", async function (this: ScanWorld) {
   const held = state(this);
 
-  held.survey = await surveySetup(surveyWorld(held).ports, { root: ROOT });
+  held.survey = await new SurveySetupUseCase(surveyWorld(held).ports).execute({
+    root: ROOT,
+  });
 });
 
 Then(
@@ -137,7 +139,7 @@ When("the changes are applied", async function (this: ScanWorld) {
   const held = state(this);
   const world = prepared(held);
 
-  held.outcome = await applySetup(world.ports, {
+  held.outcome = await new ApplySetupUseCase(world.ports).execute({
     root: ROOT,
     changes: changesFor(),
     onEvent: () => {},
@@ -149,11 +151,10 @@ When("the changes are tried", async function (this: ScanWorld) {
   const world = prepared(held);
   const survey = surveyOf();
 
-  held.outcome = await trySetup(world.ports, {
+  held.outcome = await new TrySetupUseCase(world.ports).execute({
     root: ROOT,
-    changes: rehearsalChanges(
-      survey,
-      buildChanges(survey, {
+    changes: Rehearsal.of(survey).changes(
+      SetupChanges.of(survey).build({
         runners: [{ name: "tauri" }, { name: "engine" }],
         tools: ["@vitest/coverage-v8", "cargo-llvm-cov"],
       }).changes,

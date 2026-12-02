@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readSetup } from "../../src/index.js";
+import { ReadSetupUseCase } from "../../src/index.js";
 import { ROOT, worldOf } from "./world.js";
 
 const scan = (value: unknown) => JSON.stringify(value);
@@ -10,7 +10,7 @@ async function translated(lines: string[]): Promise<unknown[]> {
 
   world.fakes.setupScan.lines = lines;
 
-  await readSetup(world.ports, {
+  await new ReadSetupUseCase(world.ports).execute({
     root: ROOT,
     extract: true,
     onLine: (line) => received.push(line),

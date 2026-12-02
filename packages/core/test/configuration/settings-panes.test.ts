@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   CORE_KEYS,
   type KeyEntry,
+  KeySchemas,
   type PaneDescriber,
   type PaneSensor,
-  publish,
   type Setting,
-  settingsPanes,
+  SettingsPanes,
 } from "../../src/index.js";
 import { STRUCTURE_KEYS, STRUCTURE_SENSOR } from "./structure-manifest.js";
 
@@ -41,7 +41,7 @@ const sensorKeys = (...keys: string[]) => ({
 });
 
 const published = (...keys: string[]) =>
-  publish([CORE_KEYS, sensorKeys(...keys)], "config");
+  KeySchemas.of([CORE_KEYS, sensorKeys(...keys)]).publish("config");
 
 const setting = (key: string, over: Partial<Setting> = {}): Setting => ({
   key,
@@ -70,13 +70,14 @@ const describer = (settings: Setting[] = []): PaneDescriber => ({
   settings,
 });
 
-const names = (panes: ReturnType<typeof settingsPanes>, group?: string) =>
+const names = (panes: ReturnType<SettingsPanes["panes"]>, group?: string) =>
   panes
     .filter((pane) => group === undefined || pane.group === group)
     .map((pane) => pane.name);
 
-const fieldsOf = (pane: ReturnType<typeof settingsPanes>[number] | undefined) =>
-  (pane?.sections ?? []).flatMap((section) => section.settings);
+const fieldsOf = (
+  pane: ReturnType<SettingsPanes["panes"]>[number] | undefined,
+) => (pane?.sections ?? []).flatMap((section) => section.settings);
 
 describe("settingsPanes", () => {
   const zed = sensor("zed", "Zed", [
@@ -93,11 +94,11 @@ describe("settingsPanes", () => {
   );
 
   it("comes out core machine panes, plugin machine panes, core repository panes, plugin repository panes by display", () => {
-    const panes = settingsPanes({
+    const panes = SettingsPanes.of({
       sensors: [zed, alpha],
       describers: [describer()],
       published: keys,
-    });
+    }).panes();
 
     expect(names(panes)).toEqual([
       "Editor",
@@ -115,11 +116,11 @@ describe("settingsPanes", () => {
   });
 
   it("orders the fields by order and then by manifest position", () => {
-    const panes = settingsPanes({
+    const panes = SettingsPanes.of({
       sensors: [zed],
       describers: [],
       published: keys,
-    });
+    }).panes();
 
     expect(
       fieldsOf(panes.find((pane) => pane.id === "zed")).map(
@@ -135,7 +136,7 @@ describe("settingsPanes", () => {
       setting("c", { label: "C", section: "Second", order: 3 }),
       setting("d", { label: "D", order: 4 }),
     ]);
-    const panes = settingsPanes({
+    const panes = SettingsPanes.of({
       sensors: [sectioned],
       describers: [],
       published: published(
@@ -144,7 +145,7 @@ describe("settingsPanes", () => {
         "sensors.zed.c",
         "sensors.zed.d",
       ),
-    });
+    }).panes();
     const pane = panes.find((one) => one.id === "zed");
 
     expect(pane?.sections.map((section) => section.title)).toEqual([
@@ -160,11 +161,11 @@ describe("settingsPanes", () => {
 
   it("yields no pane for a plugin whose settings have no label", () => {
     const bare = sensor("zed", "Zed", [setting("limit")]);
-    const panes = settingsPanes({
+    const panes = SettingsPanes.of({
       sensors: [bare, alpha],
       describers: [],
       published: keys,
-    });
+    }).panes();
 
     expect(names(panes, "repository")).toEqual(["alpha"]);
   });
@@ -174,11 +175,11 @@ describe("settingsPanes", () => {
       setting("limit", { label: "Known" }),
       setting("missing", { label: "Unknown" }),
     ]);
-    const panes = settingsPanes({
+    const panes = SettingsPanes.of({
       sensors: [mixed],
       describers: [],
       published: published("sensors.zed.limit"),
-    });
+    }).panes();
     const pane = panes.find((one) => one.id === "zed");
 
     expect(fieldsOf(pane).map((field) => field.label)).toEqual(["Known"]);
@@ -195,11 +196,11 @@ describe("settingsPanes", () => {
         defaults: { python: 10, rust: 20 },
       }),
     ]);
-    const panes = settingsPanes({
+    const panes = SettingsPanes.of({
       sensors: [labelled],
       describers: [],
       published: published("sensors.zed.cap.<language>"),
-    });
+    }).panes();
     const fields = fieldsOf(panes.find((one) => one.id === "zed"));
 
     expect(
@@ -223,11 +224,13 @@ describe("settingsPanes", () => {
       default: "haiku",
       order: 1,
     });
-    const first = settingsPanes({
+    const first = SettingsPanes.of({
       sensors: [],
       describers: [describer([model])],
       published: keys,
-    }).find((pane) => pane.id === "describing");
+    })
+      .panes()
+      .find((pane) => pane.id === "describing");
 
     expect(fieldsOf(first).map((field) => field.key)).toEqual([
       "describing.model",
@@ -235,11 +238,13 @@ describe("settingsPanes", () => {
       "describing.confirm_above_usd",
     ]);
 
-    const last = settingsPanes({
+    const last = SettingsPanes.of({
       sensors: [],
       describers: [describer([{ ...model, order: 9 }])],
       published: keys,
-    }).find((pane) => pane.id === "describing");
+    })
+      .panes()
+      .find((pane) => pane.id === "describing");
 
     expect(fieldsOf(last).map((field) => field.key)).toEqual([
       "describing.batch_size",
@@ -256,16 +261,16 @@ describe("settingsPanes", () => {
         keys: [setting("tests.<name>.directory", { label: "Directory" })],
       },
     });
-    const withSuites = settingsPanes({
+    const withSuites = SettingsPanes.of({
       sensors: [runner],
       describers: [],
       published: published("sensors.zed.limit"),
-    });
-    const without = settingsPanes({
+    }).panes();
+    const without = SettingsPanes.of({
       sensors: [zed],
       describers: [],
       published: keys,
-    });
+    }).panes();
 
     expect(names(withSuites, "repository")).toEqual(["Zed", "Test suites"]);
     expect(
@@ -291,11 +296,11 @@ describe("settingsPanes", () => {
         ],
       },
     });
-    const panes = settingsPanes({
+    const panes = SettingsPanes.of({
       sensors: [runner],
       describers: [],
       published: published("sensors.zed.limit"),
-    });
+    }).panes();
 
     expect(
       panes.find((pane) => pane.id === "suites")?.suites?.keys[0]?.choices_by,
@@ -303,30 +308,36 @@ describe("settingsPanes", () => {
   });
 
   it("shows the core panes with every plugin missing", () => {
-    const panes = settingsPanes({
+    const panes = SettingsPanes.of({
       sensors: [],
       describers: [],
-      published: publish([CORE_KEYS], "config"),
-    });
+      published: KeySchemas.of([CORE_KEYS]).publish("config"),
+    }).panes();
 
     expect(names(panes)).toEqual(["Editor", "Describing", "Setup"]);
     expect(names(panes, "repository")).toEqual([]);
   });
 
   it("builds the Structural analysis pane from the structure manifest", () => {
-    const keys = publish([CORE_KEYS, STRUCTURE_KEYS], "config");
+    const keys = KeySchemas.of([CORE_KEYS, STRUCTURE_KEYS]).publish("config");
 
     expect(
-      settingsPanes({ sensors: [], describers: [], published: keys }).some(
-        (pane) => pane.id === "structure",
-      ),
+      SettingsPanes.of({
+        sensors: [],
+        describers: [],
+        published: keys,
+      })
+        .panes()
+        .some((pane) => pane.id === "structure"),
     ).toBe(false);
 
-    const panes = settingsPanes({
+    const panes = SettingsPanes.of({
       sensors: [STRUCTURE_SENSOR],
       describers: [],
       published: keys,
-    }).filter((pane) => pane.id === "structure");
+    })
+      .panes()
+      .filter((pane) => pane.id === "structure");
 
     expect(panes).toHaveLength(1);
 

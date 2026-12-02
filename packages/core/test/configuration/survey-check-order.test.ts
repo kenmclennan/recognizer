@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checksOf } from "../../src/application/configuration/internal/survey-facts.js";
+import { SurveyFacts } from "../../src/domain/configuration/survey-facts.value-object.js";
 
 const check = (name: string, display: string) => ({
   name,
@@ -9,7 +9,7 @@ const check = (name: string, display: string) => ({
 
 describe("the setup survey's check order", () => {
   it("lists the core entry, then sensors and describers together by display", () => {
-    const checks = checksOf(false, {
+    const checks = SurveyFacts.of(false, {}).checks({
       sensors: [check("z1", "Mid"), check("a1", "Zeta")],
       describers: [check("d1", "alpha")],
     });
@@ -23,7 +23,7 @@ describe("the setup survey's check order", () => {
   });
 
   it("orders a tie of display by name", () => {
-    const checks = checksOf(false, {
+    const checks = SurveyFacts.of(false, {}).checks({
       sensors: [check("b", "Same"), check("a", "same")],
       describers: [],
     });
@@ -36,7 +36,7 @@ describe("the setup survey's check order", () => {
       sensors: [check("crap", "Crap"), check("structure", "Structural")],
       describers: [check("claude", "Claude")],
     };
-    const checks = checksOf(true, installed);
+    const checks = SurveyFacts.of(true, {}).checks(installed);
     const plugins = checks.filter((one) => !one.always_on);
 
     expect(plugins.map((one) => one.id)).toEqual([

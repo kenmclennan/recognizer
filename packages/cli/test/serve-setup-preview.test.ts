@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { buildChanges, type Survey } from "@recognizer/core";
+import { SetupChanges, type Survey } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { REPO } from "./helpers.js";
 import { typescriptScenario } from "./support/index.js";
@@ -42,7 +42,9 @@ describe("recognizer serve: setup preview", () => {
       "tool-cargo-llvm-cov",
       "tests-tauri",
     ]);
-    expect(preview.changes).toEqual(buildChanges(loom, choices).changes);
+    expect(preview.changes).toEqual(
+      SetupChanges.of(loom).build(choices).changes,
+    );
 
     await root.close();
   });

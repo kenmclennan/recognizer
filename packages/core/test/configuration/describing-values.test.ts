@@ -1,26 +1,26 @@
 import { describe, expect, it } from "vitest";
 import {
-  describingProblem,
-  describingValues,
-  machineSetting,
-  setupProblem,
-  setupValues,
+  AppSettingValues,
+  CoreSettings,
+  StoredSection,
 } from "../../src/index.js";
 
-const batch = machineSetting("describing.batch_size");
-const spend = machineSetting("describing.confirm_above_usd");
-const setup = machineSetting("setup.model");
+const batch = CoreSettings.machine().setting("describing.batch_size");
+const spend = CoreSettings.machine().setting("describing.confirm_above_usd");
+const setup = CoreSettings.machine().setting("setup.model");
 
 describe("describingValues", () => {
   it("gives core's defaults when nothing is stored", () => {
-    expect(describingValues({})).toEqual({
+    expect(StoredSection.of({}).describingValues()).toEqual({
       batch_size: batch.default,
       confirm_above_usd: spend.default,
     });
   });
 
   it("mixes a stored batch size with the default threshold", () => {
-    expect(describingValues({ batch_size: 9 })).toMatchObject({
+    expect(
+      StoredSection.of({ batch_size: 9 }).describingValues(),
+    ).toMatchObject({
       batch_size: 9,
       confirm_above_usd: spend.default,
     });
@@ -32,34 +32,42 @@ describe("describingProblem", () => {
     ["batch_size", batch.maximum as number],
     ["confirm_above_usd", spend.maximum as number],
   ])("accepts the maximum of %s and refuses one above it", (key, maximum) => {
-    expect(describingProblem({ [key]: maximum })).toBeNull();
-    expect(describingProblem({ [key]: maximum + 1 })).toContain(
-      `describing.${key}`,
-    );
+    expect(
+      AppSettingValues.machine().describingProblem({ [key]: maximum }),
+    ).toBeNull();
+    expect(
+      AppSettingValues.machine().describingProblem({ [key]: maximum + 1 }),
+    ).toContain(`describing.${key}`);
   });
 
   it("refuses a present non-number naming the key", () => {
-    expect(describingProblem({ batch_size: "x" })).toMatch(
-      /^describing\.batch_size/,
-    );
-    expect(describingProblem({ confirm_above_usd: "x" })).toMatch(
-      /^describing\.confirm_above_usd/,
-    );
+    expect(
+      AppSettingValues.machine().describingProblem({ batch_size: "x" }),
+    ).toMatch(/^describing\.batch_size/);
+    expect(
+      AppSettingValues.machine().describingProblem({ confirm_above_usd: "x" }),
+    ).toMatch(/^describing\.confirm_above_usd/);
   });
 
   it("accepts an object with nothing stored", () => {
-    expect(describingProblem({})).toBeNull();
+    expect(AppSettingValues.machine().describingProblem({})).toBeNull();
   });
 });
 
 describe("setup values", () => {
   it("defaults the model to core's entry and keeps a stored one", () => {
-    expect(setupValues({})).toEqual({ model: setup.default });
-    expect(setupValues({ model: "mine" })).toEqual({ model: "mine" });
+    expect(StoredSection.of({}).setupValues()).toEqual({
+      model: setup.default,
+    });
+    expect(StoredSection.of({ model: "mine" }).setupValues()).toEqual({
+      model: "mine",
+    });
   });
 
   it("refuses a bad model and accepts none", () => {
-    expect(setupProblem({})).toBeNull();
-    expect(setupProblem({ model: "a b" })).toMatch(/^setup\.model/);
+    expect(AppSettingValues.machine().setupProblem({})).toBeNull();
+    expect(AppSettingValues.machine().setupProblem({ model: "a b" })).toMatch(
+      /^setup\.model/,
+    );
   });
 });

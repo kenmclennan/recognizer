@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { PROBLEM_TITLES, unpublishedSuiteKeys } from "@recognizer/core";
+import { PROBLEM_TITLES, SuiteSettings } from "@recognizer/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parse } from "yaml";
 import { run } from "../src/cli.js";
@@ -1071,9 +1071,8 @@ describe("real content", () => {
     ).keys;
 
     expect(
-      unpublishedSuiteKeys(
+      SuiteSettings.of(published).unpublishedKeys(
         parse(readFileSync(join(REPO, ".recognizer/config.yaml"), "utf8")),
-        published,
       ),
     ).toEqual([]);
   });

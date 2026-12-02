@@ -1,15 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
-  isRetiredPolicyKeyMessage,
   POLICY_KEYS,
+  PolicyDocument,
   type PolicyRule,
-  policyNotYamlMessage,
-  readPolicyDocument,
-  retiredPolicyKeyMessage,
 } from "../../src/index.js";
 
 function messagesOf(document: unknown): string[] {
-  const read = readPolicyDocument(document);
+  const read = PolicyDocument.of(document).read();
 
   if (read.ok) {
     throw new Error("expected a refusal");
@@ -19,7 +16,7 @@ function messagesOf(document: unknown): string[] {
 }
 
 function rulesOf(document: unknown): PolicyRule[] {
-  const read = readPolicyDocument(document);
+  const read = PolicyDocument.of(document).read();
 
   if (!read.ok) {
     throw new Error(read.messages.join("; "));
@@ -110,7 +107,7 @@ describe("readPolicyDocument", () => {
     const published = POLICY_KEYS.keys.map((key) => key.key);
 
     for (const key of published) {
-      expect(readPolicyDocument({ [key]: undefined }).ok).toBe(true);
+      expect(PolicyDocument.of({ [key]: undefined }).read().ok).toBe(true);
     }
 
     expect(published.slice().sort()).toEqual(["entry", "forbid", "ignore"]);
@@ -122,27 +119,33 @@ describe("readPolicyDocument", () => {
 
 describe("policy wording", () => {
   it("words a retired key", () => {
-    expect(retiredPolicyKeyMessage("levels")).toBe(
+    expect(PolicyDocument.retiredPolicyKeyMessage("levels")).toBe(
       'policy: "levels" is retired; run recognizer doctor for the migration',
     );
   });
 
   it("words invalid YAML", () => {
-    expect(policyNotYamlMessage("oops")).toBe("policy is not valid YAML: oops");
+    expect(PolicyDocument.policyNotYamlMessage("oops")).toBe(
+      "policy is not valid YAML: oops",
+    );
   });
 
   it("recognises exactly the four retired lines", () => {
     for (const key of ["components", "levels", "uses", "foreign"]) {
-      expect(isRetiredPolicyKeyMessage(retiredPolicyKeyMessage(key))).toBe(
-        true,
-      );
+      expect(
+        PolicyDocument.isRetiredPolicyKeyMessage(
+          PolicyDocument.retiredPolicyKeyMessage(key),
+        ),
+      ).toBe(true);
     }
 
-    expect(isRetiredPolicyKeyMessage('policy: unknown key "levels"')).toBe(
-      false,
-    );
-    expect(isRetiredPolicyKeyMessage(retiredPolicyKeyMessage("bogus"))).toBe(
-      false,
-    );
+    expect(
+      PolicyDocument.isRetiredPolicyKeyMessage('policy: unknown key "levels"'),
+    ).toBe(false);
+    expect(
+      PolicyDocument.isRetiredPolicyKeyMessage(
+        PolicyDocument.retiredPolicyKeyMessage("bogus"),
+      ),
+    ).toBe(false);
   });
 });

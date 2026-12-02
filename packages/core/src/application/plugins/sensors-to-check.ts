@@ -1,7 +1,7 @@
 import type { CheckableSensor } from "../../domain/plugins/sensor-check.js";
+import { SensorRunCommand } from "../../domain/plugins/sensor-run-command.value-object.js";
 import {
   readRegisteredSensors,
-  sensorCommand,
   sensorsInEffect,
   withRegistered,
 } from "./installed-sensors.js";
@@ -22,10 +22,10 @@ export function sensorsToCheck(
 ): CheckableSensor[] {
   const registered = sensorsInEffect(ports).map((one) => ({
     name: one.name,
-    command: sensorCommand(
+    command: SensorRunCommand.of(
       one.command,
       ports.repository.sensorSettings(root, one.name),
-    ),
+    ).words(),
     manifest: one.manifest,
   }));
   const requested = name === undefined ? "all" : [name];

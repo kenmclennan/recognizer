@@ -1,9 +1,9 @@
-import { findKey, POLICY_KEYS, publish } from "@recognizer/core";
+import { KeyLookup, KeySchemas, POLICY_KEYS } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 
 describe("the policy keys", () => {
   it("publish without two keys colliding", () => {
-    expect(() => publish([POLICY_KEYS], "policy")).not.toThrow();
+    expect(() => KeySchemas.of([POLICY_KEYS]).publish("policy")).not.toThrow();
   });
 
   it("has entry, forbid and ignore and no retired key", () => {
@@ -15,8 +15,10 @@ describe("the policy keys", () => {
   });
 
   it("does not offer foreign as a key", () => {
-    const published = publish([POLICY_KEYS], "policy");
+    const published = KeySchemas.of([POLICY_KEYS]).publish("policy");
 
-    expect("found" in findKey(published, ["foreign", "http"])).toBe(false);
+    expect(
+      "found" in KeyLookup.of(published).findKey(["foreign", "http"]),
+    ).toBe(false);
   });
 });

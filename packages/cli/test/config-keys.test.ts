@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { CORE_KEYS, type KeySchema, publish } from "@recognizer/core";
+import { CORE_KEYS, type KeySchema, KeySchemas } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { parseKeySchema } from "../src/config-keys.js";
 import { keysHelp } from "../src/key-command.js";
@@ -183,7 +183,10 @@ describe("key defaults", () => {
     } as unknown as KeySchema;
 
     const help = (given: KeySchema) =>
-      keysHelp({ noun: "config" } as never, publish([given], "config"));
+      keysHelp(
+        { noun: "config" } as never,
+        KeySchemas.of([given]).publish("config"),
+      );
 
     expect(help(schema)).toContain("integer, default 30: d");
     expect(help(withDefaults)).toContain("default x 1, y 2: d");
@@ -206,12 +209,17 @@ describe("merging key schemas", () => {
       other("sensors.<name>.command", "second"),
     ];
 
-    expect(() => publish(schemas, "config")).toThrow(/first.*second/);
+    expect(() => KeySchemas.of(schemas).publish("config")).toThrow(
+      /first.*second/,
+    );
   });
 
   it("lets a literal segment sit beside a placeholder one", () => {
     expect(() =>
-      publish([CORE_KEYS, other("sensors.structure.extra", "third")], "config"),
+      KeySchemas.of([
+        CORE_KEYS,
+        other("sensors.structure.extra", "third"),
+      ]).publish("config"),
     ).not.toThrow();
   });
 });

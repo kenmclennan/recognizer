@@ -38,6 +38,14 @@ describe("fakes", () => {
             readdirSync(resolve(here, "../src/domain", entry.name)),
           )
           .filter((name) => name.endsWith(".port.ts"))
+          .filter(
+            (name) =>
+              ![
+                "configuration-ports.port.ts",
+                "json-text.port.ts",
+                "setup-stop.port.ts",
+              ].includes(name),
+          )
           .map((name) => name.replace(/\.port\.ts$/, "")),
       )
       .sort();

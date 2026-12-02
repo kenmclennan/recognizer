@@ -4,7 +4,7 @@ import {
   KeyDocument,
   type KeyedDocument,
   type KeySchema,
-  publish,
+  KeySchemas,
 } from "../../src/index.js";
 import { FakeKeyedText } from "../fakes/fake-keyed-text.js";
 import { STRUCTURE_KEYS } from "./structure-manifest.js";
@@ -40,7 +40,9 @@ const OTHER = {
   ],
 } as unknown as KeySchema;
 
-const KEYS = publish([CORE_KEYS, OTHER, STRUCTURE_KEYS], "config");
+const KEYS = KeySchemas.of([CORE_KEYS, OTHER, STRUCTURE_KEYS]).publish(
+  "config",
+);
 
 const json = (value: unknown) => JSON.stringify(value, null, 2);
 

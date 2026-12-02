@@ -9,7 +9,7 @@ packages/core/src/domain/config-repository.ts: ConfigRepository.sensorSettings t
 packages/core/src/domain/config-repository.ts: ConfigRepository.setupDocument takes root: string
 packages/core/src/domain/config-repository.ts: ConfigRepository.structureSettings takes root: string
 packages/core/src/domain/config-repository.ts: ConfigRepository.text takes root: string
-packages/core/src/domain/configuration/recent-folders-repository.ts: RecentFoldersRepository.store takes list: string[]
+packages/core/src/domain/configuration/recent-folders.repository.ts: RecentFoldersRepository.store takes list: string[]
 packages/core/src/domain/describing/responsibilities-repository.ts: ResponsibilitiesRepository.hash returns string
 packages/core/src/domain/describing/responsibilities-repository.ts: ResponsibilitiesRepository.hash takes root: string
 packages/core/src/domain/describing/responsibilities-repository.ts: ResponsibilitiesRepository.read takes root: string

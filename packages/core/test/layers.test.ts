@@ -128,9 +128,6 @@ function portFileReadingAnotherSubdomain(
 }
 
 const PORT_FILES_READING_ANOTHER_SUBDOMAIN = [
-  "configuration/internal/configuration-ports.ts reads plugins/diagnose.js",
-  "plugins/ports/repository-checks.ts reads configuration/inspect-config-document.js",
-  "plugins/ports/repository-checks.ts reads configuration/policy-reading.js",
   "sensing/ports/sensor-catalog.ts reads plugins/installed-sensors.js",
   "sensing/ports/sensors.ts reads plugins/check-sensor.js",
   "sensing/ports/sensors.ts reads plugins/installed-sensors.js",
@@ -290,12 +287,14 @@ describe("core layers", () => {
       "run/ports/scan.ts",
       "visualisation/ports/changes.ts",
       "visualisation/ports/windows.ts",
-      "configuration/ports/setup-files.ts",
-      "configuration/ports/survey-plugins.ts",
-      "configuration/ports/assistant.ts",
-      "configuration/ports/setup-scan.ts",
-      "configuration/ports/config-keys.ts",
-      "configuration/ports/config-schema.ts",
+    ];
+    const domainNamed = [
+      "configuration/setup-files.port.ts",
+      "configuration/survey-plugins.port.ts",
+      "configuration/assistant.port.ts",
+      "configuration/setup-scan.port.ts",
+      "configuration/config-keys.port.ts",
+      "configuration/config-schema.port.ts",
     ];
 
     for (const folder of [...SUBDOMAINS, "services"]) {
@@ -307,6 +306,10 @@ describe("core layers", () => {
     }
 
     expect(existsSync(join(domain, "scanning/scanners.port.ts"))).toBe(true);
+
+    for (const port of domainNamed) {
+      expect(existsSync(join(domain, port)), port).toBe(true);
+    }
   });
 
   it("the describer port has no describe(call member", () => {
@@ -520,7 +523,7 @@ describe("core layers", () => {
       "src/application/plugins/diagnose.ts",
       "src/application/plugins/installed-sensors.ts",
       "src/application/plugins/scaffold-plugin.ts",
-      "src/domain/configuration/published-keys.ts",
+      "src/domain/configuration/published-keys.value-object.ts",
       "src/domain/plugins/choose-scanner.ts",
       "src/domain/plugins/doctor-report.ts",
       "src/domain/plugins/installed-plugin.ts",

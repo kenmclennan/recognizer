@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { thresholdsMigration } from "../../src/domain/configuration/thresholds-migration.js";
+import { ThresholdsMigrations } from "../../src/domain/configuration/thresholds-migration.value-object.js";
 
 const KEY = {
   key: "x.limit",
@@ -17,9 +17,11 @@ const NO_OFF = [{ ...KEY, off: undefined }];
 
 const migrate = (
   document: unknown,
-  keys: Parameters<typeof thresholdsMigration>[2] = KEYS,
+  keys: Parameters<typeof ThresholdsMigrations.of>[1] = KEYS,
 ) => {
-  const result = thresholdsMigration(document, (command) => command, keys);
+  const result = ThresholdsMigrations.of(document, keys).migration(
+    (command) => command,
+  );
 
   expect(result).not.toBeNull();
 

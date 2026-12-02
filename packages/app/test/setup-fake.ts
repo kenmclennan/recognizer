@@ -1,4 +1,4 @@
-import { rehearsalChanges } from "@recognizer/core";
+import { Rehearsal } from "@recognizer/core";
 import {
   type ApplyEvent,
   buildChanges,
@@ -247,7 +247,7 @@ export function fakeSetup(options: Partial<FakeSetup> = {}): FakeSetup {
       return {
         changes,
         dropped,
-        rehearsal: rehearsalChanges(survey, changes),
+        rehearsal: Rehearsal.of(survey).changes(changes),
       };
     },
     async stop() {

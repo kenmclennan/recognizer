@@ -1,5 +1,8 @@
 import { parseArgs } from "node:util";
-import { installAgentFiles, uninstallAgentFiles } from "@recognizer/core";
+import {
+  InstallAgentFilesUseCase,
+  UninstallAgentFilesUseCase,
+} from "@recognizer/core";
 import { AgentFilesAdapter } from "./adapters/filesystem/agent-files-adapter.js";
 import type { Io } from "./cli.js";
 import { asInputError, InputError } from "./errors.js";
@@ -27,8 +30,8 @@ export function runAgents(argv: string[], io: Io): number {
     const files = new AgentFilesAdapter(io);
 
     return subcommand === "install"
-      ? installAgentFiles(files, SKILLS)
-      : uninstallAgentFiles(files, SKILLS);
+      ? new InstallAgentFilesUseCase(files, JSON).execute(SKILLS)
+      : new UninstallAgentFilesUseCase(files, JSON).execute(SKILLS);
   });
 
   if (values.json) {

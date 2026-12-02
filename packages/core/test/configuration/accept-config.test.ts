@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
-  acceptConfig,
+  AcceptConfigUseCase,
+  ConfigInspection,
   type ConfigOptions,
   type ConfigRead,
-  duplicateSuites,
-  emptySections,
-  expandShortForms,
-  retiredKeysIn,
-  retiredSensorsIn,
-  sensorSettingsOf,
+  SensorSettings,
+  SensorShortForms,
+  SensorsSection,
 } from "../../src/index.js";
 import { FakeConfigSchema } from "../fakes/fake-config-schema.js";
 
@@ -18,7 +16,11 @@ function accept(
   options: ConfigOptions = {},
   configSchema = new FakeConfigSchema(),
 ) {
-  return acceptConfig({ configSchema }, document, read, options);
+  return new AcceptConfigUseCase({ configSchema }).execute(
+    document,
+    read,
+    options,
+  );
 }
 
 function refusalOf(document: unknown, options: ConfigOptions = {}) {
@@ -127,18 +129,26 @@ describe("acceptConfig", () => {
       sensors: { crap: null, structure: { warnings: { hub: true } } },
     };
 
-    expect(emptySections(overlays)).toHaveLength(1);
-    expect(refusalOf(overlays)).toEqual([retiredKeysIn(overlays)[0]?.message]);
+    expect(ConfigInspection.of(overlays).emptySections()).toHaveLength(1);
+    expect(refusalOf(overlays)).toEqual([
+      ConfigInspection.of(overlays).retiredKeys()[0]?.message,
+    ]);
 
-    expect(emptySections(sensor)).toHaveLength(0);
-    expect(refusalOf(sensor)).toEqual([retiredSensorsIn(sensor)[0]?.message]);
+    expect(ConfigInspection.of(sensor).emptySections()).toHaveLength(0);
+    expect(refusalOf(sensor)).toEqual([
+      SensorsSection.of(sensor).retiredSensors()[0]?.message,
+    ]);
 
-    expect(retiredKeysIn(empty)).toHaveLength(1);
-    expect(refusalOf(empty)).toEqual([emptySections(empty)[0]?.message]);
+    expect(ConfigInspection.of(empty).retiredKeys()).toHaveLength(1);
+    expect(refusalOf(empty)).toEqual([
+      ConfigInspection.of(empty).emptySections()[0]?.message,
+    ]);
 
     const retired = { sensors: { structure: { warnings: { hub: true } } } };
 
-    expect(refusalOf(retired)).toEqual([retiredKeysIn(retired)[0]?.message]);
+    expect(refusalOf(retired)).toEqual([
+      ConfigInspection.of(retired).retiredKeys()[0]?.message,
+    ]);
   });
 
   it("accepts a legacy structure off", () => {
@@ -156,7 +166,7 @@ describe("acceptConfig", () => {
     expect(outcome.status).toBe("accepted");
     expect(
       outcome.status === "accepted"
-        ? sensorSettingsOf(outcome.config, "structure")
+        ? SensorSettings.of(outcome.config, "structure", JSON).values()
         : outcome,
     ).toEqual({ huge_function_limit: 60 });
   });
@@ -164,8 +174,10 @@ describe("acceptConfig", () => {
   it("refuses each early fault with its first message only", () => {
     const twoEmpty = { sensors: { crap: null, mutation: null } };
 
-    expect(emptySections(twoEmpty)).toHaveLength(2);
-    expect(refusalOf(twoEmpty)).toEqual([emptySections(twoEmpty)[0]?.message]);
+    expect(ConfigInspection.of(twoEmpty).emptySections()).toHaveLength(2);
+    expect(refusalOf(twoEmpty)).toEqual([
+      ConfigInspection.of(twoEmpty).emptySections()[0]?.message,
+    ]);
   });
 
   it("expands short forms only for sensors the schema does not name", () => {
@@ -175,7 +187,7 @@ describe("acceptConfig", () => {
 
     expect(seen.sensors).toEqual({
       crap: { coverage_limit: 0.7 },
-      other: expandShortForms({ other: { threshold: 3 } })?.other,
+      other: SensorShortForms.of({ other: { threshold: 3 } }).expanded()?.other,
     });
     expect(seen.sensors).toHaveProperty("other.command");
   });
@@ -219,7 +231,7 @@ describe("acceptConfig", () => {
     });
     expect(accept(twice)).toEqual({
       status: "refused",
-      messages: [duplicateSuites(twice)[0]?.message],
+      messages: [ConfigInspection.of(twice).duplicateSuites()[0]?.message],
     });
   });
 
@@ -233,7 +245,9 @@ describe("acceptConfig", () => {
       status: "accepted",
       config: {
         scanners: { csharp: "csharp-alt" },
-        sensors: expandShortForms({ crap: { coverage_limit: 0.7 } }),
+        sensors: SensorShortForms.of({
+          crap: { coverage_limit: 0.7 },
+        }).expanded(),
       },
     });
   });

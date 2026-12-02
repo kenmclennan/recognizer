@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readSetup } from "../../src/index.js";
+import { ReadSetupUseCase } from "../../src/index.js";
 import { ROOT, scanOfFiles, worldOf } from "./world.js";
 
 const step = (name: string, state: string) =>
@@ -34,7 +34,7 @@ describe("readSetup", () => {
       ],
     };
 
-    const read = await readSetup(world.ports, {
+    const read = await new ReadSetupUseCase(world.ports).execute({
       root: ROOT,
       extract: true,
       onLine: (line) => lines.push(line),
@@ -66,7 +66,7 @@ describe("readSetup", () => {
       JSON.stringify({ event: "entry", phase: "extract", name: "python" }),
     ];
 
-    const read = await readSetup(world.ports, {
+    const read = await new ReadSetupUseCase(world.ports).execute({
       root: ROOT,
       extract: true,
       onLine: (line) => lines.push(line),
@@ -96,7 +96,7 @@ describe("readSetup", () => {
     const world = worldOf();
     const lines: string[] = [];
 
-    const read = await readSetup(world.ports, {
+    const read = await new ReadSetupUseCase(world.ports).execute({
       root: ROOT,
       extract: true,
       scan: scanOfFiles(["a.ts"]),
@@ -117,7 +117,7 @@ describe("readSetup", () => {
   it("does not scan when extract is off", async () => {
     const world = worldOf();
 
-    await readSetup(world.ports, {
+    await new ReadSetupUseCase(world.ports).execute({
       root: ROOT,
       extract: false,
       onLine: () => {},
@@ -132,7 +132,7 @@ describe("readSetup", () => {
     world.fakes.setupScan.outcome = { ok: false, reason: "scan broke" };
 
     expect(
-      await readSetup(world.ports, {
+      await new ReadSetupUseCase(world.ports).execute({
         root: ROOT,
         extract: true,
         onLine: () => {},
@@ -144,7 +144,7 @@ describe("readSetup", () => {
     const world = worldOf();
 
     expect(
-      await readSetup(world.ports, {
+      await new ReadSetupUseCase(world.ports).execute({
         root: "/work/missing",
         extract: false,
         onLine: () => {},
@@ -171,7 +171,7 @@ describe("readSetup", () => {
       return diagnose(root);
     };
 
-    const read = await readSetup(world.ports, {
+    const read = await new ReadSetupUseCase(world.ports).execute({
       root: ROOT,
       extract: false,
       onLine: () => {},

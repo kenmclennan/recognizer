@@ -1,15 +1,9 @@
 import {
-  addKeySection,
-  addKeyValue,
   type EditOutcome,
+  KeyEdits,
   type KeyReadOutcome,
   type Listing,
-  listKeyed,
   type PublishedKeys,
-  readKeyValue,
-  removeKeySection,
-  setKeyValue,
-  unsetKeyValue,
 } from "@recognizer/core";
 import { YamlKeyedTextAdapter } from "./adapters/filesystem/yaml-keyed-text-adapter.js";
 
@@ -23,7 +17,7 @@ export function setValue(
   key: string,
   raw: string,
 ): EditOutcome {
-  return setKeyValue(KEYED, text, published, key, raw);
+  return KeyEdits.of(KEYED, text, published).set(key, raw);
 }
 
 export function addValue(
@@ -32,7 +26,7 @@ export function addValue(
   key: string,
   raw: string,
 ): EditOutcome {
-  return addKeyValue(KEYED, text, published, key, raw);
+  return KeyEdits.of(KEYED, text, published).add(key, raw);
 }
 
 export function unsetValue(
@@ -41,7 +35,7 @@ export function unsetValue(
   key: string,
   raw?: string,
 ): EditOutcome {
-  return unsetKeyValue(KEYED, text, published, key, raw);
+  return KeyEdits.of(KEYED, text, published).unset(key, raw);
 }
 
 export function removeSection(
@@ -49,7 +43,7 @@ export function removeSection(
   published: PublishedKeys,
   section: string,
 ): EditOutcome {
-  return removeKeySection(KEYED, text, published, section);
+  return KeyEdits.of(KEYED, text, published).removeSection(section);
 }
 
 export function addSection(
@@ -57,11 +51,11 @@ export function addSection(
   published: PublishedKeys,
   section: string,
 ): EditOutcome {
-  return addKeySection(KEYED, text, published, section);
+  return KeyEdits.of(KEYED, text, published).addSection(section);
 }
 
 export function listKeys(text: string, published: PublishedKeys): Listing {
-  return listKeyed(KEYED, text, published);
+  return KeyEdits.of(KEYED, text, published).list();
 }
 
 export function readKey(
@@ -69,5 +63,5 @@ export function readKey(
   published: PublishedKeys,
   key: string,
 ): KeyReadOutcome {
-  return readKeyValue(KEYED, text, published, key);
+  return KeyEdits.of(KEYED, text, published).read(key);
 }

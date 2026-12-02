@@ -275,6 +275,7 @@ export function configurationPortsOf(fakes: Fakes): ConfigurationPorts {
     programs: fakes.programs,
     lock: fakes.lock,
     clock: fakes.clock,
+    json: JSON,
     version: "0.0.0-test",
     reads: setupReadsOver({
       plugins: pluginPortsOf(fakes),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  applySetup,
+  ApplySetupUseCase,
   type PlannedChange,
   RepositoryRoot,
   type SetupApplyEvent,
@@ -26,7 +26,7 @@ describe("setup apply", () => {
     const world = runWorldOf((argv) => argv.join(" ").startsWith(first));
     const before = world.fakes.setupFiles.snapshot();
     const events: SetupApplyEvent[] = [];
-    const outcome = await applySetup(world.ports, {
+    const outcome = await new ApplySetupUseCase(world.ports).execute({
       root: ROOT,
       changes,
       onEvent: (event) => events.push(event),
@@ -64,7 +64,7 @@ describe("setup apply", () => {
 
     expect(changes).toHaveLength(2);
 
-    await applySetup(world.ports, {
+    await new ApplySetupUseCase(world.ports).execute({
       root: ROOT,
       changes,
       onEvent: (event) => events.push(event),
@@ -108,7 +108,7 @@ describe("setup apply", () => {
     const world = runWorldOf((argv) => argv.join(" ").startsWith(failing));
     const events: SetupApplyEvent[] = [];
 
-    await applySetup(world.ports, {
+    await new ApplySetupUseCase(world.ports).execute({
       root: ROOT,
       changes,
       onEvent: (event) => events.push(event),
@@ -146,7 +146,7 @@ describe("setup apply", () => {
     };
 
     const events: SetupApplyEvent[] = [];
-    const outcome = await applySetup(world.ports, {
+    const outcome = await new ApplySetupUseCase(world.ports).execute({
       root: ROOT,
       changes,
       onEvent: (event) => events.push(event),
@@ -175,7 +175,7 @@ describe("setup apply", () => {
 
     expect(cargoAt).toBeGreaterThanOrEqual(0);
 
-    await applySetup(world.ports, {
+    await new ApplySetupUseCase(world.ports).execute({
       root: ROOT,
       changes: late,
       onEvent: () => {},
@@ -190,7 +190,7 @@ describe("setup apply", () => {
       (change) => !change.id.startsWith("tool-cargo"),
     );
 
-    await applySetup(second.ports, {
+    await new ApplySetupUseCase(second.ports).execute({
       root: ROOT,
       changes: withoutInstall,
       onEvent: () => {},
@@ -212,7 +212,7 @@ describe("setup apply", () => {
 
     expect(tool?.restores).toContain(`${ROOT}/package-lock.json`);
 
-    await applySetup(world.ports, {
+    await new ApplySetupUseCase(world.ports).execute({
       root: ROOT,
       changes,
       onEvent: () => {},
@@ -245,7 +245,7 @@ describe("setup apply", () => {
 
     expect(changes).toHaveLength(2);
 
-    const outcome = await applySetup(world.ports, {
+    const outcome = await new ApplySetupUseCase(world.ports).execute({
       root: ROOT,
       changes,
       onEvent: (event) => events.push(event),
@@ -269,7 +269,7 @@ describe("setup apply", () => {
     const world = runWorldOf(() => true);
     const entries: SetupEntry[] = [];
 
-    await applySetup(world.ports, {
+    await new ApplySetupUseCase(world.ports).execute({
       root: ROOT,
       changes,
       onEvent: () => {},
@@ -293,7 +293,7 @@ describe("setup apply", () => {
       describe: false,
     });
 
-    const outcome = await applySetup(world.ports, {
+    const outcome = await new ApplySetupUseCase(world.ports).execute({
       root: ROOT,
       changes: changesFor(),
       onEvent: () => {},
@@ -316,7 +316,7 @@ describe("setup apply", () => {
 
     world.fakes.programs.held.add("cargo");
 
-    const applied = applySetup(world.ports, {
+    const applied = new ApplySetupUseCase(world.ports).execute({
       root: ROOT,
       changes,
       stop,

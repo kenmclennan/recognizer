@@ -3,11 +3,11 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   CORE_KEYS,
+  KeySchemas,
   parseKeySchema,
-  publish,
   type Setting,
   type SettingsPane,
-  settingsPanes,
+  SettingsPanes,
 } from "recognizer";
 import { describe, expect, it } from "vitest";
 import { createSettingsModel } from "../../src/settings-modal-model";
@@ -28,10 +28,11 @@ if (!("schema" in SENSOR_KEYS)) {
   throw new Error(SENSOR_KEYS.reason);
 }
 
-const PUBLISHED = publish(
-  [CORE_KEYS, SENSOR_KEYS.schema, structureKeySchema()],
-  "config",
-);
+const PUBLISHED = KeySchemas.of([
+  CORE_KEYS,
+  SENSOR_KEYS.schema,
+  structureKeySchema(),
+]).publish("config");
 
 const MACHINE = {
   "describing.model": "haiku",
@@ -43,7 +44,7 @@ const MACHINE = {
 describe("the pinned sensors key schema", () => {
   it("publishes beside the recognizer keys without a collision", () => {
     expect(() =>
-      publish([CORE_KEYS, SENSOR_KEYS.schema], "config"),
+      KeySchemas.of([CORE_KEYS, SENSOR_KEYS.schema]).publish("config"),
     ).not.toThrow();
     expect(PUBLISHED.keys.some((key) => key.owner === "sensors")).toBe(true);
   });
@@ -63,11 +64,11 @@ const panesFor = (
 
   mutate(sensors);
 
-  return settingsPanes({
+  return SettingsPanes.of({
     sensors,
     describers: sources.describers,
     published,
-  });
+  }).panes();
 };
 
 const names = (list: SettingsPane[], group = "repository") =>
@@ -138,12 +139,16 @@ describe("the panes the model lists", () => {
   it("shows no pane for a sensor that declares no labels while a labelled sibling has one", () => {
     const listed = names(
       panesFor(["crap", "mutation"], PUBLISHED, (sensors) => {
-        const mutation = sensors.find((one) => one.name === "mutation");
+        const at = sensors.findIndex((one) => one.name === "mutation");
+        const mutation = sensors[at];
 
         if (mutation !== undefined) {
-          mutation.settings = (mutation.settings as Setting[]).map(
-            ({ label: _label, ...rest }) => rest,
-          );
+          sensors[at] = {
+            ...mutation,
+            settings: (mutation.settings as Setting[]).map(
+              ({ label: _label, ...rest }) => rest,
+            ),
+          };
         }
       }),
     );
@@ -155,10 +160,11 @@ describe("the panes the model lists", () => {
   it("titles a pane with settings_title and otherwise display", () => {
     const titled = names(
       panesFor(["crap", "mutation"], PUBLISHED, (sensors) => {
-        const mutation = sensors.find((one) => one.name === "mutation");
+        const at = sensors.findIndex((one) => one.name === "mutation");
+        const mutation = sensors[at];
 
         if (mutation !== undefined) {
-          mutation.settings_title = "Titled pane";
+          sensors[at] = { ...mutation, settings_title: "Titled pane" };
         }
       }),
     );
@@ -188,7 +194,7 @@ describe("the panes the model lists", () => {
   });
 
   it("drops the pane of a sensor the key schema stops publishing", () => {
-    const core = publish([CORE_KEYS], "config");
+    const core = KeySchemas.of([CORE_KEYS]).publish("config");
 
     expect(names(panesFor(["crap", "mutation", "structure"]))).toHaveLength(4);
     expect(names(panesFor(["crap", "mutation", "structure"], core))).toEqual(

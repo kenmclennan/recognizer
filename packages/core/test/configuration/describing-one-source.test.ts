@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { machineSetting } from "../../src/index.js";
+import { CoreSettings } from "../../src/index.js";
 
 const ROOT = join(import.meta.dirname, "../../../..");
 const WALKED = [
@@ -10,7 +10,8 @@ const WALKED = [
   "packages/app/src",
   "packages/app/src-tauri/src",
 ];
-const CORE_SETTINGS = "packages/core/src/domain/configuration/core-settings.ts";
+const CORE_SETTINGS =
+  "packages/core/src/domain/configuration/core-settings.value-object.ts";
 
 interface Line {
   file: string;
@@ -64,7 +65,7 @@ describe("describing settings have one source", () => {
   ])(
     "defines the default and range of %s once, in core's machine settings",
     (key, token) => {
-      const entry = machineSetting(key);
+      const entry = CoreSettings.machine().setting(key);
       const numbers = [entry.default, entry.maximum].filter(
         (value): value is number => typeof value === "number",
       );

@@ -6,7 +6,7 @@ import { selectSensors } from "../../src/application/sensing/select-sensors.js";
 import {
   InvalidRequest,
   type SensorRequest,
-  sensorCommand,
+  SensorRunCommand,
   sensorProgram,
 } from "../../src/index.js";
 import type { ScanWorld } from "../fakes/world.js";
@@ -263,7 +263,9 @@ Then(
 
     assert.deepEqual(
       one?.command.slice(0, 1),
-      sensorCommand([sensorProgram(name)], {}).slice(0, 1),
+      SensorRunCommand.of([sensorProgram(name)], {})
+        .words()
+        .slice(0, 1),
     );
     assert.ok(one?.command.includes("--repository"));
   },

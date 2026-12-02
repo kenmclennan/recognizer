@@ -3,10 +3,10 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   DESCRIBER_RUN_WORDS,
-  describerValues,
   type Manifest,
   PluginManifest,
   projectDescribe,
+  StoredSection,
 } from "@recognizer/core";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -135,7 +135,9 @@ describe("the committed registration", () => {
     ).toEqual(["run", "--model", "haiku", "req.json"]);
     expect(entity.noDefaultProblem("req.json", DESCRIBER_RUN_WORDS)).toBeNull();
 
-    const values = describerValues({ model: "sonnet" }, real.settings);
+    const values = StoredSection.of({ model: "sonnet" }).describerValues(
+      real.settings,
+    );
     const sonnet = projectDescribe([{}], values, real.prices);
     const haiku = projectDescribe([{}], { model: "haiku" }, real.prices);
 

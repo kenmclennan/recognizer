@@ -1,8 +1,8 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { POLICY_KEYS, publish } from "@recognizer/core";
+import { KeySchemas, POLICY_KEYS } from "@recognizer/core";
 import type { Io } from "./cli.js";
-import { configurationFor } from "./configuration-composition.js";
+import { ConfigurationComposition } from "./configuration-composition.js";
 import { asInputError, InputError } from "./errors.js";
 import {
   type KeyedCommand,
@@ -11,7 +11,7 @@ import {
   usageFor,
 } from "./key-command.js";
 
-const PUBLISHED = publish([POLICY_KEYS], "policy");
+const PUBLISHED = KeySchemas.of([POLICY_KEYS]).publish("policy");
 
 const POLICY: KeyedCommand = {
   noun: "policy",
@@ -29,7 +29,7 @@ function rootOf(repository: string | undefined): string {
 }
 
 function runMigrate(values: { repository?: string }, io: Io): number {
-  const outcome = configurationFor(io).migratePolicy({
+  const outcome = new ConfigurationComposition(io).useCases().migratePolicy({
     root: rootOf(values.repository),
   });
 
@@ -70,7 +70,7 @@ function runAddForbid(
   }
 
   const outcome = asInputError(() =>
-    configurationFor(io).addForbid({
+    new ConfigurationComposition(io).useCases().addForbid({
       root: rootOf(values.repository),
       from,
       to,
