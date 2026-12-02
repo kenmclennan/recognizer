@@ -1027,7 +1027,7 @@ describe("serve repository state", () => {
     const answer = (
       await root.call("scan.estimate", {
         repository,
-        intent: { describe: false, analysis: true, sense: [] },
+        intent: { describe: false, analysis: true, sense: ["structure"] },
         planWork: {},
         parts: [
           {

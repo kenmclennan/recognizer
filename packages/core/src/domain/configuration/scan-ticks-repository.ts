@@ -1,6 +1,6 @@
 export interface StoredTicks {
   describe: boolean;
-  analysis: boolean;
+  analysis?: boolean;
   ticked: string[];
   only_view: boolean;
   suites: Record<string, { ticked: string[]; known: string[] }>;

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { plannedWorkFrom, workArgs } from "../src/serve/sensor-work.js";
-import { parseStart, senseWithStructure } from "../src/serve/start-request.js";
+import { parseStart } from "../src/serve/start-request.js";
 import {
   ACTIVE_POLL_MS,
   IDLE_POLL_MS,
@@ -55,30 +55,38 @@ function ticks(over: Record<string, unknown> = {}) {
 }
 
 describe("recognizer serve: starting a scan", () => {
-  it.each([
-    [[], true, ["structure"]],
-    [[], false, []],
-    [["crap"], true, ["structure", "crap"]],
-    [["structure"], true, ["structure"]],
-    [["crap"], false, ["crap"]],
-  ] as [string[], boolean, string[]][])(
-    "senseWithStructure maps sense %j with analysis %s to %j",
-    (sense, analysis, expected) => {
-      expect(senseWithStructure(sense, analysis)).toEqual(expected);
-    },
-  );
-
-  it("an analysis start with no sense runs the structure sensor and one without runs none", () => {
-    const on = parseStart({ repository: "/repo", analysis: true });
+  it("a start runs the structure sensor only when its row is in the sense list or analysis is explicitly true", () => {
+    const bare = parseStart({ repository: "/repo" });
     const off = parseStart({ repository: "/repo", analysis: false });
+    const on = parseStart({ repository: "/repo", analysis: true });
+    const both = parseStart({
+      repository: "/repo",
+      analysis: true,
+      sense: ["crap"],
+    });
+    const once = parseStart({
+      repository: "/repo",
+      analysis: true,
+      sense: ["structure"],
+    });
+    const named = parseStart({ repository: "/repo", sense: ["structure"] });
+
+    for (const none of [bare, off]) {
+      expect(none.request.sensors).toBeNull();
+      expect(none.pending.sense).toEqual([]);
+      expect(none.flags).not.toContain("--sense");
+    }
 
     expect(on.request.sensors).toEqual([{ name: "structure" }]);
-    expect(on.pending.sense).toEqual(["structure"]);
-    expect(on.flags).toContain("--sense");
-    expect(on.flags).toContain("structure");
-    expect(off.request.sensors).toBeNull();
-    expect(off.flags).not.toContain("--sense");
-    expect(off.flags).not.toContain("--skip-analysis");
+    expect(on.flags).toEqual(["--json", "--sense", "structure"]);
+    expect(both.pending.sense).toEqual(["structure", "crap"]);
+    expect(once.pending.sense).toEqual(["structure"]);
+    expect(named.request.sensors).toEqual([{ name: "structure" }]);
+
+    for (const start of [bare, off, on, both, once, named]) {
+      expect(Object.hasOwn(start.request, "analysis")).toBe(false);
+      expect(Object.hasOwn(start.pending, "analysis")).toBe(false);
+    }
   });
 
   it("a_start_request_builds_the_scan_request_the_flags_make", () => {
@@ -93,7 +101,6 @@ describe("recognizer serve: starting a scan", () => {
     expect(start.request).toMatchObject({
       repository: "/repo",
       describe: "stale",
-      analysis: false,
       sensors: [{ name: "crap" }, { name: "mutation", suites: ["unit"] }],
     });
     expect(start.flags).toEqual([

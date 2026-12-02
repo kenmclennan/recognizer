@@ -5,6 +5,7 @@ import {
   type PartSpec,
   type PlannedWork,
   scanHistory,
+  senseWithPublished,
 } from "@recognizer/core";
 import type { Io } from "../cli.js";
 import { readRunRecordFiles } from "./refusals.js";
@@ -47,7 +48,7 @@ export function estimateRequestOf(
 
   if (
     typeof intent.describe !== "boolean" ||
-    typeof intent.analysis !== "boolean" ||
+    (intent.analysis !== undefined && typeof intent.analysis !== "boolean") ||
     !Array.isArray(sense) ||
     sense.some((one) => typeof one !== "string") ||
     !Array.isArray(parts)
@@ -92,11 +93,17 @@ export function estimateRequestOf(
     work[key] = { unit: planned.unit, to_perform: planned.to_perform };
   }
 
+  const named = sense as string[];
+  const planned = senseWithPublished(
+    named,
+    intent.analysis as boolean | undefined,
+  );
+
   return {
     intent: {
       describe: intent.describe,
-      analysis: intent.analysis,
-      sense: sense as string[],
+      ...(intent.analysis === undefined ? {} : { analysis: intent.analysis }),
+      sense: planned,
     },
     planWork: numbersOf(args.planWork, "planWork"),
     parts: specs,

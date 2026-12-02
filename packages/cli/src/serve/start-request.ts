@@ -1,8 +1,9 @@
 import { resolve } from "node:path";
-import type {
-  DescribeIntent,
-  PendingStart,
-  ScanRequest,
+import {
+  type DescribeIntent,
+  type PendingStart,
+  type ScanRequest,
+  senseWithPublished,
 } from "@recognizer/core";
 import type { ScopeFiles } from "./scope-staging.js";
 import { ArgsError, suiteMap, text, textList } from "./wire.js";
@@ -61,17 +62,6 @@ function describeIntent(value: unknown): DescribeIntent {
   throw new ArgsError(['describe must be false, "stale" or "all"']);
 }
 
-export function senseWithStructure(
-  sense: readonly string[],
-  analysis: boolean,
-): string[] {
-  if (!analysis || sense.includes("structure")) {
-    return [...sense];
-  }
-
-  return ["structure", ...sense];
-}
-
 export function parseStart(args: Record<string, unknown>): StartArguments {
   const repository = resolve(text(args, "repository"));
   const describe = describeIntent(args.describe);
@@ -81,8 +71,11 @@ export function parseStart(args: Record<string, unknown>): StartArguments {
     suited === undefined || Object.keys(suited).length === 0
       ? undefined
       : suited;
-  const analysis = args.analysis !== false;
-  const sense = senseWithStructure(textList(args, "sense") ?? [], analysis);
+  const named = textList(args, "sense") ?? [];
+  const sense = senseWithPublished(
+    named,
+    args.analysis === true ? true : undefined,
+  );
   const confirmAbove =
     typeof args.confirmAbove === "number" && describe !== false
       ? args.confirmAbove
@@ -97,7 +90,6 @@ export function parseStart(args: Record<string, unknown>): StartArguments {
     planned,
     plannedFault: fault,
     pending: {
-      analysis,
       describe: describe !== false,
       sense,
       planned,
@@ -124,7 +116,6 @@ export function parseStart(args: Record<string, unknown>): StartArguments {
               ...(suites?.[name] === undefined ? {} : { suites: suites[name] }),
             })),
       describe,
-      analysis,
       ...(confirmAbove === undefined ? {} : { confirmAbove }),
       ...(modules === undefined
         ? {}

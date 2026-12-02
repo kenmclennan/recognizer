@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   CORE_KEYS,
+  corePublishedSensors,
   corePublishesSensor,
   type KeySchema,
   publish,
@@ -343,5 +344,17 @@ describe("corePublishesSensor", () => {
     expect(corePublishesSensor("crap")).toBe(false);
     expect(corePublishesSensor("<name>")).toBe(false);
     expect(corePublishesSensor("command")).toBe(false);
+  });
+});
+
+describe("corePublishedSensors", () => {
+  it("lists the sensors core declares and agrees with corePublishesSensor", () => {
+    expect(corePublishedSensors()).toEqual(["structure"]);
+
+    for (const name of ["structure", "crap", "<name>", "command"]) {
+      expect(corePublishesSensor(name)).toBe(
+        corePublishedSensors().includes(name),
+      );
+    }
   });
 });

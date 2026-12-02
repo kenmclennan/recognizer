@@ -73,7 +73,7 @@ describe("tick changes", () => {
     ).toEqual(["b"]);
   });
 
-  it("sets describe, analysis and only-view, toggles a fold and closes folds on open", () => {
+  it("sets describe and only-view, ignores an analysis change, toggles a fold and closes folds on open", () => {
     const set = afterTickChanges(START, [
       { kind: "describe", ticked: true },
       { kind: "analysis", ticked: false },
@@ -83,7 +83,7 @@ describe("tick changes", () => {
 
     expect(set).toMatchObject({
       describe: true,
-      analysis: false,
+      analysis: START.analysis,
       onlyView: true,
       folds: ["crap"],
     });

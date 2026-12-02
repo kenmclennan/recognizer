@@ -230,7 +230,7 @@ export function afterTickChange(
     case "describe":
       return { ...ticks, describe: change.ticked };
     case "analysis":
-      return { ...ticks, analysis: change.ticked };
+      return ticks;
     case "onlyView":
       return { ...ticks, onlyView: change.on };
     case "fold":

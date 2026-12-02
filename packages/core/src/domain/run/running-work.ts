@@ -8,7 +8,7 @@ export interface RunningWork {
 }
 
 export interface PendingStart {
-  analysis: boolean;
+  analysis?: boolean;
   describe: boolean;
   sense: readonly string[];
   planned: PlannedEstimates | null;

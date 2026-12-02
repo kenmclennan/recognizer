@@ -53,7 +53,10 @@ export function ticksOf(value: unknown): ScanTicks {
 
   return {
     describe: flagOf(given.describe, "ticks.describe"),
-    analysis: flagOf(given.analysis, "ticks.analysis"),
+    analysis:
+      given.analysis === undefined
+        ? true
+        : flagOf(given.analysis, "ticks.analysis"),
     ticked:
       given.ticked === null ? null : namesOf(given.ticked, "ticks.ticked"),
     armed: namesOf(given.armed, "ticks.armed"),

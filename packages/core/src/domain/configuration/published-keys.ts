@@ -223,12 +223,40 @@ export const CORE_KEYS: KeySchema = {
   ],
 };
 
-export function corePublishesSensor(name: string): boolean {
-  return CORE_KEYS.keys.some((entry) => {
+export function corePublishedSensors(): string[] {
+  const names: string[] = [];
+
+  for (const entry of CORE_KEYS.keys) {
     const [first, second] = entry.key.split(".");
 
-    return first === "sensors" && second === name && !name.startsWith("<");
-  });
+    if (
+      first === "sensors" &&
+      second !== undefined &&
+      !second.startsWith("<") &&
+      second !== "command" &&
+      !names.includes(second)
+    ) {
+      names.push(second);
+    }
+  }
+
+  return names;
+}
+
+export function senseWithPublished(
+  named: string[],
+  analysis: boolean | undefined,
+): string[] {
+  return analysis === true
+    ? [
+        ...corePublishedSensors().filter((name) => !named.includes(name)),
+        ...named,
+      ]
+    : named;
+}
+
+export function corePublishesSensor(name: string): boolean {
+  return corePublishedSensors().includes(name);
 }
 
 function compile(

@@ -172,7 +172,7 @@ function planned(
       describe,
       describeAll: false,
       analysis: true,
-      sense,
+      sense: ["structure", ...sense],
       modules: null,
     },
     work,

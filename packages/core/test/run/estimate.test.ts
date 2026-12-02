@@ -157,7 +157,7 @@ function planned(
   sense: string[],
   describe = false,
 ): PlannedRun {
-  return { plan: { describe, analysis: true, sense }, work };
+  return { plan: { describe, sense }, work };
 }
 
 describe("per-suite durations in the history", () => {
@@ -208,5 +208,37 @@ describe("the estimate line", () => {
   const rows = [STRUCTURE, DESCRIBE, CRAP, MUTATION];
   it("derives the describe rate from wall time over ok entries", () => {
     expect(describeRateMs(historyOf(files))).toBe(4000);
+  });
+});
+
+describe("the structure part", () => {
+  const history = historyOf([
+    scanFile("20261103T090000000Z", {
+      analysis_ms: 6000,
+      extract: 4000,
+      sense: [
+        { name: "crap", duration_ms: 130000, fixed_ms: 130000, modules: 40 },
+      ],
+    }),
+  ]);
+  const keys = (sense: string[], analysis?: boolean) =>
+    partsOf(
+      history,
+      {
+        plan: {
+          describe: false,
+          sense,
+          ...(analysis === undefined ? {} : { analysis }),
+        },
+        work: { crap: 40 },
+      },
+      [STRUCTURE, CRAP],
+    ).map((part) => part.key);
+
+  it("the structure part follows the sense list, not the analysis flag", () => {
+    expect(keys([], true)).not.toContain("structure");
+    expect(keys(["structure"], false)).toContain("structure");
+    expect(keys(["structure", "crap"])).toEqual(["structure", "crap"]);
+    expect(keys(["structure"])).toEqual(keys(["structure"], true));
   });
 });
