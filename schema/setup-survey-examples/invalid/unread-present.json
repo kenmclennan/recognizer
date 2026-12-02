@@ -41,7 +41,6 @@
       "always_on": true,
       "enabled": true,
       "runs_tests": false,
-      "limits": [],
       "mark": null
     },
     {
@@ -51,7 +50,6 @@
       "always_on": false,
       "enabled": false,
       "runs_tests": true,
-      "limits": [],
       "mark": null
     },
     {
@@ -61,7 +59,6 @@
       "always_on": false,
       "enabled": false,
       "runs_tests": true,
-      "limits": [],
       "mark": null
     }
   ],

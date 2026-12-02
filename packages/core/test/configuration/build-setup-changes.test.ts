@@ -469,7 +469,6 @@ describe("rerun changes", () => {
           enabled: true,
           runs_tests: false,
           kind: "describer",
-          limits: [],
           mark: null,
         },
       ],

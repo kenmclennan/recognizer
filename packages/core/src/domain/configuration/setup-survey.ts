@@ -14,13 +14,6 @@ export interface SurveyLanguage {
   mark: SetupMark | null;
 }
 
-export interface SurveyLimit {
-  key: string;
-  label: string;
-  default: number;
-  current: number | null;
-}
-
 export interface SurveyCheck {
   id: string;
   display: string;
@@ -29,7 +22,6 @@ export interface SurveyCheck {
   enabled: boolean;
   runs_tests: boolean;
   kind?: "sensor" | "describer";
-  limits: SurveyLimit[];
   mark: SetupMark | null;
 }
 

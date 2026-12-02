@@ -124,7 +124,6 @@ describe("recognizer setup survey", () => {
       enabled: true,
       runs_tests: false,
       kind: "describer",
-      limits: [],
       mark: null,
     });
     expect(validate(before.survey), JSON.stringify(validate.errors)).toBe(true);

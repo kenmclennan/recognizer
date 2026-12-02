@@ -413,7 +413,7 @@ function snap(modal, name) {
 
   async function policyFor(name, withDescriber) {
     const base = fakeSetup().surveyRead.survey;
-    const describer = { id: "claude", display: "Claude", description: "", always_on: false, enabled: true, runs_tests: false, kind: "describer", limits: [], mark: null };
+    const describer = { id: "claude", display: "Claude", description: "", always_on: false, enabled: true, runs_tests: false, kind: "describer", mark: null };
     const survey = withDescriber ? { ...base, checks: [...base.checks, describer] } : base;
     const other = fakeSetup({ surveyRead: { status: "ok", survey, doctor: CLEAN_DOCTOR } });
     const modal = openSetupModal({ port: other });
@@ -432,7 +432,7 @@ function snap(modal, name) {
   await policyFor("policy-with-describer", true);
   await policyFor("policy-no-describer", false);
 
-  const structureCheck = { id: "structure", display: "Structural", description: "Finds rule violations, cycles and duplicated code from the scan.", always_on: false, enabled: true, runs_tests: false, kind: "sensor", limits: [], mark: null };
+  const structureCheck = { id: "structure", display: "Structural", description: "Finds rule violations, cycles and duplicated code from the scan.", always_on: false, enabled: true, runs_tests: false, kind: "sensor", mark: null };
   const withStructure = openSetupModal({ port: fakeSetup({ surveyRead: { status: "ok", survey: { ...base, checks: [...base.checks, structureCheck] }, doctor: CLEAN_DOCTOR } }) });
   await withStructure.ready;
   await settle();
@@ -453,7 +453,7 @@ function snap(modal, name) {
   facts.done = {};
   const handProblem = { code: "config-duplicate-suite", subject: "unit", title: "Two test suites share a name", line: "tests: unit appears twice", fix: { text: "Rename one of the suites", command: null }, severity: "problem" };
   const reportWith = (list) => ({ repository: "/repo", ok: list.length === 0, problems: list.length, warnings: 0, areas: list.length === 0 ? [] : [{ name: "config", skipped: null, problems: list }] });
-  const claudeCheck = { id: "claude", display: "Claude", description: "describes", always_on: false, enabled: false, runs_tests: false, kind: "describer" as const, limits: [], mark: null };
+  const claudeCheck = { id: "claude", display: "Claude", description: "describes", always_on: false, enabled: false, runs_tests: false, kind: "describer" as const, mark: null };
   const doneSurvey = { ...base, fixes: [fixOf(1), fixOf(2)], checks: [...base.checks, claudeCheck] };
   const finishWith = async (applyDoctor, extra = {}) => {
     const port = fakeSetup({ surveyRead: { status: "ok", survey: doneSurvey, doctor: { status: "ok", report: reportOf(2) } }, applyDoctor, ...extra });

@@ -149,7 +149,6 @@ export {
   type SurveyCheck,
   type SurveyFix,
   type SurveyLanguage,
-  type SurveyLimit,
   type SurveyNote,
   type SurveyPolicy,
   type SurveyRunner,

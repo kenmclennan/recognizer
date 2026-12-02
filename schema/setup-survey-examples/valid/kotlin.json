@@ -15,7 +15,6 @@
       "always_on": true,
       "enabled": true,
       "runs_tests": false,
-      "limits": [],
       "mark": null
     },
     {
@@ -26,7 +25,6 @@
       "enabled": true,
       "runs_tests": true,
       "kind": "sensor",
-      "limits": [],
       "mark": null
     },
     {
@@ -37,7 +35,6 @@
       "enabled": true,
       "runs_tests": true,
       "kind": "sensor",
-      "limits": [],
       "mark": null
     },
     {
@@ -48,7 +45,6 @@
       "enabled": true,
       "runs_tests": false,
       "kind": "describer",
-      "limits": [],
       "mark": null
     }
   ],

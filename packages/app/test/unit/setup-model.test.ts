@@ -360,7 +360,6 @@ describe("the setup wizard model", () => {
       enabled: true,
       runs_tests: false,
       kind: "sensor" as const,
-      limits: [],
       mark: null,
     };
     const survey = {
@@ -934,7 +933,6 @@ describe("the setup wizard model", () => {
         enabled: false,
         runs_tests: false,
         kind: "describer" as const,
-        limits: [],
         mark: null,
       };
       const withClaude: Survey = {
