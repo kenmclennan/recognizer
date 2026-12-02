@@ -37,6 +37,7 @@ export const OPERATIONS = [
   "tests.hash",
   "setup.start",
   "setup.stop",
+  "setup.preview",
   "describer.read",
   "config.keys",
   "settings.panes",

@@ -46,6 +46,7 @@ const LIBRARY_RULES = [
   "estimateParts",
   "viewStaleness",
   "unionScans",
+  "buildChanges",
 ];
 
 function grep(args: string[]): string[] {

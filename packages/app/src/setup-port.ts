@@ -1,6 +1,8 @@
 import type {
   ApplyEvent,
   DoctorReport,
+  DroppedRunner,
+  PlannedChange,
   Recommendation,
   SetupChoices,
   Survey,
@@ -39,6 +41,12 @@ export type ApplyResultEvent = Extract<ApplyEvent, { event: "result" }>;
 
 export type TryResultEvent = Extract<TryEvent, { event: "result" }>;
 
+export type SetupPreview = {
+  changes: PlannedChange[];
+  dropped: DroppedRunner[];
+  rehearsal: PlannedChange[];
+};
+
 export type SetupPort = {
   survey(
     extract: boolean,
@@ -57,5 +65,6 @@ export type SetupPort = {
     choices: SetupChoices,
     onEvent: (event: TryEvent) => void,
   ): Promise<TryResultEvent>;
+  preview(survey: Survey, choices: SetupChoices): Promise<SetupPreview>;
   stop(): Promise<void>;
 };

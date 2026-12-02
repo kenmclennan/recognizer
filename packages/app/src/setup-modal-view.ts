@@ -12,6 +12,7 @@ import {
   acceptedCards,
   canNext,
   changesOf,
+  choicesKey,
   createSetupController,
   currentKey,
   droppedOf,
@@ -23,6 +24,7 @@ import {
   pluginChecks,
   problemKey,
   type Row,
+  reviewFoot,
   SETUP_STEPS,
   type SetupController,
   type SetupState,
@@ -1241,6 +1243,17 @@ export function openSetupModal(deps: SetupModalDeps): SetupModal {
       ),
     );
 
+    const failure = state.previewFailure;
+
+    if (failure !== null && failure.key === choicesKey(state)) {
+      body.append(
+        callout("", [`Could not list the changes: ${failure.message}`]),
+      );
+      fixRows(state);
+
+      return;
+    }
+
     fixRows(state);
 
     const groups: [string, PlannedChange["group"]][] = [
@@ -1560,13 +1573,15 @@ export function openSetupModal(deps: SetupModalDeps): SetupModal {
     }
 
     if (key === "review") {
-      const count = changesOf(state).length;
+      const foot = reviewFoot(state);
 
-      if (count === 0) {
+      if (foot.kind === "close") {
         nextButton.disabled = false;
         nextButton.textContent = "Close";
         nextButton.onclick = () => close();
-      } else {
+      } else if (foot.kind === "apply") {
+        const count = foot.count;
+
         nextButton.textContent = `Apply ${count} change${count === 1 ? "" : "s"}`;
         nextButton.onclick = () => {
           void controller.apply();
