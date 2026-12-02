@@ -1248,8 +1248,8 @@ export const NAMES = [
   "beta",
   "C.R.A.P.",
   "Mutation",
-  "tally",
   "Structural analysis",
+  "tally",
 ];
 
 export const _names = (panel: Facts) => panel.rows.map((r: Facts) => r.name);

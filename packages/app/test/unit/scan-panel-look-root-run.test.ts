@@ -84,7 +84,7 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
       f.run.first.rows
         .filter((r: Facts) => r.spinner > 0)
         .map((r: Facts) => r.key),
-    ).toEqual(["describe", "crap", "tally", "structure"]);
+    ).toEqual(["describe", "crap", "structure", "tally"]);
     expect([0, 3, 5].map((i) => f.run.first.rows[i].state)).toEqual([
       "0 of 2",
       "running",
