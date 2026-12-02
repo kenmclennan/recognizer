@@ -22,10 +22,9 @@ import {
   measuredInputs,
   type PaneDescriber,
   type PaneSensor,
-  type PlanRequest,
+  PlanRequest,
   type PlanRow,
   parseConfig,
-  planFor,
   planScan,
   resolveStructureSettings,
   type ScanPlanView,
@@ -332,7 +331,7 @@ export function plannedRun(
   scope: string[] | null,
   all: string[],
 ): PlannedRun {
-  const view = planFor(
+  const view = PlanRequest.planFor(
     { mode, ticks, scope, changed: model.update, added: [] },
     rows,
     {

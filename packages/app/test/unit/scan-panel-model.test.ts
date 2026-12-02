@@ -4,8 +4,8 @@ import {
   estimateFrom,
   type NamedRunRecord,
   type ScanHistory,
+  ScanIntent,
   scanHistory,
-  tickedPhases,
 } from "recognizer";
 import { describe, expect, it } from "vitest";
 import type { ScanState } from "../../src/footer-scan";
@@ -1060,8 +1060,11 @@ describe("scanPanel ticks", () => {
   });
 });
 
-function phasesFor(ticks: ScanTicks, rows: Parameters<typeof tickedPhases>[1]) {
-  const phases = tickedPhases(ticks, rows);
+function phasesFor(
+  ticks: ScanTicks,
+  rows: Parameters<typeof ScanIntent.tickedPhases>[1],
+) {
+  const phases = ScanIntent.tickedPhases(ticks, rows);
 
   return {
     plan: {
