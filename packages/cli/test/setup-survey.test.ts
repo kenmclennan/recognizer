@@ -94,8 +94,7 @@ describe("recognizer setup survey", () => {
     );
     expect(survey.tools.map((tool) => tool.name)).toContain("cargo-llvm-cov");
     expect(survey.checks.map((check) => check.id)).toEqual([
-      "structure",
-      "analysis",
+      "core.structure",
       "crap",
       "mutation",
     ]);
@@ -108,26 +107,6 @@ describe("recognizer setup survey", () => {
       "typescript",
     ]);
     expect(survey).not.toHaveProperty("unread");
-  });
-
-  it("the analysis entry carries pair_min_lines with its schema default", async () => {
-    const { survey } = await surveyOf([
-      LOOM,
-      "--scan",
-      join(LOOM, "scan.json"),
-    ]);
-    const analysis = survey.checks.find((check) => check.id === "analysis");
-    const pair = analysis?.limits.find(
-      (limit) => limit.label === "pair_min_lines",
-    );
-
-    expect(pair?.key).toBe("sensors.structure.duplication.pair_min_lines");
-    expect(pair?.default).toBe(6);
-    expect(analysis?.limits.map((limit) => limit.label)).toEqual([
-      "long_function",
-      "complexity",
-      "pair_min_lines",
-    ]);
   });
 
   it("lists an installed describer as a check that is on whether or not the config has a describer", async () => {
@@ -181,8 +160,12 @@ describe("recognizer setup survey", () => {
     const { survey } = await surveyOf([copyLoom()]);
 
     expect(
+      survey.checks.filter((check) => check.id === "core.structure"),
+    ).toMatchObject([{ display: "Structure", always_on: true }]);
+    expect(
       survey.checks.filter((check) => check.id === "structure"),
-    ).toHaveLength(1);
+    ).toMatchObject([{ kind: "sensor", always_on: false, mark: null }]);
+    expect(survey.checks.some((check) => check.id === "analysis")).toBe(false);
     expect(survey.checks.some((check) => check.id === "crap")).toBe(true);
   });
 

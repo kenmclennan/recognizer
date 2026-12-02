@@ -154,7 +154,6 @@ When("the changes are tried", async function (this: ScanWorld) {
     changes: rehearsalChanges(
       survey,
       buildChanges(survey, {
-        analysis: { on: true, limits: { pair_min_lines: 12 } },
         runners: [{ name: "tauri" }, { name: "engine" }],
         tools: ["@vitest/coverage-v8", "cargo-llvm-cov"],
       }).changes,

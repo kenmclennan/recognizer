@@ -19,12 +19,14 @@ import {
   type Config,
   comparePlugins,
   describeGap,
+  type KeySchema,
   measuredInputs,
   type PaneDescriber,
   type PaneSensor,
   PlanRequest,
   type PlanRow,
   parseConfig,
+  parseKeySchema,
   planScan,
   resolveStructureSettings,
   type ScanPlanView,
@@ -456,6 +458,75 @@ export function paneSources(): {
       .sort(comparePlugins),
     describers: [read("describer.json")],
   };
+}
+
+const STRUCTURE_MANIFEST = join(REPO, "fixtures/structure/manifest.json");
+
+const DISPLAY_FIELDS = new Set([
+  "label",
+  "labels",
+  "unit",
+  "units",
+  "order",
+  "limit",
+  "section",
+  "scope",
+  "switch",
+  "choices_by",
+]);
+
+interface StructureManifest extends PaneSensor {
+  placeholders: Record<string, { values: string[] }>;
+  settings: Record<string, unknown>[];
+}
+
+function structureFixtureManifest(): StructureManifest {
+  return JSON.parse(
+    readFileSync(STRUCTURE_MANIFEST, "utf8"),
+  ) as StructureManifest;
+}
+
+export function structurePaneSensor(): PaneSensor {
+  const manifest = structureFixtureManifest();
+
+  return {
+    name: manifest.name,
+    display: manifest.display,
+    ...(manifest.settings_title === undefined
+      ? {}
+      : { settings_title: manifest.settings_title }),
+    runs_tests: manifest.runs_tests,
+    settings: manifest.settings,
+  };
+}
+
+export function structureKeySchema(): KeySchema {
+  const manifest = structureFixtureManifest();
+  const parsed = parseKeySchema(
+    JSON.stringify({
+      keys_version: 1,
+      owner: "sensors",
+      placeholders: Object.fromEntries(
+        Object.entries(manifest.placeholders).map(([name, { values }]) => [
+          name,
+          `^(${values.join("|")})$`,
+        ]),
+      ),
+      sections: [],
+      keys: manifest.settings.map((entry) => ({
+        ...Object.fromEntries(
+          Object.entries(entry).filter(([name]) => !DISPLAY_FIELDS.has(name)),
+        ),
+        key: `sensors.${manifest.name}.${entry.key as string}`,
+      })),
+    }),
+  );
+
+  if (!("schema" in parsed)) {
+    throw new Error(parsed.reason);
+  }
+
+  return parsed.schema;
 }
 
 export function plainSensor(

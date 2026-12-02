@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  duplicationFaultsIn,
   retiredSensorsIn,
   withMovedDuplicationSensor,
   withoutFaultySensorSettings,
@@ -10,8 +9,6 @@ const DUPLICATION =
   "config/sensors/duplication was removed: the structure sensor checks duplication, set under sensors.structure.duplication; move its settings there (threshold, min_lines, pair_min_lines, min_nodes), or set sensors.structure.duplication to false to switch it off, and delete the sensors.duplication key";
 const UNUSED_EXPORTS =
   "config/sensors/unused-exports was removed: it is now the structure warning unused_exports; add unused_exports: true under sensors.structure.warnings, move any entry_points it listed under warnings.orphan.entry_points, and delete the sensors.unused-exports key";
-const PREFIX = "config/sensors/structure/duplication";
-const DUPLICATION_PATH = ["sensors", "structure", "duplication"];
 
 function duplication(settings: unknown) {
   return { sensors: { structure: { duplication: settings } } };
@@ -56,68 +53,6 @@ describe("retiredSensorsIn", () => {
     ["sensors as a list", { sensors: [] }],
   ])("finds nothing in %s", (_name, document) => {
     expect(retiredSensorsIn(document)).toEqual([]);
-  });
-});
-
-describe("duplicationFaultsIn", () => {
-  it("names unknown settings sorted and joined", () => {
-    expect(duplicationFaultsIn(duplication({ b: 1, a: 1 }))).toEqual([
-      { path: DUPLICATION_PATH, message: `${PREFIX} unknown setting: a, b` },
-    ]);
-  });
-
-  it("refuses a threshold that is not a number", () => {
-    expect(
-      duplicationFaultsIn(duplication({ threshold: "high" })).map(
-        (fault) => fault.message,
-      ),
-    ).toEqual([`${PREFIX}/threshold must be a number`]);
-  });
-
-  it.each([0, 1.5, -1])("refuses a threshold of %s", (threshold) => {
-    expect(
-      duplicationFaultsIn(duplication({ threshold })).map(
-        (fault) => fault.message,
-      ),
-    ).toEqual([`${PREFIX}/threshold must be above 0 and at most 1`]);
-  });
-
-  it("accepts a threshold of 1", () => {
-    expect(duplicationFaultsIn(duplication({ threshold: 1 }))).toEqual([]);
-  });
-
-  it.each(["min_lines", "pair_min_lines", "min_nodes"])(
-    "refuses %s at 0 and 1.5 and accepts it at 1",
-    (key) => {
-      const expected = [`${PREFIX}/${key} must be an integer of at least 1`];
-
-      for (const value of [0, 1.5]) {
-        expect(
-          duplicationFaultsIn(duplication({ [key]: value })).map(
-            (fault) => fault.message,
-          ),
-        ).toEqual(expected);
-      }
-
-      expect(duplicationFaultsIn(duplication({ [key]: 1 }))).toEqual([]);
-    },
-  );
-
-  it("lists the unknown setting before a bad threshold", () => {
-    expect(
-      duplicationFaultsIn(duplication({ extra: 1, threshold: 1.5 })).map(
-        (fault) => fault.message,
-      ),
-    ).toEqual([
-      `${PREFIX} unknown setting: extra`,
-      `${PREFIX}/threshold must be above 0 and at most 1`,
-    ]);
-  });
-
-  it("finds nothing when duplication is false or absent", () => {
-    expect(duplicationFaultsIn(duplication(false))).toEqual([]);
-    expect(duplicationFaultsIn({ sensors: { structure: {} } })).toEqual([]);
-    expect(duplicationFaultsIn({})).toEqual([]);
   });
 });
 
@@ -208,27 +143,6 @@ describe("withMovedDuplicationSensor", () => {
 });
 
 describe("withoutFaultySensorSettings", () => {
-  it("strips retired sensors and a faulty structure.duplication", () => {
-    expect(
-      withoutFaultySensorSettings({
-        sensors: {
-          duplication: {},
-          "unused-exports": {},
-          structure: { duplication: { threshold: 2 }, warnings: {} },
-        },
-      }),
-    ).toEqual({ sensors: { structure: { warnings: {} } } });
-  });
-
-  it("leaves emptied sections as empty objects", () => {
-    expect(withoutFaultySensorSettings(duplication({ threshold: 2 }))).toEqual({
-      sensors: { structure: {} },
-    });
-    expect(
-      withoutFaultySensorSettings({ sensors: { duplication: {} } }),
-    ).toEqual({ sensors: {} });
-  });
-
   it("keeps a valid structure.duplication", () => {
     const document = duplication({ threshold: 0.5 });
 

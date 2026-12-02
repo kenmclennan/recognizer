@@ -141,6 +141,10 @@
                       }
                     }
                   ]
+                },
+                "huge_function_limit": {
+                  "type": "integer",
+                  "minimum": 1
                 }
               }
             },

@@ -1,5 +1,4 @@
 import {
-  corePublishesSensor,
   type InstalledSensorEntry,
   type KeyEntry,
   type KeyOwners,
@@ -67,21 +66,17 @@ export class KeyOwnersAdapter implements KeyOwners {
 
   schemas(_root?: string) {
     const path = readInstalledSensors(manifestPorts(this.io));
-    const published: Published[] = path.sensors
-      .filter((sensor) => !corePublishesSensor(sensor.name))
-      .map((sensor) => ({
-        id: sensor.name,
-        label: `sensors.${sensor.name}`,
-        sensor,
-      }));
+    const published: Published[] = path.sensors.map((sensor) => ({
+      id: sensor.name,
+      label: `sensors.${sensor.name}`,
+      sensor,
+    }));
     const installed = {
       sensors: published,
-      unreadable: path.unreadable
-        .filter((one) => !corePublishesSensor(one.name))
-        .map((one) => ({
-          label: `sensors.${one.name}`,
-          reason: one.reason,
-        })),
+      unreadable: path.unreadable.map((one) => ({
+        label: `sensors.${one.name}`,
+        reason: one.reason,
+      })),
     };
     const suiteKeys = new Map<string, KeyEntry>();
     const sections = new Map<string, SectionEntry>();

@@ -1,76 +1,66 @@
 import { CORE_KEYS, publish } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { KeyOwnersAdapter } from "../../src/adapters/plugins/key-owners-adapter.js";
-import { exampleManifest } from "../installed-read.js";
 import { registeredPlugins } from "../registered-plugins.js";
 import { fakeIo } from "../scan-helpers.js";
+import { structureInstalled } from "../support/structure-installed.js";
 
 const OFFICIAL = [
   { kind: "sensor" as const, name: "crap" },
   { kind: "sensor" as const, name: "mutation" },
 ];
 
-function structureManifest() {
-  const mutation = exampleManifest("mutation");
+const STRUCTURE = { kind: "sensor" as const, name: "structure" };
 
-  return {
-    ...mutation,
-    name: "structure",
-    settings: [
-      {
-        key: "duplication",
-        type: "boolean",
-        description: "the duplication check",
-        example: "sensors.structure.duplication false",
-      },
-      {
-        key: "huge_function_limit",
-        type: "number",
-        description: "the huge function limit",
-        example: "sensors.structure.huge_function_limit 500",
-      },
-    ],
-  };
-}
-
-function schemasWith(entries: typeof OFFICIAL) {
+function schemasWith(entries: (typeof OFFICIAL)[number][]) {
   const registered = registeredPlugins(entries);
 
   return new KeyOwnersAdapter(
     fakeIo({
       sensorManifests: true,
       ...registered,
-      programs: {
-        "recognizer-sense-structure": () => ({
-          stdout: JSON.stringify(structureManifest()),
-        }),
-      },
+      programs: structureInstalled().programs,
     }).io,
   ).schemas();
 }
 
-describe("a registered structure sensor and the published keys", () => {
-  it("publishes no keys of its own and names no conflict", () => {
-    const without = schemasWith(OFFICIAL);
-    const withStructure = schemasWith([
-      ...OFFICIAL,
-      { kind: "sensor", name: "structure" },
-    ]);
+function keysOf(schemas: ReturnType<typeof schemasWith>): string[] {
+  return schemas.schema.keys.map((entry) => entry.key);
+}
 
-    expect(withStructure.notAnswering).toEqual([]);
+describe("a registered structure sensor and the published keys", () => {
+  it("publishes its own keys, huge_function_limit among them, and names no conflict", () => {
+    const without = schemasWith([]);
+    const withStructure = schemasWith([STRUCTURE]);
+
     expect(
-      withStructure.schema.keys.some((entry) =>
-        entry.key.startsWith("sensors.structure."),
-      ),
+      keysOf(without).some((key) => key.startsWith("sensors.structure.")),
     ).toBe(false);
-    expect(withStructure.schema.keys).toEqual(without.schema.keys);
+    expect(withStructure.notAnswering).toEqual([]);
+    expect(keysOf(withStructure)).toEqual(
+      expect.arrayContaining([
+        "sensors.structure.huge_function_limit",
+        "sensors.structure.duplication.threshold",
+        "sensors.structure.warnings.<warning>",
+      ]),
+    );
+    expect(withStructure.schema.placeholders.warning).toBeDefined();
     expect(() =>
       publish([CORE_KEYS, withStructure.schema], "config"),
     ).not.toThrow();
-    expect(
-      withStructure.schema.keys.some(
-        (entry) => entry.key === "sensors.structure.huge_function_limit",
-      ),
-    ).toBe(false);
+  });
+
+  it("publishes structure's keys beside crap's", () => {
+    const mixed = schemasWith([...OFFICIAL, STRUCTURE]);
+    const keys = keysOf(mixed);
+
+    expect(mixed.notAnswering).toEqual([]);
+    expect(keys).toEqual(
+      expect.arrayContaining([
+        "sensors.structure.huge_function_limit",
+        "sensors.crap.threshold",
+      ]),
+    );
+    expect(() => publish([CORE_KEYS, mixed.schema], "config")).not.toThrow();
   });
 });

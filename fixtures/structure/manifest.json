@@ -1,0 +1,800 @@
+{
+  "kind": "sensor",
+  "name": "structure",
+  "display": "Structural",
+  "description": "Finds rule violations, cycles, orphans, private imports, long and complex functions and duplicated code from the scan.",
+  "version": "0.1.0",
+  "protocol": 7,
+  "install": "brew upgrade kenmclennan/tap/recognizer-sense-structure || brew install kenmclennan/tap/recognizer-sense-structure",
+  "check": true,
+  "long_running": true,
+  "units": [
+    "modules"
+  ],
+  "settings_title": "Structural analysis",
+  "placeholders": {
+    "warning": {
+      "values": [
+        "cycle",
+        "orphan",
+        "unused_exports",
+        "private_imports",
+        "long_function",
+        "complexity"
+      ],
+      "description": "the name of a structure warning"
+    }
+  },
+  "settings": [
+    {
+      "key": "duplication",
+      "type": "boolean",
+      "scope": "repository",
+      "description": "false switches the duplication check of structural analysis off; it runs with every scan by default",
+      "example": "duplication false"
+    },
+    {
+      "key": "duplication.threshold",
+      "type": "number",
+      "scope": "repository",
+      "description": "the similarity two functions need to count as duplicates, above 0 and at most 1; default 0.82",
+      "example": "duplication.threshold 0.9",
+      "label": "Similarity",
+      "unit": "0 to 1",
+      "section": "Duplication",
+      "exclusiveMinimum": 0,
+      "maximum": 1,
+      "default": 0.82
+    },
+    {
+      "key": "duplication.min_lines",
+      "type": "integer",
+      "scope": "repository",
+      "description": "the fewest lines a function needs to be compared; default 4",
+      "example": "duplication.min_lines 6",
+      "label": "Fewest lines compared",
+      "unit": "lines",
+      "section": "Duplication",
+      "minimum": 1,
+      "default": 4
+    },
+    {
+      "key": "duplication.pair_min_lines",
+      "type": "integer",
+      "scope": "repository",
+      "description": "the fewest lines the shorter function of a pair needs; default 6",
+      "example": "duplication.pair_min_lines 8",
+      "label": "Shorter of a pair",
+      "unit": "lines",
+      "section": "Duplication",
+      "minimum": 1,
+      "default": 6
+    },
+    {
+      "key": "duplication.min_nodes",
+      "type": "integer",
+      "scope": "repository",
+      "description": "the fewest syntax nodes a function needs to be compared; default 20",
+      "example": "duplication.min_nodes 30",
+      "label": "Fewest syntax nodes",
+      "unit": "nodes",
+      "section": "Duplication",
+      "minimum": 1,
+      "default": 20
+    },
+    {
+      "key": "warnings.<warning>",
+      "type": "boolean",
+      "scope": "repository",
+      "description": "a switch for one structure warning: cycle, orphan, unused_exports, private_imports, long_function, complexity",
+      "example": "warnings.unused_exports true",
+      "labels": {
+        "cycle": "Import cycles",
+        "orphan": "Orphan files",
+        "private_imports": "Private imports",
+        "unused_exports": "Unused exports"
+      },
+      "section": "Warnings",
+      "order": 1,
+      "defaults": {
+        "cycle": true,
+        "orphan": true,
+        "unused_exports": false,
+        "private_imports": true,
+        "long_function": true,
+        "complexity": true
+      }
+    },
+    {
+      "key": "warnings.long_function.limit",
+      "type": "integer",
+      "scope": "repository",
+      "label": "Long function",
+      "unit": "lines",
+      "section": "Limits",
+      "order": 2,
+      "switch": {
+        "key": "warnings.long_function"
+      },
+      "description": "the most lines a function's body may have, not counting its signature, before the long_function warning reports it; default 20 (Clean Code)",
+      "example": "warnings.long_function.limit 30",
+      "minimum": 1,
+      "default": 20,
+      "limit": {
+        "metric": "function_length",
+        "direction": "above"
+      }
+    },
+    {
+      "key": "warnings.complexity.limit",
+      "type": "integer",
+      "scope": "repository",
+      "label": "Complexity",
+      "unit": "paths",
+      "section": "Limits",
+      "order": 3,
+      "switch": {
+        "key": "warnings.complexity"
+      },
+      "description": "the most branch paths a function may have, as cyclomatic complexity, before the complexity warning reports it; default 10 (McCabe)",
+      "example": "warnings.complexity.limit 15",
+      "minimum": 1,
+      "default": 10,
+      "limit": {
+        "metric": "complexity",
+        "direction": "above"
+      }
+    },
+    {
+      "key": "warnings.orphan.entry_points",
+      "type": "string",
+      "scope": "repository",
+      "multi": true,
+      "description": "globs of the files the orphan and unused_exports warnings treat as entry points",
+      "example": "--add warnings.orphan.entry_points src/main.ts"
+    },
+    {
+      "key": "warnings.orphan.entry_annotations",
+      "type": "string",
+      "scope": "repository",
+      "multi": true,
+      "description": "simple names of annotations that make a file an entry point for the orphan and unused_exports warnings, beside the shipped container annotations",
+      "example": "--add warnings.orphan.entry_annotations UseCase"
+    },
+    {
+      "key": "huge_function_limit",
+      "type": "integer",
+      "scope": "repository",
+      "label": "Huge function",
+      "unit": "lines",
+      "section": "Limits",
+      "order": 4,
+      "default": 50,
+      "minimum": 1,
+      "description": "the length in lines above which a long function counts as huge, never below the long function limit",
+      "example": "huge_function_limit 50"
+    }
+  ],
+  "metrics": [
+    {
+      "name": "complexity",
+      "label": "cc",
+      "title": "Complexity",
+      "help": "How many independent paths run through the function; more paths are harder to test and to change.",
+      "type": "count",
+      "granularity": "member",
+      "bad": "high"
+    },
+    {
+      "name": "function_length",
+      "label": "len",
+      "title": "Function length",
+      "help": "How many lines the function's body has, not counting its signature.",
+      "type": "count",
+      "granularity": "member",
+      "bad": "high"
+    },
+    {
+      "name": "duplication",
+      "label": "dup",
+      "title": "Duplicated lines",
+      "help": "How many lines of the module sit in a structure written more than once.",
+      "type": "count",
+      "granularity": "module",
+      "bad": "high"
+    },
+    {
+      "name": "afferent",
+      "label": "ca",
+      "title": "Afferent coupling",
+      "help": "How many modules depend on this one.",
+      "type": "count",
+      "granularity": "module",
+      "bad": "high",
+      "unlisted": true
+    },
+    {
+      "name": "efferent",
+      "label": "ce",
+      "title": "Efferent coupling",
+      "help": "How many modules this one depends on.",
+      "type": "count",
+      "granularity": "module",
+      "bad": "high",
+      "unlisted": true
+    },
+    {
+      "name": "instability",
+      "label": "inst",
+      "title": "Instability",
+      "help": "Efferent coupling as a share of all coupling; absent when the module has no edges.",
+      "type": "ratio",
+      "granularity": "module",
+      "bad": "high",
+      "unlisted": true
+    },
+    {
+      "name": "abstractness",
+      "label": "abs",
+      "title": "Abstractness",
+      "help": "1 for an interface, 0 for anything else.",
+      "type": "ratio",
+      "granularity": "module",
+      "bad": "low",
+      "unlisted": true
+    },
+    {
+      "name": "folder_modules",
+      "label": "fm",
+      "title": "Folder modules",
+      "help": "How many modules the folder holds.",
+      "type": "count",
+      "granularity": "folder",
+      "bad": "low",
+      "unlisted": true
+    },
+    {
+      "name": "folder_afferent",
+      "label": "fca",
+      "title": "Folder afferent coupling",
+      "help": "How many modules outside the folder depend on it.",
+      "type": "count",
+      "granularity": "folder",
+      "bad": "high",
+      "unlisted": true
+    },
+    {
+      "name": "folder_efferent",
+      "label": "fce",
+      "title": "Folder efferent coupling",
+      "help": "How many modules outside the folder it depends on.",
+      "type": "count",
+      "granularity": "folder",
+      "bad": "high",
+      "unlisted": true
+    },
+    {
+      "name": "folder_instability",
+      "label": "finst",
+      "title": "Folder instability",
+      "help": "The folder's efferent coupling as a share of all its coupling.",
+      "type": "ratio",
+      "granularity": "folder",
+      "bad": "high",
+      "unlisted": true
+    },
+    {
+      "name": "folder_exported_members",
+      "label": "fem",
+      "title": "Folder exported members",
+      "help": "How many members the folder exports.",
+      "type": "count",
+      "granularity": "folder",
+      "bad": "low",
+      "unlisted": true
+    },
+    {
+      "name": "folder_abstract_members",
+      "label": "fam",
+      "title": "Folder abstract members",
+      "help": "How many of the folder's members are abstract.",
+      "type": "count",
+      "granularity": "folder",
+      "bad": "low",
+      "unlisted": true
+    },
+    {
+      "name": "folder_abstractness",
+      "label": "fabs",
+      "title": "Folder abstractness",
+      "help": "Abstract members as a share of exported members.",
+      "type": "ratio",
+      "granularity": "folder",
+      "bad": "low",
+      "unlisted": true
+    },
+    {
+      "name": "folder_distance",
+      "label": "fdist",
+      "title": "Folder distance",
+      "help": "How far the folder sits from the line between abstractness and instability.",
+      "type": "ratio",
+      "granularity": "folder",
+      "bad": "high",
+      "unlisted": true
+    }
+  ],
+  "findings": [
+    {
+      "kind": "rule-violation",
+      "group": {
+        "name": "Breaks the policy",
+        "means": "An import your policy forbids: one layer or component using another it may not, or a file matching a pattern nothing may match.",
+        "todo": "Remove the import, or change the policy if the dependency is intended."
+      },
+      "help": "An import your policy forbids: one layer or component using another it may not, or a file matching a pattern nothing may match.",
+      "sentence": {
+        "requires": [
+          "evidence.edges.0.from",
+          "evidence.edges.0.to"
+        ],
+        "parts": [
+          [
+            {
+              "text": "{evidence.edges.0.from|short}"
+            }
+          ],
+          [
+            {
+              "when": [
+                {
+                  "path": "evidence.edges.0.kind",
+                  "is": "depends"
+                }
+              ],
+              "text": " imports"
+            },
+            {
+              "when": [
+                {
+                  "left": "evidence.edges.*.kind|distinct",
+                  "op": "eq",
+                  "value": 1
+                },
+                {
+                  "left": "evidence.edges.*.kind|count",
+                  "op": "eq",
+                  "right": "evidence.edges|count"
+                },
+                {
+                  "has": "evidence.edges.0.kind"
+                }
+              ],
+              "text": " {evidence.edges.0.kind}"
+            },
+            {
+              "text": " imports"
+            }
+          ],
+          [
+            {
+              "when": [
+                {
+                  "has": "evidence.edges.1"
+                }
+              ],
+              "text": " {evidence.edges|count} files"
+            },
+            {
+              "text": " {evidence.edges.0.to|short}"
+            }
+          ],
+          [
+            {
+              "when": [
+                {
+                  "has": "evidence.edges.1"
+                },
+                {
+                  "path": "evidence.edges.0.rules.0.type",
+                  "is": "level"
+                }
+              ],
+              "text": " from {evidence.edges.0.rules.0.to_level}"
+            },
+            {
+              "when": [
+                {
+                  "has": "evidence.edges.1"
+                },
+                {
+                  "path": "evidence.edges.0.rules.0.type",
+                  "is": "uses"
+                }
+              ],
+              "text": " from {evidence.edges.0.rules.0.to_component}"
+            },
+            {
+              "text": ""
+            }
+          ],
+          [
+            {
+              "text": ", which the policy forbids"
+            }
+          ],
+          [
+            {
+              "when": [
+                {
+                  "path": "evidence.edges.0.rules.0.type",
+                  "is": "level"
+                }
+              ],
+              "text": ": {evidence.edges.0.rules.0.from_level} may not use {evidence.edges.0.rules.0.to_level}"
+            },
+            {
+              "when": [
+                {
+                  "path": "evidence.edges.0.rules.0.type",
+                  "is": "uses"
+                }
+              ],
+              "text": ": {evidence.edges.0.rules.0.from_component} may not use {evidence.edges.0.rules.0.to_component}"
+            },
+            {
+              "when": [
+                {
+                  "path": "evidence.edges.0.rules.0.type",
+                  "is": "forbid"
+                }
+              ],
+              "text": ": nothing may match {evidence.edges.0.rules.0.pattern}"
+            },
+            {
+              "text": ""
+            }
+          ],
+          [
+            {
+              "text": "."
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "kind": "cycle",
+      "group": {
+        "name": "Import cycle",
+        "means": "Files that import each other in a loop, so none can be understood or changed alone.",
+        "todo": "Break the loop: move the shared piece out, or invert one import."
+      },
+      "help": "Files that import each other in a loop, so none can be understood or changed alone.",
+      "sentence": {
+        "requires": [
+          "evidence.modules.0",
+          "evidence.modules.1"
+        ],
+        "parts": [
+          [
+            {
+              "when": [
+                {
+                  "has": "evidence.modules.2"
+                }
+              ],
+              "text": "{evidence.modules|short|join:, : and } form a cycle of {evidence.modules|count}."
+            },
+            {
+              "text": "{evidence.modules.0|short} and {evidence.modules.1|short} import each other."
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "kind": "orphan",
+      "group": {
+        "name": "Orphan",
+        "means": "A file no other file imports that is not an entry point. When only test files import it, the card says so.",
+        "todo": "If it is dead, delete it. If only tests use it, move it next to them. If a tool or user runs it, list it under entry points."
+      },
+      "help": "A file no other file imports that is not an entry point. When only test files import it, the card says so.",
+      "sentence": {
+        "requires": [
+          "evidence.modules.0"
+        ],
+        "parts": [
+          [
+            {
+              "when": [
+                {
+                  "has": "evidence.test_importers.0"
+                }
+              ],
+              "text": "{evidence.modules.0|short} is imported only by {evidence.test_importers|count} test {evidence.test_importers|count|plural:file:files} and is not an entry point; if it only supports tests, move it next to {evidence.test_importers|count|plural:it:them}; a library can list its public API in warnings.orphan.entry_points."
+            },
+            {
+              "text": "{evidence.modules.0|short} is imported by nothing and is not an entry point; a library can list its public API in warnings.orphan.entry_points."
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "kind": "unused_exports",
+      "group": {
+        "name": "Unused exports",
+        "means": "A file exports names that no other file imports. A name only a test file imports still counts as unused.",
+        "todo": "Remove the export, or keep it if code outside this repository uses it."
+      },
+      "help": "A file exports names that no other file imports. A name only a test file imports still counts as unused.",
+      "sentence": {
+        "requires": [
+          "evidence.modules.0",
+          "evidence.members.0.name"
+        ],
+        "parts": [
+          [
+            {
+              "text": "{evidence.modules.0|short} exports {evidence.members|count} {evidence.members|count|plural:name:names} no other file imports: {evidence.members.*.name|join:, }."
+            }
+          ],
+          [
+            {
+              "when": [
+                {
+                  "has": "evidence.members.?test_files"
+                }
+              ],
+              "text": " Only tests import {evidence.members.?test_files.name|join:, }: if nothing outside the repository uses {evidence.members.?test_files|count|plural:it:them}, delete {evidence.members.?test_files|count|plural:it:them} with {evidence.members.?test_files|count|plural:its:their} tests; a library can list its public API in warnings.orphan.entry_points."
+            },
+            {
+              "text": ""
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "kind": "private_imports",
+      "group": {
+        "name": "Private imports",
+        "means": "A file imports names another file marks private. This reaches past the file's interface, which is all importers may depend on (information hiding, Parnas, 1972).",
+        "todo": "Check whether the name is meant to be public."
+      },
+      "help": "A file imports names another file marks private. This reaches past the file's interface, which is all importers may depend on (information hiding, Parnas, 1972).",
+      "sentence": {
+        "requires": [
+          "evidence.modules.0",
+          "evidence.members.0.module"
+        ],
+        "parts": [
+          [
+            {
+              "text": "{evidence.modules.0|short} imports {evidence.members|count} private {evidence.members|count|plural:name:names} from {evidence.members.*.module|distinct} {evidence.members.*.module|distinct|plural:file:files}."
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "kind": "long_function",
+      "group": {
+        "name": "Long functions",
+        "means": "A function or method has a body of more than the limit (20 lines by default), not counting its signature, the length a function should hardly ever reach (Martin, Clean Code, 2008, chapter 3).",
+        "todo": "Check whether it does more than one thing."
+      },
+      "help": "A function or method has a body of more than the limit (20 lines by default), not counting its signature, the length a function should hardly ever reach (Martin, Clean Code, 2008, chapter 3).",
+      "sentence": {
+        "requires": [
+          "evidence.members.0.name",
+          "evidence.measures.lines",
+          "evidence.measures.limit"
+        ],
+        "parts": [
+          [
+            {
+              "when": [
+                {
+                  "has": "evidence.measures.body_line"
+                }
+              ],
+              "text": "{evidence.members.0.name} has a {evidence.measures.lines|num}-line body"
+            },
+            {
+              "text": "{evidence.members.0.name} is {evidence.measures.lines|num} lines"
+            }
+          ],
+          [
+            {
+              "text": ", over the limit of {evidence.measures.limit|num}."
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "kind": "complexity",
+      "group": {
+        "name": "Complexity",
+        "means": "A function or method has more branch paths than the limit (10 by default), the upper bound proposed for a function that can still be tested and understood (McCabe, A Complexity Measure, 1976, page 314).",
+        "todo": "Split it where its branches serve separate purposes, or simplify the conditions."
+      },
+      "help": "A function or method has more branch paths than the limit (10 by default), the upper bound proposed for a function that can still be tested and understood (McCabe, A Complexity Measure, 1976, page 314).",
+      "sentence": {
+        "requires": [
+          "evidence.members.0.name",
+          "evidence.measures.complexity",
+          "evidence.measures.limit"
+        ],
+        "parts": [
+          [
+            {
+              "text": "{evidence.members.0.name} has complexity {evidence.measures.complexity|num}, over the limit of {evidence.measures.limit|num}."
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "kind": "duplication",
+      "group": {
+        "name": "Duplicated code",
+        "means": "The same structure written more than once; a fix in one copy can miss the others.",
+        "todo": "Extract the shared part once the copies are truly the same, largest first."
+      },
+      "help": "The same structure written more than once; a fix in one copy can miss the others.",
+      "sentence": {
+        "requires": [
+          "evidence.members.0",
+          "evidence.members.1"
+        ],
+        "parts": [
+          [
+            {
+              "when": [
+                {
+                  "has": "evidence.members.2"
+                },
+                {
+                  "left": "evidence.members.*.file|distinct",
+                  "op": "eq",
+                  "value": 1
+                },
+                {
+                  "left": "evidence.members.*.file|count",
+                  "op": "eq",
+                  "right": "evidence.members|count"
+                },
+                {
+                  "left": "evidence.members.*.name|before-last:.|distinct",
+                  "op": "eq",
+                  "value": 1
+                },
+                {
+                  "left": "evidence.members.*.name|before-last:.|count",
+                  "op": "eq",
+                  "right": "evidence.members|count"
+                }
+              ],
+              "text": "{evidence.members|count} methods of {evidence.members.0.name|before-last:.} repeat one structure"
+            },
+            {
+              "when": [
+                {
+                  "has": "evidence.members.3"
+                }
+              ],
+              "text": "{evidence.members|count} functions repeat one structure: {evidence.members.0.name} in {evidence.members.0.module|short}, {evidence.members.1.name} in {evidence.members.1.module|short}, {evidence.members.2.name} in {evidence.members.2.module|short} and {evidence.members|count|minus:3} more"
+            },
+            {
+              "when": [
+                {
+                  "has": "evidence.members.2"
+                }
+              ],
+              "text": "{evidence.members|count} functions repeat one structure: {evidence.members.0.name} in {evidence.members.0.module|short}, {evidence.members.1.name} in {evidence.members.1.module|short} and {evidence.members.2.name} in {evidence.members.2.module|short}"
+            },
+            {
+              "text": "{evidence.members.0.name} in {evidence.members.0.module|short} repeats the structure of {evidence.members.1.name} in {evidence.members.1.module|short}"
+            }
+          ],
+          [
+            {
+              "when": [
+                {
+                  "has": "evidence.members.*.lines"
+                }
+              ],
+              "text": " ({evidence.members.*.lines|span|max} lines)"
+            },
+            {
+              "text": ""
+            }
+          ],
+          [
+            {
+              "text": "."
+            }
+          ]
+        ]
+      }
+    }
+  ],
+  "principles": [
+    {
+      "id": "levelization",
+      "name": "Levelization",
+      "citation": {
+        "author": "John Lakos",
+        "work": "Large-Scale C++ Software Design",
+        "year": 1996
+      }
+    },
+    {
+      "id": "dependency-inversion-principle",
+      "name": "Dependency Inversion Principle",
+      "citation": {
+        "author": "Robert C. Martin",
+        "work": "The Dependency Inversion Principle, C++ Report",
+        "year": 1996
+      }
+    },
+    {
+      "id": "repository-policy",
+      "name": "Repository policy"
+    },
+    {
+      "id": "information-hiding",
+      "name": "Information hiding",
+      "citation": {
+        "author": "David Parnas",
+        "work": "On the Criteria To Be Used in Decomposing Systems into Modules",
+        "year": 1972
+      }
+    },
+    {
+      "id": "dead-code",
+      "name": "Dead code",
+      "citation": {
+        "author": "Robert C. Martin",
+        "work": "Clean Code",
+        "year": 2008,
+        "locator": "heuristic G9"
+      }
+    },
+    {
+      "id": "small-functions",
+      "name": "Functions should be small",
+      "citation": {
+        "author": "Robert C. Martin",
+        "work": "Clean Code",
+        "year": 2008,
+        "locator": "chapter 3"
+      }
+    },
+    {
+      "id": "dont-repeat-yourself",
+      "name": "Don't Repeat Yourself",
+      "citation": {
+        "author": "Andrew Hunt and David Thomas",
+        "work": "The Pragmatic Programmer",
+        "year": 1999
+      }
+    },
+    {
+      "id": "cyclomatic-complexity-limit",
+      "name": "Cyclomatic complexity limit",
+      "citation": {
+        "author": "Thomas J. McCabe",
+        "work": "A Complexity Measure, IEEE Transactions on Software Engineering",
+        "year": 1976,
+        "locator": "page 314, upper bound of 10"
+      }
+    }
+  ],
+  "runs_tests": false,
+  "scoped": false
+}

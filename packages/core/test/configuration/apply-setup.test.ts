@@ -19,7 +19,7 @@ describe("setup apply", () => {
     const changes = changesFor();
     const failing = changes.findIndex((change) => change.id === "tests-engine");
 
-    expect(failing).toBeGreaterThanOrEqual(3);
+    expect(failing).toBeGreaterThanOrEqual(2);
 
     const first = changes[failing]?.steps[0]?.argv.join(" ") ?? "?";
     const world = runWorldOf((argv) => argv.join(" ").startsWith(first));
@@ -56,7 +56,7 @@ describe("setup apply", () => {
   it("emits one command event pair per step and doctor events before the result", async () => {
     const world = runWorldOf();
     const changes = changesFor().filter((change) =>
-      ["analysis-long_function", "tool-cargo-llvm-cov"].includes(change.id),
+      ["tool-@vitest/coverage-v8", "tool-cargo-llvm-cov"].includes(change.id),
     );
     const total = changes.reduce((sum, change) => sum + change.steps.length, 0);
     const events: SetupApplyEvent[] = [];
@@ -101,7 +101,7 @@ describe("setup apply", () => {
 
   it("a failing step emits command running and no done for it, then change failed", async () => {
     const changes = changesFor().filter((change) =>
-      ["analysis-long_function", "tool-cargo-llvm-cov"].includes(change.id),
+      ["tool-@vitest/coverage-v8", "tool-cargo-llvm-cov"].includes(change.id),
     );
     const failing = changes[1]?.steps[0]?.argv.join(" ") ?? "?";
     const world = runWorldOf((argv) => argv.join(" ").startsWith(failing));
@@ -166,12 +166,10 @@ describe("setup apply", () => {
     );
     const late = [
       ...changes.slice(cargoAt, cargoAt + 1),
-      ...changes.filter((change) => change.id === "analysis-pair_min_lines"),
+      ...changes.filter((change) => change.id === "tests-engine"),
     ];
     const world = runWorldOf((argv) =>
-      argv
-        .join(" ")
-        .startsWith("recognizer config sensors.structure.duplication"),
+      argv.join(" ").startsWith("recognizer config tests.engine"),
     );
 
     expect(cargoAt).toBeGreaterThanOrEqual(0);
@@ -185,9 +183,7 @@ describe("setup apply", () => {
     expect(world.uninstalled).toEqual(["cargo-llvm-cov"]);
 
     const second = runWorldOf((argv) =>
-      argv
-        .join(" ")
-        .startsWith("recognizer config sensors.structure.duplication"),
+      argv.join(" ").startsWith("recognizer config tests.engine"),
     );
     const withoutInstall = changes.filter(
       (change) => !change.id.startsWith("tool-cargo"),
@@ -206,10 +202,8 @@ describe("setup apply", () => {
   it("restores the files a tool names to their bytes before the install", async () => {
     const all = changesFor();
     const tool = all.find((change) => change.id === "tool-@vitest/coverage-v8");
-    const analysis = all.find(
-      (change) => change.id === "analysis-pair_min_lines",
-    );
-    const changes = [tool, analysis].filter(
+    const runner = all.find((change) => change.id === "tests-engine");
+    const changes = [tool, runner].filter(
       (change): change is PlannedChange => change !== undefined,
     );
     const world = runWorldOf((argv) => argv[0] === "recognizer");
@@ -228,11 +222,16 @@ describe("setup apply", () => {
 
   it("a success reports each change as an entry and runs the doctor", async () => {
     const quiet = {
-      analysis: { on: true, limits: { pair_min_lines: 12 } },
       policy: [
         {
           kind: "ignore" as const,
           globs: ["scripts/*"],
+          why: "w",
+          based_on: "b",
+        },
+        {
+          kind: "entry" as const,
+          paths: ["app/src/main.ts"],
           why: "w",
           based_on: "b",
         },
@@ -255,19 +254,17 @@ describe("setup apply", () => {
     expect(outcome).toMatchObject({ status: "finished", ok: true });
     expect(states(events)).toEqual(["done", "done"]);
     expect(entries.map((entry) => entry.name)).toEqual([
-      "analysis-pair_min_lines",
       "policy-1",
+      "policy-2",
     ]);
     expect(entries.every((entry) => entry.reason === undefined)).toBe(true);
     expect(
       world.fakes.setupFiles.text(`${ROOT}/.recognizer/config.yaml`),
-    ).toContain("pair_min_lines 12");
+    ).toContain("policy --add entry app/src/main.ts");
   });
 
   it("a failed change is an entry with its reason", async () => {
-    const changes = changesFor().filter(
-      (change) => change.id === "analysis-pair_min_lines",
-    );
+    const changes = changesFor().filter((change) => change.id === "policy-1");
     const world = runWorldOf(() => true);
     const entries: SetupEntry[] = [];
 
@@ -280,9 +277,9 @@ describe("setup apply", () => {
 
     expect(entries).toMatchObject([
       {
-        name: "analysis-pair_min_lines",
+        name: "policy-1",
         status: 1,
-        reason: "analysis-pair_min_lines failed",
+        reason: "policy-1 failed",
       },
     ]);
   });
@@ -313,7 +310,7 @@ describe("setup apply", () => {
     const events: SetupApplyEvent[] = [];
     let settledAtUndo = -1;
 
-    world.fakes.programs.held.add("npm");
+    world.fakes.programs.held.add("cargo");
 
     const applied = applySetup(world.ports, {
       root: ROOT,

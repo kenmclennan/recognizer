@@ -71,13 +71,8 @@ function snap(modal, name) {
   facts.openCalls = fake.calls.slice();
   await next();
   snap(modal, "checks");
-  const analysis = q('[data-control="analysis"]');
-  facts.rowClicks.noPluginControl = q('[data-control^="plugin-"]') === null && analysis !== null && qa(".sw-row.found").length > 0;
-  const limit = analysis.closest(".sw-row").querySelector(".sw-num");
-  const analysisBefore = analysis.checked;
-  limit.click();
-  await settle();
-  facts.rowClicks.limitKeptRow = analysis.checked === analysisBefore;
+  facts.checksInputs = { plain: qa(".sw-body input, .sw-body .sw-num").length };
+  facts.rowClicks.noPluginControl = q('[data-control^="plugin-"]') === null && qa(".sw-row.found").length > 0;
   await next();
 
   qa("button").find((b) => b.textContent === "Add a variable").click();
@@ -270,7 +265,6 @@ function snap(modal, name) {
   await rerun.controller.askAssistant();
   await settle();
   rerun.controller.acceptRemaining();
-  rerun.controller.setLimit("long_function", 31);
   rerun.controller.next();
   await settle();
   snap(rerun, "rerun-review");
@@ -437,6 +431,24 @@ function snap(modal, name) {
   }
   await policyFor("policy-with-describer", true);
   await policyFor("policy-no-describer", false);
+
+  const structureCheck = { id: "structure", display: "Structural", description: "Finds rule violations, cycles and duplicated code from the scan.", always_on: false, enabled: true, runs_tests: false, kind: "sensor", limits: [], mark: null };
+  const withStructure = openSetupModal({ port: fakeSetup({ surveyRead: { status: "ok", survey: { ...base, checks: [...base.checks, structureCheck] }, doctor: CLEAN_DOCTOR } }) });
+  await withStructure.ready;
+  await settle();
+  withStructure.controller.next();
+  await settle();
+  snap(withStructure, "checks-structure");
+  facts.checksInputs.structure = withStructure.element.querySelectorAll(".sw-body input, .sw-body .sw-num").length;
+  withStructure.close();
+
+  const legacyOff = { id: "analysis", display: "Structural analysis", description: "warnings about cycles", always_on: false, enabled: false, runs_tests: false, limits: [{ key: "sensors.structure.warnings.long_function.limit", label: "long_function", default: 20, current: null }], mark: null };
+  const legacy = openSetupModal({ port: fakeSetup({ surveyRead: { status: "ok", survey: { ...base, checks: [...base.checks, legacyOff] }, doctor: CLEAN_DOCTOR } }) });
+  await legacy.ready;
+  await settle();
+  for (let i = 0; i < 3; i++) { legacy.controller.next(); await settle(); }
+  snap(legacy, "policy-legacy-off");
+  legacy.close();
 
   facts.done = {};
   const handProblem = { code: "config-duplicate-suite", subject: "unit", title: "Two test suites share a name", line: "tests: unit appears twice", fix: { text: "Rename one of the suites", command: null }, severity: "problem" };
@@ -663,12 +675,12 @@ type Facts = {
   progress: Record<string, Shot>;
   rowClicks: {
     noPluginControl: boolean;
-    limitKeptRow: boolean;
     policyAskByText: boolean;
     policySkipByText: boolean;
     askButtonKeptRow: boolean;
   };
   screens: Record<string, Screen>;
+  checksInputs: { plain: number; structure: number };
   openCalls: string[];
   lifecycle: {
     attachedOnOpen: boolean;
@@ -857,9 +869,55 @@ describe.skipIf(webkit === undefined)(
       expect(f.rowClicks.policySkipByText).toBe(true);
     });
 
-    it("a click on a limit input or the Get recommendations button leaves the row's control unchanged", () => {
-      expect(f.rowClicks.limitKeptRow).toBe(true);
+    it("a click on the Get recommendations button leaves the row's control unchanged", () => {
       expect(f.rowClicks.askButtonKeptRow).toBe(true);
+    });
+
+    it("shows no structural analysis row and no limit input", () => {
+      const checks = f.screens.checks as Screen;
+
+      expect(checks.heading).toBe("Checks");
+      expect(checks.rows).toContain("C.R.A.P.");
+      expect(checks.rows).not.toContain("Structural analysis");
+      expect(checks.text).not.toContain("functions with more than");
+      expect(checks.text).not.toContain("when both are");
+      expect(f.checksInputs.plain).toBe(0);
+    });
+
+    it("lists an installed structure sensor as an ordinary check", () => {
+      const checks = f.screens["checks-structure"] as Screen;
+
+      expect(checks.heading).toBe("Checks");
+      expect(checks.rows).toEqual([
+        "Structure - always on",
+        "C.R.A.P.",
+        "Mutation",
+        "Structural",
+      ]);
+      expect(checks.text).toContain(
+        "Finds rule violations, cycles and duplicated code from the scan.",
+      );
+      expect(checks.marks).toEqual([]);
+      expect(f.checksInputs.structure).toBe(0);
+    });
+
+    it("shows no structural-analysis-off notice on the Policy step, even for a legacy off", () => {
+      const policy = f.screens["policy-legacy-off"] as Screen;
+
+      expect(policy.heading).toBe(
+        (f.screens["policy-choice"] as Screen).heading,
+      );
+      expect(policy.text).toContain("Skip for now");
+      expect(policy.text).not.toContain("Structural analysis is off");
+    });
+
+    it("shows the always-on Structure row", () => {
+      const checks = f.screens.checks as Screen;
+
+      expect(checks.rows[0]).toBe("Structure - always on");
+      expect(checks.text).toContain(
+        "the files, imports and policy rules of the repository, read from the scan",
+      );
     });
 
     it("closing during Apply stops the run once", () => {
@@ -916,7 +974,6 @@ describe.skipIf(webkit === undefined)(
       expect(f.screens.files?.steps[0]).toBe("files:now");
       expect(f.screens.checks?.rows).toEqual([
         "Structure - always on",
-        "Structural analysis",
         "C.R.A.P.",
         "Mutation",
       ]);
@@ -1022,8 +1079,11 @@ describe.skipIf(webkit === undefined)(
       );
     });
 
-    it("marks the analysis check and the tests of a configured repository", () => {
-      expect((f.screens["rerun-checks"] as Screen).marks).toEqual(["Set up"]);
+    it("marks the tests of a configured repository", () => {
+      expect((f.screens["rerun-checks"] as Screen).rows.length).toBeGreaterThan(
+        1,
+      );
+      expect((f.screens["rerun-checks"] as Screen).marks).toEqual([]);
 
       const tests = f.screens["rerun-tests"] as Screen;
 
@@ -1058,12 +1118,7 @@ describe.skipIf(webkit === undefined)(
     it("review lists doctor's fixes under their own heading by title", () => {
       const review = f.screens["rerun-review"] as Screen;
 
-      expect(review.groups).toEqual([
-        "Doctor's fixes",
-        "Checks",
-        "Tests",
-        "Policy",
-      ]);
+      expect(review.groups).toEqual(["Doctor's fixes", "Tests", "Policy"]);
       expect(review.rows.length).toBeGreaterThan(3);
       expect(review.rows.slice(0, 3)).toEqual([
         "Settings moved to new places 1",

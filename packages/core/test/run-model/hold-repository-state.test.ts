@@ -935,11 +935,15 @@ describe("repository state holder", () => {
     const fakes = fakesWith("tally");
     const holder = holderOver(fakes);
 
-    fakes.config.held = "sensors:\n  structure: off\n";
-    fakes.config.settings = "off";
+    fakes.config.held =
+      "sensors:\n  structure:\n    warnings:\n      complexity:\n        limit: 15\n";
+    fakes.config.settings = {
+      ...DEFAULT_STRUCTURE_SETTINGS,
+      complexity_limit: 15,
+    };
     holder.refresh();
 
-    expect(holder.current().limits.cells[0]?.value).toBeNull();
+    expect(holder.current().limits.cells[0]?.value).toBe(15);
 
     fakes.config.held = "sensors: [";
     fakes.config.failSettings = true;
@@ -948,10 +952,33 @@ describe("repository state holder", () => {
     expect(holder.current().limits.cells[0]?.value).toBe(10);
 
     fakes.config.failSettings = false;
-    fakes.config.held = "sensors:\n  structure: off\n# again\n";
+    fakes.config.held =
+      "sensors:\n  structure:\n    warnings:\n      complexity:\n        limit: 15\n# again\n";
     holder.refresh();
 
-    expect(holder.current().limits.cells[0]?.value).toBeNull();
+    expect(holder.current().limits.cells[0]?.value).toBe(15);
+  });
+
+  it("publishes_the_default_function_limits_for_a_legacy_structure_off", () => {
+    const fakes = fakesWith("tally");
+    const holder = holderOver(fakes);
+
+    fakes.config.held = "sensors: {structure: {}}";
+    fakes.config.settings = {
+      ...DEFAULT_STRUCTURE_SETTINGS,
+      complexity_limit: 15,
+      long_function_limit: 30,
+    };
+    holder.refresh();
+
+    expect(holder.current().limits.longFunction).toBe(30);
+
+    fakes.config.held = "sensors:\n  structure: off\n";
+    fakes.config.settings = DEFAULT_STRUCTURE_SETTINGS;
+    holder.refresh();
+
+    expect(holder.current().limits.longFunction).toBe(20);
+    expect(holder.current().limits.cells[0]?.value).toBe(10);
   });
 
   it("a_stage_and_estimate_reach_the_snapshot", () => {

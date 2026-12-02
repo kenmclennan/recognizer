@@ -1,5 +1,3 @@
-import { corePublishedSensors } from "@recognizer/core";
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -10,8 +8,10 @@ function isStrings(value: unknown): value is string[] {
   );
 }
 
+const STRUCTURE = "structure";
+
 function tickedWith(ticked: string[], published: boolean): string[] {
-  const names = corePublishedSensors();
+  const names = [STRUCTURE];
 
   if (!published) {
     return ticked.filter((name) => !names.includes(name));

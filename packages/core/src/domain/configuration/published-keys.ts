@@ -76,15 +76,6 @@ const SENSOR_NAME = "^[a-z0-9][a-z0-9_-]{0,63}$";
 
 const PROGRAM_NAME = "^recognizer-(scan|sense|describe)-[a-z0-9][a-z0-9_-]*$";
 
-const WARNINGS = [
-  "cycle",
-  "unused_exports",
-  "orphan",
-  "private_imports",
-  "long_function",
-  "complexity",
-];
-
 export const CORE_KEYS: KeySchema = {
   keys_version: 1,
   owner: "recognizer",
@@ -92,7 +83,6 @@ export const CORE_KEYS: KeySchema = {
     name: SENSOR_NAME,
     language: SENSOR_NAME,
     program: PROGRAM_NAME,
-    warning: `^(${WARNINGS.join("|")})$`,
   },
   sections: [
     {
@@ -119,133 +109,8 @@ export const CORE_KEYS: KeySchema = {
         "the words of the command a registered sensor runs; {repository}, {commit} and {output} are filled in",
       example: "--add sensors.mine.command mine",
     },
-    {
-      key: "sensors.structure",
-      type: "enum",
-      values: ["off"],
-      description: "turns structural analysis off",
-      example: "sensors.structure off",
-    },
-    {
-      key: "sensors.structure.duplication",
-      type: "boolean",
-      description:
-        "false switches the duplication check of structural analysis off; it runs with every scan by default",
-      example: "sensors.structure.duplication false",
-    },
-    {
-      key: "sensors.structure.duplication.threshold",
-      type: "number",
-      description:
-        "the similarity two functions need to count as duplicates, above 0 and at most 1; default 0.82",
-      example: "sensors.structure.duplication.threshold 0.9",
-      exclusiveMinimum: 0,
-      maximum: 1,
-      default: 0.82,
-    },
-    {
-      key: "sensors.structure.duplication.min_lines",
-      type: "integer",
-      description:
-        "the fewest lines a function needs to be compared; default 4",
-      example: "sensors.structure.duplication.min_lines 6",
-      minimum: 1,
-      default: 4,
-    },
-    {
-      key: "sensors.structure.duplication.pair_min_lines",
-      type: "integer",
-      description:
-        "the fewest lines the shorter function of a pair needs; default 6",
-      example: "sensors.structure.duplication.pair_min_lines 8",
-      minimum: 1,
-      default: 6,
-    },
-    {
-      key: "sensors.structure.duplication.min_nodes",
-      type: "integer",
-      description:
-        "the fewest syntax nodes a function needs to be compared; default 20",
-      example: "sensors.structure.duplication.min_nodes 30",
-      minimum: 1,
-      default: 20,
-    },
-    {
-      key: "sensors.structure.warnings.<warning>",
-      type: "boolean",
-      description: `a switch for one structure warning: ${WARNINGS.join(", ")}`,
-      example: "sensors.structure.warnings.unused_exports true",
-      defaults: {
-        cycle: true,
-        orphan: true,
-        unused_exports: false,
-        private_imports: true,
-        long_function: true,
-        complexity: true,
-      },
-    },
-    {
-      key: "sensors.structure.warnings.long_function.limit",
-      type: "integer",
-      description:
-        "the most lines a function's body may have, not counting its signature, before the long_function warning reports it; default 20 (Clean Code)",
-      example: "sensors.structure.warnings.long_function.limit 30",
-      minimum: 1,
-      default: 20,
-    },
-    {
-      key: "sensors.structure.warnings.complexity.limit",
-      type: "integer",
-      description:
-        "the most branch paths a function may have, as cyclomatic complexity, before the complexity warning reports it; default 10 (McCabe)",
-      example: "sensors.structure.warnings.complexity.limit 15",
-      minimum: 1,
-      default: 10,
-    },
-    {
-      key: "sensors.structure.warnings.orphan.entry_points",
-      type: "string",
-      multi: true,
-      description:
-        "globs of the files the orphan and unused_exports warnings treat as entry points",
-      example:
-        "--add sensors.structure.warnings.orphan.entry_points src/main.ts",
-    },
-    {
-      key: "sensors.structure.warnings.orphan.entry_annotations",
-      type: "string",
-      multi: true,
-      description:
-        "simple names of annotations that make a file an entry point for the orphan and unused_exports warnings, beside the shipped container annotations",
-      example:
-        "--add sensors.structure.warnings.orphan.entry_annotations UseCase",
-    },
   ],
 };
-
-export function corePublishedSensors(): string[] {
-  const names: string[] = [];
-
-  for (const entry of CORE_KEYS.keys) {
-    const [first, second] = entry.key.split(".");
-
-    if (
-      first === "sensors" &&
-      second !== undefined &&
-      !second.startsWith("<") &&
-      second !== "command" &&
-      !names.includes(second)
-    ) {
-      names.push(second);
-    }
-  }
-
-  return names;
-}
-
-export function corePublishesSensor(name: string): boolean {
-  return corePublishedSensors().includes(name);
-}
 
 function compile(
   owner: string,

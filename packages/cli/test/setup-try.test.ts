@@ -44,7 +44,6 @@ const CONFIG =
   "tests:\n  - name: old\n    language: python\n    directory: .\n    command: pytest\n    coverage:\n      path: coverage/lcov.info\n      format: lcov\n";
 
 const choices: SetupChoices = {
-  analysis: { on: true, limits: { pair_min_lines: 12 } },
   runners: [{ name: "tauri" }, { name: "engine" }],
   tools: ["@vitest/coverage-v8", "cargo-llvm-cov"],
   policy: [{ kind: "ignore", globs: ["scripts/*"], why: "w", based_on: "b" }],

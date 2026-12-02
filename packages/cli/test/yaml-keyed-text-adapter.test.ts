@@ -14,6 +14,7 @@ import {
   unsetValue,
 } from "../src/key-text.js";
 import { REPO } from "./helpers.js";
+import { structureKeySchema } from "./support/structure-installed.js";
 
 const key = (
   name: string,
@@ -59,7 +60,7 @@ const OTHER = {
   ],
 } as unknown as KeySchema;
 
-const KEYS = publish([CORE_KEYS, OTHER], "config");
+const KEYS = publish([CORE_KEYS, OTHER, structureKeySchema()], "config");
 
 const SHAPES = ["scanners", "third-party", "empty-flow", "four-space"];
 

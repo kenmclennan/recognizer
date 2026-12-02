@@ -41,7 +41,6 @@ const CONFIG =
   "tests:\n  - name: old\n    language: python\n    directory: .\n    command: pytest\n    coverage:\n      path: coverage/lcov.info\n      format: lcov\n";
 
 const choices: SetupChoices = {
-  analysis: { on: true, limits: { long_function: 30, pair_min_lines: 12 } },
   runners: [{ name: "engine" }, { name: "tauri" }],
   tools: ["@vitest/coverage-v8", "cargo-llvm-cov"],
   policy: [{ kind: "ignore", globs: ["scripts/*"], why: "w", based_on: "b" }],
@@ -271,7 +270,7 @@ describe("setup apply", { timeout: scaledTimeout(30_000) }, () => {
     const changes = await build();
     const failing = changes.findIndex((change) => change.id === "tests-engine");
 
-    expect(failing).toBeGreaterThanOrEqual(3);
+    expect(failing).toBeGreaterThanOrEqual(2);
 
     const first = changes[failing]?.steps[0]?.argv.join(" ");
     const fake = fakeIo(root, (argv) =>
@@ -485,9 +484,9 @@ describe("setup apply", { timeout: scaledTimeout(30_000) }, () => {
     useShims(shimDirectory(false), true);
 
     const quiet: SetupChoices = {
-      analysis: { on: true, limits: { pair_min_lines: 12 } },
       policy: [
         { kind: "ignore", globs: ["scripts/*"], why: "w", based_on: "b" },
+        { kind: "ignore", globs: ["docs/*"], why: "w", based_on: "b" },
       ],
     };
     const changes = await build(quiet);
@@ -519,12 +518,12 @@ describe("setup apply", { timeout: scaledTimeout(30_000) }, () => {
     expect(record.kind).toBe("setup");
     expect(record.outcome).toBe("ok");
     expect(record.entries?.map((entry) => entry.name)).toEqual([
-      "analysis-pair_min_lines",
       "policy-1",
+      "policy-2",
     ]);
     expect(
-      readFileSync(join(root, ".recognizer/config.yaml"), "utf8"),
-    ).toContain("pair_min_lines: 12");
+      readFileSync(join(root, ".recognizer/policy.yaml"), "utf8"),
+    ).toContain("docs/*");
 
     const listed = capture();
     const log = COMMANDS.find((command) => command.name === "log");

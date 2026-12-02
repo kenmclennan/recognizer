@@ -102,10 +102,9 @@ export async function surveySetup(
     publishedValues(ports, answers, root),
   );
   const describers = ports.reads.describers();
-  const checks = checksOf(document, configured, {
+  const checks = checksOf(configured, {
     sensors: ports.reads.sensors(),
     describers,
-    keys: ports.keys.entries(),
   });
   const policyPresent = ports.policy.present(root);
 

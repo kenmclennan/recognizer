@@ -7,8 +7,6 @@ export interface SettingFault {
 
 const DUPLICATION_KEYS: string[] = Object.keys(DEFAULT_DUPLICATION_SETTINGS);
 
-const DUPLICATION_PREFIX = "config/sensors/structure/duplication";
-
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -29,17 +27,6 @@ function sensorsOf(document: unknown): Record<string, unknown> | null {
   return isPlainObject(document) && isPlainObject(document.sensors)
     ? document.sensors
     : null;
-}
-
-function structureDuplicationOf(
-  document: unknown,
-): Record<string, unknown> | null {
-  const structure = sensorsOf(document)?.structure;
-  const duplication = isPlainObject(structure)
-    ? structure.duplication
-    : undefined;
-
-  return isPlainObject(duplication) ? duplication : null;
 }
 
 export function retiredSensorsIn(document: unknown): SettingFault[] {
@@ -71,68 +58,14 @@ export function retiredSensorsIn(document: unknown): SettingFault[] {
   return faults;
 }
 
-export function duplicationFaultsIn(document: unknown): SettingFault[] {
-  const duplication = structureDuplicationOf(document);
-
-  if (duplication === null) {
-    return [];
-  }
-
-  const path = ["sensors", "structure", "duplication"];
-  const faults: SettingFault[] = [];
-  const unknown = Object.keys(duplication)
-    .filter((key) => !DUPLICATION_KEYS.includes(key))
-    .sort();
-
-  if (unknown.length > 0) {
-    faults.push({
-      path,
-      message: `${DUPLICATION_PREFIX} unknown setting: ${unknown.join(", ")}`,
-    });
-  }
-
-  const threshold = duplication.threshold;
-
-  if (threshold !== undefined) {
-    if (typeof threshold !== "number") {
-      faults.push({
-        path,
-        message: `${DUPLICATION_PREFIX}/threshold must be a number`,
-      });
-    } else if (!(threshold > 0 && threshold <= 1)) {
-      faults.push({
-        path,
-        message: `${DUPLICATION_PREFIX}/threshold must be above 0 and at most 1`,
-      });
-    }
-  }
-
-  for (const key of DUPLICATION_KEYS.slice(1)) {
-    const value = duplication[key];
-
-    if (
-      value !== undefined &&
-      !(typeof value === "number" && Number.isInteger(value) && value >= 1)
-    ) {
-      faults.push({
-        path,
-        message: `${DUPLICATION_PREFIX}/${key} must be an integer of at least 1`,
-      });
-    }
-  }
-
-  return faults;
-}
-
 export function withoutFaultySensorSettings(document: unknown): unknown {
   if (!isPlainObject(document) || !isPlainObject(document.sensors)) {
     return document;
   }
 
   const retired = retiredSensorsIn(document);
-  const faulty = duplicationFaultsIn(document).length > 0;
 
-  if (retired.length === 0 && !faulty) {
+  if (retired.length === 0) {
     return document;
   }
 
@@ -141,10 +74,6 @@ export function withoutFaultySensorSettings(document: unknown): unknown {
 
   for (const fault of retired) {
     delete sensors[fault.path[1] as string];
-  }
-
-  if (faulty && isPlainObject(sensors.structure)) {
-    delete sensors.structure.duplication;
   }
 
   return copy;

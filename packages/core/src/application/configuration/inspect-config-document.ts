@@ -16,7 +16,6 @@ import {
 } from "../../domain/configuration/thresholds-migration.js";
 
 export {
-  duplicationFaultsIn,
   retiredSensorsIn,
   type SettingFault,
   withMovedDuplicationSensor,
@@ -188,16 +187,6 @@ export function emptySections(document: unknown): EmptySection[] {
         message: `config sensors.${name} is empty: delete the section or give it settings`,
       });
     }
-  }
-
-  const structure = document.sensors.structure;
-
-  if (isPlainObject(structure) && structure.warnings === null) {
-    found.push({
-      path: ["sensors", "structure", "warnings"],
-      message:
-        "config sensors.structure.warnings is empty: delete the section or give it settings",
-    });
   }
 
   return found;

@@ -445,7 +445,7 @@ describe("structure settings", () => {
     expect(DEFAULT_STRUCTURE_SETTINGS.entry_points).toEqual([]);
     expect(
       resolveStructureSettings(config("sensors:\n  structure: off\n")),
-    ).toBe("off");
+    ).toEqual(DEFAULT_STRUCTURE_SETTINGS);
   });
 
   it("reads warnings.orphan as a boolean or an object", () => {
@@ -572,7 +572,6 @@ describe("an empty config section", () => {
   it.each([
     ["sensors.structure", "sensors:\n  structure:\n"],
     ["sensors", "sensors:\n"],
-    ["sensors.structure.warnings", "sensors:\n  structure:\n    warnings:\n"],
     ["tests", "tests:\n"],
   ])("names %s and says to delete it or give it settings", (name, text) => {
     expect(() => parseConfig(text)).toThrow(InputError);
@@ -581,6 +580,12 @@ describe("an empty config section", () => {
         `config ${name} is empty: delete the section or give it settings`,
       ),
     );
+  });
+
+  it("refuses an empty sensors.structure.warnings through the config schema", () => {
+    expect(() =>
+      parseConfig("sensors:\n  structure:\n    warnings:\n"),
+    ).toThrow(/config\/sensors\/structure\/warnings must be object/);
   });
 
   it("names an unknown structure key", () => {

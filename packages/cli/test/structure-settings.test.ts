@@ -1,4 +1,4 @@
-import type { StructureSettings } from "@recognizer/core";
+import { expandedConfigOf, type StructureSettings } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { resolveStructureSettings } from "../src/structure-sensor.js";
 
@@ -20,5 +20,26 @@ describe("the structure settings", () => {
     expect(
       resolve('{"warnings":{"complexity":false}}').warnings.complexity,
     ).toBe(false);
+  });
+
+  it("reads the same settings from a mapping and its expanded command", () => {
+    const document = {
+      sensors: { structure: { warnings: { complexity: { limit: 15 } } } },
+    };
+    const expanded = expandedConfigOf(document) as {
+      sensors: { structure: { command?: string[] } };
+    };
+    const fromMapping = resolveStructureSettings(
+      document as Parameters<typeof resolveStructureSettings>[0],
+    ) as StructureSettings;
+    const fromCommand = resolveStructureSettings(
+      expanded as Parameters<typeof resolveStructureSettings>[0],
+    ) as StructureSettings;
+
+    expect(expanded.sensors.structure.command?.[0]).toBe(
+      "recognizer-sense-structure",
+    );
+    expect(fromCommand).toEqual(fromMapping);
+    expect(fromCommand.complexity_limit).toBe(15);
   });
 });

@@ -4,11 +4,11 @@ import {
   type ConfigOptions,
   type ConfigRead,
   duplicateSuites,
-  duplicationFaultsIn,
   emptySections,
   expandShortForms,
   retiredKeysIn,
   retiredSensorsIn,
+  sensorSettingsOf,
 } from "../../src/index.js";
 import { FakeConfigSchema } from "../fakes/fake-config-schema.js";
 
@@ -115,16 +115,13 @@ describe("acceptConfig", () => {
     expect(seen).toEqual({ sensors: { crap: { coverage_limit: 1 } } });
   });
 
-  it("refuses in order: retired overlays, retired sensors, duplication faults, empty sections, other retired keys", () => {
+  it("refuses in order: retired overlays, retired sensors, empty sections, other retired keys", () => {
     const overlays = { overlays: { crap: ["x"] }, sensors: { crap: null } };
     const sensor = {
       sensors: {
         duplication: { threshold: 0.5 },
         structure: { duplication: { bogus: 1 } },
       },
-    };
-    const fault = {
-      sensors: { structure: { duplication: { bogus: 1 } }, crap: null },
     };
     const empty = {
       sensors: { crap: null, structure: { warnings: { hub: true } } },
@@ -133,11 +130,8 @@ describe("acceptConfig", () => {
     expect(emptySections(overlays)).toHaveLength(1);
     expect(refusalOf(overlays)).toEqual([retiredKeysIn(overlays)[0]?.message]);
 
-    expect(duplicationFaultsIn(sensor)).toHaveLength(1);
+    expect(emptySections(sensor)).toHaveLength(0);
     expect(refusalOf(sensor)).toEqual([retiredSensorsIn(sensor)[0]?.message]);
-
-    expect(emptySections(fault)).toHaveLength(1);
-    expect(refusalOf(fault)).toEqual([duplicationFaultsIn(fault)[0]?.message]);
 
     expect(retiredKeysIn(empty)).toHaveLength(1);
     expect(refusalOf(empty)).toEqual([emptySections(empty)[0]?.message]);
@@ -145,6 +139,26 @@ describe("acceptConfig", () => {
     const retired = { sensors: { structure: { warnings: { hub: true } } } };
 
     expect(refusalOf(retired)).toEqual([retiredKeysIn(retired)[0]?.message]);
+  });
+
+  it("accepts a legacy structure off", () => {
+    expect(accept({ sensors: { structure: "off" } })).toEqual({
+      status: "accepted",
+      config: { sensors: { structure: "off" } },
+    });
+  });
+
+  it("accepts huge_function_limit under the structure section", () => {
+    const outcome = accept({
+      sensors: { structure: { huge_function_limit: 60 } },
+    });
+
+    expect(outcome.status).toBe("accepted");
+    expect(
+      outcome.status === "accepted"
+        ? sensorSettingsOf(outcome.config, "structure")
+        : outcome,
+    ).toEqual({ huge_function_limit: 60 });
   });
 
   it("refuses each early fault with its first message only", () => {

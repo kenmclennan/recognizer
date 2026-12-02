@@ -16,6 +16,7 @@ import { Ajv2020 } from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import { REPO } from "./helpers.js";
 import { manifestOf, type RealTool, realTools } from "./plugin-tools.js";
+import { structureManifestText } from "./support/structure-installed.js";
 
 function json(path: string): unknown {
   return JSON.parse(readFileSync(join(REPO, path), "utf8"));
@@ -166,9 +167,10 @@ function undisplayed(entry: unknown): KeyEntry {
 }
 
 function realPanes(): SettingsPane[] {
-  const sensors = ["crap", "mutation"].map((name) =>
-    manifest(`recognizer-sense-${name}`),
-  );
+  const sensors = [
+    ...["crap", "mutation"].map((name) => manifest(`recognizer-sense-${name}`)),
+    JSON.parse(structureManifestText()) as Manifest,
+  ];
   const placeholders: Record<string, string> = {};
   const keys: KeyEntry[] = [];
 
@@ -199,6 +201,9 @@ function realPanes(): SettingsPane[] {
       (one: Manifest): PaneSensor => ({
         name: one.name,
         display: one.display,
+        ...(one.settings_title === undefined
+          ? {}
+          : { settings_title: one.settings_title }),
         runs_tests: one.runs_tests === true,
         ...(one.suite_keys === undefined ? {} : { suite_keys: one.suite_keys }),
         settings: one.settings,
@@ -223,14 +228,14 @@ describe("the settings panes of the real manifests", () => {
 
     expect(names("machine")).toEqual(["Editor", "Describing", "Setup"]);
     expect(names("repository")).toEqual([
-      "Structural analysis",
       "C.R.A.P.",
       "Mutation",
+      "Structural analysis",
       "Test suites",
     ]);
   });
 
-  it("gives Structural analysis the sections Warnings, Limits and Duplication with 4, 2 and 4 fields", () => {
+  it("gives Structural analysis the sections Warnings, Limits and Duplication with 4, 3 and 4 fields", () => {
     const structure = realPanes().find((pane) => pane.id === "structure");
 
     expect(
@@ -240,7 +245,7 @@ describe("the settings panes of the real manifests", () => {
       ]),
     ).toEqual([
       ["Warnings", 4],
-      ["Limits", 2],
+      ["Limits", 3],
       ["Duplication", 4],
     ]);
   });

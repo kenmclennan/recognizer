@@ -1,11 +1,11 @@
 import { spawnSync } from "node:child_process";
 import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
-import { CORE_KEYS, PRINCIPLES as CORE_PRINCIPLES } from "@recognizer/core";
+import { PRINCIPLES as CORE_PRINCIPLES } from "@recognizer/core";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
-import { PROTOCOL } from "../src/manifest.js";
+import { manifestText, PROTOCOL } from "../src/manifest.js";
 import { PRINCIPLES } from "../src/principles.js";
 import { findingEntries } from "../src/sentences.js";
 import { BIN, CLI, REPO } from "./helpers.js";
@@ -34,6 +34,28 @@ function pick(entry: Record<string, unknown>) {
   );
 }
 
+interface SchemaNode {
+  type?: string;
+  oneOf?: SchemaNode[];
+  properties?: Record<string, SchemaNode>;
+}
+
+function schemaPaths(node: SchemaNode, prefix: string): string[] {
+  const variants = node.oneOf ?? [node];
+  const object = variants.find(
+    (variant) => variant.type === "object" && variant.properties !== undefined,
+  );
+  const leaf = variants.some((variant) => variant.type !== "object");
+  const own = prefix !== "" && (leaf || object === undefined) ? [prefix] : [];
+
+  return [
+    ...own,
+    ...Object.entries(object?.properties ?? {}).flatMap(([name, child]) =>
+      schemaPaths(child, prefix === "" ? name : `${prefix}.${name}`),
+    ),
+  ];
+}
+
 function printed() {
   const result = spawnSync(process.execPath, [BIN, "manifest"], {
     cwd: makeTempDir("structural-manifest-"),
@@ -57,56 +79,163 @@ describe("the manifest verb", () => {
     expect(validate(printed()), JSON.stringify(validate.errors)).toBe(true);
   });
 
-  it("declares every sensors.structure key and huge_function_limit", () => {
+  it("declares its settings with the Settings modal's labels, sections and switches", () => {
     const manifest = printed();
 
     expect(manifest).toMatchObject({
       kind: "sensor",
       name: "structure",
+      display: "Structural",
+      settings_title: "Structural analysis",
       check: true,
       long_running: true,
       units: ["modules"],
       runs_tests: false,
       scoped: false,
     });
-
-    const core = CORE_KEYS.keys
-      .filter((entry) => entry.key.startsWith("sensors.structure."))
-      .map((entry) => ({
-        ...entry,
-        key: entry.key.slice("sensors.structure.".length),
-      }));
-    const declared = manifest.settings.filter(
-      (entry: { key: string }) => entry.key !== "huge_function_limit",
-    );
-
-    expect(declared.map((entry: { key: string }) => entry.key)).toEqual(
-      core.map((entry) => entry.key),
-    );
-    expect(declared.map((entry: { key: string }) => entry.key)).toEqual([
-      "duplication",
-      "duplication.threshold",
-      "duplication.min_lines",
-      "duplication.pair_min_lines",
-      "duplication.min_nodes",
-      "warnings.<warning>",
-      "warnings.long_function.limit",
-      "warnings.complexity.limit",
-      "warnings.orphan.entry_points",
-      "warnings.orphan.entry_annotations",
-    ]);
-
-    for (const [index, entry] of core.entries()) {
-      expect(pick(declared[index])).toEqual(pick(entry));
-    }
-
     expect(manifest.settings).toHaveLength(11);
-    expect(manifest.settings.at(-1)).toMatchObject({
-      key: "huge_function_limit",
-      type: "integer",
-      default: 50,
-      minimum: 1,
-    });
+    expect(
+      manifest.settings.map((entry: Record<string, unknown>) => pick(entry)),
+    ).toEqual([
+      { key: "duplication", type: "boolean" },
+      {
+        key: "duplication.threshold",
+        type: "number",
+        default: 0.82,
+        exclusiveMinimum: 0,
+        maximum: 1,
+      },
+      { key: "duplication.min_lines", type: "integer", default: 4, minimum: 1 },
+      {
+        key: "duplication.pair_min_lines",
+        type: "integer",
+        default: 6,
+        minimum: 1,
+      },
+      {
+        key: "duplication.min_nodes",
+        type: "integer",
+        default: 20,
+        minimum: 1,
+      },
+      {
+        key: "warnings.<warning>",
+        type: "boolean",
+        defaults: {
+          cycle: true,
+          orphan: true,
+          unused_exports: false,
+          private_imports: true,
+          long_function: true,
+          complexity: true,
+        },
+      },
+      {
+        key: "warnings.long_function.limit",
+        type: "integer",
+        default: 20,
+        minimum: 1,
+      },
+      {
+        key: "warnings.complexity.limit",
+        type: "integer",
+        default: 10,
+        minimum: 1,
+      },
+      { key: "warnings.orphan.entry_points", type: "string", multi: true },
+      { key: "warnings.orphan.entry_annotations", type: "string", multi: true },
+      { key: "huge_function_limit", type: "integer", default: 50, minimum: 1 },
+    ]);
+    expect(
+      manifest.settings.map((entry: Record<string, unknown>) => [
+        entry.key,
+        entry.label ?? entry.labels,
+        entry.unit,
+        entry.section,
+        entry.order,
+        entry.switch,
+      ]),
+    ).toEqual([
+      ["duplication", undefined, undefined, undefined, undefined, undefined],
+      [
+        "duplication.threshold",
+        "Similarity",
+        "0 to 1",
+        "Duplication",
+        undefined,
+        undefined,
+      ],
+      [
+        "duplication.min_lines",
+        "Fewest lines compared",
+        "lines",
+        "Duplication",
+        undefined,
+        undefined,
+      ],
+      [
+        "duplication.pair_min_lines",
+        "Shorter of a pair",
+        "lines",
+        "Duplication",
+        undefined,
+        undefined,
+      ],
+      [
+        "duplication.min_nodes",
+        "Fewest syntax nodes",
+        "nodes",
+        "Duplication",
+        undefined,
+        undefined,
+      ],
+      [
+        "warnings.<warning>",
+        {
+          cycle: "Import cycles",
+          orphan: "Orphan files",
+          private_imports: "Private imports",
+          unused_exports: "Unused exports",
+        },
+        undefined,
+        "Warnings",
+        1,
+        undefined,
+      ],
+      [
+        "warnings.long_function.limit",
+        "Long function",
+        "lines",
+        "Limits",
+        2,
+        { key: "warnings.long_function" },
+      ],
+      [
+        "warnings.complexity.limit",
+        "Complexity",
+        "paths",
+        "Limits",
+        3,
+        { key: "warnings.complexity" },
+      ],
+      [
+        "warnings.orphan.entry_points",
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+      ],
+      [
+        "warnings.orphan.entry_annotations",
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+      ],
+      ["huge_function_limit", "Huge function", "lines", "Limits", 4, undefined],
+    ]);
     expect(manifest.placeholders.warning.values).toEqual([
       "cycle",
       "orphan",
@@ -126,6 +255,35 @@ describe("the manifest verb", () => {
         (entry: { key: string }) => entry.key === "warnings.complexity.limit",
       ).limit,
     ).toEqual({ metric: "complexity", direction: "above" });
+  });
+
+  it("matches the committed manifest fixture apart from its version", () => {
+    const { version: _printed, ...printedRest } = JSON.parse(manifestText());
+    const { version: _fixture, ...fixtureRest } = JSON.parse(
+      readFileSync(join(REPO, "fixtures/structure/manifest.json"), "utf8"),
+    );
+
+    expect(fixtureRest).toEqual(printedRest);
+  });
+
+  it("matches the config schema's structure section", () => {
+    const manifest = printed();
+    const declared = (manifest.settings as { key: string }[])
+      .flatMap(({ key }) =>
+        key.includes("<warning>")
+          ? (manifest.placeholders.warning.values as string[]).map((value) =>
+              key.replace("<warning>", value),
+            )
+          : [key],
+      )
+      .sort();
+    const config = JSON.parse(
+      readFileSync(join(REPO, "schema/config.schema.json"), "utf8"),
+    );
+
+    expect(declared).toEqual(
+      schemaPaths(config.properties.sensors.properties.structure, "").sort(),
+    );
   });
 
   it("declares the metrics of the structure overlay", () => {

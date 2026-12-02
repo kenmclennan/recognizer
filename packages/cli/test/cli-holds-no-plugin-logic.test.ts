@@ -101,7 +101,7 @@ describe("the CLI holds no plugin logic", () => {
     expect(manifest.includes("build-shipped")).toBe(false);
   });
 
-  it("uses the word shipped only in the Kotlin entry annotation line", () => {
+  it("uses the word shipped nowhere", () => {
     const trees = [
       "packages/core/src",
       "packages/cli/src",
@@ -123,11 +123,7 @@ describe("the CLI holds no plugin logic", () => {
     );
 
     expect(files.length).toBeGreaterThan(0);
-    expect(hits).toHaveLength(1);
-    expect(hits[0]).toContain(
-      "packages/core/src/domain/configuration/published-keys.ts",
-    );
-    expect(hits[0]).toContain("beside the shipped container annotations");
+    expect(hits).toEqual([]);
   });
 
   it("has none of the moved modules", () => {

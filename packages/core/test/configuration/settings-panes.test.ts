@@ -8,6 +8,7 @@ import {
   type Setting,
   settingsPanes,
 } from "../../src/index.js";
+import { STRUCTURE_KEYS, STRUCTURE_SENSOR } from "./structure-manifest.js";
 
 const SUITE_KEYS: KeyEntry[] = [
   {
@@ -102,7 +103,6 @@ describe("settingsPanes", () => {
       "Editor",
       "Describing",
       "Setup",
-      "Structural analysis",
       "alpha",
       "Zed",
     ]);
@@ -111,30 +111,7 @@ describe("settingsPanes", () => {
       "editor",
       "describing",
       "setup",
-      "structure",
     ]);
-  });
-
-  it("a sensor whose section core publishes adds no plugin pane", () => {
-    const structure = sensor("structure", "Structure", [
-      setting("warnings.long_function.limit", { label: "Long function limit" }),
-    ]);
-    const without = settingsPanes({
-      sensors: [zed],
-      describers: [describer()],
-      published: keys,
-    });
-    const withStructure = settingsPanes({
-      sensors: [structure, zed],
-      describers: [describer()],
-      published: keys,
-    });
-
-    expect(without.some((pane) => pane.id === "structure")).toBe(true);
-    expect(withStructure).toEqual(without);
-    expect(
-      withStructure.filter((pane) => pane.id === "structure"),
-    ).toHaveLength(1);
   });
 
   it("orders the fields by order and then by manifest position", () => {
@@ -189,10 +166,7 @@ describe("settingsPanes", () => {
       published: keys,
     });
 
-    expect(names(panes, "repository")).toEqual([
-      "Structural analysis",
-      "alpha",
-    ]);
+    expect(names(panes, "repository")).toEqual(["alpha"]);
   });
 
   it("drops a setting whose key is not published and keeps the pane for the known one", () => {
@@ -293,11 +267,7 @@ describe("settingsPanes", () => {
       published: keys,
     });
 
-    expect(names(withSuites, "repository")).toEqual([
-      "Structural analysis",
-      "Zed",
-      "Test suites",
-    ]);
+    expect(names(withSuites, "repository")).toEqual(["Zed", "Test suites"]);
     expect(
       withSuites.find((pane) => pane.id === "suites")?.suites?.keys[0]?.label,
     ).toBe("Directory");
@@ -339,56 +309,136 @@ describe("settingsPanes", () => {
       published: publish([CORE_KEYS], "config"),
     });
 
-    expect(names(panes)).toEqual([
-      "Editor",
-      "Describing",
-      "Setup",
-      "Structural analysis",
-    ]);
+    expect(names(panes)).toEqual(["Editor", "Describing", "Setup"]);
+    expect(names(panes, "repository")).toEqual([]);
   });
 
-  it("gives Structural analysis the sections Warnings, Limits and Duplication with 4, 2 and 4 fields", () => {
-    const structure = settingsPanes({
-      sensors: [],
-      describers: [],
-      published: publish([CORE_KEYS], "config"),
-    }).find((pane) => pane.id === "structure");
+  it("builds the Structural analysis pane from the structure manifest", () => {
+    const keys = publish([CORE_KEYS, STRUCTURE_KEYS], "config");
 
     expect(
-      structure?.sections.map((one) => [one.title, one.settings.length]),
-    ).toEqual([
-      ["Warnings", 4],
-      ["Limits", 2],
-      ["Duplication", 4],
-    ]);
-  });
+      settingsPanes({ sensors: [], describers: [], published: keys }).some(
+        (pane) => pane.id === "structure",
+      ),
+    ).toBe(false);
 
-  it("agrees with the published key on every core structure default and bound", () => {
-    const core = publish([CORE_KEYS], "config");
-    const structure = settingsPanes({
-      sensors: [],
+    const panes = settingsPanes({
+      sensors: [STRUCTURE_SENSOR],
       describers: [],
-      published: core,
-    }).find((pane) => pane.id === "structure");
+      published: keys,
+    }).filter((pane) => pane.id === "structure");
 
-    for (const field of fieldsOf(structure)) {
-      const entry = core.keys.find(
-        (one) =>
-          one.key === field.key ||
-          (one.key === "sensors.structure.warnings.<warning>" &&
-            field.key.startsWith("sensors.structure.warnings.") &&
-            one.defaults?.[field.key.split(".").pop() as string] !== undefined),
-      );
+    expect(panes).toHaveLength(1);
 
-      expect(entry, field.key).toBeDefined();
+    const [structure] = panes;
 
-      const expected =
-        entry?.default ??
-        entry?.defaults?.[field.key.split(".").pop() as string];
-
-      expect(field.default, field.key).toBe(expected);
-      expect(field.minimum, field.key).toBe(entry?.minimum);
-      expect(field.maximum, field.key).toBe(entry?.maximum);
-    }
+    expect(structure?.name).toBe("Structural analysis");
+    expect(structure?.core).toBe(false);
+    expect(structure?.group).toBe("repository");
+    expect(
+      structure?.sections.map((section) => [
+        section.title,
+        section.settings.map((field) => [
+          field.key,
+          field.label,
+          field.default,
+          field.unit,
+          field.switch,
+        ]),
+      ]),
+    ).toEqual([
+      [
+        "Warnings",
+        [
+          [
+            "sensors.structure.warnings.cycle",
+            "Import cycles",
+            true,
+            undefined,
+            undefined,
+          ],
+          [
+            "sensors.structure.warnings.orphan",
+            "Orphan files",
+            true,
+            undefined,
+            undefined,
+          ],
+          [
+            "sensors.structure.warnings.private_imports",
+            "Private imports",
+            true,
+            undefined,
+            undefined,
+          ],
+          [
+            "sensors.structure.warnings.unused_exports",
+            "Unused exports",
+            false,
+            undefined,
+            undefined,
+          ],
+        ],
+      ],
+      [
+        "Limits",
+        [
+          [
+            "sensors.structure.warnings.long_function.limit",
+            "Long function",
+            20,
+            "lines",
+            { key: "sensors.structure.warnings.long_function" },
+          ],
+          [
+            "sensors.structure.warnings.complexity.limit",
+            "Complexity",
+            10,
+            "paths",
+            { key: "sensors.structure.warnings.complexity" },
+          ],
+          [
+            "sensors.structure.huge_function_limit",
+            "Huge function",
+            50,
+            "lines",
+            undefined,
+          ],
+        ],
+      ],
+      [
+        "Duplication",
+        [
+          [
+            "sensors.structure.duplication.threshold",
+            "Similarity",
+            0.82,
+            "0 to 1",
+            undefined,
+          ],
+          [
+            "sensors.structure.duplication.min_lines",
+            "Fewest lines compared",
+            4,
+            "lines",
+            undefined,
+          ],
+          [
+            "sensors.structure.duplication.pair_min_lines",
+            "Shorter of a pair",
+            6,
+            "lines",
+            undefined,
+          ],
+          [
+            "sensors.structure.duplication.min_nodes",
+            "Fewest syntax nodes",
+            20,
+            "nodes",
+            undefined,
+          ],
+        ],
+      ],
+    ]);
   });
 });
