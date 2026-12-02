@@ -80,7 +80,7 @@ const SCAN = {
 };
 
 const SENSORS =
-  "sensors:\n  crap: {}\n  mutation: {}\n" +
+  "sensors:\n  structure: {}\n  crap: {}\n  mutation: {}\n" +
   ["tally", "alpha", "beta"].map((name) => `  ${name}: {}\n`).join("");
 const CONFIG = SENSORS;
 const SUITE_CONFIG = `${CONFIG}tests:
@@ -229,7 +229,7 @@ type Made = {
   rest?: Partial<LookScenario>;
 };
 
-const TICKS = { describe: false, analysis: true, ticked: [] as string[] };
+const TICKS = { describe: false, ticked: ["structure"] as string[] };
 
 const made = (one: Made = {}): LookScenario => ({
   config: one.config ?? CONFIG,
@@ -323,7 +323,9 @@ const SCENARIOS1 = (): Record<string, LookScenario> => ({
     },
     rest: {},
   }),
-  reopened: made({ ticks: { describe: true, ticked: ["tally", "crap"] } }),
+  reopened: made({
+    ticks: { describe: true, ticked: ["structure", "tally", "crap"] },
+  }),
   down: made({
     programs: {
       "recognizer-sense-crap": unavailable,
@@ -384,6 +386,7 @@ const DESCRIBED = JSON.stringify({
   ),
 });
 const ALL_CURRENT = {
+  ...current("structure"),
   ...current("crap"),
   ...current("mutation"),
   ...current("tally"),
@@ -448,7 +451,7 @@ const failing = (
     heldProgram(failingProgram(program, diagnosis, reason), gate);
 
   return {
-    ticks: { ticked: [name] },
+    ticks: { ticked: ["structure", name] },
     rest: { stages: failingRun(name, gate, reason) },
     ...(name === "crap" || name === "mutation"
       ? {
@@ -485,9 +488,8 @@ const scannerFailing = (): Made => {
 
   return {
     programs: { "recognizer-scan-typescript": flakyScanner(gate) },
-    ticks: { analysis: true },
     rest: {
-      plans: [{ mode: "rescan", ticks: { analysis: true } }],
+      plans: [{ mode: "rescan", ticks: {} }],
       stages: [
         { name: "idle", run: async () => {} },
         {
@@ -529,14 +531,17 @@ const moduleFailing = (): Made => {
   const gate = held();
 
   return {
-    ticks: { describe: true, analysis: false },
+    ticks: { describe: true, ticked: [] },
     describer: (call) =>
       (async () => {
         await Promise.race([gate.wait(), call.whenKilled()]);
 
         return { started: true, status: 1, stdout: "", stderr: "no describer" };
       })(),
-    rest: { stages: failingRun("describe", gate) },
+    rest: {
+      stages: failingRun("describe", gate),
+      plans: [{ ticks: { describe: true, armed: [] } }],
+    },
   };
 };
 
@@ -671,7 +676,7 @@ const heldRun = () => {
   const answers: Record<string, unknown> = {};
 
   return made({
-    ticks: { describe: true, analysis: true, ticked: ["tally", "crap"] },
+    ticks: { describe: true, ticked: ["structure", "tally", "crap"] },
     describer: describerHolding(describing),
     sensors: {
       tally: heldProgram(stamping("tally", sensorProgram("tally")), tally),
@@ -688,8 +693,7 @@ const heldRun = () => {
         {
           ticks: {
             describe: true,
-            analysis: true,
-            ticked: ["tally", "crap"],
+            ticked: ["structure", "tally", "crap"],
           },
         },
       ],
@@ -709,7 +713,6 @@ const heldRun = () => {
             const id = second.send("scan.start", {
               repository: root.repository,
               describe: false,
-              analysis: false,
               sense: [],
               modules: null,
               suites: {},
@@ -812,7 +815,6 @@ const SUITE_FILES = {
   [resultFile("mutation")]: suiteDoc("mutation"),
 };
 const ALL_SUITES = {
-  analysis: true,
   armed: ["crap"],
   suites: { crap: { ticked: SUITE_NAMES, known: SUITE_NAMES } },
 };
@@ -898,17 +900,25 @@ const SCENARIOS3 = (): Record<string, LookScenario> => ({
       stages: RAN,
       plans: [
         {
-          ticks: { analysis: true, armed: ["mutation"], onlyView: true },
+          ticks: { armed: ["mutation"], onlyView: true },
           scope: ["app/a.py"],
         },
-        { ticks: { analysis: true, armed: ["mutation"] }, scope: null },
+        { ticks: { armed: ["mutation"] }, scope: null },
       ],
     },
   }),
-  scopeEmpty: made({ ticks: { onlyView: true } }),
+  scopeEmpty: made({
+    files: current("structure"),
+    ticks: { onlyView: true },
+  }),
   changed: made({
+    files: current("structure"),
     rest: {
       changed: ["app/a.py"],
+      plans: [
+        { ticks: { armed: [] }, changed: [] },
+        { ticks: { armed: [] }, changed: ["app/a.py"] },
+      ],
       stages: [
         { name: "before", run: async () => {} },
         editedAfterScan("edited", { "app/a.py": "def f():\n    return 2\n" }),
@@ -935,7 +945,6 @@ const SCENARIOS3 = (): Record<string, LookScenario> => ({
         { mode: "rescan", ticks: ALL_SUITES },
         {
           ticks: {
-            analysis: true,
             armed: ["crap"],
             suites: { crap: { ticked: ["unit"], known: SUITE_NAMES } },
           },
@@ -1023,10 +1032,7 @@ const estimateScenario = (): LookScenario => {
   return {
     ...base,
     answers,
-    plans: [
-      { ticks: { analysis: true, armed: ["mutation"] } },
-      { ticks: { analysis: true, armed: [] } },
-    ],
+    plans: [{ ticks: { armed: ["mutation"] } }, { ticks: { armed: [] } }],
     stages: [
       { name: "idle", run: async () => {} },
       {
@@ -1048,9 +1054,6 @@ const estimateScenario = (): LookScenario => {
 const SCENARIOS4 = (): Record<string, LookScenario> => ({
   bare: made({ config: "sensors: {}\n" }),
   timed: estimateScenario(),
-  partlyChecked: made({
-    programs: { "recognizer-scan-typescript": scanProgram(SCAN, ["python"]) },
-  }),
   typescriptOnly: made({
     files: {
       ...current("structure", UNKNOWN_PYTHON),
@@ -1240,13 +1243,13 @@ export const RED = "rgb(248, 81, 73)";
 export const ACCENT = "rgb(68, 147, 248)";
 export const _MUTED = "rgb(145, 152, 161)";
 export const NAMES = [
-  "Structural analysis",
   "Descriptions",
   "alpha",
   "beta",
   "C.R.A.P.",
   "Mutation",
   "tally",
+  "Structural analysis",
 ];
 
 export const _names = (panel: Facts) => panel.rows.map((r: Facts) => r.name);
@@ -1843,6 +1846,7 @@ await group(["estimatePending","estimateTicked","estimateUnticked"], async () =>
   await tick(); await tick(); await tick();
   facts.estimateTicked = estimateOf();
   await timed.setTick("mutation", false);
+  await timed.setTick("structure", false);
   facts.estimateUnticked = estimateOf();
 });
 
@@ -1879,29 +1883,14 @@ await group(["secondScanWaitsForRun"], async () => {
 
 export const GROUPS_ANALYSIS = `
 await group(["unknownKinds"], async () => {
-  const summaryOf = async (name, options) => {
-    const m = await draw(name, options);
+  const summaryOf = async (name) => {
+    const m = await draw(name);
     await m.openScan();
     await tick(); await tick();
     return m.q(".summary-line")?.textContent ?? null;
   };
   facts.unknownKinds = {
     read: await summaryOf("typescriptOnly"),
-    failed: await summaryOf("typescriptOnly", { fail: ["repository.watch"] }),
-  };
-});
-
-await group(["partlyChecked"], async () => {
-  const rowOf = async (name, options) => {
-    const m = await draw(name, options);
-    await m.openScan();
-    await tick(); await tick();
-    return { row: [...(m.q('.scan-row[data-sensor="structure"]')?.querySelectorAll("[title]") ?? [])].map((n) => n.title).join("|"), summary: m.q(".summary-line")?.textContent ?? null };
-  };
-  facts.partlyChecked = {
-    published: await rowOf("partlyChecked"),
-    unset: await rowOf("typescriptOnly"),
-    failed: await rowOf("partlyChecked", { fail: ["repository.watch"] }),
   };
 });
 

@@ -5,7 +5,6 @@ import {
   type PluginOutcome,
   type RunningWork,
   type RunView,
-  STRUCTURAL_ANALYSIS_MANIFEST,
 } from "@recognizer/core";
 import {
   IDLE_POLL_MS,
@@ -15,7 +14,6 @@ import {
   ScanTicks,
 } from "recognizer";
 import type { ScanOrigin } from "./footer-scan";
-import { ANALYSIS_KEY } from "./freshness-text";
 import { loadedUnchanged, sameStructure } from "./loaded-unchanged";
 import type { MessageAction, MessageInput } from "./message-tray";
 import { activityOf } from "./repository-state-model";
@@ -46,7 +44,6 @@ export type Registered = {
   sensors: Pick<RowSensor, "name" | "display" | "runsTests" | "suites">[];
   describerRegistered: boolean;
   installedKnown?: boolean;
-  analysisDisplay?: string;
 };
 
 export type ProgressUpdate = {
@@ -106,7 +103,6 @@ export type Rescanner = {
 
 const DEFAULT_TICKS: ScanTicks = {
   describe: false,
-  analysis: true,
   ticked: [],
   armed: [],
   onlyView: false,
@@ -301,7 +297,6 @@ export function createRescanner<Carried>(
 
     await ports.port.writeTicks({
       describe: ticks.describe,
-      analysis: ticks.analysis,
       ticked:
         registered.installedKnown === false
           ? [...new Set([...(ticks.ticked ?? plain), ...ticks.armed])]
@@ -1247,16 +1242,6 @@ export function createRescanner<Carried>(
     adoptedThisScan = false;
     adoptionRunId = null;
     rows = [
-      ...(plan.analysis
-        ? [
-            {
-              key: ANALYSIS_KEY,
-              display:
-                registered.analysisDisplay ??
-                STRUCTURAL_ANALYSIS_MANIFEST.display,
-            },
-          ]
-        : []),
       ...(plan.describe
         ? [{ key: DESCRIBE_KEY, display: "Descriptions" }]
         : []),
@@ -1392,7 +1377,6 @@ export function createRescanner<Carried>(
 
     const loaded: ScanTicks = {
       describe: stored.describe,
-      analysis: stored.analysis !== false,
       ticked: storedTicked ?? (stored.sensors ? null : []),
       armed: ticks.armed,
       onlyView: stored.onlyView === true,

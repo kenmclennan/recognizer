@@ -30,6 +30,13 @@ const NOW = 100 * MINUTE;
 
 const SENSORS: RowSensor[] = [
   {
+    name: "structure",
+    display: "Structural analysis",
+    title: "",
+    runsTests: false,
+    scoped: false,
+  },
+  {
     name: "crap",
     display: "C.R.A.P.",
     title: "",
@@ -104,10 +111,13 @@ function ran(
   };
 }
 
-function withAnalysis(given: PanelInput["sensors"]): PanelInput["sensors"] {
+function withAnalysis(
+  given: PanelInput["sensors"],
+  ids: string[],
+): PanelInput["sensors"] {
   return given.some(({ name }) => name === "structure")
     ? given
-    : [{ name: "structure", status: "ran" }, ...given];
+    : [ran("structure", ids), ...given];
 }
 
 function modelOf(
@@ -139,8 +149,7 @@ function plannedInput(
     descriptions: descriptionsOf(ids, () => "current", NOW - 16 * MINUTE),
     ticks: {
       describe: true,
-      analysis: true,
-      ticked: [],
+      ticked: ["structure"],
       armed: ["crap", "mutation"],
       onlyView: false,
       suites: {},
@@ -154,7 +163,7 @@ function plannedInput(
     ...over,
   };
 
-  input.sensors = withAnalysis(input.sensors);
+  input.sensors = withAnalysis(input.sensors, ids);
   if (!("freshness" in over)) {
     input.freshness = factsFor(repositoryFrom([scan]), input.sensors, "t");
   }
@@ -243,8 +252,8 @@ describe("freshness model states", () => {
 
     expect(model.rows.map((row) => [row.key, row.state.kind])).toEqual([
       ["scan", "current"],
-      ["structure", "current"],
       ["describe", "current"],
+      ["structure", "current"],
       ["crap", "current"],
       ["mutation", "current"],
     ]);
@@ -668,10 +677,16 @@ describe("unknown files of the structure row", () => {
   });
 
   it("names the structure row by the published display", () => {
-    const model = modelOf(IDS, {
-      analysisDisplay: "Code shape",
-      sensors: withUnknown(["a.py", "b.py"]),
-    });
+    const model = modelOf(
+      IDS,
+      {
+        sensors: withUnknown(["a.py", "b.py"]),
+      },
+      [
+        { ...(SENSORS[0] as RowSensor), display: "Code shape" },
+        ...SENSORS.slice(1),
+      ],
+    );
 
     expect(model.noResult[0]?.sensor).toBe("Code shape");
     expect(model.summary.line).toContain("Code shape has no result for");
@@ -808,7 +823,7 @@ describe("the four situations of the mock", () => {
 
     expect(model.summary.head).toBe("C.R.A.P. failed");
     expect(model.summary.line).toBe(
-      "Their values and findings are missing. Structure, Structural analysis and Descriptions are current.",
+      "Their values and findings are missing. Structure, Descriptions and Structural analysis are current.",
     );
     expect(model.action.primary.label).toBe("Update 12 files");
     expect(model.summary.bar).toBeNull();
@@ -967,12 +982,12 @@ describe("the unscoped stale set per sensor", () => {
     expect(sorted(model.stale.get("crap")).sort()).toEqual(IDS);
   });
 
-  it("has no entry for a sensor with no measurement, Descriptions or Structure", () => {
+  it("has no entry for a sensor with no measurement or for Descriptions", () => {
     const model = modelOf(IDS, { sensors: [ran("mutation", IDS)] });
 
     expect(model.stale.has("crap")).toBe(false);
     expect(model.stale.has("describe")).toBe(false);
-    expect(model.stale.has("structure")).toBe(false);
+    expect(model.stale.has("structure")).toBe(true);
     expect(model.stale.has("mutation")).toBe(true);
   });
 
@@ -1419,8 +1434,7 @@ describe("the Ticked checks are up to date state", () => {
       ],
       ticks: {
         describe: false,
-        analysis: true,
-        ticked: [],
+        ticked: ["structure"],
         armed: [],
         onlyView: false,
         suites: {},

@@ -40,7 +40,7 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     expect(f.sensorFail.messages.length).toBeGreaterThan(0);
     expect(f.sensorFail.messages.map((m: Facts) => m.text)).toEqual([
       "Scan failed - tally: broke",
-      "Scan started - structure, tally",
+      "Scan started - Structural analysis, tally",
     ]);
     expect(f.sensorFail.reasonLines).toBe(0);
   });
@@ -50,7 +50,7 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     expect(f.sensorFail.footer.buttons).toEqual(["bell"]);
     expect(f.sensorFail.messages).toEqual([
       { text: "Scan failed - tally: broke", actions: ["Show", "Open log"] },
-      { text: "Scan started - structure, tally", actions: [] },
+      { text: "Scan started - Structural analysis, tally", actions: [] },
     ]);
     expect(f.sensorFail.hiddenBefore).toBe(true);
     expect(f.sensorFail.panelOpen).toBe(true);

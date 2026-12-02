@@ -293,12 +293,7 @@ export function composeApp(
         .sensorList()
         .catch(() => ({ status: "unavailable" as const, reason: "" }));
 
-      const analysis = await sensorsSource.analysis().catch(() => null);
-
       return {
-        ...(analysis === null
-          ? {}
-          : { analysisDisplay: analysis.manifest.display }),
         sensors: rowSensors(inputs.config, installed, inputs.registeredSensors),
         describerRegistered: inputs.describerRegistered,
         installedKnown: installed.status === "ok",

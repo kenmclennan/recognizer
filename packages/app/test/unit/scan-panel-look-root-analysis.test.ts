@@ -2,13 +2,14 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { webkit } from "../../src/look-page";
 import { planRequestOf, scanPanel } from "../../src/scan-panel-model";
-import { disposeRoots, timeEndToEnd, untilHolds } from "../app-harness";
+import { disposeRoots, timeEndToEnd } from "../app-harness";
 import { inProcessAppRoot } from "../in-process-root";
 import {
   afterOpen,
   sampleFiles,
   sensorsOf,
   settledRun,
+  untilTogether,
 } from "../rescan-support";
 import {
   eachGroup,
@@ -24,22 +25,11 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     f = (await scanPanelFacts([...eachGroup(GROUPS_ANALYSIS)])).facts;
   }, scaledTimeout(900000));
 
-  it("names the rule kinds core published in the unknown-language sentence, and no sentence after a failed read", () => {
+  it("names the rule kinds core published in the unknown-language sentence", () => {
     const sentence =
       "so their test-file, supertype and private-import findings are unknown, not clean.";
 
     expect(f.unknownKinds.read).toContain(sentence);
-    expect(f.unknownKinds.failed).not.toContain(sentence);
-  });
-
-  it("names a partly checked language in the Structural analysis detail and nowhere else", () => {
-    const sentence =
-      "Python is not checked for supertype links, so those findings are unknown, not clean.";
-
-    expect(f.partlyChecked.published.row).toContain(sentence);
-    expect(f.partlyChecked.published.summary).not.toContain(sentence);
-    expect(f.partlyChecked.unset.row ?? "").not.toContain(sentence);
-    expect(f.partlyChecked.failed.row ?? "").not.toContain(sentence);
   });
 
   it("re-asks the plan when the published revision key changes and not otherwise", () => {
@@ -52,48 +42,16 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
 describe("the Structural analysis row's age over the in-process service", () => {
   afterEach(disposeRoots);
 
-  it(
-    "takes the structure sensor status time from the structure file's modified time after a scan",
-    async () => {
-      const { config, programs } = sensorsOf({ alpha: {} });
-      const root = await inProcessAppRoot({
-        config,
-        programs,
-        files: sampleFiles(),
-        ticks: {
-          describe: false,
-          analysis: true,
-          sensors: false,
-          ticked: [],
-          remembered: false,
-        },
-        alignedWallClock: true,
-      });
-      const opened = await afterOpen(root);
-      const host = root.view.explorer()?.host;
+  const withStructure = () => {
+    const { config, programs } = sensorsOf({ alpha: {} });
 
-      host?.run(null);
-      await settledRun(root, opened);
-
-      const file = `${root.repository}/.recognizer/cache/findings/structure.json`;
-      const stamp = root.io.files.modified(file);
-
-      expect(stamp).not.toBeNull();
-
-      const read = await untilHolds(root.service, () =>
-        root.view.loaded()?.sensors.find(({ name }) => name === "structure"),
-      );
-
-      expect(read).toMatchObject({ status: "ran", modifiedMs: stamp });
-    },
-    scaledTimeout(180_000),
-  );
+    return { config: `${config}  structure: {}\n`, programs };
+  };
 
   const TICKS = {
     describe: false,
-    analysis: true,
     sensors: false,
-    ticked: [],
+    ticked: ["structure"],
     remembered: false,
   };
 
@@ -164,7 +122,7 @@ describe("the Structural analysis row's age over the in-process service", () => 
   it(
     "reads current with the time the structure plugin finished when the panel started no run",
     async () => {
-      const { config, programs } = sensorsOf({ alpha: {} });
+      const { config, programs } = withStructure();
       const root = await inProcessAppRoot({
         config,
         programs,
@@ -175,12 +133,19 @@ describe("the Structural analysis row's age over the in-process service", () => 
 
       await afterOpen(root);
 
-      const stamp = root.io.files.modified(
-        `${root.repository}/.recognizer/cache/findings/structure.json`,
-      );
-      const row = rowSettled(root);
+      const file = `${root.repository}/.recognizer/cache/findings/structure.json`;
+      const other = root.second();
 
-      expect(stamp).not.toBeNull();
+      other.send("scan.start", {
+        repository: root.repository,
+        describe: false,
+        sense: ["structure"],
+      });
+      await untilTogether(root, other, () =>
+        root.io.files.modified(file) === null ? undefined : true,
+      );
+
+      const row = rowSettled(root);
 
       const { value } = await timeEndToEnd(root.service, {
         limitMs: 10_000,
@@ -203,7 +168,7 @@ describe("the Structural analysis row's age over the in-process service", () => 
   it(
     "reads current with a run's time over the file's modified time when the run recorded one",
     async () => {
-      const { config, programs } = sensorsOf({ alpha: {} });
+      const { config, programs } = withStructure();
       const root = await inProcessAppRoot({
         config,
         programs,

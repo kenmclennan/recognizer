@@ -5,7 +5,6 @@ import { afterOpen, sensorsOf } from "../rescan-support";
 
 const FRESH = {
   describe: false,
-  analysis: true,
   sensors: true,
   ticked: null,
   remembered: false,
@@ -62,6 +61,9 @@ describe("rescanner harness seams", () => {
       uncommitted: true,
     });
 
+    await afterOpen(root);
+    root.view.explorer()?.host.run(null);
+
     const refusal = await untilHolds(root.service, () =>
       root.lines.find(
         (line) =>
@@ -79,10 +81,12 @@ describe("rescanner harness seams", () => {
       },
     ]);
     expect(written.length).toBeGreaterThan(0);
-    expect(written[0].skipped).toEqual([
+    const refused = written.at(-1);
+
+    expect(refused.skipped).toEqual([
       { phase: "sense", reason: "preflight found 1 gap" },
     ]);
-    expect(written[0].phases).toEqual([]);
+    expect(refused.phases).toEqual([]);
   });
 
   it("starts a scan from a second service over the same repository files", async () => {

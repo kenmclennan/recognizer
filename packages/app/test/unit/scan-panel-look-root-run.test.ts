@@ -74,8 +74,7 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     expect(f.run.plans).toEqual([
       {
         describe: "stale",
-        analysis: true,
-        sense: ["tally", "crap"],
+        sense: ["structure", "tally", "crap"],
         modules: ["app/a.py", "app/b.py"],
         plannedMs: {},
       },
@@ -85,13 +84,13 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
       f.run.first.rows
         .filter((r: Facts) => r.spinner > 0)
         .map((r: Facts) => r.key),
-    ).toEqual(["structure", "describe", "crap", "tally"]);
-    expect([1, 4, 6].map((i) => f.run.first.rows[i].state)).toEqual([
+    ).toEqual(["describe", "crap", "tally", "structure"]);
+    expect([0, 3, 5].map((i) => f.run.first.rows[i].state)).toEqual([
       "0 of 2",
       "running",
       "running",
     ]);
-    expect(f.run.first.rows[1].color).toBe(ACCENT);
+    expect(f.run.first.rows[0].color).toBe(ACCENT);
     expect(f.run.first.summary).toMatchObject({
       shape: "run-card",
       tone: "run",
@@ -133,13 +132,13 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     expect(f.run.messages.map((m: Facts) => m.text)).toEqual([
       "Describe wrote 2 lines, 0 files failed.",
       expect.stringMatching(/^Scan complete - \d+s$/),
-      "Scan started - C.R.A.P., structure, tally, describe",
+      "Scan started - C.R.A.P., Structural analysis, tally, describe",
     ]);
   });
 
   it("posts only the start to the tray for a stopped run", () => {
     expect(f.stopMessages.map((m: Facts) => m.text)).toEqual([
-      "Scan started - structure, describe",
+      "Scan started - Structural analysis, describe",
     ]);
   });
 
@@ -155,7 +154,7 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     expect(f.stop.footer).toBe("");
     expect(f.stop.footerButtons).toEqual(["bell"]);
     expect(f.stop.stopAfter).toBe(0);
-    expect(f.stop.button).toBe("Run Descriptions");
+    expect(f.stop.button).toBe("Update 2 files");
     expect(f.stop.disabled).toBe(false);
   });
 

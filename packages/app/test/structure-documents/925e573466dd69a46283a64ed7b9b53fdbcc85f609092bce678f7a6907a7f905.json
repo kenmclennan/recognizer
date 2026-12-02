@@ -1,0 +1,103 @@
+{
+  "sensor": {
+    "name": "structure",
+    "version": "23"
+  },
+  "commit": "abc1234",
+  "modified": false,
+  "settings": {
+    "entry_points": [],
+    "entry_annotations": [],
+    "warnings": {
+      "cycle": true,
+      "orphan": true,
+      "unused_exports": false,
+      "private_imports": true,
+      "long_function": true,
+      "complexity": true
+    },
+    "long_function_limit": 20
+  },
+  "findings": [
+    {
+      "id": "cycle:shop/application/place.py,shop/domain/order.py",
+      "kind": "cycle",
+      "severity": "warning",
+      "principle": "levelization",
+      "summary": "cycle of 2 files: shop/application/place.py, shop/domain/order.py",
+      "files": ["shop/application/place.py", "shop/domain/order.py"],
+      "citation": {
+        "author": "John Lakos",
+        "work": "Large-Scale C++ Software Design",
+        "year": 1996
+      },
+      "fixPattern": "break-cycle",
+      "dependencies": [
+        {
+          "from": "shop/application/place.py",
+          "to": "shop/domain/order.py"
+        },
+        {
+          "from": "shop/domain/order.py",
+          "to": "shop/application/place.py"
+        }
+      ]
+    },
+    {
+      "id": "orphan:shop/adapters/sql_store.py",
+      "kind": "orphan",
+      "severity": "warning",
+      "principle": "dead-code",
+      "summary": "shop/adapters/sql_store.py is imported by no file and is not an entry point; a library can list its public API in warnings.orphan.entry_points",
+      "files": ["shop/adapters/sql_store.py"],
+      "citation": {
+        "author": "Robert C. Martin",
+        "work": "Clean Code",
+        "year": 2008,
+        "locator": "heuristic G9"
+      },
+      "fixPattern": "remove-or-wire-orphan"
+    },
+    {
+      "id": "orphan:shop/domain/money.py",
+      "kind": "orphan",
+      "severity": "warning",
+      "principle": "dead-code",
+      "summary": "shop/domain/money.py is imported by no file and is not an entry point; a library can list its public API in warnings.orphan.entry_points",
+      "files": ["shop/domain/money.py"],
+      "citation": {
+        "author": "Robert C. Martin",
+        "work": "Clean Code",
+        "year": 2008,
+        "locator": "heuristic G9"
+      },
+      "fixPattern": "remove-or-wire-orphan"
+    },
+    {
+      "id": "orphan:shop/main.py",
+      "kind": "orphan",
+      "severity": "warning",
+      "principle": "dead-code",
+      "summary": "shop/main.py is imported by no file and is not an entry point; a library can list its public API in warnings.orphan.entry_points",
+      "files": ["shop/main.py"],
+      "citation": {
+        "author": "Robert C. Martin",
+        "work": "Clean Code",
+        "year": 2008,
+        "locator": "heuristic G9"
+      },
+      "fixPattern": "remove-or-wire-orphan"
+    }
+  ],
+  "inputs": {
+    "shop/adapters/memory_store.py": "fe429cf83114faa89dc84455d8ef94661eb6d5dda44b5d0dceb6ac55a00d8686",
+    "shop/adapters/sql_store.py": "76fef7bbf09cde5239dbebd4e6339c28f664c6491f7e06c418580f87574be817",
+    "shop/application/place.py": "9d2169173f15b64bdcc836db333a3a48daaf0a63a47a23334d65df7bd72938aa",
+    "shop/domain/money.py": "70e8a585ea0c4fc464d45784b2f5166531187658997a1f353478109da1d0042f",
+    "shop/domain/order.py": "eec095e12f6dff71c1dc77ffd2bb18e12d15cdc7c910355048117cd76d9f9703",
+    "shop/legacy/helpers.py": "ee33b2c54b6013f9f4027a3f933ac6b145a32855f6b0d7d2d12e53ec2b043975",
+    "shop/main.py": "779812635e39ba1789d5a3244d7889f87c69802f78b09408345a607c0115e8a6",
+    "shop/ports/store.py": "a9e5a8264b8eba39357052fe3e4d041c5a0c57b1dfa100e8acb90939aae6f16c",
+    "tests/test_order.py": "ff8d0d23ab333d73ea68f2a984ad337805ac192480198b7d2caf1aa0c6836d94"
+  }
+}

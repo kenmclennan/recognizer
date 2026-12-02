@@ -1,6 +1,4 @@
 import {
-  analysisDescriptorOf,
-  DEFAULT_STRUCTURE_SETTINGS,
   emptySelectionStandings,
   Repository,
   type SensorFindings,
@@ -74,7 +72,6 @@ describe("senseRepository over an unreadable config", () => {
         configDisplayName: ".recognizer/config.yaml",
       },
       readerOf({ structure: documentText(stored) }),
-      analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS, stored),
       {},
     );
 
@@ -88,10 +85,9 @@ describe("senseRepository over an unreadable config", () => {
 describe("senseRepository over the row states core publishes", () => {
   const statusesFor = async (
     files: Record<string, string>,
-    rows: Parameters<typeof senseRepository>[4],
+    rows: Parameters<typeof senseRepository>[3],
     refused: { name: string; reason: string }[] = [],
     registeredSensors: string[] = [],
-    descriptor = analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
   ) => {
     const reader = readerOf(files);
     const run = await senseRepository(
@@ -104,7 +100,6 @@ describe("senseRepository over the row states core publishes", () => {
           return { ...stored, findings: { ...stored.findings, refused } };
         },
       },
-      descriptor,
       rows,
     );
 
@@ -123,7 +118,6 @@ describe("senseRepository over the row states core publishes", () => {
       scans,
       { ...NO_INPUTS, registeredSensors: ["crap"] },
       reader,
-      analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
       { crap: "failed" },
       { crap: "recognizer-sense-crapp manifest exited 127" },
     );
@@ -192,18 +186,12 @@ describe("senseRepository over the row states core publishes", () => {
   });
 
   it("builds no structure row from a refused structure name core does not publish as failed", async () => {
-    const stored = structureDocument("check", policy);
-    const statuses = await statusesFor(
-      {},
-      {},
-      [{ name: "structure", reason: "bad json" }],
-      [],
-      analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS, stored),
-    );
+    const statuses = await statusesFor({}, {}, [
+      { name: "structure", reason: "bad json" },
+    ]);
     const rows = statuses.filter(({ name }) => name === "structure");
 
-    expect(rows).toHaveLength(1);
-    expect(rows[0]?.status).toBe("ran");
+    expect(rows).toEqual([]);
   });
 
   it("falls back to the could-not-be-read reason for a failed structure row with no refusal", async () => {
@@ -214,15 +202,10 @@ describe("senseRepository over the row states core publishes", () => {
     ]);
   });
 
-  it("builds one structure row, failed, over a published failed state when the analysis ran", async () => {
-    const stored = structureDocument("check", policy);
-    const statuses = await statusesFor(
-      {},
-      { structure: "failed" },
-      [{ name: "structure", reason: "bad json" }],
-      [],
-      analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS, stored),
-    );
+  it("builds one structure row, failed, over a published failed state with a refusal", async () => {
+    const statuses = await statusesFor({}, { structure: "failed" }, [
+      { name: "structure", reason: "bad json" },
+    ]);
     const rows = statuses.filter(({ name }) => name === "structure");
 
     expect(rows).toHaveLength(1);
@@ -323,14 +306,8 @@ describe("the structure row's time and the unreadable published state", () => {
     };
   };
 
-  it("takes the structure row's modified time from the published status", async () => {
-    const run = await senseRepository(
-      scans,
-      NO_INPUTS,
-      withFile(7),
-      analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS, stored, [], 99),
-      {},
-    );
+  it("takes the structure sensor's modified time from its findings file", async () => {
+    const run = await senseRepository(scans, NO_INPUTS, withFile(99), {});
 
     expect(statusOf(run, "structure")).toMatchObject({
       status: "ran",
@@ -338,7 +315,7 @@ describe("the structure row's time and the unreadable published state", () => {
     });
   });
 
-  it("builds no structure status when the published analysis cannot be read", async () => {
+  it("builds the structure status from its findings file when the published analysis cannot be read", async () => {
     const loaded = await withSensors(empty, {
       ...inertSensors,
       ...withFile(7),
@@ -347,7 +324,7 @@ describe("the structure row's time and the unreadable published state", () => {
       },
     });
 
-    expect(loaded.sensors.some(({ name }) => name === "structure")).toBe(false);
+    expect(loaded.sensors.some(({ name }) => name === "structure")).toBe(true);
     expect(loaded.split.structure).toBeDefined();
   });
 
@@ -472,13 +449,9 @@ describe("withSensors over answered lists", () => {
   it("counts shown and hidden records as the status findings", async () => {
     const counted = async (shown: string[], hidden: string[]) =>
       (
-        await senseRepository(
-          scans,
-          NO_INPUTS,
-          listed(shown, hidden),
-          analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
-          { lint: "ran" },
-        )
+        await senseRepository(scans, NO_INPUTS, listed(shown, hidden), {
+          lint: "ran",
+        })
       ).statuses.find((status) => status.name === "lint")?.findings;
 
     expect(await counted(["a", "b"], ["c"])).toBe(3);

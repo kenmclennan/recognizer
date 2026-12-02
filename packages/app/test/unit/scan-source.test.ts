@@ -27,7 +27,6 @@ const ROWS = [
 function ticksOf(overrides: Partial<ScanTicks>): ScanTicks {
   return {
     describe: false,
-    analysis: true,
     ticked: [],
     armed: [],
     onlyView: false,
@@ -187,7 +186,6 @@ describe("scan source", () => {
     const result = await source.run({
       describe: true,
       describeAll: false,
-      analysis: true,
       sense: ["crap"],
       modules: null,
     });
@@ -199,7 +197,6 @@ describe("scan source", () => {
         op: "scan.start",
         args: {
           describe: "stale",
-          analysis: true,
           sense: ["crap"],
           modules: null,
           suites: undefined,
@@ -219,7 +216,6 @@ describe("scan source", () => {
     await source.run({
       describe: false,
       describeAll: false,
-      analysis: true,
       sense: [],
       modules: null,
     });
@@ -241,7 +237,6 @@ describe("scan source", () => {
     await source.run({
       describe: false,
       describeAll: false,
-      analysis: true,
       sense: ["crap"],
       modules: null,
       plannedMs: { crap: 40_000, mutation: 0 },
@@ -319,7 +314,6 @@ describe("scan source", () => {
       await source.run({
         describe: false,
         describeAll: false,
-        analysis: true,
         sense: [],
         modules: null,
       }),
@@ -334,7 +328,6 @@ describe("scan source", () => {
       mode: "bring" as const,
       ticks: {
         describe: false,
-        analysis: true,
         ticked: [],
         armed: [],
         onlyView: false,

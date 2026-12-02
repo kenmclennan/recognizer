@@ -1,4 +1,5 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -24,12 +25,10 @@ import {
   type PlanRequest,
   type PlanRow,
   parseConfig,
-  parsePolicy,
   planFor,
   planScan,
   resolveStructureSettings,
   type ScanPlanView,
-  structureSensor,
 } from "recognizer";
 import type { FreshnessModel } from "../src/freshness-text";
 import { installedSensorsOf } from "../src/repository-state-model";
@@ -49,11 +48,14 @@ import {
   scanPanel,
 } from "../src/scan-panel-model";
 import type { InstalledSensor } from "../src/sensor-run";
-import { BEHAVIOUR } from "./language-behaviour";
 import { type LoadedPlanData, planFactsOf } from "./plan-service-fake";
 import type { DocScan } from "./unit/repository-from";
 import { repositoryFrom } from "./unit/repository-from";
 
+const STRUCTURE_DOCUMENTS = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "structure-documents",
+);
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
 export function fixtureScan(
@@ -120,14 +122,7 @@ export function structureDocumentOf(
   repository: Repository,
   policyText: string | null,
   commit: string,
-  warnings: {
-    cycle: boolean;
-    orphan: boolean;
-    unused_exports: boolean;
-    private_imports: boolean;
-    long_function: boolean;
-    complexity: boolean;
-  } = {
+  warnings: Record<string, boolean> = {
     cycle: true,
     orphan: true,
     unused_exports: false,
@@ -136,23 +131,30 @@ export function structureDocumentOf(
     complexity: true,
   },
 ): SensorFindings {
-  const policy = policyText === null ? null : parsePolicy(policyText);
-  const { document } = structureSensor(
-    repository,
-    policy,
-    {
-      duplication: false,
-      entry_points: [],
-      entry_annotations: [],
-      warnings,
-      long_function_limit: 20,
-      complexity_limit: 10,
-    },
-    { commit, modified: false },
-    BEHAVIOUR,
+  const files = repository.files.map((file) => [file.path, file.hash]);
+  const sorted = Object.fromEntries(
+    Object.keys(warnings)
+      .sort()
+      .map((name) => [name, warnings[name]]),
   );
+  const inputs = JSON.stringify([files, policyText, sorted]);
+  const key = createHash("sha256").update(inputs).digest("hex");
+  const path = join(STRUCTURE_DOCUMENTS, `${key}.json`);
 
-  return document;
+  if (!existsSync(path)) {
+    throw new Error(
+      `no stored structure document for key ${key} (inputs ${inputs})`,
+    );
+  }
+
+  const stored = JSON.parse(readFileSync(path, "utf8")) as SensorFindings;
+
+  return {
+    ...stored,
+    commit,
+    modified: false,
+    findings: stored.findings.map((one) => Finding.stored(one)),
+  };
 }
 
 function outOfDate(document: SensorFindings): SensorFindings {
@@ -472,10 +474,21 @@ export function publishedLimitsOf(config: Config | null): AnalysisLimits {
 }
 
 export function publishedAnalysisSensor(): InstalledSensor {
+  const analysis = analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS);
   const installed = installedSensorsOf({
     repository: "/repo",
     revision: 1,
-    registry: { catalog: { state: "read" }, entries: [] },
+    registry: {
+      catalog: { state: "read" },
+      entries: [
+        {
+          name: "structure",
+          registered: true,
+          manifest: analysis.manifest,
+          reason: null,
+        },
+      ],
+    },
     run: null,
     results: {},
     freshness: {},
@@ -483,7 +496,7 @@ export function publishedAnalysisSensor(): InstalledSensor {
     earlierFailure: null,
     inputsDigest: "d",
     planInputsDigest: "p",
-    analysis: analysisDescriptorOf(DEFAULT_STRUCTURE_SETTINGS),
+    analysis,
     rows: {},
     unreadable: {},
     outcomes: {},

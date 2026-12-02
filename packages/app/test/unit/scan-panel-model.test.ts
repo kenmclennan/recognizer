@@ -1,10 +1,4 @@
-import {
-  type Diagnosis,
-  Repository,
-  type RunView,
-  senseWithPublished,
-  suiteStandings,
-} from "@recognizer/core";
+import { type Diagnosis, type RunView, suiteStandings } from "@recognizer/core";
 import type { ScanRunRecord } from "recognizer";
 import {
   estimateFrom,
@@ -79,6 +73,10 @@ function installed(
 const LIST: InstalledSensors = {
   status: "ok",
   sensors: [
+    installed("structure", "Structural analysis", {
+      description:
+        "Finds import cycles, files nothing imports, unused exports, private imports, long or complex functions, duplication and policy violations. Runs with every scan and needs no tests.",
+    }),
     installed("crap", "C.R.A.P.", {
       runsTests: true,
       expansion: "C.R.A.P.: Change Risk Anti-Patterns.",
@@ -118,8 +116,7 @@ function input(over: Partial<PanelInput> = {}): PanelInput {
     ),
     ticks: {
       describe: false,
-      analysis: true,
-      ticked: [],
+      ticked: ["structure"],
       armed: [],
       onlyView: false,
       suites: {},
@@ -155,17 +152,17 @@ const fresh = input({
 });
 
 describe("scanPanel rows", () => {
-  it("lists Structural analysis, Descriptions, C.R.A.P. and Mutation in that order with no Structure row", () => {
+  it("lists Descriptions, Structural analysis, C.R.A.P. and Mutation in installed order with no Structure row", () => {
     const rows = scanPanel(input()).rows.map((row) => row.name);
 
     expect(rows.slice(0, 4)).toEqual([
-      "Structural analysis",
       "Descriptions",
+      "Structural analysis",
       "C.R.A.P.",
       "Mutation",
     ]);
     expect(rows).not.toContain("Structure");
-    expect(scanPanel(input()).rows[0]?.key).toBe("structure");
+    expect(scanPanel(input()).rows[1]?.key).toBe("structure");
   });
 
   it("an off sensor row changes nothing the panel shows", () => {
@@ -182,16 +179,27 @@ describe("scanPanel rows", () => {
   });
 
   it("titles the structure row by the published display", () => {
-    const rows = scanPanel({ ...input(), analysisDisplay: "Code shape" }).rows;
+    const rows = scanPanel(
+      input({
+        installed: {
+          status: "ok",
+          sensors: [
+            installed("structure", "Code shape"),
+            ...(LIST.status === "ok" ? LIST.sensors.slice(1) : []),
+          ],
+        },
+      }),
+    ).rows;
 
-    expect(rows[0]?.key).toBe("structure");
-    expect(rows[0]?.name).toBe("Code shape");
+    const structure = rows.find((row) => row.key === "structure");
+
+    expect(structure?.name).toBe("Code shape");
   });
 
-  it("lists Structural analysis, Descriptions, installed sensors by display name, then third-party sensors in config order", () => {
+  it("lists Descriptions, Structural analysis, installed sensors by display name, then third-party sensors in config order", () => {
     expect(scanPanel(input()).rows.map((row) => row.name)).toEqual([
-      "Structural analysis",
       "Descriptions",
+      "Structural analysis",
       "C.R.A.P.",
       "Mutation",
       "alpha",
@@ -287,7 +295,7 @@ describe("scanPanel rows", () => {
     expect(rows.find((row) => row.name === "alpha")?.scoped).toBe(false);
   });
 
-  it("shows Structural analysis, Descriptions and third-party rows only when the installed list is unavailable", () => {
+  it("shows Descriptions and third-party rows only when the installed list is unavailable", () => {
     const model = scanPanel(
       input({
         installed: { status: "unavailable", reason: "old" },
@@ -296,7 +304,6 @@ describe("scanPanel rows", () => {
     );
 
     expect(model.rows.map((row) => row.name)).toEqual([
-      "Structural analysis",
       "Descriptions",
       "crap",
       "mutation",
@@ -338,8 +345,8 @@ describe("scanPanel rows", () => {
 
     expect(loaded.pending).toBe(false);
     expect(loaded.rows.map((r) => r.name)).toEqual([
-      "Structural analysis",
       "Descriptions",
+      "Structural analysis",
       "C.R.A.P.",
       "Mutation",
       "tally",
@@ -451,7 +458,10 @@ describe("scanPanel rows", () => {
 describe("scanPanel and the structure sensor's duplication check", () => {
   const real: InstalledSensors = {
     status: "ok",
-    sensors: installedSensors(),
+    sensors: [
+      installed("structure", "Structural analysis"),
+      ...installedSensors(),
+    ],
   };
 
   it("builds no Duplication row from the installed list", () => {
@@ -460,8 +470,8 @@ describe("scanPanel and the structure sensor's duplication check", () => {
     );
 
     expect(names).toEqual([
-      "Structural analysis",
       "Descriptions",
+      "Structural analysis",
       "C.R.A.P.",
       "Mutation",
       "alpha",
@@ -469,121 +479,14 @@ describe("scanPanel and the structure sensor's duplication check", () => {
     ]);
   });
 
-  it("notes unmeasured duplication on the Structural analysis row and only then", () => {
-    const structure = (notMeasured?: string[]) =>
-      scanPanel(
-        input({
-          sensors: [
-            {
-              name: "structure",
-              status: "ran",
-              ...(notMeasured === undefined ? {} : { notMeasured }),
-            },
-          ],
-        }),
-      ).rows.find((row) => row.key === "structure");
-
-    expect(structure(["duplication"])?.note).toBe("Duplication: run a scan");
-    expect(structure()?.note).toBeNull();
-  });
-
-  it("notes unmeasured complexity beside duplication on the Structural analysis row", () => {
-    const note = scanPanel(
-      input({
-        sensors: [
-          {
-            name: "structure",
-            status: "ran",
-            notMeasured: ["duplication", "complexity"],
-          },
-        ],
-      }),
-    ).rows.find((row) => row.key === "structure")?.note;
-
-    expect(note).toBe("Duplication: run a scan. Complexity: run a scan");
-  });
-
-  describe("partly checked languages on the Structural analysis row", () => {
-    const BY_LANGUAGE = [
-      { language: "python", display: "Python", unchecked: ["supertype"] },
-      {
-        language: "typescript",
-        display: "TypeScript",
-        unchecked: ["supertype", "private-import"],
-      },
-    ];
-    const held = (...languages: string[]) =>
-      Repository.join(
-        languages.map((language) =>
-          repositoryFrom(
-            [
-              {
-                modules: [{ id: `a.${language}` }],
-                edges: [],
-                files: [{ path: `a.${language}`, hash: "h" }],
-              },
-            ],
-            language,
-          ),
-        ),
-      );
-    const noteOf = (over: Partial<PanelInput>) =>
-      scanPanel(
-        input({
-          sensors: [{ name: "structure", status: "ran" }],
-          ...allCurrent([]),
-          ...over,
-        }),
-      ).rows.find((row) => row.key === "structure")?.note;
-
-    it("names only the languages the repository holds", () => {
-      expect(
-        noteOf({
-          scans: held("python"),
-          uncheckedByLanguage: BY_LANGUAGE,
-        }),
-      ).toBe(
-        "Python is not checked for supertype links, so those findings are unknown, not clean.",
-      );
-    });
-
-    it("names every held language in published order and joins its kinds", () => {
-      expect(
-        noteOf({
-          scans: held("python", "typescript"),
-          uncheckedByLanguage: BY_LANGUAGE,
-        }),
-      ).toBe(
-        "Python is not checked for supertype links, so those findings are unknown, not clean. TypeScript is not checked for supertype links and private imports, so those findings are unknown, not clean.",
-      );
-    });
-
-    it("follows the unmeasured parts", () => {
-      expect(
-        noteOf({
-          sensors: [
-            { name: "structure", status: "ran", notMeasured: ["duplication"] },
-          ],
-          scans: held("python"),
-          uncheckedByLanguage: BY_LANGUAGE,
-        }),
-      ).toBe(
-        "Duplication: run a scan. Python is not checked for supertype links, so those findings are unknown, not clean.",
-      );
-    });
-
-    it("adds nothing when the list is empty or absent or no scans are held", () => {
-      expect(
-        noteOf({ scans: held("python"), uncheckedByLanguage: [] }),
-      ).toBeNull();
-      expect(noteOf({ scans: held("python") })).toBeNull();
-      expect(noteOf({ uncheckedByLanguage: BY_LANGUAGE })).toBeNull();
-    });
-  });
-
-  it("reads an unticked Structural analysis row as its last result, with no off state", () => {
+  it("reads an unticked structure sensor row as its last result, with no off state", () => {
     const scans = [
-      { modules: [], edges: [], foreign: [], commit: "new", modified: false },
+      {
+        modules: [{ id: "a.py", kind: "module", members: [] }],
+        edges: [],
+        foreign: [],
+        files: [{ path: "a.py", hash: "new" }],
+      },
     ] as unknown as DocScan[];
     const stored = {
       name: "structure",
@@ -591,11 +494,14 @@ describe("scanPanel and the structure sensor's duplication check", () => {
       commit: "old",
       modified: false,
       modifiedMs: NOW - MINUTE,
+      measured: { inputs: { "a.py": "old" } },
     };
     const given = input({
       scans: repositoryFrom(scans),
+      lines: { modules: ["a.py"] },
       sensors: [stored],
-      ticks: { ...input().ticks, analysis: false },
+      freshness: factsFor(repositoryFrom(scans), [stored], null),
+      ticks: { ...input().ticks, ticked: [] },
     });
 
     expect(given.sensors.find(({ name }) => name === "structure")).toEqual(
@@ -607,17 +513,6 @@ describe("scanPanel and the structure sensor's duplication check", () => {
     expect(row?.ticked).toBe(false);
     expect(row?.state.kind).toBe("out-of-date");
     expect(row?.state.kind).not.toBe("off");
-  });
-
-  it("keeps the analysis ticked when a remembered ticked list does not name it", () => {
-    const model = scanPanel(
-      input({ ticks: { ...input().ticks, ticked: ["alpha"] } }),
-    );
-
-    expect(model.rows.find((row) => row.key === "structure")?.ticked).toBe(
-      true,
-    );
-    expect(model.rows.find((row) => row.key === "alpha")?.ticked).toBe(true);
   });
 });
 
@@ -711,8 +606,8 @@ describe("scanPanel row states", () => {
 
   it("reads Descriptions and a sensor with no result out of date on a scanned repository", () => {
     expect(states(scanPanel(fresh))).toEqual([
-      "Structural analysis: 27m",
       "Descriptions: 1 file out of date",
+      "Structural analysis: current",
       "C.R.A.P.: 1 file out of date",
       "Mutation: 1 file out of date",
       "alpha: 1 file out of date",
@@ -1112,7 +1007,7 @@ describe("scanPanel ticks", () => {
         ticks: {
           describe: true,
           analysis: true,
-          ticked: ["alpha"],
+          ticked: ["structure", "alpha"],
           armed: ["crap"],
           onlyView: false,
           suites: {},
@@ -1122,7 +1017,7 @@ describe("scanPanel ticks", () => {
     );
     const ticked = model.rows.filter((row) => row.ticked).map((row) => row.key);
 
-    expect(ticked).toEqual(["structure", "describe", "crap", "alpha"]);
+    expect(ticked).toEqual(["describe", "structure", "crap", "alpha"]);
   });
 
   it("ticks every plain sensor but no tests-running one when never stored and defaulting on", () => {
@@ -1150,7 +1045,6 @@ describe("scanPanel ticks", () => {
       input({
         ticks: {
           describe: false,
-          analysis: true,
           ticked: [],
           armed: [],
           onlyView: false,
@@ -1162,7 +1056,7 @@ describe("scanPanel ticks", () => {
 
     expect(
       model.rows.filter((row) => row.ticked).map((row) => row.key),
-    ).toEqual(["structure"]);
+    ).toEqual([]);
   });
 });
 
@@ -1439,7 +1333,7 @@ describe("scanPanel freshness", () => {
     measured: { inputs, tests: "t" },
   });
 
-  const others = ["mutation", "alpha", "beta"].map((name) => ({
+  const others = ["structure", "mutation", "alpha", "beta"].map((name) => ({
     ...crap({ "a.py": "ha", "b.py": "hb" }),
     name,
   }));
@@ -2417,16 +2311,7 @@ describe("scanPanel estimate line", () => {
       ...(known === undefined || asked === null
         ? {}
         : {
-            estimate: estimateFrom(known, {
-              ...asked,
-              intent: {
-                ...asked.intent,
-                sense: senseWithPublished(
-                  asked.intent.sense,
-                  asked.intent.analysis,
-                ),
-              },
-            }),
+            estimate: estimateFrom(known, asked),
           }),
     });
   };
@@ -2439,8 +2324,7 @@ describe("scanPanel estimate line", () => {
       work: toPerform(3),
       ticks: {
         describe: false,
-        analysis: true,
-        ticked: [],
+        ticked: ["structure"],
         armed: ["mutation"],
         onlyView: false,
         suites: {},
@@ -2468,7 +2352,7 @@ describe("scanPanel estimate line", () => {
 
     expect(checking.button.label).toBe("Checking");
     expect(checking.estimate).toBeNull();
-    expect(nothing.button.label).toBe("Ticked checks are up to date");
+    expect(nothing.button.label).toBe("Nothing ticked to run");
     expect(nothing.estimate).toBeNull();
   });
 
@@ -2555,7 +2439,7 @@ describe("unregistered plugins", () => {
     ...over,
   });
 
-  it("shows Structural analysis alone for a null config, and plans nothing by default", () => {
+  it("shows no row for a null config with no installed list, and plans nothing by default", () => {
     const model = scanPanel(
       input({
         config: null,
@@ -2566,12 +2450,12 @@ describe("unregistered plugins", () => {
       }),
     );
 
-    expect(model.rows.map((row) => row.key)).toEqual(["structure"]);
+    expect(model.rows.map((row) => row.key)).toEqual([]);
 
     const rows = rowSensors(null, LIST, []);
     const { plan } = phasesFor(ticks({ describe: false, ticked: null }), rows);
 
-    expect(plan.sense).toEqual([]);
+    expect(plan.sense).toEqual(["structure"]);
     expect(plan.describe).toBe(false);
   });
 

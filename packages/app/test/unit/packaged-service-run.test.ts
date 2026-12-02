@@ -37,11 +37,12 @@ async function hostOf(root: Root) {
 describe("the app over the in-process service", () => {
   it("carries every registered sensor's manifest into the rows the panel renders", async () => {
     const root = await inProcessAppRoot();
-    const rows = await untilRows(root, (one) => one.length === 2);
+    const rows = await untilRows(root, (one) => one.length === 3);
 
     expect(rows.map(({ name, display }) => [name, display])).toEqual([
       ["crap", "C.R.A.P."],
       ["mutation", "Mutation"],
+      ["structure", "Structural analysis"],
     ]);
     expect(rows.find(({ name }) => name === "mutation")?.runsTests).toBe(true);
   });
@@ -52,7 +53,7 @@ describe("the app over the in-process service", () => {
       const root = await inProcessAppRoot();
       const host = await hostOf(root);
 
-      await untilRows(root, (one) => one.length === 2);
+      await untilRows(root, (one) => one.length === 3);
       host.run(null);
 
       const started = await untilHolds(root.service, () =>
@@ -84,9 +85,9 @@ describe("the app over the in-process service", () => {
     "a_config_change_refreshes_the_panel_and_leaves_the_rows_to_the_registry",
     async () => {
       const root = await inProcessAppRoot();
-      const first = await untilRows(root, (one) => one.length === 2);
+      const first = await untilRows(root, (one) => one.length === 3);
 
-      expect(first).toHaveLength(2);
+      expect(first).toHaveLength(3);
 
       root.io.files.writeFile(
         `${root.repository}/.recognizer/config.yaml`,
@@ -97,9 +98,9 @@ describe("the app over the in-process service", () => {
         (root.view.explorer()?.reloads ?? 0) > 0 ? true : undefined,
       );
 
-      const rows = await untilRows(root, (one) => one.length === 2);
+      const rows = await untilRows(root, (one) => one.length === 3);
 
-      expect(rows).toHaveLength(2);
+      expect(rows).toHaveLength(3);
     },
     TEST_TIMEOUT,
   );
@@ -110,7 +111,7 @@ describe("the app over the in-process service", () => {
       const root = await inProcessAppRoot({ stamped: true });
       const host = await hostOf(root);
 
-      await untilRows(root, (one) => one.length === 2);
+      await untilRows(root, (one) => one.length === 3);
 
       const installed = await host.port.sensorList();
       const scopes = workScopes(
@@ -145,7 +146,7 @@ describe("the app over the in-process service", () => {
 
       const host = await hostOf(root);
 
-      await untilRows(root, (one) => one.length === 2);
+      await untilRows(root, (one) => one.length === 3);
       host.run(null);
 
       await untilHolds(root.service, () =>
@@ -171,7 +172,7 @@ describe("the app over the in-process service", () => {
           ? true
           : undefined;
 
-      await untilRows(root, (one) => one.length === 2);
+      await untilRows(root, (one) => one.length === 3);
       await root.service.call("scan.start", {
         repository: root.repository,
         sense: ["crap", "mutation"],

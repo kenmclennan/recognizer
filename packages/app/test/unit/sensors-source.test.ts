@@ -55,7 +55,7 @@ describe("sensorsSource", () => {
     expect(list.status).toBe("ok");
     expect(
       list.status === "ok" ? list.sensors.map(({ name }) => name) : [],
-    ).toEqual(["structure", "crap", "mutation"]);
+    ).toEqual(["crap", "mutation"]);
     expect(invoke).not.toHaveBeenCalled();
   });
 

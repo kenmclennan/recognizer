@@ -13,7 +13,6 @@ import {
   type DescriptionLines,
   findingsHeader,
   hasStaleEntries,
-  type LanguageUnchecked,
   Neighbours,
   Repository,
   unionScans,
@@ -103,7 +102,6 @@ import { scopeCaption, scopedRows, scopeOf } from "./findings-scope";
 import { compactFolders } from "./folder-compaction";
 import type { ScanState } from "./footer-scan";
 import {
-  ANALYSIS_KEY,
   type FreshnessModel,
   findingsActionOf,
   hiddenText,
@@ -356,7 +354,6 @@ export const inertScanHost: ScanHost = {
   }),
   ticks: () => ({
     describe: false,
-    analysis: true,
     ticked: null,
     armed: [],
     onlyView: false,
@@ -517,9 +514,7 @@ export function showExplorer(
   let scanRegisteredSensors: string[] = [];
   let scanDescriberRegistered = false;
   let installedSensors: InstalledSensors | null = null;
-  let analysisDisplay: string | undefined;
   let uncheckedKinds: string[] | undefined;
-  let uncheckedByLanguage: LanguageUnchecked[] | undefined;
   let catalog: FindingCatalog = buildCatalog(null);
   let scrollTarget: string | null = null;
   let graph: CanvasGraph = emptyGraph();
@@ -1069,12 +1064,6 @@ export function showExplorer(
   function applyTick(key: string, ticked: boolean) {
     if (key === DESCRIBE_KEY) {
       tickChanges.change({ kind: "describe", ticked });
-
-      return;
-    }
-
-    if (key === ANALYSIS_KEY) {
-      tickChanges.change({ kind: "analysis", ticked });
 
       return;
     }
@@ -3083,13 +3072,9 @@ export function showExplorer(
     try {
       const analysis = await scanHost.port.analysis();
 
-      analysisDisplay = analysis.manifest.display;
       uncheckedKinds = analysis.unchecked;
-      uncheckedByLanguage = analysis.uncheckedByLanguage;
     } catch {
-      analysisDisplay = undefined;
       uncheckedKinds = undefined;
-      uncheckedByLanguage = undefined;
     }
 
     catalog = buildCatalog(installedSensors);
@@ -3139,9 +3124,7 @@ export function showExplorer(
       configProblem: scanConfigProblem,
       registeredSensors: scanRegisteredSensors,
       describerRegistered: scanDescriberRegistered,
-      ...(analysisDisplay === undefined ? {} : { analysisDisplay }),
       ...(uncheckedKinds === undefined ? {} : { uncheckedKinds }),
-      ...(uncheckedByLanguage === undefined ? {} : { uncheckedByLanguage }),
       sensors: loaded.sensors,
       lines: { modules: loaded.modules },
       descriptions: scanHost.descriptions(),

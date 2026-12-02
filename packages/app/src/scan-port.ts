@@ -15,7 +15,6 @@ export type ScanRunResult =
 
 export type StoredTicks = {
   describe: boolean;
-  analysis?: boolean;
   sensors: boolean;
   ticked: string[] | null;
   onlyView?: boolean;
@@ -61,7 +60,6 @@ export const inertScan: ScanPort = {
   readCache: async () => ({ scans: [], notices: [] }),
   readTicks: async () => ({
     describe: false,
-    analysis: true,
     sensors: false,
     ticked: null,
     remembered: false,
@@ -78,7 +76,6 @@ export const inertScan: ScanPort = {
     intent: {
       describe: false,
       describeAll: false,
-      analysis: true,
       sense: [],
       modules: null,
     },

@@ -596,14 +596,16 @@ describe.skipIf(webkit === undefined)("metric bars on the canvas", () => {
 
   it("puts Metrics before Legend and lists the metrics under the overlay's heading", () => {
     expect(f.controls.slice(-2)).toEqual(["Metrics", "Legend"]);
-    expect(f.heading).toBe("Structural analysis");
+    expect(f.heading).toBe("C.R.A.P.");
     expect(f.rows.map((r: { key: string }) => r.key)).toEqual([
-      "structure/complexity",
       "crap/coverage",
       "crap/crap",
+      "structure/complexity",
     ]);
-    expect(f.rows[0].text).toContain("Cyclomatic complexity of each function.");
-    expect(f.rows[0].text).not.toContain("per member");
+    expect(f.rows[2].text).toContain(
+      "How many independent paths run through the function",
+    );
+    expect(f.rows[2].text).not.toContain("per member");
   });
 
   it("renders no metric-detail line for a ticked metric", () => {
@@ -736,8 +738,8 @@ describe.skipIf(webkit === undefined)("metric bars on the canvas", () => {
   });
 
   it("says no overlays were found when there are none", () => {
-    expect(f.empty).toContain("Structural analysis");
-    expect(f.empty).toContain("Never run");
+    expect(f.empty).toContain("Structural");
+    expect(f.empty).toContain("Run Structural from the Scan panel");
   });
 
   it("shows a current group with its age, no note and tickable rows", () => {
@@ -841,20 +843,20 @@ describe.skipIf(webkit === undefined)("metric bars on the canvas", () => {
     const state = f.neverRunState;
 
     expect(state.headers.map((h: { title: string }) => h.title)).toEqual([
-      "Structural analysis",
       "C.R.A.P.",
       "Mutation",
+      "Structural",
     ]);
     expect(state.headers.every((h: { age: string }) => h.age === "")).toBe(
       true,
     );
     expect(state.notes.map((n: { text: string }) => n.text)).toEqual([
-      "Never run. Run Structural analysis from the Scan panel.",
       "3 files out of date. Run C.R.A.P. from the Scan panel.",
       "3 files out of date. Run Mutation from the Scan panel.",
+      "3 files out of date. Run Structural from the Scan panel.",
     ]);
     expect(state.notes.map((n: { cls: string }) => n.cls)).toEqual([
-      "metric-note muted",
+      "metric-note warn",
       "metric-note warn",
       "metric-note warn",
     ]);

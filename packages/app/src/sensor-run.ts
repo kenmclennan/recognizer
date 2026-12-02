@@ -1,5 +1,4 @@
 import {
-  ANALYSIS_KEY,
   type AnalysisDescriptor,
   type AnalysisLimits,
   analysisDescriptorOf,
@@ -234,7 +233,6 @@ export async function senseRepository(
     | "registeredSensors"
   >,
   port: Pick<SensorsPort, "readResults">,
-  analysis: Pick<AnalysisDescriptor, "status" | "unmeasured"> | null,
   rows: Record<string, SensorRowState>,
   unreadable: Record<string, string> = {},
 ): Promise<SensorRun> {
@@ -257,25 +255,6 @@ export async function senseRepository(
   }
 
   const read = (await port.readResults()).findings;
-  const status = analysis?.status ?? null;
-
-  const structureFailed = rows[ANALYSIS_KEY] === "failed";
-
-  if (!structureFailed && analysis !== null && status?.status === "ran") {
-    statuses.push({
-      name: "structure",
-      status: "ran",
-      commit: status.commit,
-      modified: status.modified,
-      modifiedMs: status.modifiedMs,
-      ...(analysis.unmeasured.length > 0
-        ? { notMeasured: [...analysis.unmeasured] }
-        : {}),
-    });
-  } else if (!structureFailed && status !== null) {
-    statuses.push({ name: "structure", status: status.status });
-  }
-
   const registered = inputs.registeredSensors;
 
   const failed = Object.entries(rows)
@@ -297,10 +276,6 @@ export async function senseRepository(
   }
 
   for (const file of read.files) {
-    if (file.name === "structure") {
-      continue;
-    }
-
     try {
       const document = file.document;
 
@@ -393,14 +368,12 @@ export async function withSensors(
   const inputs = await port.inputs();
   const tests = await port.readTestsHash({}).catch(() => null);
   const stored = await port.readResults(tests);
-  const descriptor = await port.analysis().catch(() => null);
   const rows = await port.rows().catch(() => ({}));
   const unreadable = await port.unreadable().catch(() => ({}));
   const run = await senseRepository(
     loaded.scans,
     inputs,
     { readResults: async () => stored },
-    descriptor,
     rows,
     unreadable,
   );

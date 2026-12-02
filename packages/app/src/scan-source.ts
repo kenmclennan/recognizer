@@ -212,7 +212,6 @@ export function createScanSource(deps: ScanSourceDeps): ScanPort {
     try {
       scan = await call<string>("scan.start", {
         describe: plan.describe ? (plan.describeAll ? "all" : "stale") : false,
-        analysis: plan.analysis,
         sense: plan.sense,
         modules: plan.modules,
         suites: plan.suites,
@@ -262,7 +261,6 @@ export function createScanSource(deps: ScanSourceDeps): ScanPort {
     writeTicks: (ticks) =>
       deps.invoke<void>("write_scan_ticks", {
         describe: ticks.describe,
-        analysis: ticks.analysis,
         ticked: ticks.ticked,
         onlyView: ticks.onlyView,
         suites: ticks.suites,

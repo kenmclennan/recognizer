@@ -1,7 +1,6 @@
 import { ageText } from "@recognizer/core";
 import { moduleOf, type Overlay } from "recognizer";
 import {
-  ANALYSIS_KEY,
   type FreshnessModel,
   type ResultRow,
   stateText,
@@ -278,7 +277,7 @@ export function buildOverlayModel(
     const read = status !== undefined && status.status !== "not run";
     const nothing = status?.stopped?.measured === 0;
 
-    if (read && !nothing && sensor.name !== ANALYSIS_KEY) {
+    if (read && !nothing) {
       continue;
     }
 
@@ -320,17 +319,7 @@ function staleOf(
   name: string,
   freshness: FreshnessModel,
 ): ReadonlySet<string> | undefined {
-  if (name !== ANALYSIS_KEY) {
-    return freshness.stale.get(name);
-  }
-
-  const state = freshness.rows.find(({ key }) => key === ANALYSIS_KEY)?.state;
-
-  if (state?.kind === "current") {
-    return new Set();
-  }
-
-  return state?.kind === "out-of-date" ? new Set(state.modules) : undefined;
+  return freshness.stale.get(name);
 }
 
 function keepCurrent(

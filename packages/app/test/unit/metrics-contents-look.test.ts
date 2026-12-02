@@ -340,8 +340,8 @@ describe.skipIf(webkit === undefined)(
             row.key === "structure/complexity" || row.key === "crap/coverage",
         ),
       ).toEqual([
-        { key: "structure/complexity", disabled: false },
         { key: "crap/coverage", disabled: true },
+        { key: "structure/complexity", disabled: false },
       ]);
       expect(f.staleNotes).toContain(
         "1 file out of date. Run crap from the Scan panel.",

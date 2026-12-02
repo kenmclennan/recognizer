@@ -298,12 +298,8 @@ describe("the installed sensors and stored results the app reads from a snapshot
       return;
     }
 
-    expect(list.sensors.map(({ name }) => name)).toEqual([
-      "structure",
-      "crap",
-      "mutation",
-    ]);
-    expect(list.sensors[1]).toMatchObject({
+    expect(list.sensors.map(({ name }) => name)).toEqual(["crap", "mutation"]);
+    expect(list.sensors[0]).toMatchObject({
       display: "C.R.A.P.",
       description: "d",
       settings_title: "T",
@@ -358,8 +354,8 @@ describe("the installed sensors and stored results the app reads from a snapshot
       return;
     }
 
-    expect(list.sensors[1]?.principles).toEqual(principles);
-    expect(Object.keys(list.sensors[2] ?? {})).not.toContain("principles");
+    expect(list.sensors[0]?.principles).toEqual(principles);
+    expect(Object.keys(list.sensors[1] ?? {})).not.toContain("principles");
   });
 
   it("splits texts into findings and overlay files, flags a problem as refused and stamps the reported time", () => {

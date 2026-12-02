@@ -42,7 +42,7 @@ describe.skipIf(webkit === undefined)(
           for (;;) {
             const rows = await root.view.rows();
 
-            if (rows.length === 2) {
+            if (rows.length === 3) {
               recordedRows = rows;
               break;
             }
@@ -59,6 +59,7 @@ describe.skipIf(webkit === undefined)(
       expect(recordedRows.map(({ name }) => name).sort()).toEqual([
         "crap",
         "mutation",
+        "structure",
       ]);
       expect(facts.rows.map(({ sensor }) => sensor).sort()).toEqual([
         "crap",

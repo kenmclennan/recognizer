@@ -1234,7 +1234,7 @@ describe("the Structural analysis group", () => {
     },
   );
 
-  it("groups Complexity, Function length and Duplication under Structural analysis, first", () => {
+  it("groups Complexity, Function length and Duplication under Structural analysis", () => {
     const model = buildWithAnalysis(
       [
         { name: "crap", overlay: crapOverlay },
@@ -1278,7 +1278,7 @@ describe("the Structural analysis group", () => {
 
   it("shows the Structural analysis group disabled when no structure overlay exists", () => {
     const model = buildWithAnalysis([], {
-      sensors: [{ name: "structure", status: "ran" }],
+      sensors: [{ name: "structure", status: "not run" }],
       installed: INSTALLED,
     });
     const [first] = model.groups;

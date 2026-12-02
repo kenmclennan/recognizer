@@ -6,7 +6,7 @@ export type SuiteTickEntry = { ticked: string[]; known: string[] };
 
 export type ScanTicks = {
   describe: boolean;
-  analysis: boolean;
+  analysis?: boolean;
   ticked: string[] | null;
   armed: string[];
   onlyView: boolean;

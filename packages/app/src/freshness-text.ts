@@ -1,13 +1,10 @@
 import {
-  ANALYSIS_KEY,
   ageText,
-  analysisState,
   DESCRIBE_KEY,
   describeState,
   File,
   type ResultState,
   SCAN_KEY,
-  STRUCTURAL_ANALYSIS_MANIFEST,
   scanState,
   sensorState,
   structureChanged,
@@ -20,13 +17,7 @@ import type { PanelInput, RowSensor } from "./scan-panel-model";
 import { isActive } from "./scan-run-model";
 import { scansCommit } from "./scans-commit";
 
-export {
-  ANALYSIS_KEY,
-  DESCRIBE_KEY,
-  type ResultState,
-  SCAN_KEY,
-  structureChanged,
-};
+export { DESCRIBE_KEY, type ResultState, SCAN_KEY, structureChanged };
 
 export type ResultRow = {
   key: string;
@@ -156,10 +147,6 @@ export function stateText(state: ResultState, now: number): StateText {
 function isTicked(input: PanelInput, sensors: RowSensor[], key: string) {
   if (key === SCAN_KEY) {
     return true;
-  }
-
-  if (key === ANALYSIS_KEY) {
-    return input.ticks.analysis;
   }
 
   if (key === DESCRIBE_KEY) {
@@ -610,10 +597,7 @@ function noResultOf(
       continue;
     }
 
-    const display =
-      entry.sensor === ANALYSIS_KEY
-        ? (input.analysisDisplay ?? STRUCTURAL_ANALYSIS_MANIFEST.display)
-        : sensors.find(({ name }) => name === entry.sensor)?.display;
+    const display = sensors.find(({ name }) => name === entry.sensor)?.display;
 
     if (display === undefined) {
       continue;
@@ -662,13 +646,6 @@ export function wordFreshness(
       name: "Structure",
       state: scanState(facts, modules, added),
       tickable: false,
-      scoped: false,
-    },
-    {
-      key: ANALYSIS_KEY,
-      name: input.analysisDisplay ?? STRUCTURAL_ANALYSIS_MANIFEST.display,
-      state: analysisState(facts, modules, added),
-      tickable: true,
       scoped: false,
     },
     ...(input.describerRegistered

@@ -78,16 +78,15 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
   });
 
   it("remembers a tick, a tests-running sensor's tick and a suite tick through the port, and a reopened window reads them back", () => {
-    expect(f.ticked.rows).toEqual(["structure", "describe", "crap", "tally"]);
+    expect(f.ticked.rows).toEqual(["describe", "crap", "tally", "structure"]);
     expect(f.ticked.written).toEqual({
       describe: true,
-      analysis: true,
-      ticked: ["tally", "crap"],
+      ticked: ["structure", "tally", "crap"],
       onlyView: false,
       suites: {},
       folds: [],
     });
-    expect(f.reopened).toEqual(["structure", "describe", "crap", "tally"]);
+    expect(f.reopened).toEqual(["describe", "crap", "tally", "structure"]);
     expect(f.suiteStart.crap).toEqual({
       ticked: false,
       indeterminate: false,

@@ -245,7 +245,8 @@ const scenario = (
       "recognizer-scan-typescript": scanProgram(scanOf(ids, texts), ["python"]),
       "recognizer-sense-crap": SENSOR,
     },
-    ticks: { describe: false, analysis: true, ticked: ["crap"] },
+    ticks: { describe: false, ticked: ["crap"] },
+    armed: [],
     changed: ["app/b.py"],
     ...more,
     ...(more.stages === undefined ? {} : { stages: withEdit(more.stages) }),
@@ -359,7 +360,7 @@ const describing = (): LookScenario => {
         : { started: true, status: 0, stdout: "1\n", stderr: "" };
 
   return scenario({
-    ticks: { describe: true, analysis: false, ticked: [] },
+    ticks: { describe: true, ticked: [] },
     programs: {
       "recognizer-scan-typescript": scanProgram(scanOf(IDS, TEXTS), ["python"]),
       "recognizer-sense-crap": SENSOR,

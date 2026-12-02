@@ -92,14 +92,15 @@ export function answerFor(
   commandsUpTo?: number,
 ): unknown {
   const key = commandKey(command, args);
+  const starting = command === "core_call" && args?.op === "scan.start";
   const asked =
-    commandsUpTo === undefined
+    commandsUpTo === undefined || starting
       ? recording.commands
       : recording.commands.slice(0, commandsUpTo);
   const matches = asked.filter(
     (one) =>
       commandKey(one.command, one.args) === key &&
-      (upTo === undefined || (one.at ?? 0) <= upTo),
+      (upTo === undefined || starting || (one.at ?? 0) <= upTo),
   );
 
   if (matches.length > 0) {

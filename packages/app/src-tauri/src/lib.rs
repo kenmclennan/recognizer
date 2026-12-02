@@ -963,7 +963,6 @@ fn write_scan_ticks(
     app: AppHandle,
     window: WebviewWindow,
     describe: bool,
-    analysis: Option<bool>,
     ticked: Vec<String>,
     only_view: bool,
     suites: Option<serde_json::Value>,
@@ -977,7 +976,6 @@ fn write_scan_ticks(
         "ticks.write",
         serde_json::json!({
             "describe": describe,
-            "analysis": analysis,
             "ticked": ticked,
             "onlyView": only_view,
             "suites": suites,
