@@ -693,29 +693,7 @@ describe("unknown files of the structure row", () => {
     expect(model.summary.line).not.toContain("Structural analysis has");
   });
 
-  it("names the published rule kinds", () => {
-    const model = modelOf(IDS, {
-      uncheckedKinds: ["alpha", "beta"],
-      sensors: withUnknown(["a.py", "b.py"]),
-    });
-
-    expect(model.summary.line).toContain(
-      "so their alpha and beta findings are unknown, not clean.",
-    );
-  });
-
-  it("names a single published rule kind", () => {
-    const model = modelOf(IDS, {
-      uncheckedKinds: ["alpha"],
-      sensors: withUnknown(["a.py", "b.py"]),
-    });
-
-    expect(model.summary.line).toContain(
-      "so their alpha findings are unknown, not clean.",
-    );
-  });
-
-  it("falls back to core's kinds before the first read", () => {
+  it("names core's rule kinds", () => {
     const model = modelOf(IDS, { sensors: withUnknown(["a.py", "b.py"]) });
 
     expect(model.summary.line).toContain(UNKNOWN_TEXT);

@@ -52,7 +52,6 @@ export function createSensorsSource(deps: SensorsSourceDeps): SensorsPort {
       };
     },
     sensorList: async () => installedSensorsOf(await deps.state.latest()),
-    analysis: async () => (await deps.state.latest()).analysis,
     rows: async () => {
       const state = await deps.state.latest();
       const read = (await deps.results.readResults(null)).plugins;

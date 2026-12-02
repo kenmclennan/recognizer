@@ -1,7 +1,5 @@
 import {
-  type AnalysisDescriptor,
   type AnalysisLimits,
-  analysisDescriptorOf,
   type Diagnosis,
   type DocumentFreshness,
   emptySelectionStandings,
@@ -161,7 +159,6 @@ export type SensorsPort = {
   clearResults(name: string): Promise<void>;
   inputs(): Promise<SensorInputs>;
   sensorList(): Promise<InstalledSensors>;
-  analysis(): Promise<AnalysisDescriptor>;
   rows(): Promise<Record<string, SensorRowState>>;
   unreadable(): Promise<Record<string, string>>;
   rereadSensors(): Promise<void>;
@@ -204,7 +201,6 @@ export const inertSensors: SensorsPort = {
     status: "unavailable",
     reason: "the installed sensors are not available",
   }),
-  analysis: async () => analysisDescriptorOf("off"),
   rows: async () => ({}),
   unreadable: async () => ({}),
   rereadSensors: async () => {},
