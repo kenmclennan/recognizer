@@ -1,16 +1,13 @@
 import { Repository } from "../../domain/repository.js";
 import type { ScanOutcome } from "../../domain/run/scan-outcome.js";
 import { InvalidRequest } from "../../domain/run/scan-request.js";
-import { extractionsReusable } from "../../domain/scan-reuse.js";
 
 export interface FreshSources {
   isDirectory(root: string): boolean;
   validateConfig(root: string): void;
   detect(root: string): string[];
   readCached(root: string, language: string): Repository | null;
-  commit(root: string): string | null;
-  dirty(root: string): boolean;
-  hashOf(root: string, path: string): string | null;
+  currentScans(root: string, languages: string[]): Repository | null;
   extract(): ScanOutcome;
 }
 
@@ -28,30 +25,6 @@ function readAll(
 
   return parts.every((part) => part !== null)
     ? Repository.join(parts as Repository[])
-    : null;
-}
-
-function isCurrent(
-  sources: FreshSources,
-  root: string,
-  languages: string[],
-): Repository | null {
-  const cached = readAll(sources, root, languages);
-
-  if (cached === null) {
-    return null;
-  }
-
-  const commit = sources.commit(root);
-
-  if (commit === null || sources.dirty(root)) {
-    return null;
-  }
-
-  return extractionsReusable(cached.extractions, commit, (path) =>
-    sources.hashOf(root, path),
-  )
-    ? cached
     : null;
 }
 
@@ -80,7 +53,7 @@ export function freshStructure(
   const detected = sources.detect(root);
 
   if (detected.length > 0) {
-    const cached = isCurrent(sources, root, detected);
+    const cached = sources.currentScans(root, detected);
 
     if (cached !== null) {
       return { repository: cached, scanned: false };

@@ -10,6 +10,11 @@ import type { LiveRowFacts } from "../domain/run/settled-missed-modules.js";
 import type { RunLogRepository } from "../domain/run-log-repository.js";
 import type { ScanEvent } from "../domain/scan-event.js";
 import type { SensorRow } from "../domain/scan-plan.js";
+import type {
+  ScannerQueries,
+  Scanners,
+  SyncScanners,
+} from "../domain/scanning/scanners.port.js";
 import type { Clock } from "../domain/shared/clock.port.js";
 import type { Git } from "../domain/shared/git.port.js";
 import type { ProcessControl, Say } from "../domain/shared/process.port.js";
@@ -78,18 +83,14 @@ import type { PlanPhases } from "./run/plan-scan.js";
 import { planScan } from "./run/plan-scan.js";
 import type { RunningScan, Scan } from "./run/ports/scan.js";
 import type { RunPorts } from "./run/scan-flow.js";
-import { detectLanguages } from "./scanning/detect-languages.js";
-import { discoverScanners } from "./scanning/discover-scanners.js";
-import { extractScans } from "./scanning/extract-scans.js";
-import { extractScansSync } from "./scanning/extract-scans-sync.js";
-import { findLanguageGaps } from "./scanning/find-language-gaps.js";
-import type { ScanningQueries } from "./scanning/internal/scanning-ports.js";
-import type {
-  ScannerQueries,
-  Scanners,
-  SyncScanners,
-} from "./scanning/ports/scanners.js";
-import { readScannerSetup } from "./scanning/read-scanner-setup.js";
+import { DetectLanguagesUseCase } from "./scanning/detect-languages/detect-languages.use-case.js";
+import { DiscoverScannersUseCase } from "./scanning/discover-scanners/discover-scanners.use-case.js";
+import { ExtractScansUseCase } from "./scanning/extract-scans/extract-scans.use-case.js";
+import { ExtractScansSyncUseCase } from "./scanning/extract-scans-sync/extract-scans-sync.use-case.js";
+import { FindLanguageGapsUseCase } from "./scanning/find-language-gaps/find-language-gaps.use-case.js";
+import { ReadCachedScansUseCase } from "./scanning/read-cached-scans/read-cached-scans.use-case.js";
+import { ReadScannerSetupUseCase } from "./scanning/read-scanner-setup/read-scanner-setup.use-case.js";
+import type { ExtractionPorts } from "./scanning/services/extraction-process.service.js";
 import { findCommitGaps } from "./sensing/find-commit-gaps.js";
 import { findMissedModules } from "./sensing/find-missed-modules.js";
 import { findProgramGaps } from "./sensing/find-program-gaps.js";
@@ -177,7 +178,7 @@ function runPorts(ports: CommonPorts): RunPorts {
 
 function bindDecisions(
   ports: CommonPorts,
-  scanning: ScanningQueries,
+  scanning: ExtractionPorts,
 ): Omit<RunPhases, "extractScans"> {
   const sensing: SensingPorts = {
     sensors: ports.sensors,
@@ -196,15 +197,19 @@ function bindDecisions(
   };
 
   return {
-    discoverScanners: () => discoverScanners(scanning),
-    readScannerSetup: (root) => readScannerSetup(scanning, root),
+    discoverScanners: () =>
+      new DiscoverScannersUseCase(scanning.scanners).discover(),
+    readScannerSetup: (root) =>
+      new ReadScannerSetupUseCase(scanning.config).read(root),
     readRunConfig: (root, skipRetired) =>
       readRunConfig(sensing, root, skipRetired),
     locateDescriber: (root) => locateDescriber(describing, root),
     selectSensors: (input) => selectSensors(sensing, input),
     planSensors: (input) => planSensors(sensing, input),
-    detectLanguages: (input) => detectLanguages(scanning, input),
-    findLanguageGaps,
+    detectLanguages: (input) =>
+      new DetectLanguagesUseCase(scanning.scanners).detect(input),
+    findLanguageGaps: (detected) =>
+      new FindLanguageGapsUseCase().find(detected),
     describingSettings: (describer, root) =>
       describingSettings(describing, describer, root),
     findCommitGaps: (input) => findCommitGaps(input),
@@ -307,7 +312,7 @@ function phasesOver(ports: ScanPorts): RunPhases {
 
   return {
     ...bindDecisions(ports, scanning),
-    extractScans: (input) => extractScans(scanning, input),
+    extractScans: (input) => new ExtractScansUseCase(scanning).extract(input),
   };
 }
 
@@ -320,7 +325,8 @@ function syncPhasesOver(ports: SyncPorts): RunPhases {
 
   return {
     ...bindDecisions(ports, scanning),
-    extractScans: (input) => extractScansSync(scanning, input),
+    extractScans: (input) =>
+      new ExtractScansSyncUseCase(scanning).extract(input),
   };
 }
 
@@ -384,12 +390,21 @@ function freshSources(ports: FreshPorts, request: FreshRequest): FreshSources {
     detect: (root) => {
       ports.scanners.discover();
 
-      return ports.scanners.detect(root);
+      return ports.scanners.detect(RepositoryRoot.of(root));
     },
-    readCached: (root, language) => ports.scanners.readCached(root, language),
-    commit: (root) => ports.git.commit(RepositoryRoot.of(root)),
-    dirty: (root) => ports.git.dirty(RepositoryRoot.of(root)),
-    hashOf: (root, path) => ports.source.hashOf(root, path),
+    readCached: (root, language) =>
+      ports.scanners.readCached(RepositoryRoot.of(root), language),
+    currentScans: (root, languages) => {
+      const state = new ReadCachedScansUseCase(
+        {
+          readCached: (at, language) => ports.scanners.readCached(at, language),
+          currentHash: (at, file) => ports.source.hashOf(at.value, file),
+        },
+        ports.git,
+      ).stateOf(RepositoryRoot.of(root), languages);
+
+      return state.state === "current" ? state.repository : null;
+    },
     extract: () => scanSync(request.scan, ports, ports.onScanEvent),
   };
 }
@@ -531,8 +546,10 @@ export function setupReadsOver({
       scanners.discover();
 
       const parts = scanners
-        .detect(root)
-        .map((language) => scanners.readCached(root, language));
+        .detect(RepositoryRoot.of(root))
+        .map((language) =>
+          scanners.readCached(RepositoryRoot.of(root), language),
+        );
 
       return parts.length > 0 && parts.every((part) => part !== null)
         ? Repository.join(parts as Repository[])

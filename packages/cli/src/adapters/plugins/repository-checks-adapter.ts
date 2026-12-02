@@ -1,11 +1,11 @@
 import {
   type CachedScansState,
-  CachedScansStateService,
   type ConfigDocumentRead,
   type InstalledPlugin,
   type PolicyFacts,
   type PolicyParse,
   type PublishedKeyValues,
+  ReadCachedScansUseCase,
   type RepositoryChecks,
   RepositoryRoot,
 } from "@recognizer/core";
@@ -68,15 +68,14 @@ export class RepositoryChecksAdapter implements RepositoryChecks {
     const git = new GitAdapter(this.io);
     const files = new SourceFilesAdapter(this.io);
 
-    return CachedScansStateService.stateOf(
+    return new ReadCachedScansUseCase(
       {
-        readCached: (language) => readCachedRepository(this.io, root, language),
-        commit: () => git.commit(RepositoryRoot.of(root)),
-        dirtyPaths: () => git.dirtyPaths(RepositoryRoot.of(root)),
-        hashOf: (path) => files.hashOf(root, path),
+        readCached: (at, language) =>
+          readCachedRepository(this.io, at.value, language),
+        currentHash: (at, file) => files.hashOf(at.value, file),
       },
-      languages,
-    );
+      git,
+    ).stateOf(RepositoryRoot.of(root), languages);
   }
 
   isDirectory(root: string): boolean {

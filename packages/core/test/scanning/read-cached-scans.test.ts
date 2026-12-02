@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  type CachedScansSources,
-  CachedScansStateService,
   type Extraction,
+  ReadCachedScansUseCase,
   Repository,
-} from "../src/index.js";
+  RepositoryRoot,
+} from "../../src/index.js";
 
 const SELECTION = {
   extensions: [],
@@ -28,34 +28,49 @@ function scanned(language: string, commit = "c1"): Repository {
   return Repository.of({ extractions: [extraction] });
 }
 
-function sources(overrides: Partial<CachedScansSources> = {}) {
+interface Sources {
+  readCached(language: string): Repository | null;
+  commit(): string | null;
+  dirtyPaths(): readonly string[] | null;
+  hashOf(file: string): string | null;
+}
+
+const ROOT = RepositoryRoot.of("/work/repository");
+
+function sources(overrides: Partial<Sources> = {}) {
   const hashed: string[] = [];
   const read: string[] = [];
-
-  const made: CachedScansSources = {
-    readCached: (language) => {
-      read.push(language);
-
-      return scanned(language);
-    },
+  const given: Sources = {
+    readCached: (language) => scanned(language),
     commit: () => "c1",
     dirtyPaths: () => [],
-    hashOf: (path) => {
-      hashed.push(path);
-
-      return "ha";
-    },
+    hashOf: () => "ha",
     ...overrides,
   };
+  const made = new ReadCachedScansUseCase(
+    {
+      readCached: (_root, language) => {
+        read.push(language);
+
+        return given.readCached(language);
+      },
+      currentHash: (_root, file) => {
+        hashed.push(file);
+
+        return given.hashOf(file);
+      },
+    },
+    { commit: () => given.commit(), dirtyPaths: () => given.dirtyPaths() },
+  );
 
   return { made, hashed, read };
 }
 
-describe("CachedScansStateService.stateOf", () => {
+describe("ReadCachedScansUseCase.stateOf", () => {
   it("is current for a cache at the current commit with a clean tree", () => {
     const { made } = sources();
 
-    expect(CachedScansStateService.stateOf(made, ["python"])).toMatchObject({
+    expect(made.stateOf(ROOT, ["python"])).toMatchObject({
       state: "current",
     });
   });
@@ -63,7 +78,7 @@ describe("CachedScansStateService.stateOf", () => {
   it("is missing when a language has no cache", () => {
     const { made } = sources({ readCached: () => null });
 
-    expect(CachedScansStateService.stateOf(made, ["python"])).toEqual({
+    expect(made.stateOf(ROOT, ["python"])).toEqual({
       state: "missing",
     });
   });
@@ -74,11 +89,9 @@ describe("CachedScansStateService.stateOf", () => {
         language === "python" ? scanned("python") : null,
     });
 
-    expect(CachedScansStateService.stateOf(made, ["python", "kotlin"])).toEqual(
-      {
-        state: "missing",
-      },
-    );
+    expect(made.stateOf(ROOT, ["python", "kotlin"])).toEqual({
+      state: "missing",
+    });
   });
 
   it("is stale when the commit differs", () => {
@@ -86,7 +99,7 @@ describe("CachedScansStateService.stateOf", () => {
       readCached: (language) => scanned(language, "old"),
     });
 
-    expect(CachedScansStateService.stateOf(made, ["python"])).toEqual({
+    expect(made.stateOf(ROOT, ["python"])).toEqual({
       state: "stale",
       reason: "scan",
     });
@@ -95,7 +108,7 @@ describe("CachedScansStateService.stateOf", () => {
   it("is stale for a scan when there is no commit", () => {
     const { made } = sources({ commit: () => null });
 
-    expect(CachedScansStateService.stateOf(made, ["python"])).toEqual({
+    expect(made.stateOf(ROOT, ["python"])).toEqual({
       state: "stale",
       reason: "scan",
     });
@@ -106,7 +119,7 @@ describe("CachedScansStateService.stateOf", () => {
       readCached: (language) => scanned(language, "old"),
     });
 
-    expect(CachedScansStateService.stateOf(made, ["python"])).toEqual({
+    expect(made.stateOf(ROOT, ["python"])).toEqual({
       state: "stale",
       reason: "scan",
     });
@@ -115,7 +128,7 @@ describe("CachedScansStateService.stateOf", () => {
   it("is stale for a scan when a file's hash differs", () => {
     const { made } = sources({ hashOf: () => "changed" });
 
-    expect(CachedScansStateService.stateOf(made, ["python"])).toEqual({
+    expect(made.stateOf(ROOT, ["python"])).toEqual({
       state: "stale",
       reason: "scan",
     });
@@ -124,7 +137,7 @@ describe("CachedScansStateService.stateOf", () => {
   it("is stale for a scan when git could not report the dirty paths", () => {
     const { made } = sources({ dirtyPaths: () => null });
 
-    expect(CachedScansStateService.stateOf(made, ["python"])).toEqual({
+    expect(made.stateOf(ROOT, ["python"])).toEqual({
       state: "stale",
       reason: "scan",
     });
@@ -135,7 +148,7 @@ describe("CachedScansStateService.stateOf", () => {
       dirtyPaths: () => ["a.py", "b.py"],
     });
 
-    expect(CachedScansStateService.stateOf(made, ["python"])).toEqual({
+    expect(made.stateOf(ROOT, ["python"])).toEqual({
       state: "stale",
       reason: "uncommitted",
       paths: ["a.py", "b.py"],

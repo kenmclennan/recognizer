@@ -1,4 +1,4 @@
-import type { Extraction } from "./extraction.js";
+import type { Extraction } from "../extraction.js";
 
 export type ExtractionDecision =
   | { run: true; reason: string }

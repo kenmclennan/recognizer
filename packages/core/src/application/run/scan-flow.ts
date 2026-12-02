@@ -7,6 +7,7 @@ import {
   requestFaults,
 } from "../../domain/run/scan-request.js";
 import type { RunLogRepository } from "../../domain/run-log-repository.js";
+import type { ExtractOutcome } from "../../domain/scanning/extraction-request.value-object.js";
 import type { Clock } from "../../domain/shared/clock.port.js";
 import type { Git } from "../../domain/shared/git.port.js";
 import type { ProcessControl } from "../../domain/shared/process.port.js";
@@ -16,7 +17,6 @@ import type { StructureRepository } from "../../domain/structure-repository.js";
 import type { DescribeOutcome } from "../describing/describe-files.js";
 import type { DescribingSettings } from "../describing/describing-settings.js";
 import type { LocatedDescriber } from "../describing/locate-describer.js";
-import type { ExtractOutcome } from "../scanning/extract-scans.js";
 import { installLines } from "../sensing/install-lines.js";
 import type { PlannedSensor } from "../sensing/plan-sensors.js";
 import type { FlowContext } from "./internal/flow-context.js";
@@ -140,7 +140,7 @@ export function* scanFlow(
     const modified =
       commit === null ? null : git.dirty(RepositoryRoot.of(root));
     const detected = phases.detectLanguages({
-      root,
+      root: RepositoryRoot.of(root),
       installed: discovery.installed,
       sink: ctx,
     });
@@ -225,7 +225,7 @@ export function* scanFlow(
       kind: "extract",
       invoke: () =>
         phases.extractScans({
-          root,
+          root: RepositoryRoot.of(root),
           force: request.mode === "full",
           commit,
           modified,

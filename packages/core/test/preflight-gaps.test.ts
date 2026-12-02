@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { findDescriberGaps } from "../src/application/describing/find-describer-gaps.js";
-import { findLanguageGaps } from "../src/application/scanning/find-language-gaps.js";
 import { findCommitGaps } from "../src/application/sensing/find-commit-gaps.js";
 import { findProgramGaps } from "../src/application/sensing/find-program-gaps.js";
 import { findReadinessGaps } from "../src/application/sensing/find-readiness-gaps.js";
 import {
+  DetectedLanguages,
   noneRegistered,
   type PluginLimits,
   type SensorReport,
@@ -397,7 +397,7 @@ describe("describer gaps", () => {
 
 describe("language gap", () => {
   it("is one gap with the scanner need and an outside fix for an empty list", () => {
-    expect(findLanguageGaps([])).toEqual([
+    expect(DetectedLanguages.of([]).gaps()).toEqual([
       {
         id: "scanners:none-claims-files",
         line: "no installed scanner reads this repository's files",
@@ -414,7 +414,7 @@ describe("language gap", () => {
   });
 
   it("is none when a language was detected", () => {
-    expect(findLanguageGaps(["python"])).toEqual([]);
+    expect(DetectedLanguages.of(["python"]).gaps()).toEqual([]);
   });
 });
 

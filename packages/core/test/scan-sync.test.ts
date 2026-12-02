@@ -36,12 +36,13 @@ function syncOver(fakes: ReturnType<typeof createFakes>) {
     cachedLanguages: (root) => fakes.scanners.cachedLanguages(root),
     readCached: (root, language) => fakes.scanners.readCached(root, language),
     scanFile: (root, language) => fakes.scanners.scanFile(root, language),
+    currentHash: (root, file) => fakes.scanners.currentHash(root, file),
     currentProtocol: () => fakes.scanners.currentProtocol(),
     extract: (call): ExtractResult => {
       const scanned = repositoryOf({ a: "", b: "", c: "" }, [], call.language);
 
       extracted.push(call);
-      fakes.structure.save(call.root, call.language, scanned);
+      fakes.structure.save(call.root.value, call.language, scanned);
       fakes.scanners.cachedAt.set(call.language, call.commit ?? "");
 
       return {

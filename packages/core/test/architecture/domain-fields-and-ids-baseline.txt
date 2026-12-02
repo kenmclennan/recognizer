@@ -1248,8 +1248,6 @@ packages/core/src/domain/scan-plan.ts: SensorRow.scoped is not readonly
 packages/core/src/domain/scan-plan.ts: SensorRow.suites is not readonly
 packages/core/src/domain/scan-plan.ts: SuiteRef.language is not readonly
 packages/core/src/domain/scan-plan.ts: SuiteRef.name is not readonly
-packages/core/src/domain/scan-reuse.ts: extractionsReusable(commit: string)
-packages/core/src/domain/scan-reuse.ts: hashOf(path: string)
 packages/core/src/domain/scan-sink.ts: ScanSink.say is not readonly
 packages/core/src/domain/scan-ticks.ts: ScanTicks.armed is not readonly
 packages/core/src/domain/scan-ticks.ts: ScanTicks.describe is not readonly

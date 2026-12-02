@@ -32,9 +32,11 @@ describe("fakes", () => {
       )
       .map((name) => (name.split("/").pop() as string).replace(/\.ts$/, ""))
       .concat(
-        readdirSync(resolve(here, "../src/domain/shared"))
-          .filter((name) => name.endsWith(".port.ts"))
-          .map((name) => name.replace(/\.port\.ts$/, "")),
+        ["shared", "scanning"].flatMap((folder) =>
+          readdirSync(resolve(here, "../src/domain", folder))
+            .filter((name) => name.endsWith(".port.ts"))
+            .map((name) => name.replace(/\.port\.ts$/, "")),
+        ),
       )
       .sort();
     const fakes = createFakes();
@@ -221,7 +223,7 @@ describe("fakes", () => {
     fakes.structure.save("/repo", "alpha", repositoryOf({}, [], "alpha"));
 
     const result = await fakes.scanners.extract({
-      root: "/repo",
+      root: RepositoryRoot.of("/repo"),
       language: "alpha",
       scanner: "alpha-scanner",
       commit: "c",
@@ -240,7 +242,7 @@ describe("fakes", () => {
     }
 
     await fakes.scanners.extract({
-      root: "/repo",
+      root: RepositoryRoot.of("/repo"),
       language: "alpha",
       scanner: "alpha-scanner",
       commit: "c",

@@ -208,7 +208,6 @@ packages/core/src/application/plugins/registered-sensors.ts: not a .use-case.ts,
 packages/core/src/application/plugins/resolve-plugin-environment.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/plugins/scaffold-plugin.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/plugins/scanner-choices.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/plugins/scanner-protocol-outcome.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/plugins/select-sensors.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/plugins/sensors-to-check.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/run/clear-sensor-results.ts: not a .use-case.ts, .port.ts or .service.ts
@@ -228,15 +227,6 @@ packages/core/src/application/run/ports/scope-staging.ts: not a .use-case.ts, .p
 packages/core/src/application/run/read-results-answer.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/run/scan-flow.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/run/work-out-freshness.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/scanning/detect-languages.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/scanning/discover-scanners.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/scanning/extract-scans-sync.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/scanning/extract-scans.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/scanning/find-language-gaps.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/scanning/internal/extract-process.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/scanning/internal/scanning-ports.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/scanning/ports/scanners.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/scanning/read-scanner-setup.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/sensing/find-commit-gaps.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/sensing/find-missed-modules.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/sensing/find-program-gaps.ts: not a .use-case.ts, .port.ts or .service.ts
@@ -370,7 +360,6 @@ packages/core/src/domain/describing/responsibility.ts: no domain role suffix
 packages/core/src/domain/describing/unset-placeholder.ts: no domain role suffix
 packages/core/src/domain/diagnosis.ts: no domain role suffix
 packages/core/src/domain/duplication-settings.ts: no domain role suffix
-packages/core/src/domain/extraction-rule.ts: no domain role suffix
 packages/core/src/domain/extraction.ts: no domain role suffix
 packages/core/src/domain/file.ts: no domain role suffix
 packages/core/src/domain/finding-groups.ts: no domain role suffix
@@ -476,7 +465,6 @@ packages/core/src/domain/run/unreadable-findings.ts: no domain role suffix
 packages/core/src/domain/run/working-result.ts: no domain role suffix
 packages/core/src/domain/scan-event.ts: no domain role suffix
 packages/core/src/domain/scan-plan.ts: no domain role suffix
-packages/core/src/domain/scan-reuse.ts: no domain role suffix
 packages/core/src/domain/scan-sink.ts: no domain role suffix
 packages/core/src/domain/scan-status.ts: no domain role suffix
 packages/core/src/domain/scan-ticks.ts: no domain role suffix
