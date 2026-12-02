@@ -8,7 +8,6 @@ function request(): ScanRequest {
     mode: "full",
     sensors: null,
     describe: false,
-    analysis: true,
     ignoreRetiredConfig: false,
     invocation: ["scan"],
   };

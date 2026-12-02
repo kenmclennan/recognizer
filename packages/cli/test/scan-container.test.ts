@@ -77,7 +77,6 @@ describe("scan container", () => {
       mode: "bring",
       ticks: {
         describe: false,
-        analysis: true,
         ticked: ["crap"],
         armed: ["crap"],
         onlyView: false,

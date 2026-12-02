@@ -24,7 +24,6 @@ describe("describer preflight", () => {
       mode: "full",
       describe: "stale",
       sensors: [{ name: "ruler" }],
-      analysis: true,
       ignoreRetiredConfig: false,
       invocation: [],
     });

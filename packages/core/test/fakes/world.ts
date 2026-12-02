@@ -78,7 +78,6 @@ export class ScanWorld {
       mode: "incremental",
       sensors: null,
       describe: false,
-      analysis: true,
       ignoreRetiredConfig: false,
       invocation: ["scan"],
       ...(this.confirmAbove === undefined

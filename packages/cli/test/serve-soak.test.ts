@@ -146,7 +146,6 @@ describe("serve soak", () => {
         const started = await serve.call("scan.start", {
           repository,
           describe: false,
-          analysis: false,
           sense: SENSORS,
         });
 

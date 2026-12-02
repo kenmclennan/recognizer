@@ -69,7 +69,6 @@ async function runScan(
     mode: "incremental",
     sensors: null,
     describe: false,
-    analysis: true,
     ignoreRetiredConfig: true,
     invocation: [folder, "--ignore-retired-config"],
   });

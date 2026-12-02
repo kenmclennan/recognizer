@@ -66,7 +66,6 @@ const RUN_CEILING_MS = 60_000;
 
 const TICKS = {
   describe: true,
-  analysis: false,
   sensors: false,
   ticked: [],
   remembered: false,

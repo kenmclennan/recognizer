@@ -69,7 +69,6 @@ export function sensorWork(
     mode: "incremental",
     sensors: [{ name: sensor, ...(suites === undefined ? {} : { suites }) }],
     describe: false,
-    analysis: false,
     ...(modules === undefined ? {} : { modules: { file: "", names: modules } }),
     ignoreRetiredConfig: false,
     invocation: [],

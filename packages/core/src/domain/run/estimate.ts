@@ -58,7 +58,6 @@ export type EstimatePart = {
 
 export type PlannedIntent = {
   describe: boolean;
-  analysis?: boolean;
   sense: string[];
 };
 

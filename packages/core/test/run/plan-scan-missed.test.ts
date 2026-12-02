@@ -25,7 +25,7 @@ function phasesOver(live?: LiveRowFacts): PlanPhases {
 const REQUEST = {
   repository: "/repo",
   mode: "update",
-  ticks: { describe: false, ticked: [], analysis: false, armed: [] },
+  ticks: { describe: false, ticked: [], armed: [] },
   scope: null,
   changed: [],
   added: [],

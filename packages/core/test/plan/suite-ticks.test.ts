@@ -6,7 +6,6 @@ const ALL = ["unit", "integration", "web"];
 function ticks(over: Partial<ScanTicks> = {}): ScanTicks {
   return {
     describe: false,
-    analysis: true,
     ticked: [],
     armed: [],
     onlyView: false,
@@ -254,7 +253,6 @@ describe("onlyArmed", () => {
   const plan = {
     describe: false,
     describeAll: false,
-    analysis: true,
     sense: ["mutation", "crap", "alpha"],
     modules: null,
     suites: { mutation: ["unit"], crap: ["unit"] },

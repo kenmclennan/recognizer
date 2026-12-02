@@ -226,7 +226,6 @@ describe("freshness model file scope", () => {
         sensors: [ran("mutation", listed), ran("other", listed)],
         ticks: {
           describe: false,
-          analysis: true,
           ticked: [],
           armed: ["mutation", "other"],
           onlyView: false,
@@ -393,7 +392,6 @@ describe("freshness model changed files", () => {
       sensors: [ran("crap", IDS, { "c.py": "old" }), ran("mutation", IDS)],
       ticks: {
         describe: true,
-        analysis: true,
         ticked: [],
         armed: ["mutation"],
         onlyView: false,
@@ -454,7 +452,6 @@ describe("freshness model sensor gaps and excluded files", () => {
       view: { name: "v", modules: ["a.py"] } as never,
       ticks: {
         describe: true,
-        analysis: true,
         ticked: [],
         armed: ["crap", "mutation"],
         onlyView: true,
@@ -812,7 +809,6 @@ describe("the four situations of the mock", () => {
       view: { name: "x", modules: nine.slice(0, 2) },
       ticks: {
         describe: true,
-        analysis: true,
         ticked: [],
         armed: [],
         onlyView: true,
@@ -931,7 +927,6 @@ describe("the unscoped stale set per sensor", () => {
       sensors: [ran("crap", IDS, { "c.py": "old" }), ran("mutation", IDS)],
       ticks: {
         describe: true,
-        analysis: true,
         ticked: [],
         armed: ["crap", "mutation"],
         onlyView: true,
@@ -1028,7 +1023,6 @@ describe("the model over committed content", () => {
 describe("freshness model counts every row, ticked or not", () => {
   const MUTATION_ONLY = {
     describe: true,
-    analysis: true,
     ticked: [],
     armed: ["crap"],
     onlyView: false,
@@ -1076,7 +1070,6 @@ describe("freshness model counts every row, ticked or not", () => {
       ],
       ticks: {
         describe: true,
-        analysis: true,
         ticked: [],
         armed: [],
         onlyView: false,
@@ -1195,7 +1188,6 @@ describe("freshness model counts every row, ticked or not", () => {
     const tickSets = [
       {
         describe: true,
-        analysis: true,
         ticked: [],
         armed: [] as string[],
         onlyView: false,
@@ -1204,7 +1196,6 @@ describe("freshness model counts every row, ticked or not", () => {
       },
       {
         describe: false,
-        analysis: true,
         ticked: [],
         armed: ["crap"],
         onlyView: false,
@@ -1213,7 +1204,6 @@ describe("freshness model counts every row, ticked or not", () => {
       },
       {
         describe: true,
-        analysis: true,
         ticked: [],
         armed: ["crap", "mutation"],
         onlyView: false,
@@ -1295,7 +1285,6 @@ describe("the never-run notice through core's sensor state", () => {
         sensors: [ran("crap", [])],
         ticks: {
           describe: true,
-          analysis: true,
           ticked: ["mutation"],
           armed: ["crap", "mutation"],
           onlyView: false,
@@ -1350,7 +1339,6 @@ describe("the Findings panel action", () => {
       ],
       ticks: {
         describe: true,
-        analysis: true,
         ticked: [],
         armed: ["crap"],
         onlyView: false,
@@ -1379,7 +1367,6 @@ describe("the Findings panel action", () => {
 describe("the Ticked checks are up to date state", () => {
   const MUTATION_ONLY = {
     describe: true,
-    analysis: true,
     ticked: [],
     armed: ["crap"],
     onlyView: false,
@@ -1435,7 +1422,6 @@ describe("the Ticked checks are up to date state", () => {
       ],
       ticks: {
         describe: false,
-        analysis: false,
         ticked: [],
         armed: [],
         onlyView: false,

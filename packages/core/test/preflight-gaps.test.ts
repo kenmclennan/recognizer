@@ -439,7 +439,6 @@ describe("install lines from the registry", () => {
       mode: "full",
       describe: false,
       sensors: [{ name: "ruler" }],
-      analysis: true,
       ignoreRetiredConfig: false,
       invocation: [],
     }).outcome;

@@ -74,7 +74,6 @@ export function ticksReadReply(
 export function ticksWriteReply(io: Io, args: Record<string, unknown>): null {
   writeScanTicks(new ScanTicksAdapter(io), resolve(text(args, "repository")), {
     describe: args.describe,
-    analysis: args.analysis,
     ticked: args.ticked,
     onlyView: args.onlyView,
     suites: args.suites,

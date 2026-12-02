@@ -4,7 +4,6 @@ import { ScanTicks } from "../../src/index.js";
 function ticks(over: Partial<ScanTicks> = {}): ScanTicks {
   return {
     describe: true,
-    analysis: true,
     ticked: null,
     armed: ["crap"],
     onlyView: false,
@@ -39,14 +38,6 @@ describe("ScanTicks as plain data", () => {
     expect(ScanTicks.afterPanelOpen(open)).toBe(open);
     expect(ScanTicks.afterPanelOpen(folded)).not.toBe(folded);
     expect(ScanTicks.afterPanelOpen(folded).folds).toEqual([]);
-  });
-
-  it("afterTickChange_analysis_returns_input", () => {
-    const start = ticks();
-
-    expect(
-      ScanTicks.afterTickChange(start, { kind: "analysis", ticked: false }),
-    ).toBe(start);
   });
 
   it("emptySuites_is_the_old_constant", () => {

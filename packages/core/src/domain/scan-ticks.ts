@@ -6,7 +6,6 @@ export type SuiteTickEntry = { ticked: string[]; known: string[] };
 
 export type ScanTicks = {
   describe: boolean;
-  analysis?: boolean;
   ticked: string[] | null;
   armed: string[];
   onlyView: boolean;
@@ -217,7 +216,6 @@ function onlyArmed(
 
 export type TickChange =
   | { kind: "describe"; ticked: boolean }
-  | { kind: "analysis"; ticked: boolean }
   | { kind: "onlyView"; on: boolean }
   | { kind: "fold"; sensor: string }
   | { kind: "open" }
@@ -235,8 +233,6 @@ function afterTickChange(ticks: ScanTicks, change: TickChange): ScanTicks {
   switch (change.kind) {
     case "describe":
       return { ...ticks, describe: change.ticked };
-    case "analysis":
-      return ticks;
     case "onlyView":
       return { ...ticks, onlyView: change.on };
     case "fold":

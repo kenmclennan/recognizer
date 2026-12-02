@@ -296,7 +296,7 @@ const SCENARIOS = (): Record<string, LookScenario> => {
       },
     ),
     running: made(crapFiles(RISK_VALUES, CURRENT), {
-      ticks: { describe: false, analysis: false, ticked: ["crap"] },
+      ticks: { describe: false, ticked: ["crap"] },
       programs: {
         "recognizer-sense-crap": heldProgram(
           appSensor("crap", false, false, () => ""),

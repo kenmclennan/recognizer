@@ -1,4 +1,3 @@
-import { corePublishedSensors } from "../../domain/configuration/published-keys.js";
 import type {
   ScanTicksRepository,
   StoredTicks,
@@ -11,7 +10,6 @@ export interface SuiteTicks {
 
 export interface StoredScanTicks {
   describe: boolean;
-  analysis: boolean;
   ticked: string[];
   onlyView: boolean;
   remembered: boolean;
@@ -21,7 +19,6 @@ export interface StoredScanTicks {
 
 export interface ScanTicksWrite {
   describe: boolean;
-  analysis?: boolean | null;
   ticked: string[];
   onlyView: boolean;
   suites?: Record<string, SuiteTicks> | null;
@@ -30,7 +27,6 @@ export interface ScanTicksWrite {
 
 const NONE: StoredScanTicks = {
   describe: false,
-  analysis: true,
   ticked: [],
   onlyView: false,
   remembered: false,
@@ -41,7 +37,6 @@ const NONE: StoredScanTicks = {
 interface HeldTicks {
   stored: StoredTicks;
   sensors: boolean | null;
-  legacy: boolean;
 }
 
 function isStrings(value: unknown): value is string[] {
@@ -85,8 +80,6 @@ function heldEntry(value: unknown): HeldTicks | null {
     return null;
   }
 
-  const legacy = Object.hasOwn(value, "analysis");
-  const analysis = value.analysis ?? true;
   const onlyView = value.only_view ?? false;
   const folds = value.folds ?? [];
   const suites = suitesOf(value.suites);
@@ -95,7 +88,6 @@ function heldEntry(value: unknown): HeldTicks | null {
   if (
     typeof value.describe !== "boolean" ||
     !isStrings(value.ticked) ||
-    typeof analysis !== "boolean" ||
     typeof onlyView !== "boolean" ||
     !isStrings(folds) ||
     suites === null ||
@@ -107,14 +99,12 @@ function heldEntry(value: unknown): HeldTicks | null {
   return {
     stored: {
       describe: value.describe,
-      ...(legacy ? { analysis } : {}),
       ticked: value.ticked,
       only_view: onlyView,
       suites,
       folds,
     },
     sensors,
-    legacy,
   };
 }
 
@@ -147,19 +137,7 @@ function visibleTicked(held: HeldTicks): string[] {
     return [];
   }
 
-  const { ticked, analysis } = held.stored;
-
-  if (!held.legacy) {
-    return ticked;
-  }
-
-  const published = corePublishedSensors();
-
-  if (analysis === false) {
-    return ticked.filter((name) => !published.includes(name));
-  }
-
-  return [...published.filter((name) => !ticked.includes(name)), ...ticked];
+  return held.stored.ticked;
 }
 
 export function readScanTicks(
@@ -182,7 +160,6 @@ export function readScanTicks(
 
   return {
     describe: stored.describe,
-    analysis: stored.analysis ?? true,
     ticked: visibleTicked(held),
     onlyView: stored.only_view,
     remembered: true,
@@ -204,9 +181,6 @@ export function writeScanTicks(
 
   all[folder] = {
     describe: ticks.describe,
-    ...(typeof ticks.analysis === "boolean"
-      ? { analysis: ticks.analysis }
-      : {}),
     ticked: ticks.ticked,
     only_view: ticks.onlyView,
     suites: ticks.suites ?? {},

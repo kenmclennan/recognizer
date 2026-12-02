@@ -221,24 +221,19 @@ describe("the structure part", () => {
       ],
     }),
   ]);
-  const keys = (sense: string[], analysis?: boolean) =>
+  const keys = (sense: string[]) =>
     partsOf(
       history,
       {
-        plan: {
-          describe: false,
-          sense,
-          ...(analysis === undefined ? {} : { analysis }),
-        },
+        plan: { describe: false, sense },
         work: { crap: 40 },
       },
       [STRUCTURE, CRAP],
     ).map((part) => part.key);
 
-  it("the structure part follows the sense list, not the analysis flag", () => {
-    expect(keys([], true)).not.toContain("structure");
-    expect(keys(["structure"], false)).toContain("structure");
+  it("the structure part follows the sense list", () => {
+    expect(keys([])).not.toContain("structure");
+    expect(keys(["structure"])).toContain("structure");
     expect(keys(["structure", "crap"])).toEqual(["structure", "crap"]);
-    expect(keys(["structure"])).toEqual(keys(["structure"], true));
   });
 });

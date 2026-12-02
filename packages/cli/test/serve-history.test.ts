@@ -288,7 +288,6 @@ describe("serve history", () => {
         serve.send("scan.start", {
           repository: root,
           describe: false,
-          analysis: false,
           sense: [],
         });
 
@@ -350,8 +349,7 @@ describe("serve history", () => {
         serve.send("scan.start", {
           repository: root,
           describe: false,
-          analysis: true,
-          sense: [],
+          sense: ["structure"],
         });
 
         await serve.until(() =>

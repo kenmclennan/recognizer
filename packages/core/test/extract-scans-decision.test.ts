@@ -18,7 +18,6 @@ function request(overrides: Partial<ScanRequest> = {}): ScanRequest {
     mode: "incremental",
     describe: false,
     sensors: null,
-    analysis: true,
     ignoreRetiredConfig: false,
     invocation: [],
     ...overrides,

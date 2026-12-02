@@ -47,6 +47,7 @@ const expected: Record<string, string[]> = {
     "scan-run-paths.ts",
     "scan-staging-adapter.ts",
     "scan-ticks-adapter.ts",
+    "scan-ticks-translator.ts",
     "scan-translator.ts",
     "setup-files-adapter.ts",
     "source-files-adapter.ts",

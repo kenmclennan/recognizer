@@ -15,7 +15,6 @@ function request(overrides: Partial<ScanRequest> = {}): ScanRequest {
     mode: "full",
     sensors: null,
     describe: false,
-    analysis: true,
     ignoreRetiredConfig: false,
     invocation: ["scan"],
     ...overrides,

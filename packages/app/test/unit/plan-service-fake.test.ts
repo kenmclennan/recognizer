@@ -58,7 +58,6 @@ const REQUEST: PlanRequest = {
   mode: "bring",
   ticks: {
     describe: true,
-    analysis: true,
     ticked: ["crap"],
     armed: ["mutation"],
     onlyView: false,
@@ -77,7 +76,6 @@ describe("plan service fake", () => {
     expect(view.intent).toEqual({
       describe: true,
       describeAll: false,
-      analysis: true,
       sense: ["crap", "mutation"],
       modules: ["a.py", "b.py"],
     });

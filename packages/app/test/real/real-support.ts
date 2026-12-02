@@ -89,7 +89,6 @@ export async function realRoot(
       }).map(([path, text]) => [path, text.replaceAll("__VITEST__", VITEST)]),
     ),
     ticked: options.ticked ?? [],
-    analysis: true,
     sensors: (options.ticked ?? []).length > 0,
   });
 
@@ -122,7 +121,7 @@ export async function scanToEnd(
     null,
     sense.length === 0
       ? undefined
-      : { ...OPEN_RUN, plan: { ...OPEN_RUN.plan, analysis: true, sense } },
+      : { ...OPEN_RUN, plan: { ...OPEN_RUN.plan, sense } },
   );
 
   const state = await untilHolds(

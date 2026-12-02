@@ -3,7 +3,6 @@ import { ScanTicks } from "../../src/index.js";
 
 const START: ScanTicks = {
   describe: false,
-  analysis: true,
   ticked: null,
   armed: [],
   onlyView: false,
@@ -69,17 +68,15 @@ describe("tick changes", () => {
     ).toEqual(["b"]);
   });
 
-  it("sets describe and only-view, ignores an analysis change, toggles a fold and closes folds on open", () => {
+  it("sets describe and only-view, toggles a fold and closes folds on open", () => {
     const set = ScanTicks.afterTickChanges(START, [
       { kind: "describe", ticked: true },
-      { kind: "analysis", ticked: false },
       { kind: "onlyView", on: true },
       { kind: "fold", sensor: "crap" },
     ]);
 
     expect(set).toMatchObject({
       describe: true,
-      analysis: START.analysis,
       onlyView: true,
       folds: ["crap"],
     });

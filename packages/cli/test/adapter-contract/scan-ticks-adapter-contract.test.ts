@@ -1,15 +1,12 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { readScanTicks, writeScanTicks } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { FakeScanTicks } from "../../../core/test/fakes/fake-scan-ticks.js";
 import { ScanTicksAdapter } from "../../src/adapters/filesystem/scan-ticks-adapter.js";
 import { ioOver } from "../app-settings-subject.js";
 import { realAppStateSubject } from "../app-state-subject.js";
-import {
-  scanTicksCases,
-  scanTicksLegacyCases,
-  TICKS,
-} from "../scan-ticks-cases.js";
+import { scanTicksCases, TICKS } from "../scan-ticks-cases.js";
 
 scanTicksCases("ScanTicks contract (fake)", () => {
   const fake = new FakeScanTicks();
@@ -27,21 +24,116 @@ scanTicksCases("ScanTicks contract (real adapter)", () =>
   realAppStateSubject("scan-ticks.json", (io) => new ScanTicksAdapter(io)),
 );
 
-scanTicksLegacyCases("ScanTicks contract (fake)", () => {
-  const fake = new FakeScanTicks();
+describe("ScanTicks contract (real adapter) legacy analysis key", () => {
+  const subjectHolding = (folders: Record<string, Record<string, unknown>>) => {
+    const subject = realAppStateSubject(
+      "scan-ticks.json",
+      (io) => new ScanTicksAdapter(io),
+    );
 
-  return {
-    repository: fake,
-    place: (text) => fake.place(text),
-    text: () =>
-      fake.text ?? (fake.value === null ? null : JSON.stringify(fake.value)),
-    leftovers: () => [],
+    subject.place(JSON.stringify(folders));
+
+    return subject;
   };
-});
 
-scanTicksLegacyCases("ScanTicks contract (real adapter)", () =>
-  realAppStateSubject("scan-ticks.json", (io) => new ScanTicksAdapter(io)),
-);
+  const readOf = (folders: Record<string, Record<string, unknown>>) => {
+    const read = readScanTicks(subjectHolding(folders).repository, "/repo");
+
+    expect(read.remembered).toBe(true);
+    expect(Object.hasOwn(read, "analysis")).toBe(false);
+
+    return read.ticked;
+  };
+
+  const entry = (over: Record<string, unknown>) => ({
+    "/repo": { describe: false, only_view: false, ...over },
+  });
+
+  it("a stored analysis false reads the structure sensor unticked", () => {
+    expect(
+      readOf(entry({ analysis: false, ticked: ["structure", "crap"] })),
+    ).toEqual(["crap"]);
+  });
+
+  it("a stored analysis true reads the structure sensor ticked", () => {
+    expect(readOf(entry({ analysis: true, ticked: ["crap"] }))).toEqual([
+      "structure",
+      "crap",
+    ]);
+    expect(
+      readOf(entry({ analysis: true, ticked: ["structure", "crap"] })),
+    ).toEqual(["structure", "crap"]);
+  });
+
+  it("a stored null analysis reads as true", () => {
+    expect(readOf(entry({ analysis: null, ticked: ["crap"] }))).toEqual([
+      "structure",
+      "crap",
+    ]);
+  });
+
+  it("a stored record with no analysis key reads ticked as stored", () => {
+    expect(readOf(entry({ ticked: ["structure", "crap"] }))).toEqual([
+      "structure",
+      "crap",
+    ]);
+  });
+
+  it("sensors false still reads nothing ticked", () => {
+    for (const analysis of [true, false]) {
+      expect(
+        readOf(
+          entry({ analysis, ticked: ["structure", "crap"], sensors: false }),
+        ),
+      ).toEqual([]);
+    }
+  });
+
+  it("a non-boolean analysis reads every folder as empty", () => {
+    const valid = { describe: false, only_view: false, ticked: ["crap"] };
+    const alone = subjectHolding({ "/a": valid });
+    const spoiled = subjectHolding({
+      "/a": valid,
+      "/repo": { ...valid, analysis: "yes" },
+    });
+
+    expect(readScanTicks(alone.repository, "/a").remembered).toBe(true);
+    expect(readScanTicks(spoiled.repository, "/a").remembered).toBe(false);
+  });
+
+  it("a stored analysis applies to its own folder only and a write elsewhere drops the key", () => {
+    const subject = subjectHolding({
+      "/a": {
+        describe: false,
+        only_view: false,
+        analysis: false,
+        ticked: ["structure", "crap"],
+      },
+      "/b": {
+        describe: false,
+        only_view: false,
+        analysis: true,
+        ticked: ["crap"],
+      },
+    });
+    const tickedOf = (folder: string) =>
+      readScanTicks(subject.repository, folder).ticked;
+
+    expect(tickedOf("/a")).toEqual(["crap"]);
+    expect(tickedOf("/b")).toEqual(["structure", "crap"]);
+
+    writeScanTicks(subject.repository, "/c", {
+      describe: false,
+      ticked: ["a"],
+      onlyView: false,
+    });
+
+    expect(tickedOf("/a")).toEqual(["crap"]);
+    expect(tickedOf("/b")).toEqual(["structure", "crap"]);
+    expect(tickedOf("/c")).toEqual(["a"]);
+    expect(subject.text()).not.toContain('"analysis"');
+  });
+});
 
 describe("ScanTicks contract (real adapter) file", () => {
   it("a store into a folder that does not exist yet creates it", () => {

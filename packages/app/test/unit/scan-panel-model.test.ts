@@ -710,7 +710,6 @@ describe("scanPanel row states", () => {
           config: configOf(suited),
           ticks: {
             describe: false,
-            analysis: true,
             ticked: [],
             armed: ["mutation"],
             onlyView: false,
@@ -1006,7 +1005,6 @@ describe("scanPanel ticks", () => {
       input({
         ticks: {
           describe: true,
-          analysis: true,
           ticked: ["structure", "alpha"],
           armed: ["crap"],
           onlyView: false,
@@ -1025,7 +1023,6 @@ describe("scanPanel ticks", () => {
       input({
         ticks: {
           describe: false,
-          analysis: true,
           ticked: null,
           armed: [],
           onlyView: false,
@@ -1070,7 +1067,6 @@ function phasesFor(
     plan: {
       describe: phases.describe,
       describeAll: false,
-      analysis: ticks.analysis,
       sense: phases.sense,
       modules: null,
       suites: phases.suites,
@@ -1090,7 +1086,6 @@ describe("phasesFor", () => {
     const { plan, dropped } = phasesFor(
       {
         describe: true,
-        analysis: true,
         ticked: ["duplication", "alpha", "ghost"],
         armed: [],
         onlyView: false,
@@ -1103,7 +1098,6 @@ describe("phasesFor", () => {
     expect(plan).toEqual({
       describe: true,
       describeAll: false,
-      analysis: true,
       sense: ["duplication", "alpha"],
       modules: null,
       suites: {},
@@ -1116,7 +1110,6 @@ describe("phasesFor", () => {
       phasesFor(
         {
           describe: false,
-          analysis: true,
           ticked: [],
           armed: ["crap"],
           onlyView: false,
@@ -1130,7 +1123,6 @@ describe("phasesFor", () => {
       phasesFor(
         {
           describe: false,
-          analysis: true,
           ticked: ["crap"],
           armed: [],
           onlyView: false,
@@ -1147,7 +1139,6 @@ describe("phasesFor", () => {
       phasesFor(
         {
           describe: false,
-          analysis: true,
           ticked: null,
           armed: [],
           onlyView: false,
@@ -1210,7 +1201,6 @@ describe("scanPanel only this view", () => {
   const view = { name: "engine-loop", modules: ["a.py"] };
   const ticked = (onlyView: boolean) => ({
     describe: true,
-    analysis: true,
     ticked: [],
     armed: ["mutation"],
     onlyView,
@@ -1348,7 +1338,6 @@ describe("scanPanel freshness", () => {
       ...allCurrent(["a.py", "b.py"]),
       ticks: {
         describe: true,
-        analysis: true,
         ticked: [],
         armed: ["crap"],
         onlyView: false,
@@ -1534,7 +1523,6 @@ describe("scanPanel freshness", () => {
       view: { name: "engine", modules: ["a.py"] },
       ticks: {
         describe: true,
-        analysis: true,
         ticked: [],
         armed: ["crap"],
         onlyView: true,
@@ -2041,7 +2029,6 @@ function refused(...list: PreflightGap[]): Partial<PanelInput> {
 
 const bothTicked = {
   describe: false,
-  analysis: true,
   ticked: [],
   armed: ["crap", "mutation"],
   onlyView: false,
@@ -2159,7 +2146,6 @@ describe("the run card", () => {
   it("names a help line for each sensor that reported a gap and for no other gap", () => {
     const ticks = {
       describe: true,
-      analysis: true,
       ticked: [],
       armed: ["crap", "mutation"],
       onlyView: false,
@@ -2383,7 +2369,6 @@ describe("scanPanel estimate line", () => {
       mutating({
         ticks: {
           describe: false,
-          analysis: true,
           ticked: [],
           armed: ["mutation", "crap"],
           onlyView: false,
@@ -2494,7 +2479,6 @@ describe("unregistered plugins", () => {
   it("keeps every tick and drops describe only when no describer is registered", () => {
     const given = ticks({
       describe: true,
-      analysis: true,
       ticked: ["alpha", "beta"],
       armed: ["crap", "mutation"],
       onlyView: true,

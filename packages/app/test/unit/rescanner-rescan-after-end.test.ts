@@ -10,7 +10,6 @@ afterEach(disposeRoots);
 
 const FRESH = {
   describe: false,
-  analysis: true,
   sensors: true,
   ticked: null,
   remembered: false,

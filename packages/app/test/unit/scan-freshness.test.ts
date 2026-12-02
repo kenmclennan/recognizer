@@ -103,7 +103,6 @@ describe("planFor", () => {
   ];
   const ticks: ScanTicks = {
     describe: true,
-    analysis: true,
     ticked: ["crap"],
     armed: ["mutation"],
     onlyView: false,
@@ -133,7 +132,6 @@ describe("planFor", () => {
     expect(planned.plan).toEqual({
       describe: true,
       describeAll: false,
-      analysis: true,
       sense: ["crap", "mutation"],
       modules: ["a.py", "b.py", "c.py"],
     });
@@ -151,7 +149,6 @@ describe("planFor", () => {
     const both: ScanTicks = {
       ...ticks,
       describe: false,
-      analysis: true,
       ticked: [],
       armed: ["mutation", "other"],
     };
@@ -197,7 +194,6 @@ describe("planFor", () => {
     expect(planned.plan).toEqual({
       describe: false,
       describeAll: false,
-      analysis: true,
       sense: ["crap"],
       modules: null,
     });
@@ -225,7 +221,6 @@ describe("planFor", () => {
     expect(planned.plan).toEqual({
       describe: false,
       describeAll: false,
-      analysis: true,
       sense: ["crap"],
       modules: null,
     });
@@ -308,7 +303,6 @@ describe("planFor", () => {
     expect(planned.plan).toEqual({
       describe: true,
       describeAll: true,
-      analysis: true,
       sense: ["crap", "mutation"],
       modules: ["a.py", "b.py"],
     });
@@ -325,7 +319,6 @@ describe("planFor", () => {
       "rescan",
       {
         describe: false,
-        analysis: true,
         ticked: [],
         armed: [],
         onlyView: false,
@@ -356,7 +349,6 @@ describe("a sensor-only gap", () => {
     );
   const ticks: ScanTicks = {
     describe: false,
-    analysis: true,
     ticked: ["crap"],
     armed: [],
     onlyView: false,

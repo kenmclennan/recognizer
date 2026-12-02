@@ -504,7 +504,6 @@ describe("the look root", () => {
         files: { [cachePath]: JSON.stringify(cached) },
         ticks: {
           describe: false,
-          analysis: true,
           sensors: true,
           ticked: null,
           remembered: false,

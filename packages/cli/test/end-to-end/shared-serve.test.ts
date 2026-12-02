@@ -13,7 +13,7 @@ import {
 
 const TIMEOUT = scaledTimeout(60_000);
 
-const START = { describe: false, analysis: false, sense: [] };
+const START = { describe: false, sense: [] };
 
 describe("the shared service", () => {
   it(

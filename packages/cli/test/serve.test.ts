@@ -36,15 +36,13 @@ function cacheOf(repository: string): string {
 const startOf = (repository: string, extra: Record<string, unknown> = {}) => ({
   repository,
   describe: false,
-  analysis: true,
-  sense: [],
+  sense: ["structure"],
   ...extra,
 });
 
 function ticks(over: Record<string, unknown> = {}) {
   return {
     describe: false,
-    analysis: true,
     ticked: [],
     armed: [],
     onlyView: false,
@@ -55,35 +53,16 @@ function ticks(over: Record<string, unknown> = {}) {
 }
 
 describe("recognizer serve: starting a scan", () => {
-  it("a start runs the structure sensor only when its row is in the sense list or analysis is explicitly true", () => {
+  it("a start runs the structure sensor only when its row is in the sense list", () => {
     const bare = parseStart({ repository: "/repo" });
-    const off = parseStart({ repository: "/repo", analysis: false });
-    const on = parseStart({ repository: "/repo", analysis: true });
-    const both = parseStart({
-      repository: "/repo",
-      analysis: true,
-      sense: ["crap"],
-    });
-    const once = parseStart({
-      repository: "/repo",
-      analysis: true,
-      sense: ["structure"],
-    });
     const named = parseStart({ repository: "/repo", sense: ["structure"] });
 
-    for (const none of [bare, off]) {
-      expect(none.request.sensors).toBeNull();
-      expect(none.pending.sense).toEqual([]);
-      expect(none.flags).not.toContain("--sense");
-    }
-
-    expect(on.request.sensors).toEqual([{ name: "structure" }]);
-    expect(on.flags).toEqual(["--json", "--sense", "structure"]);
-    expect(both.pending.sense).toEqual(["structure", "crap"]);
-    expect(once.pending.sense).toEqual(["structure"]);
+    expect(bare.request.sensors).toBeNull();
+    expect(bare.pending.sense).toEqual([]);
+    expect(bare.flags).not.toContain("--sense");
     expect(named.request.sensors).toEqual([{ name: "structure" }]);
 
-    for (const start of [bare, off, on, both, once, named]) {
+    for (const start of [bare, named]) {
       expect(Object.hasOwn(start.request, "analysis")).toBe(false);
       expect(Object.hasOwn(start.pending, "analysis")).toBe(false);
     }
@@ -93,7 +72,6 @@ describe("recognizer serve: starting a scan", () => {
     const start = parseStart({
       repository: "/repo",
       describe: "stale",
-      analysis: false,
       sense: ["crap", "mutation"],
       suites: { mutation: ["unit"] },
     });
@@ -115,8 +93,7 @@ describe("recognizer serve: starting a scan", () => {
     const start = parseStart({
       repository: "/repo",
       describe: "all",
-      analysis: true,
-      sense: [],
+      sense: ["structure"],
       modules: ["a", "b"],
     });
 
@@ -387,7 +364,7 @@ describe("recognizer serve: the wire", () => {
     const { root, repository } = typescriptScenario();
     const started = await root.call(
       "scan.start",
-      startOf(repository, { analysis: false }),
+      startOf(repository, { sense: [] }),
     );
 
     expect(typeof started.ok).toBe("string");
@@ -710,7 +687,7 @@ describe("recognizer serve: starting a scan, in process", () => {
     });
     const started = await root.call(
       "scan.start",
-      startOf(repository, { analysis: false, modules: ["sample"] }),
+      startOf(repository, { sense: [], modules: ["sample"] }),
     );
 
     await root.until(() => held.runs.get(repository));
@@ -747,7 +724,7 @@ describe("recognizer serve: starting a scan, in process", () => {
     });
     const started = await root.call(
       "scan.start",
-      startOf(repository, { analysis: false, modules: ["sample"] }),
+      startOf(repository, { sense: [], modules: ["sample"] }),
     );
 
     expect((await root.outcome(started.ok)).status).not.toBe("finished");
@@ -766,7 +743,7 @@ describe("recognizer serve: sensor refusals", () => {
     const { root, repository } = typescriptScenario({ sensors: ["crap"] });
     const started = await root.call(
       "scan.start",
-      startOf(repository, { analysis: false, sense: ["ghost"] }),
+      startOf(repository, { sense: ["ghost"] }),
     );
     const outcome = await root.outcome(started.ok);
 
@@ -799,7 +776,7 @@ describe("recognizer serve: stopping", () => {
     });
     const started = await root.call(
       "scan.start",
-      startOf(repository, { analysis: false }),
+      startOf(repository, { sense: [] }),
     );
     const plugin = await root.until(() => held.runs.get(repository));
 
@@ -813,14 +790,8 @@ describe("recognizer serve: stopping", () => {
 
   it("stopping_one_scan_leaves_the_other_running", async () => {
     const { held, root, first, second } = twoRepositories();
-    const one = await root.call(
-      "scan.start",
-      startOf(first, { analysis: false }),
-    );
-    const two = await root.call(
-      "scan.start",
-      startOf(second, { analysis: false }),
-    );
+    const one = await root.call("scan.start", startOf(first, { sense: [] }));
+    const two = await root.call("scan.start", startOf(second, { sense: [] }));
     const firstPlugin = await root.until(() => held.runs.get(first));
     const secondPlugin = await root.until(() => held.runs.get(second));
 
@@ -847,12 +818,9 @@ describe("recognizer serve: stopping", () => {
 
   it("stopping_one_scan_keeps_the_other_scans_temp_directories", async () => {
     const { held, root, first, second } = twoRepositories();
-    const one = await root.call(
-      "scan.start",
-      startOf(first, { analysis: false }),
-    );
+    const one = await root.call("scan.start", startOf(first, { sense: [] }));
 
-    await root.call("scan.start", startOf(second, { analysis: false }));
+    await root.call("scan.start", startOf(second, { sense: [] }));
 
     const firstPlugin = await root.until(() => held.runs.get(first));
     const secondPlugin = await root.until(() => held.runs.get(second));
@@ -877,7 +845,7 @@ describe("recognizer serve: stopping", () => {
     });
     const started = await root.call(
       "scan.start",
-      startOf(repository, { analysis: false }),
+      startOf(repository, { sense: [] }),
     );
 
     await root.until(() => held.runs.get(repository));
@@ -1259,7 +1227,6 @@ describe("the service built in process", () => {
       const started = await root.call("scan.start", {
         repository,
         describe: false,
-        analysis: false,
         sense: ["crap"],
       });
       const outcome = await root.outcome(started.ok);
@@ -1294,7 +1261,6 @@ describe("the service built in process", () => {
     const started = await root.call("scan.start", {
       repository,
       describe: false,
-      analysis: false,
       sense: ["crap", "mine"],
     });
     const outcome = await root.outcome(started.ok);
