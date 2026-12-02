@@ -2,10 +2,7 @@ import { buildFreshness } from "../../domain/freshness.js";
 import type { Repository } from "../../domain/repository.js";
 import { ResultFreshness } from "../../domain/run/result-freshness.js";
 import type { ResultEntry } from "../../domain/run/result-set.js";
-import {
-  freshnessScope,
-  sensorFreshness,
-} from "../sensing/sensor-freshness.js";
+import { FreshnessScope } from "../../domain/sensing/sensor-freshness.value-object.js";
 
 function latest(entries: readonly ResultEntry[]): ResultEntry | null {
   let chosen: ResultEntry | null = null;
@@ -50,20 +47,13 @@ export function workOutFreshness(
             : { tests: held.result.testsDigest }),
         };
   const hashes = structure.scannedHashes();
-  const known = sensorFreshness(
-    freshnessScope(
-      [...hashes.keys()],
-      structure,
-      buildFreshness(
-        structure,
-        currentTests ?? held?.result.testsDigest ?? null,
-      ),
-      edited,
-      added,
-    ),
-    measured,
-    scoped,
-  );
+  const known = FreshnessScope.of(
+    [...hashes.keys()],
+    structure,
+    buildFreshness(structure, currentTests ?? held?.result.testsDigest ?? null),
+    edited,
+    added,
+  ).freshnessOf(measured, scoped);
 
   return known.kind === "never-run"
     ? ResultFreshness.neverRun()

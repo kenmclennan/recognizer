@@ -3,8 +3,6 @@ packages/core/src/application/analysis/check-findings.ts
 packages/core/src/application/analysis/read-findings-files.ts
 packages/core/src/application/analysis/report-findings.ts
 packages/core/src/application/analysis/sense-structure.ts
-packages/core/src/application/sensing/measured-files.ts
-packages/core/src/application/sensing/missed-modules.ts
 packages/core/src/domain/configuration/retired-keys.specification.ts
 packages/core/src/domain/configuration/retired-keys.specification.ts
 packages/core/src/domain/configuration/retired-keys.specification.ts
@@ -19,3 +17,5 @@ packages/core/src/domain/plugin-order.ts
 packages/core/src/domain/run/run.ts
 packages/core/src/domain/run/run.ts
 packages/core/src/domain/run/run.ts
+packages/core/src/domain/sensing/measured-files.value-object.ts
+packages/core/src/domain/sensing/missed-modules-search.value-object.ts

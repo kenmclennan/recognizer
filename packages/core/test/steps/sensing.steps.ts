@@ -1,17 +1,20 @@
 import assert from "node:assert/strict";
 import { Given, Then, When } from "@cucumber/cucumber";
-import { planSensors } from "../../src/application/sensing/plan-sensors.js";
-import { readSensorRows } from "../../src/application/sensing/read-sensor-rows.js";
-import { selectSensors } from "../../src/application/sensing/select-sensors.js";
+import { PlanSensorsUseCase } from "../../src/application/sensing/plan-sensors/plan-sensors.use-case.js";
+import { SelectSensorsUseCase } from "../../src/application/sensing/select-sensors/select-sensors.use-case.js";
+import { SensorPlanningService } from "../../src/application/sensing/services/sensor-planning.service.js";
+import { SensorSelectionService } from "../../src/application/sensing/services/sensor-selection.service.js";
 import {
   InvalidRequest,
   PluginProgram,
+  ReadSensorRowsUseCase,
+  RepositoryRoot,
   SensorCommand,
   type SensorRequest,
 } from "../../src/index.js";
 import type { ScanWorld } from "../fakes/world.js";
 
-const ROOT = "/work/repository";
+const ROOT = RepositoryRoot.of("/work/repository");
 const SUITES_FILE = "suites.json";
 
 function names(text: string): string[] {
@@ -29,9 +32,13 @@ function request(text: string): "all" | SensorRequest[] {
 }
 
 function ports(world: ScanWorld) {
-  const { sensors, config, clock, catalog, files, findings } = world.fakes;
+  const { config, catalog, files } = world.fakes;
 
-  return { sensors, config, clock, catalog, files, findings };
+  return {
+    selection: new SelectSensorsUseCase(new SensorSelectionService(catalog)),
+    planning: new PlanSensorsUseCase(new SensorPlanningService(files)),
+    rows: new ReadSensorRowsUseCase(config, catalog),
+  };
 }
 
 function attempt(world: ScanWorld, work: () => void): void {
@@ -54,7 +61,7 @@ function select(world: ScanWorld): void {
   attempt(world, () => {
     const config = world.fakes.config.run();
 
-    world.trial.selection = selectSensors(ports(world), {
+    world.trial.selection = ports(world).selection.select({
       root: ROOT,
       config,
       limits: limits(world),
@@ -223,7 +230,7 @@ When(
     const selection = this.trial.selection;
 
     attempt(this, () => {
-      this.trial.plan = planSensors(ports(this), {
+      this.trial.plan = ports(this).planning.plan({
         selection,
         sense: this.trial.sense,
         config: this.fakes.config.run(),
@@ -235,7 +242,7 @@ When(
 );
 
 When("the sensor rows are read", function (this: ScanWorld) {
-  this.trial.rows = readSensorRows(ports(this), ROOT);
+  this.trial.rows = ports(this).rows.read(ROOT);
 });
 
 Then("no manifest was read", function (this: ScanWorld) {

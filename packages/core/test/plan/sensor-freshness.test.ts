@@ -1,12 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import {
-  buildFreshness,
-  freshnessScope,
-  gapOf,
-  modulesWithFunctions,
-  sensorFreshness,
-} from "../../src/index.js";
+import { buildFreshness, FreshnessScope } from "../../src/index.js";
 import { repositoryFromFacts, repositoryOf } from "../fakes/repository-of.js";
 
 const scanOf = repositoryOf;
@@ -18,20 +12,22 @@ const SCAN = scanOf({ "a.py": "ha", "b.py": "hb", "c.py": "hc" }, [
 ]);
 const MODULES = ["a.py", "b.py", "c.py"];
 const FRESH = buildFreshness(SCAN, "t1");
-const SCOPE = freshnessScope(MODULES, SCAN, FRESH);
+const SCOPE = FreshnessScope.of(MODULES, SCAN, FRESH);
 
-describe("sensorFreshness", () => {
+describe("FreshnessScope.freshnessOf", () => {
   it("is never-run without a findings document on an unscanned repository", () => {
-    const unscanned = freshnessScope([], scanOf({}, []), FRESH);
+    const unscanned = FreshnessScope.of([], scanOf({}, []), FRESH);
 
-    expect(sensorFreshness(unscanned, null, false)).toEqual({
+    expect(unscanned.freshnessOf(null, false)).toEqual({
       kind: "never-run",
     });
-    expect(gapOf({ kind: "never-run" }, MODULES)).toEqual(MODULES);
+    expect(FreshnessScope.gapOf({ kind: "never-run" }, MODULES)).toEqual(
+      MODULES,
+    );
   });
 
   it("marks every file out of date when the document has no inputs", () => {
-    expect(sensorFreshness(SCOPE, {}, false)).toEqual({
+    expect(SCOPE.freshnessOf({}, false)).toEqual({
       kind: "known",
       outOfDate: MODULES,
       missing: [],
@@ -41,7 +37,7 @@ describe("sensorFreshness", () => {
   it("marks every file out of date when the tests hash differs", () => {
     const measured = { inputs: { "a.py": "ha" }, tests: "other" };
 
-    expect(sensorFreshness(SCOPE, measured, false)).toMatchObject({
+    expect(SCOPE.freshnessOf(measured, false)).toMatchObject({
       outOfDate: MODULES,
     });
   });
@@ -49,7 +45,7 @@ describe("sensorFreshness", () => {
   it("counts a changed hash as out of date", () => {
     const measured = { inputs: { "a.py": "ha", "b.py": "old" }, tests: "t1" };
 
-    expect(sensorFreshness(SCOPE, measured, false)).toEqual({
+    expect(SCOPE.freshnessOf(measured, false)).toEqual({
       kind: "known",
       outOfDate: ["b.py"],
       missing: [],
@@ -59,7 +55,7 @@ describe("sensorFreshness", () => {
   it("does not count a file an unscoped sensor never listed", () => {
     const measured = { inputs: { "a.py": "ha" }, tests: "t1" };
 
-    expect(sensorFreshness(SCOPE, measured, false)).toEqual({
+    expect(SCOPE.freshnessOf(measured, false)).toEqual({
       kind: "known",
       outOfDate: [],
       missing: [],
@@ -69,7 +65,7 @@ describe("sensorFreshness", () => {
   it("counts a file with functions that the scoped sensor never listed as missing", () => {
     const measured = { inputs: { "a.py": "ha" }, tests: "t1" };
 
-    expect(sensorFreshness(SCOPE, measured, true)).toEqual({
+    expect(SCOPE.freshnessOf(measured, true)).toEqual({
       kind: "known",
       outOfDate: [],
       missing: ["b.py", "c.py"],
@@ -78,14 +74,14 @@ describe("sensorFreshness", () => {
 
   it("does not count a missing file that has no function", () => {
     const scan = scanOf({ "a.py": "ha", "b.py": "hb" }, ["a.py"]);
-    const scope = freshnessScope(
+    const scope = FreshnessScope.of(
       ["a.py", "b.py"],
       scan,
       buildFreshness(scan, "t1"),
     );
     const measured = { inputs: { "a.py": "ha" }, tests: "t1" };
 
-    expect(sensorFreshness(scope, measured, true)).toMatchObject({
+    expect(scope.freshnessOf(measured, true)).toMatchObject({
       missing: [],
     });
   });
@@ -95,24 +91,24 @@ describe("sensorFreshness", () => {
       inputs: { "a.py": "ha", "b.py": "changed" },
       tests: "t1",
     };
-    const result = sensorFreshness(SCOPE, measured, true);
+    const result = SCOPE.freshnessOf(measured, true);
 
     expect(result).toEqual({
       kind: "known",
       outOfDate: ["b.py"],
       missing: ["c.py"],
     });
-    expect(gapOf(result, MODULES)).toEqual(["b.py", "c.py"]);
+    expect(FreshnessScope.gapOf(result, MODULES)).toEqual(["b.py", "c.py"]);
   });
 
   it("ignores a file no scan hashes", () => {
-    const scope = freshnessScope([...MODULES, "ghost.py"], SCAN, FRESH);
+    const scope = FreshnessScope.of([...MODULES, "ghost.py"], SCAN, FRESH);
     const measured = {
       inputs: { "a.py": "ha", "b.py": "hb", "c.py": "hc", "ghost.py": "x" },
       tests: "t1",
     };
 
-    expect(sensorFreshness(scope, measured, true)).toMatchObject({
+    expect(scope.freshnessOf(measured, true)).toMatchObject({
       outOfDate: [],
       missing: [],
     });
@@ -124,15 +120,15 @@ describe("sensorFreshness", () => {
       tests: "t1",
     };
 
-    expect(sensorFreshness(SCOPE, measured, true)).toMatchObject({
+    expect(SCOPE.freshnessOf(measured, true)).toMatchObject({
       outOfDate: [],
       missing: [],
     });
   });
 });
 
-describe("sensorFreshness with an excluded file in inputs", () => {
-  const one = freshnessScope(
+describe("FreshnessScope.freshnessOf with an excluded file in inputs", () => {
+  const one = FreshnessScope.of(
     ["a.py"],
     scanOf({ "a.py": "ha" }, ["a.py"]),
     FRESH,
@@ -140,16 +136,16 @@ describe("sensorFreshness with an excluded file in inputs", () => {
 
   it("is neither missing nor out of date while its hash is current", () => {
     const measured = { inputs: { "a.py": "ha" }, tests: "t1" };
-    const result = sensorFreshness(one, measured, true);
+    const result = one.freshnessOf(measured, true);
 
     expect(result).toEqual({ kind: "known", outOfDate: [], missing: [] });
-    expect(gapOf(result, ["a.py"])).toEqual([]);
+    expect(FreshnessScope.gapOf(result, ["a.py"])).toEqual([]);
   });
 
   it("is out of date once its hash changed", () => {
     const measured = { inputs: { "a.py": "old" }, tests: "t1" };
 
-    expect(sensorFreshness(one, measured, true)).toEqual({
+    expect(one.freshnessOf(measured, true)).toEqual({
       kind: "known",
       outOfDate: ["a.py"],
       missing: [],
@@ -159,7 +155,7 @@ describe("sensorFreshness with an excluded file in inputs", () => {
   it("is missing when the document predates the change and lists no inputs", () => {
     const measured = { inputs: {}, tests: "t1" };
 
-    expect(sensorFreshness(one, measured, true)).toEqual({
+    expect(one.freshnessOf(measured, true)).toEqual({
       kind: "known",
       outOfDate: [],
       missing: ["a.py"],
@@ -169,7 +165,7 @@ describe("sensorFreshness with an excluded file in inputs", () => {
 
 const srcUrl = new URL("../../src/index.ts", import.meta.url).href;
 
-describe("sensorFreshness on committed content", () => {
+describe("FreshnessScope.freshnessOf on committed content", () => {
   it("leaves no file of the committed Mutation sample counted missing when its inputs list every file with a function", () => {
     const scan = repositoryFromFacts(
       JSON.parse(
@@ -180,15 +176,15 @@ describe("sensorFreshness on committed content", () => {
       ),
       "python",
     );
-    const withFunctions = [...modulesWithFunctions(scan)];
+    const withFunctions = [...FreshnessScope.modulesWithFunctions(scan)];
     const hashes = scan.scannedHashes();
     const inputs = Object.fromEntries(
       withFunctions.map((id) => [id, hashes.get(id) as string]),
     );
     const modules = scan.files.map(({ path }) => path);
-    const scope = freshnessScope(modules, scan, buildFreshness(scan, "t"));
+    const scope = FreshnessScope.of(modules, scan, buildFreshness(scan, "t"));
 
-    expect(sensorFreshness(scope, { inputs, tests: "t" }, true)).toEqual({
+    expect(scope.freshnessOf({ inputs, tests: "t" }, true)).toEqual({
       kind: "known",
       outOfDate: [],
       missing: [],

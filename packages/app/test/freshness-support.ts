@@ -6,8 +6,8 @@ import {
   type Finding,
   folderStandings,
   type HealthDisc,
+  MeasuredFiles,
   type ModuleStanding,
-  measuredFiles,
   moduleStandings,
   type PolicyRule,
   type Principle,
@@ -135,9 +135,7 @@ export function measuredFor(
   for (const document of documents) {
     const name = document.sensor.name;
 
-    measured[name] = measuredFiles(
-      repository,
-      policy,
+    measured[name] = new MeasuredFiles(repository, policy).of(
       name,
       documentFreshness(
         repository,

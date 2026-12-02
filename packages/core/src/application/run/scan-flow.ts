@@ -11,14 +11,14 @@ import {
 } from "../../domain/run/scan-request.js";
 import type { RunLogRepository } from "../../domain/run-log-repository.js";
 import type { ExtractOutcome } from "../../domain/scanning/extraction-request.value-object.js";
+import { InstallLines } from "../../domain/sensing/install-lines.value-object.js";
+import type { PlannedSensor } from "../../domain/sensing/sensor-plan.value-object.js";
 import type { Clock } from "../../domain/shared/clock.port.js";
 import type { Git } from "../../domain/shared/git.port.js";
 import type { ProcessControl } from "../../domain/shared/process.port.js";
 import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
 import type { HeldLock, ScanLock } from "../../domain/shared/scan-lock.port.js";
 import type { StructureRepository } from "../../domain/structure-repository.js";
-import { installLines } from "../sensing/install-lines.js";
-import type { PlannedSensor } from "../sensing/plan-sensors.js";
 import type { FlowContext } from "./internal/flow-context.js";
 import { RunRecorder } from "./internal/run-recorder.js";
 import type { RunPhases } from "./phases.js";
@@ -82,9 +82,14 @@ export function* scanFlow(
       located = phases.locateDescriber(root);
     }
 
-    const selection = phases.selectSensors({ root, config, limits, sense });
+    const selection = phases.selectSensors({
+      root: RepositoryRoot.of(root),
+      config,
+      limits,
+      sense,
+    });
 
-    install = installLines(selection, located);
+    install = InstallLines.of(selection, located).lines;
 
     const plan = phases.planSensors({
       selection,
@@ -245,7 +250,7 @@ export function* scanFlow(
     const later = [
       ...phases.findLanguageGaps(detected),
       ...phases.findReadinessGaps({
-        root,
+        root: RepositoryRoot.of(root),
         commit,
         sensors: ticked,
         limits,
@@ -296,7 +301,7 @@ export function* scanFlow(
         kind: "sense",
         invoke: () =>
           phases.runSensors({
-            root,
+            root: RepositoryRoot.of(root),
             selected,
             scope: request.modules,
             commit,

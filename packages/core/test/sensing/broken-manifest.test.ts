@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
-import type { SensingPorts } from "../../src/application/sensing/internal/sensing-ports.js";
-import { planSensors } from "../../src/application/sensing/plan-sensors.js";
-import { runSensors } from "../../src/application/sensing/run-sensors.js";
+import { PlanSensorsUseCase } from "../../src/application/sensing/plan-sensors/plan-sensors.use-case.js";
+import { SensorPlanningService } from "../../src/application/sensing/services/sensor-planning.service.js";
 import {
   type Config,
   ConfigDocument,
   type InstalledRead,
   type PhaseRecorder,
+  RepositoryRoot,
   type RunEntry,
+  RunSensorsUseCase,
   type ScanSink,
+  SensorRunService,
 } from "../../src/index.js";
 import { createFakes } from "../fakes/container.js";
 import { repositoryOf } from "../fakes/repository-of.js";
@@ -49,14 +51,12 @@ function installed(): InstalledRead {
 }
 
 function planFor(suitesFile: string | undefined) {
-  const ports = {
-    files: {
-      read: () => ({ ok: true, text: JSON.stringify({ alpha: ["unit"] }) }),
-      absolute: (file: string) => file,
-    },
-  } as unknown as SensingPorts;
+  const planning = new SensorPlanningService({
+    readJson: () => ({ kind: "read", value: { alpha: ["unit"] } }),
+    absolute: (file: string) => file,
+  });
 
-  return planSensors(ports, {
+  return new PlanSensorsUseCase(planning).plan({
     selection: {
       selected: [
         { name: "alpha", command: ALPHA, manifest: ["typo-manifest"] },
@@ -108,15 +108,15 @@ describe("a sensor whose manifest command fails", () => {
       held: false,
     });
 
-    const ports = {
+    const running = new SensorRunService({
       sensors: fakes.sensors,
       clock: fakes.clock,
       findings: fakes.findings,
-    } as unknown as SensingPorts;
+    });
     const plan = planFor(undefined);
 
-    await runSensors(ports, {
-      root: "/work/repository",
+    await new RunSensorsUseCase(running).run({
+      root: RepositoryRoot.of("/work/repository"),
       selected: plan.selected,
       scope: undefined,
       commit: "c0ffee",

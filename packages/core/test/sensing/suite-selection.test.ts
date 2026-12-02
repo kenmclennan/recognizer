@@ -1,7 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { InvalidRequest, parseSuiteSelection } from "../../src/index.js";
+import {
+  InvalidRequest,
+  SuiteSelection,
+  type SuiteSelectionSensor,
+} from "../../src/index.js";
 
-describe("parseSuiteSelection", () => {
+function parseSuiteSelection(
+  text: string,
+  configured: readonly string[],
+  sensors: readonly SuiteSelectionSensor[],
+): Record<string, string[]> {
+  let value: unknown;
+
+  try {
+    value = JSON.parse(text);
+  } catch (error) {
+    throw SuiteSelection.invalidJson((error as Error).message);
+  }
+
+  return SuiteSelection.of(value, configured, sensors).chosen;
+}
+
+describe("SuiteSelection.of", () => {
   const configured = ["unit", "web"];
   const sensors = [
     { name: "crap", runsTests: true },

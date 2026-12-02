@@ -1,7 +1,8 @@
 import {
   InvalidRequest,
-  parseSuiteSelection,
   RequestedSensors,
+  SuiteSelection,
+  type SuiteSelectionSensor,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { InputError } from "../src/errors.js";
@@ -11,6 +12,22 @@ import {
   phaseLine,
   summaryLine,
 } from "../src/scan-phases.js";
+
+function parseSuiteSelection(
+  text: string,
+  configured: readonly string[],
+  sensors: readonly SuiteSelectionSensor[],
+): Record<string, string[]> {
+  let value: unknown;
+
+  try {
+    value = JSON.parse(text);
+  } catch (error) {
+    throw SuiteSelection.invalidJson((error as Error).message);
+  }
+
+  return SuiteSelection.of(value, configured, sensors).chosen;
+}
 
 describe("parseScanArgs", () => {
   it("takes no phase flag by default", () => {
@@ -241,7 +258,7 @@ describe("parseScanArgs --suites", () => {
   });
 });
 
-describe("parseSuiteSelection", () => {
+describe("SuiteSelection.of", () => {
   const configured = ["unit", "web"];
   const sensors = [
     { name: "crap", runsTests: true },

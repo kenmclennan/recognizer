@@ -278,10 +278,11 @@ describe("runSensors ceiling", () => {
       const { createPluginLimits } = await import("${dist}/plugin-run.js");
       const io = nodeIo();
       const findings = new FindingsAdapter(io);
-      await core.runSensors(
-        { sensors: new SensorsAdapter(io, findings), findings, clock: new ClockAdapter(io) },
+      await new core.RunSensorsUseCase(
+        new core.SensorRunService({ sensors: new SensorsAdapter(io, findings), findings, clock: new ClockAdapter(io) }),
+      ).run(
         {
-          root: process.cwd(),
+          root: core.RepositoryRoot.of(process.cwd()),
           commit: "abc123",
           repository: core.Repository.empty,
           selected: [{ name: "slow", command: ["sh", "-c", "sleep ${marker} & wait"], runsTests: false, scoped: false }],

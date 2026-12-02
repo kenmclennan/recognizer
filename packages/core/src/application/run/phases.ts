@@ -16,15 +16,18 @@ import type {
   ScannerDiscovery,
   ScannerSetup,
 } from "../../domain/scanning/scanners.port.js";
-import type { CommitGapsInput } from "../sensing/find-commit-gaps.js";
-import type { ProgramGapsInput } from "../sensing/find-program-gaps.js";
-import type { ReadinessInput } from "../sensing/find-readiness-gaps.js";
-import type { SensorPlan, SensorPlanInput } from "../sensing/plan-sensors.js";
-import type { RunSensorsInput } from "../sensing/run-sensors.js";
 import type {
+  CommitGapsInput,
+  ProgramGapsInput,
+  ReadinessInput,
+} from "../../domain/sensing/sensor-gaps.value-object.js";
+import type {
+  SensorPlan,
+  SensorPlanInput,
   SensorSelection,
   SensorSelectionInput,
-} from "../sensing/select-sensors.js";
+} from "../../domain/sensing/sensor-plan.value-object.js";
+import type { RunSensorsInput } from "../../domain/sensing/sensor-run.value-object.js";
 
 export interface RunPhases {
   discoverScanners(): ScannerDiscovery;

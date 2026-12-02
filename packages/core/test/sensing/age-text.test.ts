@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { ageText } from "../../src/index.js";
+import { Age } from "../../src/index.js";
 
 const MINUTE = 60000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-describe("ageText", () => {
+describe("Age.text", () => {
   it.each([
     [0, "just now"],
     [MINUTE - 1, "just now"],
@@ -17,8 +17,8 @@ describe("ageText", () => {
     [DAY, "1 day ago"],
     [3 * DAY, "3 days ago"],
   ])("reads %i ms in the long style as %s", (ms, text) => {
-    expect(ageText(0, ms)).toBe(text);
-    expect(ageText(0, ms, "long")).toBe(text);
+    expect(new Age(0, ms).text()).toBe(text);
+    expect(new Age(0, ms).text("long")).toBe(text);
   });
 
   it.each([
@@ -31,11 +31,11 @@ describe("ageText", () => {
     [DAY, "1d"],
     [3 * DAY, "3d"],
   ])("reads %i ms in the short style as %s", (ms, text) => {
-    expect(ageText(0, ms, "short")).toBe(text);
+    expect(new Age(0, ms).text("short")).toBe(text);
   });
 
   it("never goes negative in either style", () => {
-    expect(ageText(5000, 0)).toBe("just now");
-    expect(ageText(5 * MINUTE, 0, "short")).toBe("now");
+    expect(new Age(5000, 0).text()).toBe("just now");
+    expect(new Age(5 * MINUTE, 0).text("short")).toBe("now");
   });
 });

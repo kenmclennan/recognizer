@@ -5,6 +5,7 @@ import {
   Repository,
   PolicyRule as Rule,
   type Say,
+  SensorResultsWiring,
 } from "../../src/index.js";
 import { createFakes, type Fakes } from "../fakes/container.js";
 import { edge, repositoryWith } from "../fakes/dependency-of.js";
@@ -39,15 +40,10 @@ export function breaching(commit: string | null = null): Repository {
 export function checkPortsOf(fakes: Fakes): CheckPorts {
   return {
     analysis: fakes.analysis,
-    catalog: fakes.catalog,
-    findings: fakes.findings,
     policy: fakes.policy,
     baselines: fakes.baseline,
-    source: fakes.source,
-    repositoryFiles: fakes.repositoryFiles,
-    digest: fakes.digest,
-    testReports: fakes.testReports,
     languages: fakes.languages,
+    results: new SensorResultsWiring(fakes).reader(),
   };
 }
 

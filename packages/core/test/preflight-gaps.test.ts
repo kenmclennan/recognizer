@@ -1,19 +1,40 @@
 import { describe, expect, it } from "vitest";
 import { FindDescriberGapsUseCase } from "../src/application/describing/find-describer-gaps/find-describer-gaps.use-case.js";
-import { findCommitGaps } from "../src/application/sensing/find-commit-gaps.js";
-import { findProgramGaps } from "../src/application/sensing/find-program-gaps.js";
-import { findReadinessGaps } from "../src/application/sensing/find-readiness-gaps.js";
+import { FindCommitGapsUseCase } from "../src/application/sensing/find-commit-gaps/find-commit-gaps.use-case.js";
+import { FindProgramGapsUseCase } from "../src/application/sensing/find-program-gaps/find-program-gaps.use-case.js";
+import { FindReadinessGapsUseCase } from "../src/application/sensing/find-readiness-gaps/find-readiness-gaps.use-case.js";
 import {
+  type CommitGapsInput,
   DetectedLanguages,
   NONE_REGISTERED,
   type PluginLimits,
+  type ProgramGapsInput,
+  type ReadinessInput,
   RepositoryRoot,
   type SensorReport,
+  type Sensors,
 } from "../src/index.js";
 import { createFakes, scanOver } from "./fakes/container.js";
 
 const SENSE = ["recognizer", "sense", ""].join("-");
 const DESCRIBE = ["recognizer", "describe", ""].join("-");
+
+const findCommitGaps = (input: CommitGapsInput) =>
+  new FindCommitGapsUseCase().find(input);
+
+const findProgramGaps = (
+  ports: { sensors: Sensors },
+  input: ProgramGapsInput,
+) => new FindProgramGapsUseCase(ports.sensors).find(input);
+
+const findReadinessGaps = (
+  ports: { sensors: Sensors },
+  input: Omit<ReadinessInput, "root"> & { root: string },
+) =>
+  new FindReadinessGapsUseCase(ports.sensors).find({
+    ...input,
+    root: RepositoryRoot.of(input.root),
+  });
 
 const FIRST_COMMIT =
   "make the first commit (git add the files, then git commit)";

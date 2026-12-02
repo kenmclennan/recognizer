@@ -122,30 +122,6 @@ packages/core/src/application/run/ports/scope-staging.ts: not a .use-case.ts, .p
 packages/core/src/application/run/read-results-answer.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/run/scan-flow.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/run/work-out-freshness.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/sensing/find-commit-gaps.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/sensing/find-missed-modules.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/sensing/find-program-gaps.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/sensing/find-readiness-gaps.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/sensing/find-sensor-gaps.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/sensing/install-lines.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/sensing/internal/sensing-ports.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/sensing/measured-files.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/sensing/missed-modules.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/sensing/plan-sensors.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/sensing/ports/scan-staging.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/sensing/ports/selection-files.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/sensing/ports/sensor-catalog.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/sensing/ports/sensors.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/sensing/read-run-config.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/sensing/read-sensor-results.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/sensing/read-sensor-rows.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/sensing/replay-scan.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/sensing/run-sensors.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/sensing/select-sensors.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/sensing/sense-one.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/sensing/sensor-freshness.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/sensing/suite-fold.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/sensing/suite-state.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/domain/accumulated-document.ts: no domain role suffix
 packages/core/src/domain/analysis/complexity/count.ts: no domain role suffix
 packages/core/src/domain/analysis/duplication/carry.ts: no domain role suffix
@@ -251,9 +227,6 @@ packages/core/src/domain/scan-sink.ts: no domain role suffix
 packages/core/src/domain/scan-status.ts: no domain role suffix
 packages/core/src/domain/scan-ticks.ts: no domain role suffix
 packages/core/src/domain/sealed-hierarchy.ts: no domain role suffix
-packages/core/src/domain/sensing/recorded-run.ts: no domain role suffix
-packages/core/src/domain/sensing/result-accumulator.ts: no domain role suffix
-packages/core/src/domain/sensing/suite-selection.ts: no domain role suffix
 packages/core/src/domain/sensor-findings.ts: no domain role suffix
 packages/core/src/domain/sensor-program.ts: no domain role suffix
 packages/core/src/domain/sensor-request.ts: no domain role suffix

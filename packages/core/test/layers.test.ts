@@ -276,7 +276,6 @@ describe("core layers", () => {
     const named = [
       "analysis/ports/analysis.ts",
       "analysis/ports/published-languages.ts",
-      "sensing/ports/sensors.ts",
       "run/ports/scan.ts",
     ];
     const domainNamed = [
@@ -299,6 +298,7 @@ describe("core layers", () => {
     }
 
     expect(existsSync(join(domain, "scanning/scanners.port.ts"))).toBe(true);
+    expect(existsSync(join(domain, "sensing/sensors.port.ts"))).toBe(true);
 
     for (const port of [
       ...domainNamed,
@@ -408,8 +408,8 @@ describe("core layers", () => {
     ).toBe(false);
     expect(
       baselinedUseCaseImport(
-        "analysis/check-repository.ts",
-        "../sensing/read-sensor-results.js",
+        "run/read-results-answer.ts",
+        "../analysis/sensors-in-effect.js",
       ),
     ).toBe(true);
     expect(

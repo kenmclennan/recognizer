@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
-import type { SensingPorts } from "../../src/application/sensing/internal/sensing-ports.js";
-import { runSensors } from "../../src/application/sensing/run-sensors.js";
-import type {
-  PhaseRecorder,
-  PlannedSensor,
-  RunEntry,
-  ScanSink,
-  SensorFindings,
-  SuiteResult,
+import {
+  type PhaseRecorder,
+  type PlannedSensor,
+  RepositoryRoot,
+  type RunEntry,
+  RunSensorsUseCase,
+  type ScanSink,
+  type SensorFindings,
+  SensorRunService,
+  type SuiteResult,
 } from "../../src/index.js";
 import { createFakes } from "../fakes/container.js";
 import { repositoryOf } from "../fakes/repository-of.js";
@@ -53,14 +54,14 @@ function sensing(
     });
   }
 
-  const ports = {
+  const running = new SensorRunService({
     sensors: fakes.sensors,
     clock: fakes.clock,
     findings: fakes.findings,
-  } as unknown as SensingPorts;
+  });
   const run = (modified: boolean | null = false) =>
-    runSensors(ports, {
-      root: "/work/repository",
+    new RunSensorsUseCase(running).run({
+      root: RepositoryRoot.of("/work/repository"),
       selected,
       scope: undefined,
       commit: "c0ffee",

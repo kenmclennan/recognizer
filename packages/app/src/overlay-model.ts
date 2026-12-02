@@ -1,4 +1,4 @@
-import { ageText } from "@recognizer/core";
+import { Age } from "@recognizer/core";
 import { moduleOf, type Overlay } from "recognizer";
 import {
   type FreshnessModel,
@@ -190,7 +190,7 @@ export function freshnessNote(
 export function groupHeader(group: OverlayGroup, now: number): string {
   return group.measuredAt === null
     ? ""
-    : `${group.verb} ${ageText(group.measuredAt, now)}`;
+    : `${group.verb} ${new Age(group.measuredAt, now).text()}`;
 }
 
 export function buildOverlayModel(

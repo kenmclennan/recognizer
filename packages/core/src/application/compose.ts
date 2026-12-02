@@ -24,6 +24,10 @@ import type {
   Scanners,
   SyncScanners,
 } from "../domain/scanning/scanners.port.js";
+import type { ScanStaging } from "../domain/sensing/scan-staging.port.js";
+import type { SelectionFiles } from "../domain/sensing/selection-files.port.js";
+import type { SensorCatalog } from "../domain/sensing/sensor-catalog.port.js";
+import type { Sensors } from "../domain/sensing/sensors.port.js";
 import type { Clock } from "../domain/shared/clock.port.js";
 import type { Git } from "../domain/shared/git.port.js";
 import type { ProcessControl, Say } from "../domain/shared/process.port.js";
@@ -35,12 +39,14 @@ import type { Changes } from "../domain/visualisation/changes.port.js";
 import type { HistoricalScanRepository } from "../domain/visualisation/historical-scan.repository.js";
 import type { ViewRepository } from "../domain/visualisation/view.repository.js";
 import type { Windows } from "../domain/visualisation/windows.port.js";
+import { violationOf } from "./analysis/check-findings.js";
 import {
   type CheckReport,
   type CheckRequest,
   checkRepository,
   refuseBadCheckRequest,
 } from "./analysis/check-repository.js";
+import { gatherFindingsFiles } from "./analysis/gather-findings-files.js";
 import type { Analysis } from "./analysis/ports/analysis.js";
 import type { Digest } from "./analysis/ports/digest.js";
 import type { GrammarRules } from "./analysis/ports/grammar-rules.js";
@@ -52,7 +58,11 @@ import {
   type ReportOutcome,
   reportFindings,
 } from "./analysis/report-findings.js";
-import { testsHashOf } from "./analysis/tests-hash.js";
+import {
+  currentTestsHash,
+  type TestsHashPorts,
+  testsHashOf,
+} from "./analysis/tests-hash.js";
 import type { AddForbidRequest } from "./configuration/add-forbid/add-forbid.port.js";
 import { AddForbidUseCase } from "./configuration/add-forbid/add-forbid.use-case.js";
 import type { ApplySetupInput } from "./configuration/apply-setup/apply-setup.port.js";
@@ -104,20 +114,27 @@ import { FindLanguageGapsUseCase } from "./scanning/find-language-gaps/find-lang
 import { ReadCachedScansUseCase } from "./scanning/read-cached-scans/read-cached-scans.use-case.js";
 import { ReadScannerSetupUseCase } from "./scanning/read-scanner-setup/read-scanner-setup.use-case.js";
 import type { ExtractionPorts } from "./scanning/services/extraction-process.service.js";
-import { findCommitGaps } from "./sensing/find-commit-gaps.js";
-import { findMissedModules } from "./sensing/find-missed-modules.js";
-import { findProgramGaps } from "./sensing/find-program-gaps.js";
-import { findReadinessGaps } from "./sensing/find-readiness-gaps.js";
-import { findSensorGaps } from "./sensing/find-sensor-gaps.js";
-import type { SensingPorts } from "./sensing/internal/sensing-ports.js";
-import { planSensors } from "./sensing/plan-sensors.js";
-import type { SelectionFiles } from "./sensing/ports/selection-files.js";
-import type { SensorCatalog } from "./sensing/ports/sensor-catalog.js";
-import type { Sensors } from "./sensing/ports/sensors.js";
-import { readRunConfig } from "./sensing/read-run-config.js";
-import { readSensorRows } from "./sensing/read-sensor-rows.js";
-import { runSensors } from "./sensing/run-sensors.js";
-import { selectSensors } from "./sensing/select-sensors.js";
+import { FindCommitGapsUseCase } from "./sensing/find-commit-gaps/find-commit-gaps.use-case.js";
+import { FindMissedModulesUseCase } from "./sensing/find-missed-modules/find-missed-modules.use-case.js";
+import { FindProgramGapsUseCase } from "./sensing/find-program-gaps/find-program-gaps.use-case.js";
+import { FindReadinessGapsUseCase } from "./sensing/find-readiness-gaps/find-readiness-gaps.use-case.js";
+import { FindSensorGapsUseCase } from "./sensing/find-sensor-gaps/find-sensor-gaps.use-case.js";
+import { PlanSensorsUseCase } from "./sensing/plan-sensors/plan-sensors.use-case.js";
+import { ReadRunConfigUseCase } from "./sensing/read-run-config/read-run-config.use-case.js";
+import type { ReadSensorResults } from "./sensing/read-sensor-results/read-sensor-results.port.js";
+import { ReadSensorResultsUseCase } from "./sensing/read-sensor-results/read-sensor-results.use-case.js";
+import { ReadSensorRowsUseCase } from "./sensing/read-sensor-rows/read-sensor-rows.use-case.js";
+import type { ReplaySensors } from "./sensing/replay-sensors/replay-sensors.port.js";
+import { ReplaySensorsUseCase } from "./sensing/replay-sensors/replay-sensors.use-case.js";
+import { RunSensorsUseCase } from "./sensing/run-sensors/run-sensors.use-case.js";
+import { SelectSensorsUseCase } from "./sensing/select-sensors/select-sensors.use-case.js";
+import { SensorPlanningService } from "./sensing/services/sensor-planning.service.js";
+import {
+  type SensorFindingsFiles,
+  SensorResultsService,
+} from "./sensing/services/sensor-results.service.js";
+import { SensorRunService } from "./sensing/services/sensor-run.service.js";
+import { SensorSelectionService } from "./sensing/services/sensor-selection.service.js";
 import { InstalledSensorsService } from "./services/installed-sensors.service.js";
 import { AddToViewUseCase } from "./visualisation/add-to-view/add-to-view.use-case.js";
 import { AskCallersUseCase } from "./visualisation/ask-callers/ask-callers.use-case.js";
@@ -190,18 +207,85 @@ function runPorts(ports: CommonPorts): RunPorts {
   };
 }
 
+export interface SensingServicePorts {
+  sensors: Sensors;
+  catalog: SensorCatalog;
+  files: SelectionFiles;
+  config: ConfigRepository;
+  findings: FindingsRepository;
+  clock: Clock;
+}
+
+export class SensingServices {
+  readonly selection: SensorSelectionService;
+  readonly planning: SensorPlanningService;
+  readonly running: SensorRunService;
+
+  constructor(private readonly ports: SensingServicePorts) {
+    this.selection = new SensorSelectionService(ports.catalog);
+    this.planning = new SensorPlanningService(ports.files);
+    this.running = new SensorRunService(ports);
+  }
+
+  replay(
+    process: Pick<ProcessControl, "limits">,
+    staging: ScanStaging,
+    results: SensorResultsService,
+  ): ReplaySensors {
+    return new ReplaySensorsUseCase({
+      catalog: this.ports.catalog,
+      config: this.ports.config,
+      process,
+      selection: this.selection,
+      planning: this.planning,
+      running: this.running,
+      results,
+      staging,
+    });
+  }
+}
+
+export interface SensorResultsWiringPorts extends TestsHashPorts {
+  catalog: Pick<SensorCatalog, "sensorsInEffect">;
+  findings: Pick<FindingsRepository, "readAll" | "readOverlays">;
+}
+
+export class SensorResultsWiring {
+  constructor(private readonly ports: SensorResultsWiringPorts) {}
+
+  service(): SensorResultsService {
+    return new SensorResultsService({
+      catalog: this.ports.catalog,
+      findings: this.ports.findings,
+      files: this.files(),
+    });
+  }
+
+  reader(): ReadSensorResults {
+    return new ReadSensorResultsUseCase(this.service());
+  }
+
+  private files(): SensorFindingsFiles {
+    const ports = this.ports;
+
+    return {
+      gather: (say, root, repository, allowed) =>
+        gatherFindingsFiles(ports, say, root, repository, {
+          skip: [],
+          allowed,
+        }),
+      violationKeys: (sensor, record) => violationOf(sensor, record).keys,
+      testsHash: (root, repository) =>
+        currentTestsHash(ports, root, repository),
+    };
+  }
+}
+
 function bindDecisions(
   ports: CommonPorts,
   scanning: ExtractionPorts,
 ): Omit<RunPhases, "extractScans"> {
-  const sensing: SensingPorts = {
-    sensors: ports.sensors,
-    config: ports.config,
-    clock: ports.clock,
-    catalog: ports.catalog,
-    files: ports.files,
-    findings: ports.findings,
-  };
+  const sensing = new SensingServices(ports);
   const describing = {
     describer: ports.describer,
     confirm: ports.confirm,
@@ -215,13 +299,18 @@ function bindDecisions(
     readScannerSetup: (root) =>
       new ReadScannerSetupUseCase(scanning.config).read(root),
     readRunConfig: (root, skipRetired) =>
-      readRunConfig(sensing, root, skipRetired),
+      new ReadRunConfigUseCase(ports.config).read(
+        RepositoryRoot.of(root),
+        skipRetired,
+      ),
     locateDescriber: (root) =>
       new LocateDescriberUseCase(ports.describer).locate(
         RepositoryRoot.of(root),
       ),
-    selectSensors: (input) => selectSensors(sensing, input),
-    planSensors: (input) => planSensors(sensing, input),
+    selectSensors: (input) =>
+      new SelectSensorsUseCase(sensing.selection).select(input),
+    planSensors: (input) =>
+      new PlanSensorsUseCase(sensing.planning).plan(input),
     detectLanguages: (input) =>
       new DetectLanguagesUseCase(scanning.scanners).detect(input),
     findLanguageGaps: (detected) =>
@@ -231,16 +320,18 @@ function bindDecisions(
         describer,
         RepositoryRoot.of(root),
       ),
-    findCommitGaps: (input) => findCommitGaps(input),
+    findCommitGaps: (input) => new FindCommitGapsUseCase().find(input),
     findDescriberGaps: (input) =>
       new FindDescriberGapsUseCase(ports.describer).find(input),
-    findProgramGaps: (input) => findProgramGaps(sensing, input),
+    findProgramGaps: (input) =>
+      new FindProgramGapsUseCase(ports.sensors).find(input),
     isDescriberRegistered: (located) =>
       new IsDescriberRegisteredUseCase().isRegistered(located),
-    findReadinessGaps: (input) => findReadinessGaps(sensing, input),
+    findReadinessGaps: (input) =>
+      new FindReadinessGapsUseCase(ports.sensors).find(input),
     describeFiles: (input) =>
       new DescribeFilesUseCase(describing).describe(input),
-    runSensors: (input) => runSensors(sensing, input),
+    runSensors: (input) => new RunSensorsUseCase(sensing.running).run(input),
   };
 }
 
@@ -271,7 +362,9 @@ function planningOver(
     },
     sensors: {
       registered: (root) =>
-        readSensorRows({ config: ports.config, catalog: ports.catalog }, root),
+        new ReadSensorRowsUseCase(ports.config, ports.catalog).read(
+          RepositoryRoot.of(root),
+        ),
     },
     ...(live === undefined ? {} : { liveRows: live }),
   };
@@ -289,11 +382,21 @@ function planPhasesOver(ports: PlanningPorts): PlanPhases {
     readModules: (root) =>
       ports.structure.read(root).files.map(({ path }) => path),
     findSensorGaps: (root, rows, modules, edited, added) =>
-      findSensorGaps(ports, root, rows, modules, edited, added),
+      new FindSensorGapsUseCase(ports).find(
+        RepositoryRoot.of(root),
+        rows,
+        modules,
+        edited,
+        added,
+      ),
     findDescribeGap: (root, modules) =>
       new FindDescribeGapUseCase(ports).find(RepositoryRoot.of(root), modules),
     findMissedModules: (root, rows, found) =>
-      findMissedModules(ports, root, rows, found),
+      new FindMissedModulesUseCase(ports).find(
+        RepositoryRoot.of(root),
+        rows,
+        found,
+      ),
     ...(ports.liveRows === undefined
       ? {}
       : { liveRowFacts: liveFactsOf(ports.liveRows) }),
@@ -453,7 +556,12 @@ export function checkRepositoryFresh(
     request.root,
   );
 
-  return checkRepository(ports, say, request, repository);
+  return checkRepository(
+    { ...ports, results: new SensorResultsWiring(ports).reader() },
+    say,
+    request,
+    repository,
+  );
 }
 
 export function reportFindingsFresh(

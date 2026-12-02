@@ -1,14 +1,13 @@
 import {
-  ageText,
+  Age,
   type DescribeAsk,
   type DescribeHalt,
   type DescriptionLines,
   type Diagnosis,
   type DocumentFreshness,
   type Repository,
+  SuiteFold,
   type SuiteRunning,
-  suiteFold,
-  suiteRows,
 } from "@recognizer/core";
 import type { PlanRequest, ScanPlanView } from "recognizer";
 import {
@@ -390,7 +389,7 @@ function reportRows(sensors: SensorStatus[], now: number): ReportRow[] {
         name: one.name,
         chip: Number.isNaN(when)
           ? "reported"
-          : `reported ${ageText(when, now)}`,
+          : `reported ${new Age(when, now).text()}`,
         commit: commit.slice(0, 7),
         stale: one.status === "stale",
       };
@@ -423,7 +422,7 @@ function header(
   }
 
   return {
-    text: `Ran ${ageText(input.scan.scannedAt, input.now)}`,
+    text: `Ran ${new Age(input.scan.scannedAt, input.now).text()}`,
     moved: movedText(input),
   };
 }
@@ -596,12 +595,14 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
           (sensing === null || sensing === row.key)
             ? runningOf(progress, names)
             : null;
-        const fold = suiteFold({
+        const suiteFold = new SuiteFold({
           suites: sensor.suites ?? [],
-          ticked,
           results,
           running: live,
           now: input.now,
+        });
+        const fold = suiteFold.fold({
+          ticked,
           tests: input.config?.tests ?? [],
           files: input.lines.modules,
           measured:
@@ -623,23 +624,28 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
           stateTitle: behind ? titled : `${summary.text}`,
           fold: {
             open: input.ticks.folds.includes(row.key),
-            suites: suiteRows({
-              sensor: row.key,
-              suites: sensor.suites ?? [],
-              ticked: ScanTicks.visibleSuiteTicks(input.ticks, row.key, names),
-              results,
-              running: live,
-              locked,
-              now: input.now,
-              behind: fold.behind,
-            }).map((one) => ({ ...one, state: lookedState(one.state) })),
+            suites: suiteFold
+              .rows({
+                sensor: row.key,
+                ticked: ScanTicks.visibleSuiteTicks(
+                  input.ticks,
+                  row.key,
+                  names,
+                ),
+                locked,
+                behind: fold.behind,
+              })
+              .map((one) => ({ ...one, state: lookedState(one.state) })),
           },
         };
       }
 
       const current =
         row.state.kind === "current" && row.state.at !== null
-          ? { icon: full.icon, text: ageText(row.state.at, input.now, "short") }
+          ? {
+              icon: full.icon,
+              text: new Age(row.state.at, input.now).text("short"),
+            }
           : full;
       const isTicked = freshness.ticked(row.key);
 

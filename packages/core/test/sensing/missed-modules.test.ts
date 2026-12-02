@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type MissedInput, missedModules } from "../../src/index.js";
+import { type MissedInput, MissedModulesSearch } from "../../src/index.js";
 
 const SCOPE = ["a.py", "b.py", "c.py"];
 
@@ -43,7 +43,7 @@ function structureOf(
 
 describe("missed modules", () => {
   it("names excluded files in scope, scanned and not in the gap", () => {
-    const named = missedModules(
+    const named = new MissedModulesSearch(
       inputOf({
         scope: ["a.py", "b.py", "c.py", "d.py"],
         scanned: new Set(["a.py", "b.py", "c.py"]),
@@ -52,7 +52,7 @@ describe("missed modules", () => {
           { name: "mutation", excluded: ["a.py", "b.py", "d.py", "x.py"] },
         ],
       }),
-    );
+    ).found();
 
     expect(named).toEqual([
       { sensor: "mutation", reason: "excluded", modules: ["a.py"] },
@@ -60,13 +60,13 @@ describe("missed modules", () => {
   });
 
   it("names exactly the one file left of three listed", () => {
-    const named = missedModules(
+    const named = new MissedModulesSearch(
       inputOf({
         scope: ["a.py", "b.py"],
         gaps: { mutation: ["b.py"] },
         sensors: [{ name: "mutation", excluded: ["a.py", "b.py", "c.py"] }],
       }),
-    );
+    ).found();
 
     expect(named).toEqual([
       { sensor: "mutation", reason: "excluded", modules: ["a.py"] },
@@ -74,49 +74,49 @@ describe("missed modules", () => {
   });
 
   it("names every listed file when none is dropped", () => {
-    const named = missedModules(
+    const named = new MissedModulesSearch(
       inputOf({ sensors: [{ name: "mutation", excluded: SCOPE }] }),
-    );
+    ).found();
 
     expect(named[0]?.modules).toEqual(SCOPE);
   });
 
   it("names nothing when every listed file is dropped", () => {
-    const named = missedModules(
+    const named = new MissedModulesSearch(
       inputOf({
         gaps: { mutation: SCOPE },
         sensors: [{ name: "mutation", excluded: SCOPE }],
       }),
-    );
+    ).found();
 
     expect(named).toEqual([]);
   });
 
   it("names modules in scope order", () => {
-    const named = missedModules(
+    const named = new MissedModulesSearch(
       inputOf({ sensors: [{ name: "mutation", excluded: ["c.py", "a.py"] }] }),
-    );
+    ).found();
 
     expect(named[0]?.modules).toEqual(["a.py", "c.py"]);
   });
 
   it("names nothing for a sensor that never ran", () => {
-    const named = missedModules(
+    const named = new MissedModulesSearch(
       inputOf({
         never: ["mutation"],
         sensors: [{ name: "mutation", excluded: ["a.py"] }],
       }),
-    );
+    ).found();
 
     expect(named).toEqual([]);
   });
 
   it("names unowned files after excluded ones", () => {
-    const named = missedModules(
+    const named = new MissedModulesSearch(
       inputOf({
         sensors: [{ name: "mutation", excluded: ["a.py"], unowned: ["a.py"] }],
       }),
-    );
+    ).found();
 
     expect(named).toEqual([
       { sensor: "mutation", reason: "excluded", modules: ["a.py"] },
@@ -125,13 +125,15 @@ describe("missed modules", () => {
   });
 
   it("names nothing for a sensor with no document", () => {
-    expect(missedModules(inputOf({ sensors: [{ name: "mutation" }] }))).toEqual(
-      [],
-    );
+    expect(
+      new MissedModulesSearch(
+        inputOf({ sensors: [{ name: "mutation" }] }),
+      ).found(),
+    ).toEqual([]);
   });
 
   it("names unknown files narrowed to their languages", () => {
-    const named = missedModules(
+    const named = new MissedModulesSearch(
       inputOf({
         scope: ["a.swift", "b.kt", "c.py"],
         scanned: new Set(["a.swift", "c.py"]),
@@ -141,7 +143,7 @@ describe("missed modules", () => {
         }),
         sensors: [{ name: "mutation", excluded: ["c.py"] }],
       }),
-    );
+    ).found();
 
     expect(named).toEqual([
       {
@@ -155,7 +157,7 @@ describe("missed modules", () => {
   });
 
   it("drops unknown files that changed", () => {
-    const named = missedModules(
+    const named = new MissedModulesSearch(
       inputOf({
         scope: ["a.swift"],
         scanned: new Set(["a.swift"]),
@@ -165,13 +167,13 @@ describe("missed modules", () => {
           files: ["a.swift"],
         }),
       }),
-    );
+    ).found();
 
     expect(named).toEqual([]);
   });
 
   it("still names an unchanged unknown file while another module changed", () => {
-    const named = missedModules(
+    const named = new MissedModulesSearch(
       inputOf({
         scope: ["a.swift", "c.py"],
         scanned: new Set(["a.swift", "c.py"]),
@@ -181,7 +183,7 @@ describe("missed modules", () => {
           files: ["a.swift"],
         }),
       }),
-    );
+    ).found();
 
     expect(named).toEqual([
       {
@@ -194,7 +196,7 @@ describe("missed modules", () => {
   });
 
   it("names nothing unknown on a commit mismatch", () => {
-    const named = missedModules(
+    const named = new MissedModulesSearch(
       inputOf({
         scope: ["a.swift"],
         scanned: new Set(["a.swift"]),
@@ -203,19 +205,19 @@ describe("missed modules", () => {
           { commit: "other" },
         ),
       }),
-    );
+    ).found();
 
     expect(named).toEqual([]);
   });
 
   it("names nothing unknown without an unknownFiles key", () => {
-    const named = missedModules(
+    const named = new MissedModulesSearch(
       inputOf({
         scope: ["a.swift"],
         scanned: new Set(["a.swift"]),
         structure: structureOf(undefined),
       }),
-    );
+    ).found();
 
     expect(named).toEqual([]);
   });

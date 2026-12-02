@@ -1,4 +1,8 @@
-import type { ScanStaging, StagedScan } from "../../src/index.js";
+import {
+  RepositoryRoot,
+  type ScanStaging,
+  type StagedScan,
+} from "../../src/index.js";
 import type { FakeScratch } from "./fake-scratch.js";
 
 export class FakeScanStaging implements ScanStaging {
@@ -13,7 +17,7 @@ export class FakeScanStaging implements ScanStaging {
   stage(input: {
     scans: StagedScan[];
     policyText: string | null;
-  }): string | null {
+  }): RepositoryRoot | null {
     const root = this.scratch.create();
 
     if (root === null) {
@@ -32,11 +36,11 @@ export class FakeScanStaging implements ScanStaging {
 
     this.staged.push({ root, files });
 
-    return root;
+    return RepositoryRoot.of(root);
   }
 
-  discard(root: string): void {
-    this.discarded.push(root);
-    this.scratch.remove(root);
+  discard(root: RepositoryRoot): void {
+    this.discarded.push(root.value);
+    this.scratch.remove(root.value);
   }
 }
