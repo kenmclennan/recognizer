@@ -123,7 +123,7 @@ function groupOf(
   }
 
   return {
-    key: findingGroupKey(row.kind),
+    key: `unknown:${row.kind}`,
     name: kindLabel(row.kind),
     help: null,
   };

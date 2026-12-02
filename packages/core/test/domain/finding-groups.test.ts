@@ -60,6 +60,18 @@ const GROUPS: PublishedFindingGroup[] = [
 
 const PUBLISHED: PublishedFindingGroups = { groups: GROUPS };
 
+const OTHER_ONLY: PublishedFindingGroups = {
+  groups: [
+    {
+      key: "kind:other",
+      name: "Other",
+      help: HELP,
+      sensor: "two",
+      pattern: "other.<metric>",
+    },
+  ],
+};
+
 function row(
   id: string,
   kind: string,
@@ -111,18 +123,21 @@ describe("groupsOf", () => {
       "kind:alpha",
       "report:zed",
       "report:abe",
-      "kind:apple",
-      "kind:other.",
-      "kind:zeta",
+      "unknown:apple",
+      "unknown:other.",
+      "unknown:zeta",
     ]);
   });
 
-  it("gives an unpublished kind its kind key and label with no help", () => {
+  it("gives an unpublished kind an unknown key and its label with no help", () => {
     const groups = groupsOf(MIXED, PUBLISHED);
     const byKey = (key: string) => groups.find((g) => g.key === key);
 
-    expect(byKey("kind:apple")).toMatchObject({ name: "Apple", help: null });
-    expect(byKey("kind:other.")).toMatchObject({ name: "Other.", help: null });
+    expect(byKey("unknown:apple")).toMatchObject({ name: "Apple", help: null });
+    expect(byKey("unknown:other.")).toMatchObject({
+      name: "Other.",
+      help: null,
+    });
     expect(byKey("kind:other")?.help).toEqual(HELP);
     expect(byKey("kind:other")?.rows.map((one) => one.record.id)).toEqual([
       "oc",
@@ -143,8 +158,27 @@ describe("groupsOf", () => {
         rows: g.rows.map((one) => one.record.id),
       })),
     ).toEqual([
-      { key: "kind:cycle", severity: "violation", rows: ["c1", "c2"] },
-      { key: "kind:orphan", severity: "warning", rows: ["h"] },
+      { key: "unknown:cycle", severity: "violation", rows: ["c1", "c2"] },
+      { key: "unknown:orphan", severity: "warning", rows: ["h"] },
+    ]);
+  });
+
+  it("keeps a published group's name and help when an unpublished kind has the same kind text", () => {
+    const groups = groupsOf(
+      [row("o", "other"), row("oc", "other.churn")],
+      OTHER_ONLY,
+    );
+
+    expect(
+      groups.map(({ key, name, help, rows }) => ({
+        key,
+        name,
+        help,
+        rows: rows.map((one) => one.record.id),
+      })),
+    ).toEqual([
+      { key: "kind:other", name: "Other", help: HELP, rows: ["oc"] },
+      { key: "unknown:other", name: "Other", help: null, rows: ["o"] },
     ]);
   });
 });
@@ -178,6 +212,21 @@ describe("withEmptyGroups", () => {
     expect(groups).toHaveLength(1);
     expect(withEmptyGroups(groups, () => false, PUBLISHED)).toEqual(groups);
     expect(withEmptyGroups([], () => true, NO_PUBLISHED_GROUPS)).toEqual([]);
+  });
+
+  it("adds the empty published group when only an unpublished kind has the same kind text", () => {
+    const groups = groupsOf([row("o", "other")], OTHER_ONLY);
+
+    expect(
+      withEmptyGroups(groups, () => true, OTHER_ONLY).map((g) => ({
+        key: g.key,
+        help: g.help,
+        rows: g.rows.length,
+      })),
+    ).toEqual([
+      { key: "kind:other", help: HELP, rows: 0 },
+      { key: "unknown:other", help: null, rows: 1 },
+    ]);
   });
 });
 
