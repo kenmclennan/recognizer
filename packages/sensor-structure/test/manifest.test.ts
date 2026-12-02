@@ -92,6 +92,7 @@ describe("the manifest verb", () => {
       units: ["modules"],
       runs_tests: false,
       scoped: false,
+      narrowed_by_policy: true,
     });
     expect(manifest.settings).toHaveLength(11);
     expect(

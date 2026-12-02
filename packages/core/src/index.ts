@@ -306,6 +306,7 @@ export * from "./domain/plugins/placeholder-set.js";
 export * from "./domain/plugins/plugin-environment.js";
 export * from "./domain/plugins/plugin-events.js";
 export * from "./domain/plugins/plugin-manifest.js";
+export * from "./domain/plugins/policy-narrowed.js";
 export * from "./domain/plugins/policy-problems.js";
 export * from "./domain/plugins/problem-titles.js";
 export * from "./domain/plugins/published-principles.js";

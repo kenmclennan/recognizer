@@ -102,6 +102,7 @@ export function appSensor(
         delete manifest.expansion;
         manifest.description = STRUCTURE_DESCRIPTION;
         manifest.findings = findingEntries();
+        manifest.narrowed_by_policy = true;
       }
 
       if (runsTests) {

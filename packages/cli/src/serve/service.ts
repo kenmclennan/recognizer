@@ -16,6 +16,7 @@ import {
   type PlanRequest,
   type PublishedLanguages,
   plannedWork,
+  policyNarrowedSensors,
   publishedPrinciplesOf,
   type ReadResultsAnswerPorts,
   Repository,
@@ -431,6 +432,9 @@ export class Service {
       }
       case "results.read": {
         const repository = resolve(text(args, "repository"));
+        const sensors = discoverPlugins(manifestPorts(this.shared), [
+          "sensor",
+        ]).plugins;
 
         reply(
           readResultsAnswer(this.results, {
@@ -440,9 +444,8 @@ export class Service {
             structure: this.structureOf(repository),
             tests: optionalText(args, "tests"),
             policy: readPolicy(this.shared, repository),
-            published: publishedPrinciplesOf(
-              discoverPlugins(manifestPorts(this.shared), ["sensor"]).plugins,
-            ),
+            published: publishedPrinciplesOf(sensors),
+            narrowedByPolicy: policyNarrowedSensors(sensors),
           }),
         );
 

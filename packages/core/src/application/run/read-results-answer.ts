@@ -74,6 +74,7 @@ export interface ResultsRequest {
   tests: string | null;
   policy: readonly PolicyRule[] | null;
   published: readonly Principle[];
+  narrowedByPolicy: readonly string[];
 }
 
 function registeredNames(catalog: SensorsInEffect): string[] {
@@ -127,7 +128,7 @@ export function readResultsAnswer(
       held.measured = measuredFiles(
         structure,
         policy,
-        one.name,
+        request.narrowedByPolicy.includes(one.name),
         held.freshness,
       );
 

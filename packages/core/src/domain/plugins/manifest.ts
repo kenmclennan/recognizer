@@ -51,6 +51,7 @@ export interface Manifest {
   placeholders?: Record<string, PlaceholderDeclaration>;
   reports_tests?: boolean;
   scoped?: boolean;
+  narrowed_by_policy?: boolean;
   planned_work?: { verb: string };
   setup_survey?: { order: number };
   log_path?: string;

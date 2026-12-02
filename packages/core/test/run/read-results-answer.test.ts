@@ -4,6 +4,7 @@ import {
   buildFreshness,
   documentFreshness,
   Finding,
+  IgnoreRule,
   measuredInputs,
   type Overlay,
   type ReadResultsAnswerPorts,
@@ -26,6 +27,7 @@ import { FakeSensors } from "../fakes/fake-sensors.js";
 const ROOT = "/repo";
 const BASELINE = "/repo/.recognizer/baselines/violations.json";
 const STRUCTURE: Repository = breaching();
+const IGNORE_Y = [new IgnoreRule({ glob: "b/y.py" })];
 
 function world() {
   const findings = new FakeFindingsRepository();
@@ -82,6 +84,7 @@ function request(over: Partial<ResultsRequest> = {}): ResultsRequest {
     tests: null,
     policy: null,
     published: [],
+    narrowedByPolicy: [],
     ...over,
   };
 }
@@ -317,5 +320,35 @@ describe("readResultsAnswer", () => {
 
     expect(answer.revision).toBe(7);
     expect(answer.plugins.lint?.modifiedMs).toBe(Date.parse(reportedAt));
+  });
+
+  it("narrows only the documents the request names as narrowed by policy", () => {
+    const { findings, ports } = world();
+
+    hold(findings, "lint");
+    hold(findings, "other");
+
+    const answer = readResultsAnswer(
+      ports,
+      request({ policy: IGNORE_Y, narrowedByPolicy: ["lint"] }),
+    );
+
+    expect(answer.plugins.lint?.freshness?.current).toContain("b/y.py");
+    expect(answer.plugins.lint?.measured).toEqual(["a/x.py"]);
+    expect(answer.plugins.other?.measured).toEqual(["a/x.py", "b/y.py"]);
+  });
+
+  it("narrows no document when the request names none", () => {
+    const { findings, ports } = world();
+
+    hold(findings, "lint");
+
+    const held = readResultsAnswer(
+      ports,
+      request({ policy: IGNORE_Y, narrowedByPolicy: [] }),
+    ).plugins.lint;
+
+    expect(held?.measured).toEqual(held?.freshness?.current);
+    expect(held?.measured).toContain("b/y.py");
   });
 });

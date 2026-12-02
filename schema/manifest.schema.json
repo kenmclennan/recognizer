@@ -139,6 +139,9 @@
     "scoped": {
       "type": "boolean"
     },
+    "narrowed_by_policy": {
+      "type": "boolean"
+    },
     "planned_work": {
       "type": "object",
       "additionalProperties": false,
@@ -1472,6 +1475,7 @@
           "principles": false,
           "runs_tests": false,
           "scoped": false,
+          "narrowed_by_policy": false,
           "planned_work": false,
           "log_path": false,
           "prompt_version": false,
@@ -1526,6 +1530,7 @@
           "principles": false,
           "runs_tests": false,
           "scoped": false,
+          "narrowed_by_policy": false,
           "planned_work": false,
           "log_path": false,
           "expansion": false,

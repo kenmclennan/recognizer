@@ -19,6 +19,10 @@ import { readCachedRepository } from "../src/scan-command.js";
 import { readPolicy } from "../src/serve/inputs-ops.js";
 import { typescriptScenario } from "./support/index.js";
 import { realText } from "./support/serve-state-programs.js";
+import {
+  registerStructure,
+  STRUCTURE_PROGRAMS,
+} from "./support/structure-results.js";
 
 const REPO = join(__dirname, "../../..");
 const TESTS = "digest";
@@ -114,8 +118,16 @@ describe("results.read answers each document's freshness and split", () => {
 });
 
 describe("results.read answers the files each document measured", () => {
-  it("narrows the structure sensor by the repository policy and carries the core answer", async () => {
-    const { root, repository } = typescriptScenario({ sensors: ["crap"] });
+  async function ignoredStructureScenario(registered: boolean) {
+    const { root, repository } = typescriptScenario({
+      sensors: ["crap"],
+      ...(registered ? { programs: STRUCTURE_PROGRAMS } : {}),
+    });
+
+    if (registered) {
+      registerStructure(root.io);
+    }
+
     const started = await root.call("scan.start", {
       repository,
       describe: false,
@@ -155,16 +167,38 @@ describe("results.read answers the files each document measured", () => {
 
     const held = (await root.call("results.read", { repository })).ok.plugins
       .structure;
+
+    return { root, repository, structure, ignored, held };
+  }
+
+  it("narrows the structure sensor by the repository policy and carries the core answer", async () => {
+    const { root, repository, structure, ignored, held } =
+      await ignoredStructureScenario(true);
     const expected = measuredFiles(
       structure,
       readPolicy(root.io, repository),
-      "structure",
+      true,
       held.freshness,
     );
 
     expect(held.measured).toEqual(expected);
     expect(held.measured).not.toContain(ignored);
     expect(held.measured.length).toBeGreaterThan(0);
+    await root.close();
+  });
+
+  it("leaves a structure document unnarrowed when no registered sensor declares narrowed_by_policy", async () => {
+    const { root, repository, structure, ignored, held } =
+      await ignoredStructureScenario(false);
+    const expected = measuredFiles(
+      structure,
+      readPolicy(root.io, repository),
+      false,
+      held.freshness,
+    );
+
+    expect(held.measured).toContain(ignored);
+    expect(held.measured).toEqual(expected);
     await root.close();
   });
 });

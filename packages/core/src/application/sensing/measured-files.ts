@@ -9,11 +9,11 @@ import { measuredModules } from "../analysis/sense-structure.js";
 export function measuredFiles(
   repository: Repository,
   policy: readonly PolicyRule[] | null,
-  sensor: string,
+  narrowedByPolicy: boolean,
   freshness: DocumentFreshness,
 ): string[] {
   return measuredWithin(
     freshness,
-    sensor === "structure" ? measuredModules(repository, policy) : null,
+    narrowedByPolicy ? measuredModules(repository, policy) : null,
   );
 }

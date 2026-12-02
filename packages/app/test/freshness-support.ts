@@ -129,6 +129,7 @@ export function measuredFor(
   documents: readonly SensorFindings[],
   tests: string | null,
   policy: readonly PolicyRule[] | null = null,
+  narrowed: readonly string[] = ["structure"],
 ): Record<string, string[]> {
   const measured: Record<string, string[]> = {};
 
@@ -138,7 +139,7 @@ export function measuredFor(
     measured[name] = measuredFiles(
       repository,
       policy,
-      name,
+      narrowed.includes(name),
       documentFreshness(
         repository,
         measuredOfDocument(document).measured ?? {},
