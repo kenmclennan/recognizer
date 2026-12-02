@@ -476,7 +476,6 @@ describe("rerun changes", () => {
     const choices = {
       plugins: ["crap", "mutation", "claude"],
       plugins_off: ["crap", "mutation", "claude"],
-      analysis: { on: true, limits: { long_function: 30 } },
       remove_suites: ["legacy"],
     } as SetupChoices;
     const built = buildChanges(from, choices);
