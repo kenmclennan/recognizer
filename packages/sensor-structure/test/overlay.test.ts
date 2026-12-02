@@ -41,6 +41,7 @@ describe.skipIf(!HAS_UV)("the structural sensor's overlay", () => {
       const plugin = sense(box, at);
       const core = at.coreOverlay;
 
+      expect(plugin.status, plugin.stderr).toBe(0);
       expect(plugin.overlay).not.toBeNull();
       expect(
         existsSync(
@@ -70,6 +71,9 @@ describe.skipIf(!HAS_UV)("the structural sensor's overlay", () => {
     () => {
       const box = world();
       const plugin = sense(box, scanned(box));
+
+      expect(plugin.status, plugin.stderr).toBe(0);
+
       const values = plugin.overlay?.values ?? {};
       const { modules } = expected();
 
@@ -102,6 +106,9 @@ describe.skipIf(!HAS_UV)("the structural sensor's overlay", () => {
     () => {
       const box = world();
       const plugin = sense(box, scanned(box));
+
+      expect(plugin.status, plugin.stderr).toBe(0);
+
       const values = plugin.overlay?.values ?? {};
       const { folders } = expected();
 
@@ -134,6 +141,7 @@ describe.skipIf(!HAS_UV)("the structural sensor's overlay", () => {
         name.startsWith("folder_"),
       );
 
+      expect(plugin.status, plugin.stderr).toBe(0);
       expect(named.length).toBeGreaterThan(0);
 
       for (const name of named) {
@@ -159,6 +167,8 @@ describe.skipIf(!HAS_UV)("the structural sensor's overlay", () => {
       const box = world();
       const at = scanned(box);
       const plugin = sense(box, at);
+
+      expect(plugin.status, plugin.stderr).toBe(0);
 
       expect(() =>
         validateOverlay(plugin.overlay, {
@@ -202,6 +212,8 @@ describe.skipIf(!HAS_UV)("the structural sensor's overlay", () => {
       const reporting = sense(box, at, null, null, "4");
       const result = reporting.events.find((event) => event.event === "result");
 
+      expect(file.status, file.stderr).toBe(0);
+      expect(reporting.status, reporting.stderr).toBe(0);
       expect(file.document).not.toBeNull();
       expect(file.overlay).not.toBeNull();
       expect(file.overlay?.values).toEqual(result?.overlay);
