@@ -1,7 +1,9 @@
 import {
   Repository,
+  type RepositoryWire,
   repositoryFromWire,
   type ViewFields,
+  type ViewStaleness,
 } from "@recognizer/core";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -20,8 +22,6 @@ type ScanTexts = StructureScan[];
 
 type Failed = { ok: false; reason: string };
 
-type ScansReply = { ok: true; scans: ScanTexts } | Failed;
-
 type MembersReply =
   | {
       ok: true;
@@ -37,7 +37,16 @@ type MembersReply =
     }
   | Failed;
 
-type MarksReply = { ok: true; files: MarkedFile[]; unmatched: number } | Failed;
+type DrawnReply =
+  | {
+      ok: true;
+      files: MarkedFile[];
+      unmatched: number;
+      drawn: RepositoryWire;
+      headUnreadable?: string;
+      baseUnreadable?: string;
+    }
+  | Failed;
 
 function repositoryOf(scans: ScanTexts) {
   return Repository.join(
@@ -81,13 +90,8 @@ export function createViewsSource(call: Invoke = invoke as Invoke): ViewsPort {
     takePendingView: () => call<string | null>("take_pending_view"),
     renamesSince: (commit) =>
       ask<{ from: string; to: string }[]>("view.renames", { commit }),
-    async scansAt(commit) {
-      const reply = await ask<ScansReply>("view.scans", { commit });
-
-      return reply.ok
-        ? { ok: true, value: repositoryOf(reply.scans) }
-        : { ok: false, reason: reply.reason };
-    },
+    staleness: (text, renames) =>
+      ask<ViewStaleness>("view.staleness", { text, renames }),
     async rangeMembers(base, head) {
       const reply = await ask<MembersReply>("view.members", { base, head });
 
@@ -113,15 +117,25 @@ export function createViewsSource(call: Invoke = invoke as Invoke): ViewsPort {
           }
         : { ok: false, reason: reply.reason };
     },
-    async marksOf(base, head) {
-      const reply = await ask<MarksReply>("view.marks", { base, head });
+    async drawn(base, head) {
+      const reply = await ask<DrawnReply>("view.drawn", { base, head });
 
-      return reply.ok
-        ? {
-            ok: true,
-            value: { files: reply.files, unmatched: reply.unmatched },
-          }
-        : { ok: false, reason: reply.reason };
+      if (!reply.ok) {
+        return { ok: false, reason: reply.reason };
+      }
+
+      const { files, unmatched, drawn, headUnreadable, baseUnreadable } = reply;
+
+      return {
+        ok: true,
+        value: {
+          files,
+          unmatched,
+          drawn: repositoryFromWire(drawn),
+          ...(headUnreadable === undefined ? {} : { headUnreadable }),
+          ...(baseUnreadable === undefined ? {} : { baseUnreadable }),
+        },
+      };
     },
     classificationOf: (marked, changes) =>
       ask<Classification>("view.classify", { marked, changes }),

@@ -15,13 +15,11 @@ import {
   hasStaleEntries,
   Neighbours,
   Repository,
-  unionScans,
   View,
   type ViewChange,
   type ViewFields,
   ViewName,
   ViewRange,
-  viewStaleness,
 } from "@recognizer/core";
 import type {
   Config,
@@ -271,12 +269,7 @@ import { stepsFor } from "./view-steps";
 import type { Viewport } from "./viewport";
 import { dropdownNames, rangeOf, viewsPanelModel } from "./views-panel-model";
 import { buildViewsPanelView } from "./views-panel-view";
-import {
-  DRAFT_VIEW,
-  inertViews,
-  type ReadOutcome,
-  type ViewsPort,
-} from "./views-port";
+import { DRAFT_VIEW, inertViews, type ViewsPort } from "./views-port";
 import {
   inertVisualisation,
   type ParsedView,
@@ -506,7 +499,6 @@ export function showExplorer(
     scene: Scene;
     value: ChangeOverlay;
   } | null = null;
-  const rangeScanCache = new Map<string, ReadOutcome<Repository> | null>();
   const deletionUndos = new Set<number>();
   let scanConfig: Config | null = null;
   let scanConfigBroken = false;
@@ -2065,11 +2057,9 @@ export function showExplorer(
     }
 
     const present = scans;
-    const [headOutcome, baseOutcome, marked] = await Promise.all([
-      rangeScansAt(answer.headCommit),
-      rangeScansAt(answer.baseCommit),
-      views.marksOf(view.change.base, view.change.head).catch(() => null),
-    ]);
+    const marked = await views
+      .drawn(view.change.base, view.change.head)
+      .catch(() => null);
 
     if (token !== openToken) {
       return;
@@ -2082,28 +2072,8 @@ export function showExplorer(
       return;
     }
 
-    const headScans = headOutcome?.ok ? headOutcome.value : present;
-    const baseScans = baseOutcome?.ok ? baseOutcome.value : null;
-    const headUnreadable =
-      headOutcome?.ok === false
-        ? headOutcome.reason
-        : headOutcome === null
-          ? "the scan could not be read"
-          : undefined;
-    const baseUnreadable =
-      baseOutcome?.ok === false
-        ? baseOutcome.reason
-        : baseOutcome === null
-          ? "the scan could not be read"
-          : undefined;
     const found = marked.value;
-    const drawn = unionScans(
-      headScans,
-      baseScans,
-      found.files
-        .filter((one) => one.mark === "removed" && one.box === "base")
-        .map((one) => one.id),
-    );
+    const { drawn, headUnreadable, baseUnreadable } = found;
 
     const anyModified = found.files.some(
       (one) =>
@@ -2263,20 +2233,6 @@ export function showExplorer(
 
   function draftSummary(): ChangeSummary | null {
     return openView === DRAFT_VIEW ? summaryOf(openViewValue()) : null;
-  }
-
-  async function rangeScansAt(
-    commit: string,
-  ): Promise<ReadOutcome<Repository> | null> {
-    if (commit === scans.currentCommit()) {
-      return { ok: true, value: scans };
-    }
-
-    if (!rangeScanCache.has(commit)) {
-      rangeScanCache.set(commit, await views.scansAt(commit).catch(() => null));
-    }
-
-    return rangeScanCache.get(commit) ?? null;
   }
 
   function changeOverlay(): ChangeOverlay | null {
@@ -4183,7 +4139,7 @@ export function showExplorer(
     );
     noteOpened(name);
     void loadChange(name, view, token);
-    await compare(name, view, renames, token);
+    await compare(name, text, view, renames, token);
   }
 
   async function recompare(name: string) {
@@ -4214,12 +4170,13 @@ export function showExplorer(
 
     viewTexts.set(name, text);
     void loadChange(name, parsed.view, token);
-    await compare(name, parsed.view, renames, token);
+    await compare(name, text, parsed.view, renames, token);
   }
 
   async function compare(
     name: string,
-    view: Parameters<typeof viewStaleness>[0]["view"] & { title?: string },
+    text: string,
+    view: View,
     renames: { from: string; to: string }[],
     token: number,
   ) {
@@ -4236,20 +4193,13 @@ export function showExplorer(
         title: view.title ?? name,
         viewCommit,
         scanCommit,
-        run: async () => {
-          const outcome =
-            viewCommit === null
-              ? null
-              : await views.scansAt(viewCommit).catch(() => null);
-
-          return viewStaleness({
-            view,
-            now: scans,
-            before: outcome?.ok ? outcome.value : null,
-            renames,
-            reason: outcome !== null && !outcome.ok ? outcome.reason : null,
-          });
-        },
+        run: () =>
+          views.staleness(text, renames).catch(() => ({
+            missing: [],
+            changed: null,
+            newlyRelevant: null,
+            unavailable: "the comparison could not be read",
+          })),
       },
       (message) => {
         post({

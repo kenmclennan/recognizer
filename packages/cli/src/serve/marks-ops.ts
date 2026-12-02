@@ -1,5 +1,6 @@
 import {
   type ChangeClassification,
+  type ChangeRange,
   changeMarks,
   classifyOpened,
   type FileChange,
@@ -51,6 +52,21 @@ async function scansOf(
   return read.ok ? repositoryOfScans(documents, read.scans) : null;
 }
 
+export async function rangeMarks(
+  documents: ScanDocumentRepository,
+  ports: HistoricalPorts,
+  root: string,
+  range: ChangeRange,
+  present: Repository,
+): Promise<MarksAnswer> {
+  const headScans =
+    (await scansOf(documents, ports, root, range.headCommit)) ?? present;
+  const baseScans = await scansOf(documents, ports, root, range.baseCommit);
+  const found = changeMarks(fileChangesOf(range.changes), headScans, baseScans);
+
+  return { ok: true, files: found.files, unmatched: found.unmatched };
+}
+
 export async function viewMarks(
   documents: ScanDocumentRepository,
   ports: HistoricalPorts,
@@ -69,12 +85,7 @@ export async function viewMarks(
     return { ok: false, reason: "the change names a ref git does not know" };
   }
 
-  const headScans =
-    (await scansOf(documents, ports, root, range.headCommit)) ?? present;
-  const baseScans = await scansOf(documents, ports, root, range.baseCommit);
-  const found = changeMarks(fileChangesOf(range.changes), headScans, baseScans);
-
-  return { ok: true, files: found.files, unmatched: found.unmatched };
+  return rangeMarks(documents, ports, root, range, present);
 }
 
 export async function viewMembers(

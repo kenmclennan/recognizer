@@ -44,6 +44,8 @@ const LIBRARY_RULES = [
   "responsibilityStates",
   "scanHistory",
   "estimateParts",
+  "viewStaleness",
+  "unionScans",
 ];
 
 function grep(args: string[]): string[] {

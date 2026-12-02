@@ -234,11 +234,8 @@ export async function readRange(
     return;
   }
 
-  await ask(via, "view.scans", { commit: range.headCommit });
-  await ask(via, "view.scans", { commit: range.baseCommit });
-
   const marks = okOf<Marked>(
-    await ask(via, "view.marks", {
+    await ask(via, "view.drawn", {
       base: range.baseCommit,
       head: range.headCommit,
     }),

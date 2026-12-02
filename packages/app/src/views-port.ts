@@ -1,4 +1,9 @@
-import type { Repository, ViewFields } from "@recognizer/core";
+import type {
+  Rename,
+  Repository,
+  ViewFields,
+  ViewStaleness,
+} from "@recognizer/core";
 import type { Classification } from "./commits-panel-model";
 import type { MarkedFile, MemberMarkKind } from "./head-drawn";
 
@@ -16,9 +21,12 @@ export type ChangeRange = {
   changes: RangeChange[];
 };
 
-export type RangeChangeMarks = {
+export type DrawnChange = {
   files: MarkedFile[];
   unmatched: number;
+  drawn: Repository;
+  headUnreadable?: string;
+  baseUnreadable?: string;
 };
 
 export type RangeMembers = {
@@ -47,9 +55,9 @@ export type ViewsPort = {
   rename(from: string, to: string): Promise<void>;
   link(name: string): Promise<string>;
   renamesSince(commit: string): Promise<{ from: string; to: string }[]>;
-  scansAt(commit: string): Promise<ReadOutcome<Repository>>;
+  staleness(text: string, renames: Rename[]): Promise<ViewStaleness>;
   rangeMembers(base: string, head: string): Promise<ReadOutcome<RangeMembers>>;
-  marksOf(base: string, head: string): Promise<ReadOutcome<RangeChangeMarks>>;
+  drawn(base: string, head: string): Promise<ReadOutcome<DrawnChange>>;
   classificationOf(
     marked: MarkedFile[],
     changes: RangeChange[],
@@ -70,9 +78,14 @@ export const inertViews: ViewsPort = {
   rename: async () => {},
   link: async (name) => name,
   renamesSince: async () => [],
-  scansAt: async () => ({ ok: false, reason: "no repository is open" }),
+  staleness: async () => ({
+    missing: [],
+    changed: null,
+    newlyRelevant: null,
+    unavailable: "no repository is open",
+  }),
   rangeMembers: async () => ({ ok: false, reason: "no repository is open" }),
-  marksOf: async () => ({ ok: false, reason: "no repository is open" }),
+  drawn: async () => ({ ok: false, reason: "no repository is open" }),
   classificationOf: async (_, changes) => ({
     added: [],
     modified: [],

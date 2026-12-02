@@ -1,14 +1,18 @@
 import {
   Repository as EmptyRepository,
   type Repository,
+  unionScans,
   View,
   ViewName,
+  viewStaleness,
 } from "@recognizer/core";
 import { changeMarks, classifyOpened, memberMarks } from "recognizer";
+import { parseViewFile } from "../../../cli/src/adapters/filesystem/view-translator";
 import type {
   ChangeRange,
   RangeChange,
   RangeMembers,
+  ReadOutcome,
   ViewsPort,
 } from "../../src/views-port";
 import { type DocScan, repositoryFrom } from "./repository-from";
@@ -19,7 +23,10 @@ function asRepository(value: Repository | DocScan[]): Repository {
   return Array.isArray(value) ? repositoryFrom(value) : value;
 }
 
+type MarksOutcome = ReadOutcome<ReturnType<typeof changeMarks>>;
+
 export type FakeViews = ViewsPort & {
+  marksOf(base: string, head: string): Promise<MarksOutcome>;
   files: Map<string, string>;
   copied: string[];
   pending: string[];
@@ -42,7 +49,6 @@ export type FakeViews = ViewsPort & {
 export function fakeViews(
   initial: Record<string, string> = {},
   options: {
-    delayScans?: boolean;
     delayRanges?: boolean;
     listError?: string;
     writeError?: string;
@@ -59,6 +65,13 @@ export function fakeViews(
   const reasons = new Map<string, string>();
   const opened: string[] = [];
   const waiting: (() => void)[] = [];
+  const scansAt = (commit: string): ReadOutcome<Repository> => {
+    const found = scansByCommit.get(commit);
+
+    return found === undefined || found === null
+      ? { ok: false, reason: reasons.get(commit) ?? "no scans seeded" }
+      : { ok: true, value: asRepository(found) };
+  };
   const fake: FakeViews = {
     files,
     copied,
@@ -168,19 +181,23 @@ export function fakeViews(
     async renamesSince() {
       return fake.renames;
     },
-    async scansAt(commit) {
-      if (options.delayScans) {
-        await new Promise<void>((resolve) => waiting.push(resolve));
+    async staleness(text, renames) {
+      const parsed = parseViewFile(text);
+
+      if (!parsed.ok) {
+        throw new Error(`text is not a view: ${parsed.reason}`);
       }
 
-      const found = scansByCommit.get(commit);
+      const { view } = parsed;
+      const read = view.commit === null ? null : scansAt(view.commit);
 
-      return found === undefined || found === null
-        ? { ok: false, reason: reasons.get(commit) ?? "no scans seeded" }
-        : {
-            ok: true,
-            value: Array.isArray(found) ? repositoryFrom(found) : found,
-          };
+      return viewStaleness({
+        view,
+        now: fake.present,
+        before: read?.ok ? read.value : null,
+        renames,
+        reason: read !== null && !read.ok ? read.reason : null,
+      });
     },
     async rangeMembers(base, head) {
       fake.memberCalls.push(`${base}..${head}`);
@@ -241,6 +258,48 @@ export function fakeViews(
       }[];
 
       return { ok: true, value: changeMarks(files, headScans, baseScans) };
+    },
+    async drawn(base, head) {
+      const found = ranges.get(`${base}..${head}`);
+      const marked = await fake.marksOf(base, head);
+
+      if (found === undefined || found === null || !marked.ok) {
+        return marked.ok
+          ? { ok: false, reason: "the change could not be read" }
+          : marked;
+      }
+
+      const at = (commit: string | null) =>
+        commit === null
+          ? null
+          : commit === fake.present.currentCommit()
+            ? { ok: true as const, value: fake.present }
+            : scansAt(commit);
+      const headRead = at(found.headCommit);
+      const baseRead = at(found.baseCommit);
+      const headScans = headRead?.ok ? headRead.value : fake.present;
+      const baseScans = baseRead?.ok ? baseRead.value : null;
+      const drawn = unionScans(
+        headScans,
+        baseScans,
+        marked.value.files
+          .filter((one) => one.mark === "removed" && one.box === "base")
+          .map((one) => one.id),
+      );
+
+      return {
+        ok: true,
+        value: {
+          ...marked.value,
+          drawn,
+          ...(headRead?.ok === false
+            ? { headUnreadable: headRead.reason }
+            : {}),
+          ...(baseRead?.ok === false
+            ? { baseUnreadable: baseRead.reason }
+            : {}),
+        },
+      };
     },
     async classificationOf(marked, changes: RangeChange[]) {
       return classifyOpened(

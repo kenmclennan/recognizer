@@ -75,7 +75,7 @@ import { configKeys, configWrite } from "./config-run.js";
 import { estimateRequestOf, readEstimate } from "./estimate-ops.js";
 import { HistoryChannel } from "./history-channel.js";
 import { readInputs, readPolicy } from "./inputs-ops.js";
-import { classifyOpenedOp, viewMarks, viewMembers } from "./marks-ops.js";
+import { classifyOpenedOp, viewMembers } from "./marks-ops.js";
 import { quiet } from "./quiet.js";
 import { RepositoryChannel } from "./repository-channel.js";
 import {
@@ -102,6 +102,7 @@ import {
   systemSignals,
 } from "./stop-by-repository.js";
 import { changeTicks } from "./ticks-ops.js";
+import { viewDrawn, viewStalenessOp } from "./view-change-ops.js";
 import {
   ACTIVE_POLL_MS,
   DEFAULT_POLLS,
@@ -640,11 +641,26 @@ export class Service {
 
         return;
       }
-      case "view.marks": {
+      case "view.staleness": {
         const repository = resolve(text(args, "repository"));
 
         reply(
-          await viewMarks(
+          await viewStalenessOp(
+            this.documents,
+            this.historical,
+            repository,
+            { text: text(args, "text"), renames: args.renames },
+            this.structureOf(repository),
+          ),
+        );
+
+        return;
+      }
+      case "view.drawn": {
+        const repository = resolve(text(args, "repository"));
+
+        reply(
+          await viewDrawn(
             this.documents,
             this.historical,
             repository,

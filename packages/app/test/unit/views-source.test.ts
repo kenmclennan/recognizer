@@ -1,6 +1,7 @@
+import { Repository, repositoryToWire } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { createViewsSource } from "../../src/views-source";
-import { repositoryOfDocuments, wireScanOf } from "../scan-documents";
+import { repositoryOfDocuments } from "../scan-documents";
 
 describe("the views source", () => {
   it("routes_each_call_through_core_call", async () => {
@@ -9,7 +10,12 @@ describe("the views source", () => {
       "view.range": null,
       "view.renames": [{ from: "a", to: "b" }],
       "view.author": "Ada",
-      "view.scans": { ok: false, reason: "no" },
+      "view.staleness": {
+        missing: [],
+        changed: null,
+        newlyRelevant: null,
+        unavailable: "no",
+      },
       "view.members": { ok: false, reason: "no" },
     };
     const source = createViewsSource((async (
@@ -26,9 +32,11 @@ describe("the views source", () => {
       { from: "a", to: "b" },
     ]);
     expect(await source.author()).toBe("Ada");
-    expect(await source.scansAt("abcdef1")).toEqual({
-      ok: false,
-      reason: "no",
+    expect(await source.staleness("<text>", [])).toEqual({
+      missing: [],
+      changed: null,
+      newlyRelevant: null,
+      unavailable: "no",
     });
     expect(await source.rangeMembers("main", "topic")).toEqual({
       ok: false,
@@ -42,7 +50,7 @@ describe("the views source", () => {
       { op: "view.range", args: { base: "main", head: "topic" } },
       { op: "view.renames", args: { commit: "abcdef1" } },
       { op: "view.author", args: {} },
-      { op: "view.scans", args: { commit: "abcdef1" } },
+      { op: "view.staleness", args: { text: "<text>", renames: [] } },
       { op: "view.members", args: { base: "main", head: "topic" } },
     ]);
   });
@@ -154,7 +162,7 @@ describe("the views source", () => {
     );
   });
 
-  it("asks core for the marks of a range and the classification of an opened change", async () => {
+  it("asks core for the drawn change of a range and the classification of an opened change", async () => {
     const calls: Record<string, unknown>[] = [];
     const source = createViewsSource((async (
       _command: string,
@@ -164,8 +172,13 @@ describe("the views source", () => {
 
       return {
         ok:
-          args.op === "view.marks"
-            ? { ok: true, files: [], unmatched: 2 }
+          args.op === "view.drawn"
+            ? {
+                ok: true,
+                files: [],
+                unmatched: 2,
+                drawn: repositoryToWire(Repository.empty),
+              }
             : {
                 added: ["a.ts"],
                 modified: [],
@@ -176,16 +189,16 @@ describe("the views source", () => {
       };
     }) as never);
 
-    expect(await source.marksOf("main", "topic")).toEqual({
+    expect(await source.drawn("main", "topic")).toEqual({
       ok: true,
-      value: { files: [], unmatched: 2 },
+      value: { files: [], unmatched: 2, drawn: Repository.empty },
     });
     expect(
       (await source.classificationOf([], [{ status: "A", path: "a.ts" }]))
         .added,
     ).toEqual(["a.ts"]);
     expect(calls).toEqual([
-      { op: "view.marks", args: { base: "main", head: "topic" } },
+      { op: "view.drawn", args: { base: "main", head: "topic" } },
       {
         op: "view.classify",
         args: { marked: [], changes: [{ status: "A", path: "a.ts" }] },
@@ -193,7 +206,7 @@ describe("the views source", () => {
     ]);
   });
 
-  it("builds the repository from the language the reply carries", async () => {
+  it("builds the drawn repository from the wire form the reply carries", async () => {
     const document = {
       schema_version: 7,
       scanner: { name: "recognizer-scan-typescript", version: "0" },
@@ -214,23 +227,20 @@ describe("the views source", () => {
       edges: [],
       foreign: [],
     };
+    const repository = repositoryOfDocuments([
+      { language: "typescript", document },
+    ]);
     const source = createViewsSource((async () => ({
       ok: {
         ok: true,
-        scans: [
-          wireScanOf({
-            file: "scan.python.json",
-            language: "typescript",
-            document,
-          }),
-        ],
+        files: [],
+        unmatched: 0,
+        drawn: repositoryToWire(repository),
       },
     })) as never);
-    const reply = await source.scansAt("abcdef1");
+    const reply = await source.drawn("main", "topic");
 
-    expect(reply.ok && reply.value.files[0].language).toBe("typescript");
-    expect(reply.ok && reply.value).toEqual(
-      repositoryOfDocuments([{ language: "typescript", document }]),
-    );
+    expect(reply.ok && reply.value.drawn.files[0].language).toBe("typescript");
+    expect(reply.ok && reply.value.drawn).toEqual(repository);
   });
 });
