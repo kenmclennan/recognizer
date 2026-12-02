@@ -120,7 +120,7 @@ export function serveRoot(options: ServeRootOptions = {}): ServeRoot {
     },
     settle,
     until: async (find, ms = 30_000) => {
-      const deadline = Date.now() + scaledTimeout(REAL_CEILING_MS);
+      const deadline = performance.now() + scaledTimeout(REAL_CEILING_MS);
       let waited = 0;
 
       for (;;) {
@@ -148,7 +148,7 @@ export function serveRoot(options: ServeRootOptions = {}): ServeRoot {
           );
         }
 
-        if (Date.now() > deadline) {
+        if (performance.now() > deadline) {
           throw new Error(
             `not reached within ${scaledTimeout(REAL_CEILING_MS)} ms on the real clock; lines so far: ${JSON.stringify(lines).slice(0, 2000)}`,
           );

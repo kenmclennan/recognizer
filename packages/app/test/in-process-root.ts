@@ -14,8 +14,10 @@ import {
 } from "../../cli/test/support/index";
 import type { StoredTicks } from "../src/scan-port";
 import {
+  bindBridge,
   bridge,
   cleanups,
+  createBridge,
   type Line,
   type RecordingView,
   recordingView,
@@ -260,7 +262,15 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
   let forwarded = 0;
   let delivered = 0;
 
+  const rootBridge = createBridge();
+  const staleCalls: string[] = [];
+  let disposed = false;
+
   const syncWallClock = () => {
+    if (disposed) {
+      return;
+    }
+
     if (options.alignedWallClock === true) {
       vi.setSystemTime(root.io.timers.now());
     }
@@ -286,7 +296,7 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
   const dispatch = (line: ServeLine) => {
     delivered += 1;
 
-    for (const handler of bridge.listeners.get("core-event") ?? []) {
+    for (const handler of rootBridge.listeners.get("core-event") ?? []) {
       handler({ payload: line });
     }
   };
@@ -423,6 +433,9 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
   };
 
   cleanups.push(() => {
+    disposed = true;
+    rootBridge.listeners.clear();
+    bindBridge(bridge);
     holding.clear();
     queued.length = 0;
     void root.close();
@@ -535,7 +548,13 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
     }
   };
 
-  bridge.invoke = async (command, args = {}) => {
+  rootBridge.invoke = async (command, args = {}) => {
+    if (disposed) {
+      staleCalls.push(command === "core_call" ? String(args.op) : command);
+
+      return new Promise<never>(() => {});
+    }
+
     const reply = await answer(command, args);
 
     options.record?.(command, args, reply, root.lines);
@@ -543,10 +562,12 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
     return reply;
   };
 
+  bindBridge(rootBridge);
   vi.resetModules();
 
   const { composeApp } = await import("../src/app-root");
-  const view: RecordingView = recordingView();
+  const { editorSource } = await import("../src/editor-source");
+  const view: RecordingView = recordingView(editorSource);
   const app = composeApp(view, {
     wait: (ms) =>
       new Promise<void>((resolve) => {
@@ -557,7 +578,7 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
   const assignFolder = () => {
     folder.known = true;
 
-    for (const handler of bridge.listeners.get("folder-assigned") ?? []) {
+    for (const handler of rootBridge.listeners.get("folder-assigned") ?? []) {
       handler({ payload: null });
     }
   };
@@ -565,6 +586,8 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
   return {
     app,
     view,
+    bridge: rootBridge,
+    staleCalls: () => [...staleCalls],
     assignFolder,
     delivery,
     waits,

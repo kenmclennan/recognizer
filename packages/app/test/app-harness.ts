@@ -3,6 +3,7 @@ import { scaledTimeout } from "../../../tools/scripts/pool-scale.mjs";
 import type { AppView, ExplorerRequest } from "../src/app-root";
 import type { Selection } from "../src/canvas-state";
 import { openInEditor } from "../src/editor-open";
+import type { EditorPort } from "../src/editor-port";
 import { editorSource } from "../src/editor-source";
 import type { Explorer, ScanHost } from "../src/explorer";
 import type { FooterView } from "../src/footer-view";
@@ -162,7 +163,9 @@ export type RecordingView = AppView & {
   rows(): Promise<ReturnType<typeof rowSensors>>;
 };
 
-export function recordingView(): RecordingView {
+export function recordingView(
+  editor: EditorPort = editorSource,
+): RecordingView {
   const counts: string[] = [];
   const scanLines: (string | null)[] = [];
   const messages: { text: string; isError: boolean }[] = [];
@@ -391,7 +394,7 @@ export function recordingView(): RecordingView {
           selection = next;
         },
         openSelectedInEditor: () => {
-          void openInEditor(selection, editorSource, (text) =>
+          void openInEditor(selection, editor, (text) =>
             posted.push({ kind: "error", text }),
           );
         },

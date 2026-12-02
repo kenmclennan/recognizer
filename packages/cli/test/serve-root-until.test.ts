@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { scaledTimeout } from "../../../tools/scripts/pool-scale.mjs";
 import { serveRoot } from "./support/serve-root.js";
 
 describe("serveRoot until", () => {
@@ -29,5 +30,32 @@ describe("serveRoot until", () => {
     );
 
     await root.close();
+  });
+
+  it("keeps waiting when a mocked Date jumps past the real-clock ceiling", async () => {
+    const root = serveRoot();
+    let calls = 0;
+
+    vi.useFakeTimers({ toFake: ["Date"] });
+
+    try {
+      const found = await root.until(() => {
+        calls += 1;
+
+        if (calls === 1) {
+          vi.setSystemTime(Date.now() + 10 * scaledTimeout(30_000));
+
+          return undefined;
+        }
+
+        return "answered";
+      });
+
+      expect(found).toBe("answered");
+      expect(calls).toBe(2);
+    } finally {
+      vi.useRealTimers();
+      await root.close();
+    }
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Gate, typescriptScanner } from "../../../cli/test/support/index";
-import { bridge, untilHolds } from "../app-harness";
+import { untilHolds } from "../app-harness";
 import {
   type InProcessRootOptions,
   inProcessAppRoot,
@@ -14,9 +14,9 @@ async function editorRoot(
 ) {
   const root = await inProcessAppRoot(options);
   const calls: Call[] = [];
-  const answer = bridge.invoke;
+  const answer = root.bridge.invoke;
 
-  bridge.invoke = async (command, args = {}) => {
+  root.bridge.invoke = async (command, args = {}) => {
     if (command === "open_in_editor") {
       calls.push({ command, args });
 
