@@ -36,6 +36,7 @@ function sensing() {
       clock: fakes.clock,
       catalog: fakes.catalog,
       files: fakes.files,
+      findings: fakes.findings,
     },
   };
 }
@@ -282,6 +283,8 @@ describe("describer gaps", () => {
         describer: fakes.describer,
         confirm: fakes.confirm,
         clock: fakes.clock,
+        responsibilities: fakes.responsibilities,
+        runLog: fakes.runLog,
       },
     };
   }
@@ -443,7 +446,9 @@ describe("install lines from the registry", () => {
       invocation: [],
     }).outcome;
 
-    return outcome.status === "refused" ? outcome.gaps : [];
+    return outcome.status === "refused" && outcome.reason === "preflight"
+      ? outcome.gaps
+      : [];
   }
 
   it("names the manifest install line as the fix for a registered sensor that does not start", async () => {

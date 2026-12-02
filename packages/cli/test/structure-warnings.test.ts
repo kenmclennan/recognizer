@@ -39,7 +39,7 @@ const validateScan = (document: unknown) =>
 
 const CONTEXT = { commit: "abc", modified: false };
 
-function ids(findings: { id: string }[]) {
+function ids(findings: readonly { id: string }[]) {
   return findings.map((finding) => finding.id);
 }
 
@@ -813,6 +813,7 @@ describe("switches for the package metric warnings", () => {
           unused_exports: false,
           private_imports: true,
           long_function: true,
+          complexity: false,
         },
       },
       CONTEXT,
@@ -1777,7 +1778,7 @@ describe("unused_exports", () => {
 
   it("resolves absent, true and false", () => {
     const resolve = (yaml: string) =>
-      resolveStructureSettings(parseConfig(yaml), undefined);
+      resolveStructureSettings(parseConfig(yaml));
     const switched = (value: string) =>
       (
         resolve(
@@ -2629,7 +2630,10 @@ describe("long_function", () => {
     expect(
       ids(off.document.findings).some((id) => id.startsWith("long_function:")),
     ).toBe(false);
-    expect(off.document.settings.warnings.long_function).toBe(false);
+    expect(
+      (off.document.settings.warnings as StructureSettings["warnings"])
+        .long_function,
+    ).toBe(false);
     expect(resolve("sensors:\n  structure: {}\n")).toBe(true);
     expect(resolve(warn("true"))).toBe(true);
     expect(resolve(warn("false"))).toBe(false);

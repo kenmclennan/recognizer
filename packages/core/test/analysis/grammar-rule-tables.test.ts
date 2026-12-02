@@ -313,7 +313,7 @@ describe("span rules", () => {
     const span = comparedSpan(fn, { ...TOY, span: TOY_SPAN });
 
     expect(span?.node.type).toBe("stmts");
-    expect(span?.node.children.map((one) => one.type)).toEqual(["a", "b"]);
+    expect(span?.node.children.map((one) => one?.type)).toEqual(["a", "b"]);
   });
 
   it("nested scope calls unwrap to the inner statements", () => {
@@ -321,6 +321,6 @@ describe("span rules", () => {
     const fn = withBody(statements(wrapped(statements(wrapped(inner)))));
     const span = comparedSpan(fn, { ...TOY, span: TOY_SPAN });
 
-    expect(span?.node.children.map((one) => one.type)).toEqual(["a"]);
+    expect(span?.node.children.map((one) => one?.type)).toEqual(["a"]);
   });
 });

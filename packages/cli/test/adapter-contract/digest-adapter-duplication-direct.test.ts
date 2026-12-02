@@ -142,10 +142,7 @@ describe("the size gates", () => {
     const tree = parsers.get("python")?.parse(BODY("f"));
     const [first] = findFunctions(tree?.rootNode as never, ruleNamed("python"));
     const nodes = countNodes(
-      bodyOf(
-        (first as { node: never }).node,
-        vocabularyOf(ruleNamed("python")),
-      ) as never,
+      bodyOf(first!.node, vocabularyOf(ruleNamed("python"))) as never,
     );
     const files = { "a.py": BODY("f"), "b.py": BODY("g") };
 
@@ -362,7 +359,7 @@ async function prints(grammar: Grammar, source: string): Promise<string> {
   const parsers = await allParsers();
   const tree = parsers.get(grammar)?.parse(source);
   const found = findFunctions(tree?.rootNode as never, ruleNamed(grammar));
-  const first = found[0] as { node: never };
+  const first = found[0]!;
 
   expect(first).toBeDefined();
   expect((first.node as { hasError: boolean }).hasError).toBe(false);

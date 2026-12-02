@@ -111,10 +111,7 @@ describe("the shapes of the Python, TypeScript, Rust and Kotlin grammars", () =>
 
       expect(target).toBeDefined();
       expect(
-        isTrivialShape(
-          (target as { node: never }).node,
-          vocabularyOf(ruleNamed(language)),
-        ),
+        isTrivialShape(target!.node, vocabularyOf(ruleNamed(language))),
       ).toBe(shape !== null);
     });
   }
@@ -127,10 +124,7 @@ describe("the C# shapes and normalisation held over from the Python sensor", () 
 
       expect(first).toBeDefined();
       expect(
-        isTrivialShape(
-          (first as { node: never }).node,
-          vocabularyOf(ruleNamed("csharp")),
-        ),
+        isTrivialShape(first!.node, vocabularyOf(ruleNamed("csharp"))),
       ).toBe(shape !== null);
     });
   }
@@ -140,11 +134,7 @@ describe("the C# shapes and normalisation held over from the Python sensor", () 
       const [first] = await csharp(source);
 
       return JSON.stringify(
-        normalise(
-          (first as { node: never }).node,
-          new Set(),
-          vocabularyOf(ruleNamed("csharp")),
-        ),
+        normalise(first!.node, new Set(), vocabularyOf(ruleNamed("csharp"))),
       );
     };
     const first = await of("class A { int F() { return one.Go(x); } }");

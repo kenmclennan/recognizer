@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
+import type { SensingPorts } from "../../src/application/sensing/internal/sensing-ports.js";
 import { runSensors } from "../../src/application/sensing/run-sensors.js";
 import type {
   PhaseRecorder,
   PlannedSensor,
   RunEntry,
   ScanSink,
-  SensingPorts,
   SensorFindings,
   SuiteResult,
 } from "../../src/index.js";

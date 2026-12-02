@@ -1,7 +1,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  COMPLEXITY_LIMIT,
   DEFAULT_STRUCTURE_SETTINGS,
+  LONG_FUNCTION,
   measuredInputs,
   measuredModules,
   Repository,
@@ -48,6 +50,7 @@ function sense(name: string, cycle = true) {
     scan,
     policy,
     {
+      duplication: false,
       entry_points: [],
       entry_annotations: [],
       warnings: {
@@ -56,7 +59,10 @@ function sense(name: string, cycle = true) {
         unused_exports: false,
         private_imports: true,
         long_function: true,
+        complexity: false,
       },
+      long_function_limit: LONG_FUNCTION,
+      complexity_limit: COMPLEXITY_LIMIT,
     },
     CONTEXT,
     BEHAVIOUR,
@@ -196,7 +202,9 @@ describe("structureSensor ids", () => {
         unused_exports: false,
         private_imports: true,
         long_function: true,
+        complexity: false,
       },
+      long_function_limit: LONG_FUNCTION,
     });
   });
 });

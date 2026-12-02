@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Finding } from "@recognizer/core";
 import {
+  COMPLEXITY_LIMIT,
+  Finding,
   findingsByModuleFrom,
+  LONG_FUNCTION,
   linesDuplicated,
   orderDuplication,
   senseStructure as structureSensor,
@@ -45,6 +47,7 @@ function findingsByModule(
     scans,
     policy,
     {
+      duplication: false,
       entry_points: [],
       entry_annotations: [],
       warnings: {
@@ -53,7 +56,10 @@ function findingsByModule(
         unused_exports: false,
         private_imports: true,
         long_function: true,
+        complexity: false,
       },
+      long_function_limit: LONG_FUNCTION,
+      complexity_limit: COMPLEXITY_LIMIT,
     },
     { commit: "abc", modified: false },
     BEHAVIOUR,
@@ -63,14 +69,15 @@ function findingsByModule(
 }
 
 describe("findingsByModuleFrom principle text", () => {
-  const record = (id: string, principle: string): Finding => ({
-    id,
-    kind: "orphan",
-    severity: "warning",
-    principle,
-    summary: id,
-    files: ["a.py"],
-  });
+  const record = (id: string, principle: string): Finding =>
+    Finding.stored({
+      id,
+      kind: "orphan",
+      severity: "warning",
+      principle,
+      summary: id,
+      files: ["a.py"],
+    });
 
   it("names a registered principle and keeps an unregistered one as written", () => {
     const found = findingsByModuleFrom(
@@ -150,23 +157,20 @@ describe("findingsByModuleFrom over the structure document", () => {
 });
 
 describe("linesDuplicated and orderDuplication", () => {
-  const rec = (
-    id: string,
-    kind: string,
-    sizes: (number | null)[],
-  ): Finding => ({
-    id,
-    kind,
-    severity: "warning",
-    principle: "p",
-    summary: id,
-    files: ["m"],
-    members: sizes.map((size, index) => ({
-      file: "m",
-      name: `n${index}`,
-      ...(size === null ? {} : { lines: [1, size] as [number, number] }),
-    })),
-  });
+  const rec = (id: string, kind: string, sizes: (number | null)[]): Finding =>
+    Finding.stored({
+      id,
+      kind,
+      severity: "warning",
+      principle: "p",
+      summary: id,
+      files: ["m"],
+      members: sizes.map((size, index) => ({
+        file: "m",
+        name: `n${index}`,
+        ...(size === null ? {} : { lines: [1, size] as [number, number] }),
+      })),
+    });
 
   it("sums unequal members and counts a member without lines as 0", () => {
     expect(linesDuplicated(rec("a", "duplication", [46, 51, 57]))).toBe(154);

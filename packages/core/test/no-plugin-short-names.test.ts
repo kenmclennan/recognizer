@@ -6,7 +6,7 @@ import {
   checkShortNames,
   countShortNames,
   readBaseline,
-} from "./no-plugin-short-names-check";
+} from "./no-plugin-short-names-check.js";
 
 const REPO = join(__dirname, "../../..");
 const SOURCE_DIRECTORY = "packages/core/src";

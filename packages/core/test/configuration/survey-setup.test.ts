@@ -570,7 +570,7 @@ describe("setup survey gap notes", () => {
       const survey = await surveySetup(world.ports, { root: ROOT });
 
       expect(survey.runners).toEqual([]);
-      expect(survey.notes[0]?.text).toContain(
+      expect(survey.notes?.[0]?.text).toContain(
         "which no installed sensor reads (they read: lcov, jacoco)",
       );
     });
@@ -680,7 +680,7 @@ describe("setup survey gap notes", () => {
       );
 
       expect(survey.runners).toEqual([]);
-      expect(survey.notes[0]?.text).toContain(
+      expect(survey.notes?.[0]?.text).toContain(
         "answers language zig, which no installed sensor reads (they read: python, typescript, kotlin)",
       );
     });
@@ -695,7 +695,7 @@ describe("setup survey gap notes", () => {
       );
 
       expect(survey.runners).toEqual([]);
-      expect(survey.notes[0]?.text).toContain(
+      expect(survey.notes?.[0]?.text).toContain(
         "answers runner mocha, which no installed sensor reads (they read: vitest, jest)",
       );
     });
@@ -708,7 +708,7 @@ describe("setup survey gap notes", () => {
 
       expect(survey.runners.map((one) => one.name)).toEqual(["good"]);
       expect(survey.notes).toHaveLength(1);
-      expect(survey.notes[0]?.text).toContain("bad did not answer");
+      expect(survey.notes?.[0]?.text).toContain("bad did not answer");
     });
   });
 });

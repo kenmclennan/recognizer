@@ -111,11 +111,11 @@ describe("the principle registry", () => {
 });
 
 describe("the principle a rule violation cites", () => {
-  const level = { type: "level", from_level: "a", to_level: "b" } as const;
+  const level = { type: "level", fromLevel: "a", toLevel: "b" } as const;
   const uses = {
     type: "uses",
-    from_component: "a",
-    to_component: "b",
+    fromComponent: "a",
+    toComponent: "b",
   } as const;
   const forbid = { type: "forbid", pattern: "* -> *" } as const;
 

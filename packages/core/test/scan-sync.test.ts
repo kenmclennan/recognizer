@@ -29,7 +29,7 @@ function syncOver(fakes: ReturnType<typeof createFakes>) {
   const scanners: SyncScanners = {
     discover: () => fakes.scanners.discover(),
     installedPlugins: () => fakes.scanners.installedPlugins(),
-    detect: (root) => fakes.scanners.detect(root),
+    detect: () => fakes.scanners.detect(),
     cachedExtraction: (root, language) =>
       fakes.scanners.cachedExtraction(root, language),
     installedVersion: (scanner) => fakes.scanners.installedVersion(scanner),

@@ -144,7 +144,7 @@ describe("scan lock adapter", () => {
       readLine: () => new Promise<string | null>(() => {}),
       wait: async () => {
         seen.push(existsSync(answerPath(root)));
-        writeFileSync(answerPath(root), files[seen.length]);
+        writeFileSync(answerPath(root), files[seen.length]!);
       },
     };
     const acquired = new ScanLockAdapter(io).acquire(root, {
@@ -165,7 +165,7 @@ describe("scan lock adapter", () => {
         describe: true,
       }),
     );
-    writeFileSync(answerPath(root), files[0]);
+    writeFileSync(answerPath(root), files[0]!);
 
     await expect(acquired.lock.awaitAnswer()).resolves.toBe(true);
     expect(seen).toEqual([false, false]);

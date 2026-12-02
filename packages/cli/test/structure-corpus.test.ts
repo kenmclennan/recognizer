@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { COMPLEXITY_LIMIT, LONG_FUNCTION } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import {
   parsePolicy,
@@ -128,12 +129,16 @@ function settingsFrom(description: ScanDescription): StructureSettings {
     unused_exports: false,
     private_imports: false,
     long_function: false,
+    complexity: false,
   };
 
   return {
+    duplication: false,
     entry_points: description.settings.entry_points ?? [],
     entry_annotations: [],
     warnings: { ...off, ...description.settings.warnings },
+    long_function_limit: LONG_FUNCTION,
+    complexity_limit: COMPLEXITY_LIMIT,
   };
 }
 

@@ -1,7 +1,7 @@
 import {
   type CouplingRow,
   type FolderMetrics,
-  type Member,
+  Member,
   measureFolders,
   Repository,
 } from "@recognizer/core";
@@ -117,11 +117,13 @@ describe("measureFolders", () => {
       ],
       [],
     );
-    (base.files[0]?.members as Member[] | undefined)?.push({
-      name: "hidden",
-      exported: false,
-      kind: "interface",
-    });
+    (base.files[0]?.members as Member[] | undefined)?.push(
+      new Member({
+        name: "hidden",
+        exported: false,
+        kind: "interface",
+      }),
+    );
 
     const { rows } = measureFolders(base, null);
 
@@ -153,8 +155,20 @@ describe("measureFolders", () => {
     const members = (base.files[0]?.members ?? []) as Member[];
 
     members.push(
-      { name: "s", exported: true, kind: "type", line: 9, tags: ["static"] },
-      { name: "h", exported: false, kind: "type", line: 9, tags: ["abstract"] },
+      new Member({
+        name: "s",
+        exported: true,
+        kind: "type",
+        line: 9,
+        tags: ["static"],
+      }),
+      new Member({
+        name: "h",
+        exported: false,
+        kind: "type",
+        line: 9,
+        tags: ["abstract"],
+      }),
     );
 
     expect(row(measureFolders(base, null).rows, "a")).toMatchObject({

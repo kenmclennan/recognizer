@@ -4,6 +4,7 @@ import { validateFindings } from "../src/findings-document.js";
 import { FIXTURE_LANGUAGES } from "./language-behaviour-fixture.js";
 import {
   CHECK_BASELINE,
+  type CheckScan,
   checkBaselineText,
   checkPolicyText,
   checkScan,
@@ -299,7 +300,10 @@ describe("check --scan with a partly checked language", () => {
       .map((one: { id: string }) => one.id)
       .sort();
 
-  const replay = async (languages: string[], scan: object = checkScan) => {
+  const replay = async (
+    languages: string[],
+    scan: Record<string, unknown> = checkScan,
+  ) => {
     const scenario = checkScenario({
       files: { "x.json": scan },
       cache: false,
@@ -520,7 +524,7 @@ describe("orphan test importers in the report", () => {
     };
   }
 
-  async function runOn(scan: Record<string, unknown>, ...flags: string[]) {
+  async function runOn(scan: CheckScan, ...flags: string[]) {
     const scenario = checkScenario({
       scan,
       policy: false,

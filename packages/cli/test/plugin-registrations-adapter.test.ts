@@ -78,7 +78,7 @@ describe("PluginRegistrationsAdapter reads Homebrew links", () => {
       "user",
       "scanner-rust.json",
       registrationText("scanner", "rust"),
-      new Date(),
+      Date.now() / 1000,
     );
 
     expect(existsSync(gone)).toBe(false);

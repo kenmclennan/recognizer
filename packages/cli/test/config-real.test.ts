@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { ConfigRead } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { parseKeySchema } from "../src/config-keys.js";
 import { parseConfig } from "../src/config-parse.js";
@@ -51,7 +52,9 @@ describe("the committed .recognizer/config.yaml", () => {
   it.each([["all"], [["describer"]], [["sensors"]], [[]]] as const)(
     "parses with read %j",
     (read) => {
-      expect(() => parseConfig(text, read)).not.toThrow();
+      expect(() =>
+        parseConfig(text, read as unknown as ConfigRead),
+      ).not.toThrow();
     },
   );
 

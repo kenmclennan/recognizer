@@ -346,16 +346,15 @@ describe("renderSentence", () => {
         ],
       },
     };
+    const compared = (a: number, b: number) => ({
+      ...record("thresholds.x", {}),
+      a,
+      b,
+    });
 
-    expect(
-      renderSentence(entry, { ...record("thresholds.x", {}), a: 2, b: 1 }),
-    ).toBe("over");
-    expect(
-      renderSentence(entry, { ...record("thresholds.x", {}), a: 1, b: 2 }),
-    ).toBe("under");
-    expect(
-      renderSentence(entry, { ...record("thresholds.x", {}), a: 1, b: 1 }),
-    ).toBe("at");
+    expect(renderSentence(entry, compared(2, 1))).toBe("over");
+    expect(renderSentence(entry, compared(1, 2))).toBe("under");
+    expect(renderSentence(entry, compared(1, 1))).toBe("at");
     expect(renderSentence(entry, record("thresholds.x", {}))).toBe("unknown");
   });
 });

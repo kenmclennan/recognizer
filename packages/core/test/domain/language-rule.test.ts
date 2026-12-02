@@ -36,7 +36,7 @@ describe("readsPath", () => {
   it.each(["python", "typescript", "kotlin", "rust", "csharp"])(
     "reads exactly the accepted paths of the shared tree, per language (%s)",
     (language) => {
-      const { tree, accepted } = PARITY[language];
+      const { tree, accepted } = PARITY[language]!;
       const present = new Set(tree);
 
       expect(accepted.length).toBeGreaterThan(0);

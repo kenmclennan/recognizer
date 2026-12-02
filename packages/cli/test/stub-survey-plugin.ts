@@ -15,7 +15,14 @@ export interface StubSurveyPlugin {
   requestLog?: string;
 }
 
-const NO_SKIP = {
+const NO_SKIP: Record<
+  | "directory_names"
+  | "directory_prefixes"
+  | "directory_suffixes"
+  | "directory_markers"
+  | "file_globs",
+  string[]
+> = {
   directory_names: [],
   directory_prefixes: [],
   directory_suffixes: [],

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { registrationFileName, type ScanChangesPoll } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
+import type { RunResult } from "../src/cli.js";
 import { HistoryOps } from "../src/serve/history-ops.js";
 import { OPERATIONS } from "../src/serve/wire.js";
 import {
@@ -545,7 +546,7 @@ describe("serve repository state", () => {
       ),
     ) as { principles: unknown[] };
     const bare: Program = (call) => {
-      const made = sensorProgram("bare")(call) as { stdout: string };
+      const made = sensorProgram("bare")(call) as RunResult;
 
       if (call.args[0] !== "manifest") {
         return made;
@@ -573,7 +574,7 @@ describe("serve repository state", () => {
   it("repository_reread_answers_null_and_shows_a_manifest_changed_after_the_first_read", async () => {
     let display = "FIRST";
     const changing: Program = (call) => {
-      const made = sensorProgram("shifty")(call) as { stdout: string };
+      const made = sensorProgram("shifty")(call) as RunResult;
 
       if (call.args[0] !== "manifest") {
         return made;

@@ -6,6 +6,7 @@ const NOTHING = {
   unreadable: false,
   read: false,
   stale: false,
+  scanned: false,
 };
 
 describe("a sensor's row state", () => {

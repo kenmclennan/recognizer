@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { ConfigRead } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { parseConfig } from "../src/config-parse.js";
 import { resolveStructureSettings } from "../src/structure-sensor.js";
@@ -7,6 +8,7 @@ import { REPO } from "./helpers.js";
 
 const RETIRED = "sensors:\n  structure:\n    distance_threshold: 0.5\n";
 const BAD_DESCRIBER = "describer:\n  command: []\n";
+const RETIRED_SECTION = ["describer"] as unknown as ConfigRead;
 const SUITE = readFileSync(
   join(REPO, "schema/config-examples/valid/tests-python-activate.yaml"),
   "utf8",
@@ -45,7 +47,7 @@ describe("the long-function limit", () => {
 
 describe("parseConfig by section", () => {
   it("validates only the sections read", () => {
-    expect(parseConfig(RETIRED, ["describer"])).toEqual({});
+    expect(parseConfig(RETIRED, RETIRED_SECTION)).toEqual({});
     expect(() => parseConfig(RETIRED, ["sensors"])).toThrow(
       "distance_threshold was removed",
     );
@@ -63,7 +65,7 @@ describe("parseConfig by section", () => {
   });
 
   it("refuses invalid YAML on a non-empty read and never parses an empty one", () => {
-    expect(() => parseConfig("a: [\n", ["describer"])).toThrow(
+    expect(() => parseConfig("a: [\n", RETIRED_SECTION)).toThrow(
       "not valid YAML",
     );
     expect(parseConfig("a: [\n", [])).toEqual({});
@@ -85,6 +87,6 @@ describe("parseConfig by section", () => {
     expect(() => parseConfig(twice, ["sensors"])).toThrow(
       "the test suite name api is used twice",
     );
-    expect(parseConfig(twice, ["describer"])).toEqual({});
+    expect(parseConfig(twice, RETIRED_SECTION)).toEqual({});
   });
 });

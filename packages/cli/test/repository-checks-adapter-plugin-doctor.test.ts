@@ -253,6 +253,7 @@ describe("scannerProblems", () => {
       name: "python",
       command: "/bin/recognizer-scan-python",
       judgement: "previous" as const,
+      schema: "undeclared" as const,
       manifest: manifestFor("scanner", "python", {
         protocol: 1,
         install: "get it",

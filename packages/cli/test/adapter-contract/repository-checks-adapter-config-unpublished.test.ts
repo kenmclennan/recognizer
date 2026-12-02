@@ -136,7 +136,7 @@ describe("the doctor's config check against published values", () => {
   it("gives no problem for the same file when a sensor publishes the format", () => {
     const published = KEYS.map((one) =>
       one.key.endsWith("coverage.format")
-        ? { ...one, values: [...one.values, "cobertura"] }
+        ? { ...one, values: [...one.values!, "cobertura"] }
         : one,
     );
 

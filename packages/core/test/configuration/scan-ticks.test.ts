@@ -101,7 +101,7 @@ describe("scan ticks", () => {
 
     const held = fake.value as Record<string, Record<string, unknown>>;
 
-    expect(Object.keys(held["/repo"])).toEqual([
+    expect(Object.keys(held["/repo"]!)).toEqual([
       "describe",
       "ticked",
       "only_view",

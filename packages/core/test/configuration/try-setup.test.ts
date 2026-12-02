@@ -17,10 +17,7 @@ import { ROOT } from "./world.js";
 function kept() {
   const survey = surveyOf();
 
-  return rehearsalChanges(
-    survey,
-    buildChanges(survey, choices, "claude").changes,
-  );
+  return rehearsalChanges(survey, buildChanges(survey, choices).changes);
 }
 
 function runners(events: TryEvent[]) {

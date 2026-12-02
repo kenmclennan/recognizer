@@ -6,7 +6,7 @@ import {
   checkWaiting,
   type Exception,
   readBaseline,
-} from "./no-wall-clock-wait-check";
+} from "./no-wall-clock-wait-check.js";
 
 const REPO = join(__dirname, "../../..");
 const TEST_DIRECTORY = "packages/core/test";

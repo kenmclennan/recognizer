@@ -555,6 +555,7 @@ export function fakeIo(options: FakeOptions = {}): Fake {
 
       options.onWait?.(files, waited);
     },
+    after: () => () => {},
     readBytes: (path) => Buffer.from(io.readFile(path), "utf8"),
     hashFile: (path) => {
       const content = files.get(path);

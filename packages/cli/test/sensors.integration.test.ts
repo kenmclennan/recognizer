@@ -481,7 +481,7 @@ describe.skipIf(!HAS_UV)(
           reported_at: _at,
           suites,
           ...rest
-        }: Record<string, unknown>) => ({
+        }: Record<string, unknown>): Record<string, unknown> => ({
           ...rest,
           suites: (suites as { ran_at: string }[]).map(
             ({ ran_at: _ran, ...suite }) => suite,

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { machineSetting } from "@recognizer/core";
+import { type DescriberRef, machineSetting } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
 import { type Io, nodeIo } from "../../src/cli.js";
@@ -23,7 +23,9 @@ function configIn(directory: string): string {
   return join(directory, "config.json");
 }
 
-const DESCRIBER = {
+const DESCRIBER: DescriberRef = {
+  describerRef: true,
+  version: "1",
   command: [
     "node",
     join(REPO, "packages/cli/test/fixtures/fake-describer.mjs"),
@@ -32,7 +34,9 @@ const DESCRIBER = {
   ],
 };
 
-const BARE = {
+const BARE: DescriberRef = {
+  describerRef: true,
+  version: "1",
   command: [
     "node",
     join(REPO, "packages/cli/test/fixtures/fake-describer-no-model.mjs"),

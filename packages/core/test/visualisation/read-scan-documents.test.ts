@@ -84,7 +84,7 @@ describe("readStructure", () => {
       ["file", "language", "repository"],
       ["file", "language", "repository"],
     ]);
-    expect(read.scans[0].repository).toEqual(
+    expect(read.scans[0]?.repository).toEqual(
       repositoryToWire(Repository.join([])),
     );
     expect(read.notices).toEqual([

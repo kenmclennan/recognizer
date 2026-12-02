@@ -3,6 +3,7 @@ import { join } from "node:path";
 import {
   type Repository,
   View,
+  type ViewChangeInput,
   type ViewFields,
   ViewRange,
   type ViewStep,
@@ -30,7 +31,8 @@ const proposedWarnings = (
   resolved: ReturnType<typeof resolveView>,
   repository?: Repository,
 ) => entity(value).proposedWarnings(resolved, repository);
-const changeChip = ViewRange.chip;
+const changeChip = (change: ViewChangeInput) =>
+  ViewRange.chip({ ...change, kind: change.kind ?? { kind: "other" } });
 
 const EXAMPLES = join(REPO, "schema/view-examples");
 const scan = repositoryFrom(
@@ -280,7 +282,7 @@ describe("one note per path", () => {
       JSON.parse(readFileSync(join(EXAMPLES, "valid", name), "utf8")),
     );
 
-  const notes = (...entries: [string, string][]): View => ({
+  const notes = (...entries: [string, string][]): ViewFields => ({
     schema_version: 3,
     description: "p",
     commit: null,
@@ -345,14 +347,14 @@ describe("one note per path", () => {
 });
 
 describe("view versions", () => {
-  const at = (schema_version: View["schema_version"], extra = {}): View =>
+  const at = (schema_version: View["schema_version"], extra = {}): ViewFields =>
     ({
       schema_version,
       description: "p",
       commit: null,
       steps: [],
       ...extra,
-    }) as View;
+    }) as ViewFields;
 
   it("migrates versions 2 and 3 to 4 without an ordered key", () => {
     expect(migrateView(at(2))).not.toHaveProperty("ordered");
@@ -381,7 +383,7 @@ describe("view versions", () => {
       description: "p",
       commit: null,
       steps: [],
-    } as View;
+    } as ViewFields;
     const text = serialiseView(titled);
 
     expect(Object.keys(JSON.parse(text))).toEqual([
@@ -402,7 +404,7 @@ describe("view versions", () => {
 });
 
 describe("change views", () => {
-  const change: View = {
+  const change: ViewFields = {
     schema_version: 4,
     description: "p",
     commit: null,
@@ -435,7 +437,7 @@ describe("change views", () => {
   });
 
   it("keeps a named change's name, after base and head", () => {
-    const named: View = {
+    const named: ViewFields = {
       ...change,
       change: { name: "branch feat", head: "feat", base: "main" },
     };
@@ -501,7 +503,10 @@ describe("changeChip", () => {
 });
 
 describe("plan views", () => {
-  const plan = (proposed: View["proposed"], ...steps: ViewStep[]): View => ({
+  const plan = (
+    proposed: View["proposed"],
+    ...steps: ViewStep[]
+  ): ViewFields => ({
     schema_version: 4,
     description: "p",
     commit: null,
@@ -674,7 +679,10 @@ describe("plan views", () => {
 
 describe("member entries in a plan", () => {
   const ORDER = "shop/domain/order.py";
-  const plan = (proposed: View["proposed"], ...steps: ViewStep[]): View => ({
+  const plan = (
+    proposed: View["proposed"],
+    ...steps: ViewStep[]
+  ): ViewFields => ({
     schema_version: 4,
     description: "p",
     commit: null,

@@ -68,7 +68,7 @@ describe("a plan over committed content", () => {
     }
 
     const inputs = Object.fromEntries(
-      scan.files.map(({ path, hash }) => [path, hash]),
+      scan.files.map(({ path, hash }) => [path, hash ?? ""]),
     );
     const digest = testsHashOf(planned.fakes, PLAN_REPOSITORY, new Map());
     const ticks = ticksOf({ ticked: ["crap"], armed: [] });
@@ -83,6 +83,6 @@ describe("a plan over committed content", () => {
 
     const stale = await planned.plan({ ticks });
 
-    expect(stale.gaps.crap.length).toBe(scan.files.length);
+    expect(stale.gaps.crap?.length).toBe(scan.files.length);
   });
 });

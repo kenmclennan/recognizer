@@ -1,10 +1,11 @@
-import type { Finding, SensorFindings } from "@recognizer/core";
+import type { SensorFindings } from "@recognizer/core";
 import {
   carryMeasured as carryDuplication,
   carryMeasured,
   complexityUnmeasured,
   DEFAULT_DUPLICATION_SETTINGS,
   DEFAULT_STRUCTURE_SETTINGS,
+  Finding,
   type StructureSettings,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
@@ -12,14 +13,14 @@ import { describe, expect, it } from "vitest";
 const SETTINGS: StructureSettings = DEFAULT_STRUCTURE_SETTINGS;
 
 function duplicate(id: string): Finding {
-  return {
+  return Finding.stored({
     id,
     kind: "duplication",
     severity: "warning",
     principle: "dont-repeat-yourself",
     summary: id,
     files: ["a.py"],
-  };
+  });
 }
 
 function document(overrides: Partial<SensorFindings> = {}): SensorFindings {
@@ -110,14 +111,14 @@ describe("carryDuplication", () => {
 });
 
 function complexityFinding(id: string): Finding {
-  return {
+  return Finding.stored({
     id,
     kind: "complexity",
     severity: "warning",
     principle: "cyclomatic-complexity-limit",
     summary: id,
     files: ["a.py"],
-  };
+  });
 }
 
 function storedBoth(limit: number | null = 10): SensorFindings {

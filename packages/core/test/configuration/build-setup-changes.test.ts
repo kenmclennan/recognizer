@@ -25,7 +25,7 @@ const survey = JSON.parse(
 ) as Survey;
 
 function buildChanges(from: Survey, choices: SetupChoices) {
-  return build(from, choices, "claude");
+  return build(from, choices);
 }
 
 const all: SetupChoices = {

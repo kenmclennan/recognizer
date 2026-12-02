@@ -5,7 +5,6 @@ import {
   type GrammarRule,
   measureDuplication,
   Repository,
-  readUnitCache,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { unitCachePath } from "../../src/adapters/filesystem/findings-adapter.js";

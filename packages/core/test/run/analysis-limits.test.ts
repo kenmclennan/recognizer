@@ -6,7 +6,7 @@ import {
 } from "../../src/index.js";
 
 const settings = (
-  over: Partial<StructureSettings> & {
+  over: Partial<Omit<StructureSettings, "warnings">> & {
     warnings?: Partial<StructureSettings["warnings"]>;
   } = {},
 ): StructureSettings => ({

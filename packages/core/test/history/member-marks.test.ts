@@ -392,7 +392,7 @@ describe("memberMarks absence and scope", () => {
 describe("memberMarks on class fields", () => {
   const cls = (
     fields: { name: string; line: number }[],
-    methods: { name: string; line: number; end_line?: number }[] = [],
+    methods: { name: string; line: number; end_line: number }[] = [],
   ): DocumentMember => ({
     name: "C",
     exported: true,
