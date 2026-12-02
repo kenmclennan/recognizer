@@ -29,6 +29,8 @@ import {
   resolveStructureSettings,
   type ScanPlanView,
 } from "recognizer";
+import { manifest as structureManifest } from "../../sensor-structure/src/manifest";
+import { buildCatalog, type FindingCatalog } from "../src/finding-catalog";
 import type { FreshnessModel } from "../src/freshness-text";
 import { installedSensorsOf } from "../src/repository-state-model";
 import {
@@ -384,9 +386,15 @@ type ManifestDocument = Omit<
 };
 
 export function installedSensor(name: string): InstalledSensor {
-  const { runs_tests, ...rest } = JSON.parse(
-    readFileSync(join(EXAMPLES, `sensor-${name}.json`), "utf8"),
-  ) as ManifestDocument;
+  return installedSensorOf(
+    JSON.parse(
+      readFileSync(join(EXAMPLES, `sensor-${name}.json`), "utf8"),
+    ) as ManifestDocument,
+  );
+}
+
+function installedSensorOf(document: ManifestDocument): InstalledSensor {
+  const { runs_tests, ...rest } = document;
 
   return {
     name: rest.name,
@@ -415,6 +423,23 @@ export function installedSensor(name: string): InstalledSensor {
 
 export function installedSensors(): InstalledSensor[] {
   return installedNames().map(installedSensor).sort(comparePlugins);
+}
+
+export function structureSensor(): InstalledSensor {
+  return installedSensorOf(
+    JSON.parse(JSON.stringify(structureManifest())) as ManifestDocument,
+  );
+}
+
+export function installedSensorsWithStructure(): InstalledSensor[] {
+  return [...installedSensors(), structureSensor()].sort(comparePlugins);
+}
+
+export function structureCatalog(): FindingCatalog {
+  return buildCatalog({
+    status: "ok",
+    sensors: installedSensorsWithStructure(),
+  });
 }
 
 export function paneSources(): {

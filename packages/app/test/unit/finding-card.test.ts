@@ -1,7 +1,7 @@
-import { coreSentenceOf } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { cardOf, isAbsent } from "../../src/finding-card";
 import { findingRows } from "../../src/findings-order";
+import { structureCatalog } from "../fixtures";
 import {
   type FindingLiteral,
   sensorFindingsFrom,
@@ -29,9 +29,7 @@ function rowOf(partial: FindingLiteral) {
     }),
   ]);
 
-  const found = row as NonNullable<typeof row>;
-
-  return { ...found, published: coreSentenceOf(found.record) };
+  return row as NonNullable<typeof row>;
 }
 
 describe("cardOf subject", () => {
@@ -146,6 +144,7 @@ describe("cardOf orphan test importers", () => {
           ...(test_importers ? { test_importers } : {}),
         },
       }),
+      structureCatalog(),
     );
 
   it("adds one test row per file after the module row, in order", () => {

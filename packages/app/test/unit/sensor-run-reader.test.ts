@@ -436,7 +436,6 @@ describe("withSensors over answered lists", () => {
       shown: [record("a")],
       hidden: [record("b")],
       visible: [record("a")],
-      sentences: {},
     });
   });
 

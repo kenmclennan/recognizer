@@ -384,7 +384,6 @@ describe("the installed sensors and stored results the app reads from a snapshot
           shown: [],
           hidden: [],
           visible: [{ id: "v" } as never],
-          sentences: null,
           measured: ["a.py"],
           suites: [
             {
@@ -407,7 +406,6 @@ describe("the installed sensors and stored results the app reads from a snapshot
           shown: [],
           hidden: [],
           visible: null,
-          sentences: null,
           measured: [],
           suites: null,
         },
@@ -421,7 +419,6 @@ describe("the installed sensors and stored results the app reads from a snapshot
           shown: null,
           hidden: null,
           visible: null,
-          sentences: null,
           measured: null,
           suites: null,
         },
@@ -436,7 +433,6 @@ describe("the installed sensors and stored results the app reads from a snapshot
         shown: [],
         hidden: [],
         visible: [{ id: "v" }],
-        sentences: null,
         measured: ["a.py"],
         suites: [
           {

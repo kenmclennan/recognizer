@@ -1,7 +1,5 @@
 import {
-  coreSentenceOf,
   emptySelectionStandings,
-  type Finding,
   type HealthDisc,
   type ModuleStanding,
   type RepositoryState,
@@ -33,35 +31,9 @@ const NO_RESULTS: PluginResults = {
   shown: null,
   hidden: null,
   visible: null,
-  sentences: null,
   measured: null,
   suites: null,
 };
-
-function sentencesOf(results: PluginResults): Record<string, string> | null {
-  if (results.sentences !== null) {
-    return results.sentences;
-  }
-
-  if (results.shown === null && results.hidden === null) {
-    return null;
-  }
-
-  const sentences: Record<string, string> = {};
-
-  for (const finding of [
-    ...(results.shown ?? []),
-    ...(results.hidden ?? []),
-  ] as Finding[]) {
-    const sentence = coreSentenceOf(finding);
-
-    if (sentence !== null) {
-      sentences[finding.id] = sentence;
-    }
-  }
-
-  return sentences;
-}
 
 export function fakeRepositoryState(
   initial: RepositoryState | null = null,
@@ -111,12 +83,7 @@ export function fakeRepositoryState(
       };
     },
     async readResults(): Promise<ResultDocuments> {
-      const plugins = Object.fromEntries(
-        [...texts].map(([name, one]) => [
-          name,
-          { ...one, sentences: sentencesOf(one) },
-        ]),
-      );
+      const plugins = Object.fromEntries(texts);
 
       return {
         revision: latest?.revision ?? 0,

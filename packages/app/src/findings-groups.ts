@@ -1,8 +1,4 @@
-import {
-  CORE_FINDING_GROUPS,
-  findingGroupKey,
-  findingsSeverity,
-} from "@recognizer/core";
+import { findingGroupKey, findingsSeverity } from "@recognizer/core";
 import { EMPTY_CATALOG, type FindingCatalog } from "./finding-catalog";
 import { type FindingRow, orderFindings } from "./findings-order";
 
@@ -15,8 +11,6 @@ export type FindingGroupModel = {
   severity: "violation" | "warning";
   rows: FindingRow[];
 };
-
-const FIXED = CORE_FINDING_GROUPS;
 
 export function kindLabel(kind: string): string {
   const words = kind.replace(/[-_]+/g, " ").trim();
@@ -32,7 +26,7 @@ export function ownerOf(
   catalog: FindingCatalog,
   key: string,
 ): string | undefined {
-  return catalog.sensorOf(key) ?? FIXED.find((one) => one.key === key)?.owner;
+  return catalog.sensorOf(key);
 }
 
 export function groupOf(
@@ -51,16 +45,6 @@ export function groupOf(
 
   if (planned) {
     return { key: planned.key, name: planned.name, help: planned.help };
-  }
-
-  const fixed = FIXED.find((one) => one.key === findingGroupKey(row.kind));
-
-  if (fixed) {
-    return {
-      key: fixed.key,
-      name: fixed.name,
-      help: { means: fixed.means, todo: fixed.todo },
-    };
   }
 
   return {
@@ -94,13 +78,11 @@ export function groupsOf(
   }
 
   const all = [...byKey.values()];
-  const structure = FIXED.flatMap((one) =>
-    all.filter((g) => g.key === one.key),
-  );
-  const planned = catalog.groups.flatMap((one) =>
-    all.filter((g) => g.key === one.key),
-  );
-  const fixed = [...new Set([...structure, ...planned])];
+  const fixed = [
+    ...new Set(
+      catalog.groups.flatMap((one) => all.filter((g) => g.key === one.key)),
+    ),
+  ];
   const reports = all.filter((g) => g.key.startsWith("report:"));
   const others = all
     .filter((g) => !fixed.includes(g) && !reports.includes(g))
@@ -126,13 +108,6 @@ export function withEmptyGroups(
     severity: findingsSeverity([]),
     rows: [],
   });
-  const structure = FIXED.filter((one) => {
-    const sensor = one.owner;
-
-    return sensor !== undefined && !present.has(one.key) && noneYet(sensor);
-  }).map((one) =>
-    empty(one.key, one.name, { means: one.means, todo: one.todo }),
-  );
   const seen = new Set<string>();
   const planned = catalog.groups
     .filter((one) => {
@@ -144,13 +119,10 @@ export function withEmptyGroups(
       return wanted;
     })
     .map((one) => empty(one.key, one.name, one.help));
-  const all = [...groups, ...structure, ...planned];
-  const ordered = [
-    ...FIXED.flatMap((one) => all.filter((g) => g.key === one.key)),
-    ...catalog.groups
-      .flatMap((one) => all.filter((g) => g.key === one.key))
-      .filter((g, at, list) => list.indexOf(g) === at),
-  ];
+  const all = [...groups, ...planned];
+  const ordered = catalog.groups
+    .flatMap((one) => all.filter((g) => g.key === one.key))
+    .filter((g, at, list) => list.indexOf(g) === at);
 
   return [...ordered, ...groups.filter((g) => !ordered.includes(g))];
 }

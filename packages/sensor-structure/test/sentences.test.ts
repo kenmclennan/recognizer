@@ -4,6 +4,7 @@ import { type FindingEntry, renderSentence } from "@recognizer/core";
 import { beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../tools/scripts/pool-scale.mjs";
 import { manifest } from "../src/manifest.js";
+import { declaredSentenceOf } from "../src/sentences.js";
 import { ensureBuilt, HAS_UV, REPO, scanned, sense, world } from "./helpers.js";
 
 function entry(kind: string): FindingEntry {
@@ -19,6 +20,463 @@ function render(kind: string, evidence: Record<string, unknown>) {
     evidence,
   } as never);
 }
+
+type Literal = Record<string, unknown>;
+
+function wire(over: Literal) {
+  return {
+    id: "x",
+    kind: "cycle",
+    severity: "warning",
+    principle: "p",
+    summary: "the summary",
+    evidence: { modules: [] },
+    ...over,
+  };
+}
+
+function pinned(over: Literal) {
+  const record = wire(over);
+
+  return renderSentence(entry(record.kind as string), record as never);
+}
+
+const HINT_TAIL =
+  "; a library can list its public API in warnings.orphan.entry_points";
+
+function unusedOf(members: { name: string; test_files?: string[] }[]) {
+  return {
+    kind: "unused_exports",
+    evidence: {
+      modules: ["x/plan.py"],
+      members: members.map((member) => ({ module: "x/plan.py", ...member })),
+    },
+  };
+}
+
+function orphanOf(module: string, importers: Literal[]) {
+  return {
+    kind: "orphan",
+    evidence: {
+      modules: [module],
+      ...(importers.length > 0 ? { test_importers: importers } : {}),
+    },
+  };
+}
+
+function testFiles(count: number) {
+  return Array.from({ length: count }, (_, i) => ({
+    file: `t/t${i}.kt`,
+    names: [],
+  }));
+}
+
+function violationOf(rule: Literal) {
+  return {
+    kind: "rule-violation",
+    evidence: {
+      modules: ["x/a.py"],
+      edges: [{ from: "x/a.py", to: "y/b.py", kind: "depends", rules: [rule] }],
+    },
+  };
+}
+
+function severalOf(kinds: string[], rule: Literal) {
+  return {
+    kind: "rule-violation",
+    evidence: {
+      modules: ["config/Application.kt"],
+      edges: kinds.map((kind, index) => ({
+        from: "config/Application.kt",
+        to: `adapter/Port${index}.kt`,
+        kind,
+        lines: [index + 1],
+        rules: [rule],
+      })),
+    },
+  };
+}
+
+function member(name: string, module: string, lines?: [number, number]) {
+  return {
+    module,
+    name,
+    file: module,
+    ...(lines === undefined ? {} : { lines }),
+  };
+}
+
+function familyOf(members: Literal[]) {
+  return { kind: "duplication", evidence: { modules: [], members } };
+}
+
+function measuredOf(kind: string, name: string, measures: Literal) {
+  return {
+    kind,
+    evidence: {
+      modules: ["lib/store.py"],
+      members: [
+        { module: "lib/store.py", name, file: "lib/store.py", lines: [1, 24] },
+      ],
+      measures,
+    },
+  };
+}
+
+const USES = {
+  type: "uses",
+  from_component: "config",
+  to_component: "adapter",
+};
+const FORBID_Y = { type: "forbid", pattern: "y/**" };
+const LEVEL = { type: "level", from_level: "domain", to_level: "adapters" };
+
+type Check = [Literal, string] | [Literal, string, "contains"];
+
+const CORE_PINNED: [string, Check[]][] = [
+  [
+    "names the one marked name in the singular",
+    [
+      [
+        unusedOf([{ name: "a", test_files: ["t/test_a.py"] }, { name: "b" }]),
+        `plan.py exports 2 names no other file imports: a, b. Only tests import a: if nothing outside the repository uses it, delete it with its tests${HINT_TAIL}.`,
+      ],
+    ],
+  ],
+  [
+    "names several marked names in the plural",
+    [
+      [
+        unusedOf([
+          { name: "a", test_files: ["t/test_a.py"] },
+          { name: "b", test_files: ["t/test_a.py"] },
+        ]),
+        `plan.py exports 2 names no other file imports: a, b. Only tests import a, b: if nothing outside the repository uses them, delete them with their tests${HINT_TAIL}.`,
+      ],
+    ],
+  ],
+  [
+    "leaves an unmarked sentence unchanged",
+    [
+      [
+        unusedOf([{ name: "a" }]),
+        "plan.py exports 1 name no other file imports: a.",
+      ],
+    ],
+  ],
+  [
+    "says nothing imports a file no test imports",
+    [
+      [
+        orphanOf("app/fake.py", []),
+        `fake.py is imported by nothing and is not an entry point${HINT_TAIL}.`,
+      ],
+    ],
+  ],
+  [
+    "says one test file imports it, singular",
+    [
+      [
+        orphanOf("app/fake.py", [{ file: "tests/test_a.py", names: [] }]),
+        `fake.py is imported only by 1 test file and is not an entry point; if it only supports tests, move it next to it${HINT_TAIL}.`,
+      ],
+    ],
+  ],
+  [
+    "counts several test files",
+    [
+      [
+        orphanOf("app/fake.py", [
+          { file: "tests/test_a.py", names: [] },
+          { file: "tests/test_b.py", names: ["X"] },
+          { file: "tests/test_c.py", names: [] },
+        ]),
+        `fake.py is imported only by 3 test files and is not an entry point; if it only supports tests, move it next to them${HINT_TAIL}.`,
+      ],
+    ],
+  ],
+  [
+    "adds the hint to a Kotlin orphan",
+    [
+      [
+        orphanOf("lib/Api.kt", []),
+        `Api.kt is imported by nothing and is not an entry point${HINT_TAIL}.`,
+      ],
+    ],
+  ],
+  [
+    "adds the hint to a Kotlin orphan only tests import",
+    [
+      [
+        orphanOf("lib/Api.kt", testFiles(1)),
+        `Api.kt is imported only by 1 test file and is not an entry point; if it only supports tests, move it next to it${HINT_TAIL}.`,
+      ],
+    ],
+  ],
+  [
+    "adds the hint to a Python orphan",
+    [
+      [
+        orphanOf("lib/api.py", []),
+        `api.py is imported by nothing and is not an entry point${HINT_TAIL}.`,
+      ],
+    ],
+  ],
+  [
+    "adds the hint to a C# orphan",
+    [
+      [
+        orphanOf("lib/Api.cs", []),
+        `Api.cs is imported by nothing and is not an entry point${HINT_TAIL}.`,
+      ],
+    ],
+  ],
+  [
+    "names a three-module cycle",
+    [
+      [
+        { evidence: { modules: ["x/a.py", "x/b.py", "x/c.py"] } },
+        "a.py, b.py and c.py form a cycle of 3.",
+      ],
+    ],
+  ],
+  [
+    "uses the singular for one exported name",
+    [
+      [
+        unusedOf([{ name: "a" }]),
+        "plan.py exports 1 name no other file imports: a.",
+      ],
+    ],
+  ],
+  [
+    "lists several unused exports",
+    [
+      [
+        unusedOf([{ name: "a" }, { name: "b" }, { name: "c" }]),
+        "plan.py exports 3 names no other file imports: a, b, c.",
+      ],
+    ],
+  ],
+  [
+    "drops the rule clause when an edge has no rule, and writes a foreign edge kind as is",
+    [
+      [
+        {
+          kind: "rule-violation",
+          evidence: {
+            modules: ["x/a.py"],
+            edges: [{ from: "x/a.py", to: "y/b.py", kind: "calls" }],
+          },
+        },
+        "a.py calls b.py, which the policy forbids.",
+      ],
+    ],
+  ],
+  [
+    "reads uses and forbid rules",
+    [
+      [
+        violationOf({
+          type: "uses",
+          from_component: "app",
+          to_component: "db",
+        }),
+        "a.py imports b.py, which the policy forbids: app may not use db.",
+      ],
+      [
+        violationOf(FORBID_Y),
+        "a.py imports b.py, which the policy forbids: nothing may match y/**.",
+      ],
+    ],
+  ],
+  [
+    "names the count and the target for several imports",
+    [
+      [
+        severalOf(["depends", "depends"], USES),
+        "Application.kt imports 2 files from adapter, which the policy forbids: config may not use adapter.",
+      ],
+      [
+        severalOf(["depends", "depends", "depends"], LEVEL),
+        "Application.kt imports 3 files from adapters, which the policy forbids: domain may not use adapters.",
+      ],
+      [
+        severalOf(["depends", "depends"], FORBID_Y),
+        "Application.kt imports 2 files, which the policy forbids: nothing may match y/**.",
+      ],
+    ],
+  ],
+  [
+    "uses the shared kind as the verb unless it is depends or mixed",
+    [
+      [
+        severalOf(["inherits", "inherits"], FORBID_Y),
+        "inherits 2 files",
+        "contains",
+      ],
+      [
+        severalOf(["depends", "implements"], FORBID_Y),
+        "imports 2 files",
+        "contains",
+      ],
+    ],
+  ],
+  [
+    "keeps the pair sentence",
+    [
+      [
+        familyOf([
+          member("a", "src/x.py", [1, 5]),
+          member("b", "src/y.py", [1, 9]),
+        ]),
+        "a in x.py repeats the structure of b in y.py (9 lines).",
+      ],
+    ],
+  ],
+  [
+    "names three members and the longest span",
+    [
+      [
+        familyOf([
+          member("a", "src/x.py", [1, 5]),
+          member("b", "src/y.py", [1, 9]),
+          member("c", "src/z.py", [1, 7]),
+        ]),
+        "3 functions repeat one structure: a in x.py, b in y.py and c in z.py (9 lines).",
+      ],
+    ],
+  ],
+  [
+    "reads a family of one class as methods of that class",
+    [
+      [
+        familyOf(
+          ["C.a", "C.b", "C.c"].map((name, index) =>
+            member(name, "src/x.py", [1, 4 + index]),
+          ),
+        ),
+        "3 methods of C repeat one structure (6 lines).",
+      ],
+    ],
+  ],
+  [
+    "keeps the names sentence for methods of two classes",
+    [
+      [
+        familyOf([
+          member("C.a", "src/x.py", [1, 5]),
+          member("C.b", "src/x.py", [1, 5]),
+          member("D.c", "src/x.py", [1, 5]),
+        ]),
+        "3 functions repeat one structure: C.a in x.py, C.b in x.py and D.c in x.py (5 lines).",
+      ],
+    ],
+  ],
+  [
+    "drops the tail when no member has lines",
+    [
+      [
+        familyOf([
+          member("a", "src/x.py"),
+          member("b", "src/y.py"),
+          member("c", "src/z.py"),
+        ]),
+        "3 functions repeat one structure: a in x.py, b in y.py and c in z.py.",
+      ],
+    ],
+  ],
+  [
+    "counts one more member",
+    [
+      [
+        familyOf([
+          member("a", "src/x.py", [1, 5]),
+          member("b", "src/y.py", [1, 5]),
+          member("c", "src/z.py", [1, 5]),
+          member("d", "src/w.py", [1, 5]),
+        ]),
+        "4 functions repeat one structure: a in x.py, b in y.py, c in z.py and 1 more (5 lines).",
+      ],
+    ],
+  ],
+  [
+    "names three of 22 members and takes the span from a later one",
+    [
+      [
+        familyOf(
+          Array.from({ length: 22 }, (_, index) =>
+            member(`m${index}`, `src/f${index}.py`, [1, index === 20 ? 30 : 5]),
+          ),
+        ),
+        "22 functions repeat one structure: m0 in f0.py, m1 in f1.py, m2 in f2.py and 19 more (30 lines).",
+      ],
+    ],
+  ],
+  [
+    "names the importing file and the owner count",
+    [
+      [
+        {
+          kind: "private_imports",
+          evidence: {
+            modules: ["app/store.py"],
+            members: [
+              { module: "lib/a.py", name: "_x" },
+              { module: "lib/b.py", name: "_y" },
+              { module: "lib/b.py", name: "_z" },
+            ],
+          },
+        },
+        "store.py imports 3 private names from 2 files.",
+      ],
+    ],
+  ],
+  [
+    "names a body length when the record carries body_line",
+    [
+      [
+        measuredOf("long_function", "getEnrollments", {
+          lines: 16,
+          limit: 30,
+          body_line: 9,
+        }),
+        "getEnrollments has a 16-line body, over the limit of 30.",
+      ],
+    ],
+  ],
+  [
+    "names the function, the length and the limit",
+    [
+      [
+        measuredOf("long_function", "Store.save", { lines: 34, limit: 20 }),
+        "Store.save is 34 lines, over the limit of 20.",
+      ],
+    ],
+  ],
+  [
+    "states the tuned limit and no published figure",
+    [
+      [
+        measuredOf("long_function", "Store.save", {
+          lines: 34,
+          limit: 30,
+          published: 20,
+        }),
+        "Store.save is 34 lines, over the limit of 30.",
+      ],
+    ],
+  ],
+  [
+    "names the function, the complexity and the limit",
+    [
+      [
+        measuredOf("complexity", "price", { complexity: 13, limit: 10 }),
+        "price has complexity 13, over the limit of 10.",
+      ],
+    ],
+  ],
+];
 
 const level = { type: "level", from_level: "domain", to_level: "adapters" };
 
@@ -274,6 +732,39 @@ describe("the declared finding sentences", () => {
     for (const declared of manifest().findings as FindingEntry[]) {
       expect(JSON.stringify(declared.sentence)).not.toContain("{summary}");
     }
+  });
+
+  it("renders the wording core's sentence tests pinned", () => {
+    expect(CORE_PINNED).toHaveLength(29);
+
+    for (const [title, checks] of CORE_PINNED) {
+      for (const [over, want, mode] of checks) {
+        const got = pinned(over);
+
+        if (mode === "contains") {
+          expect(got, title).toContain(want);
+        } else {
+          expect(got, title).toBe(want);
+        }
+      }
+    }
+  });
+
+  it("gives a kind the manifest does not declare its summary unchanged", () => {
+    expect(
+      declaredSentenceOf({
+        kind: "mystery",
+        summary: "s",
+        evidence: { modules: [] },
+      } as never),
+    ).toBe("s");
+    expect(
+      declaredSentenceOf({
+        kind: "cycle",
+        summary: "s",
+        evidence: { modules: ["p/a.ts", "p/b.ts"] },
+      } as never),
+    ).toBe("a.ts and b.ts import each other.");
   });
 });
 

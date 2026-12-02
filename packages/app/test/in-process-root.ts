@@ -12,6 +12,7 @@ import {
   serveRoot,
   typescriptScanner,
 } from "../../cli/test/support/index";
+import { findingEntries } from "../../sensor-structure/src/sentences";
 import type { StoredTicks } from "../src/scan-port";
 import {
   bindBridge,
@@ -100,6 +101,7 @@ export function appSensor(
       if (name === "structure") {
         delete manifest.expansion;
         manifest.description = STRUCTURE_DESCRIPTION;
+        manifest.findings = findingEntries();
       }
 
       if (runsTests) {

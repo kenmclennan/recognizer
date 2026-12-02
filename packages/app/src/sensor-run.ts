@@ -47,7 +47,6 @@ export type FindingsFiles = {
     shown: Finding[];
     hidden: Finding[];
     visible: Finding[];
-    sentences?: Record<string, string> | null;
     measured: string[];
     suites?: SuiteStanding[] | null;
   }[];
@@ -332,8 +331,8 @@ export async function senseRepository(
 function splitOf(files: FindingsFiles["files"]): Loaded["split"] {
   const split: Loaded["split"] = {};
 
-  for (const { name, shown, hidden, visible, sentences } of files) {
-    split[name] = { shown, hidden, visible, sentences: sentences ?? {} };
+  for (const { name, shown, hidden, visible } of files) {
+    split[name] = { shown, hidden, visible };
   }
 
   return split;

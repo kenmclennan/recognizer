@@ -5,7 +5,6 @@ import { EMPTY_CATALOG, type FindingCatalog } from "./finding-catalog";
 export type SentenceInput = {
   record: Finding;
   reported: boolean;
-  published?: string | null;
 };
 
 export function shortName(path: string): string {
@@ -16,7 +15,7 @@ export function sentenceOf(
   input: SentenceInput,
   catalog: FindingCatalog = EMPTY_CATALOG,
 ): string {
-  const { record, reported, published = null } = input;
+  const { record, reported } = input;
 
   if (reported) {
     return record.summary;
@@ -36,5 +35,5 @@ export function sentenceOf(
     );
   }
 
-  return published ?? record.summary;
+  return record.summary;
 }

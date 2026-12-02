@@ -1,16 +1,13 @@
 import { spawnSync } from "node:child_process";
 import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
-import {
-  CORE_FINDING_GROUPS,
-  CORE_KEYS,
-  PRINCIPLES as CORE_PRINCIPLES,
-} from "@recognizer/core";
+import { CORE_KEYS, PRINCIPLES as CORE_PRINCIPLES } from "@recognizer/core";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { PROTOCOL } from "../src/manifest.js";
 import { PRINCIPLES } from "../src/principles.js";
+import { findingEntries } from "../src/sentences.js";
 import { BIN, CLI, REPO } from "./helpers.js";
 
 const validate = new Ajv2020({ allErrors: true }).compile(
@@ -188,29 +185,64 @@ describe("the manifest verb", () => {
 
   it("declares the eight finding kinds", () => {
     const findings = printed().findings;
+    const names = [
+      ["rule-violation", "Breaks the policy"],
+      ["cycle", "Import cycle"],
+      ["orphan", "Orphan"],
+      ["unused_exports", "Unused exports"],
+      ["private_imports", "Private imports"],
+      ["long_function", "Long functions"],
+      ["complexity", "Complexity"],
+      ["duplication", "Duplicated code"],
+    ];
 
-    expect(findings.map((entry: { kind: string }) => entry.kind)).toEqual([
-      "rule-violation",
-      "cycle",
-      "orphan",
-      "unused_exports",
-      "private_imports",
-      "long_function",
-      "complexity",
-      "duplication",
-    ]);
+    expect(
+      findings.map((entry: { kind: string; group: { name: string } }) => [
+        entry.kind,
+        entry.group.name,
+      ]),
+    ).toEqual(names);
 
     for (const entry of findings) {
-      const group = CORE_FINDING_GROUPS.find(
-        (candidate) => candidate.key === `kind:${entry.kind}`,
-      );
+      expect(entry.help).toBe(entry.group.means);
+    }
+  });
 
-      expect(entry.group).toEqual({
-        name: group?.name,
-        means: group?.means,
-        todo: group?.todo,
-      });
-      expect(entry.help).toBe(group?.means);
+  it("gives each of the eight finding groups a unique name and plain help sentences", () => {
+    const groups = findingEntries().map((entry) => entry.group);
+
+    expect(groups).toHaveLength(8);
+    expect(new Set(groups.map((group) => group.name)).size).toBe(8);
+
+    for (const group of groups) {
+      expect(group.name).not.toBe("");
+      expect(group.means).toMatch(/^[A-Z].*\.$/);
+      expect(group.todo).toMatch(/^[A-Z].*\.$/);
+      expect(`${group.means}${group.todo}`).not.toMatch(/[<>]/);
+    }
+  });
+
+  it("names the principle's source once in the long-function, complexity and private-imports help", () => {
+    const means = (kind: string) =>
+      findingEntries().find((entry) => entry.kind === kind)?.group.means ?? "";
+    const count = (text: string, part: string) => text.split(part).length - 1;
+
+    expect(count(means("long_function"), "Clean Code")).toBe(1);
+    expect(count(means("complexity"), "McCabe")).toBe(1);
+    expect(count(means("private_imports"), "Parnas")).toBe(1);
+  });
+
+  it("names no language in any finding group text", () => {
+    const language =
+      /(?<![\w-])(typescript|kotlin|python|rust|csharp|c#|claude)(?![\w-])/i;
+    const groups = findingEntries().map((entry) => entry.group);
+
+    expect(groups).toHaveLength(8);
+
+    for (const group of groups) {
+      expect(`${group.name} ${group.means} ${group.todo}`).not.toMatch(
+        language,
+      );
     }
   });
 

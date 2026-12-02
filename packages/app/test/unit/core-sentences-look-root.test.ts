@@ -161,7 +161,7 @@ const host = document.getElementById("content");
 type Facts = ReturnType<typeof JSON.parse>;
 
 describe.skipIf(webkit === undefined)(
-  "the Findings panel shows the sentences core publishes",
+  "the Findings panel shows the structure sensor's declared sentences",
   () => {
     let f = null as unknown as Facts;
 

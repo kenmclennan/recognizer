@@ -1,9 +1,9 @@
 import {
-  coreSentenceOf,
   DEFAULT_STRUCTURE_SETTINGS,
   LanguageBehaviour,
 } from "@recognizer/core";
 import { overlayValues } from "../../../sensor-structure/src/overlay.js";
+import { declaredSentenceOf } from "../../../sensor-structure/src/sentences.js";
 import { sensorFindingsDocument } from "../../src/adapters/filesystem/findings-translator.js";
 import { parsePolicy } from "../../src/adapters/filesystem/policy-translator.js";
 import { readRepository } from "../../src/adapters/filesystem/scan-translator.js";
@@ -60,12 +60,8 @@ export function structureProgram(manifestText: () => string): Program {
       modified: false,
     });
 
-    for (const [index, record] of document.findings.entries()) {
-      const source = sensed.document.findings[index];
-
-      record.summary =
-        (source === undefined ? undefined : coreSentenceOf(source)) ??
-        record.summary;
+    for (const record of document.findings) {
+      record.summary = declaredSentenceOf(record);
     }
 
     const values = overlayValues({

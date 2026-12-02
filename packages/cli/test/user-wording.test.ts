@@ -1,9 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { CORE_FINDING_GROUPS } from "@recognizer/core";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
+import { findingEntries } from "../../sensor-structure/src/sentences.js";
 import { REPO } from "./helpers.js";
 
 const WORD = /(?<![\w-])modules?(?![\w-])/i;
@@ -258,8 +258,10 @@ function collectHits(): Hit[] {
     }
   }
 
-  for (const token of moduleWordInValues(CORE_FINDING_GROUPS)) {
-    hits.push({ path: "packages/core/src/domain/finding-groups.ts", token });
+  for (const token of moduleWordInValues(
+    findingEntries().map((entry) => entry.group),
+  )) {
+    hits.push({ path: "packages/sensor-structure/src/sentences.ts", token });
   }
 
   for (const path of markdownFiles()) {
