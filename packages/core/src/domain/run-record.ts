@@ -2,8 +2,6 @@ import type { Diagnosis } from "./diagnosis.js";
 
 export type PhaseName = "extract" | "describe" | "measure" | "sense";
 
-export type RecordedPhaseName = PhaseName | "analysis";
-
 export interface RunEntry {
   name: string;
   command: string[];
@@ -32,7 +30,7 @@ export interface EntrySuite {
 }
 
 export interface RunPhase {
-  phase: RecordedPhaseName;
+  phase: PhaseName;
   entries: RunEntry[];
   duration_ms?: number;
 }

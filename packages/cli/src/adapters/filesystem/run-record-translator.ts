@@ -2,6 +2,7 @@ import type {
   RunEntry as CoreRunEntry,
   RunPhase as CoreRunPhase,
   RunRecord as CoreRunRecord,
+  PhaseName,
 } from "@recognizer/core";
 import type {
   RunEntry as DocumentRunEntry,
@@ -24,7 +25,6 @@ function entryDocumentOf(entry: CoreRunEntry): DocumentRunEntry {
 function phaseDocumentOf(phase: CoreRunPhase): DocumentRunPhase {
   return {
     ...phase,
-    phase: phase.phase === "analysis" ? "structure" : phase.phase,
     entries: phase.entries.map(entryDocumentOf),
   };
 }
@@ -48,10 +48,17 @@ function entryDomainOf(entry: DocumentRunEntry): CoreRunEntry {
   };
 }
 
-function phaseDomainOf(phase: DocumentRunPhase): CoreRunPhase {
+type CurrentDocumentPhase = DocumentRunPhase & { phase: PhaseName };
+
+function isCurrentPhase(
+  phase: DocumentRunPhase,
+): phase is CurrentDocumentPhase {
+  return phase.phase !== "structure";
+}
+
+function phaseDomainOf(phase: CurrentDocumentPhase): CoreRunPhase {
   return {
     ...phase,
-    phase: phase.phase === "structure" ? "analysis" : phase.phase,
     entries: phase.entries.map(entryDomainOf),
   };
 }
@@ -62,6 +69,8 @@ export function runDomainOf(document: DocumentRunRecord): CoreRunRecord {
   return {
     ...rest,
     ...(entries === undefined ? {} : { entries: entries.map(entryDomainOf) }),
-    ...(phases === undefined ? {} : { phases: phases.map(phaseDomainOf) }),
+    ...(phases === undefined
+      ? {}
+      : { phases: phases.filter(isCurrentPhase).map(phaseDomainOf) }),
   };
 }

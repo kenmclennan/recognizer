@@ -381,6 +381,56 @@ describe("recognizer log", () => {
     expect(parsed).not.toHaveProperty("structure_ms");
   });
 
+  it("a legacy record's structure phase is left out of the full text and --json", async () => {
+    const fake = fakeIo();
+    const original = JSON.parse(
+      readFileSync(
+        join(REPO, "schema/log-examples/valid/scan-phases-ok.json"),
+        "utf8",
+      ),
+    );
+    const [extract, ...rest] = original.phases;
+    const seeded = JSON.stringify({
+      ...original,
+      phases: [
+        extract,
+        {
+          phase: "structure",
+          entries: [
+            {
+              name: "structure",
+              command: [],
+              status: null,
+              outcome: "failed",
+              duration_ms: 5,
+              stderr: "",
+            },
+          ],
+          duration_ms: 5,
+        },
+        ...rest,
+      ],
+    });
+
+    expect(seeded).toContain('"structure"');
+
+    fake.files.set(`${DIRECTORY}/20261102T090000000Z-scan.json`, seeded);
+
+    const json = await log(fake, "--last", "--json");
+
+    expect(
+      JSON.parse(json.out).phases.map((one: { phase: string }) => one.phase),
+    ).toEqual(["extract", "describe", "sense"]);
+
+    const full = (await log(fake, "--last")).out;
+
+    expect(full).toMatch(/^extract$/m);
+    expect(full).toMatch(/^describe$/m);
+    expect(full).toMatch(/^sense$/m);
+    expect(full).not.toMatch(/^structure$/m);
+    expect((await log(fake)).out.trimEnd()).toMatch(/3 ok, 0 failed$/);
+  });
+
   it("writes no record and never scans", async () => {
     const fake = await twoRuns();
     const before = records(fake).length;

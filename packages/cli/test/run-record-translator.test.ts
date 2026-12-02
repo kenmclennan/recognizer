@@ -7,9 +7,34 @@ import {
   runDomainOf,
 } from "../src/adapters/filesystem/run-record-translator.js";
 import { validateRunRecord } from "../src/log-document.js";
+import type {
+  RunPhase as DocumentRunPhase,
+  RunRecord as DocumentRunRecord,
+} from "../src/run-log.js";
 import { REPO } from "./helpers.js";
 
 const VALID_EXAMPLES = join(REPO, "schema/log-examples/valid");
+
+function example(name: string): DocumentRunRecord {
+  return validateRunRecord(
+    JSON.parse(readFileSync(join(VALID_EXAMPLES, name), "utf8")),
+  );
+}
+
+const LEGACY_STRUCTURE_PHASE: DocumentRunPhase = {
+  phase: "structure",
+  entries: [
+    {
+      name: "structure",
+      command: [],
+      status: null,
+      outcome: "failed",
+      duration_ms: 5,
+      stderr: "",
+    },
+  ],
+  duration_ms: 5,
+};
 
 function entry(changes: Partial<RunEntry> = {}): RunEntry {
   return {
@@ -35,18 +60,18 @@ function phased(): RunRecord {
     exit: 0,
     phases: [
       { phase: "extract", entries: [entry()] },
-      { phase: "analysis", entries: [], duration_ms: 4 },
+      { phase: "sense", entries: [], duration_ms: 4 },
     ],
   };
 }
 
 describe("runDocumentOf", () => {
-  it("maps the analysis phase to structure", () => {
+  it("writes each phase under its own name", () => {
     const document = runDocumentOf(phased());
 
     expect(document.phases?.map((phase) => phase.phase)).toEqual([
       "extract",
-      "structure",
+      "sense",
     ]);
     expect(document).not.toHaveProperty("structure_ms");
   });
@@ -162,27 +187,37 @@ describe("runDomainOf", () => {
     ]);
   });
 
-  it("runDomainOf maps structure to analysis", () => {
-    const document = validateRunRecord(
-      JSON.parse(
-        readFileSync(join(VALID_EXAMPLES, "scan-phases-timed.json"), "utf8"),
-      ),
-    );
+  it("runDomainOf drops a legacy structure phase", () => {
+    const original = example("scan-phases-timed.json");
+    const [extract, ...rest] = original.phases ?? [];
+    const document = validateRunRecord({
+      ...original,
+      phases: [extract, LEGACY_STRUCTURE_PHASE, ...rest],
+    });
 
-    document.phases = [
-      ...(document.phases ?? []),
-      { phase: "structure", entries: [], duration_ms: 3 },
-    ];
-
-    expect(document.phases.some((phase) => phase.phase === "structure")).toBe(
-      true,
-    );
+    expect(document.phases?.map((phase) => phase.phase)).toEqual([
+      "extract",
+      "structure",
+      "describe",
+      "sense",
+    ]);
 
     const domain = runDomainOf(document);
 
-    expect(domain.phases?.map((phase) => phase.phase)).toContain("analysis");
-    expect(domain.phases?.map((phase) => phase.phase)).not.toContain(
-      "structure",
-    );
+    expect(domain.phases?.map((phase) => phase.phase)).toEqual([
+      "extract",
+      "describe",
+      "sense",
+    ]);
+    expect(domain.phases).toEqual(runDomainOf(original).phases);
+  });
+
+  it("runDomainOf reads a record that held only a structure phase with an empty phase list", () => {
+    const document = validateRunRecord({
+      ...example("scan-phases-ok.json"),
+      phases: [LEGACY_STRUCTURE_PHASE],
+    });
+
+    expect(runDomainOf(document).phases).toEqual([]);
   });
 });
