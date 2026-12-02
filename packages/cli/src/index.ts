@@ -38,6 +38,7 @@ export {
   type FileChange,
   type FindingEntry,
   type FindingNote,
+  FindingSentence,
   type ForbidCard,
   findingsByModuleFrom,
   freshnessScope,
@@ -47,8 +48,6 @@ export {
   type IgnoreCard,
   type InstalledSensorEntry,
   importText,
-  interpretManifest,
-  judgeProtocol,
   type KeyEntry,
   KeyLookup,
   type KeySchema,
@@ -97,6 +96,8 @@ export {
   type PlanRow,
   type PluginEvent,
   type PluginKind,
+  PluginManifest,
+  PluginProtocol,
   POLICY_RECOMMENDATION_PROMPT,
   POLICY_RECOMMENDATION_SCHEMA,
   type PolicyCard,
@@ -111,7 +112,6 @@ export {
   principleOf,
   type Recommendation,
   type RunnerChoice,
-  renderSentence,
   ruleText,
   type ScanHistory,
   ScanIntent,
@@ -144,7 +144,6 @@ export {
   scanHistory,
   senseStructure as structureSensor,
   sensorFreshness,
-  sentenceProblems,
   staleModules,
   type TickState,
   type Token,
@@ -215,7 +214,7 @@ export {
   type Overlay,
   validateOverlay,
 } from "./overlays.js";
-export { type PolicyProblem, policyProblems } from "./policy-problems.js";
+export { type PolicyProblem, PolicyProblems } from "./policy-problems.js";
 export {
   type Responsibilities,
   type ResponsibilityEntry,

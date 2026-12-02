@@ -5,7 +5,7 @@ import { findProgramGaps } from "../src/application/sensing/find-program-gaps.js
 import { findReadinessGaps } from "../src/application/sensing/find-readiness-gaps.js";
 import {
   DetectedLanguages,
-  noneRegistered,
+  NO_DESCRIBER_REGISTERED,
   type PluginLimits,
   type SensorReport,
 } from "../src/index.js";
@@ -313,7 +313,7 @@ describe("describer gaps", () => {
         line: "no describer is registered",
         needs: ["describe"],
         fix: {
-          text: noneRegistered(),
+          text: NO_DESCRIBER_REGISTERED,
           command: null,
           cwd: "",
           env: {},

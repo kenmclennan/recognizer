@@ -1,9 +1,9 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import {
-  discoverPlugins as discover,
-  judgeScanSchema as judgeSchema,
+  DiscoverPluginsUseCase,
   type PluginKind,
+  ScanSchemaVersion,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import type { Io } from "../src/cli.js";
@@ -18,13 +18,13 @@ import {
 } from "./plugin-path.js";
 
 const discoverPlugins = (io: Io, kinds?: readonly PluginKind[]) =>
-  discover(manifestPorts(io), kinds);
+  new DiscoverPluginsUseCase(manifestPorts(io)).discover(kinds);
 
 const judgeScanSchema = (
   declared: number | undefined,
   current: number = SCAN_SCHEMA_VERSION,
   breaks: readonly number[] = SCAN_BREAKING_VERSIONS,
-) => judgeSchema(declared, current, breaks);
+) => new ScanSchemaVersion(current, breaks).judgeDeclared(declared);
 
 function setup() {
   const first = tempDirectory("recognizer-discovery-");
@@ -136,7 +136,7 @@ describe("discoverPlugins", () => {
   });
 });
 
-describe("judgeScanSchema", () => {
+describe("ScanSchemaVersion.judgeDeclared", () => {
   it("is undeclared when nothing is declared", () => {
     expect(judgeScanSchema(undefined)).toBe("undeclared");
   });

@@ -1,11 +1,16 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import type { InstalledPlugin } from "@recognizer/core";
+import { InstalledPlugin, ScannerClaims } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { chooseScanner } from "../src/scanners.js";
+
+const chooseScanner = (
+  language: string,
+  scanners: readonly InstalledPlugin[],
+  named: string | undefined,
+) => new ScannerClaims(scanners).choose(language, named);
 
 function scanner(name: string, languages: string[]): InstalledPlugin {
-  return {
+  return new InstalledPlugin({
     kind: "scanner",
     name,
     command: `/bin/recognizer-scan-${name}`,
@@ -29,14 +34,14 @@ function scanner(name: string, languages: string[]): InstalledPlugin {
         skip: {},
       })),
     },
-  };
+  });
 }
 
 const PYTHON = scanner("python", ["python"]);
 const ALT = scanner("python-alt", ["python"]);
 const KOTLIN = scanner("kotlin", ["kotlin"]);
 
-describe("chooseScanner", () => {
+describe("ScannerClaims.choose", () => {
   it("is not-installed when no scanner claims the language and nothing is named", () => {
     expect(chooseScanner("swift", [PYTHON], undefined)).toMatchObject({
       ok: false,

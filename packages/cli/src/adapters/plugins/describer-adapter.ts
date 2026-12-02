@@ -12,8 +12,8 @@ import type {
 } from "@recognizer/core";
 import {
   describerInEffect,
-  readManifestOf,
-  splitAtRun,
+  ManifestReaderService,
+  SensorCommand,
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import { InputError } from "../../errors.js";
@@ -62,12 +62,11 @@ export class DescriberAdapter implements Describer {
 
   describingSource(describer: DescriberRef, root: string): DescribingSource {
     const config = new AppSettingsAdapter(this.io).load();
-    const split = splitAtRun(describer.command);
+    const split = new SensorCommand(describer.command).splitAtRun();
     const manifest =
       split === null || split.prefix.length === 0
         ? null
-        : readManifestOf(
-            manifestPorts(this.io),
+        : new ManifestReaderService(manifestPorts(this.io)).readOf(
             split.prefix.map((item) => item.split("{repository}").join(root)),
           );
 

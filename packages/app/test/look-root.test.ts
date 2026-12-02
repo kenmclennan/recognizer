@@ -1,4 +1,4 @@
-import { registrationFileName } from "@recognizer/core";
+import { RegistrationFileName } from "@recognizer/core";
 import { beforeAll, describe, expect, it } from "vitest";
 import REASONS from "../../../fixtures/sensor-reasons/states.json";
 import { scaledTimeout } from "../../../tools/scripts/pool-scale.mjs";
@@ -130,7 +130,7 @@ const unregisteredAfter = {
         const before = events();
 
         root.io.files.remove(
-          `${REGISTRY_FOLDER}/${registrationFileName("sensor", "mutation")}`,
+          `${REGISTRY_FOLDER}/${new RegistrationFileName("sensor", "mutation").text()}`,
         );
         root.io.files.writeFile(
           `${root.repository}/.recognizer/config.yaml`,

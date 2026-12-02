@@ -1,10 +1,10 @@
-import type { PluginLimits } from "../../../domain/shared/process.port.js";
 import type {
   InstalledRead,
   RegisteredRead,
   RegisteredSensorInput,
   SensorInEffect,
-} from "../../plugins/installed-sensors.js";
+} from "../../../domain/plugins/installed-sensors.value-object.js";
+import type { PluginLimits } from "../../../domain/shared/process.port.js";
 
 export interface SensorCatalog {
   installedNames(): string[];

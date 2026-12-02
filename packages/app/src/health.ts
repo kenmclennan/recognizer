@@ -6,7 +6,7 @@ import type {
 import {
   type FindingNote,
   type PolicyProblem,
-  policyProblems,
+  PolicyProblems,
   ruleText,
   violationText,
 } from "recognizer";
@@ -86,7 +86,10 @@ export function computeHealth(
     findings: findingsOf,
     selections: loaded.selections,
     notices,
-    policyProblems: policyProblems(loaded.repository, loaded.policy),
+    policyProblems: new PolicyProblems(
+      loaded.repository,
+      loaded.policy,
+    ).found(),
   };
 }
 

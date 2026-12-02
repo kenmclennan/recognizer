@@ -45,6 +45,7 @@ describe("fakes", () => {
                 "configuration/configuration-ports.port.ts",
                 "configuration/json-text.port.ts",
                 "configuration/setup-stop.port.ts",
+                "plugins/plugin-ports.port.ts",
                 "visualisation/historical-scan.port.ts",
               ].includes(name),
           )

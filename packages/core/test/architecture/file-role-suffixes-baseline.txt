@@ -125,28 +125,6 @@ packages/core/src/application/describing/read-describer.ts: not a .use-case.ts, 
 packages/core/src/application/describing/read-description-lines.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/describing/read-responsibility-states.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/describing/read-responsibility.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/plugins/check-plugin.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/plugins/check-sensor.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/plugins/diagnose.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/plugins/discover-plugins.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/plugins/installed-sensors.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/plugins/internal/plugin-ports.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/plugins/ports/check-sandbox.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/plugins/ports/document-validators.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/plugins/ports/plugin-registrations.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/plugins/ports/plugin-templates.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/plugins/ports/programs.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/plugins/ports/repository-checks.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/plugins/probe-describer-check.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/plugins/read-config-area.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/plugins/read-manifest.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/plugins/read-policy-area.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/plugins/register-with-registry.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/plugins/resolve-plugin-environment.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/plugins/scaffold-plugin.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/plugins/scanner-choices.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/plugins/select-sensors.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/plugins/sensors-to-check.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/run/clear-sensor-results.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/run/fresh-structure.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/run/hold-repository-state.ts: not a .use-case.ts, .port.ts or .service.ts
@@ -249,24 +227,6 @@ packages/core/src/domain/path.ts: no domain role suffix
 packages/core/src/domain/phase-recorder.ts: no domain role suffix
 packages/core/src/domain/plugin-event.ts: no domain role suffix
 packages/core/src/domain/plugin-order.ts: no domain role suffix
-packages/core/src/domain/plugins/choose-scanner.ts: no domain role suffix
-packages/core/src/domain/plugins/doctor-commands.ts: no domain role suffix
-packages/core/src/domain/plugins/doctor-report.ts: no domain role suffix
-packages/core/src/domain/plugins/grammar-vocabulary.ts: no domain role suffix
-packages/core/src/domain/plugins/installed-plugin.ts: no domain role suffix
-packages/core/src/domain/plugins/manifest.ts: no domain role suffix
-packages/core/src/domain/plugins/placeholder-key.ts: no domain role suffix
-packages/core/src/domain/plugins/placeholder-set.ts: no domain role suffix
-packages/core/src/domain/plugins/plugin-environment.ts: no domain role suffix
-packages/core/src/domain/plugins/plugin-events.ts: no domain role suffix
-packages/core/src/domain/plugins/plugin-manifest.ts: no domain role suffix
-packages/core/src/domain/plugins/policy-problems.ts: no domain role suffix
-packages/core/src/domain/plugins/problem-titles.ts: no domain role suffix
-packages/core/src/domain/plugins/published-principles.ts: no domain role suffix
-packages/core/src/domain/plugins/registration.ts: no domain role suffix
-packages/core/src/domain/plugins/run-verdict.ts: no domain role suffix
-packages/core/src/domain/plugins/sensor-check.ts: no domain role suffix
-packages/core/src/domain/plugins/sentence.ts: no domain role suffix
 packages/core/src/domain/policy-rule.ts: no domain role suffix
 packages/core/src/domain/principles.ts: no domain role suffix
 packages/core/src/domain/reported-overlay.ts: no domain role suffix

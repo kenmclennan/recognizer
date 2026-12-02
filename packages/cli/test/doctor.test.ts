@@ -1,6 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { PROBLEM_TITLES, SuiteSettings } from "@recognizer/core";
+import {
+  type ProblemCode,
+  ProblemTitle,
+  SuiteSettings,
+} from "@recognizer/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parse } from "yaml";
 import { run } from "../src/cli.js";
@@ -292,14 +296,14 @@ describe("doctor: config", () => {
       ).report.areas[0].problems[0];
 
     expect(retired("thresholds").title).toBe("Settings moved to new places");
-    expect(PROBLEM_TITLES["scan-missing"]("python")).toBe(
-      PROBLEM_TITLES["scan-missing"]("kotlin,rust"),
+    expect(new ProblemTitle("scan-missing").text("python")).toBe(
+      new ProblemTitle("scan-missing").text("kotlin,rust"),
     );
-    expect(PROBLEM_TITLES["policy-entry"]("a/**")).toBe(
-      PROBLEM_TITLES["policy-entry"]("b/**"),
+    expect(new ProblemTitle("policy-entry").text("a/**")).toBe(
+      new ProblemTitle("policy-entry").text("b/**"),
     );
-    expect(PROBLEM_TITLES["config-invalid"]("a.b")).toBe(
-      PROBLEM_TITLES["config-invalid"]("c.d"),
+    expect(new ProblemTitle("config-invalid").text("a.b")).toBe(
+      new ProblemTitle("config-invalid").text("c.d"),
     );
   });
 
@@ -363,7 +367,7 @@ describe("doctor: config", () => {
     const text = doctor(setup({ config }), ROOT);
 
     expect(problem.title).toBe(
-      PROBLEM_TITLES["config-retired"](problem.subject),
+      new ProblemTitle("config-retired").text(problem.subject),
     );
     expect(problem.line).toContain("sensors/thresholds");
     expect(text.out).toContain(problem.line);
@@ -389,9 +393,7 @@ describe("doctor: config", () => {
 
     for (const problem of problems) {
       expect(problem.title).toBe(
-        PROBLEM_TITLES[problem.code as keyof typeof PROBLEM_TITLES](
-          problem.subject,
-        ),
+        new ProblemTitle(problem.code as ProblemCode).text(problem.subject),
       );
     }
   });

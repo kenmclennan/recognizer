@@ -4,9 +4,9 @@ import {
   entryFrom,
   finishedRecord,
   type PlannedChange,
+  PluginEnvironment,
   Rehearsal,
   RepositoryRoot,
-  resolvePluginEnvironment,
   SetupChanges,
   type SetupChoices,
   type SetupEntry,
@@ -191,10 +191,10 @@ export async function runSetupAction(
   emit: (line: string) => void,
 ): Promise<unknown> {
   const { repository: root, action, args } = request;
-  const environment = resolvePluginEnvironment({
+  const environment = PluginEnvironment.from({
     pairs: request.environment,
     toolchainFolder: toolchainFolderFrom(process.env),
-  });
+  }).pairs;
   const configuration = new ConfigurationComposition(io, {
     environment,
     scan: scanOver(io),

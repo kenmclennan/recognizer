@@ -1,0 +1,40 @@
+import type { PublishedKeyValues } from "../configuration/config-inspection.value-object.js";
+import type { PolicyRead } from "../configuration/policy-document.entity.js";
+import type { CachedScansState } from "../scanning/cached-scans.value-object.js";
+import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
+import type { InstalledPlugin } from "./installed-plugin.entity.js";
+
+export type ConfigDocumentRead =
+  | { readonly kind: "absent" }
+  | { readonly kind: "unparseable"; readonly message: string }
+  | { readonly kind: "parsed"; readonly document: unknown };
+
+export type PolicyParse = PolicyRead;
+
+export type PolicyFacts =
+  | { readonly kind: "absent" }
+  | {
+      readonly kind: "read";
+      readonly keys: string[];
+      readonly parsed: PolicyParse;
+    };
+
+export interface RepositoryChecks {
+  readonly configDisplayName: string;
+  readonly policyDisplayName: string;
+  isDirectory(root: RepositoryRoot): boolean;
+  languages(
+    root: RepositoryRoot,
+    scanners: readonly InstalledPlugin[],
+  ): string[];
+  configDocument(root: RepositoryRoot): ConfigDocumentRead;
+  configSchemaMessages(document: unknown): string[];
+  publishedKeys(root: RepositoryRoot): PublishedKeyValues;
+  policyFacts(root: RepositoryRoot): PolicyFacts;
+  scansState(
+    root: RepositoryRoot,
+    languages: readonly string[],
+  ): CachedScansState;
+  sensorSettings(root: RepositoryRoot, name: string): Record<string, unknown>;
+  suites(root: RepositoryRoot): readonly unknown[] | undefined;
+}

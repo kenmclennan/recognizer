@@ -1,6 +1,6 @@
 import {
-  registrationFileName,
-  serializeRegistration,
+  Registration,
+  RegistrationFileName,
   setupReadsOver,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
@@ -43,13 +43,13 @@ function world() {
     }));
     io.files.writeFile(command[0] as string, "", 0o755);
     io.files.writeFile(
-      `${FOLDER}/${registrationFileName("scanner", name)}`,
-      serializeRegistration({
+      `${FOLDER}/${new RegistrationFileName("scanner", name).text()}`,
+      new Registration({
         kind: "scanner",
         name,
         command,
         manifest: [...command, "manifest"],
-      }),
+      }).serialized(),
     );
 
     return command[0] as string;
@@ -98,7 +98,9 @@ describe("installed scanners cache", () => {
     register("beta");
     expect(installedScanners(io).plugins).toHaveLength(2);
 
-    io.files.remove(`${FOLDER}/${registrationFileName("scanner", "beta")}`);
+    io.files.remove(
+      `${FOLDER}/${new RegistrationFileName("scanner", "beta").text()}`,
+    );
 
     expect(installedScanners(io).plugins.map((p) => p.name)).toEqual(["alpha"]);
   });

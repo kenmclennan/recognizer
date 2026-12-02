@@ -1,8 +1,8 @@
 import type { ConfigRepository } from "../../../domain/configuration/config.repository.js";
 import {
-  chooseScanner,
   type ScannerChoice,
-} from "../../../domain/plugins/choose-scanner.js";
+  ScannerClaims,
+} from "../../../domain/plugins/scanner-claims.value-object.js";
 import { Repository } from "../../../domain/repository.js";
 import { entryFrom } from "../../../domain/run-log-record.js";
 import type {
@@ -185,10 +185,12 @@ export class ExtractionProcessService {
     installed: readonly InstalledScanner[],
     named: Record<string, string>,
   ): ReadonlyMap<string, ScannerChoice<InstalledScanner>> {
+    const claims = new ScannerClaims(installed);
+
     return new Map(
       languages.map((language) => [
         language,
-        chooseScanner(language, installed, named[language]),
+        claims.choose(language, named[language]),
       ]),
     );
   }

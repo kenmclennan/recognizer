@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   describerInEffect,
   InvalidRequest,
-  noneRegistered,
+  NO_DESCRIBER_REGISTERED,
+  Registration,
+  RegistrationFileName,
   readDescriber,
-  registrationFileName,
-  serializeRegistration,
 } from "../../src/index.js";
 import { createFakes, pluginPortsOf } from "../fakes/container.js";
 import { DescribingWorld, ROOT } from "./describing-world.js";
@@ -40,13 +40,13 @@ function registryWorld() {
 
     fakes.pluginRegistrations.place(
       "user",
-      registrationFileName("describer", name),
-      serializeRegistration({
+      new RegistrationFileName("describer", name).text(),
+      new Registration({
         kind: "describer",
         name,
         command,
         manifest: [...command, "manifest"],
-      }),
+      }).serialized(),
       modified,
     );
   }
@@ -70,7 +70,9 @@ describe("readDescriber", () => {
     world.describer.registered = false;
 
     expect(() => readDescriber(world.ports, ROOT)).toThrow(InvalidRequest);
-    expect(() => readDescriber(world.ports, ROOT)).toThrow(noneRegistered());
+    expect(() => readDescriber(world.ports, ROOT)).toThrow(
+      NO_DESCRIBER_REGISTERED,
+    );
   });
 
   it("uses the registered describer with its manifest prompt version", () => {

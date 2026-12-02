@@ -1,4 +1,4 @@
-import { discoverPlugins } from "@recognizer/core";
+import { DiscoverPluginsUseCase } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import type { Io } from "../src/cli.js";
 import { manifestPorts } from "../src/manifest-ports.js";
@@ -47,7 +47,9 @@ describe("registeredPlugins", () => {
     ]);
     const { io } = fakeIo({ files, env, sensorManifests: true });
 
-    const found = discoverPlugins(manifestPorts(io), ["sensor"]);
+    const found = new DiscoverPluginsUseCase(manifestPorts(io)).discover([
+      "sensor",
+    ]);
 
     expect(found.plugins).toHaveLength(1);
     expect(found.plugins[0]).toMatchObject({
@@ -64,8 +66,12 @@ describe("registeredPlugins", () => {
       { kind: "scanner", name: "ghost" },
     ]);
 
-    const sensors = discoverPlugins(manifestPorts(io), ["sensor"]);
-    const scanners = discoverPlugins(manifestPorts(io), ["scanner"]);
+    const sensors = new DiscoverPluginsUseCase(manifestPorts(io)).discover([
+      "sensor",
+    ]);
+    const scanners = new DiscoverPluginsUseCase(manifestPorts(io)).discover([
+      "scanner",
+    ]);
 
     expect(sensors.plugins.map((plugin) => plugin.name)).toEqual(["crap"]);
     expect(scanners.plugins).toEqual([]);
@@ -77,7 +83,9 @@ describe("registeredPlugins", () => {
   it("serves the default scanners through the registry and never lists PATH", () => {
     const { io, readDirCalls } = fakeIo();
 
-    const found = discoverPlugins(manifestPorts(io), ["scanner"]);
+    const found = new DiscoverPluginsUseCase(manifestPorts(io)).discover([
+      "scanner",
+    ]);
 
     expect(found.plugins.length).toBeGreaterThan(0);
     expect(found.plugins.map((plugin) => plugin.name)).toEqual([
@@ -96,7 +104,9 @@ describe("registeredPlugins", () => {
       scanners: { "recognizer-scan-python": { manifest: "not json" } },
     });
 
-    const found = discoverPlugins(manifestPorts(io), ["scanner"]);
+    const found = new DiscoverPluginsUseCase(manifestPorts(io)).discover([
+      "scanner",
+    ]);
 
     expect(found.plugins).toEqual([]);
     expect(found.unreadable.map((entry) => entry.command)).toEqual([
@@ -114,8 +124,12 @@ describe("registeredPlugins", () => {
       },
     });
 
-    const scanners = discoverPlugins(manifestPorts(io), ["scanner"]);
-    const sensors = discoverPlugins(manifestPorts(io), ["sensor"]);
+    const scanners = new DiscoverPluginsUseCase(manifestPorts(io)).discover([
+      "scanner",
+    ]);
+    const sensors = new DiscoverPluginsUseCase(manifestPorts(io)).discover([
+      "sensor",
+    ]);
 
     expect(scanners.plugins.length).toBeGreaterThan(0);
     expect(scanners.plugins.map((plugin) => plugin.name)).toEqual(["python"]);

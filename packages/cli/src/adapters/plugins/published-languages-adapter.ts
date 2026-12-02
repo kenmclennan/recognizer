@@ -1,8 +1,8 @@
 import {
   type InstalledPlugin,
   type LanguageRule,
-  languageRulesOf,
   type PublishedLanguages,
+  ScannerClaims,
 } from "@recognizer/core";
 
 export class PublishedLanguagesAdapter implements PublishedLanguages {
@@ -16,7 +16,9 @@ export class PublishedLanguagesAdapter implements PublishedLanguages {
     const rules: LanguageRule[] = [];
 
     for (const scanner of ordered) {
-      for (const rule of languageRulesOf<LanguageRule>([scanner])) {
+      for (const rule of new ScannerClaims([
+        scanner,
+      ]).languageRules<LanguageRule>()) {
         if (seen.has(rule.name)) {
           rules.push({
             ...rule,

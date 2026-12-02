@@ -1,10 +1,9 @@
-import { SensorRunCommand } from "../../domain/plugins/sensor-run-command.value-object.js";
 import {
-  commandKey,
   type InstalledRead,
-  withRegistered,
-} from "../plugins/installed-sensors.js";
-import { selectSensors as selectFrom } from "../plugins/select-sensors.js";
+  InstalledSensors,
+} from "../../domain/plugins/installed-sensors.value-object.js";
+import { RequestedSensors } from "../../domain/plugins/requested-sensors.value-object.js";
+import { SensorCommand } from "../../domain/plugins/sensor-command.value-object.js";
 import type { SensingPorts } from "./internal/sensing-ports.js";
 import type { SensorSelection, SensorSelectionInput } from "./ports/sensors.js";
 
@@ -15,12 +14,17 @@ export function selectSensors(
   input: SensorSelectionInput,
 ): SensorSelection {
   const { sense, config, limits } = input;
-  const registered = ports.catalog.sensorsInEffect().map((one) => ({
+  const inEffect = ports.catalog.sensorsInEffect();
+  const settings = new Map(
+    inEffect.map((one) => [one.name, config?.sensorSettings(one.name) ?? {}]),
+  );
+  const programs = new Map(inEffect.map((one) => [one.name, one.command]));
+  const registered = inEffect.map((one) => ({
     name: one.name,
-    command: SensorRunCommand.of(
+    command: SensorCommand.running(
       one.command,
-      config?.sensorSettings(one.name) ?? {},
-    ).words(),
+      settings.get(one.name) ?? {},
+    ).list(),
     manifest: one.manifest,
   }));
   const requested: "all" | string[] =
@@ -29,7 +33,7 @@ export function selectSensors(
   let selected: { name: string; command: string[]; manifest?: string[] }[] = [];
 
   if (sense !== null) {
-    const first = selectFrom(registered, requested, undefined, installed);
+    const first = new RequestedSensors(requested).from(registered);
     const read = ports.catalog.readRegistered(
       [
         ...first,
@@ -39,19 +43,30 @@ export function selectSensors(
       ],
       limits,
     );
-
-    selected = selectFrom(
-      registered,
-      requested,
-      config?.suites(),
-      withRegistered(installed, read),
+    const known = new InstalledSensors(
+      new InstalledSensors(installed).withRegistered(read),
     );
-    installed = withRegistered(installed, {
+    const suites = config?.suites();
+
+    selected = first.map((one) => ({
+      ...one,
+      command:
+        suites === undefined || !known.runsTests(one.command)
+          ? one.command
+          : SensorCommand.running(programs.get(one.name) ?? [], {
+              ...settings.get(one.name),
+              tests: suites,
+            }).list(),
+    }));
+    installed = new InstalledSensors(installed).withRegistered({
       entries: Object.fromEntries(
         selected.flatMap((one, at) => {
-          const entry = read.entries[commandKey((first[at] ?? one).command)];
+          const entry =
+            read.entries[new SensorCommand((first[at] ?? one).command).key()];
 
-          return entry === undefined ? [] : [[commandKey(one.command), entry]];
+          return entry === undefined
+            ? []
+            : [[new SensorCommand(one.command).key(), entry]];
         }),
       ),
       unreadable: read.unreadable,

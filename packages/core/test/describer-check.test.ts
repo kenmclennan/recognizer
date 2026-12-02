@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { probeDescriberCheck } from "../src/application/plugins/probe-describer-check.js";
-import { splitAtRun } from "../src/domain/plugins/sensor-check.js";
+import { ProbeDescriberCheckUseCase } from "../src/application/plugins/probe-describer-check/probe-describer-check.use-case.js";
+import { SensorCommand } from "../src/domain/plugins/sensor-command.value-object.js";
+import { RepositoryRoot } from "../src/domain/shared/repository-root.value-object.js";
 
 type Result = { started: boolean; status: number | null };
 
@@ -17,12 +18,16 @@ function recorder(result: Result) {
   };
 }
 
-describe("probeDescriberCheck", () => {
+describe("ProbeDescriberCheckUseCase.probe", () => {
   it("a command with no run element is no-run and never probed", () => {
     const probe = recorder({ started: true, status: 0 });
 
     expect(
-      probeDescriberCheck(probe.run, "/r", ["program-d", "--model", "m"]),
+      new ProbeDescriberCheckUseCase(probe.run).probe(RepositoryRoot.of("/r"), [
+        "program-d",
+        "--model",
+        "m",
+      ]),
     ).toEqual({ kind: "no-run" });
     expect(probe.calls).toEqual([]);
   });
@@ -31,7 +36,7 @@ describe("probeDescriberCheck", () => {
     const probe = recorder({ started: true, status: 0 });
 
     expect(
-      probeDescriberCheck(probe.run, "/r", [
+      new ProbeDescriberCheckUseCase(probe.run).probe(RepositoryRoot.of("/r"), [
         "d",
         "--flag",
         "{repository}",
@@ -49,11 +54,9 @@ describe("probeDescriberCheck", () => {
     const command = ["d", "run"];
 
     expect(
-      probeDescriberCheck(
+      new ProbeDescriberCheckUseCase(
         recorder({ started: true, status: 3 }).run,
-        "/r",
-        command,
-      ),
+      ).probe(RepositoryRoot.of("/r"), command),
     ).toEqual({
       kind: "failed",
       program: "d",
@@ -62,32 +65,36 @@ describe("probeDescriberCheck", () => {
       status: 3,
     });
     expect(
-      probeDescriberCheck(
+      new ProbeDescriberCheckUseCase(
         recorder({ started: false, status: null }).run,
-        "/r",
-        command,
-      ),
+      ).probe(RepositoryRoot.of("/r"), command),
     ).toMatchObject({ kind: "failed", started: false });
   });
 });
 
-describe("splitAtRun", () => {
+describe("SensorCommand.splitAtRun", () => {
   it("splits at the first run when there are two", () => {
-    expect(splitAtRun(["a", "run", "b", "run"])).toEqual({
+    expect(new SensorCommand(["a", "run", "b", "run"]).splitAtRun()).toEqual({
       prefix: ["a"],
       rest: ["b", "run"],
     });
   });
 
   it("a lone run gives an empty prefix and rest", () => {
-    expect(splitAtRun(["run"])).toEqual({ prefix: [], rest: [] });
+    expect(new SensorCommand(["run"]).splitAtRun()).toEqual({
+      prefix: [],
+      rest: [],
+    });
   });
 
   it("run as the last element gives an empty rest", () => {
-    expect(splitAtRun(["a", "run"])).toEqual({ prefix: ["a"], rest: [] });
+    expect(new SensorCommand(["a", "run"]).splitAtRun()).toEqual({
+      prefix: ["a"],
+      rest: [],
+    });
   });
 
   it("no run gives null", () => {
-    expect(splitAtRun(["a", "b"])).toBeNull();
+    expect(new SensorCommand(["a", "b"]).splitAtRun()).toBeNull();
   });
 });

@@ -1,4 +1,8 @@
-import type { DocumentValidators, PluginFacts } from "../../src/index.js";
+import type {
+  DocumentValidators,
+  ParsedDocument,
+  PluginFacts,
+} from "../../src/index.js";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -11,6 +15,14 @@ export class FakeDocumentValidators implements DocumentValidators {
     scanBreakingVersions: [5],
     findingsVersion: 1,
   };
+
+  parse(text: string): ParsedDocument {
+    try {
+      return { parsed: true, document: JSON.parse(text) };
+    } catch {
+      return { parsed: false };
+    }
+  }
 
   manifest(value: unknown): string | null {
     return isRecord(value) &&

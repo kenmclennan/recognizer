@@ -1,4 +1,4 @@
-import type { InstalledPlugin } from "@recognizer/core";
+import { InstalledPlugin, type Manifest } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { GrammarRulesAdapter } from "../src/adapters/plugins/grammar-rules-adapter.js";
 
@@ -16,14 +16,14 @@ function grammar(name: string, vocabulary?: object) {
 }
 
 function scanner(name: string, grammars: object[]): InstalledPlugin {
-  return {
+  return new InstalledPlugin({
     kind: "scanner",
     name,
     command: `recognizer-scan-${name}`,
-    manifest: { languages: [{ name, grammars }] },
-    judgement: "supported",
+    manifest: { languages: [{ name, grammars }] } as unknown as Manifest,
+    judgement: "current",
     schema: "current",
-  } as unknown as InstalledPlugin;
+  });
 }
 
 describe("GrammarRulesAdapter vocabulary", () => {

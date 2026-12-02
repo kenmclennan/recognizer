@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ShortFormConfig } from "@recognizer/core";
+import { ExpandedConfig } from "@recognizer/core";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
@@ -115,7 +115,7 @@ describe("parseConfig", () => {
     const text = readFileSync(join(CONFIGS, "valid", file), "utf8");
 
     expect(parseConfig(text)).toEqual(
-      ShortFormConfig.of(parse(text) ?? {}).expanded(),
+      new ExpandedConfig(parse(text) ?? {}).value(),
     );
   });
 

@@ -187,7 +187,8 @@ describe("acceptConfig", () => {
 
     expect(seen.sensors).toEqual({
       crap: { coverage_limit: 0.7 },
-      other: SensorShortForms.of({ other: { threshold: 3 } }).expanded()?.other,
+      other: new SensorShortForms({ other: { threshold: 3 } }).expanded()
+        ?.other,
     });
     expect(seen.sensors).toHaveProperty("other.command");
   });
@@ -245,7 +246,7 @@ describe("acceptConfig", () => {
       status: "accepted",
       config: {
         scanners: { csharp: "csharp-alt" },
-        sensors: SensorShortForms.of({
+        sensors: new SensorShortForms({
           crap: { coverage_limit: 0.7 },
         }).expanded(),
       },

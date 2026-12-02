@@ -1,11 +1,12 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
-  discoverPlugins,
+  ChooseScannersUseCase,
+  DiscoverPluginsUseCase,
   type InstalledPlugin,
   KINDS,
-  scannerChoices,
-  scanSchemaMessage,
+  RepositoryRoot,
+  ScanSchemaVersion,
 } from "@recognizer/core";
 import { ConfigAdapter } from "./adapters/filesystem/config-adapter.js";
 import { RepositoryChecksAdapter } from "./adapters/plugins/repository-checks-adapter.js";
@@ -27,7 +28,9 @@ function schemaColumn(plugin: InstalledPlugin): string {
 
 export function schemaMismatchLines(plugins: InstalledPlugin[]): string[] {
   return plugins.flatMap((plugin) => {
-    const line = scanSchemaMessage(plugin, documentValidators.facts);
+    const line = plugin.scanSchemaMessage(
+      ScanSchemaVersion.of(documentValidators.facts),
+    );
 
     return line === null ? [] : [line];
   });
@@ -55,18 +58,14 @@ export function runPlugins(argv: string[], io: Io): number {
     throw new InputError([`repository is not a directory: ${root}`]);
   }
 
-  const found = discoverPlugins(manifestPorts(io));
+  const found = new DiscoverPluginsUseCase(manifestPorts(io)).discover();
   const plugins = found.plugins;
   const unreadable = found.unreadable;
   const scanners = plugins.filter((one) => one.kind === "scanner");
-  const chosen = scannerChoices(
-    {
-      config: new ConfigAdapter(io, ["scanners"]),
-      repository: new RepositoryChecksAdapter(io),
-    },
-    root,
-    scanners,
-  );
+  const chosen = new ChooseScannersUseCase({
+    config: new ConfigAdapter(io, ["scanners"]),
+    repository: new RepositoryChecksAdapter(io),
+  }).choose(RepositoryRoot.of(root), scanners);
   const sorted = [...plugins].sort(
     (a, b) =>
       (ORDER.get(a.kind) as number) - (ORDER.get(b.kind) as number) ||

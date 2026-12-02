@@ -4,7 +4,7 @@ import {
   type KeyEntry,
   type KeySchema,
   type PlaceholderDeclaration,
-  placeholderPattern,
+  PlaceholderSet,
 } from "@recognizer/core";
 import { REPO } from "../helpers.js";
 import type { FakeOptions } from "./scan-fake-io.js";
@@ -53,12 +53,7 @@ export function structureKeySchema(): KeySchema {
   return {
     keys_version: 1,
     owner: "sensors",
-    placeholders: Object.fromEntries(
-      Object.entries(manifest.placeholders).map(([name, declaration]) => [
-        name,
-        placeholderPattern(declaration),
-      ]),
-    ),
+    placeholders: new PlaceholderSet(manifest.placeholders).patterns(),
     sections: [],
     keys: manifest.settings.map(
       (entry) =>

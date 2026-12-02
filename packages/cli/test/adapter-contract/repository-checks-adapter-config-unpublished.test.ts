@@ -2,10 +2,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   type CachedScansState,
+  ConfigAreaService,
   type PolicyParse,
   type PublishedValues,
   type RepositoryChecks,
-  readConfigArea,
+  RepositoryRoot,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
@@ -86,8 +87,8 @@ function parsedPolicy(text: string): PolicyParse {
 }
 
 function problemsOf(configText: string, keys: PublishedValues) {
-  return readConfigArea(
-    repositoryChecksOf(
+  return new ConfigAreaService({
+    repository: repositoryChecksOf(
       {
         repository: "/repo",
         named: false,
@@ -98,7 +99,7 @@ function problemsOf(configText: string, keys: PublishedValues) {
       },
       keys,
     ),
-    {
+    registrations: {
       entries: () => ({
         plugins: [],
         shadowed: [],
@@ -108,9 +109,7 @@ function problemsOf(configText: string, keys: PublishedValues) {
       register: () => ({ status: "refused", reason: "fake" }),
       unregister: () => ({ status: "not-registered" }),
     },
-    "/repo",
-    false,
-  ).problems;
+  }).read(RepositoryRoot.of("/repo"), false).problems;
 }
 
 describe("the doctor's config check against published values", () => {

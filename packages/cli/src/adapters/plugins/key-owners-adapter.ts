@@ -1,10 +1,10 @@
 import {
   type InstalledSensorEntry,
+  InstalledSensorsService,
   type KeyEntry,
   type KeyOwners,
-  placeholderPattern,
+  PlaceholderSet,
   type RepositoryRoot,
-  readInstalledSensors,
   type SectionEntry,
   UnansweredOwner,
 } from "@recognizer/core";
@@ -70,7 +70,7 @@ export class KeyOwnersAdapter implements KeyOwners {
   constructor(private readonly io: Io) {}
 
   schemas(_root?: RepositoryRoot) {
-    const path = readInstalledSensors(manifestPorts(this.io));
+    const path = new InstalledSensorsService(manifestPorts(this.io)).read();
     const published: Published[] = path.sensors.map((sensor) => ({
       id: sensor.name,
       label: `sensors.${sensor.name}`,
@@ -131,9 +131,8 @@ export class KeyOwnersAdapter implements KeyOwners {
         continue;
       }
 
-      const patterns = Object.entries(sensor.placeholders).map(
-        ([name, declaration]) =>
-          [name, placeholderPattern(declaration)] as const,
+      const patterns = Object.entries(
+        new PlaceholderSet(sensor.placeholders).patterns(),
       );
       const differing = patterns.find(
         ([name, pattern]) =>

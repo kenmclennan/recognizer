@@ -1,4 +1,4 @@
-import { discoverPlugins } from "@recognizer/core";
+import { DiscoverPluginsUseCase } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { manifestPorts } from "../src/manifest-ports.js";
 import {
@@ -19,7 +19,7 @@ describe("ioWithRegistry", () => {
 
     writeShim(second, "recognizer-scan-b", manifestFor("scanner", "b"));
 
-    const found = discoverPlugins(manifestPorts(io));
+    const found = new DiscoverPluginsUseCase(manifestPorts(io)).discover();
 
     expect(found.plugins.map((plugin) => plugin.name).sort()).toEqual([
       "a",

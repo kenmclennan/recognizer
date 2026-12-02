@@ -1,10 +1,11 @@
 import { join } from "node:path";
 import {
-  pluginCheck as checkPlugin,
+  CheckPluginUseCase,
   type Manifest,
   type PluginCheckOptions,
   type PluginCheckResult,
-  stopResult as stopPlugin,
+  PluginVerbChecksService,
+  type PluginWorkspace,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { type Io, type RunOptions, run } from "../../src/cli.js";
@@ -16,15 +17,21 @@ const pluginCheck = (
   command: string,
   current?: number,
   options?: PluginCheckOptions,
-) => checkPlugin(pluginPorts(io), command, current, options);
+) => new CheckPluginUseCase(pluginPorts(io)).check(command, current, options);
 
 const stopResult = (
   io: Io,
   command: string,
   manifest: Manifest,
-  workspace: Parameters<typeof stopPlugin>[3],
+  workspace: PluginWorkspace,
   options: PluginCheckOptions,
-) => stopPlugin(pluginPorts(io), command, manifest, workspace, options);
+) =>
+  new PluginVerbChecksService(pluginPorts(io)).stop(
+    command,
+    manifest,
+    workspace,
+    options,
+  );
 
 const FIXTURES = join(REPO, "fixtures/plugins");
 

@@ -127,11 +127,7 @@ function portFileReadingAnotherSubdomain(
   );
 }
 
-const PORT_FILES_READING_ANOTHER_SUBDOMAIN = [
-  "sensing/ports/sensor-catalog.ts reads plugins/installed-sensors.js",
-  "sensing/ports/sensors.ts reads plugins/check-sensor.js",
-  "sensing/ports/sensors.ts reads plugins/installed-sensors.js",
-];
+const PORT_FILES_READING_ANOTHER_SUBDOMAIN: string[] = [];
 
 function reachesSubdomain(file: string, specifier: string): boolean {
   return (
@@ -305,7 +301,16 @@ describe("core layers", () => {
 
     expect(existsSync(join(domain, "scanning/scanners.port.ts"))).toBe(true);
 
-    for (const port of domainNamed) {
+    for (const port of [
+      ...domainNamed,
+      "plugins/check-sandbox.port.ts",
+      "plugins/document-validators.port.ts",
+      "plugins/plugin-ports.port.ts",
+      "plugins/plugin-registrations.port.ts",
+      "plugins/plugin-templates.port.ts",
+      "plugins/programs.port.ts",
+      "plugins/repository-checks.port.ts",
+    ]) {
       expect(existsSync(join(domain, port)), port).toBe(true);
     }
   });
@@ -522,15 +527,12 @@ describe("core layers", () => {
       });
 
     const NAMING_PLUGINS = [
-      "src/application/plugins/diagnose.ts",
-      "src/application/plugins/installed-sensors.ts",
-      "src/application/plugins/scaffold-plugin.ts",
       "src/domain/configuration/published-keys.value-object.ts",
-      "src/domain/plugins/choose-scanner.ts",
-      "src/domain/plugins/doctor-report.ts",
-      "src/domain/plugins/installed-plugin.ts",
-      "src/domain/plugins/published-principles.ts",
-      "src/domain/plugins/sensor-check.ts",
+      "src/domain/plugins/plugin-program.value-object.ts",
+      "src/domain/plugins/published-principles.value-object.ts",
+      "src/domain/plugins/scaffold-usage.value-object.ts",
+      "src/domain/plugins/scanner-claims.value-object.ts",
+      "src/domain/plugins/scanner-diagnosis.value-object.ts",
       "src/domain/sensor-program.ts",
       "test/features/plugins.feature",
       "test/steps/plugins.steps.ts",

@@ -1,4 +1,4 @@
-import { judgeProtocol, supportedRange } from "@recognizer/core";
+import { PluginProtocol } from "@recognizer/core";
 
 export type UnitsFile = {
   units: {
@@ -81,9 +81,11 @@ export function resolveRealPlugins(input: ResolveInput): Resolution {
 
     const facts = input.manifest(found.path);
 
-    if (judgeProtocol(facts, input.current) === "unsupported") {
+    const protocol = new PluginProtocol(input.current);
+
+    if (protocol.judge(facts.protocol) === "unsupported") {
       incompatible.push(
-        `${command} ${facts.version} speaks protocol ${facts.protocol}, the app needs ${supportedRange(input.current)}: ${facts.install}`,
+        `${command} ${facts.version} speaks protocol ${facts.protocol}, the app needs ${protocol.supportedRange()}: ${facts.install}`,
       );
 
       continue;

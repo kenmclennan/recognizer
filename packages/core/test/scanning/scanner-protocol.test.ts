@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { ScannerProtocol, unsupportedMessage } from "../../src/index.js";
+import {
+  PluginProgram,
+  PluginProtocol,
+  ScannerProtocol,
+} from "../../src/index.js";
 
 const scanner = (protocol: number) => ({
   name: "alpha",
@@ -28,13 +32,10 @@ describe("ScannerProtocol.outcome", () => {
     expect(outcome).toEqual({
       run: false,
       reason: "unsupported-protocol",
-      message: unsupportedMessage(
-        {
-          kind: "scanner",
-          name: "alpha",
-          manifest: { protocol: 5, install: "install alpha" },
-        },
-        7,
+      message: new PluginProtocol(7).unsupportedMessage(
+        new PluginProgram("scanner", "alpha").text(),
+        5,
+        "install alpha",
       ),
     });
     expect(outcome.run === false && outcome.message).toMatch(

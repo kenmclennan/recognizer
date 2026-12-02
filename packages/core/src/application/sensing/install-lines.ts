@@ -1,5 +1,5 @@
+import { SensorCommand } from "../../domain/plugins/sensor-command.value-object.js";
 import type { LocatedDescriber } from "../describing/locate-describer.js";
-import { commandKey } from "../plugins/installed-sensors.js";
 import type { SensorSelection } from "./ports/sensors.js";
 
 export function installLines(
@@ -10,7 +10,8 @@ export function installLines(
 
   for (const one of selection.selected) {
     const line =
-      selection.installed.registered?.[commandKey(one.command)]?.install;
+      selection.installed.registered?.[new SensorCommand(one.command).key()]
+        ?.install;
 
     if (line === undefined) {
       continue;

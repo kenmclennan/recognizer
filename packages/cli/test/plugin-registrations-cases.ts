@@ -1,7 +1,7 @@
 import {
   type PluginRegistrations,
+  Registration,
   type RegistrationSource,
-  serializeRegistration,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 
@@ -21,12 +21,12 @@ export function registrationText(
   name: string,
   program = `/bin/${name}`,
 ): string {
-  return serializeRegistration({
+  return new Registration({
     kind,
     name,
     command: [program],
     manifest: [program, "manifest"],
-  });
+  }).serialized();
 }
 
 export function registrationCases(

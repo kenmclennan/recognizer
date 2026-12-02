@@ -1,11 +1,12 @@
 import { InvalidRequest } from "../../domain/invalid-request.js";
 import type { PlannedWork } from "../../domain/run/estimate.js";
 import { requestFaults } from "../../domain/run/scan-request.js";
-import { checkSensors } from "../plugins/check-sensor.js";
+import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
+import { CheckSensorsUseCase } from "../plugins/check-sensors/check-sensors.use-case.js";
 import {
+  SelectSensorsToCheckUseCase,
   type SensorsToCheckPorts,
-  sensorsToCheck,
-} from "../plugins/sensors-to-check.js";
+} from "../plugins/select-sensors-to-check/select-sensors-to-check.use-case.js";
 import type { ScopeStaging } from "./ports/scope-staging.js";
 
 export type WorkScope = { modules?: string[]; suites?: string[] };
@@ -36,10 +37,10 @@ export function plannedWork(
   const files = ports.staging.stage(root, "work", modules, undefined);
 
   try {
-    const checked = checkSensors(
-      ports,
-      root,
-      sensorsToCheck(ports, root, sensor),
+    const repository = RepositoryRoot.of(root);
+    const checked = new CheckSensorsUseCase(ports).check(
+      repository,
+      new SelectSensorsToCheckUseCase(ports).select(repository, sensor),
       {
         work: true,
         ...(files.modules === undefined ? {} : { modules: files.modules }),

@@ -1,15 +1,14 @@
 import {
-  commandKey,
   type InstalledRead,
   type InstalledSensorEntry,
-  installedSensorNames,
+  PluginProgram,
   type PluginRegistrations,
   type RegisteredRead,
   type RegisteredSensorInput,
   type SensorCatalog,
+  SensorCommand,
   type SensorInEffect,
-  sensorProgram,
-  sensorsInEffect,
+  SensorRegistrations,
 } from "../../src/index.js";
 import type { FakeSensors } from "./fake-sensors.js";
 
@@ -33,16 +32,18 @@ export class FakeSensorCatalog implements SensorCatalog {
 
     const world = [...this.sensors.installed.values()].map((sensor) => ({
       name: sensor.name,
-      command: sensor.runCommand ?? [sensorProgram(sensor.name)],
+      command: sensor.runCommand ?? [
+        new PluginProgram("sensor", sensor.name).text(),
+      ],
       manifest: sensor.manifestCommand ?? [
-        sensorProgram(sensor.name),
+        new PluginProgram("sensor", sensor.name).text(),
         "manifest",
       ],
     }));
     const seeded = [
       ...(this.registrations === undefined
         ? []
-        : sensorsInEffect({ registrations: this.registrations })),
+        : SensorRegistrations.of(this.registrations).inEffect()),
       ...this.named.map((name) => ({
         name,
         command: [name],
@@ -66,7 +67,7 @@ export class FakeSensorCatalog implements SensorCatalog {
         ...this.sensors.installed.keys(),
         ...(this.registrations === undefined
           ? []
-          : installedSensorNames({ registrations: this.registrations })),
+          : SensorRegistrations.of(this.registrations).names()),
       ]),
     ].sort();
   }
@@ -117,7 +118,7 @@ export class FakeSensorCatalog implements SensorCatalog {
         continue;
       }
 
-      const key = commandKey(one.manifest);
+      const key = new SensorCommand(one.manifest).key();
 
       if (!seen.has(key)) {
         seen.add(key);
@@ -126,9 +127,12 @@ export class FakeSensorCatalog implements SensorCatalog {
 
       const invented = [...this.sensors.installed.values()].find(
         (sensor) =>
-          commandKey(
-            sensor.manifestCommand ?? [sensorProgram(sensor.name), "manifest"],
-          ) === key,
+          new SensorCommand(
+            sensor.manifestCommand ?? [
+              new PluginProgram("sensor", sensor.name).text(),
+              "manifest",
+            ],
+          ).key() === key,
       );
 
       if (invented === undefined) {
@@ -138,8 +142,10 @@ export class FakeSensorCatalog implements SensorCatalog {
         });
       } else if (invented.unreadable !== undefined) {
         result.unreadable.push({ name: one.name, reason: invented.unreadable });
-      } else if (result.entries[commandKey(one.command)] === undefined) {
-        result.entries[commandKey(one.command)] = {
+      } else if (
+        result.entries[new SensorCommand(one.command).key()] === undefined
+      ) {
+        result.entries[new SensorCommand(one.command).key()] = {
           name: invented.name,
           display: invented.display ?? invented.name,
           ...(invented.install === undefined

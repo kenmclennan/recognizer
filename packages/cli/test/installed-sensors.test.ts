@@ -1,14 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  isScoped,
-  readRegisteredSensors,
-  receivesSuites,
-  runsTests,
+  type InstalledRead,
+  InstalledSensors,
+  RegisteredSensors,
+  RequestedSensors,
   SensorShortForms,
-  selectSensors,
-  withRegistered,
-  withSuiteSettings,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { type Config, parseConfig } from "../src/config-parse.js";
@@ -20,6 +17,28 @@ import {
   readExamples,
   readRegisteredExamples,
 } from "./installed-read.js";
+import { documentValidators } from "./support/index.js";
+
+const expandShortForms = (entries: Record<string, unknown> | undefined) =>
+  new SensorShortForms(entries).expanded();
+
+const isScoped = (command: readonly string[], read: InstalledRead) =>
+  new InstalledSensors(read).isScoped(command);
+
+const runsTests = (command: readonly string[], read: InstalledRead) =>
+  new InstalledSensors(read).runsTests(command);
+
+const receivesSuites = (name: string, read: InstalledRead) =>
+  new InstalledSensors(read).receivesSuites(name);
+
+const withSuiteSettings = (
+  command: string[],
+  read: InstalledRead,
+  suites: readonly unknown[] | undefined,
+) =>
+  new InstalledSensors(read).withSuiteSettings(command, suites, (text) =>
+    documentValidators.parse(text),
+  );
 
 function registrationsOf(
   config: Config,
@@ -48,12 +67,14 @@ function selectedWithExamples(
           : exampleManifest(name),
     };
   };
-  const read = withRegistered(
-    readExamples(),
-    readRegisteredSensors(registered, reader),
+  const read = new InstalledSensors(readExamples()).withRegistered(
+    new RegisteredSensors(registered).read(reader),
   );
 
-  return selectSensors(registered, "all", suites, read);
+  return new RequestedSensors("all").from(registered).map((one) => ({
+    ...one,
+    command: withSuiteSettings(one.command, read, suites),
+  }));
 }
 
 const command = (settings: string) => [
@@ -71,7 +92,7 @@ const command = (settings: string) => [
 
 describe("expandShortForms for crap", () => {
   it("puts the settings JSON last", () => {
-    const expanded = SensorShortForms.of({
+    const expanded = new SensorShortForms({
       crap: { threshold: 20 },
     }).expanded() as { crap: { command: string[] } };
 
@@ -83,7 +104,7 @@ describe("expandShortForms for crap", () => {
 
 describe("expandShortForms for thresholds", () => {
   it("carries the mapping as the settings JSON", () => {
-    const expanded = SensorShortForms.of({
+    const expanded = new SensorShortForms({
       crap: { coverage_limit: 0.7 },
     }).expanded() as {
       crap: { command: string[] };
@@ -97,14 +118,14 @@ describe("expandShortForms for thresholds", () => {
 
 describe("expandShortForms", () => {
   it("expands an empty mapping", () => {
-    expect(SensorShortForms.of({ crap: {} }).expanded()).toEqual({
+    expect(new SensorShortForms({ crap: {} }).expanded()).toEqual({
       crap: { command: command("{}") },
     });
   });
 
   it("carries the settings as JSON", () => {
     expect(
-      SensorShortForms.of({ crap: { threshold: 0.9 } }).expanded(),
+      new SensorShortForms({ crap: { threshold: 0.9 } }).expanded(),
     ).toEqual({
       crap: { command: command('{"threshold":0.9}') },
     });
@@ -113,7 +134,7 @@ describe("expandShortForms", () => {
   it("leaves an entry with a command untouched", () => {
     const entries = { crap: { command: ["mine"] } };
 
-    expect(SensorShortForms.of(entries).expanded()).toEqual(entries);
+    expect(new SensorShortForms(entries).expanded()).toEqual(entries);
   });
 
   it("expands every settings mapping, structure's included, and leaves off", () => {
@@ -121,7 +142,7 @@ describe("expandShortForms", () => {
       word === "recognizer-sense-crap" ? `recognizer-sense-${name}` : word;
 
     expect(
-      SensorShortForms.of({
+      new SensorShortForms({
         structure: { duplication: false },
         crap: {},
       }).expanded(),
@@ -131,21 +152,21 @@ describe("expandShortForms", () => {
       },
       crap: { command: command("{}") },
     });
-    expect(SensorShortForms.of({ structure: "off" }).expanded()).toEqual({
+    expect(new SensorShortForms({ structure: "off" }).expanded()).toEqual({
       structure: "off",
     });
   });
 
   it("needs no second argument", () => {
-    expect(SensorShortForms.of({ tally: {} }).expanded()).toBeDefined();
+    expect(new SensorShortForms({ tally: {} }).expanded()).toBeDefined();
   });
 
   it("passes undefined through", () => {
-    expect(SensorShortForms.of(undefined).expanded()).toBeUndefined();
+    expect(new SensorShortForms(undefined).expanded()).toBeUndefined();
   });
 
   it("expands a mapping with no manifest without one", () => {
-    const expanded = SensorShortForms.of({
+    const expanded = new SensorShortForms({
       mine: { max_minutes: 10 },
     }).expanded() as {
       mine: Record<string, unknown>;

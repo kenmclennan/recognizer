@@ -1,12 +1,12 @@
 import {
   type InstalledRead,
+  InstalledSensors,
+  InstalledSensorsService,
   type Manifest,
   type ManifestRead,
   type PluginRegistrations,
   type RegisteredSensorInput,
-  readInstalledSensors,
-  readRegisteredSensors,
-  withRegistered,
+  RegisteredSensors,
 } from "@recognizer/core";
 import { ProgramsAdapter } from "../../src/adapters/plugins/programs-adapter.js";
 import { nodeIo } from "../../src/cli.js";
@@ -40,7 +40,10 @@ export function readExamples(
   failing: readonly string[] = [],
   names?: readonly string[],
 ): InstalledRead {
-  return readInstalledSensors(examplePorts(), names, readCommandOf(failing));
+  return new InstalledSensorsService(examplePorts()).read(
+    names,
+    readCommandOf(failing),
+  );
 }
 
 function readCommandOf(failing: readonly string[]) {
@@ -57,8 +60,7 @@ export function readRegisteredExamples(
   registered: readonly RegisteredSensorInput[],
   failing: readonly string[] = [],
 ): InstalledRead {
-  return withRegistered(
-    readExamples(failing),
-    readRegisteredSensors(registered, readCommandOf(failing)),
+  return new InstalledSensors(readExamples(failing)).withRegistered(
+    new RegisteredSensors(registered).read(readCommandOf(failing)),
   );
 }

@@ -1,9 +1,9 @@
 import {
   type FindingEntry,
+  FindingSentence,
   matchKind,
-  renderSentence,
   type Sentence,
-  sentenceProblems,
+  type SentenceRecord,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 
@@ -48,9 +48,14 @@ describe("matchKind", () => {
 
 type Variant = Sentence["parts"][number][number];
 
-describe("renderSentence", () => {
+const renderEntry = (entry: FindingEntry, record: SentenceRecord) =>
+  new FindingSentence(entry).render(record);
+const problemsOf = (sentence: Sentence, protocol?: number) =>
+  new FindingSentence({ kind: "k", sentence }).problems(protocol);
+
+describe("FindingSentence.render", () => {
   it("fills slots, the placeholder and each format", () => {
-    const text = renderSentence(
+    const text = renderEntry(
       ENTRY,
       record("thresholds.x", {
         measures: { value: 3.456, published: 0.6 },
@@ -63,7 +68,7 @@ describe("renderSentence", () => {
   });
 
   it("uses the many form of plural and rounds whole", () => {
-    const text = renderSentence(
+    const text = renderEntry(
       {
         ...ENTRY,
         sentence: {
@@ -83,7 +88,7 @@ describe("renderSentence", () => {
     sentence: { requires: [], parts },
   });
   const rendered = (parts: Variant[][], evidence: Record<string, unknown>) =>
-    renderSentence(entryOf(...parts), {
+    renderEntry(entryOf(...parts), {
       ...record("k", {}),
       ...evidence,
     } as never);
@@ -323,11 +328,9 @@ describe("renderSentence", () => {
   });
 
   it("falls back to the summary when a required path is absent or the kind does not match", () => {
-    expect(renderSentence(ENTRY, record("thresholds.x", {}))).toBe(
-      "the summary",
-    );
+    expect(renderEntry(ENTRY, record("thresholds.x", {}))).toBe("the summary");
     expect(
-      renderSentence(ENTRY, record("other", { measures: { value: 1 } })),
+      renderEntry(ENTRY, record("other", { measures: { value: 1 } })),
     ).toBe("the summary");
   });
 
@@ -352,14 +355,14 @@ describe("renderSentence", () => {
       b,
     });
 
-    expect(renderSentence(entry, compared(2, 1))).toBe("over");
-    expect(renderSentence(entry, compared(1, 2))).toBe("under");
-    expect(renderSentence(entry, compared(1, 1))).toBe("at");
-    expect(renderSentence(entry, record("thresholds.x", {}))).toBe("unknown");
+    expect(renderEntry(entry, compared(2, 1))).toBe("over");
+    expect(renderEntry(entry, compared(1, 2))).toBe("under");
+    expect(renderEntry(entry, compared(1, 1))).toBe("at");
+    expect(renderEntry(entry, record("thresholds.x", {}))).toBe("unknown");
   });
 });
 
-describe("sentenceProblems", () => {
+describe("FindingSentence.problems", () => {
   const sentence = (text: string, path = "a.b"): Sentence => ({
     requires: [path],
     parts: [[{ text }]],
@@ -367,7 +370,7 @@ describe("sentenceProblems", () => {
 
   it("accepts the five formats and dotted paths", () => {
     expect(
-      sentenceProblems(
+      problemsOf(
         sentence(
           "{a|short} {a|num} {a|whole} {a|percent} {a|plural:x:y} {a.0.b}",
         ),
@@ -376,17 +379,17 @@ describe("sentenceProblems", () => {
   });
 
   it("names a format outside the five and a path that is not dotted", () => {
-    expect(sentenceProblems(sentence("{a|bold}"))).toEqual([
+    expect(problemsOf(sentence("{a|bold}"))).toEqual([
       "slot {a|bold} has the unknown format bold",
     ]);
-    expect(sentenceProblems(sentence("x", "a..b"))).toEqual([
+    expect(problemsOf(sentence("x", "a..b"))).toEqual([
       "a..b is not a dotted path",
     ]);
   });
 
   it("accepts every new format and both segment forms", () => {
     expect(
-      sentenceProblems(
+      problemsOf(
         sentence(
           "{a.*.b|span|max} {a.?c.d|join:, : and } {a|count|minus:3} {a|distinct} {a.0.n|before-last:.}",
         ),
@@ -395,14 +398,14 @@ describe("sentenceProblems", () => {
   });
 
   it("names an unknown format inside a chain", () => {
-    expect(sentenceProblems(sentence("{a|count|bold}"))).toEqual([
+    expect(problemsOf(sentence("{a|count|bold}"))).toEqual([
       "slot {a|count|bold} has the unknown format bold",
     ]);
   });
 
   it("refuses a bad argument", () => {
-    expect(sentenceProblems(sentence("{a|minus:x}"))).toHaveLength(1);
-    expect(sentenceProblems(sentence("{a|before-last:}"))).toHaveLength(1);
+    expect(problemsOf(sentence("{a|minus:x}"))).toHaveLength(1);
+    expect(problemsOf(sentence("{a|before-last:}"))).toHaveLength(1);
   });
 
   it("reports new vocabulary under protocol 4", () => {
@@ -418,18 +421,18 @@ describe("sentenceProblems", () => {
       sentence("{a|short|short}"),
       valueCondition,
     ]) {
-      const problems = sentenceProblems(candidate, 4);
+      const problems = problemsOf(candidate, 4);
 
       expect(problems).toHaveLength(1);
       expect(problems[0]).toContain("which needs protocol 5");
-      expect(sentenceProblems(candidate, 5)).toEqual([]);
-      expect(sentenceProblems(candidate)).toEqual([]);
+      expect(problemsOf(candidate, 5)).toEqual([]);
+      expect(problemsOf(candidate)).toEqual([]);
     }
   });
 
   it("existing old-vocabulary sentences have no problem at protocol 4", () => {
     expect(
-      sentenceProblems(
+      problemsOf(
         sentence(
           "{a|short} {a|num} {a|whole} {a|percent} {a|plural:x:y} {a.0.b}",
         ),

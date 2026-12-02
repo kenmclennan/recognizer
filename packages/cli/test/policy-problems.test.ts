@@ -1,13 +1,13 @@
 import { type PolicyRule, Repository } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { parsePolicy } from "../src/index.js";
-import { policyProblems } from "../src/policy-problems.js";
+import { PolicyProblems } from "../src/policy-problems.js";
 import { scanOf } from "./scan-of.js";
 
 const problems = (scans: Repository[], policy: PolicyRule[] | null) =>
-  policyProblems(Repository.join(scans), policy);
+  new PolicyProblems(Repository.join(scans), policy).found();
 
-describe("policyProblems", () => {
+describe("PolicyProblems.found", () => {
   const POLICY = "entry:\n  - app/domain/**\n  - app/ports/**\n";
 
   it("reports an entry glob matching no scanned file and no folder problem", () => {

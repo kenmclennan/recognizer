@@ -1,12 +1,7 @@
 import { InvalidRequest } from "../../domain/invalid-request.js";
+import { InstalledSensors } from "../../domain/plugins/installed-sensors.value-object.js";
+import { PluginProgram } from "../../domain/plugins/plugin-program.value-object.js";
 import { parseSuiteSelection } from "../../domain/sensing/suite-selection.js";
-import {
-  commandKey,
-  type InstalledRead,
-  isScoped,
-  runsTests,
-  sensorProgram,
-} from "../plugins/installed-sensors.js";
 import type { SensingPorts } from "./internal/sensing-ports.js";
 import type {
   PlannedSensor,
@@ -30,17 +25,17 @@ function suitesText(ports: SensingPorts, file: string): string {
 
 function unreadableReason(
   sensor: { name: string; command: string[] },
-  installed: InstalledRead,
+  installed: InstalledSensors,
   broken: ReadonlyMap<string, string>,
 ): string | undefined {
   if (
     broken.has(sensor.name) ||
-    installed.registered?.[commandKey(sensor.command)] !== undefined
+    installed.entryFor(sensor.command) !== undefined
   ) {
     return undefined;
   }
 
-  const program = sensorProgram(sensor.name);
+  const program = new PluginProgram("sensor", sensor.name).text();
 
   return `${program} is not installed: install ${program}`;
 }
@@ -49,9 +44,13 @@ export function planSensors(
   ports: SensingPorts,
   input: SensorPlanInput,
 ): SensorPlan {
-  const { selected, installed } = input.selection;
+  const { selected } = input.selection;
+  const installed = new InstalledSensors(input.selection.installed);
   const broken = new Map(
-    (installed.registeredUnreadable ?? []).map((one) => [one.name, one.reason]),
+    (installed.read.registeredUnreadable ?? []).map((one) => [
+      one.name,
+      one.reason,
+    ]),
   );
   const configured = (input.config?.suites() ?? []).map((suite) => suite.name);
   const parsed =
@@ -66,7 +65,7 @@ export function planSensors(
             return {
               name: one.name,
               runsTests:
-                broken.has(one.name) || runsTests(one.command, installed),
+                broken.has(one.name) || installed.runsTests(one.command),
               ...(unreadable === undefined ? {} : { unreadable }),
             };
           }),
@@ -84,7 +83,7 @@ export function planSensors(
   const chosen: Record<string, string[]> = {};
 
   for (const one of selected.filter((entry) =>
-    runsTests(entry.command, installed),
+    installed.runsTests(entry.command),
   )) {
     const names = explicit[one.name] ?? configured;
 
@@ -93,13 +92,13 @@ export function planSensors(
 
   const { modulesFile } = input;
   const scoped = (command: string[]): string[] =>
-    modulesFile !== undefined && isScoped(command, installed)
+    modulesFile !== undefined && installed.isScoped(command)
       ? [...command, "--modules", ports.files.absolute(modulesFile)]
       : command;
   const withSuites = (name: string, command: string[]): string[] => {
     const names = explicit[name];
 
-    return names !== undefined && runsTests(command, installed)
+    return names !== undefined && installed.runsTests(command)
       ? [...command, "--suites", JSON.stringify(chosen[name] ?? names)]
       : command;
   };
@@ -111,8 +110,8 @@ export function planSensors(
       return {
         name,
         command: withSuites(name, scoped(command)),
-        runsTests: runsTests(command, installed),
-        scoped: isScoped(command, installed),
+        runsTests: installed.runsTests(command),
+        scoped: installed.isScoped(command),
         ...(manifest === undefined ? {} : { manifest }),
         ...(reason === undefined ? {} : { broken: { reason } }),
       };

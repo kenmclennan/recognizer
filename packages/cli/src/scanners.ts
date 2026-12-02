@@ -1,7 +1,4 @@
-import {
-  type InstalledPlugin,
-  languageRulesOf as rulesOf,
-} from "@recognizer/core";
+import { type InstalledPlugin, ScannerClaims } from "@recognizer/core";
 import type { LanguageRule } from "./detect.js";
 
 export function buildArgs(
@@ -26,11 +23,5 @@ export function buildArgs(
 export function languageRulesOf(
   scanners: readonly InstalledPlugin[],
 ): LanguageRule[] {
-  return rulesOf<LanguageRule>(scanners);
+  return new ScannerClaims(scanners).languageRules<LanguageRule>();
 }
-
-export {
-  chooseScanner,
-  claimsLanguage,
-  type ScannerChoice,
-} from "@recognizer/core";

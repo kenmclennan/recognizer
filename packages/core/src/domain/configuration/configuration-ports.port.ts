@@ -1,5 +1,5 @@
 import type { LanguageRule } from "../language-rule.js";
-import type { DoctorReport } from "../plugins/doctor-report.js";
+import type { DoctorReport } from "../plugins/doctor-report.value-object.js";
 import type { Repository } from "../repository.js";
 import type { Clock } from "../shared/clock.port.js";
 import type { RepositoryFiles } from "../shared/repository-files.port.js";

@@ -1,10 +1,11 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
-  checkSensors,
+  CheckSensorsUseCase,
   type InstalledSensorEntry,
-  readInstalledSensors,
-  sensorsToCheck,
+  InstalledSensorsService,
+  RepositoryRoot,
+  SelectSensorsToCheckUseCase,
 } from "@recognizer/core";
 import type { Io } from "./cli.js";
 import { asInputError, InputError } from "./errors.js";
@@ -77,12 +78,13 @@ export function runSensors(argv: string[], io: Io): number {
   }
 
   if (verb === "check") {
-    const root = resolve(values.repository ?? ".");
+    const root = RepositoryRoot.of(resolve(values.repository ?? "."));
     const ports = pluginPorts(io);
-    const reports = checkSensors(
-      ports,
+    const reports = new CheckSensorsUseCase(ports).check(
       root,
-      asInputError(() => sensorsToCheck(ports, root, name)),
+      asInputError(() =>
+        new SelectSensorsToCheckUseCase(ports).select(root, name),
+      ),
       {
         run: values.run === true,
         work: values.work === true,
@@ -100,7 +102,7 @@ export function runSensors(argv: string[], io: Io): number {
     return reports.every((report) => report.ready) ? 0 : 1;
   }
 
-  const installed = readInstalledSensors(manifestPorts(io));
+  const installed = new InstalledSensorsService(manifestPorts(io)).read();
   const unreadable = installed.unreadable;
   const sensors: InstalledSensorEntry[] = installed.sensors;
 

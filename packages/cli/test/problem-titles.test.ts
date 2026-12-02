@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { PROBLEM_TITLES, RETIRED_POLICY_KEYS } from "@recognizer/core";
+import { ProblemTitle, RETIRED_POLICY_KEYS } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { RETIRED_KEYS as RETIRED_CONFIG } from "../src/config-retired.js";
 import { REPO } from "./helpers.js";
@@ -44,10 +44,10 @@ const RETIRED_NAMES = [
 describe("problem titles", () => {
   it("every code has a plain title", () => {
     expect(CODES.length).toBeGreaterThan(0);
-    expect(Object.keys(PROBLEM_TITLES).sort()).toEqual([...CODES].sort());
+    expect(ProblemTitle.codes().sort()).toEqual([...CODES].sort());
 
-    for (const [code, template] of Object.entries(PROBLEM_TITLES)) {
-      const title = template("x");
+    for (const code of ProblemTitle.codes()) {
+      const title = new ProblemTitle(code).text("x");
 
       expect(title.length, code).toBeGreaterThan(0);
       expect(title, code).not.toMatch(/[/._]/);
@@ -76,13 +76,13 @@ describe("problem titles", () => {
       "Rust",
       "C#",
     ]);
-    expect(PROBLEM_TITLES["scanner-missing"]("csharp", display)).toBe(
+    expect(new ProblemTitle("scanner-missing").text("csharp", display)).toBe(
       "No scanner for C#",
     );
-    expect(PROBLEM_TITLES["scanner-missing"]("zig", display)).toBe(
+    expect(new ProblemTitle("scanner-missing").text("zig", display)).toBe(
       "No scanner for zig",
     );
-    expect(PROBLEM_TITLES["scanner-missing"]("scanners", display)).toBe(
+    expect(new ProblemTitle("scanner-missing").text("scanners", display)).toBe(
       "No scanner is installed",
     );
   });

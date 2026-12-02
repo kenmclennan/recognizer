@@ -1,4 +1,8 @@
-import type { DocumentValidators, PluginFacts } from "@recognizer/core";
+import type {
+  DocumentValidators,
+  ParsedDocument,
+  PluginFacts,
+} from "@recognizer/core";
 import { validateFindings } from "../../findings-document.js";
 import validateCheck from "../../generated/check-validator.js";
 import validateEvent from "../../generated/events-validator.js";
@@ -35,6 +39,14 @@ export class DocumentValidatorsAdapter implements DocumentValidators {
       ...findingsSchema.properties.findings_version.enum,
     ),
   };
+
+  parse(text: string): ParsedDocument {
+    try {
+      return { parsed: true, document: JSON.parse(text) };
+    } catch {
+      return { parsed: false };
+    }
+  }
 
   manifest(value: unknown): string | null {
     if (validateManifest(value)) {

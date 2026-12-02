@@ -1,7 +1,7 @@
 import {
   type PluginKind,
-  registrationFileName,
-  serializeRegistration,
+  Registration,
+  RegistrationFileName,
 } from "@recognizer/core";
 
 export const REGISTRY_FOLDER = "/fake-registry";
@@ -30,13 +30,13 @@ export function registeredPlugins(entries: RegisteredEntry[]): {
     const command = entry.command ?? [program];
 
     files[
-      `${REGISTRY_FOLDER}/${registrationFileName(entry.kind, entry.name)}`
-    ] = serializeRegistration({
+      `${REGISTRY_FOLDER}/${new RegistrationFileName(entry.kind, entry.name).text()}`
+    ] = new Registration({
       kind: entry.kind,
       name: entry.name,
       command,
       manifest: entry.manifest ?? [...command, "manifest"],
-    });
+    }).serialized();
   }
 
   return { files, env: { RECOGNIZER_PLUGIN_DIRS: `:${REGISTRY_FOLDER}` } };

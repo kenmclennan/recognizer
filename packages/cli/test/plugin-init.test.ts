@@ -1,24 +1,26 @@
 import { join } from "node:path";
 import {
   KINDS,
-  programName,
-  renderTemplates,
-  scaffoldPlugin,
+  PluginProgram,
+  ScaffoldPluginUseCase,
   type TemplateKind,
   type TemplateLanguage,
-  templateLanguages,
-  templateValues as valuesOf,
+  TemplateSet,
+  TemplateValues,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import templates from "../src/generated/templates.json" with { type: "json" };
 import { cliScenario, documentValidators } from "./support/index.js";
 
 const templateValues = (kind: TemplateKind, name: string) =>
-  valuesOf(kind, name, documentValidators.facts);
+  new TemplateValues(kind, name, documentValidators.facts);
+
+const templateSet = (files: Record<string, string>) =>
+  new TemplateSet(files, (text) => documentValidators.parse(text));
 
 const FOLDER = "/work/out";
 
-const LANGUAGES = templateLanguages(templates);
+const LANGUAGES = templateSet(templates).languages();
 
 const VERB = { scanner: "scan", sensor: "sense", describer: "describe" };
 
@@ -285,19 +287,16 @@ describe("recognizer plugin init", () => {
     };
 
     expect(() =>
-      scaffoldPlugin(
-        {
-          sandbox: files,
-          templates: { bundled: () => substituted },
-          validators: documentValidators,
-        },
-        {
-          kind: "scanner",
-          language: "python",
-          name: "demo",
-          folder: FOLDER,
-        },
-      ),
+      new ScaffoldPluginUseCase({
+        sandbox: files,
+        templates: { bundled: () => substituted },
+        validators: documentValidators,
+      }).scaffold({
+        kind: "scanner",
+        language: "python",
+        name: "demo",
+        folder: FOLDER,
+      }),
     ).toThrow(/unknown placeholder \{\{nonsense\}\}/);
     expect(files.list(FOLDER)).toEqual([]);
   });
@@ -306,19 +305,16 @@ describe("recognizer plugin init", () => {
     const values = templateValues("scanner", "demo");
 
     expect(() =>
-      renderTemplates(
-        { "python/scanner/README.md": "open {{ never closed" },
-        "python",
-        "scanner",
-        values,
-      ),
+      templateSet({
+        "python/scanner/README.md": "open {{ never closed",
+      }).render("python", "scanner", values),
     ).toThrow(/still holds/);
   });
 
   it("fills every placeholder from the protocol and schema versions", () => {
     const values = templateValues("sensor", "demo");
 
-    expect(values.program).toBe(programName("sensor", "demo"));
+    expect(values.program).toBe(new PluginProgram("sensor", "demo").text());
     expect(Number(values.protocol)).toBeGreaterThan(0);
     expect(Number(values.scan_schema_version)).toBeGreaterThan(0);
     expect(Number(values.findings_version)).toBeGreaterThan(0);

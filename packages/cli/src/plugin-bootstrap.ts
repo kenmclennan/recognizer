@@ -1,5 +1,5 @@
 import {
-  resolvePluginEnvironment,
+  PluginEnvironment,
   TOOLCHAIN_COMMANDS_VARIABLE,
 } from "@recognizer/core";
 
@@ -23,9 +23,9 @@ export function pluginEnvironmentFrom(
   }
 
   return {
-    ...resolvePluginEnvironment({
+    ...PluginEnvironment.from({
       pairs,
       toolchainFolder: toolchainFolderFrom(env),
-    }),
+    }).pairs,
   };
 }

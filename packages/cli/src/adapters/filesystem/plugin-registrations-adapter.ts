@@ -1,15 +1,16 @@
 import {
   joinPath as join,
+  type ParsedDocument,
   type PluginKind,
   type PluginRegistrations,
   type RegisteredPlugin,
+  Registration,
   type RegistrationFile,
+  RegistrationFileName,
+  RegistrationFiles,
   type RegistrationOutcome,
   type RegistrationSource,
   type RegistryEntries,
-  registrationFileName,
-  resolveRegistrations,
-  serializeRegistration,
   type UnregisterOutcome,
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
@@ -77,10 +78,21 @@ export class PluginRegistrationsAdapter implements PluginRegistrations {
   entries(): RegistryEntries {
     const folders = registrationFolders(this.io);
 
-    return resolveRegistrations([
-      ...this.filesIn(folders.user, "user"),
-      ...this.filesIn(folders.homebrew, "homebrew"),
-    ]);
+    return new RegistrationFiles(
+      [
+        ...this.filesIn(folders.user, "user"),
+        ...this.filesIn(folders.homebrew, "homebrew"),
+      ],
+      (text) => this.parsed(text),
+    ).resolve();
+  }
+
+  private parsed(text: string): ParsedDocument {
+    try {
+      return { parsed: true, document: JSON.parse(text) };
+    } catch {
+      return { parsed: false };
+    }
   }
 
   register(entry: RegisteredPlugin): RegistrationOutcome {
@@ -93,9 +105,12 @@ export class PluginRegistrationsAdapter implements PluginRegistrations {
       };
     }
 
-    const path = join(user, registrationFileName(entry.kind, entry.name));
+    const path = join(
+      user,
+      new RegistrationFileName(entry.kind, entry.name).text(),
+    );
 
-    saveRepositoryText(this.io, path, serializeRegistration(entry));
+    saveRepositoryText(this.io, path, new Registration(entry).serialized());
 
     return { status: "registered", path };
   }
@@ -105,7 +120,9 @@ export class PluginRegistrationsAdapter implements PluginRegistrations {
     const kinds: PluginKind[] =
       kind === undefined ? ["scanner", "sensor", "describer"] : [kind];
     const user = kinds.filter((one) =>
-      this.io.exists(join(folders.user, registrationFileName(one, name))),
+      this.io.exists(
+        join(folders.user, new RegistrationFileName(one, name).text()),
+      ),
     );
 
     if (user.length > 1) {
@@ -115,13 +132,17 @@ export class PluginRegistrationsAdapter implements PluginRegistrations {
     if (user.length === 1) {
       const [only] = user as [PluginKind];
 
-      this.io.remove(join(folders.user, registrationFileName(only, name)));
+      this.io.remove(
+        join(folders.user, new RegistrationFileName(only, name).text()),
+      );
 
       return { status: "removed", kind: only };
     }
 
     const homebrew = kinds.filter((one) =>
-      this.io.exists(join(folders.homebrew, registrationFileName(one, name))),
+      this.io.exists(
+        join(folders.homebrew, new RegistrationFileName(one, name).text()),
+      ),
     );
 
     if (homebrew.length > 1) {

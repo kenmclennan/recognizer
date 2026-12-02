@@ -3,16 +3,16 @@ import { basename, dirname, join } from "node:path";
 import {
   type PluginKind,
   type RegisteredPlugin,
-  registrationFileName,
-  serializeRegistration,
+  Registration,
+  RegistrationFileName,
 } from "@recognizer/core";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { type Io, nodeIo } from "../src/cli.js";
 
 function writeRegistration(folder: string, entry: RegisteredPlugin): void {
   writeFileSync(
-    join(folder, registrationFileName(entry.kind, entry.name)),
-    serializeRegistration(entry),
+    join(folder, new RegistrationFileName(entry.kind, entry.name).text()),
+    new Registration(entry).serialized(),
   );
 }
 

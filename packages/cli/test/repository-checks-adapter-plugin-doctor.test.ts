@@ -1,18 +1,19 @@
 import {
-  buildReport as build,
   type CachedScansState,
-  type InstalledPlugin,
+  ConfigAreaService,
+  DeclaredSettings,
+  DoctorDiagnosis,
+  InstalledPlugin,
   type Manifest,
   type PluginFact,
   type PluginSpec,
+  PolicyAreaService,
   type PolicyParse,
   type PublishedValues,
   type RegisteredPlugin,
   type RepositoryChecks,
-  readConfigArea,
-  readPolicyArea,
-  scannerProblems as scannerProblemsOf,
-  settingProblems,
+  RepositoryRoot,
+  ScannerDiagnosis,
   type UnregisteredProgram,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
@@ -94,9 +95,10 @@ function parsedPolicy(text: string): PolicyParse {
 
 function buildReport(given: DoctorFacts) {
   const repository = repositoryChecksOf(given, []);
-  const config = readConfigArea(
+  const root = RepositoryRoot.of(given.repository);
+  const config = new ConfigAreaService({
     repository,
-    {
+    registrations: {
       entries: () => ({
         plugins: given.registered,
         shadowed: [],
@@ -106,17 +108,14 @@ function buildReport(given: DoctorFacts) {
       register: () => ({ status: "refused", reason: "fake" }),
       unregister: () => ({ status: "not-registered" }),
     },
-    given.repository,
-    given.named,
-  );
+  }).read(root, given.named);
 
-  return build({
+  return new DoctorDiagnosis({
     repository: given.repository,
     configProblems: config.problems,
     registered: config.registered,
-    policyProblems: readPolicyArea(
-      repository,
-      given.repository,
+    policyProblems: new PolicyAreaService(repository).read(
+      root,
       given.named,
       given.languages,
     ),
@@ -125,7 +124,7 @@ function buildReport(given: DoctorFacts) {
     plugins: given.plugins,
     unregisteredPrograms: given.unregisteredPrograms,
     protocol: documentValidators.facts,
-  });
+  }).report();
 }
 
 const scannerProblems = (
@@ -134,13 +133,11 @@ const scannerProblems = (
   named: Record<string, string>,
   install: Record<string, string>,
 ) =>
-  scannerProblemsOf(
-    languages,
+  new ScannerDiagnosis(
     scanners,
-    named,
-    install,
+    { named, install },
     documentValidators.facts,
-  );
+  ).problems(languages);
 
 const MINE: RegisteredPlugin = {
   kind: "sensor",
@@ -161,14 +158,14 @@ function facts(overrides: Partial<DoctorFacts> = {}): DoctorFacts {
     registered: [MINE],
     unregisteredPrograms: [],
     scanners: [
-      {
+      new InstalledPlugin({
         kind: "scanner",
         name: "python",
         command: "/bin/recognizer-scan-python",
         judgement: "current",
         schema: "undeclared",
         manifest: manifestFor("scanner", "python") as unknown as Manifest,
-      },
+      }),
     ],
     plugins: (specs: PluginSpec[]): PluginFact[] =>
       specs.map((spec) => ({
@@ -246,13 +243,13 @@ describe("doctor: a program installed on PATH but not registered", () => {
   });
 });
 
-describe("scannerProblems", () => {
+describe("ScannerDiagnosis.problems", () => {
   it("reports a previous-protocol scanner as a warning with its install line", () => {
-    const scanner = {
-      kind: "scanner" as const,
+    const scanner = new InstalledPlugin({
+      kind: "scanner",
       name: "python",
       command: "/bin/recognizer-scan-python",
-      judgement: "previous" as const,
+      judgement: "previous",
       schema: "undeclared" as const,
       manifest: manifestFor("scanner", "python", {
         protocol: 1,
@@ -266,7 +263,7 @@ describe("scannerProblems", () => {
           },
         ],
       }) as unknown as Manifest,
-    };
+    });
     const [problem] = scannerProblems(
       ["python"],
       [scanner],
@@ -284,13 +281,13 @@ describe("scannerProblems", () => {
   });
 });
 
-describe("scannerProblems and the scan schema", () => {
+describe("ScannerDiagnosis.problems and the scan schema", () => {
   function scanner(schema: InstalledPlugin["schema"], declared?: number) {
-    return {
-      kind: "scanner" as const,
+    return new InstalledPlugin({
+      kind: "scanner",
       name: "python",
       command: "/bin/recognizer-scan-python",
-      judgement: "current" as const,
+      judgement: "current",
       schema,
       manifest: manifestFor("scanner", "python", {
         install: "get it",
@@ -299,7 +296,7 @@ describe("scannerProblems and the scan schema", () => {
           { name: "python", extensions: [".py"], files: [], skip: {} },
         ],
       }) as unknown as Manifest,
-    };
+    });
   }
 
   it("gives a newer scanner the cask fix", () => {
@@ -337,7 +334,7 @@ describe("scannerProblems and the scan schema", () => {
   );
 });
 
-describe("settingProblems", () => {
+describe("DeclaredSettings.problems", () => {
   const declared = [
     { key: "threshold", type: "number", exclusiveMinimum: 0 },
     { key: "mode", type: "enum", values: ["a", "b"] },
@@ -357,7 +354,7 @@ describe("settingProblems", () => {
     [{ unknown: 1 }, "unknown"],
     [{ complexity: { below: 1 } }, "complexity.below"],
   ])("reports %j naming %s", (settings, key) => {
-    const found = settingProblems("s", settings, declared);
+    const found = new DeclaredSettings(declared).problems("s", settings);
 
     expect(found).toHaveLength(1);
     expect(found[0]?.line).toContain(key);
@@ -370,6 +367,6 @@ describe("settingProblems", () => {
     { on: false },
     { complexity: { above: 3 }, size: { above: 9 } },
   ])("accepts %j", (settings) => {
-    expect(settingProblems("s", settings, declared)).toEqual([]);
+    expect(new DeclaredSettings(declared).problems("s", settings)).toEqual([]);
   });
 });

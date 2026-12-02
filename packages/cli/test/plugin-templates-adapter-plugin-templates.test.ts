@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { KINDS, templateLanguages } from "@recognizer/core";
+import { KINDS, TemplateSet } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../tools/scripts/pool-scale.mjs";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
@@ -20,7 +20,10 @@ import { validateScan } from "../src/scan.js";
 import { capture } from "./helpers.js";
 
 type Kind = (typeof KINDS)[number];
-const LANGUAGES = templateLanguages(new PluginTemplatesAdapter().bundled());
+const LANGUAGES = new TemplateSet(
+  new PluginTemplatesAdapter().bundled(),
+  (text) => ({ parsed: true, document: JSON.parse(text) as unknown }),
+).languages();
 
 type Language = string;
 

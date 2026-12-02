@@ -1,4 +1,4 @@
-import { discoverPlugins } from "@recognizer/core";
+import { DiscoverPluginsUseCase } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { manifestPorts } from "../src/manifest-ports.js";
 import { FakeIo, sensorProgram } from "./support/index.js";
@@ -9,7 +9,9 @@ describe("FakeIo registry", () => {
       programs: { "recognizer-sense-crap": sensorProgram("crap") },
     });
 
-    const found = discoverPlugins(manifestPorts(io), ["sensor"]);
+    const found = new DiscoverPluginsUseCase(manifestPorts(io)).discover([
+      "sensor",
+    ]);
 
     expect(found.plugins.map((plugin) => plugin.name)).toEqual(["crap"]);
     expect(found.plugins[0]?.command).toBe("/fake-bin/recognizer-sense-crap");
@@ -31,7 +33,9 @@ describe("FakeIo registry", () => {
       },
     });
 
-    const found = discoverPlugins(manifestPorts(io), ["sensor"]);
+    const found = new DiscoverPluginsUseCase(manifestPorts(io)).discover([
+      "sensor",
+    ]);
 
     expect(found.plugins.map((plugin) => plugin.name)).toEqual(["crap"]);
     expect(found.unreadable.map((entry) => entry.command)).toEqual([

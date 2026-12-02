@@ -13,7 +13,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { noneRegistered } from "@recognizer/core";
+import { NO_DESCRIBER_REGISTERED } from "@recognizer/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { type Io, run } from "../src/cli.js";
@@ -820,7 +820,7 @@ describe("describer in effect", () => {
     const result = await exec(root, "describe", "--describer");
 
     expect(result.code).toBe(2);
-    expect(result.err).toBe(`${noneRegistered()}\n`);
+    expect(result.err).toBe(`${NO_DESCRIBER_REGISTERED}\n`);
   });
 
   it("prefers the newest registered describer", async () => {
@@ -860,7 +860,7 @@ describe("describer in effect", () => {
 });
 
 describe("unregistered describer refusal", () => {
-  const LINE = `${noneRegistered()}\n`;
+  const LINE = `${NO_DESCRIBER_REGISTERED}\n`;
 
   it("refuses before any model call when no describer is registered", async () => {
     const root = repository();
@@ -899,14 +899,16 @@ describe("describe config", () => {
 
     withoutDescriberPlugin();
 
-    expect((await exec(root, "describe")).err).toContain(noneRegistered());
+    expect((await exec(root, "describe")).err).toContain(
+      NO_DESCRIBER_REGISTERED,
+    );
 
     writeFileSync(join(root, ".recognizer/config.yaml"), "{}\n");
 
     const result = await exec(root, "describe");
 
     expect(result.code).toBe(2);
-    expect(result.err).toContain(noneRegistered());
+    expect(result.err).toContain(NO_DESCRIBER_REGISTERED);
   });
 
   it.each([
@@ -928,7 +930,7 @@ describe("describe config", () => {
       const result = await exec(root, "describe");
 
       expect(result.code).toBe(2);
-      expect(result.err).toContain(noneRegistered());
+      expect(result.err).toContain(NO_DESCRIBER_REGISTERED);
       expect(result.err).not.toContain("config");
       expect(calls(root)).toEqual([]);
     },

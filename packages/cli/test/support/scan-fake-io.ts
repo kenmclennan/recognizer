@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import {
   type PluginKind,
-  registrationFileName,
-  serializeRegistration,
+  Registration,
+  RegistrationFileName,
 } from "@recognizer/core";
 import type { DirEntry, Io, RequestResult, RunResult } from "../../src/cli.js";
 import { REGISTRY_FOLDER } from "../registered-plugins.js";
@@ -193,13 +193,13 @@ function registrationFor(program: string): [string, string] | undefined {
       const command = [`${BIN}/${program}`];
 
       return [
-        `${REGISTRY_FOLDER}/${registrationFileName(kind, name)}`,
-        serializeRegistration({
+        `${REGISTRY_FOLDER}/${new RegistrationFileName(kind, name).text()}`,
+        new Registration({
           kind,
           name,
           command,
           manifest: [...command, "manifest"],
-        }),
+        }).serialized(),
       ];
     }
   }

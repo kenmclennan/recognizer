@@ -5,6 +5,7 @@ import type {
   PolicyFacts,
   PublishedKeyValues,
   RepositoryChecks,
+  RepositoryRoot,
 } from "../../src/index.js";
 
 export class FakeRepositoryChecks implements RepositoryChecks {
@@ -21,11 +22,14 @@ export class FakeRepositoryChecks implements RepositoryChecks {
   keyReads = 0;
   suiteList: readonly unknown[] | undefined;
 
-  isDirectory(root: string): boolean {
-    return this.directories.has(root);
+  isDirectory(root: RepositoryRoot): boolean {
+    return this.directories.has(root.value);
   }
 
-  languages(_root: string, _scanners: readonly InstalledPlugin[]): string[] {
+  languages(
+    _root: RepositoryRoot,
+    _scanners: readonly InstalledPlugin[],
+  ): string[] {
     return this.languageNames;
   }
 
@@ -56,7 +60,7 @@ export class FakeRepositoryChecks implements RepositoryChecks {
   suiteReads = 0;
   settingsByName: Record<string, Record<string, unknown>> = {};
 
-  sensorSettings(_root: string, name: string): Record<string, unknown> {
+  sensorSettings(_root: RepositoryRoot, name: string): Record<string, unknown> {
     return this.settingsByName[name] ?? {};
   }
 

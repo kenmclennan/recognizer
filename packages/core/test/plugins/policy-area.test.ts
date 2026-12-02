@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  PolicyAreaService,
   type PolicyFacts,
   PolicyRule,
-  readPolicyArea,
+  RepositoryRoot,
 } from "../../src/index.js";
 import { scanOfFiles } from "../configuration/world.js";
 import { FakeRepositoryChecks } from "../fakes/fake-repository-checks.js";
@@ -29,16 +30,15 @@ function area(
   return {
     repository,
     read: () =>
-      readPolicyArea(
-        repository,
-        ROOT,
+      new PolicyAreaService(repository).read(
+        RepositoryRoot.of(ROOT),
         options.named ?? false,
         options.languages ?? ["typescript"],
       ),
   };
 }
 
-describe("readPolicyArea", () => {
+describe("PolicyAreaService.read", () => {
   it("reports nothing and reads no scan when there is no policy", () => {
     const { repository, read } = area({ kind: "absent" });
 

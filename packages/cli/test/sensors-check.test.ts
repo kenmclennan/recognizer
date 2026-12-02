@@ -1,7 +1,7 @@
 import {
   CHECK_TIMEOUT_MS,
-  checkArguments,
-  strippedArguments,
+  RepositoryRoot,
+  SensorCommand,
 } from "@recognizer/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { run } from "../src/cli.js";
@@ -395,25 +395,21 @@ describe("recognizer sensors check", () => {
   });
 });
 
-describe("checkArguments", () => {
+describe("SensorCommand.checkArguments", () => {
   it("drops the commit, output and modules pairs and fills the repository", () => {
     expect(
-      checkArguments(
-        [
-          "recognizer-sense-mutation",
-          "run",
-          "--repository",
-          "{repository}",
-          "--commit",
-          "{commit}",
-          "--output",
-          "{output}",
-          "--modules",
-          "{modules}",
-        ],
-        "/r",
-        true,
-      ),
+      new SensorCommand([
+        "recognizer-sense-mutation",
+        "run",
+        "--repository",
+        "{repository}",
+        "--commit",
+        "{commit}",
+        "--output",
+        "{output}",
+        "--modules",
+        "{modules}",
+      ]).checkArguments(RepositoryRoot.of("/r"), true),
     ).toEqual([
       "recognizer-sense-mutation",
       "check",
@@ -472,7 +468,9 @@ describe("suites pair", () => {
   ];
 
   it("is kept by the readiness check arguments", () => {
-    expect(checkArguments(command, "/r", false)).toEqual([
+    expect(
+      new SensorCommand(command).checkArguments(RepositoryRoot.of("/r"), false),
+    ).toEqual([
       "recognizer-sense-crap",
       "check",
       "--repository",
@@ -483,12 +481,9 @@ describe("suites pair", () => {
   });
 
   it("is dropped from the guide arguments", () => {
-    expect(strippedArguments(command, "/r")).toEqual([
-      "recognizer-sense-crap",
-      "run",
-      "--repository",
-      "/r",
-    ]);
+    expect(
+      new SensorCommand(command).stripped(RepositoryRoot.of("/r")),
+    ).toEqual(["recognizer-sense-crap", "run", "--repository", "/r"]);
   });
 });
 

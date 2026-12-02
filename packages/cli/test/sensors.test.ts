@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { registrationFileName } from "@recognizer/core";
+import { RegistrationFileName } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { run, stopEverything } from "../src/cli.js";
@@ -36,7 +36,7 @@ const COMMIT = "abc123";
 const PARTLY_CHECKED =
   "partly checked: 9 files in python: the installed scanner publishes no supertype rules for them, so their supertype findings are unknown, not clean\n";
 const SENSE_FAKE = "recognizer-sense-fake-sensor";
-const FAKE_REGISTRATION = `${REGISTRY_FOLDER}/${registrationFileName("sensor", "fake-sensor")}`;
+const FAKE_REGISTRATION = `${REGISTRY_FOLDER}/${new RegistrationFileName("sensor", "fake-sensor").text()}`;
 const read = (path: string) => readFileSync(join(REPO, path), "utf8");
 const checkScan = JSON.parse(read("fixtures/check/scan.json"));
 const CONFIG = `${ROOT}/.recognizer/config.yaml`;
