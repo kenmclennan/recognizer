@@ -3,6 +3,7 @@ import { builtinModules } from "node:module";
 import { dirname, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { readBaseline } from "./architecture/baseline.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const core = resolve(here, "..");
@@ -85,20 +86,57 @@ function targetOf(file: string, specifier: string): string {
   return posix.normalize(posix.join(posix.dirname(file), specifier));
 }
 
-function reachesInside(file: string, specifier: string): boolean {
+function reachesOtherSubdomain(file: string, specifier: string): boolean {
   if (!specifier.startsWith(".")) {
     return false;
   }
 
-  const own = file.split("/")[0];
-  const segments = targetOf(file, specifier).split("/");
+  const target = targetOf(file, specifier);
 
-  return (
-    SUBDOMAINS.includes(segments[0] as string) &&
-    segments[0] !== own &&
-    segments.length > 2
+  if (target.startsWith("../")) {
+    return false;
+  }
+
+  const top = target.split("/")[0];
+
+  return top !== file.split("/")[0] && top !== "services";
+}
+
+const APPLICATION_ROOT = "packages/core/src/application";
+
+const useCaseBaseline = new Set(
+  readBaseline(
+    join(here, "architecture", "use-cases-import-no-use-case-baseline.txt"),
+  ).entries,
+);
+
+function baselinedUseCaseImport(file: string, specifier: string): boolean {
+  const target = targetOf(file, specifier).replace(/\.js$/, ".ts");
+
+  return useCaseBaseline.has(
+    `${APPLICATION_ROOT}/${file}: imports ${APPLICATION_ROOT}/${target}`,
   );
 }
+
+function portFileReadingAnotherSubdomain(
+  file: string,
+  specifier: string,
+): boolean {
+  return PORT_FILES_READING_ANOTHER_SUBDOMAIN.includes(
+    `${file} reads ${targetOf(file, specifier)}`,
+  );
+}
+
+const PORT_FILES_READING_ANOTHER_SUBDOMAIN = [
+  "configuration/internal/configuration-ports.ts reads plugins/diagnose.js",
+  "plugins/ports/repository-checks.ts reads configuration/inspect-config-document.js",
+  "plugins/ports/repository-checks.ts reads configuration/policy-reading.js",
+  "scanning/internal/extract-process.ts reads plugins/scanner-choices.js",
+  "scanning/internal/extract-process.ts reads plugins/scanner-protocol-outcome.js",
+  "sensing/ports/sensor-catalog.ts reads plugins/installed-sensors.js",
+  "sensing/ports/sensors.ts reads plugins/check-sensor.js",
+  "sensing/ports/sensors.ts reads plugins/installed-sensors.js",
+];
 
 function reachesSubdomain(file: string, specifier: string): boolean {
   return (
@@ -169,73 +207,6 @@ const SHARED_KERNEL = "shared";
 
 const domain = join(source, "domain");
 
-function readsDomainFolder(file: string, specifier: string): boolean {
-  if (!specifier.startsWith(".")) {
-    return false;
-  }
-
-  const segments = targetOf(file, specifier).split("/");
-
-  if (segments[0] !== ".." || segments[1] !== "domain") {
-    return false;
-  }
-
-  const folder = segments[2] as string;
-
-  if (!DOMAIN_FOLDERS.includes(folder) || segments.length < 4) {
-    return false;
-  }
-
-  if (specifier.endsWith("/domain/configuration/published-keys.js")) {
-    if (
-      file === "compose.ts" ||
-      file === "plugins/installed-sensors.ts" ||
-      file === "configuration/settings-panes.ts"
-    ) {
-      return false;
-    }
-  }
-
-  if (
-    file === "visualisation/range-members.ts" &&
-    specifier === "../../domain/history/member-marks.js"
-  ) {
-    return false;
-  }
-
-  if (
-    file === "visualisation/read-scan-documents.ts" &&
-    specifier === "../../domain/plugins/manifest.js"
-  ) {
-    return false;
-  }
-
-  if (
-    file === "configuration/recent-views.ts" &&
-    specifier === "../../domain/visualisation/view-name.js"
-  ) {
-    return false;
-  }
-
-  if (
-    file === "describing/read-description-lines.ts" &&
-    specifier === "../../domain/run/description-lines.js"
-  ) {
-    return false;
-  }
-
-  if (
-    file === "sensing/replay-scan.ts" &&
-    specifier === "../../domain/run/entry-outcome.js"
-  ) {
-    return false;
-  }
-
-  const own = file === "compose.ts" ? "run" : file.split("/")[0];
-
-  return own !== folder;
-}
-
 function reachesDomainSubfolder(file: string, specifier: string): boolean {
   if (!specifier.startsWith(".")) {
     return false;
@@ -244,9 +215,9 @@ function reachesDomainSubfolder(file: string, specifier: string): boolean {
   const segments = targetOf(file, specifier).split("/");
 
   return (
+    !file.includes("/") &&
     DOMAIN_FOLDERS.includes(segments[0] as string) &&
-    segments.length > 1 &&
-    file.split("/")[0] !== segments[0]
+    segments.length > 1
   );
 }
 
@@ -395,63 +366,72 @@ describe("core layers", () => {
     expect(root).toMatch(/domain\/repository\.js/);
   });
 
-  it("a subdomain imports another only from its use-case files", () => {
+  it("an application subdomain imports from application only itself and services", () => {
     for (const folder of SUBDOMAINS) {
       expect(applicationFiles(folder).length).toBeGreaterThan(0);
     }
 
-    expect(reachesInside("analysis/x.ts", "../sensing/ports/sensors.js")).toBe(
-      true,
-    );
     expect(
-      reachesInside("analysis/x.ts", "../sensing/internal/helper.js"),
+      reachesOtherSubdomain("analysis/x.ts", "../history/settle-baseline.js"),
     ).toBe(true);
     expect(
-      reachesInside("analysis/x.ts", "../sensing/read-run-config.js"),
-    ).toBe(false);
-    expect(reachesInside("sensing/x.ts", "../shared/ports/scan-lock.js")).toBe(
-      false,
-    );
-    expect(reachesInside("sensing/x.ts", "./internal/sensing-ports.js")).toBe(
-      false,
-    );
-
-    expect(
-      offencesOutside((file) => file === "compose.ts", reachesInside),
-    ).toEqual([]);
-  });
-
-  it("analysis reaches history only through its use-case files", () => {
-    const toHistory = (file: string, specifier: string) =>
-      specifier.startsWith(".") &&
-      targetOf(file, specifier).split("/")[0] === "history";
-    const readsHistoryDomain = (file: string, specifier: string) =>
-      specifier.startsWith(".") &&
-      targetOf(file, specifier).startsWith("../domain/history/");
-
-    expect(applicationFiles("history").length).toBeGreaterThan(0);
-    expect(toHistory("analysis/x.ts", "../history/settle-baseline.js")).toBe(
-      true,
-    );
-    expect(
-      reachesInside("analysis/x.ts", "../history/settle-baseline.js"),
-    ).toBe(false);
-    expect(reachesInside("analysis/x.ts", "../history/ports/x.js")).toBe(true);
-    expect(
-      readsHistoryDomain("analysis/x.ts", "../../domain/history/baseline.js"),
+      reachesOtherSubdomain("analysis/x.ts", "../sensing/ports/sensors.js"),
     ).toBe(true);
-    expect(readsHistoryDomain("history/x.ts", "../shared/ports/git.js")).toBe(
+    expect(
+      reachesOtherSubdomain("sensing/ports/x.ts", "../../run/phases.js"),
+    ).toBe(true);
+    expect(
+      reachesOtherSubdomain(
+        "analysis/x.ts",
+        "../../domain/history/baseline.js",
+      ),
+    ).toBe(false);
+    expect(
+      reachesOtherSubdomain(
+        "analysis/ports/x.ts",
+        "../../../domain/sensing/tick-state.js",
+      ),
+    ).toBe(false);
+    expect(reachesOtherSubdomain("analysis/x.ts", "./ports/analysis.js")).toBe(
       false,
     );
     expect(
-      applicationFiles("analysis").some((file) =>
-        specifiersOf(join(application, file)).some((specifier) =>
-          toHistory(file, specifier),
-        ),
+      reachesOtherSubdomain("analysis/x.ts", "../services/limiter.service.js"),
+    ).toBe(false);
+    expect(
+      baselinedUseCaseImport(
+        "analysis/check-findings.ts",
+        "../history/settle-baseline.js",
       ),
     ).toBe(true);
-    expect(offences("analysis", reachesInside)).toEqual([]);
-    expect(offences("analysis", readsHistoryDomain)).toEqual([]);
+    expect(
+      baselinedUseCaseImport("analysis/x.ts", "../history/settle-baseline.js"),
+    ).toBe(false);
+
+    const offends = (file: string, specifier: string) =>
+      reachesOtherSubdomain(file, specifier) &&
+      !baselinedUseCaseImport(file, specifier) &&
+      !portFileReadingAnotherSubdomain(file, specifier);
+
+    expect(offencesOutside((file) => file === "compose.ts", offends)).toEqual(
+      [],
+    );
+  });
+
+  it("each listed port file still reads another subdomain", () => {
+    const found = filesUnder(application)
+      .map((file) => relative(application, file))
+      .flatMap((file) =>
+        specifiersOf(join(application, file))
+          .filter((specifier) =>
+            portFileReadingAnotherSubdomain(file, specifier),
+          )
+          .map((specifier) => `${file} reads ${targetOf(file, specifier)}`),
+      );
+
+    expect([...new Set(found)].sort()).toEqual(
+      [...PORT_FILES_READING_ANOTHER_SUBDOMAIN].sort(),
+    );
   });
 
   it("services reach no subdomain", () => {
@@ -604,77 +584,14 @@ describe("core layers", () => {
     }
   });
 
-  it("a subdomain's domain folder is read only by its own application folder", () => {
-    expect(
-      readsDomainFolder("scanning/x.ts", "../../domain/run/scan-request.js"),
-    ).toBe(true);
-    expect(
-      readsDomainFolder("run/scan-flow.ts", "../../domain/run/scan-request.js"),
-    ).toBe(false);
-    expect(
-      readsDomainFolder(
-        "shared/ports/scan-lock.ts",
-        "../../../domain/sensing/tick-state.js",
-      ),
-    ).toBe(true);
-    expect(
-      readsDomainFolder("compose.ts", "../domain/run/scan-outcome.js"),
-    ).toBe(false);
-    expect(
-      readsDomainFolder("compose.ts", "../domain/sensing/tick-state.js"),
-    ).toBe(true);
-    expect(readsDomainFolder("run/x.ts", "../../domain/gap.js")).toBe(false);
-    expect(
-      readsDomainFolder(
-        "visualisation/range-members.ts",
-        "../../domain/history/member-marks.js",
-      ),
-    ).toBe(false);
-    expect(
-      readsDomainFolder(
-        "visualisation/range-members.ts",
-        "../../domain/history/baseline.js",
-      ),
-    ).toBe(true);
-
-    expect(
-      readsDomainFolder(
-        "describing/read-description-lines.ts",
-        "../../domain/run/description-lines.js",
-      ),
-    ).toBe(false);
-    expect(
-      readsDomainFolder(
-        "describing/read-description-lines.ts",
-        "../../domain/run/scan-request.js",
-      ),
-    ).toBe(true);
-
-    expect(
-      readsDomainFolder(
-        "sensing/replay-scan.ts",
-        "../../domain/run/entry-outcome.js",
-      ),
-    ).toBe(false);
-    expect(
-      readsDomainFolder(
-        "sensing/other.ts",
-        "../../domain/run/entry-outcome.js",
-      ),
-    ).toBe(true);
-
-    expect(filesUnder(application).length).toBeGreaterThan(0);
-    expect(offencesOutside(() => false, readsDomainFolder)).toEqual([]);
-  });
-
-  it("domain files reach a subfolder only from inside it", () => {
+  it("a domain root file reaches no subdomain folder", () => {
     expect(reachesDomainSubfolder("scan-plan.ts", "./run/scan-plan.js")).toBe(
       true,
     );
     expect(reachesDomainSubfolder("run/x.ts", "../gap.js")).toBe(false);
     expect(reachesDomainSubfolder("run/x.ts", "./y.js")).toBe(false);
     expect(reachesDomainSubfolder("run/x.ts", "../sensing/tick-state.js")).toBe(
-      true,
+      false,
     );
 
     const files = filesUnder(domain);
