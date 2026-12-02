@@ -43,6 +43,8 @@ const PLANNING = [
   "memberMarks",
   "classifyOpened",
   "responsibilityStates",
+  "withUnscanned",
+  "rowTicked",
 ];
 
 const DEFINITION = new RegExp(
@@ -84,6 +86,6 @@ describe("the app holds no planning logic", () => {
       .filter((line) => line !== "");
 
     expect(listed.length).toBeGreaterThan(0);
-    expect(listed.length).toBeLessThanOrEqual(50);
+    expect(listed.length).toBeLessThanOrEqual(49);
   });
 });

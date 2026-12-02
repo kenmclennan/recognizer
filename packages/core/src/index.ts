@@ -334,6 +334,7 @@ export * from "./domain/run/poll-intervals.js";
 export * from "./domain/run/process-starts.js";
 export * from "./domain/run/repository-state.js";
 export * from "./domain/run/result-freshness.js";
+export * from "./domain/run/result-rows.js";
 export * from "./domain/run/result-set.js";
 export * from "./domain/run/result-state.js";
 export * from "./domain/run/run.js";

@@ -5,12 +5,10 @@ import {
   type DescriptionLines,
   type Diagnosis,
   type DocumentFreshness,
-  foldSummary,
   type Repository,
   type SuiteRunning,
+  suiteFold,
   suiteRows,
-  suitesBehind,
-  tickedResults,
 } from "@recognizer/core";
 import type { PlanRequest, ScanPlanView } from "recognizer";
 import {
@@ -515,25 +513,9 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
     ...sensors.map((one): [string, string] => [one.name, one.title]),
   ]);
 
-  const plainTicked = (key: string, runsTests: boolean | undefined): boolean =>
-    key === DESCRIBE_KEY
-      ? input.ticks.describe
-      : runsTests === true
-        ? ScanTicks.sensorArmed(
-            input.ticks,
-            sensors.find((one) => one.name === key) ?? { name: key },
-          )
-        : (input.ticks.ticked ?? plain).includes(key);
   const tickedKeys = new Set(
     freshness.rows
-      .filter(
-        (row) =>
-          row.key !== SCAN_KEY &&
-          plainTicked(
-            row.key,
-            sensors.find((one) => one.name === row.key)?.runsTests,
-          ),
-      )
+      .filter((row) => row.key !== SCAN_KEY && freshness.ticked(row.key))
       .map((row) => row.key),
   );
   const displayOf = (name: string): string =>
@@ -617,26 +599,21 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
           (sensing === null || sensing === row.key)
             ? runningOf(progress, names)
             : null;
-        const summary = lookedFold(
-          foldSummary({
-            all: names.length,
-            results: tickedResults(sensor.suites ?? [], ticked, results),
-            running: live,
-            now: input.now,
-          }),
-        );
+        const fold = suiteFold({
+          suites: sensor.suites ?? [],
+          ticked,
+          results,
+          running: live,
+          now: input.now,
+          tests: input.config?.tests ?? [],
+          files: input.lines.modules,
+          measured:
+            input.sensors.find((one) => one.name === row.key)?.measured !==
+            undefined,
+          freshness: input.freshness?.[row.key],
+        });
+        const summary = lookedFold(fold.summary);
         const tick = ScanTicks.sensorTickState(input.ticks, row.key, names);
-        const facts = input.freshness?.[row.key];
-        const suitesOut =
-          input.sensors.find((one) => one.name === row.key)?.measured ===
-            undefined || facts === undefined
-            ? new Map<string, number>()
-            : suitesBehind({
-                suites: input.config?.tests ?? [],
-                files: input.lines.modules,
-                recorded: facts.recorded,
-                current: facts.current,
-              });
         const behind =
           row.state.kind === "out-of-date" && summary.tone === "ok";
 
@@ -657,7 +634,7 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
               running: live,
               locked,
               now: input.now,
-              behind: suitesOut,
+              behind: fold.behind,
             }).map((one) => ({ ...one, state: lookedState(one.state) })),
           },
         };
