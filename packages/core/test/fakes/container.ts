@@ -3,7 +3,6 @@ import {
   createScan,
   type PluginPorts,
   type RepositoryStateDependencies,
-  readDescriptionLines,
   type Scan,
   type ScanPorts,
   setupReadsOver,
@@ -244,17 +243,7 @@ export function repositoryStateDependenciesOf(
     policy: fakes.policy,
     baseline: fakes.baseline,
     responsibilities: fakes.responsibilities,
-    descriptions: {
-      read: (root) =>
-        readDescriptionLines(
-          {
-            structure: fakes.structure,
-            describer: fakes.describer,
-            responsibilities: fakes.responsibilities,
-          },
-          root,
-        ),
-    },
+    describer: fakes.describer,
     currentTests: fakes.currentTests,
     languages: fakes.languages,
     clock: fakes.clock,

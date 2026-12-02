@@ -1,10 +1,10 @@
-import { findDescribeGap } from "@recognizer/core";
+import { findDescribeGap, readDescriptionLines } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
+import { ConfigAdapter } from "../src/adapters/filesystem/config-adapter.js";
 import { FindingsAdapter } from "../src/adapters/filesystem/findings-adapter.js";
 import { ResponsibilitiesAdapter } from "../src/adapters/filesystem/responsibilities-adapter.js";
 import { StructureAdapter } from "../src/adapters/filesystem/structure-adapter.js";
 import { DescriberAdapter } from "../src/adapters/plugins/describer-adapter.js";
-import { descriptionLinesOp } from "../src/serve/responsibilities-ops.js";
 import {
   BIN,
   describerManifestText,
@@ -116,7 +116,17 @@ describe("the filesystem repositories plan reads", () => {
         ["B.kt", "m0.py", "m1.py"],
       ),
     ).toEqual(["B.kt", "m1.py"]);
-    expect(descriptionLinesOp(io, ROOT)).toMatchObject({
+    expect(
+      readDescriptionLines(
+        {
+          structure,
+          describer: new DescriberAdapter(io),
+          responsibilities: new ResponsibilitiesAdapter(io),
+          config: new ConfigAdapter(io, "all"),
+        },
+        ROOT,
+      ),
+    ).toMatchObject({
       kind: "read",
       stale: ["B.kt", "m1.py"],
     });

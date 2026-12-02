@@ -82,6 +82,12 @@ export class FakeConfigRepository implements ConfigRepository {
     this.saves.push(text);
   }
 
+  invalid: string[] | null = null;
+
+  invalidReasons(): string[] | null {
+    return this.invalid;
+  }
+
   setup: Record<string, unknown> = {};
 
   setupDocument(): { present: boolean; document: Record<string, unknown> } {

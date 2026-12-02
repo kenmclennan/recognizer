@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { InvalidRequest, readResponsibilityStates } from "../../src/index.js";
+import { readResponsibilityStates } from "../../src/index.js";
 import { createFakes } from "../fakes/container.js";
 import { DescribingWorld, ROOT } from "./describing-world.js";
 
@@ -7,7 +7,7 @@ const COMMAND = ["node", "describe.js"];
 
 function setup(ids: string[] = ["a.py"]) {
   const world = new DescribingWorld();
-  const { structure } = createFakes();
+  const { structure, config } = createFakes();
 
   world.describer.command = COMMAND;
   world.describer.version = "v1";
@@ -19,11 +19,12 @@ function setup(ids: string[] = ["a.py"]) {
         structure,
         describer: world.describer,
         responsibilities: world.responsibilities,
+        config,
       },
       { root: ROOT, modules },
     ).states;
 
-  return { world, structure, states };
+  return { world, structure, config, states };
 }
 
 function entryOf(
@@ -92,7 +93,7 @@ describe("responsibilityStates", () => {
   });
 
   it("is unknown for every module when a file is invalid", () => {
-    const { world, states } = setup();
+    const { world, config, states } = setup();
 
     world.responsibilities.invalid.set(ROOT, "responsibilities.json: bad");
 
@@ -104,13 +105,26 @@ describe("responsibilityStates", () => {
     }
 
     world.responsibilities.invalid.clear();
-    world.describer.locate = () => {
-      throw new InvalidRequest(["config.yaml: describer must be an object"]);
-    };
+    config.invalid = ["describer must be an object"];
 
     for (const id of ["a.py", "zzz.py"]) {
-      expect(states(["a.py", "zzz.py"])[id].kind).toBe("unknown");
+      expect(states(["a.py", "zzz.py"])[id]).toEqual({
+        kind: "unknown",
+        reason: "config.yaml: describer must be an object",
+      });
     }
+  });
+
+  it("joins an invalid config's reasons after config.yaml", () => {
+    const { world, config, states } = setup(["a.py", "b.py"]);
+
+    entryOf(world, "a.py");
+    config.invalid = ["a", "b"];
+
+    expect(states()).toEqual({
+      "a.py": { kind: "unknown", reason: "config.yaml: a; b" },
+      "b.py": { kind: "unknown", reason: "config.yaml: a; b" },
+    });
   });
 
   it("is out of date, never current, with no hash or no registered describer", () => {
@@ -151,7 +165,7 @@ describe("responsibilityStates", () => {
   });
 
   it("answers the time the responsibilities file was written", () => {
-    const { states, world, structure } = setup();
+    const { states, world, structure, config } = setup();
 
     world.responsibilities.modified.set(ROOT, 42);
 
@@ -160,12 +174,36 @@ describe("responsibilityStates", () => {
         structure,
         describer: world.describer,
         responsibilities: world.responsibilities,
+        config,
       },
       { root: ROOT, modules: [] },
     );
 
     expect(view.describedAtMs).toBe(42);
     expect(states()).toBeDefined();
+  });
+
+  it("answers the responsibilities file's time when the config is invalid", () => {
+    const { world, structure, config } = setup();
+
+    world.responsibilities.modified.set(ROOT, 1234);
+    config.invalid = ["x"];
+
+    const view = readResponsibilityStates(
+      {
+        structure,
+        describer: world.describer,
+        responsibilities: world.responsibilities,
+        config,
+      },
+      { root: ROOT, modules: ["a.py"] },
+    );
+
+    expect(view.describedAtMs).toBe(1234);
+    expect(view.states["a.py"]).toEqual({
+      kind: "unknown",
+      reason: "config.yaml: x",
+    });
   });
 });
 

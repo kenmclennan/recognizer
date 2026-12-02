@@ -22,6 +22,7 @@ export interface ConfigRepository {
   tests(config: ConfigDocument | null): SuiteEntry[] | undefined;
   sensorConfig(root: string): ConfigDocument | null;
   text(root: string): RepositoryText;
+  invalidReasons(root: string): string[] | null;
   saveText(root: string, text: string): void;
   setupDocument(root: string): {
     present: boolean;

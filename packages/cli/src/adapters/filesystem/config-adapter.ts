@@ -10,10 +10,12 @@ import type { Io } from "../../cli.js";
 import {
   type Config,
   type ConfigRead,
+  parseConfig,
   readsAnyConfig,
   readsSensors,
   sensorSettingsOf,
 } from "../../config-parse.js";
+import { InputError } from "../../errors.js";
 import { resolveStructureSettings } from "../../structure-sensor.js";
 import { configFile, readConfig } from "./config-files.js";
 import { readRepositoryText, saveRepositoryText } from "./repository-text.js";
@@ -78,6 +80,22 @@ export class ConfigAdapter implements ConfigRepository {
 
   saveText(root: string, text: string): void {
     saveRepositoryText(this.io, configFile(root), text);
+  }
+
+  invalidReasons(root: string): string[] | null {
+    try {
+      const text = this.text(root);
+
+      if (text.present) {
+        parseConfig(text.text);
+      }
+
+      return null;
+    } catch (error) {
+      return error instanceof InputError
+        ? error.messages
+        : [(error as Error).message];
+    }
   }
 
   setupDocument(root: string): {

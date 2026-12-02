@@ -124,7 +124,6 @@ export * from "./application/run/hold-repository-state.js";
 export * from "./application/run/plan-scan.js";
 export * from "./application/run/planned-work.js";
 export * from "./application/run/ports/current-tests.js";
-export * from "./application/run/ports/description-lines.js";
 export * from "./application/run/ports/scan.js";
 export * from "./application/run/ports/scope-staging.js";
 export * from "./application/run/work-out-freshness.js";

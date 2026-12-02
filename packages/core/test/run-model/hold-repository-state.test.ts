@@ -2867,46 +2867,88 @@ describe("repository state holder outcomes", () => {
       stale: [],
     };
 
-    function holderReading(
-      fakes: ReturnType<typeof createFakes>,
-      read: () => DescriptionLines,
-    ) {
-      const deps = repositoryStateDependenciesOf(fakes);
-      let calls = 0;
-      const holder = new RepositoryStateHolder(ROOT, {
-        ...deps,
-        descriptions: {
-          read: () => {
-            calls += 1;
+    function holderReading(fakes: ReturnType<typeof createFakes>) {
+      fakes.describer.registered = true;
+      fakes.structure.save(ROOT, "python", structureOf({ "a.py": "hash-a" }));
+      fakes.responsibilities.modified.set(ROOT, 4);
+      storeLine(fakes, "hash-a");
 
-            return read();
-          },
-        },
-      });
+      const readWithTime = fakes.responsibilities.readWithTime.bind(
+        fakes.responsibilities,
+      );
+      let calls = 0;
+
+      fakes.responsibilities.readWithTime = (root) => {
+        calls += 1;
+
+        return readWithTime(root);
+      };
+
+      const holder = new RepositoryStateHolder(
+        ROOT,
+        repositoryStateDependenciesOf(fakes),
+      );
 
       return { holder, calls: () => calls };
     }
 
-    it("descriptions are unread until the lines are read", () => {
-      const { holder } = holderReading(createFakes(), () => {
-        throw new Error("unreadable");
+    function storeLine(
+      fakes: ReturnType<typeof createFakes>,
+      sourceHash: string,
+    ): void {
+      const held = fakes.responsibilities.read(ROOT);
+
+      held.set("a.py", {
+        line: "Places orders.",
+        sourceHash,
+        describer: fakes.describer.command,
+        version: fakes.describer.version,
       });
+      fakes.responsibilities.write(ROOT, held);
+    }
+
+    it("descriptions are unread until the lines are read", () => {
+      const fakes = createFakes();
+      const { holder } = holderReading(fakes);
+
+      fakes.responsibilities.readWithTime = () => {
+        throw new Error("unreadable");
+      };
 
       holder.refresh();
 
       expect(holder.current().descriptions).toEqual({ kind: "unread" });
     });
 
-    it("the lines the reader returns are published", () => {
-      const { holder } = holderReading(createFakes(), () => READ);
+    it("the lines read over the repositories and the describer are published", () => {
+      const { holder } = holderReading(createFakes());
 
       holder.refresh();
 
       expect(holder.current().descriptions).toEqual(READ);
     });
 
+    it("a config edit that makes the config valid reads the lines again", () => {
+      const fakes = createFakes();
+      const { holder, calls } = holderReading(fakes);
+
+      fakes.config.invalid = ["x"];
+      fakes.config.held = "a";
+      holder.refresh();
+
+      expect(holder.current().descriptions).toEqual({ kind: "unread" });
+      expect(calls()).toBe(0);
+
+      fakes.config.invalid = null;
+      fakes.config.held = "b";
+      holder.refresh();
+
+      expect(holder.current().descriptions).toEqual(READ);
+      expect(calls()).toBe(1);
+    });
+
     it("an unchanged file is not read again", () => {
-      const { holder, calls } = holderReading(createFakes(), () => READ);
+      const { holder, calls } = holderReading(createFakes());
 
       holder.refresh();
 
@@ -2920,8 +2962,7 @@ describe("repository state holder outcomes", () => {
 
     it("a changed responsibilities file is read again and moves the revision once", () => {
       const fakes = createFakes();
-      let now = READ;
-      const { holder, calls } = holderReading(fakes, () => now);
+      const { holder, calls } = holderReading(fakes);
 
       holder.refresh();
 
@@ -2929,19 +2970,22 @@ describe("repository state holder outcomes", () => {
 
       expect(calls()).toBe(1);
 
-      now = { ...READ, stale: ["a.py"] };
+      storeLine(fakes, "old");
       fakes.responsibilities.textHash = "changed";
       holder.refresh();
       holder.refresh();
 
       expect(calls()).toBe(2);
-      expect(holder.current().descriptions).toEqual(now);
+      expect(holder.current().descriptions).toEqual({
+        ...READ,
+        stale: ["a.py"],
+      });
       expect(holder.current().revision).toBe(first.revision + 1);
     });
 
     it("an edited described file publishes stale without reading the lines again", () => {
       const fakes = createFakes();
-      const { holder, calls } = holderReading(fakes, () => READ);
+      const { holder, calls } = holderReading(fakes);
 
       holder.scanSeeded();
 
@@ -2965,7 +3009,7 @@ describe("repository state holder outcomes", () => {
     });
 
     it("reinstalling a describer reads the lines again", () => {
-      const { holder, calls } = holderReading(createFakes(), () => READ);
+      const { holder, calls } = holderReading(createFakes());
 
       holder.refresh();
 
@@ -2978,7 +3022,7 @@ describe("repository state holder outcomes", () => {
 
     it("the same lines read twice move the revision once", () => {
       const fakes = createFakes();
-      const { holder } = holderReading(fakes, () => READ);
+      const { holder } = holderReading(fakes);
 
       holder.refresh();
 

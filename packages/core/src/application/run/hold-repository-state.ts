@@ -64,7 +64,11 @@ import {
   DEFAULT_STRUCTURE_SETTINGS,
   type StructureSettings,
 } from "../../domain/structure-settings.js";
-import type { ResponsibilitiesRepository } from "../describing/read-responsibility-states.js";
+import { readDescriptionLines } from "../describing/read-description-lines.js";
+import type {
+  ResponsibilitiesRepository,
+  ResponsibilityStatePorts,
+} from "../describing/read-responsibility-states.js";
 import type { BaselineRepository } from "../history/settle-baseline.js";
 import type {
   InstalledRead,
@@ -74,7 +78,6 @@ import { buildFreshness } from "../sensing/freshness.js";
 import { freshnessScope, sensorStale } from "../sensing/sensor-freshness.js";
 import type { Clock } from "../shared/ports/clock.js";
 import type { CurrentTests } from "./ports/current-tests.js";
-import type { DescriptionLinesReader } from "./ports/description-lines.js";
 import type { PublishedRules } from "./ports/published-rules.js";
 import { workOutFreshness } from "./work-out-freshness.js";
 
@@ -94,7 +97,7 @@ export interface RepositoryStateDependencies {
   policy: PolicyRepository;
   baseline: BaselineRepository;
   responsibilities: ResponsibilitiesRepository;
-  descriptions: DescriptionLinesReader;
+  describer: ResponsibilityStatePorts["describer"];
   currentTests: CurrentTests;
   languages: PublishedRules;
   clock: Clock;
@@ -794,7 +797,7 @@ export class RepositoryStateHolder {
       this.descriptionsKey = key;
 
       try {
-        this.descriptionLines = this.deps.descriptions.read(this.root);
+        this.descriptionLines = readDescriptionLines(this.deps, this.root);
       } catch {
         this.descriptionLines = { kind: "unread" };
       }

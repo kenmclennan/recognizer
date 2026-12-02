@@ -81,10 +81,7 @@ import { readInputs, readPolicy } from "./inputs-ops.js";
 import { classifyOpenedOp, viewMembers } from "./marks-ops.js";
 import { quiet } from "./quiet.js";
 import { RepositoryChannel } from "./repository-channel.js";
-import {
-  descriptionLinesOp,
-  readResponsibilitiesOp,
-} from "./responsibilities-ops.js";
+import { readResponsibilitiesOp } from "./responsibilities-ops.js";
 import { clearPlugin, readPluginResults } from "./results-ops.js";
 import { settingsReadReply, settingsWriteReply } from "./settings-ops.js";
 import { settingsPanesReply } from "./settings-panes.js";
@@ -227,9 +224,7 @@ export class Service {
         policy: ports.policy,
         baseline: new BaselineAdapter(this.shared),
         responsibilities: new ResponsibilitiesAdapter(this.shared),
-        descriptions: {
-          read: (root) => descriptionLinesOp(this.shared, root),
-        },
+        describer: ports.describer,
         currentTests: {
           digest: (root) =>
             currentTestsDigest(
