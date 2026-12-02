@@ -162,6 +162,8 @@ The words recognizer's code, docs and interface use. A term is added here before
 | Producer | The tool that wrote an Overlay file, named with its version in the file's `producer`. |
 | Metric declaration | A metric's `name`, `type`, `granularity` (`module`, `member` or `folder`) and `bad` direction, registered in the Config and repeated in the Overlay file. |
 | Config | A repository's committed `.recognizer/config.yaml`, which registers its overlays and holds its other recognizer tooling settings. The policy is separate. |
+| Config read | Which sections of the Config a command reads: all of it, or some of `scanners`, `sensors` and `tests`. A read of `sensors` also reads the test suites, and a read of nothing ignores the Config entirely. |
+| Config schema | The port through which core checks a Config document against the config schema and learns the sensor names that schema declares. |
 | Config key | A dotted path that addresses one scalar or one list of scalars in the Config, as `recognizer config` takes it: `sensors.mutation.max_minutes`, or `tests.<name>.command` for the list entry whose `name` is `<name>`. |
 | Policy key | A dotted path that addresses one list of strings in the Policy, as `recognizer policy` takes it: `entry`, `forbid` or `ignore`. |
 | Forbid rule | A policy entry whose `from` globs may not import its `to` globs, reported as a Violation per importing file. |

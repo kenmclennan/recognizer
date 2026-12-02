@@ -133,6 +133,15 @@ export const FAKE_CONTRACTS: FakeContract[] = [
     ],
   },
   {
+    fake: "packages/core/test/fakes/fake-config-schema.ts",
+    fakeName: "FakeConfigSchema",
+    adapter: "packages/cli/src/adapters/plugins/config-schema-adapter.ts",
+    adapterName: "ConfigSchemaAdapter",
+    proofs: [
+      "packages/cli/test/adapter-contract/config-schema-adapter-contract.test.ts",
+    ],
+  },
+  {
     fake: "packages/cli/test/support/fake-io.ts",
     fakeName: "FakeIo",
     adapter: "packages/cli/src/cli.ts",

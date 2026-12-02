@@ -65,6 +65,7 @@ const expected: Record<string, string[]> = {
   ],
   plugins: [
     "check-sandbox-adapter.ts",
+    "config-schema-adapter.ts",
     "describer-adapter.ts",
     "document-validators-adapter.ts",
     "grammar-rules-adapter.ts",

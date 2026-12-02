@@ -327,6 +327,7 @@ describe("core layers", () => {
       "configuration/ports/assistant.ts",
       "configuration/ports/setup-scan.ts",
       "configuration/ports/config-keys.ts",
+      "configuration/ports/config-schema.ts",
     ];
 
     for (const folder of [...SUBDOMAINS, "shared"]) {
