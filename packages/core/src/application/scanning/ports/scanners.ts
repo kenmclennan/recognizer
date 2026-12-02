@@ -27,7 +27,8 @@ export type ExtractResult =
 
 export interface InstalledScanner {
   name: string;
-  manifest: { languages?: unknown[] };
+  command: string;
+  manifest: { languages?: unknown[]; protocol: number; install: string };
 }
 
 export interface ScannerQueries {
@@ -39,9 +40,7 @@ export interface ScannerQueries {
   cachedLanguages(root: string): string[];
   readCached(root: string, language: string): Repository | null;
   scanFile(root: string, language: string): string;
-  previousProtocolNote(
-    scanner: string,
-  ): { scanner: string; text: string } | null;
+  currentProtocol(): number;
 }
 
 export interface Scanners extends ScannerQueries {

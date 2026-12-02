@@ -316,6 +316,32 @@ describe("recognizer scan: scanner choice", () => {
     );
     expect(fake.calls.map((call) => call.command)).toContain(PYTHON);
   });
+
+  it("prints exactly the unsupported-protocol line for a scanner on protocol 9", async () => {
+    const { code, err, fake } = await scan({
+      files: { [`${ROOT}/a.py`]: "" },
+      scanners: { [PYTHON]: { ...okPython, protocol: 9 } },
+    });
+
+    expect(code).toBe(1);
+    expect(err).toBe(
+      "python: unsupported-protocol - recognizer-scan-python speaks protocol 9 and recognizer supports protocols 6 and 7: install brew install --cask kenmclennan/tap/recognizer\n",
+    );
+    expect(fake.calls.map((call) => call.command)).not.toContain(PYTHON);
+  });
+
+  it("prints exactly the previous-protocol note for a scanner on protocol 6", async () => {
+    const { code, err, fake } = await scan({
+      files: { [`${ROOT}/a.py`]: "" },
+      scanners: { [PYTHON]: { ...okPython, protocol: 6 } },
+    });
+
+    expect(code).toBe(0);
+    expect(err).toBe(
+      "/fakebin/recognizer-scan-python speaks the previous protocol 6: install brew install --cask kenmclennan/tap/recognizer\n",
+    );
+    expect(fake.calls.map((call) => call.command)).toContain(PYTHON);
+  });
 });
 
 describe("recognizer scan: outcomes", () => {

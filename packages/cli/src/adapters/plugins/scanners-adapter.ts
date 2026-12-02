@@ -11,7 +11,6 @@ import {
   type ScannerQueries,
   type Scanners,
   type SyncScanners,
-  unsupportedMessage,
 } from "@recognizer/core";
 import type { Io, RunResult } from "../../cli.js";
 import { detectLanguages, type Language } from "../../detect.js";
@@ -31,7 +30,6 @@ import { sinkIo } from "./sink-io.js";
 
 type FailureReason =
   | "not-installed"
-  | "unsupported-protocol"
   | "scanner-failed"
   | "invalid-scan"
   | "unknown-schema-version";
@@ -115,38 +113,18 @@ interface Prepared {
   directory: string;
 }
 
-function prepareScanner(
-  input: ExtractInput,
-): { failed: Scanned } | { ready: Prepared } {
+function prepareScanner(input: ExtractInput): Prepared {
   const { io, language, root, commit, modified, scanner } = input;
-
-  if (scanner.judgement === "unsupported") {
-    return {
-      failed: {
-        outcome: failure(
-          "unsupported-protocol",
-          unsupportedMessage(scanner, documentValidators.facts.protocol),
-        ),
-        command: [],
-        status: null,
-        stderr: "",
-        duration_ms: 0,
-      },
-    };
-  }
-
   const directory = io.makeTempDir();
   const output = join(directory, `scan.${language}.json`);
 
   return {
-    ready: {
-      language,
-      scanner,
-      command: scanner.command,
-      args: buildArgs(root, output, commit, modified),
-      output,
-      directory,
-    },
+    language,
+    scanner,
+    command: scanner.command,
+    args: buildArgs(root, output, commit, modified),
+    output,
+    directory,
   };
 }
 
@@ -197,32 +175,22 @@ function concludeScanner(
 
 function runScannerSync(input: ExtractInput): Scanned {
   const prepared = prepareScanner(input);
-
-  if ("failed" in prepared) {
-    return prepared.failed;
-  }
-
   const { io } = input;
 
   try {
     const began = io.awake();
-    const result = io.run(prepared.ready.command, prepared.ready.args);
+    const result = io.run(prepared.command, prepared.args);
 
-    return concludeScanner(io, prepared.ready, result, began);
+    return concludeScanner(io, prepared, result, began);
   } finally {
-    io.removeDir(prepared.ready.directory);
+    io.removeDir(prepared.directory);
   }
 }
 
 async function runScannerAsync(input: ExtractInput): Promise<Scanned> {
   const prepared = prepareScanner(input);
-
-  if ("failed" in prepared) {
-    return prepared.failed;
-  }
-
   const { io, language } = input;
-  const { command, args, directory } = prepared.ready;
+  const { command, args, directory } = prepared;
 
   try {
     const call = prepareCall(
@@ -237,7 +205,7 @@ async function runScannerAsync(input: ExtractInput): Promise<Scanned> {
 
     return concludeScanner(
       io,
-      prepared.ready,
+      prepared,
       { ...result, stderr: call.reader.keep(result.stderr) },
       began,
     );
@@ -341,17 +309,8 @@ class ScannerQueriesAdapter implements ScannerQueries {
     return cacheFile(root, language);
   }
 
-  previousProtocolNote(
-    scanner: string,
-  ): { scanner: string; text: string } | null {
-    const plugin = this.pluginNamed(scanner);
-
-    return plugin.judgement === "previous"
-      ? {
-          scanner: plugin.name,
-          text: `${plugin.command} speaks the previous protocol ${plugin.manifest.protocol}: install ${plugin.manifest.install}\n`,
-        }
-      : null;
+  currentProtocol(): number {
+    return documentValidators.facts.protocol;
   }
 
   protected inputOf(call: ExtractCall): ExtractInput {

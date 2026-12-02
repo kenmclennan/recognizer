@@ -117,6 +117,7 @@ export * from "./application/plugins/registered-sensors.js";
 export * from "./application/plugins/resolve-plugin-environment.js";
 export * from "./application/plugins/scaffold-plugin.js";
 export * from "./application/plugins/scanner-choices.js";
+export * from "./application/plugins/scanner-protocol-outcome.js";
 export * from "./application/plugins/select-sensors.js";
 export * from "./application/plugins/sensors-to-check.js";
 export * from "./application/run/fresh-structure.js";

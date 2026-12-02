@@ -41,7 +41,11 @@ export function programName(kind: PluginKind, name: string): string {
 export const CASK_UPGRADE = "brew upgrade --cask kenmclennan/tap/recognizer";
 
 export function unsupportedMessage(
-  plugin: { kind: PluginKind; name: string; manifest: Manifest },
+  plugin: {
+    kind: PluginKind;
+    name: string;
+    manifest: Pick<Manifest, "protocol" | "install">;
+  },
   current: number,
   install: string = plugin.manifest.install,
 ): string {

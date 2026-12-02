@@ -44,6 +44,22 @@ Feature: Scanning a repository
     And only Beta is extracted
     And the scan fails
 
+  Scenario: A scanner on an unsupported protocol fails its language without running
+    Given a repository with Alpha files and Beta files
+    And the Alpha scanner speaks protocol 5
+    When a full scan runs
+    Then the Alpha entry fails with the reason unsupported-protocol
+    And the Alpha entry's reason ends with "speaks protocol 5 and recognizer supports protocols 6 and 7: install install alpha"
+    And only Beta is extracted
+    And the scan fails
+
+  Scenario: A scanner on the previous protocol is noted once and still runs
+    Given a repository with Alpha files and Beta files
+    And the Alpha scanner speaks protocol 6
+    When a full scan runs
+    Then the scan said "alpha-scanner speaks the previous protocol 6: install install alpha" once
+    And Alpha and Beta are extracted with the scanners alpha and beta
+
   Scenario: A current scan asks no version of a language with no scanner choice
     Given a repository with Alpha files and Beta files
     And its Alpha scan is current at the repository's commit

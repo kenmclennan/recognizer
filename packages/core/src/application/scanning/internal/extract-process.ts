@@ -4,6 +4,7 @@ import { Repository } from "../../../domain/repository.js";
 import { entryFrom } from "../../../domain/run-log-record.js";
 import type { ScanSink } from "../../../domain/scan-sink.js";
 import { languageChoices } from "../../plugins/scanner-choices.js";
+import { scannerProtocolOutcome } from "../../plugins/scanner-protocol-outcome.js";
 import type { PluginLimits } from "../../shared/ports/process.js";
 import type { ExtractCall, ExtractResult } from "../ports/scanners.js";
 import type { ScanningQueries } from "./scanning-ports.js";
@@ -122,28 +123,35 @@ export function* extractProcess(
 
     let scanned: ExtractResult;
 
-    if (choice.ok) {
-      const note = scanners.previousProtocolNote(choice.scanner.name);
-
-      if (note !== null && !noted.has(note.scanner)) {
-        noted.add(note.scanner);
-        sink.say("stderr", note.text);
-      }
-
-      scanned = yield {
-        root,
-        language,
-        scanner: choice.scanner.name,
-        commit,
-        modified,
-        limits,
-        onEvent: (name, data) => {
-          sink.emit({ type: "plugin", phase: "extract", name, data });
-        },
-        say: sink.say,
-      };
-    } else {
+    if (!choice.ok) {
       scanned = unchosen(language, choice);
+    } else {
+      const outcome = scannerProtocolOutcome(
+        choice.scanner,
+        scanners.currentProtocol(),
+      );
+
+      if (!outcome.run) {
+        scanned = unchosen(language, outcome);
+      } else {
+        if (outcome.note !== null && !noted.has(choice.scanner.name)) {
+          noted.add(choice.scanner.name);
+          sink.say("stderr", outcome.note);
+        }
+
+        scanned = yield {
+          root,
+          language,
+          scanner: choice.scanner.name,
+          commit,
+          modified,
+          limits,
+          onEvent: (name, data) => {
+            sink.emit({ type: "plugin", phase: "extract", name, data });
+          },
+          say: sink.say,
+        };
+      }
     }
 
     if (sink.stopped) {
