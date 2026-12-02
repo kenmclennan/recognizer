@@ -2,8 +2,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  buildChanges,
   type PlannedChange,
+  SetupChanges,
   type SetupChoices,
   type SetupStop,
   type Survey,
@@ -68,7 +68,7 @@ export function changesFor(
   selected: SetupChoices = choices,
   survey: Survey = surveyOf(),
 ): PlannedChange[] {
-  return buildChanges(survey, selected).changes;
+  return SetupChanges.of(survey).build(selected).changes;
 }
 
 export class ManualStop implements SetupStop {

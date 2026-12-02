@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { readScanTicks, writeScanTicks } from "@recognizer/core";
+import { HeldScanTicksService } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { FakeScanTicks } from "../../../core/test/fakes/fake-scan-ticks.js";
 import { ScanTicksAdapter } from "../../src/adapters/filesystem/scan-ticks-adapter.js";
@@ -37,7 +37,9 @@ describe("ScanTicks contract (real adapter) legacy analysis key", () => {
   };
 
   const readOf = (folders: Record<string, Record<string, unknown>>) => {
-    const read = readScanTicks(subjectHolding(folders).repository, "/repo");
+    const read = new HeldScanTicksService(
+      subjectHolding(folders).repository,
+    ).readScanTicks("/repo");
 
     expect(read.remembered).toBe(true);
     expect(Object.hasOwn(read, "analysis")).toBe(false);
@@ -97,8 +99,13 @@ describe("ScanTicks contract (real adapter) legacy analysis key", () => {
       "/repo": { ...valid, analysis: "yes" },
     });
 
-    expect(readScanTicks(alone.repository, "/a").remembered).toBe(true);
-    expect(readScanTicks(spoiled.repository, "/a").remembered).toBe(false);
+    expect(
+      new HeldScanTicksService(alone.repository).readScanTicks("/a").remembered,
+    ).toBe(true);
+    expect(
+      new HeldScanTicksService(spoiled.repository).readScanTicks("/a")
+        .remembered,
+    ).toBe(false);
   });
 
   it("a stored analysis applies to its own folder only and a write elsewhere drops the key", () => {
@@ -117,12 +124,12 @@ describe("ScanTicks contract (real adapter) legacy analysis key", () => {
       },
     });
     const tickedOf = (folder: string) =>
-      readScanTicks(subject.repository, folder).ticked;
+      new HeldScanTicksService(subject.repository).readScanTicks(folder).ticked;
 
     expect(tickedOf("/a")).toEqual(["crap"]);
     expect(tickedOf("/b")).toEqual(["structure", "crap"]);
 
-    writeScanTicks(subject.repository, "/c", {
+    new HeldScanTicksService(subject.repository).writeScanTicks("/c", {
       describe: false,
       ticked: ["a"],
       onlyView: false,

@@ -1,4 +1,9 @@
 import {
+  ConfigInspection,
+  type PublishedValues,
+} from "../../domain/configuration/config-inspection.value-object.js";
+import { SensorsSection } from "../../domain/configuration/sensors-section.value-object.js";
+import {
   commandFix,
   textFix,
   withRepository,
@@ -9,21 +14,9 @@ import type {
   PluginSpec,
   RegisteredPlugins,
 } from "../../domain/plugins/doctor-report.js";
-import {
-  duplicateSuites,
-  emptySections,
-  retiredKeysIn,
-  retiredSensorsIn,
-  retiredSettingsIn,
-  toleratedMigration,
-  unpublishedSuiteKeysIn,
-  unpublishedValuesIn,
-  withoutEmptySections,
-  withoutFaultySensorSettings,
-  withoutRetiredKeys,
-} from "../configuration/inspect-config-document.js";
+import { SensorRunCommand } from "../../domain/plugins/sensor-run-command.value-object.js";
 import { DESCRIBER_RUN_WORDS } from "../describing/read-describer.js";
-import { sensorCommand, sensorsInEffect } from "./installed-sensors.js";
+import { sensorsInEffect } from "./installed-sensors.js";
 import type { PluginRegistrations } from "./ports/plugin-registrations.js";
 import type { RepositoryChecks } from "./ports/repository-checks.js";
 
@@ -93,7 +86,7 @@ function specsOf(
         subject: sensor.name,
         name: sensor.name,
         program: sensor.manifest[0] as string,
-        command: sensorCommand(sensor.command, settings),
+        command: SensorRunCommand.of(sensor.command, settings).words(),
         manifest: sensor.manifest,
         settings,
         installLine: null,
@@ -166,13 +159,13 @@ export function readConfigArea(
   }
 
   const document = read.document;
+  const inspection = ConfigInspection.of(document);
   const problems: Found[] = [];
 
-  for (const retired of retiredKeysIn(document)) {
+  for (const retired of inspection.retiredKeys()) {
     const key = retired.path.join(".");
     const migration = retired.tolerated
-      ? toleratedMigration(
-          document,
+      ? inspection.toleratedMigration(
           (command) => withRepository(target, command),
           repository.publishedKeys(root),
         )
@@ -199,7 +192,7 @@ export function readConfigArea(
     });
   }
 
-  for (const retired of retiredSensorsIn(document)) {
+  for (const retired of SensorsSection.of(document).retiredSensors()) {
     const key = retired.path.join(".");
 
     problems.push({
@@ -210,7 +203,7 @@ export function readConfigArea(
     });
   }
 
-  for (const empty of emptySections(document)) {
+  for (const empty of inspection.emptySections()) {
     const key = empty.path.join(".");
     const removable = empty.path.length === 2 && empty.path[0] === "sensors";
 
@@ -226,7 +219,7 @@ export function readConfigArea(
     });
   }
 
-  for (const duplicate of duplicateSuites(document)) {
+  for (const duplicate of inspection.duplicateSuites()) {
     problems.push({
       code: "config-duplicate-suite",
       subject: duplicate.name,
@@ -237,8 +230,7 @@ export function readConfigArea(
     });
   }
 
-  for (const setting of retiredSettingsIn(
-    document,
+  for (const setting of inspection.retiredSettings(
     repository.publishedKeys(root),
   )) {
     problems.push({
@@ -251,9 +243,9 @@ export function readConfigArea(
     });
   }
 
-  const cleaned = withoutEmptySections(
-    withoutRetiredKeys(withoutFaultySensorSettings(document)),
-  );
+  const sensorsCleaned = SensorsSection.of(document).withoutRetiredSensors();
+  const keysCleaned = ConfigInspection.of(sensorsCleaned).withoutRetiredKeys();
+  const cleaned = ConfigInspection.of(keysCleaned).withoutEmptySections();
   const schema = repository.configSchemaMessages(cleaned);
   const messages = [
     ...schema,
@@ -282,10 +274,12 @@ export function readConfigArea(
 
 function unpublishedMessages(
   document: unknown,
-  keys: Parameters<typeof unpublishedValuesIn>[1],
+  keys: PublishedValues,
 ): string[] {
+  const inspection = ConfigInspection.of(document);
+
   return [
-    ...unpublishedValuesIn(document, keys),
-    ...unpublishedSuiteKeysIn(document, keys),
+    ...inspection.unpublishedValues(keys),
+    ...inspection.unpublishedSuiteKeys(keys),
   ];
 }

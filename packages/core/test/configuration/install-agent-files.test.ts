@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   type AgentSkill,
+  InstallAgentFilesUseCase,
   InvalidRequest,
-  installAgentFiles,
-  uninstallAgentFiles,
+  UninstallAgentFilesUseCase,
 } from "../../src/index.js";
 import { FakeAgentFiles } from "../fakes/fake-agent-files.js";
 
@@ -36,7 +36,7 @@ function messagesOf(run: () => unknown): string[] {
 describe("installAgentFiles", () => {
   it("install_writes_settings_before_skills_and_reports_skills_first", () => {
     const files = new FakeAgentFiles();
-    const lines = installAgentFiles(files, SKILLS);
+    const lines = new InstallAgentFilesUseCase(files, JSON).execute(SKILLS);
 
     expect(lines).toEqual([
       `wrote ${files.skillPath("one")}`,
@@ -52,10 +52,12 @@ describe("installAgentFiles", () => {
   it("install_is_a_no_op_the_second_time", () => {
     const files = new FakeAgentFiles();
 
-    installAgentFiles(files, SKILLS);
+    new InstallAgentFilesUseCase(files, JSON).execute(SKILLS);
 
     expect([files.settingsWrites, files.skillWrites]).toEqual([1, 2]);
-    expect(installAgentFiles(files, SKILLS)).toEqual([]);
+    expect(new InstallAgentFilesUseCase(files, JSON).execute(SKILLS)).toEqual(
+      [],
+    );
     expect([files.settingsWrites, files.skillWrites]).toEqual([1, 2]);
   });
 
@@ -66,7 +68,7 @@ describe("installAgentFiles", () => {
     files.placeSkill("one", "first\n");
     files.placeSkill("three", "old\n");
 
-    const lines = installAgentFiles(files, three);
+    const lines = new InstallAgentFilesUseCase(files, JSON).execute(three);
 
     expect(lines.slice(0, 2)).toEqual([
       `wrote ${files.skillPath("two")}`,
@@ -92,14 +94,25 @@ describe("installAgentFiles", () => {
   ];
 
   for (const [name, text, message] of unsafe) {
-    for (const verb of [installAgentFiles, uninstallAgentFiles]) {
+    for (const verb of [
+      {
+        name: "installAgentFiles",
+        run: (files: FakeAgentFiles, skills: AgentSkill[]) =>
+          new InstallAgentFilesUseCase(files, JSON).execute(skills),
+      },
+      {
+        name: "uninstallAgentFiles",
+        run: (files: FakeAgentFiles, skills: AgentSkill[]) =>
+          new UninstallAgentFilesUseCase(files, JSON).execute(skills),
+      },
+    ]) {
       it(`an_unsafe_settings_text_throws_invalid_request_and_writes_nothing (${name}, ${verb.name})`, () => {
         const files = new FakeAgentFiles();
 
         files.placeSettings(text);
         files.placeSkill("one", "first\n");
 
-        const messages = messagesOf(() => verb(files, SKILLS));
+        const messages = messagesOf(() => verb.run(files, SKILLS));
         const path = files.settingsPath();
         const expected = message.includes("PATH")
           ? message.replace("PATH", path)
@@ -123,7 +136,7 @@ describe("uninstallAgentFiles", () => {
       JSON.stringify({ theme: "dark", permissions: { deny: RULES } }),
     );
 
-    const lines = uninstallAgentFiles(files, SKILLS);
+    const lines = new UninstallAgentFilesUseCase(files, JSON).execute(SKILLS);
 
     expect(lines).toEqual(RULES.map((rule) => `removed deny rule ${rule}`));
     expect(JSON.parse(files.settingsText() as string)).toEqual({
@@ -133,7 +146,7 @@ describe("uninstallAgentFiles", () => {
     files.placeSettings(
       JSON.stringify({ permissions: { deny: ["Read(.env)", ...RULES] } }),
     );
-    uninstallAgentFiles(files, SKILLS);
+    new UninstallAgentFilesUseCase(files, JSON).execute(SKILLS);
 
     expect(JSON.parse(files.settingsText() as string)).toEqual({
       permissions: { deny: ["Read(.env)"] },
@@ -147,7 +160,7 @@ describe("uninstallAgentFiles", () => {
     files.placeSkill("two", "second\n");
     files.placeOther("two");
 
-    const lines = uninstallAgentFiles(files, SKILLS);
+    const lines = new UninstallAgentFilesUseCase(files, JSON).execute(SKILLS);
 
     expect(lines).toEqual([
       `removed ${files.skillPath("one")}`,
@@ -160,7 +173,9 @@ describe("uninstallAgentFiles", () => {
   it("uninstall_reports_no_change_when_nothing_is_installed", () => {
     const files = new FakeAgentFiles();
 
-    expect(uninstallAgentFiles(files, SKILLS)).toEqual([]);
+    expect(new UninstallAgentFilesUseCase(files, JSON).execute(SKILLS)).toEqual(
+      [],
+    );
     expect(files.settingsWrites).toBe(0);
     expect(files.removals).toBe(0);
   });

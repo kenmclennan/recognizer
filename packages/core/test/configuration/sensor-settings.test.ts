@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { sensorSettingsOf } from "../../src/domain/configuration/config.js";
+import { SensorSettings } from "../../src/domain/configuration/config.entity.js";
 import { sensorProgramName } from "../../src/domain/sensor-program.js";
 
 describe("sensorSettingsOf", () => {
   it("gives no settings for a null config", () => {
-    expect(sensorSettingsOf(null, "crap")).toEqual({});
+    expect(SensorSettings.of(null, "crap", JSON).values()).toEqual({});
   });
 
   it("reads the settings a registration carries in its command", () => {
@@ -16,7 +16,9 @@ describe("sensorSettingsOf", () => {
       },
     };
 
-    expect(sensorSettingsOf(config, "crap")).toEqual({ a: 1 });
+    expect(SensorSettings.of(config, "crap", JSON).values()).toEqual({
+      a: 1,
+    });
   });
 
   it("gives no settings for a registration of a different program", () => {
@@ -26,7 +28,7 @@ describe("sensorSettingsOf", () => {
       },
     };
 
-    expect(sensorSettingsOf(config, "crap")).toEqual({});
+    expect(SensorSettings.of(config, "crap", JSON).values()).toEqual({});
   });
 
   it("gives no settings when the settings value is not JSON", () => {
@@ -36,7 +38,7 @@ describe("sensorSettingsOf", () => {
       },
     };
 
-    expect(sensorSettingsOf(config, "crap")).toEqual({});
+    expect(SensorSettings.of(config, "crap", JSON).values()).toEqual({});
   });
 
   it("gives no settings when the settings value is an array", () => {
@@ -46,16 +48,20 @@ describe("sensorSettingsOf", () => {
       },
     };
 
-    expect(sensorSettingsOf(config, "crap")).toEqual({});
+    expect(SensorSettings.of(config, "crap", JSON).values()).toEqual({});
   });
 
   it("returns a plain settings object as it is", () => {
     const config = { sensors: { crap: { threshold: 3 } } };
 
-    expect(sensorSettingsOf(config, "crap")).toEqual({ threshold: 3 });
+    expect(SensorSettings.of(config, "crap", JSON).values()).toEqual({
+      threshold: 3,
+    });
   });
 
   it("gives no settings for an entry that is off", () => {
-    expect(sensorSettingsOf({ sensors: { crap: "off" } }, "crap")).toEqual({});
+    expect(
+      SensorSettings.of({ sensors: { crap: "off" } }, "crap", JSON).values(),
+    ).toEqual({});
   });
 });

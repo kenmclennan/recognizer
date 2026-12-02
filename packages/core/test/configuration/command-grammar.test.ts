@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { commandRefusal, quoteCommand } from "../../src/index.js";
+import { SetupCommandGrammar, ShellCommand } from "../../src/index.js";
 
 const root = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -27,11 +27,17 @@ describe("setup command grammar", () => {
     expect(commands.refused.length).toBeGreaterThan(0);
 
     for (const argv of commands.accepted) {
-      expect(commandRefusal(argv), argv.join(" ")).toBeNull();
+      expect(
+        new SetupCommandGrammar().refusalOf(argv),
+        argv.join(" "),
+      ).toBeNull();
     }
 
     for (const { argv, reason } of commands.refused) {
-      expect(commandRefusal(argv), argv.join(" ").slice(0, 80)).toBe(reason);
+      expect(
+        new SetupCommandGrammar().refusalOf(argv),
+        argv.join(" ").slice(0, 80),
+      ).toBe(reason);
     }
   });
 });
@@ -41,14 +47,16 @@ describe("setup command grammar for plugin commands", () => {
     ["recognizer", "plugin", "register", "x"],
     ["recognizer", "plugin", "add", "x"],
   ])("refuses %s %s %s %s as not a command setup may run", (...argv) => {
-    expect(commandRefusal(argv)).toBe("not a command setup may run");
+    expect(new SetupCommandGrammar().refusalOf(argv)).toBe(
+      "not a command setup may run",
+    );
   });
 });
 
 describe("quoteCommand", () => {
   it("quotes an argument that needs it", () => {
-    expect(quoteCommand(["recognizer", "config", "a b", "it's"])).toBe(
-      "recognizer config 'a b' 'it'\\''s'",
-    );
+    expect(
+      ShellCommand.of(["recognizer", "config", "a b", "it's"]).quoted(),
+    ).toBe("recognizer config 'a b' 'it'\\''s'");
   });
 });

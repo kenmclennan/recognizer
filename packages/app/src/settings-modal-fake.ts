@@ -4,12 +4,12 @@ import {
   comparePlugins,
   type EditOutcome,
   type KeySchema,
+  KeySchemas,
   type PaneDescriber,
   type PaneSensor,
   parseKeySchema,
-  publish,
   type SettingsPane,
-  settingsPanes,
+  SettingsPanes,
   setValue,
   unsetValue,
 } from "recognizer";
@@ -63,11 +63,11 @@ function panesOf(schema: unknown, plugins: PaneSources): PanesResult {
     }
   }
 
-  const panes: SettingsPane[] = settingsPanes({
+  const panes: SettingsPane[] = SettingsPanes.of({
     sensors: plugins.sensors,
     describers: plugins.describers,
-    published: publish(schemas, "config"),
-  });
+    published: KeySchemas.of(schemas).publish("config"),
+  }).panes();
 
   return { status: "ok", panes };
 }
@@ -150,7 +150,7 @@ export function fakeSettingsModal(
         }
       }
 
-      const published = publish(schemas, "config");
+      const published = KeySchemas.of(schemas).publish("config");
       let text = fake.config ?? "";
 
       for (const edit of edits) {

@@ -1,11 +1,11 @@
 import {
-  findKey,
+  KeyLookup,
+  KeyValue,
   listKeys,
   type PublishedKey,
   type PublishedKeys,
   type Setting,
   type SettingsPane,
-  typedValue,
 } from "recognizer";
 import type { RepositoryEdit, SettingEdit } from "./settings-modal-port";
 
@@ -183,7 +183,7 @@ export function createSettingsModel(input: SettingsModelInput): SettingsModel {
       return field;
     }
 
-    const found = findKey(published, key.split("."));
+    const found = KeyLookup.of(published).findKey(key.split("."));
 
     if ("found" in found) {
       return found.found;
@@ -257,7 +257,7 @@ export function createSettingsModel(input: SettingsModelInput): SettingsModel {
     const text = blankOk ? raw.trim() : raw;
 
     if (entry !== null && !(blankOk && text === "")) {
-      const typed = typedValue(entry, raw);
+      const typed = KeyValue.of(raw).typedFor(entry);
 
       if ("reason" in typed) {
         errors.set(key, typed.reason);
@@ -287,7 +287,7 @@ export function createSettingsModel(input: SettingsModelInput): SettingsModel {
     }
 
     if (entry !== null) {
-      const typed = typedValue(entry, raw);
+      const typed = KeyValue.of(raw).typedFor(entry);
 
       if ("reason" in typed) {
         errors.set(key, typed.reason);
@@ -719,7 +719,8 @@ export function createSettingsModel(input: SettingsModelInput): SettingsModel {
     machineEdits() {
       return [...machineStaged].map(([key, raw]): SettingEdit => {
         const entry = entryOf(key);
-        const typed = entry === null ? { value: raw } : typedValue(entry, raw);
+        const typed =
+          entry === null ? { value: raw } : KeyValue.of(raw).typedFor(entry);
 
         return { key, value: "value" in typed ? typed.value : raw };
       });

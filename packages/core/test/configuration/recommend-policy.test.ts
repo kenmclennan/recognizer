@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  AssistantOutcome,
   type AssistantResult,
-  outcomeOf as outcomeWith,
+  RecommendPolicyUseCase,
   RepositoryRoot,
-  recommendPolicy,
   SETUP_ASSISTANT_TEXT,
 } from "../../src/index.js";
 import { PROPOSAL } from "../fakes/fake-assistant.js";
@@ -11,7 +11,7 @@ import { ManualStop } from "./setup-run-world.js";
 import { ROOT, worldOf } from "./world.js";
 
 function outcomeOf(facts: AssistantResult) {
-  return outcomeWith(facts);
+  return AssistantOutcome.of(facts).outcome();
 }
 
 function describing(world: ReturnType<typeof worldOf>) {
@@ -152,7 +152,7 @@ describe("recommendPolicy", () => {
     });
 
     const lines: string[] = [];
-    const outcome = await recommendPolicy(world.ports, {
+    const outcome = await new RecommendPolicyUseCase(world.ports).execute({
       ...ask,
       onLine: (line) => lines.push(line),
       environment: { PATH: "/x" },
@@ -191,7 +191,9 @@ describe("recommendPolicy", () => {
       answer: answer({ structured: { entries: [{ kind: "x" }] } }),
     });
 
-    expect(await recommendPolicy(world.ports, ask)).toMatchObject({
+    expect(
+      await new RecommendPolicyUseCase(world.ports).execute(ask),
+    ).toMatchObject({
       status: "failed",
       reason: "entry 1 has the wrong shape",
       costUsd: 0.25,
@@ -206,7 +208,7 @@ describe("recommendPolicy", () => {
       describe: false,
     });
 
-    expect(await recommendPolicy(world.ports, ask)).toEqual({
+    expect(await new RecommendPolicyUseCase(world.ports).execute(ask)).toEqual({
       status: "refused",
       reason: "a scan is already running",
     });
@@ -219,7 +221,9 @@ describe("recommendPolicy", () => {
     describing(withDescriber);
     withDescriber.fakes.assistant.next = result({ exit: 2, stderr: "boom" });
 
-    expect(await recommendPolicy(withDescriber.ports, ask)).toMatchObject({
+    expect(
+      await new RecommendPolicyUseCase(withDescriber.ports).execute(ask),
+    ).toMatchObject({
       reason: "the assistant exited 2 without an answer: boom",
     });
 
@@ -227,7 +231,9 @@ describe("recommendPolicy", () => {
 
     without.fakes.assistant.next = result({ exit: 2, stderr: "boom" });
 
-    expect(await recommendPolicy(without.ports, ask)).toMatchObject({
+    expect(
+      await new RecommendPolicyUseCase(without.ports).execute(ask),
+    ).toMatchObject({
       reason: "the assistant exited 2 without an answer: boom",
     });
   });
@@ -240,14 +246,14 @@ describe("recommendPolicy", () => {
       stderr: "claude could not start: not found",
     });
 
-    expect(await recommendPolicy(world.ports, ask)).toEqual({
+    expect(await new RecommendPolicyUseCase(world.ports).execute(ask)).toEqual({
       status: "unavailable",
       reason: "claude could not start: not found",
     });
 
     world.fakes.assistant.next = result({ started: false, stderr: " " });
 
-    expect(await recommendPolicy(world.ports, ask)).toEqual({
+    expect(await new RecommendPolicyUseCase(world.ports).execute(ask)).toEqual({
       status: "unavailable",
       reason: "the assistant could not start",
     });
@@ -259,7 +265,10 @@ describe("recommendPolicy", () => {
 
     world.fakes.assistant.hold = true;
 
-    const asking = recommendPolicy(world.ports, { ...ask, stop });
+    const asking = new RecommendPolicyUseCase(world.ports).execute({
+      ...ask,
+      stop,
+    });
 
     stop.request();
 

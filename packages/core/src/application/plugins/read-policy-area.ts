@@ -1,3 +1,5 @@
+import { PolicyDocument } from "../../domain/configuration/policy-document.entity.js";
+import { RetiredKeys } from "../../domain/configuration/retired-keys.specification.js";
 import {
   commandFix,
   quoted,
@@ -10,10 +12,6 @@ import type {
 } from "../../domain/plugins/doctor-report.js";
 import { policyProblems } from "../../domain/plugins/policy-problems.js";
 import { PolicyRule } from "../../domain/policy-rule.js";
-import {
-  isRetiredPolicyKeyMessage,
-  retiredPolicyKeysIn,
-} from "../configuration/policy-reading.js";
 import type { RepositoryChecks } from "./ports/repository-checks.js";
 
 interface Target {
@@ -49,7 +47,7 @@ export function readPolicyArea(
     return [];
   }
 
-  const retired = retiredPolicyKeysIn(facts.keys);
+  const retired = RetiredKeys.standard().policyKeysIn(facts.keys);
   const found: Found[] = [];
 
   if (retired.length > 0) {
@@ -65,7 +63,7 @@ export function readPolicyArea(
     return [
       ...found,
       ...facts.parsed.messages
-        .filter((line) => !isRetiredPolicyKeyMessage(line))
+        .filter((line) => !PolicyDocument.isRetiredPolicyKeyMessage(line))
         .map((line) => ({
           code: "policy-invalid" as const,
           subject: file,

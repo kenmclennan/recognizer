@@ -1,10 +1,10 @@
 import {
   CORE_KEYS,
   discoverPlugins,
+  KeySchemas,
   type PaneDescriber,
-  publish,
   readInstalledSensors,
-  settingsPanes,
+  SettingsPanes,
 } from "@recognizer/core";
 import { KeyOwnersAdapter } from "../adapters/plugins/key-owners-adapter.js";
 import type { Io } from "../cli.js";
@@ -25,15 +25,17 @@ export function settingsPanesReply(io: Io): unknown {
       settings: plugin.manifest.settings,
     }));
     const owners = new KeyOwnersAdapter(io).schemas();
-    const published = publish([CORE_KEYS, owners.schema], "config");
+    const published = KeySchemas.of([CORE_KEYS, owners.schema]).publish(
+      "config",
+    );
 
     return {
       status: "ok",
-      panes: settingsPanes({
+      panes: SettingsPanes.of({
         sensors: installed.sensors,
         describers,
         published,
-      }),
+      }).panes(),
     };
   } catch (error) {
     return { status: "unavailable", reason: (error as Error).message };

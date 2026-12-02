@@ -1,5 +1,5 @@
 import type { PublishedLimits } from "@recognizer/core";
-import { type Config, LONG_FUNCTION, sensorSettingsOf } from "recognizer";
+import { type Config, LONG_FUNCTION, SensorSettings } from "recognizer";
 
 import type {
   InstalledMetric,
@@ -95,7 +95,7 @@ function cellLimit(
   sensors: readonly InstalledSensor[],
 ): CellLimit {
   for (const sensor of sensors) {
-    const settings = sensorSettingsOf(config, sensor.name);
+    const settings = SensorSettings.of(config, sensor.name, JSON).values();
 
     for (const setting of sensor.settings) {
       if (setting.limit === undefined || !limitsMetric(setting, metric)) {

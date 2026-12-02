@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  entryNameFor,
-  isForbidList,
-  isUnlistableName,
+  ForbidList,
+  KeyLookup,
+  ListedValue,
   type PublishedKeys,
-  renderListItem,
-  renderScalar,
+  UnlistableName,
 } from "../../src/index.js";
 
 function listEntry(name: string, identity: string, shape = "list-entry") {
@@ -20,57 +19,60 @@ function listEntry(name: string, identity: string, shape = "list-entry") {
 
 describe("isUnlistableName", () => {
   it("skips a dotted name", () => {
-    expect(isUnlistableName("a.b")).toBe(true);
+    expect(new UnlistableName().isSatisfiedBy("a.b")).toBe(true);
   });
 
   it("skips the empty name", () => {
-    expect(isUnlistableName("")).toBe(true);
+    expect(new UnlistableName().isSatisfiedBy("")).toBe(true);
   });
 
   it("lists a plain name", () => {
-    expect(isUnlistableName("a")).toBe(false);
+    expect(new UnlistableName().isSatisfiedBy("a")).toBe(false);
   });
 });
 
 describe("isForbidList", () => {
   it("is true only for the policy forbid list", () => {
-    expect(isForbidList("policy", ["forbid"])).toBe(true);
-    expect(isForbidList("config", ["forbid"])).toBe(false);
-    expect(isForbidList("policy", ["other"])).toBe(false);
-    expect(isForbidList("policy", ["forbid", "x"])).toBe(false);
+    expect(ForbidList.in("policy").isSatisfiedBy(["forbid"])).toBe(true);
+    expect(ForbidList.in("config").isSatisfiedBy(["forbid"])).toBe(false);
+    expect(ForbidList.in("policy").isSatisfiedBy(["other"])).toBe(false);
+    expect(ForbidList.in("policy").isSatisfiedBy(["forbid", "x"])).toBe(false);
   });
 });
 
 describe("renderScalar", () => {
   it("renders strings, numbers and booleans as text", () => {
-    expect(renderScalar("a")).toBe("a");
-    expect(renderScalar(3)).toBe("3");
-    expect(renderScalar(false)).toBe("false");
+    expect(ListedValue.ofScalar("a").text()).toBe("a");
+    expect(ListedValue.ofScalar(3).text()).toBe("3");
+    expect(ListedValue.ofScalar(false).text()).toBe("false");
   });
 
   it("renders null and undefined as empty", () => {
-    expect(renderScalar(null)).toBe("");
-    expect(renderScalar(undefined)).toBe("");
+    expect(ListedValue.ofScalar(null).text()).toBe("");
+    expect(ListedValue.ofScalar(undefined).text()).toBe("");
   });
 });
 
 describe("renderListItem", () => {
   it("renders a scalar as its text", () => {
-    expect(renderListItem({ kind: "scalar", value: 4 })).toBe("4");
+    expect(ListedValue.ofItem({ kind: "scalar", value: 4 }).text()).toBe("4");
   });
 
   it("renders a section as its JSON", () => {
-    expect(renderListItem({ kind: "section", json: () => '{"a":1}' })).toBe(
-      '{"a":1}',
-    );
+    expect(
+      ListedValue.ofItem({
+        kind: "section",
+        json: () => '{"a":1}',
+      }).text(),
+    ).toBe('{"a":1}');
   });
 
   it("renders an empty item as null", () => {
-    expect(renderListItem({ kind: "empty" })).toBe("null");
+    expect(ListedValue.ofItem({ kind: "empty" }).text()).toBe("null");
   });
 
   it("renders any other item as empty text", () => {
-    expect(renderListItem({ kind: "other" })).toBe("");
+    expect(ListedValue.ofItem({ kind: "other" }).text()).toBe("");
   });
 });
 
@@ -86,13 +88,13 @@ describe("entryNameFor", () => {
   } as unknown as PublishedKeys;
 
   it("returns an empty name when the identity text is empty", () => {
-    expect(entryNameFor(published, ["x"], () => "")).toBe("");
+    expect(KeyLookup.of(published).entryNameFor(["x"], () => "")).toBe("");
   });
 
   it("returns an empty name when no published section matches", () => {
     const none = { ...published, sections: [] } as PublishedKeys;
 
-    expect(entryNameFor(none, ["x"], () => "name")).toBe("");
+    expect(KeyLookup.of(none).entryNameFor(["x"], () => "name")).toBe("");
   });
 
   const literal = {
@@ -103,15 +105,18 @@ describe("entryNameFor", () => {
   } as unknown as PublishedKeys;
 
   it("returns the name when the identity text is non-empty and the published section exists", () => {
-    expect(entryNameFor(literal, [], () => "first")).toBe("first");
+    expect(KeyLookup.of(literal).entryNameFor([], () => "first")).toBe("first");
   });
 
   it("skips a list-entry section that fails to resolve and returns the next one's name", () => {
     const names: Record<string, string> = { alpha: "missing", beta: "second" };
 
-    expect(entryNameFor(literal, [], (identity) => names[identity] ?? "")).toBe(
-      "second",
-    );
+    expect(
+      KeyLookup.of(literal).entryNameFor(
+        [],
+        (identity) => names[identity] ?? "",
+      ),
+    ).toBe("second");
   });
 
   it("returns an empty name when the section is not a list entry", () => {
@@ -120,6 +125,6 @@ describe("entryNameFor", () => {
       sections: [listEntry("first", "alpha", "map-entry")],
     } as unknown as PublishedKeys;
 
-    expect(entryNameFor(map, ["x"], () => "name")).toBe("");
+    expect(KeyLookup.of(map).entryNameFor(["x"], () => "name")).toBe("");
   });
 });

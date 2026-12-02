@@ -1,8 +1,4 @@
-import {
-  type PolicyRule,
-  policyNotYamlMessage,
-  readPolicyDocument,
-} from "@recognizer/core";
+import { PolicyDocument, type PolicyRule } from "@recognizer/core";
 import { parse } from "yaml";
 import { InputError } from "../../errors.js";
 
@@ -12,10 +8,12 @@ export function parsePolicy(yamlText: string): PolicyRule[] {
   try {
     document = parse(yamlText);
   } catch (error) {
-    throw new InputError([policyNotYamlMessage((error as Error).message)]);
+    throw new InputError([
+      PolicyDocument.policyNotYamlMessage((error as Error).message),
+    ]);
   }
 
-  const read = readPolicyDocument(document);
+  const read = PolicyDocument.of(document).read();
 
   if (!read.ok) {
     throw new InputError(read.messages);

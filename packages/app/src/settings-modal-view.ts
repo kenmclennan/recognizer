@@ -1,9 +1,9 @@
 import {
   CORE_KEYS,
   type KeySchema,
+  KeySchemas,
   type PublishedKeys,
   parseKeySchema,
-  publish,
   type Setting,
   type SettingsPane,
 } from "recognizer";
@@ -87,7 +87,7 @@ export function openSettingsModal(deps: SettingsModalDeps): SettingsModal {
   const message = el("span", "sm-message");
   const cancel = button("Cancel", "", () => close());
   const save = button("Save", "primary", () => void doSave());
-  let published: PublishedKeys = publish([CORE_KEYS], "config");
+  let published: PublishedKeys = KeySchemas.of([CORE_KEYS]).publish("config");
   let model: SettingsModel = createSettingsModel({
     panes: [],
     published,
@@ -572,7 +572,7 @@ export function openSettingsModal(deps: SettingsModalDeps): SettingsModal {
           }
         }
 
-        published = publish(schemas, "config");
+        published = KeySchemas.of(schemas).publish("config");
         configText = inputs.configText;
         configHash = inputs.configHash;
       }

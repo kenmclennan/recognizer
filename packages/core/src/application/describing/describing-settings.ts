@@ -1,10 +1,8 @@
+import { StoredAppSettings } from "../../domain/configuration/stored-app-settings.value-object.js";
+import { StoredSection } from "../../domain/configuration/stored-section.value-object.js";
 import type { Prices } from "../../domain/describing/describe-projection.js";
 import { unsetDescribingProblem } from "../../domain/describing/unset-placeholder.js";
 import { InvalidRequest } from "../../domain/invalid-request.js";
-import {
-  describingValuesFrom,
-  storedDescribing,
-} from "../configuration/stored-app-settings.js";
 import type { DescribingPorts } from "./internal/describing-ports.js";
 import type { DescriberRef } from "./ports/describer-ref.js";
 
@@ -20,11 +18,10 @@ export function describingSettings(
   root: string,
 ): DescribingSettings {
   const source = ports.describer.describingSource(describer, root);
-  const stored = storedDescribing(source.config);
-  const { concurrentRuns, values } = describingValuesFrom(
+  const stored = StoredAppSettings.of(source.config).describing();
+  const { concurrentRuns, values } = StoredSection.of(
     stored,
-    source.published,
-  );
+  ).describingValuesFrom(source.published);
   const unset = unsetDescribingProblem(describer.command, values);
 
   if (unset !== null) {

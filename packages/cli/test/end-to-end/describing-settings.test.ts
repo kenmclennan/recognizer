@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { type DescriberRef, machineSetting } from "@recognizer/core";
+import { CoreSettings, type DescriberRef } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
 import { type Io, nodeIo } from "../../src/cli.js";
@@ -47,7 +47,7 @@ const BARE: DescriberRef = {
   ],
 };
 
-const batch = machineSetting("describing.batch_size");
+const batch = CoreSettings.machine().setting("describing.batch_size");
 
 function read(directory: string, describer = DESCRIBER) {
   return describingFor(ioFor(directory)).describingSettings(

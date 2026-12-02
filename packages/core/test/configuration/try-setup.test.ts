@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildChanges,
+  Rehearsal,
   RepositoryRoot,
-  rehearsalChanges,
+  SetupChanges,
   type TryEvent,
-  trySetup,
+  TrySetupUseCase,
 } from "../../src/index.js";
 import {
   changesFor,
@@ -18,7 +18,9 @@ import { ROOT } from "./world.js";
 function kept() {
   const survey = surveyOf();
 
-  return rehearsalChanges(survey, buildChanges(survey, choices).changes);
+  return Rehearsal.of(survey).changes(
+    SetupChanges.of(survey).build(choices).changes,
+  );
 }
 
 function runners(events: TryEvent[]) {
@@ -45,7 +47,7 @@ describe("setup try", () => {
       true,
     );
 
-    const outcome = await trySetup(world.ports, {
+    const outcome = await new TrySetupUseCase(world.ports).execute({
       root: ROOT,
       changes,
       onEvent: (event) => events.push(event),
@@ -65,7 +67,7 @@ describe("setup try", () => {
     });
     const before = world.fakes.setupFiles.snapshot();
     const events: TryEvent[] = [];
-    const outcome = await trySetup(world.ports, {
+    const outcome = await new TrySetupUseCase(world.ports).execute({
       root: ROOT,
       changes: kept(),
       onEvent: (event) => events.push(event),
@@ -83,7 +85,7 @@ describe("setup try", () => {
     const world = runWorldOf((argv) => argv.join(" ").startsWith(second));
     const before = world.fakes.setupFiles.snapshot();
     const events: TryEvent[] = [];
-    const outcome = await trySetup(world.ports, {
+    const outcome = await new TrySetupUseCase(world.ports).execute({
       root: ROOT,
       changes,
       onEvent: (event) => events.push(event),
@@ -103,7 +105,7 @@ describe("setup try", () => {
     });
     const events: TryEvent[] = [];
 
-    await trySetup(world.ports, {
+    await new TrySetupUseCase(world.ports).execute({
       root: ROOT,
       changes: kept(),
       onEvent: (event) => events.push(event),
@@ -131,7 +133,7 @@ describe("setup try", () => {
     });
     const events: TryEvent[] = [];
 
-    await trySetup(world.ports, {
+    await new TrySetupUseCase(world.ports).execute({
       root: ROOT,
       changes: kept(),
       onEvent: (event) => events.push(event),
@@ -159,7 +161,7 @@ describe("setup try", () => {
     });
     const events: TryEvent[] = [];
 
-    await trySetup(world.ports, {
+    await new TrySetupUseCase(world.ports).execute({
       root: ROOT,
       changes: kept(),
       onEvent: (event) => events.push(event),
@@ -180,7 +182,7 @@ describe("setup try", () => {
 
     world.fakes.programs.held.add("cargo");
 
-    const tried = trySetup(world.ports, {
+    const tried = new TrySetupUseCase(world.ports).execute({
       root: ROOT,
       changes,
       stop,
@@ -211,7 +213,7 @@ describe("setup try", () => {
   it("a try writes no setup run log", async () => {
     const world = runWorldOf();
 
-    await trySetup(world.ports, {
+    await new TrySetupUseCase(world.ports).execute({
       root: ROOT,
       changes: kept(),
       onEvent: () => {},
@@ -229,7 +231,7 @@ describe("setup try", () => {
     });
 
     expect(
-      await trySetup(world.ports, {
+      await new TrySetupUseCase(world.ports).execute({
         root: ROOT,
         changes: changesFor(),
         onEvent: () => {},

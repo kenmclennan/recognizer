@@ -2,10 +2,10 @@ import {
   type InstalledSensorEntry,
   type KeyEntry,
   type KeyOwners,
-  notAnsweringLine,
   placeholderPattern,
   readInstalledSensors,
   type SectionEntry,
+  UnansweredOwner,
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import keySchema from "../../generated/config-keys.schema.json" with {
@@ -93,7 +93,7 @@ export class KeyOwnersAdapter implements KeyOwners {
 
     const refuse = (item: Published, reason: string) => {
       refused.add(item.id);
-      conflicts.push(notAnsweringLine(item.label, reason));
+      conflicts.push(UnansweredOwner.of(item.label, reason).line());
     };
 
     for (const item of answering) {
@@ -211,7 +211,7 @@ export class KeyOwnersAdapter implements KeyOwners {
       },
       notAnswering: [
         ...installed.unreadable.map((one) =>
-          notAnsweringLine(one.label, one.reason),
+          UnansweredOwner.of(one.label, one.reason).line(),
         ),
         ...conflicts,
       ],

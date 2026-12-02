@@ -7,7 +7,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { rehearsalChanges } from "@recognizer/core";
+import { Rehearsal } from "@recognizer/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import {
@@ -197,7 +197,9 @@ function survey(): Survey {
 }
 
 function kept() {
-  return rehearsalChanges(survey(), buildChanges(survey(), choices).changes);
+  return Rehearsal.of(survey()).changes(
+    buildChanges(survey(), choices).changes,
+  );
 }
 
 const READY = {

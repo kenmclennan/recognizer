@@ -1,7 +1,7 @@
 import {
   type ApplyEvent as CoreApplyEvent,
-  buildChanges as coreBuildChanges,
   type DoctorReport,
+  SetupChanges,
   type SetupChoices,
   type Survey,
 } from "@recognizer/core";
@@ -21,7 +21,6 @@ export {
   carryMeasured,
   classHeadTokens,
   classHeritage,
-  commandRefusal,
   comparePlugins,
   complexityUnmeasured,
   constantTokens,
@@ -46,7 +45,6 @@ export {
   type ForbidCard,
   fieldTokens,
   findingsByModuleFrom,
-  findKey,
   freshnessScope,
   functionLength,
   functionTokens,
@@ -59,7 +57,10 @@ export {
   interpretManifest,
   judgeProtocol,
   type KeyEntry,
+  KeyLookup,
   type KeySchema,
+  KeySchemas,
+  KeyValue,
   LIBRARY_API_HINT,
   type LineKind,
   type LineStatus,
@@ -109,16 +110,13 @@ export {
   type PolicyCard,
   PRINCIPLES,
   type Principle,
+  ProposedCard,
   type ProtocolJudgement,
   type PublishedKey,
   type PublishedKeys,
-  parseCard,
   planScan,
-  policyCommands,
   principleName,
   principleOf,
-  publish,
-  quoteCommand,
   type Recommendation,
   type RunnerChoice,
   renderSentence,
@@ -133,9 +131,12 @@ export {
   type SentenceRecord,
   type Setting,
   type SettingsPane,
+  SettingsPanes,
+  SetupChanges,
   type SetupChoices,
   type SetupMark,
   type SetupProblem,
+  ShellCommand,
   type StructureSettings,
   type SuiteRef,
   type SuiteTickEntry,
@@ -152,17 +153,13 @@ export {
   senseStructure as structureSensor,
   sensorFreshness,
   sentenceProblems,
-  settingsPanes,
-  splitCommand,
   staleModules,
-  summaryOf,
   type TickState,
   type Token,
   type TokenRole,
   type TryEvent,
   tokensText,
   typeAliasTokens,
-  typedValue,
   typeTokens,
   unusedTestOnlySentence,
   type Variant,
@@ -201,7 +198,7 @@ export { parseKeySchema } from "./config-keys.js";
 export {
   type Config,
   parseConfig,
-  sensorSettingsOf,
+  SensorSettings,
   type TestSuite,
 } from "./config-parse.js";
 export { InputError } from "./errors.js";
@@ -266,7 +263,7 @@ export {
 } from "./scan-phases.js";
 export type ApplyEvent = CoreApplyEvent<DoctorReport>;
 export const buildChanges = (survey: Survey, choices: SetupChoices) =>
-  coreBuildChanges(survey, choices);
+  SetupChanges.of(survey).build(choices);
 export { IDLE_POLL_MS } from "@recognizer/core";
 export { SETUP_SKILL } from "./skills.js";
 export { resolveStructureSettings } from "./structure-sensor.js";

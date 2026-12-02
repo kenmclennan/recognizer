@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrangedDenyRules } from "../../src/index.js";
+import { AgentDenyRules } from "../../src/index.js";
 
 const READ = "Read(**/.recognizer/**)";
 const EDIT = "Edit(**/.recognizer/**)";
@@ -8,7 +8,7 @@ const EDIT_EXCEPT = "Edit(!**/.recognizer/config.yaml)";
 
 describe("arrangedDenyRules", () => {
   it("an_empty_list_gets_the_four_rules_in_order", () => {
-    const { deny, changes } = arrangedDenyRules([]);
+    const { deny, changes } = AgentDenyRules.recognizer().arranged([]);
 
     expect(deny).toEqual([READ, EDIT, READ_EXCEPT, EDIT_EXCEPT]);
     expect(changes).toEqual([
@@ -20,14 +20,18 @@ describe("arrangedDenyRules", () => {
   });
 
   it("a_carve_out_right_after_the_last_base_rule_is_left_alone", () => {
-    const { deny, changes } = arrangedDenyRules([READ, EDIT, READ_EXCEPT]);
+    const { deny, changes } = AgentDenyRules.recognizer().arranged([
+      READ,
+      EDIT,
+      READ_EXCEPT,
+    ]);
 
     expect(deny).toEqual([READ, EDIT, READ_EXCEPT, EDIT_EXCEPT]);
     expect(changes).toEqual([`added deny rule ${EDIT_EXCEPT}`]);
   });
 
   it("carve_outs_listed_before_the_rules_they_narrow_are_moved_after_them", () => {
-    const { deny, changes } = arrangedDenyRules([
+    const { deny, changes } = AgentDenyRules.recognizer().arranged([
       READ_EXCEPT,
       READ,
       EDIT_EXCEPT,
@@ -42,7 +46,11 @@ describe("arrangedDenyRules", () => {
   });
 
   it("a_mixed_list_reports_one_moved_and_one_added", () => {
-    const { deny, changes } = arrangedDenyRules([READ, READ_EXCEPT, EDIT]);
+    const { deny, changes } = AgentDenyRules.recognizer().arranged([
+      READ,
+      READ_EXCEPT,
+      EDIT,
+    ]);
 
     expect(deny).toEqual([READ, EDIT, READ_EXCEPT, EDIT_EXCEPT]);
     expect(changes).toEqual([
@@ -56,7 +64,7 @@ describe("arrangedDenyRules", () => {
 
     expect(present.length).toBeGreaterThan(0);
 
-    const { deny, changes } = arrangedDenyRules(present);
+    const { deny, changes } = AgentDenyRules.recognizer().arranged(present);
 
     expect(deny).toEqual(present);
     expect(changes).toEqual([]);

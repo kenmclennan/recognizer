@@ -10,10 +10,9 @@ import type { Io } from "../../cli.js";
 import {
   type Config,
   type ConfigRead,
+  ConfigReads,
   parseConfig,
-  readsAnyConfig,
-  readsSensors,
-  sensorSettingsOf,
+  SensorSettings,
 } from "../../config-parse.js";
 import { InputError } from "../../errors.js";
 import { resolveStructureSettings } from "../../structure-sensor.js";
@@ -37,7 +36,7 @@ export class ConfigAdapter implements ConfigRepository {
   }
 
   run(root: string, skipRetired: boolean): ConfigDocument | null {
-    return (readsAnyConfig(this.read)
+    return (ConfigReads.of(this.read).readsAnyConfig()
       ? readConfig(this.io, root, this.read, { skipRetired })
       : null) as unknown as ConfigDocument | null;
   }
@@ -49,7 +48,7 @@ export class ConfigAdapter implements ConfigRepository {
   }
 
   readsSensorConfig(): boolean {
-    return readsSensors(this.read);
+    return ConfigReads.of(this.read).readsSensors();
   }
 
   structureSettings(root: string): StructureSettings | "off" {
@@ -60,7 +59,11 @@ export class ConfigAdapter implements ConfigRepository {
     config: ConfigDocument | null,
     name: string,
   ): Record<string, unknown> {
-    return sensorSettingsOf(config as unknown as Config | null, name);
+    return SensorSettings.of(
+      config as unknown as Config | null,
+      name,
+      JSON,
+    ).values();
   }
 
   tests(config: ConfigDocument | null): SuiteEntry[] | undefined {

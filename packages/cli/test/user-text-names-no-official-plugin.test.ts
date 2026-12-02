@@ -7,10 +7,10 @@ const here = dirname(fileURLToPath(import.meta.url));
 const packages = resolve(here, "../..");
 
 const USER_TEXT = [
-  "core/src/domain/configuration/published-keys.ts",
-  "core/src/application/configuration/gap-notes.ts",
-  "core/src/domain/configuration/thresholds-migration.ts",
-  "core/src/domain/configuration/retired-keys.ts",
+  "core/src/domain/configuration/published-keys.value-object.ts",
+  "core/src/domain/configuration/gap-notes.value-object.ts",
+  "core/src/domain/configuration/thresholds-migration.value-object.ts",
+  "core/src/domain/configuration/retired-keys.specification.ts",
   "cli/src/commands.ts",
   "cli/src/skills.ts",
 ];

@@ -1,8 +1,8 @@
 import {
   type PlannedChange,
   type PolicyCard,
-  quoteCommand,
   type SetupMark,
+  ShellCommand,
   type Survey,
   type SurveyRunner,
   type SurveySuite,
@@ -169,7 +169,9 @@ function changedSince(survey: Survey): string[] {
 }
 
 function commandText(change: PlannedChange): string {
-  return change.steps.map((one) => quoteCommand(one.argv)).join("\n");
+  return change.steps
+    .map((one) => ShellCommand.of(one.argv).quoted())
+    .join("\n");
 }
 
 function cardHead(card: PolicyCard): string {

@@ -1,14 +1,13 @@
 import {
-  acceptConfig,
+  AcceptConfigUseCase,
   type Config,
   type ConfigOptions,
   type ConfigRead,
+  ConfigReads,
   type ConfigSection,
-  readsAnyConfig,
-  readsSensors,
   type SensorEntry,
   type SensorRegistration,
-  sensorSettingsOf,
+  SensorSettings,
   type TestSuite,
 } from "@recognizer/core";
 import { parse } from "yaml";
@@ -22,13 +21,12 @@ export {
   type Config,
   type ConfigOptions,
   type ConfigRead,
+  ConfigReads,
   type ConfigSection,
-  readsAnyConfig,
-  readsSensors,
   type SensorEntry,
   type SensorRegistration,
+  SensorSettings,
   schemaMessages,
-  sensorSettingsOf,
   type TestSuite,
 };
 
@@ -58,7 +56,7 @@ export function parseConfig(
   read: ConfigRead = "all",
   options: ConfigOptions = {},
 ): Config {
-  if (!readsAnyConfig(read)) {
+  if (!ConfigReads.of(read).readsAnyConfig()) {
     return {};
   }
 
@@ -72,12 +70,9 @@ export function parseConfig(
     ]);
   }
 
-  const acceptance = acceptConfig(
-    { configSchema: new ConfigSchemaAdapter() },
-    document,
-    read,
-    options,
-  );
+  const acceptance = new AcceptConfigUseCase({
+    configSchema: new ConfigSchemaAdapter(),
+  }).execute(document, read, options);
 
   if (acceptance.status === "refused") {
     throw new InputError(acceptance.messages);

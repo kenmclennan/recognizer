@@ -6,11 +6,12 @@ import {
   entryFrom,
   finishedRecord,
   type PlannedChange,
+  PolicyRecommendations,
+  Rehearsal,
   Repository,
+  RepositoryRoot,
   type RunEntry,
   readScanFile,
-  recommendCards,
-  rehearsalChanges,
   type SetupChoices,
   type SetupEntry,
   type SetupStop,
@@ -21,7 +22,7 @@ import { RunLogAdapter } from "./adapters/filesystem/run-log-adapter.js";
 import { ScanDocumentsAdapter } from "./adapters/filesystem/scan-documents-adapter.js";
 import { installedScanners } from "./adapters/plugins/installed-scanners.js";
 import { type Io, onStop } from "./cli.js";
-import { configurationFor } from "./configuration-composition.js";
+import { ConfigurationComposition } from "./configuration-composition.js";
 import { detectLanguages } from "./detect.js";
 import { InputError } from "./errors.js";
 import { askedBy } from "./run-log.js";
@@ -155,13 +156,15 @@ export async function runApply(
   const { stop, release } = stopFor();
 
   try {
-    const outcome = await configurationFor(io).applySetup({
-      root,
-      changes,
-      stop,
-      onEvent: emit,
-      onEntry: (entry) => entries.push(runEntry(entry)),
-    });
+    const outcome = await new ConfigurationComposition(io)
+      .useCases()
+      .applySetup({
+        root,
+        changes,
+        stop,
+        onEvent: emit,
+        onEntry: (entry) => entries.push(runEntry(entry)),
+      });
 
     if (outcome.status === "refused") {
       throw new InputError([outcome.reason.trimEnd()]);
@@ -198,7 +201,7 @@ export async function runTry(
   const { stop, release } = stopFor();
 
   try {
-    const outcome = await configurationFor(io).trySetup({
+    const outcome = await new ConfigurationComposition(io).useCases().trySetup({
       root,
       changes,
       stop,
@@ -234,7 +237,7 @@ export async function runSetup(argv: string[], io: Io): Promise<number> {
   }
 
   const root = resolve(given ?? ".");
-  const configuration = configurationFor(io);
+  const configuration = new ConfigurationComposition(io).useCases();
   const scanOf = (file: string | undefined) =>
     file === undefined ? {} : { scan: readScan(io, file) };
 
@@ -271,12 +274,11 @@ export async function runSetup(argv: string[], io: Io): Promise<number> {
       throw new InputError(USAGE);
     }
 
-    const answer = recommendCards(
+    const answer = PolicyRecommendations.against(
       new PolicyAdapter(io),
-      root,
-      readJsonFile(io, values.input, "--input"),
+      RepositoryRoot.of(root),
       scansFor(io, root, values.scan),
-    );
+    ).recommend(readJsonFile(io, values.input, "--input"));
 
     io.stdout(`${JSON.stringify(answer, null, 2)}\n`);
 
@@ -293,7 +295,12 @@ export async function runSetup(argv: string[], io: Io): Promise<number> {
     const ok =
       verb === "apply"
         ? await runApply(io, root, built.changes, emit, argv)
-        : await runTry(io, root, rehearsalChanges(survey, built.changes), emit);
+        : await runTry(
+            io,
+            root,
+            Rehearsal.of(survey).changes(built.changes),
+            emit,
+          );
 
     return ok ? 0 : 1;
   }

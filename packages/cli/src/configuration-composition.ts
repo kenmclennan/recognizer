@@ -1,6 +1,6 @@
 import {
   type ConfigurationPorts,
-  configurationOver,
+  ConfigurationUseCases,
   type SetupScan,
   setupReadsOver,
 } from "@recognizer/core";
@@ -33,37 +33,42 @@ export const NO_SETUP_SCAN: SetupScan = {
   }),
 };
 
-export function configurationPorts(
-  io: Io,
-  options: ConfigurationOptions = {},
-): ConfigurationPorts {
-  const own =
-    options.environment === undefined
-      ? io
-      : environmentIo(io, options.environment);
+export class ConfigurationComposition {
+  constructor(
+    private readonly io: Io,
+    private readonly options: ConfigurationOptions = {},
+  ) {}
 
-  return {
-    files: new SetupFilesAdapter(own),
-    listing: new RepositoryFilesAdapter(own),
-    plugins: new SurveyPluginsAdapter(own),
-    assistant: new AssistantAdapter(own),
-    scan: options.scan ?? NO_SETUP_SCAN,
-    keys: new ConfigKeysAdapter(),
-    keyedText: new YamlKeyedTextAdapter(),
-    keyOwners: new KeyOwnersAdapter(own),
-    config: new ConfigAdapter(own, "all"),
-    policy: new PolicyAdapter(own),
-    programs: new ProgramsAdapter(own),
-    lock: new ScanLockAdapter(own),
-    clock: new ClockAdapter(own),
-    reads: setupReadsOver({
-      plugins: pluginPorts(own),
-      scanners: new ScannersAdapter(own),
-    }),
-    version: packageVersion(),
-  };
-}
+  ports(): ConfigurationPorts {
+    const own =
+      this.options.environment === undefined
+        ? this.io
+        : environmentIo(this.io, this.options.environment);
 
-export function configurationFor(io: Io, options: ConfigurationOptions = {}) {
-  return configurationOver(configurationPorts(io, options));
+    return {
+      files: new SetupFilesAdapter(own),
+      listing: new RepositoryFilesAdapter(own),
+      plugins: new SurveyPluginsAdapter(own),
+      assistant: new AssistantAdapter(own),
+      scan: this.options.scan ?? NO_SETUP_SCAN,
+      keys: new ConfigKeysAdapter(),
+      keyedText: new YamlKeyedTextAdapter(),
+      keyOwners: new KeyOwnersAdapter(own),
+      config: new ConfigAdapter(own, "all"),
+      policy: new PolicyAdapter(own),
+      programs: new ProgramsAdapter(own),
+      lock: new ScanLockAdapter(own),
+      clock: new ClockAdapter(own),
+      reads: setupReadsOver({
+        plugins: pluginPorts(own),
+        scanners: new ScannersAdapter(own),
+      }),
+      json: JSON,
+      version: packageVersion(),
+    };
+  }
+
+  useCases(): ConfigurationUseCases {
+    return new ConfigurationUseCases(this.ports());
+  }
 }

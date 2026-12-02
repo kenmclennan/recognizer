@@ -1,8 +1,8 @@
 import {
-  compileKeySchema,
+  KeyPublicationService,
   type KeySchema,
+  KeySchemas,
   type PublishedKeys,
-  publishedFor,
 } from "@recognizer/core";
 import { KeyOwnersAdapter } from "./adapters/plugins/key-owners-adapter.js";
 import type { Io } from "./cli.js";
@@ -42,7 +42,7 @@ export function parseKeySchema(
   const schema = parsed as KeySchema;
 
   try {
-    compileKeySchema(schema);
+    KeySchemas.of([schema]).compile();
   } catch (error) {
     return { reason: (error as Error).message };
   }
@@ -51,5 +51,8 @@ export function parseKeySchema(
 }
 
 export function loadKeys(io: Io, root: string): PublishedKeys {
-  return publishedFor("config", new KeyOwnersAdapter(io), root);
+  return new KeyPublicationService(new KeyOwnersAdapter(io)).publishedFor(
+    "config",
+    root,
+  );
 }

@@ -249,7 +249,7 @@ describe("the CLI holds no plugin logic", () => {
     const parse = readFileSync(join(SRC, "config-parse.ts"), "utf8");
     const retired = readFileSync(join(SRC, "config-retired.ts"), "utf8");
 
-    expect(parse.includes("acceptConfig")).toBe(true);
+    expect(parse.includes("AcceptConfigUseCase")).toBe(true);
     expect(parse.includes("readsAnyConfig")).toBe(true);
     expect(rules.test(parse)).toBe(false);
     expect(/\bfunction\b/.test(retired)).toBe(false);

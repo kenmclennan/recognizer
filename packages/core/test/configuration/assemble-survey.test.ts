@@ -5,10 +5,11 @@ import { describe, expect, it } from "vitest";
 import {
   type AnsweredRunner,
   type AnsweredTool,
-  assembleRunners,
-  folderSlug,
+  FolderSlug,
   type PluginAnswer,
+  RepositoryRoot,
   type SurveyAnswer,
+  SurveyAnswers,
 } from "../../src/index.js";
 
 const REPO = join(
@@ -82,23 +83,20 @@ describe("recognizer setup survey", () => {
     expect(rows.some((row) => row.name.startsWith("."))).toBe(true);
 
     for (const row of rows) {
-      expect(folderSlug(row.name)).toBe(row.slug);
+      expect(FolderSlug.of(row.name).text()).toBe(row.slug);
     }
   });
 });
 
 describe("assembling the survey answers", () => {
-  const ROOT = "/work/loom";
+  const ROOT = RepositoryRoot.of("/work/loom");
 
   it("orders answers by order and then by plugin name", () => {
-    const assembled = assembleRunners(
-      [
-        answered("b", 2, { runners: [runner("two", "two/package.json")] }),
-        answered("z", 1, { runners: [runner("zed", "zed/package.json")] }),
-        answered("a", 2, { runners: [runner("one", "one/package.json")] }),
-      ],
-      ROOT,
-    );
+    const assembled = SurveyAnswers.of([
+      answered("b", 2, { runners: [runner("two", "two/package.json")] }),
+      answered("z", 1, { runners: [runner("zed", "zed/package.json")] }),
+      answered("a", 2, { runners: [runner("one", "one/package.json")] }),
+    ]).assembled(ROOT);
 
     expect(assembled.runners.map((one) => one.name)).toEqual([
       "zed",
@@ -108,20 +106,16 @@ describe("assembling the survey answers", () => {
   });
 
   it("names a collision across plugins and the suite names already taken", () => {
-    const assembled = assembleRunners(
-      [
-        answered("a", 1, { runners: [runner("loom", "loom/package.json")] }),
-        answered("b", 2, {
-          runners: [
-            runner("loom", "loom/Cargo.toml", { language: "rust" }),
-            runner("src-app", "src-app/Cargo.toml", { language: "rust" }),
-            runner("taken", "taken/Cargo.toml", { language: "rust" }),
-          ],
-        }),
-      ],
-      ROOT,
-      new Set(["taken"]),
-    );
+    const assembled = SurveyAnswers.of([
+      answered("a", 1, { runners: [runner("loom", "loom/package.json")] }),
+      answered("b", 2, {
+        runners: [
+          runner("loom", "loom/Cargo.toml", { language: "rust" }),
+          runner("src-app", "src-app/Cargo.toml", { language: "rust" }),
+          runner("taken", "taken/Cargo.toml", { language: "rust" }),
+        ],
+      }),
+    ]).assembled(ROOT, new Set(["taken"]));
 
     expect(assembled.runners.map((one) => one.name)).toEqual([
       "loom",
@@ -132,17 +126,14 @@ describe("assembling the survey answers", () => {
   });
 
   it("substitutes up and slug for a runner at the root and at depth 2", () => {
-    const assembled = assembleRunners(
-      [
-        answered("a", 1, {
-          runners: [
-            runner(".", "package.json"),
-            runner("tools/web", "tools/web/package.json"),
-          ],
-        }),
-      ],
-      "/work/repository",
-    );
+    const assembled = SurveyAnswers.of([
+      answered("a", 1, {
+        runners: [
+          runner(".", "package.json"),
+          runner("tools/web", "tools/web/package.json"),
+        ],
+      }),
+    ]).assembled(RepositoryRoot.of("/work/repository"));
     const [root, deep] = assembled.runners;
 
     expect(root?.name).toBe("repository");
@@ -162,55 +153,46 @@ describe("assembling the survey answers", () => {
   });
 
   it("collapses a doubled brace and keeps the single one", () => {
-    const assembled = assembleRunners(
-      [
-        answered("a", 1, {
-          runners: [
-            runner("app", "app/package.json", {
-              command: "echo {{literal}} {slug}",
-            }),
-          ],
-        }),
-      ],
-      ROOT,
-    );
+    const assembled = SurveyAnswers.of([
+      answered("a", 1, {
+        runners: [
+          runner("app", "app/package.json", {
+            command: "echo {{literal}} {slug}",
+          }),
+        ],
+      }),
+    ]).assembled(ROOT);
 
     expect(assembled.runners[0]?.command).toBe("echo {literal} app");
   });
 
   it("maps needed_by from the from values to the runner names", () => {
-    const assembled = assembleRunners(
-      [
-        answered("a", 1, {
-          runners: [
-            runner("engine", "engine/package.json"),
-            runner("app", "app/package.json"),
-          ],
-          tools: [tool("cov", ["engine/package.json", "app/package.json"])],
-        }),
-      ],
-      ROOT,
-    );
+    const assembled = SurveyAnswers.of([
+      answered("a", 1, {
+        runners: [
+          runner("engine", "engine/package.json"),
+          runner("app", "app/package.json"),
+        ],
+        tools: [tool("cov", ["engine/package.json", "app/package.json"])],
+      }),
+    ]).assembled(ROOT);
 
     expect(assembled.tools[0]?.needed_by).toEqual(["engine", "app"]);
   });
 
   it("resolves a placeholder in a tool against its one runner", () => {
-    const assembled = assembleRunners(
-      [
-        answered("a", 1, {
-          runners: [runner("tools/web", "tools/web/package.json")],
-          tools: [
-            tool("cov", ["tools/web/package.json"], {
-              installs: "cd {up} && install {slug}",
-              command: ["install", "{slug}", "{up}"],
-              prepare: [["mkdir", "{up}x"]],
-            }),
-          ],
-        }),
-      ],
-      ROOT,
-    );
+    const assembled = SurveyAnswers.of([
+      answered("a", 1, {
+        runners: [runner("tools/web", "tools/web/package.json")],
+        tools: [
+          tool("cov", ["tools/web/package.json"], {
+            installs: "cd {up} && install {slug}",
+            command: ["install", "{slug}", "{up}"],
+            prepare: [["mkdir", "{up}x"]],
+          }),
+        ],
+      }),
+    ]).assembled(ROOT);
 
     expect(assembled.tools[0]).toMatchObject({
       installs: "cd ../../ && install web",
@@ -220,41 +202,32 @@ describe("assembling the survey answers", () => {
   });
 
   it("rejects an unknown brace, a duplicate from and a placeholder in a tool needed by two runners", () => {
-    const unknown = assembleRunners(
-      [
-        answered("a", 1, {
-          runners: [runner("app", "app/package.json", { command: "x {nope}" })],
-        }),
-      ],
-      ROOT,
-    );
-    const duplicate = assembleRunners(
-      [
-        answered("a", 1, {
-          runners: [
-            runner("app", "app/package.json"),
-            runner("app2", "app/package.json"),
-          ],
-        }),
-      ],
-      ROOT,
-    );
-    const shared = assembleRunners(
-      [
-        answered("a", 1, {
-          runners: [
-            runner("engine", "engine/package.json"),
-            runner("app", "app/package.json"),
-          ],
-          tools: [
-            tool("cov", ["engine/package.json", "app/package.json"], {
-              command: ["install", "{slug}"],
-            }),
-          ],
-        }),
-      ],
-      ROOT,
-    );
+    const unknown = SurveyAnswers.of([
+      answered("a", 1, {
+        runners: [runner("app", "app/package.json", { command: "x {nope}" })],
+      }),
+    ]).assembled(ROOT);
+    const duplicate = SurveyAnswers.of([
+      answered("a", 1, {
+        runners: [
+          runner("app", "app/package.json"),
+          runner("app2", "app/package.json"),
+        ],
+      }),
+    ]).assembled(ROOT);
+    const shared = SurveyAnswers.of([
+      answered("a", 1, {
+        runners: [
+          runner("engine", "engine/package.json"),
+          runner("app", "app/package.json"),
+        ],
+        tools: [
+          tool("cov", ["engine/package.json", "app/package.json"], {
+            command: ["install", "{slug}"],
+          }),
+        ],
+      }),
+    ]).assembled(ROOT);
 
     for (const one of [unknown, duplicate, shared]) {
       expect(one.runners).toEqual([]);
@@ -273,47 +246,33 @@ describe("assembling the survey answers", () => {
 
   it("passes runner settings through unchanged and refuses reserved or braced ones", () => {
     const settings = { runner: "vitest" };
-    const kept = assembleRunners(
-      [
-        answered("a", 1, {
-          runners: [runner("app", "app/package.json", { settings })],
-        }),
-      ],
-      ROOT,
-    );
-    const reserved = assembleRunners(
-      [
-        answered("b", 2, {
-          runners: [
-            runner("x", "x/package.json", { settings: { language: "rust" } }),
-          ],
-        }),
-      ],
-      ROOT,
-    );
-    const braced = assembleRunners(
-      [
-        answered("c", 3, {
-          runners: [
-            runner("y", "y/package.json", { settings: { runner: "{x}" } }),
-          ],
-        }),
-      ],
-      ROOT,
-    );
-    const mixed = assembleRunners(
-      [
-        answered("a", 1, {
-          runners: [runner("app", "app/package.json", { settings })],
-        }),
-        answered("b", 2, {
-          runners: [
-            runner("x", "x/package.json", { settings: { env: "FOO" } }),
-          ],
-        }),
-      ],
-      ROOT,
-    );
+    const kept = SurveyAnswers.of([
+      answered("a", 1, {
+        runners: [runner("app", "app/package.json", { settings })],
+      }),
+    ]).assembled(ROOT);
+    const reserved = SurveyAnswers.of([
+      answered("b", 2, {
+        runners: [
+          runner("x", "x/package.json", { settings: { language: "rust" } }),
+        ],
+      }),
+    ]).assembled(ROOT);
+    const braced = SurveyAnswers.of([
+      answered("c", 3, {
+        runners: [
+          runner("y", "y/package.json", { settings: { runner: "{x}" } }),
+        ],
+      }),
+    ]).assembled(ROOT);
+    const mixed = SurveyAnswers.of([
+      answered("a", 1, {
+        runners: [runner("app", "app/package.json", { settings })],
+      }),
+      answered("b", 2, {
+        runners: [runner("x", "x/package.json", { settings: { env: "FOO" } })],
+      }),
+    ]).assembled(ROOT);
 
     expect(kept.runners[0]?.settings).toEqual(settings);
     expect(reserved.runners).toEqual([]);
@@ -328,20 +287,17 @@ describe("assembling the survey answers", () => {
   });
 
   it("fills placeholders in a runner's settings", () => {
-    const assembled = assembleRunners(
-      [
-        answered("a", 1, {
-          runners: [
-            runner("engine/web", "engine/web/package.json", {
-              settings: {
-                "coverage.path": ".recognizer/cache/coverage/{slug}/lcov.info",
-              },
-            }),
-          ],
-        }),
-      ],
-      ROOT,
-    );
+    const assembled = SurveyAnswers.of([
+      answered("a", 1, {
+        runners: [
+          runner("engine/web", "engine/web/package.json", {
+            settings: {
+              "coverage.path": ".recognizer/cache/coverage/{slug}/lcov.info",
+            },
+          }),
+        ],
+      }),
+    ]).assembled(ROOT);
 
     expect(assembled.runners[0]?.settings).toEqual({
       "coverage.path": ".recognizer/cache/coverage/web/lcov.info",
@@ -350,14 +306,11 @@ describe("assembling the survey answers", () => {
 
   it("refuses a key that is a prefix of another", () => {
     const withSettings = (settings: Record<string, string>) =>
-      assembleRunners(
-        [
-          answered("a", 1, {
-            runners: [runner("x", "x/package.json", { settings })],
-          }),
-        ],
-        ROOT,
-      );
+      SurveyAnswers.of([
+        answered("a", 1, {
+          runners: [runner("x", "x/package.json", { settings })],
+        }),
+      ]).assembled(ROOT);
     const prefixed = withSettings({ coverage: "a", "coverage.path": "b" });
     const siblings = withSettings({
       "coverage.path": "a",
@@ -375,16 +328,11 @@ describe("assembling the survey answers", () => {
   it("carries a published suite key through settings", () => {
     const keys = [{ key: "tests.<name>.shard", values: ["a", "b"] }];
     const withSettings = (settings: Record<string, string>) =>
-      assembleRunners(
-        [
-          answered("a", 1, {
-            runners: [runner("x", "x/package.json", { settings })],
-          }),
-        ],
-        ROOT,
-        new Set(),
-        keys,
-      );
+      SurveyAnswers.of([
+        answered("a", 1, {
+          runners: [runner("x", "x/package.json", { settings })],
+        }),
+      ]).assembled(ROOT, new Set(), keys);
     const kept = withSettings({ shard: "a" });
     const outside = withSettings({ shard: "c" });
 
@@ -398,38 +346,32 @@ describe("assembling the survey answers", () => {
   });
 
   it("carries a tool of any kind through to the survey unchanged", () => {
-    const assembled = assembleRunners(
-      [
-        answered("a", 1, {
-          runners: [runner("app", "app/package.json")],
-          tools: [tool("cov", ["app/package.json"], { kind: "yarn" })],
-        }),
-      ],
-      ROOT,
-    );
+    const assembled = SurveyAnswers.of([
+      answered("a", 1, {
+        runners: [runner("app", "app/package.json")],
+        tools: [tool("cov", ["app/package.json"], { kind: "yarn" })],
+      }),
+    ]).assembled(ROOT);
 
     expect(assembled.tools[0]?.kind).toBe("yarn");
   });
 
   it("keeps the first plugin's runners when one fails and one answers an invalid document", () => {
-    const assembled = assembleRunners(
-      [
-        answered("first", 1, {
-          runners: [runner("engine", "engine/package.json")],
-          notes: [{ language: "typescript", directory: "engine", text: "n" }],
-        }),
-        {
-          plugin: "second",
-          order: 2,
-          language: "rust",
-          failure: "second exited 3",
-        },
-        answered("third", 3, {
-          runners: [runner("bad", "bad/package.json", { command: "{x}" })],
-        }),
-      ],
-      ROOT,
-    );
+    const assembled = SurveyAnswers.of([
+      answered("first", 1, {
+        runners: [runner("engine", "engine/package.json")],
+        notes: [{ language: "typescript", directory: "engine", text: "n" }],
+      }),
+      {
+        plugin: "second",
+        order: 2,
+        language: "rust",
+        failure: "second exited 3",
+      },
+      answered("third", 3, {
+        runners: [runner("bad", "bad/package.json", { command: "{x}" })],
+      }),
+    ]).assembled(ROOT);
 
     expect(assembled.runners.map((one) => one.name)).toEqual(["engine"]);
     expect(assembled.notes.map((note) => note.text)).toEqual([
@@ -465,12 +407,10 @@ describe("assembling the survey answers", () => {
     }
 
     it("accepts the last published format and the first", () => {
-      const assembled = assembleRunners(
-        [withFormat("a", 1, "jacoco"), withFormat("b", 2, "lcov")],
-        ROOT,
-        new Set(),
-        FORMATS,
-      );
+      const assembled = SurveyAnswers.of([
+        withFormat("a", 1, "jacoco"),
+        withFormat("b", 2, "lcov"),
+      ]).assembled(ROOT, new Set(), FORMATS);
 
       expect(
         assembled.runners.map((one) => one.settings?.["coverage.format"]),
@@ -479,12 +419,9 @@ describe("assembling the survey answers", () => {
     });
 
     it("refuses a format no sensor publishes with one note", () => {
-      const assembled = assembleRunners(
-        [withFormat("vitest-scanner", 1, "cobertura")],
-        ROOT,
-        new Set(),
-        FORMATS,
-      );
+      const assembled = SurveyAnswers.of([
+        withFormat("vitest-scanner", 1, "cobertura"),
+      ]).assembled(ROOT, new Set(), FORMATS);
 
       expect(assembled.runners).toEqual([]);
       expect(assembled.notes).toEqual([
@@ -497,53 +434,47 @@ describe("assembling the survey answers", () => {
     });
 
     it("judges against a published list of one", () => {
-      const assembled = assembleRunners(
-        [withFormat("a", 1, "lcov"), withFormat("b", 2, "jacoco")],
-        ROOT,
-        new Set(),
-        [{ key: "tests.<name>.coverage.format", values: ["lcov"] }],
-      );
+      const assembled = SurveyAnswers.of([
+        withFormat("a", 1, "lcov"),
+        withFormat("b", 2, "jacoco"),
+      ]).assembled(ROOT, new Set(), [
+        { key: "tests.<name>.coverage.format", values: ["lcov"] },
+      ]);
 
       expect(assembled.runners.map((one) => one.name)).toEqual(["a"]);
       expect(assembled.notes).toHaveLength(1);
     });
 
     it("checks nothing when nothing is published", () => {
-      const assembled = assembleRunners(
-        [withFormat("a", 1, "cobertura")],
-        ROOT,
-        new Set(),
-        null,
-      );
+      const assembled = SurveyAnswers.of([
+        withFormat("a", 1, "cobertura"),
+      ]).assembled(ROOT, new Set(), null);
 
       expect(assembled.runners).toHaveLength(1);
       expect(assembled.notes).toEqual([]);
     });
 
     it("refuses the answer naming only the runner whose format is unread", () => {
-      const assembled = assembleRunners(
-        [
-          answered("a", 1, {
-            runners: [
-              runner("one", "one/package.json", {
-                settings: {
-                  "coverage.path": "c",
-                  "coverage.format": "lcov",
-                },
-              }),
-              runner("two", "two/package.json", {
-                settings: {
-                  "coverage.path": "c",
-                  "coverage.format": "cobol",
-                },
-              }),
-            ],
-          }),
-        ],
-        ROOT,
-        new Set(),
-        [{ key: "tests.<name>.coverage.format", values: ["lcov", "jacoco"] }],
-      );
+      const assembled = SurveyAnswers.of([
+        answered("a", 1, {
+          runners: [
+            runner("one", "one/package.json", {
+              settings: {
+                "coverage.path": "c",
+                "coverage.format": "lcov",
+              },
+            }),
+            runner("two", "two/package.json", {
+              settings: {
+                "coverage.path": "c",
+                "coverage.format": "cobol",
+              },
+            }),
+          ],
+        }),
+      ]).assembled(ROOT, new Set(), [
+        { key: "tests.<name>.coverage.format", values: ["lcov", "jacoco"] },
+      ]);
 
       expect(assembled.runners).toEqual([]);
       expect(assembled.notes).toHaveLength(1);
@@ -553,12 +484,10 @@ describe("assembling the survey answers", () => {
     });
 
     it("lists the good runner and refuses the other plugin in one note", () => {
-      const assembled = assembleRunners(
-        [withFormat("good", 1, "lcov"), withFormat("bad", 2, "cobertura")],
-        ROOT,
-        new Set(),
-        FORMATS,
-      );
+      const assembled = SurveyAnswers.of([
+        withFormat("good", 1, "lcov"),
+        withFormat("bad", 2, "cobertura"),
+      ]).assembled(ROOT, new Set(), FORMATS);
 
       expect(assembled.runners.map((one) => one.name)).toEqual(["good"]);
       expect(assembled.notes).toHaveLength(1);

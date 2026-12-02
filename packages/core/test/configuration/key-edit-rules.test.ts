@@ -2,29 +2,17 @@ import { describe, expect, it } from "vitest";
 import {
   CORE_KEYS,
   ConfigKey,
-  descentRefusal,
-  dropsEmptyHolder,
-  forbidRuleRemoval,
-  forbidRuleText,
-  keyIsSectionRefusal,
-  notAListRefusal,
-  notASectionRefusal,
-  occupantRefusal,
-  publish,
-  resolveKey,
-  resolveSection,
-  retiredUnsetDecision,
-  retiredWriteRefusal,
-  sectionUnsetRefusal,
-  stepsFor,
-  switchesToMap,
-  unreachableRefusal,
-  valueCountRefusal,
+  EditedKey,
+  ExistingNode,
+  ForbidRuleValue,
+  KeyEditRules,
+  KeySchemas,
 } from "../../src/index.js";
 import { STRUCTURE_KEYS } from "./structure-manifest.js";
 
-const published = publish([CORE_KEYS, STRUCTURE_KEYS], "config");
+const published = KeySchemas.of([CORE_KEYS, STRUCTURE_KEYS]).publish("config");
 const RETIRED = "sensors.structure.hub_threshold";
+const rules = KeyEditRules.over(published);
 
 describe("key paths", () => {
   it("refuses a key path with an empty segment", () => {
@@ -59,12 +47,12 @@ describe("key paths", () => {
 describe("resolving a key or section", () => {
   it("finds a published key", () => {
     expect(
-      "found" in resolveKey(published, ["sensors", "structure", "enabled"]),
+      "found" in rules.resolveKey(["sensors", "structure", "enabled"]),
     ).toBe(false);
   });
 
   it("flags a path that names a section as a section, not a key", () => {
-    const resolved = resolveKey(published, ["sensors", "mine"]);
+    const resolved = rules.resolveKey(["sensors", "mine"]);
 
     expect(resolved).toEqual({
       reason: "sensors.mine is a section, not a key",
@@ -73,14 +61,14 @@ describe("resolving a key or section", () => {
   });
 
   it("does not flag an unknown path as a section", () => {
-    const resolved = resolveKey(published, ["nonsense"]);
+    const resolved = rules.resolveKey(["nonsense"]);
 
     expect("isSection" in resolved && resolved.isSection).toBe(false);
   });
 
   it("refuses a key given where a section is wanted", () => {
     const typed = ["sensors", "structure", "duplication", "threshold"];
-    const resolved = resolveSection(published, typed.join("."), typed);
+    const resolved = rules.resolveSection(typed.join("."), typed);
 
     expect(resolved).toEqual({
       reason: `${typed.join(".")} is a key, not a section; remove it with --unset`,
@@ -88,49 +76,55 @@ describe("resolving a key or section", () => {
   });
 
   it("states the key-is-section text", () => {
-    expect(keyIsSectionRefusal("a.b")).toBe("a.b is a section, not a key");
+    expect(EditedKey.of("a.b").sectionRefusal()).toBe(
+      "a.b is a section, not a key",
+    );
   });
 });
 
 describe("retired keys", () => {
   it("refuses a write to a retired key that resolves", () => {
-    expect(retiredWriteRefusal(RETIRED, true)).toContain("was removed");
+    expect(EditedKey.of(RETIRED).retiredWriteRefusal(true)).toContain(
+      "was removed",
+    );
   });
 
   it("refuses a write beneath a retired path", () => {
-    expect(retiredWriteRefusal(`${RETIRED}.x`, false)).toContain("was removed");
+    expect(EditedKey.of(`${RETIRED}.x`).retiredWriteRefusal(false)).toContain(
+      "was removed",
+    );
   });
 
   it("does not refuse the exact retired path when it does not resolve", () => {
-    expect(retiredWriteRefusal(RETIRED, true)).not.toBeNull();
-    expect(retiredWriteRefusal(RETIRED, false)).toBeNull();
+    expect(EditedKey.of(RETIRED).retiredWriteRefusal(true)).not.toBeNull();
+    expect(EditedKey.of(RETIRED).retiredWriteRefusal(false)).toBeNull();
   });
 
   it("does not refuse a key that is not retired", () => {
-    expect(retiredWriteRefusal("nonsense", true)).toBeNull();
+    expect(EditedKey.of("nonsense").retiredWriteRefusal(true)).toBeNull();
   });
 
   it("unsets the exact retired path with no value", () => {
-    expect(retiredUnsetDecision(RETIRED, undefined)).toEqual({
+    expect(EditedKey.of(RETIRED).retiredUnsetDecision(undefined)).toEqual({
       kind: "unset-retired",
       path: ["sensors", "structure", "hub_threshold"],
     });
   });
 
   it("refuses the exact retired path with a value", () => {
-    const decision = retiredUnsetDecision(RETIRED, "3");
+    const decision = EditedKey.of(RETIRED).retiredUnsetDecision("3");
 
     expect(decision.kind).toBe("refused");
   });
 
   it("refuses a path beneath a retired path", () => {
-    expect(retiredUnsetDecision(`${RETIRED}.x`, undefined).kind).toBe(
-      "refused",
-    );
+    expect(
+      EditedKey.of(`${RETIRED}.x`).retiredUnsetDecision(undefined).kind,
+    ).toBe("refused");
   });
 
   it("decides nothing for a key that is not retired", () => {
-    expect(retiredUnsetDecision("nonsense", undefined)).toEqual({
+    expect(EditedKey.of("nonsense").retiredUnsetDecision(undefined)).toEqual({
       kind: "none",
     });
   });
@@ -138,74 +132,86 @@ describe("retired keys", () => {
 
 describe("value counts", () => {
   it("refuses a set on a multi key", () => {
-    expect(valueCountRefusal("set", "k", true)).toBe(
+    expect(EditedKey.of("k").valueCountRefusal("set", true)).toBe(
       "k holds a list; add an item with --add",
     );
-    expect(valueCountRefusal("set", "k", false)).toBeNull();
+    expect(EditedKey.of("k").valueCountRefusal("set", false)).toBeNull();
   });
 
   it("refuses an add on a single key", () => {
-    expect(valueCountRefusal("add", "k", false)).toBe(
+    expect(EditedKey.of("k").valueCountRefusal("add", false)).toBe(
       "k holds one value; set it without --add",
     );
-    expect(valueCountRefusal("add", "k", true)).toBeNull();
+    expect(EditedKey.of("k").valueCountRefusal("add", true)).toBeNull();
   });
 
   it("refuses an unset with a value on a single key", () => {
-    expect(valueCountRefusal("unset", "k", false)).toBe(
+    expect(EditedKey.of("k").valueCountRefusal("unset", false)).toBe(
       "k holds one value; unset it without a value",
     );
-    expect(valueCountRefusal("unset", "k", true)).toBeNull();
+    expect(EditedKey.of("k").valueCountRefusal("unset", true)).toBeNull();
   });
 });
 
 describe("what already occupies a key", () => {
   it("names --remove-section when a section is there", () => {
-    expect(occupantRefusal("k", "section", false)).toBe(
+    expect(ExistingNode.of("section").occupantRefusal("k", false)).toBe(
       "k is a section; remove it with --remove-section first",
     );
   });
 
   it("names --unset when a list is there", () => {
-    expect(occupantRefusal("k", "list", false)).toBe(
+    expect(ExistingNode.of("list").occupantRefusal("k", false)).toBe(
       "k is a list; remove it with --unset first",
     );
   });
 
   it("allows an empty or scalar occupant and a switch to a map", () => {
-    expect(occupantRefusal("k", "empty", false)).toBeNull();
-    expect(occupantRefusal("k", "scalar", false)).toBeNull();
-    expect(occupantRefusal("k", "section", true)).toBeNull();
+    expect(ExistingNode.of("empty").occupantRefusal("k", false)).toBeNull();
+    expect(ExistingNode.of("scalar").occupantRefusal("k", false)).toBeNull();
+    expect(ExistingNode.of("section").occupantRefusal("k", true)).toBeNull();
   });
 
   it("switches to a map only for a section holding a boolean under warnings", () => {
     const typed = ["sensors", "structure", "warnings", "cycle"];
-    const steps = stepsFor(published, typed);
+    const steps = rules.stepsFor(typed);
 
-    expect(switchesToMap("section", "boolean", steps)).toBe(true);
-    expect(switchesToMap("scalar", "boolean", steps)).toBe(false);
-    expect(switchesToMap("section", "string", steps)).toBe(false);
+    expect(ExistingNode.of("section").switchesToMap("boolean", steps)).toBe(
+      true,
+    );
+    expect(ExistingNode.of("scalar").switchesToMap("boolean", steps)).toBe(
+      false,
+    );
+    expect(ExistingNode.of("section").switchesToMap("string", steps)).toBe(
+      false,
+    );
     expect(
-      switchesToMap("section", "boolean", stepsFor(published, ["a", "b"])),
+      ExistingNode.of("section").switchesToMap(
+        "boolean",
+        rules.stepsFor(["a", "b"]),
+      ),
     ).toBe(false);
   });
 
   it("states the not-a-list text", () => {
-    expect(notAListRefusal("k", "scalar")).toBe("k is a scalar, not a list");
+    expect(ExistingNode.of("scalar").notAListRefusal("k")).toBe(
+      "k is a scalar, not a list",
+    );
   });
 
   it("states the not-a-section text", () => {
-    expect(notASectionRefusal("s", "list")).toBe("s is a list, not a section");
+    expect(ExistingNode.of("list").notASectionRefusal("s")).toBe(
+      "s is a list, not a section",
+    );
   });
 });
 
 describe("descent and unreachable texts", () => {
   it("names the subject when the parent path is empty", () => {
     expect(
-      descentRefusal({
+      ExistingNode.of("scalar").descentRefusal({
         parent: "",
         subject: "config",
-        found: "scalar",
         wantsList: false,
       }),
     ).toBe("the config is a scalar, not a section");
@@ -213,25 +219,28 @@ describe("descent and unreachable texts", () => {
 
   it("names the dotted parent when it is not empty", () => {
     expect(
-      descentRefusal({
+      ExistingNode.of("section").descentRefusal({
         parent: "a.b",
         subject: "policy",
-        found: "section",
         wantsList: true,
       }),
     ).toBe("a.b is a section, not a list of entries");
   });
 
   it("states each unreachable text", () => {
-    expect(unreachableRefusal("set", "k")).toBe("k cannot be set here");
-    expect(unreachableRefusal("add", "k")).toBe("k cannot be added to here");
-    expect(unreachableRefusal("add-section", "k")).toBe(
+    expect(EditedKey.of("k").unreachableRefusal("set")).toBe(
+      "k cannot be set here",
+    );
+    expect(EditedKey.of("k").unreachableRefusal("add")).toBe(
+      "k cannot be added to here",
+    );
+    expect(EditedKey.of("k").unreachableRefusal("add-section")).toBe(
       "k cannot be added here",
     );
   });
 
   it("states the unset-of-section text", () => {
-    expect(sectionUnsetRefusal("k")).toBe(
+    expect(EditedKey.of("k").sectionUnsetRefusal()).toBe(
       "k is a section; remove it with --remove-section",
     );
   });
@@ -239,25 +248,33 @@ describe("descent and unreachable texts", () => {
 
 describe("policy forbid rules and emptied holders", () => {
   it("removes a forbid rule written with or without the prefix on a policy list", () => {
-    expect(forbidRuleRemoval("policy", "forbid", "list", "forbid={}")).toBe(
-      true,
-    );
-    expect(forbidRuleRemoval("policy", "forbid", "list", "{}")).toBe(true);
+    expect(
+      ForbidRuleValue.of("forbid={}").isRemovalFrom("policy", "forbid", "list"),
+    ).toBe(true);
+    expect(
+      ForbidRuleValue.of("{}").isRemovalFrom("policy", "forbid", "list"),
+    ).toBe(true);
   });
 
   it("does not treat the same raw as a forbid rule on a config subject", () => {
-    expect(forbidRuleRemoval("config", "forbid", "list", "{}")).toBe(false);
-    expect(forbidRuleRemoval("policy", "forbid", "list", "x")).toBe(false);
-    expect(forbidRuleRemoval("policy", "forbid", "scalar", "{}")).toBe(false);
+    expect(
+      ForbidRuleValue.of("{}").isRemovalFrom("config", "forbid", "list"),
+    ).toBe(false);
+    expect(
+      ForbidRuleValue.of("x").isRemovalFrom("policy", "forbid", "list"),
+    ).toBe(false);
+    expect(
+      ForbidRuleValue.of("{}").isRemovalFrom("policy", "forbid", "scalar"),
+    ).toBe(false);
   });
 
   it("strips the forbid prefix", () => {
-    expect(forbidRuleText("forbid={}")).toBe("{}");
-    expect(forbidRuleText("{}")).toBe("{}");
+    expect(ForbidRuleValue.of("forbid={}").rule()).toBe("{}");
+    expect(ForbidRuleValue.of("{}").rule()).toBe("{}");
   });
 
   it("drops an emptied holder under warnings", () => {
-    const steps = stepsFor(published, [
+    const steps = rules.stepsFor([
       "sensors",
       "structure",
       "warnings",
@@ -265,16 +282,16 @@ describe("policy forbid rules and emptied holders", () => {
       "limit",
     ]);
 
-    expect(dropsEmptyHolder(steps)).toBe(true);
+    expect(steps.dropsEmptyHolder()).toBe(true);
   });
 
   it("drops an emptied holder for a describer root", () => {
-    expect(dropsEmptyHolder(stepsFor(published, ["describer", "model"]))).toBe(
+    expect(rules.stepsFor(["describer", "model"]).dropsEmptyHolder()).toBe(
       true,
     );
   });
 
   it("keeps an emptied holder elsewhere", () => {
-    expect(dropsEmptyHolder(stepsFor(published, ["a", "b"]))).toBe(false);
+    expect(rules.stepsFor(["a", "b"]).dropsEmptyHolder()).toBe(false);
   });
 });

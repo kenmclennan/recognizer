@@ -2,13 +2,8 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { recommendCards } from "../../src/application/configuration/internal/recommend-cards.js";
-import {
-  type PolicyCard,
-  parseCard,
-  policyCommands,
-  Repository,
-} from "../../src/index.js";
+import { PolicyRecommendations } from "../../src/domain/configuration/policy-recommendations.value-object.js";
+import { ProposedCard, Repository, RepositoryRoot } from "../../src/index.js";
 import { FakePolicyRepository } from "../fakes/fake-policy-repository.js";
 import { repositoryFromScan } from "./scan-fixture.js";
 
@@ -55,17 +50,17 @@ describe("setup recommend", () => {
       { kind: "entry", paths: ["src/main.ts"], why: "w", based_on: "b" },
       forbid(["ui/**"], ["db/**", "net/**"]),
       forbid(["ui/**"], ["db/**"], true),
-    ].map((card) => parseCard(card) as PolicyCard);
+    ].map((card) => ProposedCard.parse(card));
 
     expect(cards.every((card) => card !== null)).toBe(true);
-    expect(policyCommands(cards[0] as PolicyCard)).toEqual([
+    expect((cards[0] as ProposedCard).commands()).toEqual([
       ["recognizer", "policy", "--add", "ignore", "a/*"],
       ["recognizer", "policy", "--add", "ignore", "b/*"],
     ]);
-    expect(policyCommands(cards[1] as PolicyCard)).toEqual([
+    expect((cards[1] as ProposedCard).commands()).toEqual([
       ["recognizer", "policy", "--add", "entry", "src/main.ts"],
     ]);
-    expect(policyCommands(cards[2] as PolicyCard)).toEqual([
+    expect((cards[2] as ProposedCard).commands()).toEqual([
       [
         "recognizer",
         "policy",
@@ -78,7 +73,7 @@ describe("setup recommend", () => {
         "net/**",
       ],
     ]);
-    expect(policyCommands(cards[3] as PolicyCard)).toEqual([
+    expect((cards[3] as ProposedCard).commands()).toEqual([
       [
         "recognizer",
         "policy",
@@ -101,23 +96,22 @@ describe("setup recommend", () => {
   });
 
   it("drops a card already in the policy and one the policy parser refuses, naming each", () => {
-    const answer = recommendCards(
+    const answer = PolicyRecommendations.against(
       policyOf({ ignore: ["scripts/*"] }),
-      ROOT,
-      {
-        entries: [
-          { kind: "ignore", globs: ["scripts/*"], why: "w", based_on: "b" },
-          { kind: "entry", paths: ["   "], why: "w", based_on: "b" },
-          {
-            kind: "entry",
-            paths: ["app/src/main.ts"],
-            why: "w",
-            based_on: "b",
-          },
-        ],
-      },
+      RepositoryRoot.of(ROOT),
       scan,
-    );
+    ).recommend({
+      entries: [
+        { kind: "ignore", globs: ["scripts/*"], why: "w", based_on: "b" },
+        { kind: "entry", paths: ["   "], why: "w", based_on: "b" },
+        {
+          kind: "entry",
+          paths: ["app/src/main.ts"],
+          why: "w",
+          based_on: "b",
+        },
+      ],
+    });
 
     expect(answer.entries).toHaveLength(1);
     expect(answer.dropped.map((one) => one.reason)).toEqual([
@@ -131,18 +125,17 @@ describe("setup recommend", () => {
   });
 
   it("shows a count, a zero and a named drop for three forbid cards", () => {
-    const answer = recommendCards(
+    const answer = PolicyRecommendations.against(
       policyOf(null),
-      ROOT,
-      {
-        entries: [
-          forbid(["app/**"], ["engine/**"]),
-          forbid(["engine/**"], ["app/**"]),
-          forbid([" "], ["app/**"]),
-        ],
-      },
+      RepositoryRoot.of(ROOT),
       scan,
-    );
+    ).recommend({
+      entries: [
+        forbid(["app/**"], ["engine/**"]),
+        forbid(["engine/**"], ["app/**"]),
+        forbid([" "], ["app/**"]),
+      ],
+    });
     const today = answer.entries.map((card) =>
       card.kind === "forbid" ? card.today : undefined,
     );
@@ -156,18 +149,16 @@ describe("setup recommend", () => {
   });
 
   it("counts both directions of a mutual rule and ignores what the policy ignores", () => {
-    const both = recommendCards(
+    const both = PolicyRecommendations.against(
       policyOf(null),
-      ROOT,
-      { entries: [forbid(["app/**"], ["engine/**"], true)] },
+      RepositoryRoot.of(ROOT),
       scan,
-    );
-    const ignoring = recommendCards(
+    ).recommend({ entries: [forbid(["app/**"], ["engine/**"], true)] });
+    const ignoring = PolicyRecommendations.against(
       policyOf({ ignore: ["engine/src/index.ts"] }),
-      ROOT,
-      { entries: [forbid(["app/**"], ["engine/**"])] },
+      RepositoryRoot.of(ROOT),
       scan,
-    );
+    ).recommend({ entries: [forbid(["app/**"], ["engine/**"])] });
 
     expect(both.entries[0]).toMatchObject({ today: { count: 1 } });
     expect(ignoring.entries[0]).toMatchObject({ today: { count: 0 } });
@@ -175,15 +166,18 @@ describe("setup recommend", () => {
 
   it("refuses an input that is not a recommendation", () => {
     expect(() =>
-      recommendCards(
+      PolicyRecommendations.against(
         policyOf(null),
-        ROOT,
-        { entries: [{ kind: "x" }] },
+        RepositoryRoot.of(ROOT),
         Repository.empty,
-      ),
+      ).recommend({ entries: [{ kind: "x" }] }),
     ).toThrow(/wrong shape/);
     expect(() =>
-      recommendCards(policyOf(null), ROOT, [], Repository.empty),
+      PolicyRecommendations.against(
+        policyOf(null),
+        RepositoryRoot.of(ROOT),
+        Repository.empty,
+      ).recommend([]),
     ).toThrow(/no entries/);
   });
 });

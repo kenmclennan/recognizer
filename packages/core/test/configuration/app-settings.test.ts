@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  appSettingsProblem,
-  describingProblem,
-  setupProblem,
-} from "../../src/index.js";
+import { AppSettingValues } from "../../src/index.js";
 
 const describing = (over: Record<string, unknown> = {}) => ({
   model: "sonnet",
@@ -27,16 +23,17 @@ describe("app settings", () => {
       describing({ confirm_above_usd: 10001 }),
       describing({ confirm_above_usd: null }),
     ]) {
-      expect(describingProblem(bad), JSON.stringify(bad)).toContain(
-        "describing",
-      );
+      expect(
+        AppSettingValues.machine().describingProblem(bad),
+        JSON.stringify(bad),
+      ).toContain("describing");
     }
   });
 
   it("describing_threshold_accepts_zero_and_the_maximum", () => {
     for (const amount of [0, 10000, 0.5]) {
       expect(
-        describingProblem({
+        AppSettingValues.machine().describingProblem({
           model: "haiku",
           batch_size: 4,
           confirm_above_usd: amount,
@@ -46,14 +43,16 @@ describe("app settings", () => {
   });
 
   it("describing without a threshold reads five", () => {
-    expect(describingProblem(describing())).toBeNull();
+    expect(
+      AppSettingValues.machine().describingProblem(describing()),
+    ).toBeNull();
   });
 
   it("saving_rejects_a_bad_describing_and_writes_nothing", () => {
     const setup = { model: "sonnet" };
 
     expect(
-      appSettingsProblem({
+      AppSettingValues.machine().appSettingsProblem({
         describing: describing({ model: "a b" }),
         setup,
       }),
@@ -61,10 +60,13 @@ describe("app settings", () => {
       "describing.model must be a non-empty name with no whitespace and no leading -",
     );
     expect(
-      appSettingsProblem({ describing: describing({ batch_size: 17 }), setup }),
+      AppSettingValues.machine().appSettingsProblem({
+        describing: describing({ batch_size: 17 }),
+        setup,
+      }),
     ).toBe("describing.batch_size must be a whole number from 1 to 16");
     expect(
-      appSettingsProblem({
+      AppSettingValues.machine().appSettingsProblem({
         describing: describing({ confirm_above_usd: 10001 }),
         setup,
       }),
@@ -73,11 +75,13 @@ describe("app settings", () => {
 
   it("refuses a blank or dashed setup model", () => {
     for (const model of ["", "  ", "-x", "a b"]) {
-      expect(setupProblem({ model })).toBe(
+      expect(AppSettingValues.machine().setupProblem({ model })).toBe(
         "setup.model must be a non-empty name with no whitespace and no leading -",
       );
     }
 
-    expect(setupProblem({ model: "sonnet" })).toBeNull();
+    expect(
+      AppSettingValues.machine().setupProblem({ model: "sonnet" }),
+    ).toBeNull();
   });
 });

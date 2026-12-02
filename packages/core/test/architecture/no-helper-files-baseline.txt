@@ -95,17 +95,6 @@ packages/core/src/application/analysis/check-violations.ts: declares no class, i
 packages/core/src/application/analysis/orphan-findings.ts: declares no class, interface or type
 packages/core/src/application/analysis/private-imports-findings.ts: declares no class, interface or type
 packages/core/src/application/analysis/unused-exports-findings.ts: declares no class, interface or type
-packages/core/src/application/configuration/gap-notes.ts: declares no class, interface or type
-packages/core/src/application/configuration/internal/configuration-ports.ts: under internal/
-packages/core/src/application/configuration/internal/key-publication.ts: under internal/
-packages/core/src/application/configuration/internal/recommend-cards.ts: under internal/
-packages/core/src/application/configuration/internal/run-change.ts: under internal/
-packages/core/src/application/configuration/internal/snapshot.ts: under internal/
-packages/core/src/application/configuration/internal/survey-facts.ts: under internal/
-packages/core/src/application/configuration/internal/text-paths.ts: under internal/
-packages/core/src/application/configuration/policy-reading.ts: declares no class, interface or type
-packages/core/src/application/configuration/recent-folders.ts: declares no class, interface or type
-packages/core/src/application/configuration/recent-views.ts: declares no class, interface or type
 packages/core/src/application/describing/describe-gap.ts: declares no class, interface or type
 packages/core/src/application/describing/find-describe-gap.ts: declares no class, interface or type
 packages/core/src/application/describing/internal/describing-ports.ts: under internal/

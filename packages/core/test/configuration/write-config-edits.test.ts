@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { writeConfigEdits } from "../../src/index.js";
+import { WriteConfigEditsUseCase } from "../../src/index.js";
 import { ROOT, worldOf } from "./world.js";
 
 const json = (value: unknown) => JSON.stringify(value, null, 2);
@@ -16,7 +16,7 @@ describe("writeConfigEdits", () => {
   it("two valid edits are saved once", () => {
     const { world, hash } = seeded(json({}));
 
-    const outcome = writeConfigEdits(world.ports, {
+    const outcome = new WriteConfigEditsUseCase(world.ports).execute({
       root: ROOT,
       baseHash: hash,
       edits: [
@@ -34,7 +34,7 @@ describe("writeConfigEdits", () => {
   it("a refused second edit saves nothing and names the key", () => {
     const { world, hash } = seeded(json({}));
 
-    const outcome = writeConfigEdits(world.ports, {
+    const outcome = new WriteConfigEditsUseCase(world.ports).execute({
       root: ROOT,
       baseHash: hash,
       edits: [
@@ -56,7 +56,7 @@ describe("writeConfigEdits", () => {
   it("a stale base hash refuses before any edit is applied", () => {
     const { world } = seeded(json({}));
 
-    const outcome = writeConfigEdits(world.ports, {
+    const outcome = new WriteConfigEditsUseCase(world.ports).execute({
       root: ROOT,
       baseHash: "stale",
       edits: [{ op: "set", key: "scanners.python", value: "2" }],
@@ -72,7 +72,7 @@ describe("writeConfigEdits", () => {
   it("an absent config with one set is created", () => {
     const { world, hash } = seeded(null);
 
-    const outcome = writeConfigEdits(world.ports, {
+    const outcome = new WriteConfigEditsUseCase(world.ports).execute({
       root: ROOT,
       baseHash: hash,
       edits: [{ op: "set", key: "scanners.python", value: "1" }],
@@ -88,7 +88,7 @@ describe("writeConfigEdits", () => {
   it("an unset of an absent key is not a refusal", () => {
     const { world, hash } = seeded(json({ scanners: { python: "1" } }));
 
-    const outcome = writeConfigEdits(world.ports, {
+    const outcome = new WriteConfigEditsUseCase(world.ports).execute({
       root: ROOT,
       baseHash: hash,
       edits: [{ op: "unset", key: "sensors.mine.command" }],
@@ -105,7 +105,7 @@ describe("writeConfigEdits", () => {
 
     for (const key of ["a/b", "a..b", "-x", "", "a b"]) {
       expect(
-        writeConfigEdits(world.ports, {
+        new WriteConfigEditsUseCase(world.ports).execute({
           root: ROOT,
           baseHash: hash,
           edits: [{ op: "set", key, value: "1" }],
@@ -124,7 +124,7 @@ describe("writeConfigEdits", () => {
     const { world, hash } = seeded(json({}));
 
     expect(
-      writeConfigEdits(world.ports, {
+      new WriteConfigEditsUseCase(world.ports).execute({
         root: ROOT,
         baseHash: hash,
         edits: [{ op: "set", key: "scanners.python" }],

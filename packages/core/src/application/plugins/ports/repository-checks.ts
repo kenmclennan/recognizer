@@ -1,7 +1,7 @@
+import type { PublishedKeyValues } from "../../../domain/configuration/config-inspection.value-object.js";
+import type { PolicyRead } from "../../../domain/configuration/policy-document.entity.js";
 import type { InstalledPlugin } from "../../../domain/plugins/installed-plugin.js";
 import type { CachedScansState } from "../../../domain/scanning/cached-scans.value-object.js";
-import type { PublishedKeyValues } from "../../configuration/inspect-config-document.js";
-import type { PolicyRead } from "../../configuration/policy-reading.js";
 
 export type ConfigDocumentRead =
   | { kind: "absent" }

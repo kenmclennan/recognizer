@@ -14,7 +14,7 @@ export const ROOT = "/work/repository";
 
 export interface ConfigurationWorld {
   fakes: Fakes;
-  ports: ConfigurationPorts;
+  ports: { -readonly [K in keyof ConfigurationPorts]: ConfigurationPorts[K] };
 }
 
 export function worldOf(): ConfigurationWorld {

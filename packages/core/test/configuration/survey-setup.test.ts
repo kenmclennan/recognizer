@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   InvalidRequest,
   type LanguageRule,
-  surveySetup,
+  SurveySetupUseCase,
 } from "../../src/index.js";
 import {
   type ConfigurationWorld,
@@ -68,7 +68,9 @@ describe("surveySetup", () => {
       { ...PYTHON, display: "Python" },
     ]);
 
-    const survey = await surveySetup(world.ports, { root: ROOT });
+    const survey = await new SurveySetupUseCase(world.ports).execute({
+      root: ROOT,
+    });
 
     expect(survey.language_display).toEqual({
       typescript: "TypeScript",
@@ -81,7 +83,7 @@ describe("surveySetup", () => {
 
     claiming(world, [{ ...TYPESCRIPT, display: "TypeScript" }, PYTHON]);
 
-    const survey = await surveySetup(world.ports, {
+    const survey = await new SurveySetupUseCase(world.ports).execute({
       root: ROOT,
       scan: scanOfFiles(["a.ts"], "python"),
     });
@@ -98,7 +100,9 @@ describe("surveySetup", () => {
       { ...PYTHON, display: "Py" },
     ]);
 
-    const survey = await surveySetup(world.ports, { root: ROOT });
+    const survey = await new SurveySetupUseCase(world.ports).execute({
+      root: ROOT,
+    });
 
     expect(survey.language_display).toEqual({ python: "Python" });
   });
@@ -111,7 +115,9 @@ describe("surveySetup", () => {
       describers: () => [{ name: "mira", display: "Mira", runs_tests: false }],
     };
 
-    const surveyWith = await surveySetup(withDescriber.ports, { root: ROOT });
+    const surveyWith = await new SurveySetupUseCase(
+      withDescriber.ports,
+    ).execute({ root: ROOT });
 
     expect(surveyWith.checks.map((check) => check.id)).toContain("mira");
     expect("assistant" in surveyWith).toBe(false);
@@ -119,7 +125,8 @@ describe("surveySetup", () => {
     const without = worldOf();
 
     expect(
-      "assistant" in (await surveySetup(without.ports, { root: ROOT })),
+      "assistant" in
+        (await new SurveySetupUseCase(without.ports).execute({ root: ROOT })),
     ).toBe(false);
   });
 
@@ -153,8 +160,12 @@ describe("surveySetup", () => {
       },
     ];
 
-    const first = await surveySetup(world.ports, { root: ROOT });
-    const second = await surveySetup(world.ports, { root: ROOT });
+    const first = await new SurveySetupUseCase(world.ports).execute({
+      root: ROOT,
+    });
+    const second = await new SurveySetupUseCase(world.ports).execute({
+      root: ROOT,
+    });
 
     expect(second).toEqual(first);
     expect(first.runners.map((runner) => runner.name)).toEqual(["engine"]);
@@ -175,7 +186,7 @@ describe("surveySetup", () => {
       "node_modules/y.ts",
       "a.ts",
     ]);
-    await surveySetup(world.ports, { root: ROOT });
+    await new SurveySetupUseCase(world.ports).execute({ root: ROOT });
 
     expect(world.fakes.surveyPlugins.requests[0]?.files).toEqual([
       "a.ts",
@@ -194,7 +205,7 @@ describe("surveySetup", () => {
       ".worktrees/w/c.ts",
       "gone.ts",
     ];
-    await surveySetup(world.ports, { root: ROOT });
+    await new SurveySetupUseCase(world.ports).execute({ root: ROOT });
 
     expect(world.fakes.surveyPlugins.requests[0]?.files).toEqual(["a.ts"]);
   });
@@ -206,7 +217,7 @@ describe("surveySetup", () => {
     world.fakes.config.setup = {
       tests: [{ name: "old", language: "python", directory: "legacy" }],
     };
-    await surveySetup(world.ports, { root: ROOT });
+    await new SurveySetupUseCase(world.ports).execute({ root: ROOT });
 
     expect(world.fakes.surveyPlugins.requests).toEqual([
       {
@@ -221,10 +232,10 @@ describe("surveySetup", () => {
     const world = worldOf();
 
     await expect(
-      surveySetup(world.ports, { root: "/work/missing" }),
+      new SurveySetupUseCase(world.ports).execute({ root: "/work/missing" }),
     ).rejects.toThrow(InvalidRequest);
     await expect(
-      surveySetup(world.ports, { root: "/work/missing" }),
+      new SurveySetupUseCase(world.ports).execute({ root: "/work/missing" }),
     ).rejects.toThrow("repository is not a directory: /work/missing");
   });
 
@@ -242,7 +253,10 @@ describe("surveySetup", () => {
     };
 
     const scan = scanOfFiles(["a/x.ts"]);
-    const survey = await surveySetup(world.ports, { root: ROOT, scan });
+    const survey = await new SurveySetupUseCase(world.ports).execute({
+      root: ROOT,
+      scan,
+    });
 
     expect(survey.configured).toBe(true);
     expect(survey.files?.map((one) => [one.language, one.mark])).toEqual([
@@ -259,7 +273,9 @@ describe("surveySetup", () => {
 
   it("gives no files when the repository has no scan", async () => {
     const world = worldOf();
-    const survey = await surveySetup(world.ports, { root: ROOT });
+    const survey = await new SurveySetupUseCase(world.ports).execute({
+      root: ROOT,
+    });
 
     expect(survey.files).toBeNull();
     expect(survey.configured).toBe(true);
@@ -272,14 +288,22 @@ describe("surveySetup", () => {
     world.fakes.policy.held = ignoring("scripts/*");
 
     const scan = scanOfFiles(["scripts/a.ts", "src/b.ts", "root.ts"]);
-    const survey = await surveySetup(world.ports, { root: ROOT, scan });
+    const survey = await new SurveySetupUseCase(world.ports).execute({
+      root: ROOT,
+      scan,
+    });
 
     expect(survey.policy).toEqual({ present: true, uncovered: [".", "src"] });
 
     const without = worldOf();
 
     expect(
-      (await surveySetup(without.ports, { root: ROOT, scan })).policy,
+      (
+        await new SurveySetupUseCase(without.ports).execute({
+          root: ROOT,
+          scan,
+        })
+      ).policy,
     ).toEqual({ present: false, uncovered: [".", "scripts", "src"] });
   });
 
@@ -318,7 +342,7 @@ describe("surveySetup", () => {
       },
     };
 
-    const survey = await surveySetup(ports, { root: ROOT });
+    const survey = await new SurveySetupUseCase(ports).execute({ root: ROOT });
 
     expect(
       survey.fixes
@@ -338,7 +362,9 @@ describe("setup survey gap notes", () => {
     claiming(world, [TYPESCRIPT]);
     seedFiles(world, ["a.go", "b.go", "c.ts"]);
 
-    const survey = await surveySetup(world.ports, { root: ROOT });
+    const survey = await new SurveySetupUseCase(world.ports).execute({
+      root: ROOT,
+    });
 
     expect(survey.notes).toEqual([NO_RUNNER_NOTE("typescript", 1)]);
   });
@@ -349,9 +375,9 @@ describe("setup survey gap notes", () => {
     claiming(world, [TYPESCRIPT, PYTHON]);
     seedFiles(world, ["a.py", "b.py", "c.ts", "tsconfig.json"]);
 
-    expect((await surveySetup(world.ports, { root: ROOT })).notes).toEqual([
-      NO_RUNNER_NOTE("python", 2),
-    ]);
+    expect(
+      (await new SurveySetupUseCase(world.ports).execute({ root: ROOT })).notes,
+    ).toEqual([NO_RUNNER_NOTE("python", 2)]);
   });
 
   it("an undeclared language gets no note", async () => {
@@ -360,7 +386,9 @@ describe("setup survey gap notes", () => {
     claiming(world, []);
     seedFiles(world, ["a.go"]);
 
-    expect((await surveySetup(world.ports, { root: ROOT })).notes).toEqual([]);
+    expect(
+      (await new SurveySetupUseCase(world.ports).execute({ root: ROOT })).notes,
+    ).toEqual([]);
   });
 
   it("claimed files are counted and unclaimed ones appear nowhere", async () => {
@@ -379,7 +407,9 @@ describe("setup survey gap notes", () => {
       "h.md",
     ]);
 
-    const survey = await surveySetup(world.ports, { root: ROOT });
+    const survey = await new SurveySetupUseCase(world.ports).execute({
+      root: ROOT,
+    });
 
     expect(survey.notes).toEqual([NO_RUNNER_NOTE("python", 3)]);
     expect(JSON.stringify(survey)).not.toMatch(/java|\.md/);
@@ -391,9 +421,9 @@ describe("setup survey gap notes", () => {
     claiming(world, [PYTHON]);
     seedFiles(world, ["a.py", "b.go"]);
 
-    expect(await surveySetup(world.ports, { root: ROOT })).not.toHaveProperty(
-      "unread",
-    );
+    expect(
+      await new SurveySetupUseCase(world.ports).execute({ root: ROOT }),
+    ).not.toHaveProperty("unread");
   });
 
   it("skipped files do not count toward the largest language", async () => {
@@ -412,15 +442,15 @@ describe("setup survey gap notes", () => {
     claiming(world, committedRules());
     seedFiles(world, files);
 
-    expect((await surveySetup(world.ports, { root: ROOT })).notes).toEqual([
-      NO_RUNNER_NOTE("python", 3),
-    ]);
+    expect(
+      (await new SurveySetupUseCase(world.ports).execute({ root: ROOT })).notes,
+    ).toEqual([NO_RUNNER_NOTE("python", 3)]);
 
     seedFiles(world, [...files, "d.ts"]);
 
-    expect((await surveySetup(world.ports, { root: ROOT })).notes).toEqual([
-      NO_RUNNER_NOTE("typescript", 4),
-    ]);
+    expect(
+      (await new SurveySetupUseCase(world.ports).execute({ root: ROOT })).notes,
+    ).toEqual([NO_RUNNER_NOTE("typescript", 4)]);
   });
 
   it("a language whose files are all skipped gets no note", async () => {
@@ -429,7 +459,9 @@ describe("setup survey gap notes", () => {
     claiming(world, committedRules());
     seedFiles(world, ["tests/a.py"]);
 
-    expect((await surveySetup(world.ports, { root: ROOT })).notes).toEqual([]);
+    expect(
+      (await new SurveySetupUseCase(world.ports).execute({ root: ROOT })).notes,
+    ).toEqual([]);
   });
 
   it("the committed language rules give the expected note data", async () => {
@@ -455,9 +487,9 @@ describe("setup survey gap notes", () => {
       "h.md",
     ]);
 
-    expect((await surveySetup(world.ports, { root: ROOT })).notes).toEqual([
-      NO_RUNNER_NOTE("python", 3),
-    ]);
+    expect(
+      (await new SurveySetupUseCase(world.ports).execute({ root: ROOT })).notes,
+    ).toEqual([NO_RUNNER_NOTE("python", 3)]);
   });
 
   it("no gap note when every language with files has a runner", async () => {
@@ -488,7 +520,9 @@ describe("setup survey gap notes", () => {
       },
     ];
 
-    expect((await surveySetup(world.ports, { root: ROOT })).notes).toEqual([]);
+    expect(
+      (await new SurveySetupUseCase(world.ports).execute({ root: ROOT })).notes,
+    ).toEqual([]);
   });
 
   it("a language that already has a note gets no gap note", async () => {
@@ -509,9 +543,9 @@ describe("setup survey gap notes", () => {
       },
     ];
 
-    expect((await surveySetup(world.ports, { root: ROOT })).notes).toEqual([
-      { language: "python", directory: ".", text: "no env" },
-    ]);
+    expect(
+      (await new SurveySetupUseCase(world.ports).execute({ root: ROOT })).notes,
+    ).toEqual([{ language: "python", directory: ".", text: "no env" }]);
   });
 
   describe("coverage format", () => {
@@ -567,7 +601,9 @@ describe("setup survey gap notes", () => {
       publishing(world, ["lcov", "jacoco"]);
       answering(world, "cobertura");
 
-      const survey = await surveySetup(world.ports, { root: ROOT });
+      const survey = await new SurveySetupUseCase(world.ports).execute({
+        root: ROOT,
+      });
 
       expect(survey.runners).toEqual([]);
       expect(survey.notes?.[0]?.text).toContain(
@@ -581,7 +617,9 @@ describe("setup survey gap notes", () => {
       publishing(world);
       answering(world, "cobertura");
 
-      const survey = await surveySetup(world.ports, { root: ROOT });
+      const survey = await new SurveySetupUseCase(world.ports).execute({
+        root: ROOT,
+      });
 
       expect(survey.runners.map((runner) => runner.name)).toEqual(["engine"]);
     });
@@ -589,7 +627,7 @@ describe("setup survey gap notes", () => {
     it("reads no key schema when no runner was answered", async () => {
       const world = worldOf();
 
-      await surveySetup(world.ports, { root: ROOT });
+      await new SurveySetupUseCase(world.ports).execute({ root: ROOT });
 
       expect(world.fakes.keyOwners.reads).toBe(0);
     });
@@ -648,7 +686,7 @@ describe("setup survey gap notes", () => {
 
     async function surveyOf(
       ...answers: ReturnType<typeof plugin>[]
-    ): Promise<Awaited<ReturnType<typeof surveySetup>>> {
+    ): Promise<Awaited<ReturnType<SurveySetupUseCase["execute"]>>> {
       const world = worldOf();
 
       publishingSuiteKeys(world);
@@ -658,7 +696,7 @@ describe("setup survey gap notes", () => {
       );
       world.fakes.surveyPlugins.seeded = answers;
 
-      return surveySetup(world.ports, { root: ROOT });
+      return new SurveySetupUseCase(world.ports).execute({ root: ROOT });
     }
 
     it("keeps a runner whose language, runner and format are all published", async () => {

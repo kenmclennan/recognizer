@@ -346,7 +346,7 @@ describe("the core stays agnostic", () => {
     const words = /\b(tests|coverage|lcov|jacoco|activate|runner)\b/;
     const files = [
       "packages/cli/src/config-keys.ts",
-      "packages/core/src/application/configuration/key-edits.ts",
+      "packages/core/src/domain/configuration/key-edits.value-object.ts",
       "packages/cli/src/config-command.ts",
     ];
 

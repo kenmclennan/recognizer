@@ -3,9 +3,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
-  buildChanges as build,
-  commandRefusal,
+  SetupChanges,
   type SetupChoices,
+  SetupCommandGrammar,
   type Survey,
 } from "../../src/index.js";
 
@@ -25,7 +25,7 @@ const survey = JSON.parse(
 ) as Survey;
 
 function buildChanges(from: Survey, choices: SetupChoices) {
-  return build(from, choices);
+  return SetupChanges.of(from).build(choices);
 }
 
 const all: SetupChoices = {
@@ -512,7 +512,10 @@ describe("the built commands", () => {
     expect(keyed.length).toBeGreaterThan(15);
 
     for (const { argv } of keyed) {
-      expect(commandRefusal(argv), argv.join(" ")).toBeNull();
+      expect(
+        new SetupCommandGrammar().refusalOf(argv),
+        argv.join(" "),
+      ).toBeNull();
     }
   });
 });

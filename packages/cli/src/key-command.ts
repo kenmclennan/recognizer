@@ -1,13 +1,13 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
-  describeConstraints,
   type EditKeyOutcome,
+  KeyConstraints,
   type KeyVerb,
   type PublishedKeys,
 } from "@recognizer/core";
 import type { Io } from "./cli.js";
-import { configurationFor } from "./configuration-composition.js";
+import { ConfigurationComposition } from "./configuration-composition.js";
 import { asInputError, InputError } from "./errors.js";
 
 export interface KeyedCommand {
@@ -87,7 +87,7 @@ function printSchema(
     throw new InputError(command.usage);
   }
 
-  const read = configurationFor(io).readKeySchema();
+  const read = new ConfigurationComposition(io).useCases().readKeySchema();
 
   if (read.status === "not-answering") {
     for (const line of read.lines) {
@@ -152,7 +152,7 @@ export function runKeyed(
   }
 
   const outcome = asInputError(() =>
-    configurationFor(io).editKey({
+    new ConfigurationComposition(io).useCases().editKey({
       subject: command.noun,
       root: resolve(values.repository ?? "."),
       verb,
@@ -196,7 +196,7 @@ export function keysHelp(
     block(
       entry.key,
       entry.owner,
-      `${describeConstraints(entry)}: ${entry.description}`,
+      `${KeyConstraints.of(entry).describe()}: ${entry.description}`,
       entry.example,
     );
   }

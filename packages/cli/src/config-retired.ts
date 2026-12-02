@@ -1,15 +1,15 @@
 import {
+  ConfigInspection,
   RETIRED_KEYS,
   type RetiredKey,
-  retiredKeyFor,
-  retiredKeysIn,
-  thresholdsMigration,
+  RetiredKeys,
+  ThresholdsMigrations,
 } from "@recognizer/core";
 
 export {
+  ConfigInspection,
   RETIRED_KEYS,
   type RetiredKey,
-  retiredKeyFor,
-  retiredKeysIn,
-  thresholdsMigration as toleratedMigration,
+  RetiredKeys,
+  ThresholdsMigrations,
 };

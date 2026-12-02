@@ -1,7 +1,7 @@
+import { SensorRunCommand } from "../../domain/plugins/sensor-run-command.value-object.js";
 import {
   commandKey,
   type InstalledRead,
-  sensorCommand,
   withRegistered,
 } from "../plugins/installed-sensors.js";
 import { selectSensors as selectFrom } from "../plugins/select-sensors.js";
@@ -17,10 +17,10 @@ export function selectSensors(
   const { sense, config, limits } = input;
   const registered = ports.catalog.sensorsInEffect().map((one) => ({
     name: one.name,
-    command: sensorCommand(
+    command: SensorRunCommand.of(
       one.command,
       ports.config.sensorSettings(config, one.name),
-    ),
+    ).words(),
     manifest: one.manifest,
   }));
   const requested: "all" | string[] =
