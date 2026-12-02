@@ -1,16 +1,25 @@
-import type {
-  ScanIntent,
-  ScanTicks,
-  SuiteRef,
-} from "../../domain/scan-plan.js";
-import type { TickState } from "../../domain/sensing/tick-state.js";
+import type { ScanIntent, SuiteRef } from "./scan-plan.js";
 
-export const EMPTY_SUITE_TICKS: Pick<ScanTicks, "suites" | "folds"> = {
+export type TickState = "off" | "some" | "on";
+
+export type SuiteTickEntry = { ticked: string[]; known: string[] };
+
+export type ScanTicks = {
+  describe: boolean;
+  analysis: boolean;
+  ticked: string[] | null;
+  armed: string[];
+  onlyView: boolean;
+  suites: Record<string, SuiteTickEntry>;
+  folds: string[];
+};
+
+const emptySuites: Pick<ScanTicks, "suites" | "folds"> = {
   suites: {},
   folds: [],
 };
 
-export function suiteIsTicked(
+function suiteIsTicked(
   suites: ScanTicks["suites"],
   sensor: string,
   suite: string,
@@ -24,7 +33,7 @@ export function suiteIsTicked(
   return entry.ticked.includes(suite) || !entry.known.includes(suite);
 }
 
-export function tickedSuites(
+function tickedSuites(
   suites: ScanTicks["suites"],
   sensor: string,
   all: string[],
@@ -32,7 +41,7 @@ export function tickedSuites(
   return all.filter((name) => suiteIsTicked(suites, sensor, name));
 }
 
-export function sensorTickedSuites(
+function sensorTickedSuites(
   ticks: Pick<ScanTicks, "suites" | "armed">,
   sensor: string,
   all: string[],
@@ -44,7 +53,7 @@ export function sensorTickedSuites(
   return tickedSuites(ticks.suites, sensor, all);
 }
 
-export function sensorTickState(
+function sensorTickState(
   ticks: Pick<ScanTicks, "suites" | "armed">,
   sensor: string,
   all: string[],
@@ -70,7 +79,7 @@ function withSuites(
   };
 }
 
-export function afterSensorTick(
+function afterSensorTick(
   ticks: ScanTicks,
   sensor: string,
   all: string[],
@@ -95,7 +104,7 @@ export function afterSensorTick(
   );
 }
 
-export function afterSuiteTick(
+function afterSuiteTick(
   ticks: ScanTicks,
   sensor: string,
   suite: string,
@@ -116,11 +125,11 @@ export function afterSuiteTick(
   };
 }
 
-export function afterPanelOpen(ticks: ScanTicks): ScanTicks {
+function afterPanelOpen(ticks: ScanTicks): ScanTicks {
   return ticks.folds.length === 0 ? ticks : { ...ticks, folds: [] };
 }
 
-export function visibleSuiteTicks(
+function visibleSuiteTicks(
   ticks: Pick<ScanTicks, "suites" | "armed">,
   sensor: string,
   all: string[],
@@ -130,7 +139,7 @@ export function visibleSuiteTicks(
     : [];
 }
 
-export function afterFoldToggle(ticks: ScanTicks, sensor: string): ScanTicks {
+function afterFoldToggle(ticks: ScanTicks, sensor: string): ScanTicks {
   return {
     ...ticks,
     folds: ticks.folds.includes(sensor)
@@ -139,7 +148,7 @@ export function afterFoldToggle(ticks: ScanTicks, sensor: string): ScanTicks {
   };
 }
 
-export function suitePlan(
+function suitePlan(
   ticks: Pick<ScanTicks, "suites">,
   sensors: { name: string; suites?: SuiteRef[] }[],
   armed: string[],
@@ -173,7 +182,7 @@ export function suitePlan(
   return { sense, suites };
 }
 
-export function sensorArmed(
+function sensorArmed(
   ticks: Pick<ScanTicks, "suites" | "armed">,
   sensor: { name: string; suites?: SuiteRef[] },
 ): boolean {
@@ -184,7 +193,7 @@ export function sensorArmed(
     : sensorTickState(ticks, sensor.name, names) !== "off";
 }
 
-export function onlyArmed(
+function onlyArmed(
   plan: ScanIntent,
   armed: string[],
   testing: string[],
@@ -222,10 +231,7 @@ export type TickChange =
     }
   | { kind: "plain"; sensor: string; ticked: boolean; plain: string[] };
 
-export function afterTickChange(
-  ticks: ScanTicks,
-  change: TickChange,
-): ScanTicks {
+function afterTickChange(ticks: ScanTicks, change: TickChange): ScanTicks {
   switch (change.kind) {
     case "describe":
       return { ...ticks, describe: change.ticked };
@@ -270,9 +276,24 @@ export function afterTickChange(
   }
 }
 
-export function afterTickChanges(
-  ticks: ScanTicks,
-  changes: TickChange[],
-): ScanTicks {
+function afterTickChanges(ticks: ScanTicks, changes: TickChange[]): ScanTicks {
   return changes.reduce(afterTickChange, ticks);
 }
+
+export const ScanTicks = {
+  emptySuites,
+  suiteIsTicked,
+  tickedSuites,
+  sensorTickedSuites,
+  sensorTickState,
+  afterSensorTick,
+  afterSuiteTick,
+  afterPanelOpen,
+  visibleSuiteTicks,
+  afterFoldToggle,
+  suitePlan,
+  sensorArmed,
+  onlyArmed,
+  afterTickChange,
+  afterTickChanges,
+};

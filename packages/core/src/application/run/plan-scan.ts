@@ -5,12 +5,8 @@ import {
   type LiveRowFacts,
   settledMissedModules,
 } from "../../domain/run/settled-missed-modules.js";
-import type {
-  ScanIntent,
-  ScanTicks,
-  SensorRow,
-} from "../../domain/scan-plan.js";
-import { suitePlan } from "../sensing/suite-ticks.js";
+import type { ScanIntent, SensorRow } from "../../domain/scan-plan.js";
+import { ScanTicks } from "../../domain/scan-ticks.js";
 
 export type PlanRow = Pick<SensorRow, "name" | "runsTests" | "suites"> & {
   display?: string;
@@ -65,7 +61,7 @@ export function tickedPhases(
     .map(({ name }) => name);
   const wanted = ticks.ticked ?? plain;
   const known = [...plain, ...testing];
-  const planned = suitePlan(
+  const planned = ScanTicks.suitePlan(
     ticks,
     rows.filter(({ runsTests }) => runsTests),
     ticks.armed,

@@ -586,7 +586,6 @@ describe("core layers", () => {
       "run/scan-outcome.ts",
       "run/scan-request.ts",
       "run/scan-plan.ts",
-      "sensing/tick-state.ts",
     ]) {
       expect(existsSync(join(domain, file)), file).toBe(true);
     }

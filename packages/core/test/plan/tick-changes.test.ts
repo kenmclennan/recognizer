@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  afterSuiteTick,
-  afterTickChanges,
-  type ScanTicks,
-} from "../../src/index.js";
+import { ScanTicks } from "../../src/index.js";
 
 const START: ScanTicks = {
   describe: false,
@@ -19,11 +15,11 @@ const SUITES = ["unit", "web"];
 
 describe("tick changes", () => {
   it("applies each change to the result of the one before", () => {
-    const once = afterSuiteTick(START, "crap", "unit", true, SUITES);
-    const twice = afterSuiteTick(once, "crap", "web", true, SUITES);
+    const once = ScanTicks.afterSuiteTick(START, "crap", "unit", true, SUITES);
+    const twice = ScanTicks.afterSuiteTick(once, "crap", "web", true, SUITES);
 
     expect(
-      afterTickChanges(START, [
+      ScanTicks.afterTickChanges(START, [
         {
           kind: "suite",
           sensor: "crap",
@@ -44,20 +40,20 @@ describe("tick changes", () => {
   });
 
   it("arms a sensor without suites and unarms it", () => {
-    const on = afterTickChanges(START, [
+    const on = ScanTicks.afterTickChanges(START, [
       { kind: "sensor", sensor: "crap", ticked: true, suites: [] },
     ]);
 
     expect(on.armed).toEqual(["crap"]);
     expect(
-      afterTickChanges(on, [
+      ScanTicks.afterTickChanges(on, [
         { kind: "sensor", sensor: "crap", ticked: false, suites: [] },
       ]).armed,
     ).toEqual([]);
   });
 
   it("ticks a sensor with suites through the suite rule", () => {
-    const on = afterTickChanges(START, [
+    const on = ScanTicks.afterTickChanges(START, [
       { kind: "sensor", sensor: "crap", ticked: true, suites: SUITES },
     ]);
 
@@ -67,14 +63,14 @@ describe("tick changes", () => {
 
   it("ticks a plain sensor from the plain list when none is stored", () => {
     expect(
-      afterTickChanges(START, [
+      ScanTicks.afterTickChanges(START, [
         { kind: "plain", sensor: "a", ticked: false, plain: ["a", "b"] },
       ]).ticked,
     ).toEqual(["b"]);
   });
 
   it("sets describe and only-view, ignores an analysis change, toggles a fold and closes folds on open", () => {
-    const set = afterTickChanges(START, [
+    const set = ScanTicks.afterTickChanges(START, [
       { kind: "describe", ticked: true },
       { kind: "analysis", ticked: false },
       { kind: "onlyView", on: true },
@@ -87,6 +83,8 @@ describe("tick changes", () => {
       onlyView: true,
       folds: ["crap"],
     });
-    expect(afterTickChanges(set, [{ kind: "open" }]).folds).toEqual([]);
+    expect(ScanTicks.afterTickChanges(set, [{ kind: "open" }]).folds).toEqual(
+      [],
+    );
   });
 });

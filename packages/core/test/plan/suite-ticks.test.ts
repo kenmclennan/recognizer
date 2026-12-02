@@ -1,17 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  afterFoldToggle,
-  afterPanelOpen,
-  afterSensorTick,
-  afterSuiteTick,
-  onlyArmed,
-  type ScanTicks,
-  sensorTickedSuites,
-  sensorTickState,
-  suiteIsTicked,
-  tickedPhases,
-  tickedSuites,
-} from "../../src/index.js";
+import { ScanTicks, tickedPhases } from "../../src/index.js";
 
 const ALL = ["unit", "integration", "web"];
 
@@ -34,48 +22,59 @@ describe("suite ticks", () => {
   it("reads a suite as ticked when it is in ticked or new to the config, and none when the sensor has no entry", () => {
     const suites = { crap: entry(["unit"], ["unit", "web"]) };
 
-    expect(suiteIsTicked(suites, "crap", "unit")).toBe(true);
-    expect(suiteIsTicked(suites, "crap", "web")).toBe(false);
-    expect(suiteIsTicked(suites, "crap", "e2e")).toBe(true);
-    expect(suiteIsTicked(suites, "mutation", "unit")).toBe(false);
-    expect(tickedSuites(suites, "crap", ["unit", "web", "e2e"])).toEqual([
-      "unit",
-      "e2e",
-    ]);
-    expect(tickedSuites({}, "crap", ALL)).toEqual([]);
+    expect(ScanTicks.suiteIsTicked(suites, "crap", "unit")).toBe(true);
+    expect(ScanTicks.suiteIsTicked(suites, "crap", "web")).toBe(false);
+    expect(ScanTicks.suiteIsTicked(suites, "crap", "e2e")).toBe(true);
+    expect(ScanTicks.suiteIsTicked(suites, "mutation", "unit")).toBe(false);
+    expect(
+      ScanTicks.tickedSuites(suites, "crap", ["unit", "web", "e2e"]),
+    ).toEqual(["unit", "e2e"]);
+    expect(ScanTicks.tickedSuites({}, "crap", ALL)).toEqual([]);
   });
 
   it("reads the sensor tick as on, some or off from armed and the suite ticks", () => {
     const armed = ["crap"];
 
     expect(
-      sensorTickState({ armed, suites: { crap: entry(ALL) } }, "crap", ALL),
+      ScanTicks.sensorTickState(
+        { armed, suites: { crap: entry(ALL) } },
+        "crap",
+        ALL,
+      ),
     ).toBe("on");
     expect(
-      sensorTickState(
+      ScanTicks.sensorTickState(
         { armed, suites: { crap: entry(["unit"]) } },
         "crap",
         ALL,
       ),
     ).toBe("some");
     expect(
-      sensorTickState({ armed, suites: { crap: entry([]) } }, "crap", ALL),
+      ScanTicks.sensorTickState(
+        { armed, suites: { crap: entry([]) } },
+        "crap",
+        ALL,
+      ),
     ).toBe("off");
   });
 
   it("reads the sensor tick off when it is not in armed even with every suite ticked", () => {
     expect(
-      sensorTickState({ armed: [], suites: { crap: entry(ALL) } }, "crap", ALL),
+      ScanTicks.sensorTickState(
+        { armed: [], suites: { crap: entry(ALL) } },
+        "crap",
+        ALL,
+      ),
     ).toBe("off");
   });
 
   it("arms a sensor by ticking every suite, whatever selection was remembered", () => {
-    const none = afterSensorTick(ticks(), "crap", ALL);
+    const none = ScanTicks.afterSensorTick(ticks(), "crap", ALL);
 
     expect(none.armed).toEqual(["crap"]);
     expect(none.suites.crap).toEqual(entry(ALL));
 
-    const some = afterSensorTick(
+    const some = ScanTicks.afterSensorTick(
       ticks({ suites: { crap: entry(["unit"]) } }),
       "crap",
       ALL,
@@ -90,16 +89,16 @@ describe("suite ticks", () => {
       armed: ["crap", "mutation"],
       suites: { crap: entry(["unit", "web"]), mutation: entry(ALL) },
     });
-    const next = afterSensorTick(armed, "crap", ALL);
+    const next = ScanTicks.afterSensorTick(armed, "crap", ALL);
 
     expect(next.armed).toEqual(["mutation"]);
     expect(next.suites.crap?.ticked).toEqual([]);
     expect(next.suites.mutation).toEqual(entry(ALL));
-    expect(sensorTickState(next, "crap", ALL)).toBe("off");
+    expect(ScanTicks.sensorTickState(next, "crap", ALL)).toBe("off");
   });
 
   it("ticks every suite when the sensor is ticked, whatever was remembered", () => {
-    const next = afterSensorTick(
+    const next = ScanTicks.afterSensorTick(
       ticks({ suites: { crap: entry(["unit"]) } }),
       "crap",
       ALL,
@@ -107,11 +106,11 @@ describe("suite ticks", () => {
 
     expect(next.armed).toEqual(["crap"]);
     expect(next.suites.crap?.ticked).toEqual(ALL);
-    expect(sensorTickState(next, "crap", ALL)).toBe("on");
+    expect(ScanTicks.sensorTickState(next, "crap", ALL)).toBe("on");
   });
 
   it("arms an unticked sensor with only the suite ticked, ignoring stale suite ticks", () => {
-    const next = afterSuiteTick(
+    const next = ScanTicks.afterSuiteTick(
       ticks({ suites: { crap: entry(ALL) } }),
       "crap",
       "web",
@@ -121,7 +120,7 @@ describe("suite ticks", () => {
 
     expect(next.armed).toEqual(["crap"]);
     expect(next.suites.crap?.ticked).toEqual(["web"]);
-    expect(sensorTickState(next, "crap", ALL)).toBe("some");
+    expect(ScanTicks.sensorTickState(next, "crap", ALL)).toBe("some");
   });
 
   it("disarms the sensor when the last ticked suite is unticked", () => {
@@ -129,34 +128,34 @@ describe("suite ticks", () => {
       armed: ["crap", "mutation"],
       suites: { crap: entry(["web"]) },
     });
-    const next = afterSuiteTick(armed, "crap", "web", false, ALL);
+    const next = ScanTicks.afterSuiteTick(armed, "crap", "web", false, ALL);
 
     expect(next.armed).toEqual(["mutation"]);
-    expect(sensorTickState(next, "crap", ALL)).toBe("off");
+    expect(ScanTicks.sensorTickState(next, "crap", ALL)).toBe("off");
   });
 
   it("opens the panel with every fold closed", () => {
     const open = ticks({ folds: ["crap", "mutation"] });
 
-    expect(afterPanelOpen(open).folds).toEqual([]);
-    expect(afterPanelOpen(ticks())).toEqual(ticks());
+    expect(ScanTicks.afterPanelOpen(open).folds).toEqual([]);
+    expect(ScanTicks.afterPanelOpen(ticks())).toEqual(ticks());
   });
 
   it("toggles a suite, stores every configured suite as known and arms its sensor on ticking", () => {
-    const next = afterSuiteTick(ticks(), "crap", "web", true, ALL);
+    const next = ScanTicks.afterSuiteTick(ticks(), "crap", "web", true, ALL);
 
     expect(next.suites.crap).toEqual({ ticked: ["web"], known: ALL });
     expect(next.armed).toEqual(["crap"]);
 
-    const off = afterSuiteTick(next, "crap", "web", false, ALL);
+    const off = ScanTicks.afterSuiteTick(next, "crap", "web", false, ALL);
 
     expect(off.suites.crap?.ticked).toEqual([]);
     expect(off.armed).toEqual([]);
-    expect(sensorTickState(off, "crap", ALL)).toBe("off");
+    expect(ScanTicks.sensorTickState(off, "crap", ALL)).toBe("off");
   });
 
   it("keeps each sensor's suite ticks independent", () => {
-    const next = afterSuiteTick(
+    const next = ScanTicks.afterSuiteTick(
       ticks({ suites: { mutation: entry(["web"]) } }),
       "crap",
       "unit",
@@ -171,11 +170,13 @@ describe("suite ticks", () => {
   it("keeps folds closed by default and remembers the ones toggled open", () => {
     expect(ticks().folds).toEqual([]);
 
-    const open = afterFoldToggle(ticks(), "mutation");
+    const open = ScanTicks.afterFoldToggle(ticks(), "mutation");
 
     expect(open.folds).toEqual(["mutation"]);
-    expect(afterFoldToggle(open, "mutation").folds).toEqual([]);
-    expect(afterSensorTick(open, "crap", ALL).folds).toEqual(["mutation"]);
+    expect(ScanTicks.afterFoldToggle(open, "mutation").folds).toEqual([]);
+    expect(ScanTicks.afterSensorTick(open, "crap", ALL).folds).toEqual([
+      "mutation",
+    ]);
   });
 });
 
@@ -261,27 +262,29 @@ describe("onlyArmed", () => {
     expect(plan.sense[0]).toBe("mutation");
     expect(plan.suites.mutation).toEqual(["unit"]);
 
-    const result = onlyArmed(plan, ["crap"], testing);
+    const result = ScanTicks.onlyArmed(plan, ["crap"], testing);
 
     expect(result.sense).toEqual(["crap", "alpha"]);
     expect(result.suites).toEqual({ crap: ["unit"] });
   });
 
   it("returns the plan unchanged when every test-running sensor is armed", () => {
-    expect(onlyArmed(plan, ["crap", "mutation"], testing)).toEqual(plan);
+    expect(ScanTicks.onlyArmed(plan, ["crap", "mutation"], testing)).toEqual(
+      plan,
+    );
   });
 
   it("keeps only plain sensors when none is armed", () => {
-    const result = onlyArmed(plan, [], testing);
+    const result = ScanTicks.onlyArmed(plan, [], testing);
 
     expect(result.sense).toEqual(["alpha"]);
     expect(result.suites).toEqual({});
   });
 
   it("keeps a plain sensor that is not armed", () => {
-    expect(onlyArmed({ ...plan, sense: ["alpha"] }, [], testing).sense).toEqual(
-      ["alpha"],
-    );
+    expect(
+      ScanTicks.onlyArmed({ ...plan, sense: ["alpha"] }, [], testing).sense,
+    ).toEqual(["alpha"]);
   });
 });
 
@@ -290,8 +293,8 @@ describe("an armed sensor with no suites entry", () => {
     const armed = ticks({ armed: ["crap"] });
 
     expect(ALL.length).toBeGreaterThan(0);
-    expect(sensorTickedSuites(armed, "crap", ALL)).toEqual(ALL);
-    expect(sensorTickState(armed, "crap", ALL)).toBe("on");
+    expect(ScanTicks.sensorTickedSuites(armed, "crap", ALL)).toEqual(ALL);
+    expect(ScanTicks.sensorTickState(armed, "crap", ALL)).toBe("on");
   });
 
   it("keeps the answer from an entry when the sensor has one", () => {
@@ -300,17 +303,20 @@ describe("an armed sensor with no suites entry", () => {
       suites: { crap: entry(["unit"], ["unit", "integration"]) },
     });
 
-    expect(sensorTickedSuites(armed, "crap", ALL)).toEqual(["unit", "web"]);
-    expect(sensorTickState(armed, "crap", ALL)).toBe("some");
+    expect(ScanTicks.sensorTickedSuites(armed, "crap", ALL)).toEqual([
+      "unit",
+      "web",
+    ]);
+    expect(ScanTicks.sensorTickState(armed, "crap", ALL)).toBe("some");
   });
 
   it("reads no suite as ticked and the sensor as off when it is not armed", () => {
-    expect(sensorTickedSuites(ticks(), "crap", ALL)).toEqual([]);
-    expect(sensorTickState(ticks(), "crap", ALL)).toBe("off");
+    expect(ScanTicks.sensorTickedSuites(ticks(), "crap", ALL)).toEqual([]);
+    expect(ScanTicks.sensorTickState(ticks(), "crap", ALL)).toBe("off");
   });
 
   it("keeps the other suites ticked when one is unticked", () => {
-    const next = afterSuiteTick(
+    const next = ScanTicks.afterSuiteTick(
       ticks({ armed: ["crap"] }),
       "crap",
       "unit",
@@ -319,7 +325,7 @@ describe("an armed sensor with no suites entry", () => {
     );
 
     expect(next.suites.crap?.ticked).toEqual(["integration", "web"]);
-    expect(sensorTickState(next, "crap", ALL)).toBe("some");
+    expect(ScanTicks.sensorTickState(next, "crap", ALL)).toBe("some");
   });
 
   it("reads each sensor on its own entry in one ticks value (non-gating)", () => {
@@ -328,7 +334,7 @@ describe("an armed sensor with no suites entry", () => {
       suites: { mutation: entry(["unit"]) },
     });
 
-    expect(sensorTickState(both, "crap", ALL)).toBe("on");
-    expect(sensorTickState(both, "mutation", ALL)).toBe("some");
+    expect(ScanTicks.sensorTickState(both, "crap", ALL)).toBe("on");
+    expect(ScanTicks.sensorTickState(both, "mutation", ALL)).toBe("some");
   });
 });

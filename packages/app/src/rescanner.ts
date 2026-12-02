@@ -11,8 +11,8 @@ import {
   IDLE_POLL_MS,
   idlePhases,
   nothingRanText,
-  onlyArmed,
   type ScanRunRecord,
+  ScanTicks,
 } from "recognizer";
 import type { ScanOrigin } from "./footer-scan";
 import { ANALYSIS_KEY } from "./freshness-text";
@@ -27,7 +27,6 @@ import {
   effectiveTicks,
   type RowSensor,
   type RunState,
-  type ScanTicks,
 } from "./scan-panel-model";
 import type { RunEvent, ScanPort, ScanRunResult } from "./scan-port";
 import {
@@ -1227,7 +1226,7 @@ export function createRescanner<Carried>(
       return;
     }
 
-    const plan = onlyArmed(
+    const plan = ScanTicks.onlyArmed(
       { ...intent, ...(planned === undefined ? { describeAll: false } : {}) },
       effective.armed,
       registered.sensors

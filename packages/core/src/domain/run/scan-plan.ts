@@ -1,5 +1,6 @@
 import type { MissedModules } from "../missed-modules.js";
-import type { ScanIntent, ScanTicks } from "../scan-plan.js";
+import type { ScanIntent } from "../scan-plan.js";
+import type { ScanTicks } from "../scan-ticks.js";
 
 export type PlanMode = "bring" | "rescan";
 

@@ -1082,7 +1082,7 @@ window.addEventListener("error", (e) => { document.getElementById("out").textCon
 import { drawRecording } from ${JSON.stringify(here("../test/look-draw.ts"))};
 import { pageAnswers } from ${JSON.stringify(here("../test/look-answers.ts"))};
 import { until as waitUntil, changed } from ${JSON.stringify(here("../test/look-until.ts"))};
-import { afterTickChanges } from "@recognizer/core";
+import { ScanTicks } from "@recognizer/core";
 import REASONS from ${JSON.stringify(here("../../../fixtures/sensor-reasons/states.json"))};
 import { PANEL_LIMITS } from ${JSON.stringify(here("panel-widths.ts"))};
 import { icon as drawIcon } from ${JSON.stringify(here("../src/icons.ts"))};

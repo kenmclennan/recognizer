@@ -1,8 +1,4 @@
-import {
-  afterTickChanges,
-  type ScanTicks,
-  type TickChange,
-} from "@recognizer/core";
+import { ScanTicks, type TickChange } from "@recognizer/core";
 import { ArgsError } from "./wire.js";
 
 function recordOf(value: unknown, name: string): Record<string, unknown> {
@@ -114,5 +110,8 @@ export function changeTicks(args: Record<string, unknown>): ScanTicks {
     throw new ArgsError(["changes must be a list"]);
   }
 
-  return afterTickChanges(ticksOf(args.ticks), args.changes.map(changeOf));
+  return ScanTicks.afterTickChanges(
+    ticksOf(args.ticks),
+    args.changes.map(changeOf),
+  );
 }
