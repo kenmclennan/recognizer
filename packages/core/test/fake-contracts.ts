@@ -60,6 +60,15 @@ export const FAKE_CONTRACTS: FakeContract[] = [
     ],
   },
   {
+    fake: "packages/core/test/fakes/fake-scope-staging.ts",
+    fakeName: "FakeScopeStaging",
+    adapter: "packages/cli/src/adapters/plugins/scope-staging-adapter.ts",
+    adapterName: "ScopeStagingAdapter",
+    proofs: [
+      "packages/cli/test/adapter-contract/scope-staging-adapter-contract.test.ts",
+    ],
+  },
+  {
     fake: "packages/core/test/fakes/fake-scan-staging.ts",
     fakeName: "FakeScanStaging",
     adapter: "packages/cli/src/adapters/filesystem/scan-staging-adapter.ts",

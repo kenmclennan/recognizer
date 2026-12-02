@@ -1,7 +1,11 @@
-import type { Git, ScanCacheRepository, Scratch } from "@recognizer/core";
+import type {
+  Git,
+  ScanCacheRepository,
+  ScopeStaging,
+  Scratch,
+} from "@recognizer/core";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { FakeScratch } from "../../../core/test/fakes/fake-scratch.js";
-import type { ScopeStaging } from "../../src/serve/scope-staging.js";
 import { Service, type ServiceOptions } from "../../src/serve/service.js";
 import type { Polls } from "../../src/serve/watch.js";
 import { FakeIo, type FakeIoOptions } from "./fake-io.js";

@@ -50,6 +50,7 @@ import { FakeScanLock } from "./fake-scan-lock.js";
 import { FakeScanStaging } from "./fake-scan-staging.js";
 import { FakeScanTicks } from "./fake-scan-ticks.js";
 import { FakeScanners } from "./fake-scanners.js";
+import { FakeScopeStaging } from "./fake-scope-staging.js";
 import { FakeScratch } from "./fake-scratch.js";
 import { FakeSelectionFiles } from "./fake-selection-files.js";
 import { FakeSensorCatalog } from "./fake-sensor-catalog.js";
@@ -110,6 +111,7 @@ export interface Fakes {
   pluginTemplates: FakePluginTemplates;
   repositoryChecks: FakeRepositoryChecks;
   scratch: FakeScratch;
+  scopeStaging: FakeScopeStaging;
   scanStaging: FakeScanStaging;
   scanCache: FakeScanCache;
   setupFiles: FakeSetupFiles;
@@ -183,6 +185,7 @@ export function createFakes(commit: string | null = "c0ffee"): Fakes {
     repositoryChecks: new FakeRepositoryChecks(),
     scratch,
     scanStaging: new FakeScanStaging(scratch),
+    scopeStaging: new FakeScopeStaging(),
     scanCache: new FakeScanCache(),
     setupFiles,
     repositoryFiles: new FakeRepositoryFiles(setupFiles),
@@ -209,6 +212,7 @@ export function portsOf(fakes: Fakes): ScanPorts {
     pluginTemplates,
     repositoryChecks,
     scratch,
+    scopeStaging,
     scanCache,
     setupFiles,
     surveyPlugins,

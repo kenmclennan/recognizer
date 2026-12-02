@@ -1,59 +1,21 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
-  chooseScanner,
   discoverPlugins,
   type InstalledPlugin,
   KINDS,
+  scannerChoices,
   scanSchemaMessage,
 } from "@recognizer/core";
 import { ConfigAdapter } from "./adapters/filesystem/config-adapter.js";
+import { RepositoryChecksAdapter } from "./adapters/plugins/repository-checks-adapter.js";
 import type { Io } from "./cli.js";
-import { detectLanguages } from "./detect.js";
 import { InputError } from "./errors.js";
 import { documentValidators, manifestPorts } from "./manifest-ports.js";
-import { languageRulesOf } from "./scanners.js";
 
 const USAGE = ["usage: recognizer plugins [REPOSITORY] [--json]"];
 
 const UNUSED = "-";
-
-function scannerUse(
-  io: Io,
-  root: string,
-  scanners: InstalledPlugin[],
-  named: Record<string, string>,
-): Map<string, string[]> {
-  const used = new Map<string, string[]>();
-
-  for (const language of detectLanguages(io, root, languageRulesOf(scanners))) {
-    const choice = chooseScanner(language, scanners, named[language]);
-
-    if (choice.ok) {
-      used.set(choice.scanner.name, [
-        ...(used.get(choice.scanner.name) ?? []),
-        language,
-      ]);
-    }
-  }
-
-  return used;
-}
-
-function readRegistration(
-  io: Io,
-  root: string,
-): { scanners: Record<string, string> } | null {
-  const config = new ConfigAdapter(io, ["scanners"]);
-
-  try {
-    return config.setupDocument(root).present
-      ? config.scannerSetup(root)
-      : null;
-  } catch {
-    return null;
-  }
-}
 
 function schemaColumn(plugin: InstalledPlugin): string {
   if (plugin.kind !== "scanner") {
@@ -96,19 +58,22 @@ export function runPlugins(argv: string[], io: Io): number {
   const found = discoverPlugins(manifestPorts(io));
   const plugins = found.plugins;
   const unreadable = found.unreadable;
-  const config = readRegistration(io, root);
   const scanners = plugins.filter((one) => one.kind === "scanner");
-  const chosen =
-    config === null
-      ? new Map<string, string[]>()
-      : scannerUse(io, root, scanners, config.scanners);
+  const chosen = scannerChoices(
+    {
+      config: new ConfigAdapter(io, ["scanners"]),
+      repository: new RepositoryChecksAdapter(io),
+    },
+    root,
+    scanners,
+  );
   const sorted = [...plugins].sort(
     (a, b) =>
       (ORDER.get(a.kind) as number) - (ORDER.get(b.kind) as number) ||
       a.name.localeCompare(b.name),
   );
   const usedBy = (plugin: InstalledPlugin): string => {
-    if (config === null) {
+    if (chosen === null) {
       return UNUSED;
     }
 

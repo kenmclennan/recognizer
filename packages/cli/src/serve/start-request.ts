@@ -3,8 +3,8 @@ import type {
   DescribeIntent,
   PendingStart,
   ScanRequest,
+  ScopeFiles,
 } from "@recognizer/core";
-import type { ScopeFiles } from "./scope-staging.js";
 import { ArgsError, suiteMap, text, textList } from "./wire.js";
 
 export interface StartArguments {

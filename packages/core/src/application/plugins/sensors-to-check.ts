@@ -9,11 +9,13 @@ import type { PluginPorts } from "./internal/plugin-ports.js";
 import { readManifestCommand } from "./read-manifest.js";
 import { selectSensors } from "./select-sensors.js";
 
+export type SensorsToCheckPorts = Pick<
+  PluginPorts,
+  "programs" | "validators" | "repository" | "registrations"
+>;
+
 export function sensorsToCheck(
-  ports: Pick<
-    PluginPorts,
-    "programs" | "validators" | "repository" | "registrations"
-  >,
+  ports: SensorsToCheckPorts,
   root: string,
   name: string | undefined,
   withSuites = true,
