@@ -22,7 +22,6 @@ export interface RunRecord {
   entries?: RunEntry[];
   phases?: RunPhase[];
   skipped?: SkippedPhase[];
-  analysis_ms?: number;
 }
 
 export interface EntryTiming {
@@ -193,7 +192,6 @@ export function phasedRecord(input: {
   phases: RunPhase[];
   skipped: SkippedPhase[];
   refused?: boolean;
-  analysisMs?: number;
   stopped?: boolean;
   runId?: string;
 }): RunRecord {
@@ -226,8 +224,5 @@ export function phasedRecord(input: {
     exit: running ? 0 : stopped || failed ? 1 : 0,
     phases: input.phases,
     ...(input.skipped.length === 0 ? {} : { skipped: [...input.skipped] }),
-    ...(input.analysisMs === undefined
-      ? {}
-      : { analysis_ms: input.analysisMs }),
   };
 }

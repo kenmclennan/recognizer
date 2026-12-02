@@ -30,13 +30,12 @@ function phaseDocumentOf(phase: CoreRunPhase): DocumentRunPhase {
 }
 
 export function runDocumentOf(record: CoreRunRecord): DocumentRunRecord {
-  const { entries, phases, analysis_ms, ...rest } = record;
+  const { entries, phases, ...rest } = record;
 
   return {
     ...rest,
     ...(entries === undefined ? {} : { entries: entries.map(entryDocumentOf) }),
     ...(phases === undefined ? {} : { phases: phases.map(phaseDocumentOf) }),
-    ...(analysis_ms === undefined ? {} : { structure_ms: analysis_ms }),
   };
 }
 
@@ -58,12 +57,11 @@ function phaseDomainOf(phase: DocumentRunPhase): CoreRunPhase {
 }
 
 export function runDomainOf(document: DocumentRunRecord): CoreRunRecord {
-  const { entries, phases, structure_ms, ...rest } = document;
+  const { entries, phases, structure_ms: _structureMs, ...rest } = document;
 
   return {
     ...rest,
     ...(entries === undefined ? {} : { entries: entries.map(entryDomainOf) }),
     ...(phases === undefined ? {} : { phases: phases.map(phaseDomainOf) }),
-    ...(structure_ms === undefined ? {} : { analysis_ms: structure_ms }),
   };
 }

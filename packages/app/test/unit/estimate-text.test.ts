@@ -73,7 +73,6 @@ function entry(one: {
 function scanFile(
   stamp: string,
   over: {
-    analysis_ms?: number;
     extract?: number;
     describe?: { ms: number; entries: number[] };
     sense?: SenseEntry[];
@@ -120,9 +119,6 @@ function scanFile(
     arguments: [],
     outcome,
     exit: outcome === "failed" || outcome === "stopped" ? 1 : 0,
-    ...(over.analysis_ms === undefined
-      ? {}
-      : { analysis_ms: over.analysis_ms }),
     ...body,
   };
 
@@ -180,7 +176,6 @@ function planned(
 
 const MUTATION_RUNS = [
   scanFile("20261103T090000000Z", {
-    analysis_ms: 0,
     sense: [
       {
         name: "mutation",
@@ -192,7 +187,6 @@ const MUTATION_RUNS = [
     ],
   }),
   scanFile("20261102T090000000Z", {
-    analysis_ms: 0,
     sense: [
       {
         name: "mutation",
@@ -204,7 +198,6 @@ const MUTATION_RUNS = [
     ],
   }),
   scanFile("20261101T090000000Z", {
-    analysis_ms: 0,
     sense: [
       {
         name: "mutation",
@@ -218,7 +211,6 @@ const MUTATION_RUNS = [
 ];
 
 const CUT_SHORT = scanFile("20261104T090000000Z", {
-  analysis_ms: 0,
   sense: [
     {
       name: "mutation",
@@ -302,7 +294,6 @@ describe("scanHistory with a part that runs tests", () => {
       mutationLine(
         [
           scanFile("20261101T090000000Z", {
-            analysis_ms: 0,
             sense: [
               {
                 name: "mutation",
@@ -325,7 +316,6 @@ describe("scanHistory with a part that runs tests", () => {
   it("gives C.R.A.P. its last duration whatever the file count", () => {
     const files = [
       scanFile("20261101T090000000Z", {
-        analysis_ms: 0,
         sense: [
           { name: "crap", duration_ms: 120000, fixed_ms: 120000, modules: 30 },
         ],
@@ -342,7 +332,6 @@ describe("scanHistory with a part that runs tests", () => {
   it("words the basis by scoped and runsTests, not by a sensor's name", () => {
     const files = [
       scanFile("20261101T090000000Z", {
-        analysis_ms: 0,
         sense: [
           { name: "a", duration_ms: 120000, fixed_ms: 60000, modules: 30 },
           { name: "b", duration_ms: 120000, fixed_ms: 60000, modules: 30 },
@@ -363,7 +352,6 @@ describe("scanHistory with a part that runs tests", () => {
 
 describe("the Mutation estimate counts the functions it will measure", () => {
   const FULL = scanFile("20261101T090000000Z", {
-    analysis_ms: 0,
     sense: [
       {
         name: "mutation",
@@ -376,7 +364,6 @@ describe("the Mutation estimate counts the functions it will measure", () => {
   });
   const REUSED = (at: number) =>
     scanFile(`2026110${at}T090000000Z`, {
-      analysis_ms: 0,
       sense: [
         {
           name: "mutation",
@@ -431,7 +418,6 @@ describe("the Mutation estimate counts the functions it will measure", () => {
 
   it("gives a count and no figure when functions are to be performed and no sample has a rate", () => {
     const old = scanFile("20261101T090000000Z", {
-      analysis_ms: 0,
       sense: [
         { name: "mutation", duration_ms: 20000, fixed_ms: 5000, modules: 4 },
       ],
@@ -446,7 +432,6 @@ describe("the Mutation estimate counts the functions it will measure", () => {
 
   it("no-pace basis uses the declared verb", () => {
     const old = scanFile("20261101T090000000Z", {
-      analysis_ms: 0,
       sense: [
         { name: "mutation", duration_ms: 20000, fixed_ms: 5000, modules: 4 },
       ],
@@ -476,7 +461,6 @@ describe("the Mutation estimate counts the functions it will measure", () => {
 
   it("exactly zero planned work gives the fixed-time basis and no no-pace row", () => {
     const old = scanFile("20261101T090000000Z", {
-      analysis_ms: 0,
       sense: [
         { name: "mutation", duration_ms: 20000, fixed_ms: 5000, modules: 4 },
       ],
@@ -500,7 +484,6 @@ describe("the Mutation estimate counts the functions it will measure", () => {
   it("keeps the file figure for a part that does not answer work", () => {
     const files = [
       scanFile("20261101T090000000Z", {
-        analysis_ms: 0,
         sense: [
           { name: "crap", duration_ms: 120000, fixed_ms: 120000, modules: 30 },
         ],
@@ -525,7 +508,6 @@ describe("the Mutation estimate counts the functions it will measure", () => {
 
 describe("scanHistory exclusions", () => {
   const good = scanFile("20261103T090000000Z", {
-    analysis_ms: 0,
     sense: [
       {
         name: "mutation",
@@ -538,7 +520,6 @@ describe("scanHistory exclusions", () => {
   });
   const wrong = (over: Parameters<typeof scanFile>[1]) =>
     scanFile("20261104T090000000Z", {
-      analysis_ms: 0,
       sense: [
         {
           name: "mutation",
@@ -638,7 +619,6 @@ describe("scanHistory exclusions", () => {
   it("keeps only the five newest entries", () => {
     const many = Array.from({ length: 8 }, (_, at) =>
       scanFile(`2026110${at + 1}T090000000Z`, {
-        analysis_ms: 0,
         sense: [
           {
             name: "mutation",
@@ -814,7 +794,6 @@ describe("old records", () => {
 describe("paces from recorded durations", () => {
   const sensed = (duration: number) => [
     scanFile("20261103T090000000Z", {
-      analysis_ms: 0,
       sense: [
         {
           name: "mutation",

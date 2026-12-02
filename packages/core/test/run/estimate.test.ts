@@ -67,7 +67,6 @@ function entry(one: {
 function scanFile(
   stamp: string,
   over: {
-    analysis_ms?: number;
     extract?: number;
     describe?: { ms: number; entries: number[] };
     sense?: SenseEntry[];
@@ -114,9 +113,6 @@ function scanFile(
     arguments: [],
     outcome,
     exit: outcome === "failed" || outcome === "stopped" ? 1 : 0,
-    ...(over.analysis_ms === undefined
-      ? {}
-      : { analysis_ms: over.analysis_ms }),
     ...body,
   };
 
@@ -163,7 +159,6 @@ function planned(
 describe("per-suite durations in the history", () => {
   const run = (name: string, suites: { name: string; duration_ms: number }[]) =>
     scanFile(name, {
-      analysis_ms: 0,
       sense: [
         {
           name: "crap",
@@ -197,7 +192,6 @@ describe("per-suite durations in the history", () => {
 describe("the estimate line", () => {
   const files = [
     scanFile("20261103T090000000Z", {
-      analysis_ms: 6000,
       extract: 4000,
       describe: { ms: 40000, entries: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1] },
       sense: [
@@ -214,7 +208,6 @@ describe("the estimate line", () => {
 describe("the structure part", () => {
   const history = historyOf([
     scanFile("20261103T090000000Z", {
-      analysis_ms: 6000,
       extract: 4000,
       sense: [
         { name: "structure", duration_ms: 3000, modules: 40 },
@@ -238,7 +231,7 @@ describe("the structure part", () => {
     expect(keys(["structure", "crap"])).toEqual(["structure", "crap"]);
   });
 
-  it("the structure part takes its figure from its sense samples, not the record's analysis time", () => {
+  it("the structure part takes its figure from its sense samples", () => {
     const structureParts = (
       from: ReturnType<typeof scanHistory>,
       work: Record<string, number>,
@@ -257,10 +250,9 @@ describe("the structure part", () => {
     ]);
     expect(structureParts(history, { structure: 0 })).toEqual([]);
     expect(
-      structureParts(
-        historyOf([scanFile("20261103T090000000Z", { analysis_ms: 6000 })]),
-        { structure: 40 },
-      ),
+      structureParts(historyOf([scanFile("20261103T090000000Z")]), {
+        structure: 40,
+      }),
     ).toEqual([
       { key: "structure", name: STRUCTURE.name, ms: null, basis: null },
     ]);

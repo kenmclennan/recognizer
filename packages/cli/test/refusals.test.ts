@@ -295,7 +295,11 @@ describe("readRunRecordFiles", () => {
     const files = readRunRecordFiles(nodeIo(), root);
 
     expect(files).toHaveLength(1);
-    expect(files[0]?.record.analysis_ms).toBe(1800);
-    expect(files[0]?.record).not.toHaveProperty("structure_ms");
+    expect(files[0]?.record.phases?.map((phase) => phase.phase)).toEqual([
+      "extract",
+      "describe",
+      "sense",
+    ]);
+    expect(Object.keys(files[0]?.record ?? {})).not.toContain("structure_ms");
   });
 });

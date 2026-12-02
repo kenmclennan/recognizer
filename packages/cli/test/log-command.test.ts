@@ -358,6 +358,29 @@ describe("recognizer log", () => {
     });
   });
 
+  it("a legacy record's structure_ms is left out of --json", async () => {
+    const fake = fakeIo();
+
+    fake.files.set(
+      `${DIRECTORY}/20261102T090000000Z-scan.json`,
+      readFileSync(
+        join(REPO, "schema/log-examples/valid/scan-phases-timed.json"),
+        "utf8",
+      ),
+    );
+
+    const result = await log(fake, "--last", "--json");
+    const parsed = JSON.parse(result.out);
+
+    expect(result.code).toBe(0);
+    expect(parsed.phases.map((one: { phase: string }) => one.phase)).toEqual([
+      "extract",
+      "describe",
+      "sense",
+    ]);
+    expect(parsed).not.toHaveProperty("structure_ms");
+  });
+
   it("writes no record and never scans", async () => {
     const fake = await twoRuns();
     const before = records(fake).length;

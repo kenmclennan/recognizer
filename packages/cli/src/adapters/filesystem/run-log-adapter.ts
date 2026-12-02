@@ -56,9 +56,8 @@ export class RunLogAdapter implements RunLogRepository {
     return {
       skip: (phase) => log.skip(phase),
       update: (phases) => log.update(phases),
-      finish: (phases, failed, analysisMs) =>
-        log.finish(phases, failed, analysisMs),
-      stop: (phases, analysisMs) => log.stop(phases, analysisMs),
+      finish: (phases, failed) => log.finish(phases, failed),
+      stop: (phases) => log.stop(phases),
       id: () => log.id() as string,
     };
   }

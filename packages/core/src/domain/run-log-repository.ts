@@ -5,8 +5,8 @@ import type { RunEntry, RunPhase, SkippedPhase } from "./run-record.js";
 export interface RunLog {
   skip(phase: SkippedPhase): void;
   update(phases: RunPhase[]): void;
-  finish(phases: RunPhase[], failed: boolean, analysisMs?: number): void;
-  stop(phases: RunPhase[], analysisMs?: number): void;
+  finish(phases: RunPhase[], failed: boolean): void;
+  stop(phases: RunPhase[]): void;
   id(): string;
 }
 
