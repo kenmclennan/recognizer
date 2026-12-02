@@ -66,7 +66,7 @@ function manifest(): string[] {
 function versions(): string[] {
   return lines(
     "4. Versions and compatibility",
-    `  - The protocol is one integer that covers the manifest, event, scan, findings and overlay schemas together. The current one is ${CURRENT_PROTOCOL}. A breaking change to any of those raises it.`,
+    `  - The protocol is one integer that covers the manifest, event, scan, findings and overlay schemas together. The current one is ${CURRENT_PROTOCOL}. A breaking change to any of those raises it. Adding an optional key to the manifest is not a breaking change: the CLI accepts a manifest key it does not know and ignores it, so a plugin may publish a key that only a newer CLI reads without raising the protocol. A known key with the wrong type is still refused, and so is a key that belongs to another kind of plugin, or any key a finding condition's form does not name.`,
     `  - The CLI supports the current protocol and the one before it (${CURRENT_PROTOCOL}${CURRENT_PROTOCOL > 1 ? ` and ${CURRENT_PROTOCOL - 1}` : ""}). A plugin on the previous protocol runs, and doctor warns with its install line. A plugin outside that range is refused before anything runs, with a message naming the plugin, both versions and the fix.`,
     "  - A plugin's own version is recorded in every document it writes and is never compared. A changed version marks that plugin's earlier results out of date, so upgrading a plugin reruns it.",
   );

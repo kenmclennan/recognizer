@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { KeyOwnersAdapter } from "../src/adapters/plugins/key-owners-adapter.js";
+import validateKeySchema from "../src/generated/config-keys-validator.js";
 import { REPO } from "./helpers.js";
 import { exampleManifest } from "./installed-read.js";
 import { registeredPlugins } from "./registered-plugins.js";
@@ -36,6 +37,35 @@ describe("KeyOwnersAdapter", () => {
       "tests.<name>.env.<variable>",
     );
     expect(schema).toEqual(PINNED);
+  });
+
+  it("leaves a manifest key it does not know out of the published key schema", () => {
+    const mutation = exampleManifest("mutation");
+    const settings = mutation.settings as Record<string, unknown>[];
+    const suite = mutation.suite_keys as Record<string, unknown> & {
+      section: Record<string, unknown>;
+    };
+    const changed = {
+      ...mutation,
+      settings: [{ ...settings[0], later_key: 1 }, ...settings.slice(1)],
+      suite_keys: { ...suite, section: { ...suite.section, later_key: 1 } },
+    };
+    const { schema, notAnswering } = adapterFor({
+      sensorManifests: true,
+      ...OFFICIAL_REGISTERED,
+      programs: { "recognizer-sense-mutation": manifestProgram(changed) },
+    }).schemas();
+
+    expect(notAnswering).toEqual([]);
+    expect(
+      schema.keys.some((entry) => entry.key.startsWith("sensors.mutation.")),
+    ).toBe(true);
+    expect(
+      [...schema.keys, ...schema.sections].some(
+        (entry) => "later_key" in entry,
+      ),
+    ).toBe(false);
+    expect(validateKeySchema(schema)).toBe(true);
   });
 
   it("builds placeholders from the real crap and mutation manifests alone", () => {

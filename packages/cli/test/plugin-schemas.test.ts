@@ -26,6 +26,47 @@ function load(folder: string, kind: string, name: string): unknown {
   return JSON.parse(readFileSync(join(REPO, folder, kind, name), "utf8"));
 }
 
+const UNKNOWN_KEY_PLACES = [
+  { file: "scanner.json", pointer: "" },
+  { file: "sensor-crap.json", pointer: "" },
+  { file: "describer.json", pointer: "" },
+  { file: "sensor-crap.json", pointer: "/settings/0" },
+  { file: "sensor-crap.json", pointer: "/settings/0/limit" },
+  { file: "sensor-crap.json", pointer: "/metrics/0" },
+  { file: "sensor-crap.json", pointer: "/findings/0" },
+  { file: "sensor-crap.json", pointer: "/findings/0/group" },
+  { file: "sensor-crap.json", pointer: "/findings/0/sentence" },
+  { file: "sensor-crap.json", pointer: "/findings/0/sentence/parts/0/0" },
+  { file: "sensor-crap.json", pointer: "/principles/0" },
+  { file: "sensor-crap.json", pointer: "/principles/0/citation" },
+  { file: "sensor-mutation.json", pointer: "/suite_keys" },
+  { file: "sensor-mutation.json", pointer: "/suite_keys/section" },
+  { file: "sensor-mutation.json", pointer: "/planned_work" },
+  { file: "scanner.json", pointer: "/languages/0" },
+  { file: "scanner-setup-survey.json", pointer: "/setup_survey" },
+  { file: "scanner-language-rules.json", pointer: "/languages/0/grammars/0" },
+  { file: "describer.json", pointer: "/prices/haiku" },
+];
+
+function closedPointers(node: unknown, pointer: string): string[] {
+  if (node === null || typeof node !== "object") {
+    return [];
+  }
+
+  const own =
+    !Array.isArray(node) &&
+    (node as Record<string, unknown>).additionalProperties === false
+      ? [pointer]
+      : [];
+
+  return [
+    ...own,
+    ...Object.entries(node).flatMap(([step, child]) =>
+      closedPointers(child, `${pointer}/${step}`),
+    ),
+  ];
+}
+
 describe.each(SUITES)("$name schema examples", ({ folder, validate }) => {
   it("has valid and invalid examples to check", () => {
     expect(files(folder, "valid").length).toBeGreaterThan(0);
@@ -72,13 +113,56 @@ describe("the manifest schema", () => {
       delete shown[name];
     }
 
+    const { additionalProperties, ...item } = keys.properties.keys.items;
+
     expect({
       ...rest,
       properties: shown,
       not: { anyOf: exclusives.slice(0, 3) },
-    }).toEqual(keys.properties.keys.items);
+    }).toEqual(item);
+    expect(additionalProperties).toBe(false);
     expect(exclusives).toHaveLength(7);
   });
+
+  it("closes only the four finding-condition forms", () => {
+    const manifest = JSON.parse(
+      readFileSync(join(REPO, "schema/manifest.schema.json"), "utf8"),
+    );
+
+    expect(closedPointers(manifest, "#")).toEqual([
+      "#/$defs/condition/oneOf/0",
+      "#/$defs/condition/oneOf/1",
+      "#/$defs/condition/oneOf/2",
+      "#/$defs/condition/oneOf/3",
+    ]);
+  });
+
+  it.each(UNKNOWN_KEY_PLACES)(
+    "accepts an unknown key at $file#$pointer",
+    ({ file, pointer }) => {
+      const manifest = load("schema/manifest-examples", "valid", file);
+
+      expect(validateManifest(manifest)).toBe(true);
+
+      const target = pointer
+        .split("/")
+        .slice(1)
+        .reduce<unknown>(
+          (node, step) =>
+            node !== null && typeof node === "object"
+              ? (node as Record<string, unknown>)[step]
+              : undefined,
+          manifest,
+        );
+
+      expect(target).toBeTypeOf("object");
+      expect(Array.isArray(target)).toBe(false);
+
+      (target as Record<string, unknown>).later_key = 1;
+
+      expect(validateManifest(manifest)).toBe(true);
+    },
+  );
 
   it("holds the protocol the CLI judges against", () => {
     const protocol = JSON.parse(
