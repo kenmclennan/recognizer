@@ -1,14 +1,28 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-  changeMarks,
-  classifyChanges,
-  classifyOpened,
+  ChangeClassification,
+  type ExtractionSelection,
   File,
   type FileChange,
-  parseNameStatus,
+  MarkedChanges,
+  type MarkedFile,
+  NameStatus,
   Repository,
 } from "../../src/index.js";
+
+const changeMarks = (
+  changes: FileChange[],
+  head: Repository,
+  base: Repository | null,
+) => MarkedChanges.of(changes, head, base);
+const classifyChanges = (
+  changes: FileChange[],
+  selections: ExtractionSelection[],
+) => ChangeClassification.ofChanges(changes, selections);
+const classifyOpened = (changes: FileChange[], marked: MarkedFile[]) =>
+  ChangeClassification.ofOpened(changes, marked);
+const parseNameStatus = (stdout: string) => NameStatus.parse(stdout);
 
 function scan(
   modules: [string, "module" | "package"][],

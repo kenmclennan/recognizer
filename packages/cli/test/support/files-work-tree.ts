@@ -1,4 +1,4 @@
-import type { FileStamp, WorkTree } from "@recognizer/core";
+import type { FileStamp, RepositoryRoot, WorkTree } from "@recognizer/core";
 import type { FakeFiles } from "./io/files.js";
 
 export class FilesWorkTree implements WorkTree {
@@ -8,14 +8,19 @@ export class FilesWorkTree implements WorkTree {
     return relative === "" ? root : `${root}/${relative}`;
   }
 
-  async isFile(root: string, relative: string): Promise<boolean> {
-    return this.files.list(root).includes(this.path(root, relative));
+  async isFile(root: RepositoryRoot, relative: string): Promise<boolean> {
+    return this.files
+      .list(root.value)
+      .includes(this.path(root.value, relative));
   }
 
-  async stamp(root: string, relative: string): Promise<FileStamp | null> {
-    const path = this.path(root, relative);
+  async stamp(
+    root: RepositoryRoot,
+    relative: string,
+  ): Promise<FileStamp | null> {
+    const path = this.path(root.value, relative);
 
-    return this.files.list(root).includes(path)
+    return this.files.list(root.value).includes(path)
       ? {
           modified: this.files.modified(path),
           length: this.files.readBytes(path).length,
@@ -23,20 +28,20 @@ export class FilesWorkTree implements WorkTree {
       : null;
   }
 
-  async hash(root: string, relative: string): Promise<string | null> {
-    return this.files.hashFile(this.path(root, relative));
+  async hash(root: RepositoryRoot, relative: string): Promise<string | null> {
+    return this.files.hashFile(this.path(root.value, relative));
   }
 
-  async exists(root: string, relative: string): Promise<boolean> {
-    return this.files.exists(this.path(root, relative));
+  async exists(root: RepositoryRoot, relative: string): Promise<boolean> {
+    return this.files.exists(this.path(root.value, relative));
   }
 
   async walk(
-    root: string,
+    root: RepositoryRoot,
     relative: string,
     descend: (path: string) => Promise<boolean>,
   ): Promise<readonly string[]> {
-    const folder = this.path(root, relative);
+    const folder = this.path(root.value, relative);
 
     if (!this.files.exists(folder)) {
       return [];

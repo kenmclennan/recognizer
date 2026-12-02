@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  baselineAcceptance,
+  Baseline,
   buildFreshness,
   documentFreshness,
   Finding,
@@ -24,7 +24,7 @@ import { FakeSensorCatalog } from "../fakes/fake-sensor-catalog.js";
 import { FakeSensors } from "../fakes/fake-sensors.js";
 
 const ROOT = "/repo";
-const BASELINE = "/repo/.recognizer/baselines/violations.json";
+const BASELINE = ROOT;
 const STRUCTURE: Repository = breaching();
 
 function world() {
@@ -76,7 +76,6 @@ function stateOf(
 function request(over: Partial<ResultsRequest> = {}): ResultsRequest {
   return {
     root: ROOT,
-    baselinePath: BASELINE,
     state: stateOf(),
     structure: STRUCTURE,
     tests: null,
@@ -165,7 +164,7 @@ describe("readResultsAnswer", () => {
     expect(held?.visible).toEqual(
       SensorResult.of(document).visible(
         buildFreshness(STRUCTURE, null),
-        baselineAcceptance(new Set()),
+        Baseline.absent(BASELINE).acceptance(),
       ),
     );
     expect(held?.suites).toEqual(suiteStandings(document.suites));
@@ -197,9 +196,7 @@ describe("readResultsAnswer", () => {
     baselines.baselines.set(BASELINE, [
       { from: "a/x.py", to: "b/y.py", kind: "depends" },
     ]);
-    baselines.read = () => {
-      throw new Error("the baseline does not parse");
-    };
+    baselines.unreadable = new Error("the baseline does not parse");
 
     const unreadable = readResultsAnswer(ports, request()).plugins.lint;
 

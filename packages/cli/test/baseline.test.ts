@@ -1,6 +1,9 @@
-import { edgeId, identityOfViolationId } from "@recognizer/core";
+import { type Identity, ViolationId } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { InputError, parseBaseline, serialiseBaseline } from "../src/index.js";
+
+const edgeId = (identity: Identity) => ViolationId.ofEdge(identity).value;
+const identityOfViolationId = (id: string) => ViolationId.of(id).identity();
 
 const entry = (from: string, to: string, kind = "depends") => ({
   from,

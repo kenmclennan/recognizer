@@ -1,12 +1,20 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import {
-  checksOf,
-  parseBranches,
-  parseHistory,
-  parsePullRequests,
-} from "../../src/index.js";
+import { BranchListing, HistoryLog, PullRequests } from "../../src/index.js";
+
+const documentOf = (text: string): unknown => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+};
+const checksOf = (rollup: unknown) => PullRequests.checksOf(rollup);
+const parseBranches = (text: string) => BranchListing.parse(text);
+const parseHistory = (text: string) => HistoryLog.parse(text);
+const parsePullRequests = (text: string) =>
+  PullRequests.parse(documentOf(text));
 
 const fixture = (name: string) =>
   readFileSync(

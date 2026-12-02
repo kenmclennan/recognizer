@@ -2,16 +2,25 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  adoptScanBaseline,
-  compareScanBaseline,
+  AdoptScanBaselineUseCase,
+  ClearScanOriginUseCase,
   type ExtractionSelection,
+  type Git,
   LimiterService,
+  PollScanChangesUseCase,
   type RecordedScan,
+  type RecordedScanRepository,
+  type RepositoryFiles,
+  RepositoryRoot,
   type ScanBaseline,
   type ScanChanges,
+  ScanFactsService,
+  ScanOriginService,
   ScanSelection,
-  takeScanOrigin,
-  WindowBaselines,
+  ScanWindowsService,
+  SeedScanBaselineUseCase,
+  TakeScanOriginUseCase,
+  type WorkTree,
 } from "../../src/index.js";
 import { FakeGit } from "../fakes/fake-git.js";
 import { FakeRecordedScans } from "../fakes/fake-recorded-scans.js";
@@ -20,6 +29,66 @@ import { FakeSetupFiles } from "../fakes/fake-setup-files.js";
 import { FakeWorkTree, sha256 } from "../fakes/fake-work-tree.js";
 
 export const ROOT = "/work/repository";
+
+export interface ScanPorts {
+  readonly git: Git;
+  readonly files: RepositoryFiles;
+  readonly recordedScans: RecordedScanRepository;
+  readonly workTree: WorkTree;
+  readonly limiter: LimiterService;
+}
+
+export const takeScanOrigin = (
+  ports: ScanPorts,
+  windows: ScanWindowsService,
+  key: string,
+  root: string,
+) =>
+  new TakeScanOriginUseCase(new ScanOriginService(ports, windows)).execute(
+    key,
+    RepositoryRoot.of(root),
+  );
+export const adoptScanBaseline = (
+  ports: ScanPorts,
+  windows: ScanWindowsService,
+  key: string,
+  root: string,
+) =>
+  new AdoptScanBaselineUseCase(new ScanOriginService(ports, windows)).execute(
+    key,
+    RepositoryRoot.of(root),
+  );
+export const seedScanBaseline = (
+  ports: ScanPorts,
+  windows: ScanWindowsService,
+  key: string,
+  root: string,
+) =>
+  new SeedScanBaselineUseCase(
+    ports.recordedScans,
+    windows,
+    new ScanOriginService(ports, windows),
+  ).execute(key, RepositoryRoot.of(root));
+export const pollScanChanges = (
+  ports: ScanPorts,
+  windows: ScanWindowsService,
+  key: string,
+  root: string,
+) =>
+  new PollScanChangesUseCase(new ScanFactsService(ports), windows).execute(
+    key,
+    RepositoryRoot.of(root),
+  );
+export const clearScanOrigin = (
+  windows: ScanWindowsService,
+  key: string,
+  closed = false,
+) => new ClearScanOriginUseCase(windows).execute(key, closed);
+export const compareScanBaseline = (
+  ports: ScanPorts,
+  baseline: ScanBaseline,
+  root: string,
+) => new ScanFactsService(ports).compare(baseline, RepositoryRoot.of(root));
 
 const fixtures = resolve(
   dirname(fileURLToPath(import.meta.url)),
@@ -72,7 +141,7 @@ export class ScanWorld {
   readonly tree = new FakeWorkTree();
   readonly repositoryFiles = new FakeRepositoryFiles(new FakeSetupFiles());
   readonly scans = new FakeRecordedScans();
-  readonly windows = new WindowBaselines();
+  readonly windows = new ScanWindowsService();
   readonly ports = {
     git: this.git,
     files: this.repositoryFiles,
@@ -142,7 +211,7 @@ export class ScanWorld {
   }
 
   baseline(): ScanBaseline {
-    return this.windows.peek(ROOT)?.baseline as ScanBaseline;
+    return this.windows.find(ROOT)?.baseline as ScanBaseline;
   }
 
   refresh(): void {

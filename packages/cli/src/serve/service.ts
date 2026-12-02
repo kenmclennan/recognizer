@@ -40,10 +40,7 @@ import {
   typedHistorical,
 } from "@recognizer/core";
 import { ActiveRunAdapter } from "../adapters/filesystem/active-run-adapter.js";
-import {
-  BaselineAdapter,
-  baselineFile,
-} from "../adapters/filesystem/baseline-adapter.js";
+import { BaselineAdapter } from "../adapters/filesystem/baseline-adapter.js";
 import { RepositoryFilesAdapter } from "../adapters/filesystem/repository-files-adapter.js";
 import { ResponsibilitiesAdapter } from "../adapters/filesystem/responsibilities-adapter.js";
 import { ScanCacheAdapter } from "../adapters/filesystem/scan-cache-adapter.js";
@@ -435,7 +432,6 @@ export class Service {
         reply(
           readResultsAnswer(this.results, {
             root: repository,
-            baselinePath: baselineFile(repository),
             state: this.repositories.state(repository),
             structure: this.structureOf(repository),
             tests: optionalText(args, "tests"),

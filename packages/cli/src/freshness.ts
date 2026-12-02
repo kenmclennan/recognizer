@@ -3,7 +3,7 @@ import { freshScansOver, type Repository } from "@recognizer/core";
 import type { Io } from "./cli.js";
 import type { ConfigRead } from "./config.js";
 import { asInputError } from "./errors.js";
-import { freshPorts } from "./fresh-ports.js";
+import { FreshPortsWiring } from "./fresh-ports.js";
 import { requestFrom } from "./scan-main.js";
 
 export interface FreshScans {
@@ -16,7 +16,7 @@ export function freshScans(io: Io, root: string, read: ConfigRead): FreshScans {
 
   return asInputError(() =>
     freshScansOver(
-      freshPorts(io, read),
+      new FreshPortsWiring(io).ports(read),
       { scan: requestFrom([directory, "--extract"], io).request },
       directory,
     ),

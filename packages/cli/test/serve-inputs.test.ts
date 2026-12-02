@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { identityKey } from "@recognizer/core";
+import { Baseline } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { readInputs } from "../src/serve/inputs-ops.js";
@@ -149,8 +149,8 @@ describe("the inputs reply reads the baseline through the repository", () => {
     expect(answer.baselineProblem).toBeNull();
     expect(answer.baseline).toHaveLength(2);
     expect(answer.baseline).toEqual([
-      identityKey({ from: "a.py", to: "b.py", kind: "depends" }),
-      identityKey({ id: "x" }),
+      Baseline.keyOf({ from: "a.py", to: "b.py", kind: "depends" }),
+      Baseline.keyOf({ id: "x" }),
     ]);
   });
 

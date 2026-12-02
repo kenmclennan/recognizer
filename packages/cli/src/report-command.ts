@@ -3,7 +3,7 @@ import { parseArgs } from "node:util";
 import { reportFindingsFresh } from "@recognizer/core";
 import type { Io } from "./cli.js";
 import { asInputError, InputError } from "./errors.js";
-import { freshPorts } from "./fresh-ports.js";
+import { FreshPortsWiring } from "./fresh-ports.js";
 import { requestFrom } from "./scan-main.js";
 
 const OPTIONS = {
@@ -39,7 +39,7 @@ export function runReport(argv: string[], io: Io): number {
   }
 
   const root = resolve(values.repository ?? ".");
-  const ports = freshPorts(io, ["sensors"]);
+  const ports = new FreshPortsWiring(io).ports(["sensors"]);
   const outcome = asInputError(() =>
     reportFindingsFresh(ports, {
       root,

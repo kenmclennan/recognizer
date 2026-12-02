@@ -3,8 +3,6 @@ packages/core/src/application/analysis/report-findings.ts: new Date
 packages/core/src/application/configuration/install-agent-files.ts: JSON.parse
 packages/core/src/application/configuration/read-setup.ts: JSON.parse
 packages/core/src/application/configuration/try-setup.ts: JSON.parse
-packages/core/src/application/history/history-rows.ts: JSON.parse
-packages/core/src/application/history/history-rows.ts: JSON.parse
 packages/core/src/application/plugins/check-plugin.ts: JSON.parse
 packages/core/src/application/plugins/check-plugin.ts: JSON.parse
 packages/core/src/application/plugins/check-plugin.ts: JSON.parse

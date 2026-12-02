@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ScanPlanView, ViolatedRule } from "@recognizer/core";
-import { parsePolicy, violationId } from "recognizer";
+import { parsePolicy, ViolationId } from "recognizer";
 import { describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { NO_CHANGES } from "../../src/footer-scan";
@@ -114,7 +114,10 @@ describe("senseRepository", () => {
       expect(document).toBeDefined();
       expect(violations).toEqual(
         expected.violations
-          .map((one) => violationId({ file: one.from, rule: one.rule }))
+          .map(
+            (one) =>
+              ViolationId.ofViolation({ file: one.from, rule: one.rule }).value,
+          )
           .sort(),
       );
       expect(warnings).toHaveLength(expected.warnings.length);

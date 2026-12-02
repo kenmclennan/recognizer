@@ -1,7 +1,7 @@
 import {
   Repository,
   repositoryToWire,
-  unionScans,
+  ScanUnion,
   viewStaleness,
 } from "@recognizer/core";
 import { parseViewFile } from "../../cli/src/adapters/filesystem/view-translator";
@@ -17,7 +17,7 @@ import {
 import type { ChangeRange } from "../src/views-port";
 import type { Answer } from "./look-draw";
 import { repositoryOfDocuments } from "./scan-documents";
-import { changeMarks, classifyOpened } from "./unit/views-fake";
+import { ChangeClassification, MarkedChanges } from "./unit/views-fake";
 
 export type ChangeWorld = {
   files: Map<string, string>;
@@ -170,7 +170,7 @@ export function changeAnswers(world: ChangeWorld, pages: Answer): Answer {
 
     return {
       ok: true as const,
-      ...changeMarks(
+      ...MarkedChanges.of(
         files,
         at(found.headCommit) ?? world.present,
         at(found.baseCommit),
@@ -286,7 +286,7 @@ export function changeAnswers(world: ChangeWorld, pages: Answer): Answer {
         ) as ChangeRange;
         const head = drawnAt(range.headCommit as string);
         const base = drawnAt(range.baseCommit as string);
-        const drawn = unionScans(
+        const drawn = ScanUnion.of(
           head.ok ? head.value : world.present,
           base.ok ? base.value : null,
           reply.files
@@ -309,7 +309,7 @@ export function changeAnswers(world: ChangeWorld, pages: Answer): Answer {
       }
       case "view.classify":
         return {
-          ok: classifyOpened(
+          ok: ChangeClassification.ofOpened(
             (
               request.changes as unknown as {
                 status: string;

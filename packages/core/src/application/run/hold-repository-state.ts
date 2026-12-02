@@ -7,6 +7,7 @@ import type {
   StoredOverlay,
 } from "../../domain/findings-repository.js";
 import { buildFreshness } from "../../domain/freshness.js";
+import type { BaselineRepository } from "../../domain/history/baseline.repository.js";
 import { InvalidEntity } from "../../domain/invalid-entity.js";
 import type { PolicyRepository } from "../../domain/policy-repository.js";
 import { Repository } from "../../domain/repository.js";
@@ -59,6 +60,7 @@ import { unreadableFindingsOf } from "../../domain/run/unreadable-findings.js";
 import type { RunLogRepository } from "../../domain/run-log-repository.js";
 import type { Measured } from "../../domain/scan-plan.js";
 import type { Clock } from "../../domain/shared/clock.port.js";
+import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
 import type { StructureRepository } from "../../domain/structure-repository.js";
 import {
   DEFAULT_STRUCTURE_SETTINGS,
@@ -69,7 +71,6 @@ import type {
   ResponsibilitiesRepository,
   ResponsibilityStatePorts,
 } from "../describing/read-responsibility-states.js";
-import type { BaselineRepository } from "../history/settle-baseline.js";
 import type {
   InstalledRead,
   SensorInEffect,
@@ -704,7 +705,7 @@ export class RepositoryStateHolder {
       this.inputsDigest = [
         this.deps.policy.text(this.root).hash,
         configHash,
-        this.deps.baseline.hash(this.root),
+        this.deps.baseline.digest(RepositoryRoot.of(this.root)).value,
       ].join(":");
     } catch {
       return;

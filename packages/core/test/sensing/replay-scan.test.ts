@@ -35,7 +35,7 @@ function input() {
     rules: null,
     policyFile: null,
     policyText: null,
-    baselinePath: null,
+    baselineRoot: null,
     flags: { baseline: undefined, update: false, init: false },
   };
 }

@@ -1,19 +1,39 @@
 import { describe, expect, it } from "vitest";
 import {
+  Baseline,
   type BaselineEntry,
+  type BaselineFlags,
   BaselineReport,
   Candidate,
   Finding,
   InvalidRequest,
-  identityKey,
   Ranked,
-  settleBaseline,
+  RepositoryRoot,
   Violation,
 } from "../../src/index.js";
 import { readFixture } from "../analysis/measured-sources.js";
 import { FakeBaselineRepository } from "../fakes/fake-baseline-repository.js";
 
-const PATH = "/r/baselines/violations.json";
+const ROOT = "/r";
+const PATH = FakeBaselineRepository.locationOf(ROOT);
+const settleBaseline = (
+  baselines: FakeBaselineRepository,
+  flags: BaselineFlags,
+  root: string,
+  candidates: Candidate[],
+  hidden?: Set<string>,
+) => {
+  const at = RepositoryRoot.of(root);
+  const settled = baselines.load(at).settle(flags, candidates, hidden);
+
+  if (settled.changed !== null) {
+    baselines.save(at, settled.changed);
+  }
+
+  return settled;
+};
+const identityKey = (entry: BaselineEntry) => Baseline.keyOf(entry);
+
 const FLAGS = { baseline: undefined, update: false, init: false };
 
 function edge(to: string, from = "a/x.py"): BaselineEntry {
@@ -64,13 +84,7 @@ function otherCandidate(id: string, files: string[]): Candidate {
 }
 
 class UnreadableBaselines extends FakeBaselineRepository {
-  override exists(): boolean {
-    return true;
-  }
-
-  override read(): BaselineEntry[] {
-    throw new Error("unreadable");
-  }
+  override unreadable = new Error("unreadable");
 }
 
 describe("Ranked and BaselineReport", () => {
@@ -115,17 +129,17 @@ describe("Ranked and BaselineReport", () => {
     const baselines = new FakeBaselineRepository();
     const entries = [edge("b/a.py")];
 
-    baselines.write(PATH, entries);
+    baselines.baselines.set(ROOT, entries);
 
     const settled = settleBaseline(
       baselines,
       { ...FLAGS, update: true },
-      PATH,
+      ROOT,
       [candidate("b/a.py")],
     );
 
     expect(settled.report.action).toBe("none");
-    expect(baselines.read(PATH)).toBe(entries);
+    expect(baselines.baselines.get(ROOT)).toBe(entries);
   });
 
   it("init_refusal_reads_the_baseline_first", () => {
@@ -133,13 +147,16 @@ describe("Ranked and BaselineReport", () => {
       settleBaseline(
         new UnreadableBaselines(),
         { ...FLAGS, init: true },
-        PATH,
+        ROOT,
         [],
       ),
     ).toThrow("unreadable");
 
     expect(() =>
-      BaselineReport.beforeSettling(PATH, true, { ...FLAGS, init: true }),
+      BaselineReport.beforeSettling(Baseline.stored(PATH, []), {
+        ...FLAGS,
+        init: true,
+      }),
     ).toThrow(InvalidRequest);
   });
 
@@ -159,7 +176,7 @@ describe("Ranked and BaselineReport", () => {
     const settled = settleBaseline(
       baselines,
       { ...FLAGS, init: true },
-      PATH,
+      ROOT,
       [candidate("b/a.py")],
       new Set([identityKey(edge("b/a.py"))]),
     );
@@ -167,7 +184,7 @@ describe("Ranked and BaselineReport", () => {
     expect(settled.report.action).toBe("initialised");
     expect(settled.result.violations).toHaveLength(1);
     expect(settled.result.new).toEqual([]);
-    expect(baselines.read(PATH)).toEqual([edge("b/a.py")]);
+    expect(baselines.baselines.get(ROOT)).toEqual([edge("b/a.py")]);
   });
 
   it("narrowing_keeps_what_touches_a_named_file", () => {

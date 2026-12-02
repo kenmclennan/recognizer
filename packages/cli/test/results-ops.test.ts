@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import {
-  baselineAcceptance,
+  Baseline,
   buildFreshness,
   documentFreshness,
   measuredFiles,
@@ -453,7 +453,7 @@ describe("results.read answers each plugin's visible findings and each module's 
     expect(held.visible).toEqual(
       SensorResult.of({ ...held.findings, findings: held.shown }).visible(
         { valid: () => true, current: () => true },
-        baselineAcceptance(new Set()),
+        Baseline.absent("").acceptance(),
       ),
     );
     await root.close();

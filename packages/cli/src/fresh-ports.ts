@@ -5,12 +5,16 @@ import type { ConfigRead } from "./config-parse.js";
 import { syncScanPorts } from "./scan-container.js";
 import { printEvent } from "./scan-wire.js";
 
-export function freshPorts(io: Io, read: ConfigRead): FreshPorts {
-  const quiet: Io = { ...io, stdout: io.stderr };
+export class FreshPortsWiring {
+  constructor(private readonly io: Io) {}
 
-  return {
-    ...syncScanPorts(quiet, read),
-    baselines: new BaselineAdapter(io),
-    onScanEvent: (event) => printEvent(event, false, quiet),
-  };
+  ports(read: ConfigRead, baselineFile: string | null = null): FreshPorts {
+    const quiet: Io = { ...this.io, stdout: this.io.stderr };
+
+    return {
+      ...syncScanPorts(quiet, read),
+      baselines: new BaselineAdapter(this.io, baselineFile),
+      onScanEvent: (event) => printEvent(event, false, quiet),
+    };
+  }
 }

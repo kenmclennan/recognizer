@@ -1,17 +1,56 @@
 import { describe, expect, it } from "vitest";
 import {
-  beginGitWatch,
-  endGitWatch,
+  BeginGitWatchUseCase,
+  EndGitWatchUseCase,
+  type Git,
   GitSettle,
   LimiterService,
-  pollGitWatch,
-  WindowBaselines,
+  PollGitWatchUseCase,
+  RepositoryRoot,
+  ScanWindowsService,
 } from "../../src/index.js";
 import { FakeGit } from "../fakes/fake-git.js";
 
+interface WatchPorts {
+  readonly git: Git;
+  readonly limiter: LimiterService;
+}
+
+const beginGitWatch = (
+  ports: WatchPorts,
+  windows: ScanWindowsService,
+  window: string,
+  root: string,
+) =>
+  new BeginGitWatchUseCase(ports, windows).execute(
+    window,
+    RepositoryRoot.of(root),
+  );
+const pollGitWatch = (
+  ports: WatchPorts,
+  windows: ScanWindowsService,
+  window: string,
+  root: string,
+) =>
+  new PollGitWatchUseCase(ports, windows).execute(
+    window,
+    RepositoryRoot.of(root),
+  );
+const endGitWatch = (windows: ScanWindowsService, window: string) =>
+  new EndGitWatchUseCase(windows).execute(window);
+
+function polled(last: string, polls: string[]): boolean[] {
+  let state = GitSettle.from(last);
+
+  return polls.map((next) => {
+    state = state.poll(next);
+
+    return state.settled;
+  });
+}
+
 function settle(last: string, polls: string[]): number | null {
-  const state = new GitSettle(last);
-  const at = polls.findIndex((next) => state.poll(next));
+  const at = polled(last, polls).indexOf(true);
 
   return at === -1 ? null : at;
 }
@@ -19,7 +58,7 @@ function settle(last: string, polls: string[]): number | null {
 describe("GitSettle", () => {
   it("snapshot changed is false for equal snapshots and true otherwise", async () => {
     const git = new FakeGit(null);
-    const windows = new WindowBaselines();
+    const windows = new ScanWindowsService();
     const ports = { git, limiter: new LimiterService(4) };
 
     await beginGitWatch(ports, windows, "w-1", "/r");
@@ -61,9 +100,7 @@ describe("GitSettle", () => {
   });
 
   it("settle emits again for a second change", () => {
-    const state = new GitSettle("a");
-
-    expect(["b", "b", "b", "c", "c"].map((next) => state.poll(next))).toEqual([
+    expect(polled("a", ["b", "b", "b", "c", "c"])).toEqual([
       false,
       true,
       false,

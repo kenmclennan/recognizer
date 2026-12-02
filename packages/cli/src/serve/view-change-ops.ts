@@ -8,10 +8,10 @@ import {
   repositoryFromWire,
   repositoryToWire,
   type ScanDocumentRepository,
+  ScanUnion,
   type StructureScan,
   scansAtCommit,
   typedHistorical,
-  unionScans,
   type ViewStaleness,
   viewStaleness,
 } from "@recognizer/core";
@@ -153,7 +153,7 @@ export async function viewDrawn(
   const baseScans = baseRead?.ok ? baseRead.value : null;
   const headUnreadable = unreadable(headRead);
   const baseUnreadable = unreadable(baseRead);
-  const drawn = unionScans(
+  const drawn = ScanUnion.of(
     headScans,
     baseScans,
     marked.files

@@ -1,11 +1,18 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { CommitFile, CommitId, RepositoryRoot } from "@recognizer/core";
+import {
+  CommitFile,
+  CommitId,
+  NameStatus,
+  RepositoryRoot,
+} from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
 import { GitAdapter } from "../../src/adapters/git/git-adapter.js";
-import { parseNameStatus } from "../../src/adapters/git/name-status-parse.js";
+
+const parseNameStatus = (stdout: string) => NameStatus.parse(stdout);
+
 import { nodeIo } from "../../src/cli.js";
 
 function git(root: string, ...args: string[]): string {

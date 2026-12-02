@@ -1,4 +1,4 @@
-import { LimiterService, type listPullRequests } from "@recognizer/core";
+import { LimiterService, type ListPullRequestsPorts } from "@recognizer/core";
 import { ForgeAdapter } from "../../src/adapters/git/forge-adapter.js";
 import type { Io } from "../../src/cli.js";
 import type { Program } from "./io/processes.js";
@@ -75,9 +75,9 @@ export function forgeProgram(state: ForgeState = {}): Program {
   };
 }
 
-export function forgePorts(io: Io): Parameters<typeof listPullRequests>[0] {
+export function forgePorts(io: Io): ListPullRequestsPorts {
   return {
     forge: new ForgeAdapter(io),
     limiter: new LimiterService(1),
-  } as unknown as Parameters<typeof listPullRequests>[0];
+  };
 }

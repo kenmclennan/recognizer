@@ -33,7 +33,6 @@ packages/cli/src/adapters/filesystem/scan-marker-translator.ts: declares no clas
 packages/cli/src/adapters/filesystem/scan-run-io.ts: declares no class, interface or type
 packages/cli/src/adapters/filesystem/scan-run-paths.ts: declares no class, interface or type
 packages/cli/src/adapters/filesystem/scan-ticks-translator.ts: declares no class, interface or type
-packages/cli/src/adapters/git/name-status-parse.ts: declares no class, interface or type
 packages/cli/src/adapters/plugins/installed-scanners.ts: declares no class, interface or type
 packages/cli/src/adapters/plugins/sink-io.ts: declares no class, interface or type
 packages/cli/src/agent-guide.ts: declares no class, interface or type
@@ -50,7 +49,6 @@ packages/cli/src/doctor-command.ts: declares no class, interface or type
 packages/cli/src/doctor.ts: declares no class, interface or type
 packages/cli/src/environment-io.ts: declares no class, interface or type
 packages/cli/src/folder-metrics.ts: declares no class, interface or type
-packages/cli/src/fresh-ports.ts: declares no class, interface or type
 packages/cli/src/gap.ts: declares no class, interface or type
 packages/cli/src/help.ts: declares no class, interface or type
 packages/cli/src/key-text.ts: declares no class, interface or type
@@ -116,11 +114,6 @@ packages/core/src/application/describing/internal/valid-config.ts: under interna
 packages/core/src/application/describing/is-describer-registered.ts: declares no class, interface or type
 packages/core/src/application/describing/locate-describer.ts: declares no class, interface or type
 packages/core/src/application/describing/read-description-lines.ts: declares no class, interface or type
-packages/core/src/application/history/adopt-scan-baseline.ts: declares no class, interface or type
-packages/core/src/application/history/clear-scan-origin.ts: declares no class, interface or type
-packages/core/src/application/history/seed-scan-baseline.ts: declares no class, interface or type
-packages/core/src/application/history/settle-baseline.ts: declares no class, interface or type
-packages/core/src/application/history/take-scan-origin.ts: declares no class, interface or type
 packages/core/src/application/plugins/discover-plugins.ts: declares no class, interface or type
 packages/core/src/application/plugins/internal/plugin-ports.ts: under internal/
 packages/core/src/application/plugins/resolve-plugin-environment.ts: declares no class, interface or type

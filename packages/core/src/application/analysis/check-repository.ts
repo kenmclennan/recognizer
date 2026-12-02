@@ -6,6 +6,12 @@ import {
 } from "../../domain/analysis/unknown-files.js";
 import type { CouplingRow } from "../../domain/coupling-metrics.js";
 import type { FindingsRepository } from "../../domain/findings-repository.js";
+import type { BaselineRepository } from "../../domain/history/baseline.repository.js";
+import type {
+  BaselineFlags,
+  BaselineReport,
+} from "../../domain/history/baseline-report.value-object.js";
+import type { Ranked } from "../../domain/history/ranked.value-object.js";
 import { InvalidRequest } from "../../domain/invalid-request.js";
 import {
   type PartlyChecked,
@@ -16,14 +22,8 @@ import type { PolicyRule } from "../../domain/policy-rule.js";
 import type { Repository } from "../../domain/repository.js";
 import type { Say } from "../../domain/shared/process.port.js";
 import type { RepositoryFiles } from "../../domain/shared/repository-files.port.js";
+import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
 import type { UnknownFiles } from "../../domain/unknown-files.js";
-import {
-  type BaselineFlags,
-  type BaselineReport,
-  type BaselineRepository,
-  type Ranked,
-  settleBaseline,
-} from "../history/settle-baseline.js";
 import {
   type NotMeasured,
   readSensorResults,
@@ -62,7 +62,6 @@ export interface CheckPorts {
 export interface CheckRequest {
   root: string;
   policyFile: string | null;
-  baselinePath: string;
   flags: BaselineFlags;
   named: string[];
 }
@@ -150,7 +149,7 @@ function touches(modules: Set<string>, names: string[]): boolean {
 
 export interface CheckReportRequest {
   policy: readonly PolicyRule[] | null;
-  baselinePath: string | null;
+  baselineRoot: RepositoryRoot | null;
   flags: BaselineFlags;
   named: string[];
   rankWithoutPolicy: boolean;
@@ -215,17 +214,18 @@ export function reportOver(
     return { ranked: null, baseline: null, ...shared, exit: exit(0) };
   }
 
-  if (request.baselinePath === null) {
+  if (request.baselineRoot === null) {
     throw new InvalidRequest(["a policy needs a baseline path"]);
   }
 
-  const settled = settleBaseline(
-    ports.baselines,
-    flags,
-    request.baselinePath,
-    candidates,
-    results.hiddenKeys,
-  );
+  const settled = ports.baselines
+    .load(request.baselineRoot)
+    .settle(flags, candidates, results.hiddenKeys);
+
+  if (settled.changed !== null) {
+    ports.baselines.save(request.baselineRoot, settled.changed);
+  }
+
   const ranked: Ranked = narrowed
     ? settled.result.narrowedTo(listed)
     : settled.result;
@@ -274,7 +274,7 @@ export function checkRepository(
     ports,
     {
       policy,
-      baselinePath: request.baselinePath,
+      baselineRoot: RepositoryRoot.of(root),
       flags,
       named,
       rankWithoutPolicy: true,

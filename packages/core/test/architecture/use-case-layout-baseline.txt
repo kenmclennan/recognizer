@@ -63,26 +63,6 @@ packages/core/src/application/describing/read-describer.ts: not inside a use-cas
 packages/core/src/application/describing/read-description-lines.ts: not inside a use-case folder
 packages/core/src/application/describing/read-responsibility-states.ts: not inside a use-case folder
 packages/core/src/application/describing/read-responsibility.ts: not inside a use-case folder
-packages/core/src/application/history/accepted-baseline.ts: not inside a use-case folder
-packages/core/src/application/history/adopt-scan-baseline.ts: not inside a use-case folder
-packages/core/src/application/history/clear-scan-origin.ts: not inside a use-case folder
-packages/core/src/application/history/git-watch.ts: not inside a use-case folder
-packages/core/src/application/history/history-ports.ts: not inside a use-case folder
-packages/core/src/application/history/history-rows.ts: not inside a use-case folder
-packages/core/src/application/history/list-branches.ts: not inside a use-case folder
-packages/core/src/application/history/list-history.ts: not inside a use-case folder
-packages/core/src/application/history/list-pull-requests.ts: not inside a use-case folder
-packages/core/src/application/history/poll-scan-changes.ts: not inside a use-case folder
-packages/core/src/application/history/ports: folder holds no ports.use-case.ts
-packages/core/src/application/history/rank-against-baseline.ts: not inside a use-case folder
-packages/core/src/application/history/read-change-detail.ts: not inside a use-case folder
-packages/core/src/application/history/read-ref-facts.ts: not inside a use-case folder
-packages/core/src/application/history/read-working-tree.ts: not inside a use-case folder
-packages/core/src/application/history/scan-baseline-ports.ts: not inside a use-case folder
-packages/core/src/application/history/scan-seeding.ts: not inside a use-case folder
-packages/core/src/application/history/seed-scan-baseline.ts: not inside a use-case folder
-packages/core/src/application/history/settle-baseline.ts: not inside a use-case folder
-packages/core/src/application/history/take-scan-origin.ts: not inside a use-case folder
 packages/core/src/application/plugins/check-plugin.ts: not inside a use-case folder
 packages/core/src/application/plugins/check-sensor.ts: not inside a use-case folder
 packages/core/src/application/plugins/diagnose.ts: not inside a use-case folder

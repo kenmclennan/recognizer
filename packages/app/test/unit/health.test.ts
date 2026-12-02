@@ -1,7 +1,7 @@
 import {
+  Baseline,
   emptySelectionStandings,
   Finding,
-  identityKey,
   type Principle,
   Repository,
   type SensorFindings,
@@ -65,7 +65,7 @@ function healthFor(
   const ids = modules ?? loaded.repository.files.map((file) => file.path);
   const parsedPolicy = parsedOrNull(policy, parsePolicy);
   const parsedBaseline = parsedOrNull(baseline, (text) =>
-    parseBaseline(text).map(identityKey),
+    parseBaseline(text).map((entry) => Baseline.keyOf(entry)),
   );
 
   const accepted = new Set(parsedBaseline.value ?? []);

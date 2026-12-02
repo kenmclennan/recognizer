@@ -1,28 +1,38 @@
-import type { BaselineEntry, BaselineRepository } from "../../src/index.js";
+import {
+  Baseline,
+  BaselineDigest,
+  type BaselineEntry,
+  type BaselineRepository,
+  RepositoryRoot,
+} from "../../src/index.js";
 
 export class FakeBaselineRepository implements BaselineRepository {
-  readonly baselines = new Map<string, BaselineEntry[]>();
+  readonly baselines = new Map<string, readonly BaselineEntry[]>();
   textHash = "";
+  unreadable: Error | null = null;
 
-  hash(): string {
-    return this.textHash;
+  static locationOf(root: string): string {
+    return `${root}/${RepositoryRoot.FOLDER}/baselines/violations.json`;
   }
 
-  exists(path: string): boolean {
-    return this.baselines.has(path);
+  digest(): BaselineDigest {
+    return BaselineDigest.of(this.textHash);
   }
 
-  read(path: string): BaselineEntry[] {
-    const entries = this.baselines.get(path);
-
-    if (entries === undefined) {
-      throw new Error(`no baseline at ${path}`);
+  load(root: RepositoryRoot): Baseline {
+    if (this.unreadable !== null) {
+      throw this.unreadable;
     }
 
-    return entries;
+    const entries = this.baselines.get(root.value);
+    const location = FakeBaselineRepository.locationOf(root.value);
+
+    return entries === undefined
+      ? Baseline.absent(location)
+      : Baseline.stored(location, entries);
   }
 
-  write(path: string, entries: BaselineEntry[]): void {
-    this.baselines.set(path, entries);
+  save(root: RepositoryRoot, baseline: Baseline): void {
+    this.baselines.set(root.value, baseline.entries);
   }
 }

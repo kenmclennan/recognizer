@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { memberMarks } from "@recognizer/core";
+import { MemberMarks } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { REPO } from "./helpers.js";
 import { repositoryFrom } from "./repository-from.js";
@@ -59,7 +59,7 @@ describe("memberMarks over the committed python sample", () => {
         end_line: 30,
       },
     ];
-    const marks = memberMarks({
+    const marks = MemberMarks.of({
       marked: [{ id: MODULE, mark: "modified", box: "current" }],
       base: withMembers(baseMembers, { commit: null }),
       head: withMembers(headMembers, { commit: HEAD, modified: false }),

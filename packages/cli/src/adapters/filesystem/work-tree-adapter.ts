@@ -1,20 +1,23 @@
 import { createHash } from "node:crypto";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
-import type { FileStamp, WorkTree } from "@recognizer/core";
+import type { FileStamp, RepositoryRoot, WorkTree } from "@recognizer/core";
 
 export class WorkTreeAdapter implements WorkTree {
-  async isFile(root: string, relative: string): Promise<boolean> {
+  async isFile(root: RepositoryRoot, relative: string): Promise<boolean> {
     try {
-      return (await stat(join(root, relative))).isFile();
+      return (await stat(join(root.value, relative))).isFile();
     } catch {
       return false;
     }
   }
 
-  async stamp(root: string, relative: string): Promise<FileStamp | null> {
+  async stamp(
+    root: RepositoryRoot,
+    relative: string,
+  ): Promise<FileStamp | null> {
     try {
-      const meta = await stat(join(root, relative));
+      const meta = await stat(join(root.value, relative));
 
       return meta.isFile()
         ? { modified: meta.mtimeMs, length: meta.size }
@@ -24,19 +27,19 @@ export class WorkTreeAdapter implements WorkTree {
     }
   }
 
-  async hash(root: string, relative: string): Promise<string | null> {
+  async hash(root: RepositoryRoot, relative: string): Promise<string | null> {
     try {
       return createHash("sha256")
-        .update(await readFile(join(root, relative)))
+        .update(await readFile(join(root.value, relative)))
         .digest("hex");
     } catch {
       return null;
     }
   }
 
-  async exists(root: string, relative: string): Promise<boolean> {
+  async exists(root: RepositoryRoot, relative: string): Promise<boolean> {
     try {
-      await stat(join(root, relative));
+      await stat(join(root.value, relative));
 
       return true;
     } catch {
@@ -45,14 +48,16 @@ export class WorkTreeAdapter implements WorkTree {
   }
 
   async walk(
-    root: string,
+    root: RepositoryRoot,
     relative: string,
     descend: (path: string) => Promise<boolean>,
   ): Promise<readonly string[]> {
     let entries: import("node:fs").Dirent[];
 
     try {
-      entries = await readdir(join(root, relative), { withFileTypes: true });
+      entries = await readdir(join(root.value, relative), {
+        withFileTypes: true,
+      });
     } catch {
       return [];
     }

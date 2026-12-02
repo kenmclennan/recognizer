@@ -1,11 +1,9 @@
 import {
-  BASELINE_KINDS,
+  Baseline,
   type BaselineEntry,
-  compareEntries,
-  entryId,
   type IdEntry,
   type Identity,
-  isIdEntry,
+  ViolationId,
 } from "@recognizer/core";
 import { InputError } from "./errors.js";
 
@@ -73,7 +71,7 @@ export function parseBaseline(jsonText: string): BaselineEntry[] {
       hasExactKeys(entry, ["from", "kind", "to"]) &&
       typeof asIdentity.from === "string" &&
       typeof asIdentity.to === "string" &&
-      BASELINE_KINDS.has(asIdentity.kind)
+      ViolationId.KINDS.has(asIdentity.kind)
     ) {
       entries.push({
         from: asIdentity.from,
@@ -98,7 +96,7 @@ export function parseBaseline(jsonText: string): BaselineEntry[] {
   }
 
   for (let i = 1; i < entries.length; i += 1) {
-    const order = compareEntries(
+    const order = Baseline.compareEntries(
       entries[i - 1] as BaselineEntry,
       entries[i] as BaselineEntry,
     );
@@ -117,7 +115,7 @@ export function parseBaseline(jsonText: string): BaselineEntry[] {
   const ids = new Set<string>();
 
   entries.forEach((entry, index) => {
-    const id = entryId(entry);
+    const id = Baseline.idOf(entry);
 
     if (ids.has(id)) {
       throw new InputError([
@@ -134,11 +132,11 @@ export function parseBaseline(jsonText: string): BaselineEntry[] {
 export function serialiseBaseline(entries: BaselineEntry[]): string {
   const sorted = entries
     .map((entry) =>
-      isIdEntry(entry)
+      Baseline.isIdEntry(entry)
         ? { id: entry.id }
         : { from: entry.from, to: entry.to, kind: entry.kind },
     )
-    .sort(compareEntries);
+    .sort((a, b) => Baseline.compareEntries(a, b));
 
   return `${JSON.stringify({ schema_version: 1, violations: sorted }, null, 2)}\n`;
 }

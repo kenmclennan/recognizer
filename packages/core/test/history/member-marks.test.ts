@@ -2,12 +2,15 @@ import { describe, expect, it } from "vitest";
 import {
   File,
   type MarkedFile,
-  MEMBER_MARKS_TEXT_LIMIT,
   Member,
   type MemberFile,
-  memberMarks,
+  MemberMarks,
+  type MemberMarksInput,
   Repository,
 } from "../../src/index.js";
+
+const MEMBER_MARKS_TEXT_LIMIT = MemberMarks.TEXT_LIMIT;
+const memberMarks = (input: MemberMarksInput) => MemberMarks.of(input);
 
 interface DocumentMember {
   name: string;

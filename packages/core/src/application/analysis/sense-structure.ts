@@ -2,6 +2,7 @@ import type { LanguageBehaviour } from "../../domain/analysis/language-behaviour
 import { unknownFilesOf } from "../../domain/analysis/unknown-files.js";
 import { Finding } from "../../domain/finding.js";
 import { violationText } from "../../domain/finding-text.js";
+import { ViolationId } from "../../domain/history/violation-id.value-object.js";
 import type { PolicyRule, ViolatedRule } from "../../domain/policy-rule.js";
 import { principleOf } from "../../domain/principles.js";
 import type { Repository } from "../../domain/repository.js";
@@ -11,7 +12,6 @@ import {
   type StructureSettings,
 } from "../../domain/structure-settings.js";
 import type { Warning } from "../../domain/warning.js";
-import { violationId } from "../history/settle-baseline.js";
 import { longFunctionWarnings } from "./long-function-findings.js";
 import { type FolderMetrics, measureFolders } from "./measure-folders.js";
 import { type ModuleMetrics, measureModules } from "./measure-modules.js";
@@ -96,7 +96,7 @@ export function senseStructure(
     for (const violation of repository.violations(policy)) {
       addFinding(
         Finding.stored({
-          id: violationId(violation),
+          id: ViolationId.ofViolation(violation).value,
           kind: "rule-violation",
           severity: "violation",
           ...principleOf(violationPrinciple([violation.rule])),

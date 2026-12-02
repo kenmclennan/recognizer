@@ -399,8 +399,8 @@ describe("core layers", () => {
     ).toBe(false);
     expect(
       baselinedUseCaseImport(
-        "analysis/check-findings.ts",
-        "../history/settle-baseline.js",
+        "analysis/check-repository.ts",
+        "../sensing/read-sensor-results.js",
       ),
     ).toBe(true);
     expect(
@@ -629,7 +629,7 @@ describe("core layers", () => {
     const root = readFileSync(join(source, "index.ts"), "utf8");
 
     expect(
-      existsSync(join(domain, "history/recorded-scan-repository.ts")),
+      existsSync(join(domain, "history/recorded-scan.repository.ts")),
     ).toBe(true);
     expect(
       existsSync(join(domain, "visualisation/scan-document-repository.ts")),
@@ -641,7 +641,7 @@ describe("core layers", () => {
       existsSync(join(application, "visualisation/ports/scan-documents.ts")),
     ).toBe(false);
     expect(root).toContain(
-      'export * from "./domain/history/recorded-scan-repository.js";',
+      'export * from "./domain/history/recorded-scan.repository.js";',
     );
     expect(root).toContain(
       'export * from "./domain/visualisation/scan-document-repository.js";',

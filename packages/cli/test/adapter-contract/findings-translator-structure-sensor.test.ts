@@ -7,10 +7,10 @@ import {
   measuredInputs,
   measuredModules,
   Repository,
-  rankAgainstBaseline,
   senseStructure as structureSensor,
   type ViolatedRule,
-  violationId,
+  ViolationId,
+  ViolationRanking,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import {
@@ -28,7 +28,7 @@ const EXAMPLES = join(REPO, "schema/findings-examples");
 const CONTEXT = { commit: "abc", modified: false };
 
 function violationOfExpected(one: { from: string; rule: ViolatedRule }) {
-  return violationId({ file: one.from, rule: one.rule });
+  return ViolationId.ofViolation({ file: one.from, rule: one.rule }).value;
 }
 
 function fixture(name: string) {
@@ -348,7 +348,7 @@ describe("baseline compatibility", () => {
   it("reads the committed fixtures/check baseline against the new ids", () => {
     const { baselineText, scan, policy } = fixture("check");
     const baseline = parseBaseline(baselineText);
-    const ranked = rankAgainstBaseline(scan.violations(policy), baseline);
+    const ranked = ViolationRanking.against(scan.violations(policy), baseline);
 
     expect(baseline).toHaveLength(2);
     expect(ranked.violations).toHaveLength(4);
@@ -365,7 +365,7 @@ describe("baseline compatibility", () => {
   it("reads the committed fixtures/check-warnings baseline against the new ids", () => {
     const { baselineText, scan, policy } = fixture("check-warnings");
     const baseline = parseBaseline(baselineText);
-    const ranked = rankAgainstBaseline(scan.violations(policy), baseline);
+    const ranked = ViolationRanking.against(scan.violations(policy), baseline);
 
     expect(baseline).toHaveLength(1);
     expect(ranked.violations).toHaveLength(1);

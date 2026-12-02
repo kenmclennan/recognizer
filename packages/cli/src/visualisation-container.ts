@@ -5,7 +5,7 @@ import { ChangesAdapter } from "./adapters/git/changes-adapter.js";
 import { WindowsAdapter } from "./adapters/system/windows-adapter.js";
 import type { Io } from "./cli.js";
 import { asInputError, asRefusal } from "./errors.js";
-import { freshPorts } from "./fresh-ports.js";
+import { FreshPortsWiring } from "./fresh-ports.js";
 import { requestFrom } from "./scan-main.js";
 
 type Visualisation = ReturnType<typeof visualisationOver>;
@@ -18,7 +18,7 @@ export function visualisationFor(io: Io, _root: string): Visualisation {
   const core = visualisationOver(
     visualisationFresh(
       {
-        ...freshPorts(io, []),
+        ...new FreshPortsWiring(io).ports([]),
         views: new ViewAdapter(io),
         changes: new ChangesAdapter(io),
         windows: new WindowsAdapter(io),

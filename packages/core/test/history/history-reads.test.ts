@@ -1,18 +1,53 @@
 import { describe, expect, it } from "vitest";
 import {
-  type HistoryPorts,
+  type Forge,
+  type Git,
   LimiterService,
-  listBranches,
-  listHistory,
-  listPullRequests,
-  readChangeDetail,
-  readRefFacts,
-  readWorkingTree,
+  ListBranchesUseCase,
+  ListHistoryUseCase,
+  ListPullRequestsUseCase,
+  ReadChangeDetailUseCase,
+  ReadRefFactsUseCase,
+  ReadWorkingTreeUseCase,
+  RepositoryRoot,
 } from "../../src/index.js";
 import { FakeForge } from "../fakes/fake-forge.js";
 import { FakeGit } from "../fakes/fake-git.js";
 
 const ROOT = "/repo";
+
+interface HistoryPorts {
+  readonly git: Git;
+  readonly forge: Forge;
+  readonly limiter: LimiterService;
+}
+
+const listHistory = (ports: HistoryPorts, root: string) =>
+  new ListHistoryUseCase(ports).execute(RepositoryRoot.of(root));
+const listBranches = (ports: HistoryPorts, root: string) =>
+  new ListBranchesUseCase(ports).execute(RepositoryRoot.of(root));
+const listPullRequests = (ports: HistoryPorts, root: string) =>
+  new ListPullRequestsUseCase(ports).execute(RepositoryRoot.of(root));
+const readWorkingTree = (ports: HistoryPorts, root: string) =>
+  new ReadWorkingTreeUseCase(ports).execute(RepositoryRoot.of(root));
+const readChangeDetail = (
+  ports: HistoryPorts,
+  root: string,
+  kind: string,
+  reference: string,
+) =>
+  new ReadChangeDetailUseCase(ports).execute(
+    RepositoryRoot.of(root),
+    kind,
+    reference,
+  );
+const readRefFacts = (
+  ports: HistoryPorts,
+  root: string,
+  refs: readonly string[],
+  limit?: number,
+) =>
+  new ReadRefFactsUseCase(ports).execute(RepositoryRoot.of(root), refs, limit);
 
 function world(): { git: FakeGit; forge: FakeForge; ports: HistoryPorts } {
   const git = new FakeGit("c".repeat(40));
@@ -230,7 +265,7 @@ describe("history reads", () => {
     forge.result = {
       started: true,
       status: 0,
-      stdout: '{"number":7}',
+      document: { number: 7 },
       stderr: "",
     };
 
@@ -249,7 +284,7 @@ describe("history reads", () => {
     const { git, forge, ports } = branched();
 
     git.tipSummaries.set("feature", "A\u001f1\u001fedit a\n");
-    forge.result = { started: false, status: null, stdout: "", stderr: "" };
+    forge.result = { started: false, status: null, document: null, stderr: "" };
 
     const detail = await readChangeDetail(ports, ROOT, "branch", "feature");
 
@@ -264,7 +299,7 @@ describe("history reads", () => {
     forge.result = {
       started: true,
       status: 0,
-      stdout: '[{"number":1}]',
+      document: [{ number: 1 }],
       stderr: "",
     };
 
@@ -279,7 +314,7 @@ describe("history reads", () => {
   it("read pull requests says missing when gh is not on the path", async () => {
     const { forge, ports } = world();
 
-    forge.result = { started: false, status: null, stdout: "", stderr: "" };
+    forge.result = { started: false, status: null, document: null, stderr: "" };
 
     expect((await listPullRequests(ports, ROOT)).status).toBe("missing");
   });
@@ -290,7 +325,7 @@ describe("history reads", () => {
     forge.result = {
       started: true,
       status: 4,
-      stdout: "",
+      document: null,
       stderr: "To get started, please run:  gh auth login\n",
     };
 
@@ -305,7 +340,12 @@ describe("history reads", () => {
   it("read pull requests says failed for exit four with other stderr", async () => {
     const { forge, ports } = world();
 
-    forge.result = { started: true, status: 4, stdout: "", stderr: "other\n" };
+    forge.result = {
+      started: true,
+      status: 4,
+      document: null,
+      stderr: "other\n",
+    };
 
     expect((await listPullRequests(ports, ROOT)).status).toBe("failed");
   });
@@ -316,7 +356,7 @@ describe("history reads", () => {
     forge.result = {
       started: true,
       status: 1,
-      stdout: "",
+      document: null,
       stderr: "boom\nmore\n",
     };
 
@@ -329,7 +369,7 @@ describe("history reads", () => {
   it("read pull requests names the failing command when stderr is empty", async () => {
     const { forge, ports } = world();
 
-    forge.result = { started: true, status: 1, stdout: "", stderr: "" };
+    forge.result = { started: true, status: 1, document: null, stderr: "" };
 
     expect((await listPullRequests(ports, ROOT)).detail).toBe(
       "gh pr list failed",
@@ -342,7 +382,7 @@ describe("history reads", () => {
     forge.result = {
       started: true,
       status: null,
-      stdout: "",
+      document: null,
       stderr: "",
       timedOut: true,
     };

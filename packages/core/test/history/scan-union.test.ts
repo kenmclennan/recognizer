@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Dependency, File, Repository, unionScans } from "../../src/index.js";
+import { Dependency, File, Repository, ScanUnion } from "../../src/index.js";
 
 const file = (path: string) =>
   new File({
@@ -41,7 +41,7 @@ describe("unionScans", () => {
   );
 
   it("adds a removed base module with its edge to a surviving module", () => {
-    const union = unionScans(head, base, ["p/gone.py"]);
+    const union = ScanUnion.of(head, base, ["p/gone.py"]);
     const ids = union.files.map((one) => one.path);
     const edges = union.dependencies.map((edge) => `${edge.from}>${edge.to}`);
 
@@ -51,7 +51,7 @@ describe("unionScans", () => {
   });
 
   it("omits an edge whose far end is in neither scan", () => {
-    const union = unionScans(head, base, ["p/gone.py"]);
+    const union = ScanUnion.of(head, base, ["p/gone.py"]);
 
     expect(union.files.length).toBeGreaterThan(head.files.length);
     expect(union.dependencies.some((edge) => edge.to === "q/other.py")).toBe(
@@ -60,16 +60,16 @@ describe("unionScans", () => {
   });
 
   it("returns the head unchanged without a base or removed ids", () => {
-    expect(unionScans(head, null, ["p/gone.py"])).toBe(head);
-    expect(unionScans(head, base, [])).toBe(head);
+    expect(ScanUnion.of(head, null, ["p/gone.py"])).toBe(head);
+    expect(ScanUnion.of(head, base, [])).toBe(head);
   });
 
   it("does not duplicate a module the head still has", () => {
-    expect(unionScans(head, base, ["p/a.py"])).toBe(head);
+    expect(ScanUnion.of(head, base, ["p/a.py"])).toBe(head);
   });
 
   it("adds the removed id that resolves in the base and drops the one that does not", () => {
-    const union = unionScans(head, base, ["p/gone.py", "nowhere.py"]);
+    const union = ScanUnion.of(head, base, ["p/gone.py", "nowhere.py"]);
 
     expect(union.files.length).toBeGreaterThan(head.files.length);
     expect(union.files.map((one) => one.path)).toEqual([

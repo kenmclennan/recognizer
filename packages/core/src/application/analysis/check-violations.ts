@@ -1,15 +1,12 @@
+import type { Identity } from "../../domain/history/baseline-entry.value-object.js";
+import { ViolationRanking } from "../../domain/history/violation-ranking.value-object.js";
 import type { PolicyRule } from "../../domain/policy-rule.js";
 import type { Repository } from "../../domain/repository.js";
-import {
-  type CheckResult,
-  rankAgainstBaseline,
-} from "../history/rank-against-baseline.js";
-import type { Identity } from "../history/settle-baseline.js";
 
 export function checkViolations(
   repository: Repository,
   rules: readonly PolicyRule[],
   baseline: Identity[] | null,
-): CheckResult {
-  return rankAgainstBaseline(repository.violations(rules), baseline);
+): ViolationRanking {
+  return ViolationRanking.against(repository.violations(rules), baseline);
 }
