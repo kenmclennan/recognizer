@@ -19,12 +19,7 @@ import { InputError } from "../../errors.js";
 import { documentValidators } from "../../manifest-ports.js";
 import { type createPluginLimits, prepareCall } from "../../plugin-run.js";
 import { refusesScanVersion, SCAN_SCHEMA_VERSION } from "../../scan.js";
-import {
-  buildArgs,
-  chooseScanner,
-  languageRulesOf,
-  type ScannerChoice,
-} from "../../scanners.js";
+import { buildArgs, languageRulesOf } from "../../scanners.js";
 import {
   CACHE,
   cacheFile,
@@ -36,8 +31,6 @@ import { sinkIo } from "./sink-io.js";
 
 type FailureReason =
   | "not-installed"
-  | "ambiguous-scanner"
-  | "invalid-choice"
   | "unsupported-protocol"
   | "scanner-failed"
   | "invalid-scan"
@@ -105,7 +98,7 @@ interface Scanned {
 export interface ExtractInput {
   io: Io;
   language: Language;
-  choice: ScannerChoice;
+  scanner: InstalledPlugin;
   root: string;
   commit: string | null;
   modified: boolean | null;
@@ -125,26 +118,14 @@ interface Prepared {
 function prepareScanner(
   input: ExtractInput,
 ): { failed: Scanned } | { ready: Prepared } {
-  const { io, language, root, commit, modified, choice } = input;
+  const { io, language, root, commit, modified, scanner } = input;
 
-  if (!choice.ok) {
-    return {
-      failed: {
-        outcome: failure(choice.reason, choice.message),
-        command: [],
-        status: null,
-        stderr: "",
-        duration_ms: 0,
-      },
-    };
-  }
-
-  if (choice.scanner.judgement === "unsupported") {
+  if (scanner.judgement === "unsupported") {
     return {
       failed: {
         outcome: failure(
           "unsupported-protocol",
-          unsupportedMessage(choice.scanner, documentValidators.facts.protocol),
+          unsupportedMessage(scanner, documentValidators.facts.protocol),
         ),
         command: [],
         status: null,
@@ -160,8 +141,8 @@ function prepareScanner(
   return {
     ready: {
       language,
-      scanner: choice.scanner,
-      command: choice.scanner.command,
+      scanner,
+      command: scanner.command,
       args: buildArgs(root, output, commit, modified),
       output,
       directory,
@@ -282,12 +263,8 @@ function cachedLanguages(io: Io, root: string): Language[] {
   }
 }
 
-function installedVersion(io: Io, choice: ScannerChoice): string | null {
-  if (!choice.ok) {
-    return null;
-  }
-
-  const result = io.run(choice.scanner.command, ["--version"]);
+function installedVersion(io: Io, scanner: InstalledPlugin): string | null {
+  const result = io.run(scanner.command, ["--version"]);
 
   return result.started && result.status === 0 ? result.stdout.trim() : null;
 }
@@ -315,8 +292,6 @@ function resultOf(language: string, scanned: Scanned): ExtractResult {
 
 class ScannerQueriesAdapter implements ScannerQueries {
   protected plugins: InstalledPlugin[] = [];
-  protected choices = new Map<Language, ScannerChoice>();
-  private detected: Language[] = [];
 
   constructor(protected readonly io: Io) {}
 
@@ -330,20 +305,18 @@ class ScannerQueriesAdapter implements ScannerQueries {
     return { installed: this.plugins.length };
   }
 
-  detect(root: string, named: Record<string, string>): string[] {
-    this.detected = detectLanguages(
-      this.io,
-      root,
-      languageRulesOf(this.plugins),
-    );
-    this.choices = new Map(
-      this.detected.map((language) => [
-        language,
-        chooseScanner(language, this.plugins, named[language]),
-      ]),
-    );
+  detect(root: string): string[] {
+    return detectLanguages(this.io, root, languageRulesOf(this.plugins));
+  }
 
-    return [...this.detected];
+  private pluginNamed(name: string): InstalledPlugin {
+    const plugin = this.plugins.find((one) => one.name === name);
+
+    if (plugin === undefined) {
+      throw new Error(`no discovered scanner is named ${name}`);
+    }
+
+    return plugin;
   }
 
   cachedExtraction(root: string, language: string): Extraction | null {
@@ -352,11 +325,8 @@ class ScannerQueriesAdapter implements ScannerQueries {
     );
   }
 
-  installedVersion(language: string): string | null {
-    return installedVersion(
-      this.io,
-      this.choices.get(language) as ScannerChoice,
-    );
+  installedVersion(scanner: string): string | null {
+    return installedVersion(this.io, this.pluginNamed(scanner));
   }
 
   cachedLanguages(root: string): string[] {
@@ -372,14 +342,14 @@ class ScannerQueriesAdapter implements ScannerQueries {
   }
 
   previousProtocolNote(
-    language: string,
+    scanner: string,
   ): { scanner: string; text: string } | null {
-    const choice = this.choices.get(language);
+    const plugin = this.pluginNamed(scanner);
 
-    return choice?.ok && choice.scanner.judgement === "previous"
+    return plugin.judgement === "previous"
       ? {
-          scanner: choice.scanner.name,
-          text: `${choice.scanner.command} speaks the previous protocol ${choice.scanner.manifest.protocol}: install ${choice.scanner.manifest.install}\n`,
+          scanner: plugin.name,
+          text: `${plugin.command} speaks the previous protocol ${plugin.manifest.protocol}: install ${plugin.manifest.install}\n`,
         }
       : null;
   }
@@ -388,7 +358,7 @@ class ScannerQueriesAdapter implements ScannerQueries {
     return {
       io: sinkIo(this.io, call.say),
       language: call.language,
-      choice: this.choices.get(call.language) as ScannerChoice,
+      scanner: this.pluginNamed(call.scanner),
       root: call.root,
       commit: call.commit,
       modified: call.modified,

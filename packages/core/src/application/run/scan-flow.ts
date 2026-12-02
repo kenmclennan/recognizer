@@ -139,7 +139,6 @@ export function* scanFlow(
     const modified = commit === null ? null : git.dirty(root);
     const detected = phases.detectLanguages({
       root,
-      named,
       installed: discovery.installed,
       sink: ctx,
     });
@@ -229,6 +228,7 @@ export function* scanFlow(
           commit,
           modified,
           detected,
+          named,
           limits,
           sink: ctx,
           recorder,

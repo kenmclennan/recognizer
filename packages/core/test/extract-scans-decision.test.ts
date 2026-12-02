@@ -51,15 +51,15 @@ function run(fakes: ReturnType<typeof createFakes>, mode: ScanRequest["mode"]) {
   const scanners: SyncScanners = {
     discover: () => fakes.scanners.discover(),
     installedPlugins: () => fakes.scanners.installedPlugins(),
-    detect: (root, named) => fakes.scanners.detect(root, named),
+    detect: (root) => fakes.scanners.detect(root),
     cachedExtraction: (root, language) =>
       fakes.scanners.cachedExtraction(root, language),
-    installedVersion: (language) => fakes.scanners.installedVersion(language),
+    installedVersion: (scanner) => fakes.scanners.installedVersion(scanner),
     cachedLanguages: (root) => fakes.scanners.cachedLanguages(root),
     readCached: (root, language) => fakes.scanners.readCached(root, language),
     scanFile: (root, language) => fakes.scanners.scanFile(root, language),
-    previousProtocolNote: (language) =>
-      fakes.scanners.previousProtocolNote(language),
+    previousProtocolNote: (scanner) =>
+      fakes.scanners.previousProtocolNote(scanner),
     extract: (call: ExtractCall): ExtractResult => ({
       ok: true,
       entry: {

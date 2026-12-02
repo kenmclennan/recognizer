@@ -303,6 +303,19 @@ describe("recognizer scan: scanner choice", () => {
     expect(err).toContain("install brew install");
     expect(fake.calls.map((call) => call.command)).not.toContain(PYTHON);
   });
+
+  it("notes once that a scanner speaks the previous protocol and still scans with it", async () => {
+    const { code, err, fake } = await scan({
+      files: { [`${ROOT}/a.py`]: "" },
+      scanners: { [PYTHON]: { ...okPython, protocol: 6 } },
+    });
+
+    expect(code).toBe(0);
+    expect(err.split("speaks the previous protocol 6: install")).toHaveLength(
+      2,
+    );
+    expect(fake.calls.map((call) => call.command)).toContain(PYTHON);
+  });
 });
 
 describe("recognizer scan: outcomes", () => {

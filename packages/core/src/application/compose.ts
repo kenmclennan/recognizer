@@ -383,7 +383,7 @@ function freshSources(ports: FreshPorts, request: FreshRequest): FreshSources {
     detect: (root) => {
       ports.scanners.discover();
 
-      return ports.scanners.detect(root, {});
+      return ports.scanners.detect(root);
     },
     readCached: (root, language) => ports.scanners.readCached(root, language),
     commit: (root) => ports.git.commit(root),
@@ -530,7 +530,7 @@ export function setupReadsOver({
       scanners.discover();
 
       const parts = scanners
-        .detect(root, {})
+        .detect(root)
         .map((language) => scanners.readCached(root, language));
 
       return parts.length > 0 && parts.every((part) => part !== null)
