@@ -81,21 +81,42 @@ describe("the structure duplication settings", () => {
   });
 
   it.each([
-    ["threshold: 0", "/threshold must be > 0"],
-    ["threshold: 1.5", "/threshold must be <= 1"],
-    ["threshold: true", "/threshold must be number"],
-    ["min_lines: 0", "/min_lines must be >= 1"],
-    ["min_lines: 1.5", "/min_lines must be integer"],
-    ["pair_min_lines: 0", "/pair_min_lines must be >= 1"],
-    ["min_nodes: 0", "/min_nodes must be >= 1"],
-    ["nonesuch: 1", " must NOT have additional properties"],
+    [
+      "threshold: 0",
+      "config/sensors/structure/duplication/threshold must be > 0",
+    ],
+    [
+      "threshold: 1.5",
+      "config/sensors/structure/duplication/threshold must be <= 1",
+    ],
+    [
+      "threshold: true",
+      "config/sensors/structure/duplication/threshold must be number",
+    ],
+    [
+      "min_lines: 0",
+      "config/sensors/structure/duplication/min_lines must be >= 1",
+    ],
+    [
+      "min_lines: 1.5",
+      "config/sensors/structure/duplication/min_lines must be integer",
+    ],
+    [
+      "pair_min_lines: 0",
+      "config/sensors/structure/duplication/pair_min_lines must be >= 1",
+    ],
+    [
+      "min_nodes: 0",
+      "config/sensors/structure/duplication/min_nodes must be >= 1",
+    ],
+    [
+      "nonesuch: 1",
+      "config/sensors/structure/duplication must NOT have additional properties (nonesuch)",
+    ],
   ])("refuse %s with the config schema's message", (line, message) => {
-    const text = refusal(
-      `sensors:\n  structure:\n    duplication:\n      ${line}\n`,
-    );
-
-    expect(text.startsWith("config/sensors/structure")).toBe(true);
-    expect(text).toContain(`config/sensors/structure/duplication${message}`);
+    expect(
+      refusal(`sensors:\n  structure:\n    duplication:\n      ${line}\n`),
+    ).toBe(message);
   });
 
   it("refuse writing sensors.structure off", () => {
@@ -193,5 +214,33 @@ describe("the structure duplication settings", () => {
         refusal(text).split("\n"),
       );
     }
+  });
+
+  it("the doctor reports one config-invalid line for a bad duplication value", () => {
+    vi.spyOn(process, "cwd").mockReturnValue(ROOT);
+
+    const fake = fakeIo({
+      commit: "abc123",
+      files: {
+        [CONFIG]:
+          "sensors:\n  structure:\n    duplication:\n      threshold: 1.5\n",
+      },
+    });
+
+    run(["doctor", "--json"], fake.io);
+
+    const problems = JSON.parse(fake.out()).areas[0].problems;
+
+    expect(
+      problems.map((one: { code: string; line: string }) => [
+        one.code,
+        one.line,
+      ]),
+    ).toEqual([
+      [
+        "config-invalid",
+        "config/sensors/structure/duplication/threshold must be <= 1",
+      ],
+    ]);
   });
 });
