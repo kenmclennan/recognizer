@@ -9,6 +9,7 @@ import {
   PluginName,
   type PluginProgress,
   type Repository,
+  type RepositoryRoot,
   type ScannerQueries,
   type Scanners,
   type SyncScanners,
@@ -276,8 +277,8 @@ class ScannerQueriesAdapter implements ScannerQueries {
     return { installed: this.plugins.length };
   }
 
-  detect(root: string): string[] {
-    return detectLanguages(this.io, root, languageRulesOf(this.plugins));
+  detect(root: RepositoryRoot): string[] {
+    return detectLanguages(this.io, root.value, languageRulesOf(this.plugins));
   }
 
   private pluginNamed(name: string): InstalledPlugin {
@@ -290,9 +291,10 @@ class ScannerQueriesAdapter implements ScannerQueries {
     return plugin;
   }
 
-  cachedExtraction(root: string, language: string): Extraction | null {
+  cachedExtraction(root: RepositoryRoot, language: string): Extraction | null {
     return (
-      readCachedRepository(this.io, root, language)?.extractions[0] ?? null
+      readCachedRepository(this.io, root.value, language)?.extractions[0] ??
+      null
     );
   }
 
@@ -300,16 +302,20 @@ class ScannerQueriesAdapter implements ScannerQueries {
     return installedVersion(this.io, this.pluginNamed(scanner));
   }
 
-  cachedLanguages(root: string): string[] {
-    return cachedLanguages(this.io, root);
+  cachedLanguages(root: RepositoryRoot): string[] {
+    return cachedLanguages(this.io, root.value);
   }
 
-  readCached(root: string, language: string): Repository | null {
-    return readCachedRepository(this.io, root, language);
+  readCached(root: RepositoryRoot, language: string): Repository | null {
+    return readCachedRepository(this.io, root.value, language);
   }
 
-  scanFile(root: string, language: string): string {
-    return cacheFile(root, language);
+  scanFile(root: RepositoryRoot, language: string): string {
+    return cacheFile(root.value, language);
+  }
+
+  currentHash(root: RepositoryRoot, file: string): string | null {
+    return this.io.hashFile(join(root.value, file));
   }
 
   currentProtocol(): number {
@@ -321,7 +327,7 @@ class ScannerQueriesAdapter implements ScannerQueries {
       io: sinkIo(this.io, call.say),
       language: call.language,
       scanner: this.pluginNamed(call.scanner),
-      root: call.root,
+      root: call.root.value,
       commit: call.commit,
       modified: call.modified,
       limits: call.limits as unknown as ReturnType<typeof createPluginLimits>,

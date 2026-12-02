@@ -99,7 +99,6 @@ packages/core/src/application/plugins/registered-sensors.ts: not inside a use-ca
 packages/core/src/application/plugins/resolve-plugin-environment.ts: not inside a use-case folder
 packages/core/src/application/plugins/scaffold-plugin.ts: not inside a use-case folder
 packages/core/src/application/plugins/scanner-choices.ts: not inside a use-case folder
-packages/core/src/application/plugins/scanner-protocol-outcome.ts: not inside a use-case folder
 packages/core/src/application/plugins/select-sensors.ts: not inside a use-case folder
 packages/core/src/application/plugins/sensors-to-check.ts: not inside a use-case folder
 packages/core/src/application/run/clear-sensor-results.ts: not inside a use-case folder
@@ -113,14 +112,6 @@ packages/core/src/application/run/ports: folder holds no ports.use-case.ts
 packages/core/src/application/run/read-results-answer.ts: not inside a use-case folder
 packages/core/src/application/run/scan-flow.ts: not inside a use-case folder
 packages/core/src/application/run/work-out-freshness.ts: not inside a use-case folder
-packages/core/src/application/scanning/detect-languages.ts: not inside a use-case folder
-packages/core/src/application/scanning/discover-scanners.ts: not inside a use-case folder
-packages/core/src/application/scanning/extract-scans-sync.ts: not inside a use-case folder
-packages/core/src/application/scanning/extract-scans.ts: not inside a use-case folder
-packages/core/src/application/scanning/find-language-gaps.ts: not inside a use-case folder
-packages/core/src/application/scanning/internal: folder holds no internal.use-case.ts
-packages/core/src/application/scanning/ports: folder holds no ports.use-case.ts
-packages/core/src/application/scanning/read-scanner-setup.ts: not inside a use-case folder
 packages/core/src/application/sensing/find-commit-gaps.ts: not inside a use-case folder
 packages/core/src/application/sensing/find-missed-modules.ts: not inside a use-case folder
 packages/core/src/application/sensing/find-program-gaps.ts: not inside a use-case folder

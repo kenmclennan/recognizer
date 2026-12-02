@@ -7,7 +7,6 @@ packages/core/src/domain/coupling-metrics.ts: at the domain root
 packages/core/src/domain/dependency.ts: at the domain root
 packages/core/src/domain/diagnosis.ts: at the domain root
 packages/core/src/domain/duplication-settings.ts: at the domain root
-packages/core/src/domain/extraction-rule.ts: at the domain root
 packages/core/src/domain/extraction.ts: at the domain root
 packages/core/src/domain/file.ts: at the domain root
 packages/core/src/domain/finding-groups.ts: at the domain root
@@ -53,7 +52,6 @@ packages/core/src/domain/run/scan-plan.ts: basename scan-plan.ts also used elsew
 packages/core/src/domain/scan-event.ts: at the domain root
 packages/core/src/domain/scan-plan.ts: at the domain root
 packages/core/src/domain/scan-plan.ts: basename scan-plan.ts also used elsewhere in domain/
-packages/core/src/domain/scan-reuse.ts: at the domain root
 packages/core/src/domain/scan-sink.ts: at the domain root
 packages/core/src/domain/scan-status.ts: at the domain root
 packages/core/src/domain/scan-ticks.ts: at the domain root

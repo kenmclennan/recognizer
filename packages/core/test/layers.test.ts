@@ -131,8 +131,6 @@ const PORT_FILES_READING_ANOTHER_SUBDOMAIN = [
   "configuration/internal/configuration-ports.ts reads plugins/diagnose.js",
   "plugins/ports/repository-checks.ts reads configuration/inspect-config-document.js",
   "plugins/ports/repository-checks.ts reads configuration/policy-reading.js",
-  "scanning/internal/extract-process.ts reads plugins/scanner-choices.js",
-  "scanning/internal/extract-process.ts reads plugins/scanner-protocol-outcome.js",
   "sensing/ports/sensor-catalog.ts reads plugins/installed-sensors.js",
   "sensing/ports/sensors.ts reads plugins/check-sensor.js",
   "sensing/ports/sensors.ts reads plugins/installed-sensors.js",
@@ -283,7 +281,6 @@ describe("core layers", () => {
 
   it("ports sit in the subdomain the design names", () => {
     const named = [
-      "scanning/ports/scanners.ts",
       "describing/ports/describer.ts",
       "describing/ports/confirm.ts",
       "analysis/ports/analysis.ts",
@@ -308,6 +305,8 @@ describe("core layers", () => {
     for (const port of named) {
       expect(existsSync(join(application, port)), port).toBe(true);
     }
+
+    expect(existsSync(join(domain, "scanning/scanners.port.ts"))).toBe(true);
   });
 
   it("the describer port has no describe(call member", () => {

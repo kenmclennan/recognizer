@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   type ExtractResult,
+  type RepositoryRoot,
   type RunningScan,
   type ScanRequest,
   type SyncPorts,
@@ -73,15 +74,17 @@ describe("a stopped scan's run log", () => {
       discover: () => fakes.scanners.discover(),
       installedPlugins: () => fakes.scanners.installedPlugins(),
       detect: () => fakes.scanners.detect(),
-      cachedExtraction: (root: string, language: string) =>
+      cachedExtraction: (root: RepositoryRoot, language: string) =>
         fakes.scanners.cachedExtraction(root, language),
       installedVersion: (scanner: string) =>
         fakes.scanners.installedVersion(scanner),
-      cachedLanguages: (root: string) => fakes.scanners.cachedLanguages(root),
-      readCached: (root: string, language: string) =>
+      cachedLanguages: (root: RepositoryRoot) =>
+        fakes.scanners.cachedLanguages(root),
+      readCached: (root: RepositoryRoot, language: string) =>
         fakes.scanners.readCached(root, language),
-      scanFile: (root: string, language: string) =>
+      scanFile: (root: RepositoryRoot, language: string) =>
         fakes.scanners.scanFile(root, language),
+      currentHash: (root, file) => fakes.scanners.currentHash(root, file),
       currentProtocol: () => fakes.scanners.currentProtocol(),
       extract: (call): ExtractResult => ({
         ok: false,

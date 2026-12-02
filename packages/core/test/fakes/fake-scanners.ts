@@ -4,6 +4,7 @@ import type {
   ExtractResult,
   InstalledScanner,
   Repository,
+  RepositoryRoot,
   RunEntry,
   Scanners,
 } from "../../src/index.js";
@@ -39,6 +40,7 @@ export class FakeScanners implements Scanners {
   readonly cachedAt = new Map<string, string>();
   readonly versionProbes: string[] = [];
   readonly extractedWith: string[] = [];
+  readonly hashes = new Map<string, string>();
 
   constructor(
     private readonly structure: FakeStructureRepository,
@@ -67,8 +69,8 @@ export class FakeScanners implements Scanners {
     return [...this.languages.keys()];
   }
 
-  cachedExtraction(root: string, language: string): Extraction | null {
-    const scan = this.structure.scans.get(cachePath(root, language));
+  cachedExtraction(root: RepositoryRoot, language: string): Extraction | null {
+    const scan = this.structure.scans.get(cachePath(root.value, language));
     const first = scan?.extractions[0];
 
     if (first === undefined) {
@@ -89,8 +91,8 @@ export class FakeScanners implements Scanners {
     return "0";
   }
 
-  cachedLanguages(root: string): string[] {
-    const prefix = `${root}/.recognizer/cache/scan.`;
+  cachedLanguages(root: RepositoryRoot): string[] {
+    const prefix = `${root.value}/.recognizer/cache/scan.`;
 
     return [...this.structure.scans.keys()]
       .filter((path) => path.startsWith(prefix) && path.endsWith(".json"))
@@ -98,12 +100,16 @@ export class FakeScanners implements Scanners {
       .sort();
   }
 
-  readCached(root: string, language: string): Repository | null {
-    return this.structure.scans.get(cachePath(root, language)) ?? null;
+  readCached(root: RepositoryRoot, language: string): Repository | null {
+    return this.structure.scans.get(cachePath(root.value, language)) ?? null;
   }
 
-  scanFile(root: string, language: string): string {
-    return cachePath(root, language);
+  scanFile(root: RepositoryRoot, language: string): string {
+    return cachePath(root.value, language);
+  }
+
+  currentHash(_root: RepositoryRoot, file: string): string | null {
+    return this.hashes.get(file) ?? null;
   }
 
   currentProtocol(): number {
