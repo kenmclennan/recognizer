@@ -129,7 +129,7 @@ describe("parseConfig", () => {
     );
 
     expect(() => parseConfig(text)).toThrow(
-      /config\/sensors\/duplication was removed.*sensors\.structure\.duplication \(threshold, min_lines, pair_min_lines, min_nodes\)/,
+      /config\/sensors\/duplication was removed.*sensors\.structure\.duplication; move its settings there \(threshold, min_lines, pair_min_lines, min_nodes\)/,
     );
   });
 
