@@ -464,8 +464,15 @@ describe("setup apply", { timeout: scaledTimeout(30_000) }, () => {
     expect(offered.length).toBeGreaterThan(0);
 
     const changes = buildChanges(survey, {}).changes;
+    const offeredIds = new Set(offered.map((check) => check.id));
 
-    expect(changes.filter((change) => change.group === "checks")).toEqual([]);
+    expect(
+      changes.filter((change) =>
+        change.steps.some((step) =>
+          step.argv.some((arg) => offeredIds.has(arg)),
+        ),
+      ),
+    ).toEqual([]);
 
     const out = capture();
 

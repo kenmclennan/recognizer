@@ -7,7 +7,7 @@ export interface ChangeStep {
   cwd: string;
 }
 
-export type ChangeGroup = "fixes" | "checks" | "tests" | "policy";
+export type ChangeGroup = "fixes" | "tests" | "policy";
 
 export interface PlannedChange {
   id: string;

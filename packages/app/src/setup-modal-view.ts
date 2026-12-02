@@ -1175,7 +1175,6 @@ export function openSetupModal(deps: SetupModalDeps): SetupModal {
     fixRows(state);
 
     const groups: [string, PlannedChange["group"]][] = [
-      ["Checks", "checks"],
       ["Tests", "tests"],
       ["Policy", "policy"],
     ];
