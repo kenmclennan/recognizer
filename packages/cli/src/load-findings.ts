@@ -1,11 +1,9 @@
 import {
-  loadFindings as loadFindingsFrom,
+  loadResults,
   type Repository,
-  type SensorFindings,
+  type SensorResults,
 } from "@recognizer/core";
-import { ConfigAdapter } from "./adapters/filesystem/config-adapter.js";
 import { FindingsAdapter } from "./adapters/filesystem/findings-adapter.js";
-import { PolicyAdapter } from "./adapters/filesystem/policy-adapter.js";
 import { RepositoryFilesAdapter } from "./adapters/filesystem/repository-files-adapter.js";
 import { SourceFilesAdapter } from "./adapters/filesystem/source-files-adapter.js";
 import { SensorCatalogAdapter } from "./adapters/plugins/sensor-catalog-adapter.js";
@@ -18,13 +16,11 @@ export function loadFindings(
   io: Io,
   root: string,
   repository: Repository,
-): SensorFindings[] {
-  return loadFindingsFrom(
+): SensorResults {
+  return loadResults(
     {
-      config: new ConfigAdapter(io, ["sensors"]),
       catalog: new SensorCatalogAdapter(io),
       findings: new FindingsAdapter(io),
-      policy: new PolicyAdapter(io),
       source: new SourceFilesAdapter(io),
       repositoryFiles: new RepositoryFilesAdapter(io),
       digest: new DigestAdapter(),

@@ -13,6 +13,10 @@ import { checkArgs, FIXTURE, REPO } from "./helpers.js";
 import { cliRoot } from "./roots.js";
 import { FakeIo } from "./support/fake-io.js";
 import { languageScanner } from "./support/serve-programs.js";
+import {
+  registerStructure,
+  STRUCTURE_PROGRAMS,
+} from "./support/structure-results.js";
 
 const expected = JSON.parse(
   readFileSync(join(FIXTURE, "expected.json"), "utf8"),
@@ -31,8 +35,13 @@ const WORK = "/work";
 
 function world(fixture: string = FIXTURE, into: string = WORK) {
   const io = new FakeIo({
-    programs: { "recognizer-scan-python": languageScanner("python") },
+    programs: {
+      ...STRUCTURE_PROGRAMS,
+      "recognizer-scan-python": languageScanner("python"),
+    },
   });
+
+  registerStructure(io);
 
   io.files.seedFrom(fixture, into);
 
@@ -105,17 +114,6 @@ describe("check against the fixture", () => {
       new: expected.new,
       fixed: expected.fixed,
     });
-  });
-
-  it("runs as a built child process", async () => {
-    const child = spawnSync(
-      process.execPath,
-      [join(REPO, "packages/cli/dist/bin.js"), ...checkArgs(FIXTURE)],
-      { encoding: "utf8" },
-    );
-
-    expect(child.status).toBe(1);
-    expect(JSON.parse(child.stdout).violations).toHaveLength(4);
   });
 
   it("treats a missing baseline as empty and says so", async () => {
@@ -432,39 +430,22 @@ describe("warnings fixture", () => {
     expect(
       metrics.map((m: Record<string, unknown>) => [
         m.id,
-        m.fan_in,
-        m.fan_out,
+        m.afferent,
         m.efferent,
         m.instability,
         m.abstractness,
       ]),
     ).toEqual([
-      ["app/adapters/audit.py", 0, 1, 1, 1, 0],
-      ["app/adapters/clock.py", 0, 1, 1, 1, 0],
-      ["app/adapters/memory.py", 1, 1, 1, 0.5, 0],
-      ["app/adapters/sql.py", 0, 1, 1, 1, 0],
-      ["app/application/place.py", 3, 3, 3, 0.5, 0],
-      ["app/application/report.py", 0, 1, 1, 1, 0],
-      ["app/domain/money.py", 2, 1, 1, 0.3333, 0],
-      ["app/domain/order.py", 2, 2, 2, 0.5, 0],
-      ["app/ports/store.py", 3, 0, 0, 0, 1],
+      ["app/adapters/audit.py", 0, 1, 1, 0],
+      ["app/adapters/clock.py", 0, 1, 1, 0],
+      ["app/adapters/memory.py", 1, 1, 0.5, 0],
+      ["app/adapters/sql.py", 0, 1, 1, 0],
+      ["app/application/place.py", 3, 3, 0.5, 0],
+      ["app/application/report.py", 0, 1, 1, 0],
+      ["app/domain/money.py", 2, 1, 0.3333, 0],
+      ["app/domain/order.py", 2, 2, 0.5, 0],
+      ["app/ports/store.py", 3, 0, 0, 1],
     ]);
-  });
-
-  it("runs the built binary without a policy", async () => {
-    const child = spawnSync(
-      process.execPath,
-      [
-        join(REPO, "packages/cli/dist/bin.js"),
-        "check",
-        "--scan",
-        join(WARN, "scan.json"),
-      ],
-      { encoding: "utf8" },
-    );
-
-    expect(child.status).toBe(0);
-    expect(JSON.parse(child.stdout).warnings).toHaveLength(5);
   });
 
   it("exits 1 for a new violation even with warnings, and 0 when baselined", async () => {

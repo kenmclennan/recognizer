@@ -1,26 +1,29 @@
-import type { FolderMetrics } from "@recognizer/core";
+import type { CouplingRow } from "@recognizer/core";
 
-export type { FolderMetrics };
+export type { CouplingRow };
 
-function figure(value: number | null): string {
-  return value === null ? "unknown" : value.toFixed(2);
+function figure(value: number | boolean | null): string {
+  if (value === null) {
+    return "unknown";
+  }
+
+  return typeof value === "number" && !Number.isInteger(value)
+    ? value.toFixed(2)
+    : String(value);
 }
 
-export function metricsLine(row: FolderMetrics): string {
-  return [
-    `I ${figure(row.instability)}`,
-    `A ${figure(row.abstractness)}`,
-    `D ${figure(row.distance)}`,
-  ].join(" \u00b7 ");
+function metricsOf(row: CouplingRow): [string, string][] {
+  return Object.entries(row)
+    .filter(([name]) => name !== "id" && name !== "kind")
+    .map(([name, value]) => [name, figure(value as number | boolean | null)]);
 }
 
-export function metricsTable(row: FolderMetrics): [string, string][] {
-  return [
-    ["Files", String(row.modules)],
-    ["Afferent coupling (Ca)", String(row.afferent)],
-    ["Efferent coupling (Ce)", String(row.efferent)],
-    ["Instability (I)", figure(row.instability)],
-    ["Abstractness (A)", figure(row.abstractness)],
-    ["Distance (D)", figure(row.distance)],
-  ];
+export function metricsLine(row: CouplingRow): string {
+  return metricsOf(row)
+    .map(([name, value]) => `${name} ${value}`)
+    .join(" · ");
+}
+
+export function metricsTable(row: CouplingRow): [string, string][] {
+  return metricsOf(row);
 }

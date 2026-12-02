@@ -5,6 +5,7 @@ import { REPO } from "../helpers.js";
 import { FIXTURE_LANGUAGES } from "../language-behaviour-fixture.js";
 import { cliScenario } from "./cli-scenario.js";
 import type { Program } from "./io/processes.js";
+import { arrangeStructure, STRUCTURE_PROGRAMS } from "./structure-results.js";
 
 export const EMPTY_HASH = createHash("sha256").update("").digest("hex");
 export const CHECK_BASELINE = ".recognizer/baselines/violations.json";
@@ -107,17 +108,21 @@ export interface CheckScenarioOptions {
   stub?: boolean;
   languages?: string[];
   refreshes?: Record<string, unknown>;
+  structure?: boolean;
 }
 
 export function checkScenario(options: CheckScenarioOptions = {}) {
   const scan = options.scan ?? checkScan;
   const languages = options.languages ?? ["python", "typescript"];
-  const programs = Object.fromEntries(
-    languages.map((name) => [
-      `recognizer-scan-${name}`,
-      languageScanner(name, (options.refreshes?.[name] as never) ?? scan),
-    ]),
-  );
+  const programs = {
+    ...STRUCTURE_PROGRAMS,
+    ...Object.fromEntries(
+      languages.map((name) => [
+        `recognizer-scan-${name}`,
+        languageScanner(name, (options.refreshes?.[name] as never) ?? scan),
+      ]),
+    ),
+  };
   const policy = options.policy ?? checkPolicyText;
   const baseline = options.baseline ?? checkBaselineText;
   const scenario = cliScenario({
@@ -167,7 +172,19 @@ export function checkScenario(options: CheckScenarioOptions = {}) {
           call.command.endsWith(`recognizer-scan-${language}`) &&
           call.args[0] === "run",
       ).length,
-    check: (argv: string[]) =>
-      scenario.run(["check", ...argv, "--repository", scenario.repository]),
+    arrange: () =>
+      arrangeStructure(scenario.root.io as never, scenario.repository),
+    check: (argv: string[]) => {
+      if (options.structure !== false) {
+        arrangeStructure(scenario.root.io as never, scenario.repository);
+      }
+
+      return scenario.run([
+        "check",
+        ...argv,
+        "--repository",
+        scenario.repository,
+      ]);
+    },
   };
 }

@@ -109,7 +109,7 @@
       "id": "cycle",
       "principle": "levelization",
       "fix_pattern": "break-cycle",
-      "summary": "cycle of 3 files: app/billing/invoice.py, app/orders/place.py, app/shared/money.py",
+      "summary": "invoice.py, place.py and money.py form a cycle of 3.",
       "evidence": {
         "modules": [
           "app/billing/invoice.py",
@@ -141,8 +141,7 @@
     {
       "id": "app/billing/invoice.py",
       "kind": "module",
-      "fan_in": 1,
-      "fan_out": 2,
+      "duplication": null,
       "afferent": 1,
       "efferent": 2,
       "instability": 0.6667,
@@ -151,8 +150,7 @@
     {
       "id": "app/legacy/old.py",
       "kind": "module",
-      "fan_in": 1,
-      "fan_out": 0,
+      "duplication": null,
       "afferent": 1,
       "efferent": 0,
       "instability": 0,
@@ -161,8 +159,7 @@
     {
       "id": "app/orders/cart.py",
       "kind": "module",
-      "fan_in": 1,
-      "fan_out": 0,
+      "duplication": null,
       "afferent": 1,
       "efferent": 0,
       "instability": 0,
@@ -171,8 +168,7 @@
     {
       "id": "app/orders/place.py",
       "kind": "module",
-      "fan_in": 1,
-      "fan_out": 3,
+      "duplication": null,
       "afferent": 1,
       "efferent": 3,
       "instability": 0.75,
@@ -181,8 +177,7 @@
     {
       "id": "app/shared/money.py",
       "kind": "module",
-      "fan_in": 2,
-      "fan_out": 1,
+      "duplication": null,
       "afferent": 2,
       "efferent": 1,
       "instability": 0.3333,
@@ -192,47 +187,49 @@
   "folder_metrics": [
     {
       "id": "app/billing",
-      "modules": 1,
-      "afferent": 1,
-      "efferent": 1,
-      "instability": 0.5,
-      "exported_members": 0,
-      "abstract_members": 0,
-      "abstractness": null,
-      "distance": null
+      "folder_modules": 1,
+      "folder_afferent": 1,
+      "folder_efferent": 1,
+      "folder_instability": 0.5,
+      "folder_exported_members": 0,
+      "folder_abstract_members": 0,
+      "folder_abstractness": null,
+      "folder_distance": null
     },
     {
       "id": "app/legacy",
-      "modules": 1,
-      "afferent": 1,
-      "efferent": 0,
-      "instability": 0,
-      "exported_members": 0,
-      "abstract_members": 0,
-      "abstractness": null,
-      "distance": null
+      "folder_modules": 1,
+      "folder_afferent": 1,
+      "folder_efferent": 0,
+      "folder_instability": 0,
+      "folder_exported_members": 0,
+      "folder_abstract_members": 0,
+      "folder_abstractness": null,
+      "folder_distance": null
     },
     {
       "id": "app/orders",
-      "modules": 2,
-      "afferent": 1,
-      "efferent": 1,
-      "instability": 0.5,
-      "exported_members": 0,
-      "abstract_members": 0,
-      "abstractness": null,
-      "distance": null
+      "folder_modules": 2,
+      "folder_afferent": 1,
+      "folder_efferent": 1,
+      "folder_instability": 0.5,
+      "folder_exported_members": 0,
+      "folder_abstract_members": 0,
+      "folder_abstractness": null,
+      "folder_distance": null
     },
     {
       "id": "app/shared",
-      "modules": 1,
-      "afferent": 2,
-      "efferent": 1,
-      "instability": 0.3333,
-      "exported_members": 0,
-      "abstract_members": 0,
-      "abstractness": null,
-      "distance": null
+      "folder_modules": 1,
+      "folder_afferent": 2,
+      "folder_efferent": 1,
+      "folder_instability": 0.3333,
+      "folder_exported_members": 0,
+      "folder_abstract_members": 0,
+      "folder_abstractness": null,
+      "folder_distance": null
     }
-  ]
+  ],
+  "measured": true,
+  "not_measured": []
 }

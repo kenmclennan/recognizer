@@ -1,4 +1,5 @@
 import {
+  type CouplingRow,
   type FolderMetrics,
   type Member,
   measureFolders,
@@ -221,36 +222,25 @@ describe("measureFolders", () => {
 });
 
 const sample = (
-  abstractness: number | null,
-  instability: number | null,
-  distance: number | null,
-): FolderMetrics => ({
-  id: "a",
-  modules: 1,
-  afferent: 1,
-  efferent: 1,
-  instability,
-  exported_members: 1,
-  abstract_members: 0,
-  abstractness,
-  distance,
-});
+  alpha: number | null,
+  beta: number | boolean | null,
+): CouplingRow => ({ id: "a", alpha_x: alpha, beta_y: beta });
 
 describe("metricsLine and metricsTable", () => {
-  it("prints the three figures and no zone", () => {
-    expect(metricsLine(sample(0.1, 0.5, 0.4))).toBe(
-      "I 0.50 \u00b7 A 0.10 \u00b7 D 0.40",
-    );
-    expect(metricsLine(sample(null, 0.5, null))).toBe(
-      "I 0.50 \u00b7 A unknown \u00b7 D unknown",
+  it("prints every metric the row carries as a name and a value in key order", () => {
+    expect(metricsLine(sample(0.1, 3))).toBe("alpha_x 0.10 \u00b7 beta_y 3");
+    expect(metricsLine(sample(null, true))).toBe(
+      "alpha_x unknown \u00b7 beta_y true",
     );
   });
 
-  it("ends the table on the distance row", () => {
-    const table = metricsTable(sample(0.1, 0.8, 0.1));
+  it("lists one table row per metric in key order and names no id or kind", () => {
+    const table = metricsTable({ ...sample(0.1, 2), kind: "module" });
 
-    expect(table.at(-1)).toEqual(["Distance (D)", "0.10"]);
-    expect(table.map(([name]) => name)).not.toContain("Zone");
+    expect(table).toEqual([
+      ["alpha_x", "0.10"],
+      ["beta_y", "2"],
+    ]);
   });
 });
 

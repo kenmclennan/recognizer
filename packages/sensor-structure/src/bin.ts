@@ -145,7 +145,11 @@ async function run(args: string[]): Promise<number> {
     const findings = document.findings;
     const result: Record<string, unknown> = {
       event: "result",
-      overlay: measured.values,
+      overlay: Object.fromEntries(
+        Object.entries(measured.values).filter(
+          ([, byId]) => Object.keys(byId).length > 0,
+        ),
+      ),
     };
 
     if (findings.length > 0) {

@@ -156,7 +156,7 @@
       "id": "cycle",
       "principle": "levelization",
       "fix_pattern": "break-cycle",
-      "summary": "cycle of 2 files: shop/application/place.py, shop/domain/order.py",
+      "summary": "place.py and order.py import each other.",
       "evidence": {
         "modules": [
           "shop/application/place.py",
@@ -178,7 +178,7 @@
       "id": "orphan",
       "principle": "dead-code",
       "fix_pattern": "remove-or-wire-orphan",
-      "summary": "shop/adapters/sql_store.py is imported by no file and is not an entry point; a library can list its public API in warnings.orphan.entry_points",
+      "summary": "sql_store.py is imported by nothing and is not an entry point; a library can list its public API in warnings.orphan.entry_points.",
       "evidence": {
         "modules": [
           "shop/adapters/sql_store.py"
@@ -189,7 +189,7 @@
       "id": "orphan",
       "principle": "dead-code",
       "fix_pattern": "remove-or-wire-orphan",
-      "summary": "shop/domain/money.py is imported by no file and is not an entry point; a library can list its public API in warnings.orphan.entry_points",
+      "summary": "money.py is imported by nothing and is not an entry point; a library can list its public API in warnings.orphan.entry_points.",
       "evidence": {
         "modules": [
           "shop/domain/money.py"
@@ -201,8 +201,7 @@
     {
       "id": "shop/adapters/memory_store.py",
       "kind": "module",
-      "fan_in": 2,
-      "fan_out": 0,
+      "duplication": null,
       "afferent": 2,
       "efferent": 0,
       "instability": 0,
@@ -211,8 +210,7 @@
     {
       "id": "shop/adapters/sql_store.py",
       "kind": "module",
-      "fan_in": 0,
-      "fan_out": 2,
+      "duplication": null,
       "afferent": 0,
       "efferent": 2,
       "instability": 1,
@@ -221,8 +219,7 @@
     {
       "id": "shop/application/place.py",
       "kind": "module",
-      "fan_in": 1,
-      "fan_out": 1,
+      "duplication": null,
       "afferent": 1,
       "efferent": 1,
       "instability": 0.5,
@@ -231,8 +228,7 @@
     {
       "id": "shop/domain/money.py",
       "kind": "module",
-      "fan_in": 0,
-      "fan_out": 2,
+      "duplication": null,
       "afferent": 0,
       "efferent": 2,
       "instability": 1,
@@ -241,8 +237,7 @@
     {
       "id": "shop/domain/order.py",
       "kind": "module",
-      "fan_in": 2,
-      "fan_out": 2,
+      "duplication": null,
       "afferent": 2,
       "efferent": 2,
       "instability": 0.5,
@@ -251,8 +246,7 @@
     {
       "id": "shop/legacy/helpers.py",
       "kind": "module",
-      "fan_in": 1,
-      "fan_out": 1,
+      "duplication": null,
       "afferent": 1,
       "efferent": 1,
       "instability": 0.5,
@@ -261,8 +255,7 @@
     {
       "id": "shop/main.py",
       "kind": "module",
-      "fan_in": 0,
-      "fan_out": 0,
+      "duplication": null,
       "afferent": 0,
       "efferent": 0,
       "instability": null,
@@ -271,8 +264,7 @@
     {
       "id": "shop/ports/store.py",
       "kind": "module",
-      "fan_in": 2,
-      "fan_out": 0,
+      "duplication": null,
       "afferent": 2,
       "efferent": 0,
       "instability": 0,
@@ -282,69 +274,71 @@
   "folder_metrics": [
     {
       "id": "shop",
-      "modules": 1,
-      "afferent": 0,
-      "efferent": 0,
-      "instability": null,
-      "exported_members": 0,
-      "abstract_members": 0,
-      "abstractness": null,
-      "distance": null
+      "folder_modules": 1,
+      "folder_afferent": 0,
+      "folder_efferent": 0,
+      "folder_instability": null,
+      "folder_exported_members": 0,
+      "folder_abstract_members": 0,
+      "folder_abstractness": null,
+      "folder_distance": null
     },
     {
       "id": "shop/adapters",
-      "modules": 2,
-      "afferent": 1,
-      "efferent": 1,
-      "instability": 0.5,
-      "exported_members": 0,
-      "abstract_members": 0,
-      "abstractness": null,
-      "distance": null
+      "folder_modules": 2,
+      "folder_afferent": 1,
+      "folder_efferent": 1,
+      "folder_instability": 0.5,
+      "folder_exported_members": 0,
+      "folder_abstract_members": 0,
+      "folder_abstractness": null,
+      "folder_distance": null
     },
     {
       "id": "shop/application",
-      "modules": 1,
-      "afferent": 1,
-      "efferent": 1,
-      "instability": 0.5,
-      "exported_members": 0,
-      "abstract_members": 0,
-      "abstractness": null,
-      "distance": null
+      "folder_modules": 1,
+      "folder_afferent": 1,
+      "folder_efferent": 1,
+      "folder_instability": 0.5,
+      "folder_exported_members": 0,
+      "folder_abstract_members": 0,
+      "folder_abstractness": null,
+      "folder_distance": null
     },
     {
       "id": "shop/domain",
-      "modules": 2,
-      "afferent": 2,
-      "efferent": 2,
-      "instability": 0.5,
-      "exported_members": 0,
-      "abstract_members": 0,
-      "abstractness": null,
-      "distance": null
+      "folder_modules": 2,
+      "folder_afferent": 2,
+      "folder_efferent": 2,
+      "folder_instability": 0.5,
+      "folder_exported_members": 0,
+      "folder_abstract_members": 0,
+      "folder_abstractness": null,
+      "folder_distance": null
     },
     {
       "id": "shop/legacy",
-      "modules": 1,
-      "afferent": 1,
-      "efferent": 1,
-      "instability": 0.5,
-      "exported_members": 0,
-      "abstract_members": 0,
-      "abstractness": null,
-      "distance": null
+      "folder_modules": 1,
+      "folder_afferent": 1,
+      "folder_efferent": 1,
+      "folder_instability": 0.5,
+      "folder_exported_members": 0,
+      "folder_abstract_members": 0,
+      "folder_abstractness": null,
+      "folder_distance": null
     },
     {
       "id": "shop/ports",
-      "modules": 1,
-      "afferent": 2,
-      "efferent": 0,
-      "instability": 0,
-      "exported_members": 0,
-      "abstract_members": 0,
-      "abstractness": null,
-      "distance": null
+      "folder_modules": 1,
+      "folder_afferent": 2,
+      "folder_efferent": 0,
+      "folder_instability": 0,
+      "folder_exported_members": 0,
+      "folder_abstract_members": 0,
+      "folder_abstractness": null,
+      "folder_distance": null
     }
-  ]
+  ],
+  "measured": true,
+  "not_measured": []
 }

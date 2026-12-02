@@ -4,15 +4,15 @@ import {
   type BaselineFlags,
   type CheckReport,
   checkRepositoryFresh,
-  checkScan,
-  describeSettings,
   type Finding,
+  InvalidRequest,
   type Ranked,
   RECOGNIZER_FOLDER,
   type ReportedViolation,
   type ReportedWarning,
   readScanFile,
-  refuseBadScanFlags,
+  refuseBadBaselineFlags,
+  replayScan,
   ruleText,
   type SensorStatus,
   uncheckedKindsOf,
@@ -26,10 +26,11 @@ import {
 } from "./adapters/filesystem/findings-translator.js";
 import { PolicyAdapter } from "./adapters/filesystem/policy-adapter.js";
 import { ScanDocumentsAdapter } from "./adapters/filesystem/scan-documents-adapter.js";
+import { ScanStagingAdapter } from "./adapters/filesystem/scan-staging-adapter.js";
 import { SensorsAdapter } from "./adapters/plugins/sensors-adapter.js";
+import { ScratchAdapter } from "./adapters/system/scratch-adapter.js";
 import type { Io } from "./cli.js";
 import { asInputError, InputError } from "./errors.js";
-import type { FolderMetrics } from "./folder-metrics.js";
 import { freshPorts } from "./fresh-ports.js";
 import { installedLanguages } from "./published-languages.js";
 import { requestFrom } from "./scan-main.js";
@@ -217,17 +218,15 @@ const OPTIONS = {
   "init-baseline": { type: "boolean" },
 } as const;
 
-function analysisReport(
-  warnings: ReportedWarning[],
-  metrics: CheckReport["metrics"],
-  folderMetrics: FolderMetrics[],
-  unknownFiles: CheckReport["unknownFiles"],
-  partlyChecked: CheckReport["partlyChecked"],
-) {
+function analysisReport(report: CheckReport) {
+  const { unknownFiles, partlyChecked } = report;
+
   return {
-    warnings: warnings.map(printWarning),
-    metrics,
-    folder_metrics: folderMetrics,
+    warnings: report.warnings.map(printWarning),
+    metrics: report.metrics,
+    folder_metrics: report.folderMetrics,
+    measured: report.measured,
+    not_measured: report.notMeasured,
     ...(unknownFiles === null
       ? {}
       : {
@@ -278,7 +277,7 @@ function partlyLines(partlyChecked: CheckReport["partlyChecked"]): string {
     .join("");
 }
 
-function executeScanReplay(
+async function executeScanReplay(
   values: {
     scan: string;
     policy?: string;
@@ -287,14 +286,14 @@ function executeScanReplay(
     "init-baseline"?: boolean;
   },
   io: Io,
-): number {
+): Promise<number> {
   const flags: BaselineFlags = {
     baseline: values.baseline,
     update: values["update-baseline"] === true,
     init: values["init-baseline"] === true,
   };
 
-  asInputError(() => refuseBadScanFlags(flags, Boolean(values.policy)));
+  asInputError(() => refuseBadBaselineFlags(flags, Boolean(values.policy)));
 
   const read = asInputError(() =>
     readScanFile(new ScanDocumentsAdapter(io), values.scan, {
@@ -320,30 +319,30 @@ function executeScanReplay(
     : null;
   const say = (stream: "stdout" | "stderr", text: string) =>
     stream === "stderr" ? io.stderr(text) : io.stdout(text);
-  const report = asInputError(() =>
-    checkScan(
-      {
-        analysis: new SensorsAdapter(io, new FindingsAdapter(io)),
-        baselines: new BaselineAdapter(io),
-        languages: installedLanguages(io),
-      },
-      say,
-      {
-        repository,
-        rules,
-        policyFile: values.policy ?? null,
-        baselinePath,
-        flags,
-      },
-    ),
-  );
-  const analysis = analysisReport(
-    report.warnings,
-    report.metrics,
-    report.folderMetrics,
-    report.unknownFiles,
-    report.partlyChecked,
-  );
+  const documents = new ScanDocumentsAdapter(io);
+  const report = await replayScan(
+    {
+      ...freshPorts(io, ["sensors"]),
+      staging: new ScanStagingAdapter(io, new ScratchAdapter()),
+    },
+    say,
+    {
+      repository,
+      scanText: asInputError(() => documents.text(values.scan)),
+      rules,
+      policyFile: values.policy ?? null,
+      policyText: values.policy ? readInput(io, values.policy, "policy") : null,
+      baselinePath,
+      flags,
+    },
+  ).catch((error: unknown) => {
+    if (error instanceof InvalidRequest) {
+      throw new InputError(error.messages);
+    }
+
+    throw error;
+  });
+  const analysis = analysisReport(report);
 
   if (report.ranked === null) {
     io.stdout(`${JSON.stringify(analysis, null, 2)}\n`);
@@ -365,29 +364,12 @@ function executeScanReplay(
 }
 
 function sensorLineOf(sensors: SensorStatus[]): string {
-  const settings = sensors.find((one) => one.name === "structure");
-  const unmeasuredNote =
-    settings?.not_measured && settings.not_measured.length > 0
-      ? ` (not measured: ${settings.not_measured.join(", ")})`
-      : "";
-
-  const partial = sensors
-    .filter(
-      (one) =>
-        one.name !== "structure" &&
-        one.status === "partial" &&
-        (one.not_measured ?? []).length > 0,
-    )
+  return sensors
     .map(
       (one) =>
-        `sensor ${one.name}: partial (not measured: ${(one.not_measured ?? []).join(", ")})\n`,
-    );
-
-  return `sensor structure: ${
-    settings?.settings
-      ? describeSettings(settings.settings)
-      : (settings?.status ?? "off")
-  }${unmeasuredNote}\n${partial.join("")}`;
+        `sensor ${one.name}: ${one.status}${(one.out_of_date ?? 0) > 0 ? ` (${one.out_of_date} findings out of date)` : ""}\n`,
+    )
+    .join("");
 }
 
 function executeRepository(
@@ -428,13 +410,7 @@ function executeRepository(
       scan: requestFrom([root, "--extract"], io).request,
     }),
   );
-  const analysis = analysisReport(
-    report.warnings,
-    report.metrics,
-    report.folderMetrics,
-    report.unknownFiles,
-    report.partlyChecked,
-  );
+  const analysis = analysisReport(report);
   const sensorLine = sensorLineOf(report.sensors);
 
   if (report.ranked === null) {
@@ -460,7 +436,7 @@ function executeRepository(
   return report.exit;
 }
 
-export function executeCheck(argv: string[], io: Io): number {
+export function executeCheck(argv: string[], io: Io): number | Promise<number> {
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,

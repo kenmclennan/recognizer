@@ -201,45 +201,17 @@ describe("loadFindings with a stored structure document", () => {
   );
   const stored = new FakeFindingsRepository().findingsPath(ROOT, "structure");
 
-  function loaded(files: Map<string, string>, publishesPython: boolean) {
-    const fake = fakeIo({
-      commit: COMMIT,
-      files: Object.fromEntries(files),
-      ...(publishesPython ? {} : { scanners: { [TYPESCRIPT]: {} } }),
-    });
-    const documents = loadFindings(
+  it("loadFindings reads only: nothing stored gives no document, a not measured line and no write", () => {
+    const fake = fakeIo({ commit: COMMIT });
+    const results = loadFindings(
       fake.io,
       ROOT,
       repositoryFrom(hashedScan(scan, COMMIT)),
     );
 
-    return { fake, document: documents[0] };
-  }
-
-  it("recomputes a stored structure document when the unknown files changed", () => {
-    const first = loaded(new Map(), false);
-
-    expect(first.document?.unknownFiles?.languages).toEqual(["python"]);
-    expect(JSON.parse(first.fake.files.get(stored) as string)).toHaveProperty(
-      "unknown_files",
-    );
-
-    const second = loaded(first.fake.files, true);
-
-    expect(second.document?.unknownFiles).toBeUndefined();
-    expect(
-      JSON.parse(second.fake.files.get(stored) as string),
-    ).not.toHaveProperty("unknown_files");
-  });
-
-  it("reuses one whose unknown files match", () => {
-    const first = loaded(new Map(), false);
-    const before = first.fake.files.get(stored);
-    const second = loaded(first.fake.files, false);
-
-    expect(first.document?.unknownFiles).toBeDefined();
-    expect(second.document?.unknownFiles).toEqual(first.document?.unknownFiles);
-    expect(second.fake.writes.filter((path) => path === stored)).toEqual([]);
-    expect(second.fake.files.get(stored)).toBe(before);
+    expect(results.documents).toEqual([]);
+    expect(results.measured).toBe(false);
+    expect(fake.writes.filter((path) => path === stored)).toEqual([]);
+    expect(fake.files.has(stored)).toBe(false);
   });
 });

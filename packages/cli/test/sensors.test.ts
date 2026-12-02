@@ -30,13 +30,11 @@ import {
   scannerManifestText,
 } from "./scan-helpers.js";
 import { sensorManifest } from "./support/sensor-program.js";
+import { arrangeStructure } from "./support/structure-results.js";
 
 const COMMIT = "abc123";
 const PARTLY_CHECKED =
   "partly checked: 9 files in python: the installed scanner publishes no supertype rules for them, so their supertype findings are unknown, not clean\n";
-const NOT_MEASURED =
-  "duplication not measured since the last scan: run recognizer scan\n" +
-  "complexity not measured since the last scan: run recognizer scan\n";
 const SENSE_FAKE = "recognizer-sense-fake-sensor";
 const FAKE_REGISTRATION = `${REGISTRY_FOLDER}/${registrationFileName("sensor", "fake-sensor")}`;
 const read = (path: string) => readFileSync(join(REPO, path), "utf8");
@@ -130,7 +128,19 @@ function setup(given: string | null, options: FakeOptions = {}): Fake {
 
 const REGISTER = "register-fake-sensor\n";
 
+function placing(fake: Fake) {
+  return {
+    ...fake.io,
+    files: {
+      writeFile: (path: string, text: string) => fake.files.set(path, text),
+      readFile: (path: string) => fake.files.get(path) as string,
+    },
+  } as never;
+}
+
 async function check(fake: Fake, ...argv: string[]) {
+  arrangeStructure(placing(fake), ROOT);
+
   const code = await run(["check", "--repository", ROOT, ...argv], fake.io);
 
   return { code, out: fake.out(), err: fake.err() };
@@ -191,8 +201,8 @@ describe("scan --sense running a registered sensor", () => {
         s.status,
       ]),
     ).toEqual([
-      ["structure", "partial"],
       ["fake-sensor", "ran"],
+      ["structure", "ran"],
     ]);
   });
 
@@ -571,7 +581,11 @@ describe("check reading registered sensors", () => {
     expect(report.sensors).toContainEqual({
       name: "fake-sensor",
       status: "missing",
+      measured: false,
     });
+    expect(report.not_measured).toEqual([
+      { sensor: "fake-sensor", state: "missing" },
+    ]);
     expect(report.violations).toHaveLength(4);
   });
 
@@ -603,6 +617,7 @@ describe("check reading registered sensors", () => {
     expect(report.sensors).toContainEqual({
       name: "fake-sensor",
       status: "stale",
+      measured: false,
     });
     expect(code).toBe(1);
   });
@@ -750,7 +765,7 @@ describe("check judging a registered sensor's findings per module", () => {
     });
     const { err, out } = await check(fake, "--json");
 
-    expect(err).toBe(NOT_MEASURED + PARTLY_CHECKED);
+    expect(err).toBe(PARTLY_CHECKED);
     expect(JSON.parse(out).sensors).toContainEqual({
       name: "fake-sensor",
       status: "ran",
@@ -841,79 +856,6 @@ describe("check ratcheting a thresholds violation", () => {
   });
 });
 
-describe("check running the structure sensor", () => {
-  it("writes structure.json through a temp file and a rename, recording the settings", async () => {
-    const fake = setup(null);
-    const { err, out } = await check(fake);
-    const document = JSON.parse(fake.files.get(STRUCTURE) as string);
-
-    expect(fake.renames).toContainEqual({
-      from: `${STRUCTURE}.tmp`,
-      to: STRUCTURE,
-    });
-    expect(fake.files.has(`${STRUCTURE}.tmp`)).toBe(false);
-    expect(document.settings).toEqual({
-      entry_points: [],
-      entry_annotations: [],
-      warnings: {
-        cycle: true,
-        orphan: true,
-        unused_exports: false,
-        private_imports: true,
-        long_function: true,
-        complexity: true,
-      },
-      long_function_limit: 20,
-    });
-    expect(document.commit).toBe(COMMIT);
-    expect(out.split("\n")[0]).toBe(
-      "sensor structure: cycle on, orphan on, unused_exports off, private_imports on, long_function on, long_function_limit 20, complexity on, complexity_limit 10 (not measured: duplication, complexity)",
-    );
-    expect(err).toBe(NOT_MEASURED + PARTLY_CHECKED);
-  });
-
-  it("writes no file and removes an old one when structure is off", async () => {
-    const fake = setup("sensors:\n  structure: off\n", {
-      files: { [STRUCTURE]: "{}" },
-    });
-    const { out } = await check(fake, "--json");
-    const report = JSON.parse(out);
-
-    expect(fake.files.has(STRUCTURE)).toBe(false);
-    expect(report.sensors).toEqual([{ name: "structure", status: "off" }]);
-    expect(report.violations).toEqual([]);
-    expect(report.thresholds).toBeUndefined();
-  });
-
-  it("leaves no structure.json and exits 1 when the rename fails", async () => {
-    const fake = setup(null);
-    const original = fake.io.rename;
-
-    fake.io.rename = (from, to) => {
-      if (to === STRUCTURE) {
-        throw new Error("disk full");
-      }
-
-      original(from, to);
-    };
-
-    const { code, err } = await check(fake);
-
-    expect(code).toBe(1);
-    expect(err).toContain("failed structure: disk full");
-    expect(fake.files.has(STRUCTURE)).toBe(false);
-    expect(fake.files.has(`${STRUCTURE}.tmp`)).toBe(false);
-  });
-
-  it("writes nothing in --scan replay", async () => {
-    const fake = fakeIo({ files: { "x.json": JSON.stringify(checkScan) } });
-
-    await run(["check", "--scan", "x.json"], fake.io);
-
-    expect(fake.writes).toEqual([]);
-  });
-});
-
 describe("show and modules read the findings files", () => {
   const MODULE = "shop/domain/order.py";
 
@@ -926,14 +868,6 @@ describe("show and modules read the findings files", () => {
     return { code, out: fake.out(), err: fake.err() };
   }
 
-  it("writes structure.json when it is missing", async () => {
-    const fake = setup(null);
-
-    await show(fake);
-
-    expect(fake.files.has(STRUCTURE)).toBe(true);
-  });
-
   it("writes nothing when a fresh file already exists", async () => {
     const fake = setup(null);
 
@@ -944,173 +878,6 @@ describe("show and modules read the findings files", () => {
     await show(fake);
 
     expect(fake.writes.length).toBe(before);
-  });
-
-  it("regenerates a file for another commit", async () => {
-    const stale = JSON.stringify({
-      findings_version: 1,
-      sensor: { name: "structure", version: "1" },
-      commit: "old",
-      modified: false,
-      settings: {
-        entry_points: [],
-        entry_annotations: [],
-        warnings: {
-          cycle: true,
-          orphan: true,
-          unused_exports: false,
-          private_imports: true,
-          long_function: true,
-        },
-      },
-      findings: [],
-    });
-    const fake = setup(null, { files: { [STRUCTURE]: stale } });
-
-    await show(fake);
-
-    expect(JSON.parse(fake.files.get(STRUCTURE) as string).commit).toBe(COMMIT);
-  });
-
-  it("regenerates a current file that records the settings from before the new warnings", async () => {
-    const old = JSON.stringify({
-      findings_version: 1,
-      sensor: { name: "structure", version: "1" },
-      commit: COMMIT,
-      modified: false,
-      settings: { warnings: { cycle: true } },
-      findings: [],
-    });
-    const fake = setup(null, { files: { [STRUCTURE]: old } });
-
-    await show(fake);
-
-    const written = JSON.parse(fake.files.get(STRUCTURE) as string);
-
-    expect(written.sensor.version).toBe("23");
-    expect(written.settings.entry_points).toEqual([]);
-  });
-
-  it("regenerates a current file that records the previous settings shape", async () => {
-    const previous = JSON.stringify({
-      findings_version: 1,
-      sensor: { name: "structure", version: "2" },
-      commit: COMMIT,
-      modified: false,
-      settings: {
-        entry_points: [],
-        entry_annotations: [],
-        warnings: {
-          cycle: true,
-          orphan: true,
-        },
-      },
-      findings: [],
-    });
-    const fake = setup(null, { files: { [STRUCTURE]: previous } });
-
-    await show(fake);
-
-    const written = JSON.parse(fake.files.get(STRUCTURE) as string);
-
-    expect(written.sensor.version).toBe("23");
-    expect(written.settings.distance_threshold).toBeUndefined();
-  });
-
-  it("recomputes a current file that holds a hub finding with used_by", async () => {
-    const withHub = JSON.stringify({
-      findings_version: 2,
-      sensor: { name: "structure", version: "16" },
-      commit: COMMIT,
-      modified: false,
-      settings: {
-        hub_threshold: 10,
-        entry_points: [],
-        entry_annotations: [],
-        warnings: {
-          cycle: true,
-          hub: true,
-          orphan: true,
-          unused_exports: false,
-          private_imports: true,
-          long_function: true,
-        },
-      },
-      inputs: {},
-      findings: [
-        {
-          id: "hub:shop/a.py",
-          kind: "hub",
-          severity: "warning",
-          principle: "name-your-constants",
-          summary: "shop/a.py is a hub",
-          fix_pattern: "split-hub",
-          evidence: {
-            modules: ["shop/a.py"],
-            measures: { fan_in: 10, fan_out: 10, threshold: 10 },
-            used_by: [{ module: "shop/b.py", names: [] }],
-          },
-        },
-      ],
-    });
-    const fake = setup(null, { files: { [STRUCTURE]: withHub } });
-
-    expect(fake.files.get(STRUCTURE)).toContain('"kind":"hub"');
-    expect(() =>
-      validateFindings(JSON.parse(withHub), { name: "structure" }),
-    ).toThrow();
-
-    const { out } = await show(fake);
-    const written = JSON.parse(fake.files.get(STRUCTURE) as string);
-
-    expect(written.settings).not.toHaveProperty("hub_threshold");
-    expect(
-      written.findings.map((one: { kind: string }) => one.kind),
-    ).not.toContain("hub");
-    expect(out).not.toContain("hub");
-  });
-
-  it("regenerates when the config's settings differ from the file's", async () => {
-    const fake = setup(null);
-
-    await show(fake);
-
-    const withConfig = setup(
-      "sensors:\n  structure:\n    warnings:\n      orphan: false\n",
-      {
-        files: { [STRUCTURE]: fake.files.get(STRUCTURE) as string },
-      },
-    );
-
-    await show(withConfig);
-
-    expect(
-      JSON.parse(withConfig.files.get(STRUCTURE) as string).settings.warnings
-        .orphan,
-    ).toBe(false);
-  });
-
-  it("regenerates every time on a modified tree", async () => {
-    const fake = setup(null, {
-      status: " M shop/a.py\n",
-      scanners: {
-        [PYTHON]: {
-          output: JSON.stringify({
-            ...checkScan,
-            commit: COMMIT,
-            modified: true,
-            files: [],
-          }),
-        },
-      },
-    });
-
-    await show(fake);
-    await show(fake);
-
-    expect(
-      fake.writes.filter((path) => path.endsWith("structure.json.tmp")).length,
-    ).toBe(2);
   });
 
   it("reads nothing for structure when it is off", async () => {
@@ -1427,7 +1194,7 @@ describe("scan --sense running a registered sensor as a real process", () => {
 
     expect(sensed.err()).toBe("");
     expect(out.err()).toBe(
-      "duplication not measured since the last scan: run recognizer scan\ncomplexity not measured since the last scan: run recognizer scan\npartly checked: 4 files in python: the installed scanner publishes no supertype rules for them, so their supertype findings are unknown, not clean\n",
+      "partly checked: 4 files in python: the installed scanner publishes no supertype rules for them, so their supertype findings are unknown, not clean\n",
     );
     expect(document.commit).toBe(git("rev-parse", "HEAD").trim());
     expect(JSON.parse(out.out()).violations).toHaveLength(1);
@@ -1519,6 +1286,7 @@ describe("a report in the findings folder", () => {
       name: "old-review",
       status: "stale",
       reported: true,
+      measured: false,
     });
     expect(fake.files.has(OLD)).toBe(true);
   });

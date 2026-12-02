@@ -7,9 +7,17 @@ import { run } from "../src/cli.js";
 import { COMMANDS } from "../src/commands.js";
 import { REPO } from "./helpers.js";
 import { validatedRepository as validateScan } from "./repository-from.js";
-import { BIN, type FakeOptions, fakeIo, ROOT } from "./scan-helpers.js";
+import {
+  BIN,
+  type FakeOptions,
+  fakeIo,
+  hashedScan,
+  mountedModules,
+  ROOT,
+} from "./scan-helpers.js";
 import { describerManifestText } from "./support/manifest-text.js";
 import { sensorManifest } from "./support/sensor-program.js";
+import { arrangeStructure } from "./support/structure-results.js";
 
 const COMMIT = "abc123";
 const EMPTY_HASH = createHash("sha256").update("").digest("hex");
@@ -26,17 +34,23 @@ function repository(
   scan: Record<string, unknown>,
   extra: Record<string, string> = {},
   options: FakeOptions = {},
+  hashed = false,
 ) {
   return fakeIo({
     commit: COMMIT,
     files: {
       [`${ROOT}/a.py`]: "",
-      [CACHE]: JSON.stringify({
-        ...scan,
-        commit: COMMIT,
-        modified: false,
-        files: [],
-      }),
+      ...(hashed ? mountedModules(scan) : {}),
+      [CACHE]: JSON.stringify(
+        hashed
+          ? hashedScan(scan, COMMIT)
+          : {
+              ...scan,
+              commit: COMMIT,
+              modified: false,
+              files: [],
+            },
+      ),
       ...extra,
     },
     ...options,
@@ -48,9 +62,26 @@ function ask(
   argv: string[],
   extra: Record<string, string> = {},
   options: FakeOptions = {},
+  arrange: boolean = Object.keys(extra).some((path) =>
+    path.endsWith("policy.yaml"),
+  ),
 ) {
-  const fake = repository(scan, extra, options);
-  const code = run([...argv, "--repository", ROOT], fake.io);
+  const fake = repository(scan, extra, options, arrange);
+
+  if (arrange) {
+    arrangeStructure(
+      {
+        ...fake.io,
+        files: {
+          writeFile: (path: string, text: string) => fake.files.set(path, text),
+          readFile: (path: string) => fake.files.get(path) as string,
+        },
+      } as never,
+      ROOT,
+    );
+  }
+
+  const code = run([...argv, "--repository", ROOT], fake.io) as number;
 
   return { code, out: fake.out(), err: fake.err(), fake };
 }
@@ -152,23 +183,53 @@ describe("show", () => {
     ]);
   });
 
-  it("prints a folder's metrics line and table, and refuses an unknown name", () => {
-    const { code, out } = ask(python, ["show", "shop/domain", "--json"]);
+  it("recognizer show <folder> reads the folder row from the overlay", () => {
+    const { code, out } = ask(
+      python,
+      ["show", "shop/domain", "--json"],
+      {},
+      {},
+      true,
+    );
     const document = JSON.parse(out);
 
     expect(code).toBe(0);
     expect(document.folder).toBe("shop/domain");
     expect(document.metrics.id).toBe("shop/domain");
-    expect(document.line).toMatch(/^I \S+ \u00b7 A \S+ \u00b7 D \S+$/);
-    expect(ask(python, ["show", "shop/domain/"]).out).toContain(document.line);
-    expect(ask(python, ["show", "nowhere"]).code).toBe(2);
+    expect(document.measured).toBe(true);
+    expect(document.line).toBe(
+      Object.entries(document.metrics)
+        .filter(([name]) => name !== "id")
+        .map(
+          ([name, value]) =>
+            `${name} ${value === null ? "unknown" : Number.isInteger(value) ? value : (value as number).toFixed(2)}`,
+        )
+        .join(" \u00b7 "),
+    );
+    expect(ask(python, ["show", "shop/domain/"], {}, {}, true).out).toContain(
+      document.line,
+    );
+    expect(ask(python, ["show", "nowhere"], {}, {}, true).code).toBe(2);
+    expect(
+      ask(python, ["show", "shop/domain"], {}, {}, true).out,
+    ).not.toContain("Zone");
   });
 
-  it("prints no zone for a folder", () => {
+  it("recognizer show <folder> with no overlay says not measured", () => {
+    const text = ask(python, ["show", "shop/domain"]);
     const json = JSON.parse(ask(python, ["show", "shop/domain", "--json"]).out);
 
-    expect(json.line).toMatch(/^I \S+ \u00b7 A \S+ \u00b7 D \S+$/);
-    expect(ask(python, ["show", "shop/domain"]).out).not.toContain("Zone");
+    expect(text.code).toBe(0);
+    expect(text.out.split("\n")[0]).toMatch(
+      /^shop\/domain {2}folder {2}\d+ files?$/,
+    );
+    expect(json).toMatchObject({
+      folder: "shop/domain",
+      metrics: null,
+      line: null,
+      measured: false,
+    });
+    expect(ask(python, ["show", "nowhere"]).code).toBe(2);
   });
 
   it("lists every member with --private", () => {

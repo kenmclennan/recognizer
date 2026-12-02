@@ -39,7 +39,6 @@ export function breaching(commit: string | null = null): Repository {
 export function checkPortsOf(fakes: Fakes): CheckPorts {
   return {
     analysis: fakes.analysis,
-    config: fakes.config,
     catalog: fakes.catalog,
     findings: fakes.findings,
     policy: fakes.policy,
@@ -68,7 +67,6 @@ export function worldOf(): { fakes: Fakes; say: Say; said: string[] } {
   const said: string[] = [];
 
   fakes.policy.held = [FORBID];
-  fakes.config.settings = "off";
 
   return {
     fakes,

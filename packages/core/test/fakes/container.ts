@@ -46,6 +46,7 @@ import { FakeResponsibilitiesRepository } from "./fake-responsibilities-reposito
 import { FakeRunLogRepository } from "./fake-run-log-repository.js";
 import { FakeScanCache } from "./fake-scan-cache.js";
 import { FakeScanLock } from "./fake-scan-lock.js";
+import { FakeScanStaging } from "./fake-scan-staging.js";
 import { FakeScanTicks } from "./fake-scan-ticks.js";
 import { FakeScanners } from "./fake-scanners.js";
 import { FakeScratch } from "./fake-scratch.js";
@@ -108,6 +109,7 @@ export interface Fakes {
   pluginTemplates: FakePluginTemplates;
   repositoryChecks: FakeRepositoryChecks;
   scratch: FakeScratch;
+  scanStaging: FakeScanStaging;
   scanCache: FakeScanCache;
   setupFiles: FakeSetupFiles;
   repositoryFiles: FakeRepositoryFiles;
@@ -127,6 +129,7 @@ export function createFakes(commit: string | null = "c0ffee"): Fakes {
   const process = new FakeProcess();
   const setupFiles = new FakeSetupFiles();
   const pluginRegistrations = new FakePluginRegistrations();
+  const scratch = new FakeScratch();
 
   sensors.findings = findings;
 
@@ -176,7 +179,8 @@ export function createFakes(commit: string | null = "c0ffee"): Fakes {
     pluginRegistrations,
     pluginTemplates: new FakePluginTemplates(),
     repositoryChecks: new FakeRepositoryChecks(),
-    scratch: new FakeScratch(),
+    scratch,
+    scanStaging: new FakeScanStaging(scratch),
     scanCache: new FakeScanCache(),
     setupFiles,
     repositoryFiles: new FakeRepositoryFiles(setupFiles),

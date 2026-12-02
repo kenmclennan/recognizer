@@ -366,9 +366,9 @@ describe("determinism", () => {
   });
 });
 
-function execute(args: string[]) {
+async function execute(args: string[]) {
   const captured = capture();
-  const code = run(args, captured.io);
+  const code = await run(args, captured.io);
 
   return { code, out: captured.out(), err: captured.err() };
 }
@@ -381,32 +381,15 @@ function writeScan(dir: string, edges: Edge[], modules: string[] = []) {
 }
 
 describe("policy-free mode", () => {
-  it("emits exactly warnings, metrics and folder metrics and exits 0", () => {
-    const dir = makeTempDir("recognizer-warn-");
-    const scan = writeScan(dir, [
-      ["a", "b"],
-      ["b", "a"],
-    ]);
-    const { code, out, err } = execute(["check", "--scan", scan]);
-
-    expect(code).toBe(0);
-    expect(Object.keys(JSON.parse(out))).toEqual([
-      "warnings",
-      "metrics",
-      "folder_metrics",
-    ]);
-    expect(err).toBe("warnings: 1\n");
-  });
-
   it.each(["--baseline", "--update-baseline", "--init-baseline"])(
     "refuses %s without a policy and writes nothing",
-    (flag) => {
+    async (flag) => {
       const dir = makeTempDir("recognizer-warn-");
       const scan = writeScan(dir, [["a", "b"]]);
       const before = readdirSync(dir);
       const extra =
         flag === "--baseline" ? [flag, join(dir, "b.json")] : [flag];
-      const { code } = execute(["check", "--scan", scan, ...extra]);
+      const { code } = await execute(["check", "--scan", scan, ...extra]);
 
       expect(code).toBe(2);
       expect(readdirSync(dir)).toEqual(before);

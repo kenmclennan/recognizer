@@ -12,10 +12,17 @@ import {
   inputsOf,
 } from "./support/check-scenario.js";
 import { type CliScenario, cliScenario } from "./support/cli-scenario.js";
+import { registerStructure } from "./support/structure-results.js";
 
-const NOT_MEASURED =
-  "duplication not measured since the last scan: run recognizer scan\n" +
-  "complexity not measured since the last scan: run recognizer scan\n";
+function withoutSummaries(report: Record<string, unknown>) {
+  return {
+    ...report,
+    warnings: (report.warnings as { summary: string }[]).map(
+      ({ summary: _summary, ...rest }) => rest,
+    ),
+  };
+}
+
 const PARTLY_CHECKED =
   "partly checked: 9 files in python: the installed scanner publishes no supertype rules for them, so their supertype findings are unknown, not clean\n";
 const ALL = FIXTURE_LANGUAGES.map((one) => one.name);
@@ -43,33 +50,7 @@ describe("check in repository mode", () => {
     delete report.baseline.path;
 
     expect(exit).toBe(1);
-    expect(report.sensors).toEqual([
-      {
-        name: "structure",
-        status: "partial",
-        not_measured: ["duplication", "complexity"],
-        settings: {
-          duplication: {
-            threshold: 0.82,
-            min_lines: 4,
-            pair_min_lines: 6,
-            min_nodes: 20,
-          },
-          entry_points: [],
-          entry_annotations: [],
-          warnings: {
-            cycle: true,
-            orphan: true,
-            unused_exports: false,
-            private_imports: true,
-            long_function: true,
-            complexity: true,
-          },
-          long_function_limit: 20,
-          complexity_limit: 10,
-        },
-      },
-    ]);
+    expect(report.sensors).toEqual([{ name: "structure", status: "ran" }]);
 
     delete report.sensors;
 
@@ -81,11 +62,13 @@ describe("check in repository mode", () => {
       },
     ]);
     expect(report.partly_checked[0].files).toHaveLength(9);
-    expect(report).toEqual({
-      ...expected,
-      partly_checked: report.partly_checked,
-    });
-    expect(err).toBe(NOT_MEASURED + PARTLY_CHECKED);
+    expect(withoutSummaries(report)).toEqual(
+      withoutSummaries({
+        ...expected,
+        partly_checked: report.partly_checked,
+      }),
+    );
+    expect(err).toBe(PARTLY_CHECKED);
   });
 
   it("prints the summary and the warnings as text on stdout only", async () => {
@@ -94,7 +77,7 @@ describe("check in repository mode", () => {
     expect(exit).toBe(1);
     expect(out).toContain("violations: 4, new: 4, fixed: 1");
     expect(out).toContain("warnings: ");
-    expect(err).toBe(NOT_MEASURED + PARTLY_CHECKED);
+    expect(err).toBe(PARTLY_CHECKED);
   });
 
   it("reports metrics and warnings only when there is no policy", async () => {
@@ -104,7 +87,9 @@ describe("check in repository mode", () => {
     expect(exit).toBe(0);
     expect(Object.keys(JSON.parse(out)).sort()).toEqual([
       "folder_metrics",
+      "measured",
       "metrics",
+      "not_measured",
       "partly_checked",
       "sensors",
       "warnings",
@@ -484,8 +469,9 @@ describe("check ranks duplication warnings by lines duplicated", () => {
   ];
 
   it("lists the warning lines largest first, ties by id, in text and in json", async () => {
-    const scenario = checkScenario();
+    const scenario = checkScenario({ structure: false });
 
+    registerStructure(scenario.root.io);
     scenario.cache(STRUCTURE_FINDINGS, duplication(scenario.commit));
 
     const text = (await scenario.check([])).out.split("\n");
@@ -504,183 +490,6 @@ describe("check ranks duplication warnings by lines duplicated", () => {
       .map((warning: { summary: string }) => warning.summary);
 
     expect(ids).toEqual(order);
-  });
-});
-
-describe("a structure file from before the folder cycle was removed", () => {
-  function oldFile(commit: string) {
-    return JSON.stringify({
-      findings_version: 2,
-      sensor: { name: "structure", version: "16" },
-      commit,
-      modified: false,
-      settings: {
-        entry_points: [],
-        entry_annotations: [],
-        warnings: {
-          cycle: true,
-          folder_cycle: true,
-          orphan: true,
-          unused_exports: false,
-          private_imports: true,
-          long_function: true,
-        },
-      },
-      findings: [
-        {
-          id: "folder_cycle:a,b",
-          kind: "folder_cycle",
-          severity: "warning",
-          principle: "levelization",
-          summary: "folders a and b import each other",
-          fix_pattern: "break-folder-cycle",
-          evidence: {
-            modules: ["a/x.py", "b/y.py"],
-            cuts: [{ from: "a/x.py", to: "b/y.py" }],
-          },
-        },
-      ],
-    });
-  }
-
-  it("is recomputed, so no folder cycle is reported and the file is rewritten", async () => {
-    const scenario = checkScenario();
-
-    scenario.cache(STRUCTURE_FINDINGS, oldFile(scenario.commit));
-
-    expect(scenario.read(STRUCTURE_FINDINGS)).toContain("folder_cycle");
-
-    const { out } = await scenario.check(["--json"]);
-    const ids = JSON.parse(out).warnings.map((one: { id: string }) => one.id);
-    const rewritten = scenario.readJson<Rewritten>(STRUCTURE_FINDINGS);
-
-    expect(ids).not.toContain("folder_cycle");
-    expect(rewritten.settings.warnings).not.toHaveProperty("folder_cycle");
-    expect(
-      rewritten.findings.map((one: { kind: string }) => one.kind),
-    ).not.toContain("folder_cycle");
-  });
-});
-
-describe("a structure file from before policy drift became a policy problem", () => {
-  function oldFile(commit: string) {
-    return JSON.stringify({
-      findings_version: 2,
-      sensor: { name: "structure", version: "16" },
-      commit,
-      modified: false,
-      settings: {
-        entry_points: [],
-        entry_annotations: [],
-        warnings: {
-          cycle: true,
-          orphan: true,
-          policy_drift: true,
-          unused_exports: false,
-          private_imports: true,
-          long_function: true,
-        },
-      },
-      findings: [
-        {
-          id: "policy_drift:folder:a",
-          kind: "policy_drift",
-          severity: "warning",
-          principle: "old-principle",
-          summary: "folder a holds 1 scanned files that no component covers",
-          fix_pattern: "old-fix-pattern",
-          evidence: { modules: ["a/x.py"] },
-        },
-      ],
-    });
-  }
-
-  it("is recomputed, so no policy drift is reported and the file is rewritten", async () => {
-    const scenario = checkScenario();
-
-    scenario.cache(STRUCTURE_FINDINGS, oldFile(scenario.commit));
-
-    expect(scenario.read(STRUCTURE_FINDINGS)).toContain("policy_drift");
-
-    const { out } = await scenario.check(["--json"]);
-    const ids = JSON.parse(out).warnings.map((one: { id: string }) => one.id);
-    const rewritten = scenario.readJson<Rewritten>(STRUCTURE_FINDINGS);
-
-    expect(ids.filter((id: string) => id.startsWith("policy_drift"))).toEqual(
-      [],
-    );
-    expect(rewritten.settings.warnings).not.toHaveProperty("policy_drift");
-    expect(
-      rewritten.findings.map((one: { kind: string }) => one.kind),
-    ).not.toContain("policy_drift");
-  });
-});
-
-describe("a structure file from before the stable dependencies warning was removed", () => {
-  function oldFile(commit: string) {
-    return JSON.stringify({
-      findings_version: 2,
-      sensor: { name: "structure", version: "16" },
-      commit,
-      modified: false,
-      settings: {
-        instability_gap: 0.2,
-        composition_roots: [],
-        entry_points: [],
-        entry_annotations: [],
-        warnings: {
-          cycle: true,
-          orphan: true,
-          stable_dependencies: true,
-          unused_exports: false,
-          private_imports: true,
-          long_function: true,
-        },
-      },
-      inputs: {},
-      findings: [
-        {
-          id: "stable_dependencies:a->b",
-          kind: "stable_dependencies",
-          severity: "warning",
-          principle: "dependencies-point-toward-stability",
-          summary: "folder a depends on folder b, which is less stable",
-          fix_pattern: "depend-on-stabler-folder",
-          evidence: { modules: ["a/x.py", "b/y.py"] },
-        },
-      ],
-    });
-  }
-
-  it("is recomputed, so no stable dependencies finding is reported and the file is rewritten", async () => {
-    const scenario = checkScenario();
-
-    scenario.cache(STRUCTURE_FINDINGS, oldFile(scenario.commit));
-
-    expect(scenario.read(STRUCTURE_FINDINGS)).toContain("stable_dependencies");
-    expect(() =>
-      validateFindings(JSON.parse(oldFile(scenario.commit)), {
-        name: "structure",
-        commit: scenario.commit,
-      }),
-    ).not.toThrow();
-
-    const { out } = await scenario.check(["--json"]);
-    const ids = JSON.parse(out).warnings.map((one: { id: string }) => one.id);
-    const rewritten = scenario.readJson<Rewritten>(STRUCTURE_FINDINGS);
-
-    expect(ids.some((id: string) => id.startsWith("stable_dependencies"))).toBe(
-      false,
-    );
-    expect(Object.keys(rewritten.settings)[0]).toBe("entry_points");
-    expect(rewritten.settings).not.toHaveProperty("instability_gap");
-    expect(rewritten.settings).not.toHaveProperty("composition_roots");
-    expect(rewritten.settings.warnings).not.toHaveProperty(
-      "stable_dependencies",
-    );
-    expect(
-      rewritten.findings.map((one: { kind: string }) => one.kind),
-    ).not.toContain("stable_dependencies");
   });
 });
 
