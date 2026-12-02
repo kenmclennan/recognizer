@@ -112,33 +112,20 @@ describe("expandShortForms", () => {
     expect(expandShortForms(entries)).toEqual(entries);
   });
 
-  it("expands an undeclared section whose name only resembles a declared one", () => {
-    const expanded = expandShortForms({
-      structured: { limit: 3 },
-      structure: { duplication: 5 },
-    }) as Record<string, { command?: string[] }>;
+  it("expands every settings mapping, structure's included, and leaves off", () => {
+    const rename = (name: string) => (word: string) =>
+      word === "recognizer-sense-crap" ? `recognizer-sense-${name}` : word;
 
-    expect(expanded.structured?.command?.[0]).toBe(
-      "recognizer-sense-structured",
-    );
-    expect(expanded.structure).toEqual({ duplication: 5 });
-  });
-
-  it("expands a section core does not declare and leaves one it declares", () => {
     expect(
-      expandShortForms({ tally: {}, structure: {}, nonesuch: { limit: 3 } }),
+      expandShortForms({ structure: { duplication: false }, crap: {} }),
     ).toEqual({
-      tally: {
-        command: command("{}").map((word) =>
-          word === "recognizer-sense-crap" ? "recognizer-sense-tally" : word,
-        ),
+      structure: {
+        command: command('{"duplication":false}').map(rename("structure")),
       },
-      structure: {},
-      nonesuch: {
-        command: command('{"limit":3}').map((word) =>
-          word === "recognizer-sense-crap" ? "recognizer-sense-nonesuch" : word,
-        ),
-      },
+      crap: { command: command("{}") },
+    });
+    expect(expandShortForms({ structure: "off" })).toEqual({
+      structure: "off",
     });
   });
 

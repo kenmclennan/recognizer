@@ -1,12 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  CORE_KEYS,
-  corePublishedSensors,
-  corePublishesSensor,
-  type KeySchema,
-  publish,
-} from "@recognizer/core";
+import { CORE_KEYS, type KeySchema, publish } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { parseKeySchema } from "../src/config-keys.js";
 import { keysHelp } from "../src/key-command.js";
@@ -88,8 +82,6 @@ describe("the core's own key table", () => {
 
   it("publishes a key for every property the config schema defines for the core's half", () => {
     const sensors = CONFIG.properties.sensors;
-    const structure = sensors.properties.structure.oneOf[0].properties;
-    const warnings = structure.warnings.properties;
     const seen: string[] = [];
 
     expect(sensors.additionalProperties.properties.command.type).toBe("array");
@@ -100,96 +92,18 @@ describe("the core's own key table", () => {
     expect(core("scanners.<language>").type).toBe("string");
     seen.push("scanners.<language>");
 
-    expect(core("sensors.structure").values).toEqual(["off"]);
-    seen.push("sensors.structure");
-
-    for (const [name, schema] of Object.entries(structure) as [
-      string,
-      { type: string; minimum?: number; maximum?: number },
-    ][]) {
-      if (name === "warnings" || name === "duplication") {
-        continue;
-      }
-
-      const key = core(`sensors.structure.${name}`);
-
-      expect(key.type, name).toBe(
-        schema.type === "array" ? "string" : schema.type,
-      );
-      expect(key.multi === true, name).toBe(schema.type === "array");
-      expect(key.minimum, name).toBe(schema.minimum);
-      expect(key.maximum, name).toBe(schema.maximum);
-      seen.push(`sensors.structure.${name}`);
-    }
-
-    const duplication = (
-      structure.duplication as unknown as {
-        oneOf: [
-          { const: false },
-          {
-            properties: Record<
-              string,
-              {
-                type: string;
-                minimum?: number;
-                maximum?: number;
-                exclusiveMinimum?: number;
-              }
-            >;
-          },
-        ];
-      }
-    ).oneOf;
-
-    expect(core("sensors.structure.duplication").type).toBe("boolean");
-    seen.push("sensors.structure.duplication");
-
-    for (const [name, schema] of Object.entries(duplication[1].properties)) {
-      const key = core(`sensors.structure.duplication.${name}`);
-
-      expect(key.type, name).toBe(schema.type);
-      expect(key.minimum, name).toBe(schema.minimum);
-      expect(key.maximum, name).toBe(schema.maximum);
-      expect(key.exclusiveMinimum, name).toBe(schema.exclusiveMinimum);
-      seen.push(`sensors.structure.duplication.${name}`);
-    }
-
-    const switches = Object.keys(warnings);
-    const placeholder = core("sensors.structure.warnings.<warning>");
-
-    expect(placeholder.type).toBe("boolean");
-
-    for (const name of switches) {
-      expect(CORE_KEYS.placeholders.warning, name).toContain(name);
-      expect(
-        new RegExp(CORE_KEYS.placeholders.warning as string).test(name),
-        name,
-      ).toBe(true);
-    }
-
     expect(
-      new RegExp(CORE_KEYS.placeholders.warning as string).test(
-        "stable_abstractions",
-      ),
-    ).toBe(false);
+      CORE_KEYS.keys.filter((entry) => {
+        const [first, second] = entry.key.split(".");
 
-    expect(core("sensors.structure.warnings.orphan.entry_points").multi).toBe(
-      true,
-    );
-    expect(
-      core("sensors.structure.warnings.long_function.limit"),
-    ).toMatchObject({ type: "integer", minimum: 1, default: 20 });
-    seen.push(
-      "sensors.structure.warnings.<warning>",
-      "sensors.structure.warnings.long_function.limit",
-      "sensors.structure.warnings.complexity.limit",
-      "sensors.structure.warnings.orphan.entry_points",
-      "sensors.structure.warnings.orphan.entry_annotations",
-    );
-
-    expect(seen.length).toBeGreaterThanOrEqual(6);
+        return (
+          first === "sensors" && second !== undefined && !second.startsWith("<")
+        );
+      }),
+    ).toEqual([]);
+    expect(CORE_KEYS.placeholders.warning).toBeUndefined();
     expect(CORE_KEYS.keys.map((entry) => entry.key).sort()).toEqual(
-      [...seen].filter((key, at, all) => all.indexOf(key) === at).sort(),
+      [...seen].sort(),
     );
   });
 
@@ -236,49 +150,13 @@ describe("key defaults", () => {
   });
 
   it("publishes the defaults of the core table", () => {
-    const warning = core("sensors.structure.warnings.<warning>");
-
-    expect(warning.defaults).toEqual({
-      cycle: true,
-      orphan: true,
-      unused_exports: false,
-      private_imports: true,
-      long_function: true,
-      complexity: true,
-    });
-    expect(core("sensors.structure.warnings.long_function.limit").default).toBe(
-      20,
-    );
-
-    const figures = {
-      threshold: 0.82,
-      min_lines: 4,
-      pair_min_lines: 6,
-      min_nodes: 20,
-    };
-
-    for (const [name, value] of Object.entries(figures)) {
-      expect(core(`sensors.structure.duplication.${name}`).default, name).toBe(
-        value,
-      );
-    }
-
     const defaulted = CORE_KEYS.keys
       .filter(
         (entry) => entry.default !== undefined || entry.defaults !== undefined,
       )
-      .map((entry) => entry.key)
-      .sort();
+      .map((entry) => entry.key);
 
-    expect(defaulted).toEqual([
-      "sensors.structure.duplication.min_lines",
-      "sensors.structure.duplication.min_nodes",
-      "sensors.structure.duplication.pair_min_lines",
-      "sensors.structure.duplication.threshold",
-      "sensors.structure.warnings.<warning>",
-      "sensors.structure.warnings.complexity.limit",
-      "sensors.structure.warnings.long_function.limit",
-    ]);
+    expect(defaulted).toEqual([]);
   });
 
   it("lists the default in the help line of each key form", () => {
@@ -335,26 +213,5 @@ describe("merging key schemas", () => {
     expect(() =>
       publish([CORE_KEYS, other("sensors.structure.extra", "third")], "config"),
     ).not.toThrow();
-  });
-});
-
-describe("corePublishesSensor", () => {
-  it("is true for a sensor whose section core declares and false otherwise", () => {
-    expect(corePublishesSensor("structure")).toBe(true);
-    expect(corePublishesSensor("crap")).toBe(false);
-    expect(corePublishesSensor("<name>")).toBe(false);
-    expect(corePublishesSensor("command")).toBe(false);
-  });
-});
-
-describe("corePublishedSensors", () => {
-  it("lists the sensors core declares and agrees with corePublishesSensor", () => {
-    expect(corePublishedSensors()).toEqual(["structure"]);
-
-    for (const name of ["structure", "crap", "<name>", "command"]) {
-      expect(corePublishesSensor(name)).toBe(
-        corePublishedSensors().includes(name),
-      );
-    }
   });
 });

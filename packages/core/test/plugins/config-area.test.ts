@@ -454,8 +454,8 @@ describe("readConfigArea", () => {
     const DUPLICATION_LINE =
       "config/sensors/duplication was removed: the structure sensor checks duplication, set under sensors.structure.duplication; move its settings there (threshold, min_lines, pair_min_lines, min_nodes), or set sensors.structure.duplication to false to switch it off, and delete the sensors.duplication key";
     const PREFIX = "config/sensors/structure/duplication";
-    const lines = (document: unknown) =>
-      area(document)
+    const lines = (document: unknown, messages: string[] = []) =>
+      area(document, { messages })
         .read()
         .problems.map((one) => [one.code, one.line]);
 
@@ -493,15 +493,16 @@ describe("readConfigArea", () => {
     });
 
     it("reports a bad threshold once as config-invalid with the parseConfig wording", () => {
-      const { problems } = area({
-        sensors: { structure: { duplication: { threshold: 1.5 } } },
-      }).read();
+      const { problems } = area(
+        { sensors: { structure: { duplication: { threshold: 1.5 } } } },
+        { messages: [`${PREFIX}/threshold must be <= 1`] },
+      ).read();
 
       expect(problems).toEqual([
         {
           code: "config-invalid",
           subject: "sensors.structure.duplication.threshold",
-          line: `${PREFIX}/threshold must be above 0 and at most 1`,
+          line: `${PREFIX}/threshold must be <= 1`,
           fix: {
             text: `correct sensors.structure.duplication.threshold in ${CONFIG_FILE}`,
             command: null,
@@ -512,25 +513,37 @@ describe("readConfigArea", () => {
 
     it("lists an unknown setting before a bad threshold", () => {
       expect(
-        lines({
-          sensors: {
-            structure: { duplication: { extra: 1, threshold: 1.5 } },
+        lines(
+          {
+            sensors: {
+              structure: { duplication: { extra: 1, threshold: 1.5 } },
+            },
           },
-        }),
+          [
+            `${PREFIX} must NOT have additional properties (extra)`,
+            `${PREFIX}/threshold must be <= 1`,
+          ],
+        ),
       ).toEqual([
-        ["config-invalid", `${PREFIX} unknown setting: extra`],
-        ["config-invalid", `${PREFIX}/threshold must be above 0 and at most 1`],
+        [
+          "config-invalid",
+          `${PREFIX} must NOT have additional properties (extra)`,
+        ],
+        ["config-invalid", `${PREFIX}/threshold must be <= 1`],
       ]);
     });
 
     it("lists the retired sensor before a bad duplication", () => {
       expect(
-        lines({
-          sensors: {
-            "unused-exports": {},
-            structure: { duplication: { min_nodes: 0 } },
+        lines(
+          {
+            sensors: {
+              "unused-exports": {},
+              structure: { duplication: { min_nodes: 0 } },
+            },
           },
-        }).map(([code]) => code),
+          [`${PREFIX}/min_nodes must be >= 1`],
+        ).map(([code]) => code),
       ).toEqual(["config-retired", "config-invalid"]);
     });
 

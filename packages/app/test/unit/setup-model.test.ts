@@ -339,20 +339,49 @@ describe("the setup wizard model", () => {
     expect("setPlugin" in controller).toBe(false);
   });
 
-  it("keeps the structural analysis limits editable", async () => {
+  it("sends no analysis choice", async () => {
     const { controller } = await opened();
+    const state = wizard(controller);
 
-    controller.setLimit("long_function", 30);
+    expect(state.survey.checks.some((check) => check.always_on)).toBe(true);
+    expect("analysis" in state).toBe(false);
+    expect("limits" in state).toBe(false);
+    expect("analysis" in choicesOf(state)).toBe(false);
+    expect("setAnalysis" in controller).toBe(false);
+    expect("setLimit" in controller).toBe(false);
+  });
 
-    expect(choicesOf(wizard(controller)).analysis?.limits?.long_function).toBe(
-      30,
+  it("lists an installed structure check among the plugin checks", () => {
+    const structure = {
+      id: "structure",
+      display: "Structural",
+      description: "finds structural defects",
+      always_on: false,
+      enabled: true,
+      runs_tests: false,
+      kind: "sensor" as const,
+      limits: [],
+      mark: null,
+    };
+    const survey = {
+      ...LOOM_SURVEY,
+      checks: [...LOOM_SURVEY.checks, structure],
+    };
+    const ids = pluginChecks(survey).map((check) => check.id);
+
+    expect(ids).toContain("structure");
+    expect(ids).not.toContain("core.structure");
+    expect(ids).toEqual(
+      survey.checks
+        .filter((check) => !check.always_on)
+        .map((check) => check.id),
     );
   });
 
   it("applies exactly the chosen changes and shows doctor's result", async () => {
     const { controller, fake } = await opened();
 
-    controller.setLimit("long_function", 30);
+    controller.setTool("cargo-llvm-cov", false);
     advanceTo(controller, "review");
 
     const before = buildChanges(
@@ -372,9 +401,10 @@ describe("the setup wizard model", () => {
     );
     expect(state.apply?.rows.every((row) => row.state === "done")).toBe(true);
     expect(state.apply?.doctor?.status).toBe("ok");
-    expect(
-      before.some((change) => change.id === "analysis-long_function"),
-    ).toBe(true);
+    expect(before.length).toBeGreaterThan(0);
+    expect(before.some((change) => change.id === "tool-cargo-llvm-cov")).toBe(
+      false,
+    );
   });
 
   it("leaves the choices as they were after a failed apply", async () => {
@@ -613,7 +643,7 @@ describe("the setup wizard model", () => {
 
     expect(fake.previewed).toHaveLength(1);
 
-    controller.setLimit("long_function", 30);
+    controller.setTool("cargo-llvm-cov", false);
     await turns();
 
     expect(fake.previewed).toHaveLength(2);
@@ -684,11 +714,11 @@ describe("the setup wizard model", () => {
     const hold = held();
     const { controller } = await opened(fakeSetup({ holdPreview: hold.gate }));
 
-    controller.setLimit("long_function", 30);
+    controller.setTool("cargo-llvm-cov", false);
 
     const thirty = choicesKey(wizard(controller));
 
-    controller.setLimit("long_function", 40);
+    controller.setTool("@vitest/coverage-v8", false);
 
     const forty = choicesKey(wizard(controller));
     const seen: { preview: string | undefined; current: string }[] = [];
@@ -710,15 +740,14 @@ describe("the setup wizard model", () => {
     const expected = buildChanges(
       LOOM_SURVEY,
       choicesOf(wizard(controller)),
-    ).changes.find((change) => change.id === "analysis-long_function");
+    ).changes;
 
-    expect(choicesOf(wizard(controller)).analysis?.limits?.long_function).toBe(
-      40,
+    expect(choicesOf(wizard(controller)).tools).not.toContain(
+      "@vitest/coverage-v8",
     );
-    expect(expected).toBeDefined();
-    expect(
-      current?.changes.find((change) => change.id === "analysis-long_function"),
-    ).toEqual(expected);
+    expect(choicesOf(wizard(controller)).tools).not.toContain("cargo-llvm-cov");
+    expect(thirty).not.toBe(forty);
+    expect(current?.changes).toEqual(expected);
   });
 
   it("shows why the changes cannot be listed and leaves Apply off", async () => {

@@ -22,8 +22,9 @@ import {
   unreachableRefusal,
   valueCountRefusal,
 } from "../../src/index.js";
+import { STRUCTURE_KEYS } from "./structure-manifest.js";
 
-const published = publish([CORE_KEYS], "config");
+const published = publish([CORE_KEYS, STRUCTURE_KEYS], "config");
 const RETIRED = "sensors.structure.hub_threshold";
 
 describe("key paths", () => {

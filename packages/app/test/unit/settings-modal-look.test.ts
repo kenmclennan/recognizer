@@ -1,16 +1,36 @@
+import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { collectFacts, here, webkit } from "../../src/look-page";
-import { paneSources } from "../fixtures";
+import {
+  paneSources,
+  structureKeySchema,
+  structurePaneSensor,
+} from "../fixtures";
+
+const SENSOR_KEYS = JSON.parse(
+  readFileSync(here("../../../fixtures/sensors/config-keys.json"), "utf8"),
+);
+const STRUCTURE_KEYS = structureKeySchema();
+const SCHEMA = {
+  ...SENSOR_KEYS,
+  placeholders: { ...SENSOR_KEYS.placeholders, ...STRUCTURE_KEYS.placeholders },
+  keys: [...SENSOR_KEYS.keys, ...STRUCTURE_KEYS.keys],
+};
+const sources = paneSources();
+const PLUGINS = {
+  ...sources,
+  sensors: [...sources.sensors, structurePaneSensor()],
+};
 
 const HARNESS = `
 window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
 import { openSettingsModal } from ${JSON.stringify(here("settings-modal-view.ts"))};
 import { fakeConfigHash, fakeSettingsModal } from ${JSON.stringify(here("settings-modal-fake.ts"))};
-import schema from ${JSON.stringify(here("../../../fixtures/sensors/config-keys.json"))};
 
 const CONFIG = "sensors:\\n  structure:\\n    warnings:\\n      long_function:\\n        limit: 30\\n    duplication:\\n      min_lines: 6\\ntests:\\n  - name: unit\\n    language: python\\n    directory: packages/core\\n";
-const plugins = ${JSON.stringify(paneSources())};
+const plugins = ${JSON.stringify(PLUGINS)};
+const schema = ${JSON.stringify(SCHEMA)};
 const sensors = (config, hash = fakeConfigHash(config)) => ({ inputs: async () => ({ configText: config, configHash: hash, config: null, configProblem: null, registeredSensors: [], policy: null, policyProblem: null, baseline: null, baselineProblem: null, refused: [] }), sensorList: async () => ({ status: "ok", sensors: [] }) });
 const box = (node) => { const r = node.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; };
 const text = (nodes) => [...nodes].map((n) => n.textContent);
@@ -358,9 +378,9 @@ describe.skipIf(webkit === undefined)("the settings modal", () => {
       "Editor",
       "Describing",
       "Setup",
-      "Structural analysis",
       "C.R.A.P.",
       "Mutation",
+      "Structural analysis",
       "Test suites",
     ]);
   });
@@ -392,6 +412,7 @@ describe.skipIf(webkit === undefined)("the settings modal", () => {
       "Unused exports",
       "Long function",
       "Complexity",
+      "Huge function",
       "Similarity",
       "Fewest lines compared",
       "Shorter of a pair",

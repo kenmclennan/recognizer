@@ -29,7 +29,6 @@ function buildChanges(from: Survey, choices: SetupChoices) {
 }
 
 const all: SetupChoices = {
-  analysis: { on: true, limits: { pair_min_lines: 12, long_function: 30 } },
   runners: [
     { name: "engine" },
     { name: "app", env: { NODE_ENV: "test" } },
@@ -72,8 +71,6 @@ function toolInstalled(name: string): Survey {
 describe("buildChanges", () => {
   it("gives the mock's order", () => {
     expect(titles(all)).toEqual([
-      "analysis-long_function",
-      "analysis-pair_min_lines",
       "tool-@vitest/coverage-v8",
       "tool-cargo-llvm-cov",
       "tests-engine",
@@ -86,17 +83,24 @@ describe("buildChanges", () => {
     ]);
   });
 
-  it("the duplication choice builds a pair_min_lines command", () => {
-    const { changes } = buildChanges(survey, all);
+  it("builds no structural analysis change, even for choices that carry one", () => {
+    const choices = {
+      ...all,
+      analysis: { on: false, limits: { long_function: 30 } },
+    } as SetupChoices;
+    const { changes } = buildChanges(survey, choices);
     const argvs = changes.flatMap((change) =>
       change.steps.map((step) => step.argv.join(" ")),
     );
 
-    expect(argvs).toContain(
-      "recognizer config sensors.structure.duplication.pair_min_lines 12",
+    expect(changes.length).toBeGreaterThan(0);
+    expect(changes.map((change) => change.id)).toEqual(titles(all));
+    expect(changes.some((change) => change.id.startsWith("analysis-"))).toBe(
+      false,
     );
-    expect(argvs.some((argv) => argv.includes(".min_lines"))).toBe(false);
-    expect(argvs.some((argv) => argv.includes("min_nodes"))).toBe(false);
+    expect(argvs.some((argv) => argv.includes("sensors.structure"))).toBe(
+      false,
+    );
   });
 
   it("unticking a coverage tool drops the runners that need it and names them", () => {
@@ -376,7 +380,7 @@ describe("buildChanges", () => {
     ]);
   });
 
-  it("returns the groups in the order fixes, checks, tests, policy", () => {
+  it("returns the groups in the order fixes, tests, policy", () => {
     const command = "recognizer config --unset sensors.x";
     const withFix: Survey = {
       ...survey,
@@ -395,7 +399,7 @@ describe("buildChanges", () => {
       .changes.map((change) => change.group)
       .filter((group, at, list) => list.indexOf(group) === at);
 
-    expect(groups).toEqual(["fixes", "checks", "tests", "policy"]);
+    expect(groups).toEqual(["fixes", "tests", "policy"]);
   });
 });
 
@@ -495,7 +499,6 @@ describe("rerun changes", () => {
       false,
     );
     expect(built.changes.map((change) => change.id)).toEqual([
-      "analysis-long_function",
       "suite-remove-legacy",
     ]);
   });

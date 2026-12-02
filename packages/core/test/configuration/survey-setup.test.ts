@@ -161,30 +161,8 @@ describe("surveySetup", () => {
     expect(first.repository).toBe(ROOT);
     expect(first.survey_version).toBe(1);
     expect(first.version).toBe("0.0.0-test");
-    expect(first.checks.map((check) => check.id)).toEqual([
-      "structure",
-      "analysis",
-    ]);
-    expect(first.checks[1]?.limits).toEqual([
-      {
-        key: "sensors.structure.warnings.long_function.limit",
-        label: "long_function",
-        default: 40,
-        current: null,
-      },
-      {
-        key: "sensors.structure.warnings.complexity.limit",
-        label: "complexity",
-        default: 10,
-        current: null,
-      },
-      {
-        key: "sensors.structure.duplication.pair_min_lines",
-        label: "pair_min_lines",
-        default: 8,
-        current: null,
-      },
-    ]);
+    expect(first.checks.map((check) => check.id)).toEqual(["core.structure"]);
+    expect(first.checks[0]?.limits).toEqual([]);
   });
 
   it("filterListing keeps target and node_modules folders and drops dist and .git parts", async () => {
@@ -276,7 +254,7 @@ describe("surveySetup", () => {
       ["a", "set-up"],
       ["old", "gone"],
     ]);
-    expect(survey.checks.map((one) => one.mark)).toEqual(["set-up", "set-up"]);
+    expect(survey.checks.map((one) => one.mark)).toEqual(["set-up"]);
   });
 
   it("gives no files when the repository has no scan", async () => {

@@ -11,7 +11,11 @@ import {
 } from "recognizer";
 import { describe, expect, it } from "vitest";
 import { createSettingsModel } from "../../src/settings-modal-model";
-import { paneSources } from "../fixtures";
+import {
+  paneSources,
+  structureKeySchema,
+  structurePaneSensor,
+} from "../fixtures";
 
 const srcUrl = new URL("../../src/index.ts", import.meta.url).href;
 const REPO = resolve(dirname(fileURLToPath(srcUrl)), "../../..");
@@ -24,7 +28,10 @@ if (!("schema" in SENSOR_KEYS)) {
   throw new Error(SENSOR_KEYS.reason);
 }
 
-const PUBLISHED = publish([CORE_KEYS, SENSOR_KEYS.schema], "config");
+const PUBLISHED = publish(
+  [CORE_KEYS, SENSOR_KEYS.schema, structureKeySchema()],
+  "config",
+);
 
 const MACHINE = {
   "describing.model": "haiku",
@@ -50,7 +57,9 @@ const panesFor = (
   ) => void = () => {},
 ): SettingsPane[] => {
   const sources = paneSources();
-  const sensors = sources.sensors.filter((one) => names.includes(one.name));
+  const sensors = [...sources.sensors, structurePaneSensor()].filter((one) =>
+    names.includes(one.name),
+  );
 
   mutate(sensors);
 
@@ -72,7 +81,7 @@ const model = (
   options: { machine?: Record<string, string>; sensors?: string[] } = {},
 ) =>
   createSettingsModel({
-    panes: panesFor(options.sensors ?? ["crap", "mutation"]),
+    panes: panesFor(options.sensors ?? ["crap", "mutation", "structure"]),
     published: PUBLISHED,
     configText: config,
     machine: options.machine ?? MACHINE,
@@ -93,21 +102,20 @@ const fieldOf = (one: ReturnType<typeof model>, key: string): Setting => {
 };
 
 describe("the panes the model lists", () => {
-  it("lists Structural analysis and the suites for a crap-only toolchain", () => {
-    expect(names(panesFor(["crap"]))).toEqual([
-      "Structural analysis",
-      "C.R.A.P.",
-      "Test suites",
-    ]);
+  it("lists C.R.A.P. and the suites for a crap-only toolchain", () => {
+    expect(names(panesFor(["crap"]))).toEqual(["C.R.A.P.", "Test suites"]);
   });
 
-  it("lists the three real sensors' panes in the approved order", () => {
-    expect(names(panesFor(["crap", "mutation"]))).toEqual([
-      "Structural analysis",
+  it("lists the three real sensors' panes and Structural analysis in the approved order", () => {
+    expect(names(panesFor(["crap", "mutation", "structure"]))).toEqual([
       "C.R.A.P.",
       "Mutation",
+      "Structural analysis",
       "Test suites",
     ]);
+    expect(names(panesFor(["crap", "mutation"]))).not.toContain(
+      "Structural analysis",
+    );
   });
 
   it("builds the mutation rows in order and the crap rows with their labels and keys", () => {
@@ -169,22 +177,23 @@ describe("the panes the model lists", () => {
     };
 
     expect(names(panesFor(["crap", "mutation"], keys))).toEqual([
-      "Structural analysis",
       "C.R.A.P.",
       "Test suites",
     ]);
   });
 
-  it("lists only Structural analysis when no sensor is installed", () => {
-    expect(names(panesFor([]))).toEqual(["Structural analysis"]);
+  it("lists no pane when no sensor is installed", () => {
+    expect(names(panesFor(["crap"]))).not.toEqual([]);
+    expect(names(panesFor([]))).toEqual([]);
   });
 
   it("drops the pane of a sensor the key schema stops publishing", () => {
     const core = publish([CORE_KEYS], "config");
 
-    expect(names(panesFor(["crap", "mutation"], core))).toEqual([
-      "Structural analysis",
-    ]);
+    expect(names(panesFor(["crap", "mutation", "structure"]))).toHaveLength(4);
+    expect(names(panesFor(["crap", "mutation", "structure"], core))).toEqual(
+      [],
+    );
   });
 
   it("shows only the This Mac panes when no repository is open", () => {
@@ -207,7 +216,7 @@ describe("the panes the model lists", () => {
 
 describe("the repository model", () => {
   it("groups the duplication and complexity limits under Structural analysis", () => {
-    const list = panesFor([]);
+    const list = panesFor(["structure"]);
     const analysis = list.filter((pane) => pane.name === "Structural analysis");
 
     expect(analysis).toHaveLength(1);
@@ -230,6 +239,19 @@ describe("the repository model", () => {
   });
 
   const LIMIT = "sensors.structure.warnings.long_function.limit";
+
+  it("saves the Huge function row under the structure section", () => {
+    const key = "sensors.structure.huge_function_limit";
+    const one = model();
+    const field = fieldOf(one, key);
+
+    expect(field).toMatchObject({ label: "Huge function", unit: "lines" });
+    expect(one.defaultShown(key)).toEqual({ kind: "figure", text: "50" });
+
+    one.stage(key, "60");
+
+    expect(one.edits()).toEqual([{ op: "set", key, value: "60" }]);
+  });
 
   it("does not dot a value equal to its default and dots one that differs", () => {
     const equal = model(
@@ -538,7 +560,7 @@ describe("the committed sensor manifests", () => {
 
 describe("the Structural analysis pane's complexity limit toggles through its switch key", () => {
   it("has the Complexity limit with its switch after Long function", () => {
-    const structure = panesFor(["crap", "mutation"]).find(
+    const structure = panesFor(["crap", "mutation", "structure"]).find(
       (pane) => pane.id === "structure",
     );
     const fields = fieldsOf(structure);
@@ -547,6 +569,7 @@ describe("the Structural analysis pane's complexity limit toggles through its sw
     expect(limits.map((field) => field.label)).toEqual([
       "Long function",
       "Complexity",
+      "Huge function",
     ]);
     expect(limits[1]).toMatchObject({
       key: "sensors.structure.warnings.complexity.limit",

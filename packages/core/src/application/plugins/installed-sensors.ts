@@ -1,4 +1,3 @@
-import { corePublishesSensor } from "../../domain/configuration/published-keys.js";
 import { comparePlugins } from "../../domain/plugin-order.js";
 import type {
   Manifest,
@@ -375,7 +374,7 @@ export function expandShortForms(
 
   return Object.fromEntries(
     Object.entries(entries).map(([name, entry]) =>
-      !corePublishesSensor(name) && isSettingsMapping(entry)
+      isSettingsMapping(entry)
         ? [name, expandedEntry(name, entry)]
         : [name, entry],
     ),

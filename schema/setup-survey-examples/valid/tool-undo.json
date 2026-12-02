@@ -25,42 +25,13 @@
   ],
   "checks": [
     {
-      "id": "structure",
+      "id": "core.structure",
       "display": "Structure",
       "description": "the files, imports and policy rules of the repository, read from the scan",
       "always_on": true,
       "enabled": true,
       "runs_tests": false,
       "limits": [],
-      "mark": null
-    },
-    {
-      "id": "analysis",
-      "display": "Structural analysis",
-      "description": "warnings about cycles, unused exports, orphans, long functions, complexity and duplication; warnings never fail a run, only new policy violations fail recognizer check",
-      "always_on": false,
-      "enabled": true,
-      "runs_tests": false,
-      "limits": [
-        {
-          "key": "sensors.structure.warnings.long_function.limit",
-          "label": "long_function",
-          "default": 20,
-          "current": null
-        },
-        {
-          "key": "sensors.structure.warnings.complexity.limit",
-          "label": "complexity",
-          "default": 10,
-          "current": null
-        },
-        {
-          "key": "sensors.structure.duplication.pair_min_lines",
-          "label": "pair_min_lines",
-          "default": 6,
-          "current": null
-        }
-      ],
       "mark": null
     },
     {

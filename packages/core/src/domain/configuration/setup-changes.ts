@@ -27,10 +27,6 @@ export interface RunnerChoice {
 }
 
 export interface SetupChoices {
-  analysis?: {
-    on: boolean;
-    limits?: Record<string, number>;
-  };
   runners?: RunnerChoice[];
   tools?: string[];
   policy?: PolicyCard[];
@@ -96,47 +92,6 @@ export function withoutRepository(argv: string[]): string[] {
 
 function configStep(survey: Survey, key: string, value: string): ChangeStep {
   return step(survey, ["recognizer", "config", key, value]);
-}
-
-function analysisChanges(
-  survey: Survey,
-  choices: SetupChoices,
-): PlannedChange[] {
-  const check = survey.checks.find((one) => one.id === "analysis");
-
-  if (choices.analysis === undefined || check === undefined) {
-    return [];
-  }
-
-  if (!choices.analysis.on) {
-    return check.enabled
-      ? [
-          {
-            id: "analysis-off",
-            group: "checks",
-            title: "Turn structural analysis off",
-            steps: [configStep(survey, "sensors.structure", "off")],
-          },
-        ]
-      : [];
-  }
-
-  const changes: PlannedChange[] = [];
-
-  for (const limit of check.limits) {
-    const chosen = choices.analysis.limits?.[limit.label];
-
-    if (chosen !== undefined && chosen !== (limit.current ?? limit.default)) {
-      changes.push({
-        id: `analysis-${limit.label}`,
-        group: "checks",
-        title: `Set ${limit.label} to ${chosen}`,
-        steps: [configStep(survey, limit.key, String(chosen))],
-      });
-    }
-  }
-
-  return changes;
 }
 
 function runnerSteps(
@@ -358,7 +313,6 @@ export function buildChanges(
   return {
     changes: [
       ...fixes.changes,
-      ...analysisChanges(survey, choices),
       ...suiteRemoveChanges(survey, choices),
       ...toolChanges(survey, choices),
       ...runnerChanges(survey, choices, dropped),

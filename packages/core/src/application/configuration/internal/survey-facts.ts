@@ -4,12 +4,10 @@ import {
 } from "../../../domain/configuration/setup-changes.js";
 import { commandRefusal } from "../../../domain/configuration/setup-command-grammar.js";
 import type {
-  SetupMark,
   SurveyCheck,
   SurveyFix,
   SurveyFolder,
   SurveyLanguage,
-  SurveyLimit,
   SurveyPolicy,
   SurveySuite,
 } from "../../../domain/configuration/setup-survey.js";
@@ -18,24 +16,11 @@ import { SKIPPED_DIRECTORIES } from "../../../domain/language-rule.js";
 import { comparePlugins } from "../../../domain/plugin-order.js";
 import { PolicyRule } from "../../../domain/policy-rule.js";
 import type { Repository } from "../../../domain/repository.js";
-import type { ConfigKeyEntry } from "../ports/config-keys.js";
 import type {
   InstalledCheck,
   SetupDoctorReport,
 } from "./configuration-ports.js";
 import { compareText, normalizeDirectory } from "./text-paths.js";
-
-const LIMIT_KEYS = [
-  {
-    key: "sensors.structure.warnings.long_function.limit",
-    label: "long_function",
-  },
-  { key: "sensors.structure.warnings.complexity.limit", label: "complexity" },
-  {
-    key: "sensors.structure.duplication.pair_min_lines",
-    label: "pair_min_lines",
-  },
-];
 
 const FOLDER_LIMIT = 5;
 
@@ -95,59 +80,16 @@ export function filesOf(repository: Repository): SurveyLanguage[] {
     .sort((a, b) => compareText(a.language, b.language));
 }
 
-function valueAt(document: unknown, path: string[]): unknown {
-  let at = document;
-
-  for (const part of path) {
-    if (typeof at !== "object" || at === null) {
-      return undefined;
-    }
-
-    at = (at as Record<string, unknown>)[part];
-  }
-
-  return at;
-}
-
-function limitsOf(
-  document: Document,
-  entries: readonly ConfigKeyEntry[],
-): SurveyLimit[] {
-  return LIMIT_KEYS.map(({ key, label }) => {
-    const entry = entries.find((one) => one.key === key);
-    const current = valueAt(document, key.split("."));
-
-    return {
-      key,
-      label,
-      default: typeof entry?.default === "number" ? entry.default : 0,
-      current: typeof current === "number" ? current : null,
-    };
-  });
-}
-
-function checkMark(configured: boolean, enabled: boolean): SetupMark | null {
-  if (!configured) {
-    return null;
-  }
-
-  return enabled ? "set-up" : "new";
-}
-
 export function checksOf(
-  document: Document,
   configured: boolean,
   installed: {
     sensors: InstalledCheck[];
     describers: InstalledCheck[];
-    keys: readonly ConfigKeyEntry[];
   },
 ): SurveyCheck[] {
-  const structure = valueAt(document, ["sensors", "structure"]);
-
   return [
     {
-      id: "structure",
+      id: "core.structure",
       display: "Structure",
       description:
         "the files, imports and policy rules of the repository, read from the scan",
@@ -156,17 +98,6 @@ export function checksOf(
       runs_tests: false,
       limits: [],
       mark: configured ? "set-up" : null,
-    },
-    {
-      id: "analysis",
-      display: "Structural analysis",
-      description:
-        "warnings about cycles, unused exports, orphans, long functions, complexity and duplication; warnings never fail a run, only new policy violations fail recognizer check",
-      always_on: false,
-      enabled: structure !== "off",
-      runs_tests: false,
-      limits: limitsOf(document, installed.keys),
-      mark: checkMark(configured, structure !== "off"),
     },
     ...[
       ...installed.sensors.map((sensor) => ({

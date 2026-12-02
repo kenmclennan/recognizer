@@ -1,9 +1,13 @@
-import { CORE_KEYS, DEFAULT_STRUCTURE_SETTINGS } from "@recognizer/core";
+import { DEFAULT_STRUCTURE_SETTINGS } from "@recognizer/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { run } from "../src/cli.js";
 import { parseConfig } from "../src/config-parse.js";
 import { resolveStructureSettings } from "../src/structure-sensor.js";
 import { fakeIo, ROOT } from "./support/scan-fake-io.js";
+import {
+  structureInstalled,
+  structureManifestText,
+} from "./support/structure-installed.js";
 
 const CONFIG = `${ROOT}/.recognizer/config.yaml`;
 const MESSAGE =
@@ -61,26 +65,50 @@ describe("the structure duplication settings", () => {
     });
   });
 
-  it("switch off with false and with the whole structure sensor", () => {
+  it("switch off with false, and read a legacy structure off as the defaults", () => {
     expect(
       resolved("sensors:\n  structure:\n    duplication: false\n"),
     ).toMatchObject({ duplication: false });
-    expect(resolved("sensors:\n  structure: off\n")).toBe("off");
+
+    const off = resolved("sensors:\n  structure: off\n");
+
+    expect(off).not.toBe("off");
+    expect(off).toMatchObject({
+      long_function_limit: 20,
+      complexity_limit: 10,
+    });
+    expect(off).toEqual(DEFAULT_STRUCTURE_SETTINGS);
   });
 
   it.each([
-    ["threshold: 0", "threshold must be above 0 and at most 1"],
-    ["threshold: 1.5", "threshold must be above 0 and at most 1"],
-    ["threshold: true", "threshold must be a number"],
-    ["min_lines: 0", "min_lines must be an integer of at least 1"],
-    ["min_lines: 1.5", "min_lines must be an integer of at least 1"],
-    ["pair_min_lines: 0", "pair_min_lines must be an integer of at least 1"],
-    ["min_nodes: 0", "min_nodes must be an integer of at least 1"],
-    ["nonesuch: 1", "unknown setting: nonesuch"],
-  ])("refuse %s with the Python message", (line, message) => {
+    ["threshold: 0", "/threshold must be > 0"],
+    ["threshold: 1.5", "/threshold must be <= 1"],
+    ["threshold: true", "/threshold must be number"],
+    ["min_lines: 0", "/min_lines must be >= 1"],
+    ["min_lines: 1.5", "/min_lines must be integer"],
+    ["pair_min_lines: 0", "/pair_min_lines must be >= 1"],
+    ["min_nodes: 0", "/min_nodes must be >= 1"],
+    ["nonesuch: 1", " must NOT have additional properties"],
+  ])("refuse %s with the config schema's message", (line, message) => {
+    const text = refusal(
+      `sensors:\n  structure:\n    duplication:\n      ${line}\n`,
+    );
+
+    expect(text.startsWith("config/sensors/structure")).toBe(true);
+    expect(text).toContain(`config/sensors/structure/duplication${message}`);
+  });
+
+  it("refuse writing sensors.structure off", () => {
+    const fake = fakeIo(structureInstalled());
+
     expect(
-      refusal(`sensors:\n  structure:\n    duplication:\n      ${line}\n`),
-    ).toContain(message);
+      run(
+        ["config", "--repository", ROOT, "sensors.structure", "off"],
+        fake.io,
+      ),
+    ).not.toBe(0);
+    expect(fake.files.get(CONFIG)).toBeUndefined();
+    expect(fake.err()).toContain("sensors.structure");
   });
 
   it("refuse the retired sensor in every form, before any schema message", () => {
@@ -97,7 +125,7 @@ describe("the structure duplication settings", () => {
   });
 
   it("write and unset through recognizer config", () => {
-    const fake = fakeIo();
+    const fake = fakeIo(structureInstalled());
 
     expect(
       run(
@@ -130,7 +158,9 @@ describe("the structure duplication settings", () => {
   });
 
   it("list the four keys and the switch", () => {
-    const names = CORE_KEYS.keys.map((entry) => entry.key);
+    const names = (
+      JSON.parse(structureManifestText()) as { settings: { key: string }[] }
+    ).settings.map((entry) => `sensors.structure.${entry.key}`);
 
     expect(names).toEqual(
       expect.arrayContaining([
@@ -159,9 +189,9 @@ describe("the structure duplication settings", () => {
 
       const problems = JSON.parse(fake.out()).areas[0].problems;
 
-      expect(problems.map((one: { line: string }) => one.line)).toEqual([
-        refusal(text),
-      ]);
+      expect(problems.map((one: { line: string }) => one.line)).toEqual(
+        refusal(text).split("\n"),
+      );
     }
   });
 });

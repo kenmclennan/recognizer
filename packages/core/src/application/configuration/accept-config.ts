@@ -8,7 +8,6 @@ import { expandShortForms } from "../plugins/installed-sensors.js";
 import { expandedConfigOf } from "../plugins/registered-sensors.js";
 import {
   duplicateSuites,
-  duplicationFaultsIn,
   emptySections,
   retiredKeysIn,
   retiredSensorsIn,
@@ -44,7 +43,6 @@ const REFUSALS: ((document: unknown) => { message: string }[])[] = [
   (document) =>
     unTolerated(document).filter(({ path }) => path[0] === "overlays"),
   retiredSensorsIn,
-  duplicationFaultsIn,
   emptySections,
   (document) =>
     unTolerated(document).filter(({ path }) => path[0] !== "overlays"),

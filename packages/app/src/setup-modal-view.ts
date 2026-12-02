@@ -53,18 +53,6 @@ export type SetupModal = {
   close(): void;
 };
 
-const LIMIT_SENTENCES: Record<string, [string, string]> = {
-  long_function: ["functions with more than ", " lines"],
-  complexity: [
-    "functions with more than ",
-    " paths through them (cyclomatic complexity)",
-  ],
-  pair_min_lines: [
-    "functions that repeat each other, when both are ",
-    " or more lines",
-  ],
-};
-
 const SVG = "http://www.w3.org/2000/svg";
 
 type IconKind = "spinner" | "tick" | "circle" | "chevron";
@@ -382,20 +370,6 @@ export function openSetupModal(deps: SetupModalDeps): SetupModal {
     return box;
   }
 
-  function limitInput(state: WizardState, label: string): HTMLInputElement {
-    const input = el("input", "sw-num");
-
-    input.type = "number";
-    input.min = "1";
-    input.value = String(state.limits[label] ?? 1);
-    input.dataset.limit = label;
-    input.addEventListener("change", () =>
-      controller.setLimit(label, Number(input.value)),
-    );
-
-    return input;
-  }
-
   function filesStep(state: WizardState) {
     const { files } = state.survey;
 
@@ -454,9 +428,6 @@ export function openSetupModal(deps: SetupModalDeps): SetupModal {
   }
 
   function checksStep(state: WizardState) {
-    const analysis = state.survey.checks.find((one) => one.id === "analysis");
-    const structure = state.survey.checks.find((one) => one.id === "structure");
-
     body.append(
       el("h2", "", "Checks"),
       el(
@@ -466,59 +437,14 @@ export function openSetupModal(deps: SetupModalDeps): SetupModal {
       ),
     );
 
-    if (structure !== undefined) {
+    for (const fixed of state.survey.checks.filter(
+      (check) => check.always_on,
+    )) {
       body.append(
         row("🔒", [
-          el("div", "sw-what", `${structure.display} - always on`),
-          el("div", "sw-why", structure.description),
+          el("div", "sw-what", `${fixed.display} - always on`),
+          el("div", "sw-why", fixed.description),
         ]),
-      );
-    }
-
-    if (analysis !== undefined) {
-      const list = el("ul", "sw-findlist");
-
-      list.append(
-        el(
-          "li",
-          "",
-          "import cycles, files nothing imports, unused exports, and imports of another folder's private files",
-        ),
-      );
-
-      for (const limit of analysis.limits) {
-        const [before, after] = LIMIT_SENTENCES[limit.label] ?? [
-          `${limit.label} above `,
-          "",
-        ];
-        const item = el("li", "");
-
-        item.append(before, limitInput(state, limit.label), after);
-        list.append(item);
-      }
-
-      body.append(
-        row(
-          checkbox(state.analysis, "analysis", (on) =>
-            controller.setAnalysis(on),
-          ),
-          [
-            el("div", "sw-what", analysis.display),
-            el(
-              "div",
-              "sw-why",
-              "Runs with every scan and needs no tests, so it is quick. It warns about:",
-            ),
-            list,
-            el(
-              "div",
-              "sw-why",
-              "A warning shows on the canvas and in Findings, and never fails a run. Once you have a policy, an import that breaks it is a violation: recognizer check fails on a new one.",
-            ),
-          ],
-          markTag(analysis.mark),
-          state.analysis ? "" : "off",
-        ),
       );
     }
 
@@ -1163,14 +1089,6 @@ export function openSetupModal(deps: SetupModalDeps): SetupModal {
 
       alert.setAttribute("role", "alert");
       body.append(alert);
-    }
-
-    if (!state.analysis) {
-      body.append(
-        callout("", [
-          "Structural analysis is off, so a policy is kept but nothing is judged against it until you turn it on.",
-        ]),
-      );
     }
   }
 

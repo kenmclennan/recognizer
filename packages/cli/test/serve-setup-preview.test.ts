@@ -32,7 +32,6 @@ describe("recognizer serve: setup preview", () => {
 
     expect(Object.keys(preview)).toEqual(["changes", "dropped", "rehearsal"]);
     expect(preview.changes.map((change) => change.id)).toEqual([
-      "analysis-long_function",
       "tool-cargo-llvm-cov",
       "tests-tauri",
     ]);

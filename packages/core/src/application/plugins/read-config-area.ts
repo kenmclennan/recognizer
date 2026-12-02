@@ -11,7 +11,6 @@ import type {
 } from "../../domain/plugins/doctor-report.js";
 import {
   duplicateSuites,
-  duplicationFaultsIn,
   emptySections,
   retiredKeysIn,
   retiredSensorsIn,
@@ -257,7 +256,6 @@ export function readConfigArea(
   );
   const schema = repository.configSchemaMessages(cleaned);
   const messages = [
-    ...duplicationFaultsIn(document).map((fault) => fault.message),
     ...schema,
     ...(schema.length === 0 && hasSuites(cleaned)
       ? unpublishedMessages(cleaned, repository.publishedKeys(root))

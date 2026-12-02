@@ -211,6 +211,7 @@ export function manifest() {
     check: true,
     long_running: true,
     units: ["modules"],
+    settings_title: "Structural analysis",
     placeholders: {
       warning: {
         values: WARNINGS,
@@ -233,6 +234,9 @@ export function manifest() {
         description:
           "the similarity two functions need to count as duplicates, above 0 and at most 1; default 0.82",
         example: "duplication.threshold 0.9",
+        label: "Similarity",
+        unit: "0 to 1",
+        section: "Duplication",
         exclusiveMinimum: 0,
         maximum: 1,
         default: 0.82,
@@ -244,6 +248,9 @@ export function manifest() {
         description:
           "the fewest lines a function needs to be compared; default 4",
         example: "duplication.min_lines 6",
+        label: "Fewest lines compared",
+        unit: "lines",
+        section: "Duplication",
         minimum: 1,
         default: 4,
       },
@@ -254,6 +261,9 @@ export function manifest() {
         description:
           "the fewest lines the shorter function of a pair needs; default 6",
         example: "duplication.pair_min_lines 8",
+        label: "Shorter of a pair",
+        unit: "lines",
+        section: "Duplication",
         minimum: 1,
         default: 6,
       },
@@ -264,6 +274,9 @@ export function manifest() {
         description:
           "the fewest syntax nodes a function needs to be compared; default 20",
         example: "duplication.min_nodes 30",
+        label: "Fewest syntax nodes",
+        unit: "nodes",
+        section: "Duplication",
         minimum: 1,
         default: 20,
       },
@@ -273,6 +286,14 @@ export function manifest() {
         ...scope(),
         description: `a switch for one structure warning: ${WARNINGS.join(", ")}`,
         example: "warnings.unused_exports true",
+        labels: {
+          cycle: "Import cycles",
+          orphan: "Orphan files",
+          private_imports: "Private imports",
+          unused_exports: "Unused exports",
+        },
+        section: "Warnings",
+        order: 1,
         defaults: {
           cycle: true,
           orphan: true,
@@ -288,6 +309,9 @@ export function manifest() {
         ...scope(),
         label: "Long function",
         unit: "lines",
+        section: "Limits",
+        order: 2,
+        switch: { key: "warnings.long_function" },
         description:
           "the most lines a function's body may have, not counting its signature, before the long_function warning reports it; default 20 (Clean Code)",
         example: "warnings.long_function.limit 30",
@@ -301,6 +325,9 @@ export function manifest() {
         ...scope(),
         label: "Complexity",
         unit: "paths",
+        section: "Limits",
+        order: 3,
+        switch: { key: "warnings.complexity" },
         description:
           "the most branch paths a function may have, as cyclomatic complexity, before the complexity warning reports it; default 10 (McCabe)",
         example: "warnings.complexity.limit 15",
@@ -332,6 +359,8 @@ export function manifest() {
         ...scope(),
         label: "Huge function",
         unit: "lines",
+        section: "Limits",
+        order: 4,
         default: HUGE_FUNCTION_LIMIT_DEFAULT,
         minimum: 1,
         description:

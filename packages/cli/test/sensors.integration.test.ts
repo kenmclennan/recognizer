@@ -311,7 +311,7 @@ describe.skipIf(!HAS_UV)(
           await run(["scan", repository, "--sense", "structure"], captured.io),
         ).not.toBe(0);
         expect(captured.err()).toContain(
-          "config/sensors/structure/duplication/threshold must be above 0 and at most 1",
+          "config/sensors/structure/duplication/threshold must be <= 1",
         );
       },
       scaledTimeout(180_000),

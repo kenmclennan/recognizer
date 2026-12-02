@@ -10,6 +10,7 @@ import { setValue, unsetValue } from "../src/key-text.js";
 import { REPO } from "./helpers.js";
 import { registeredPlugins } from "./registered-plugins.js";
 import { fakeIo, PYTHON, ROOT, scanJson } from "./scan-helpers.js";
+import { structureInstalled } from "./support/structure-installed.js";
 
 beforeEach(() => {
   vi.spyOn(process, "cwd").mockReturnValue(ROOT);
@@ -515,7 +516,9 @@ describe("doctor: config", () => {
         ...registeredPlugins([
           { kind: "sensor", name: "crap" },
           { kind: "sensor", name: "mutation" },
+          { kind: "sensor", name: "structure" },
         ]),
+        programs: structureInstalled().programs,
       }).io,
       ROOT,
     );
@@ -1092,11 +1095,13 @@ describe("real content", () => {
     ["sensors-duplication-bad-threshold.yaml", ["config-retired"]],
     ["sensors-structure-duplication-bad-threshold.yaml", ["config-invalid"]],
   ])("gives %s the problem codes %j", (name, codes) => {
-    expect(
-      empty(join(invalid, name)).areas[0].problems.map(
-        (problem: { code: string }) => problem.code,
+    expect([
+      ...new Set(
+        empty(join(invalid, name)).areas[0].problems.map(
+          (problem: { code: string }) => problem.code,
+        ),
       ),
-    ).toEqual(codes);
+    ]).toEqual(codes);
   });
 
   it("gives bad-yaml.yaml one config-yaml problem", () => {

@@ -96,8 +96,6 @@ export type WizardState = {
   survey: Survey;
   doctor: DoctorRead;
   at: number;
-  analysis: boolean;
-  limits: Record<string, number>;
   runners: Record<string, RunnerState>;
   tools: Record<string, boolean>;
   tried: TryState;
@@ -175,9 +173,7 @@ export function doctorProblems(read: DoctorRead | null): number | null {
 }
 
 export function pluginChecks(survey: Survey) {
-  return survey.checks.filter(
-    (check) => !check.always_on && check.id !== "analysis",
-  );
+  return survey.checks.filter((check) => !check.always_on);
 }
 
 export function testRunnerNames(survey: Survey): string {
@@ -224,12 +220,8 @@ export function undecidedCards(state: WizardState): number {
 
 export function choicesOf(state: WizardState): SetupChoices {
   const wanted = testsWanted(state);
-  const analysis = state.survey.checks.find((one) => one.id === "analysis");
 
   return {
-    ...(analysis === undefined
-      ? {}
-      : { analysis: { on: state.analysis, limits: { ...state.limits } } }),
     fixes: state.survey.fixes
       .filter((one, at) => state.fixes[at] === true && one.command !== null)
       .map((one) => one.command as string),
@@ -333,8 +325,6 @@ export type SetupController = {
   next(): void;
   back(): void;
   goto(index: number): void;
-  setAnalysis(on: boolean): void;
-  setLimit(label: string, value: number): void;
   setRunner(name: string, on: boolean): void;
   setCommand(name: string, command: string): void;
   addEnv(name: string, variable: string, value: string): boolean;
@@ -364,19 +354,11 @@ export type SetupDeps = {
 const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 function initial(survey: Survey, doctor: DoctorRead): WizardState {
-  const analysis = survey.checks.find((one) => one.id === "analysis");
   return {
     kind: "wizard",
     survey,
     doctor,
     at: 0,
-    analysis: analysis?.enabled ?? true,
-    limits: Object.fromEntries(
-      (analysis?.limits ?? []).map((limit) => [
-        limit.label,
-        limit.current ?? limit.default,
-      ]),
-    ),
     runners: Object.fromEntries(
       survey.runners.map((runner) => [
         runner.name,
@@ -590,14 +572,6 @@ export function createSetupController(deps: SetupDeps): SetupController {
 
       edit(() => ({ at: index }));
     },
-    setAnalysis: (on) => edit(() => ({ analysis: on })),
-    setLimit: (label, value) =>
-      edit((wizard) => ({
-        limits: {
-          ...wizard.limits,
-          [label]: Number.isFinite(value) && value >= 1 ? Math.floor(value) : 1,
-        },
-      })),
     setRunner: (name, on) =>
       edit((wizard) => ({
         runners: {
