@@ -1,8 +1,8 @@
 import {
-  afterTickChanges,
   type EstimateRequest,
   estimateFrom,
   type ScanHistory,
+  ScanTicks,
   senseWithPublished,
 } from "@recognizer/core";
 import {
@@ -52,7 +52,7 @@ export function pageAnswers(
     switch (args.op) {
       case "scan.ticks":
         return {
-          ok: afterTickChanges(
+          ok: ScanTicks.afterTickChanges(
             request.ticks as never,
             request.changes as never,
           ),

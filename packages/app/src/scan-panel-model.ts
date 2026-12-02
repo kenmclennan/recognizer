@@ -17,13 +17,9 @@ import type { PlanRequest, ScanPlanView } from "recognizer";
 import {
   type Config,
   type ScanIntent,
-  type ScanTicks,
+  ScanTicks,
   type SuiteRef,
-  sensorArmed,
-  sensorTickedSuites,
-  sensorTickState,
   type TickState,
-  visibleSuiteTicks,
 } from "recognizer";
 import {
   type EstimateAnswer,
@@ -87,7 +83,7 @@ export const NO_RUN: RunState = {
 };
 
 export type { ScanTicks, SuiteRef };
-export { DESCRIBE_KEY, sensorTickState, visibleSuiteTicks };
+export { DESCRIBE_KEY };
 
 export type ScanPlan = ScanIntent;
 
@@ -577,7 +573,7 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
       : key === DESCRIBE_KEY
         ? input.ticks.describe
         : runsTests === true
-          ? sensorArmed(
+          ? ScanTicks.sensorArmed(
               input.ticks,
               sensors.find((one) => one.name === key) ?? { name: key },
             )
@@ -664,7 +660,11 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
         row.state.kind !== "failed" &&
         sensorSettingsError === null
       ) {
-        const ticked = sensorTickedSuites(input.ticks, row.key, names);
+        const ticked = ScanTicks.sensorTickedSuites(
+          input.ticks,
+          row.key,
+          names,
+        );
         const results = input.sensors.find(
           (one) => one.name === row.key,
         )?.suites;
@@ -683,7 +683,7 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
             now: input.now,
           }),
         );
-        const tick = sensorTickState(input.ticks, row.key, names);
+        const tick = ScanTicks.sensorTickState(input.ticks, row.key, names);
         const facts = input.freshness?.[row.key];
         const suitesOut =
           input.sensors.find((one) => one.name === row.key)?.measured ===
@@ -710,7 +710,7 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
             suites: suiteRows({
               sensor: row.key,
               suites: sensor.suites ?? [],
-              ticked: visibleSuiteTicks(input.ticks, row.key, names),
+              ticked: ScanTicks.visibleSuiteTicks(input.ticks, row.key, names),
               results,
               running: live,
               locked,

@@ -13,7 +13,7 @@ import {
   structureChanged,
   uncheckedKindsOf,
 } from "@recognizer/core";
-import { sensorArmed } from "recognizer";
+import { ScanTicks } from "recognizer";
 import type { IconName } from "./icons";
 import type { ResultsMode } from "./scan-freshness";
 import type { PanelInput, RowSensor } from "./scan-panel-model";
@@ -169,7 +169,7 @@ function isTicked(input: PanelInput, sensors: RowSensor[], key: string) {
   const one = sensors.find(({ name }) => name === key);
 
   if (one?.runsTests === true) {
-    return sensorArmed(input.ticks, one);
+    return ScanTicks.sensorArmed(input.ticks, one);
   }
 
   const plain = sensors

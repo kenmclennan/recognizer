@@ -1,17 +1,5 @@
 export type SuiteRef = { name: string; language: string };
 
-export type SuiteTickEntry = { ticked: string[]; known: string[] };
-
-export type ScanTicks = {
-  describe: boolean;
-  analysis: boolean;
-  ticked: string[] | null;
-  armed: string[];
-  onlyView: boolean;
-  suites: Record<string, SuiteTickEntry>;
-  folds: string[];
-};
-
 export type ScanIntent = {
   describe: boolean;
   describeAll: boolean;
