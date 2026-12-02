@@ -14,4 +14,5 @@ export interface BaselineRepository {
   exists(path: string): boolean;
   read(path: string): BaselineEntry[];
   write(path: string, entries: BaselineEntry[]): void;
+  hash(root: string): string;
 }

@@ -9,4 +9,5 @@ export interface ResponsibilitiesRepository {
   read(root: string): Responsibilities;
   readWithTime(root: string): StampedResponsibilities;
   write(root: string, responsibilities: Responsibilities): void;
+  hash(root: string): string;
 }
