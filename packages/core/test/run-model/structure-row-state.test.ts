@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { NO_CHANGES, structureRowStateOf } from "../../src/index.js";
+import { NO_CHANGES, StructureRowStates } from "../../src/index.js";
 
 describe("structureRowStateOf", () => {
   it("is never-run with no scan", () => {
-    expect(structureRowStateOf(null)).toEqual({ kind: "never-run" });
+    expect(StructureRowStates.of(null).state()).toEqual({
+      kind: "never-run",
+    });
   });
 
   it("is current when nothing changed", () => {
-    expect(structureRowStateOf({ at: 5, changes: NO_CHANGES })).toEqual({
+    expect(
+      StructureRowStates.of({ at: 5, changes: NO_CHANGES }).state(),
+    ).toEqual({
       kind: "current",
       at: 5,
     });
@@ -19,7 +23,7 @@ describe("structureRowStateOf", () => {
       moved: null,
     };
 
-    expect(structureRowStateOf({ at: 5, changes })).toEqual({
+    expect(StructureRowStates.of({ at: 5, changes }).state()).toEqual({
       kind: "out-of-date",
       at: 5,
       changes,
@@ -30,7 +34,10 @@ describe("structureRowStateOf", () => {
     const moved = { branch: null, commit: "abc1234" };
 
     expect(
-      structureRowStateOf({ at: 5, changes: { files: [], moved } }),
+      StructureRowStates.of({
+        at: 5,
+        changes: { files: [], moved },
+      }).state(),
     ).toEqual({
       kind: "current",
       at: 5,
@@ -44,7 +51,7 @@ describe("structureRowStateOf", () => {
       moved: { branch: "main", commit: "abc1234" },
     };
 
-    expect(structureRowStateOf({ at: 5, changes })).toEqual({
+    expect(StructureRowStates.of({ at: 5, changes }).state()).toEqual({
       kind: "out-of-date",
       at: 5,
       changes,

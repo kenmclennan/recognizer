@@ -1,3 +1,5 @@
+# Permanent exclusions
+# violation prefix|reason
 packages/app/src/agent-line.ts: declares no class, interface or type
 packages/app/src/app-info.ts: declares no class, interface or type
 packages/app/src/dom-view.ts: declares no class, interface or type
@@ -9,8 +11,10 @@ packages/app/src/empty-view.ts: declares no class, interface or type
 packages/app/src/finding-focus.ts: declares no class, interface or type
 packages/app/src/gh-notice.ts: declares no class, interface or type
 packages/app/src/holding-settled.ts: declares no class, interface or type
+packages/app/src/layout.worker.ts:|the ELK layout web worker's entry point
 packages/app/src/lightcycle-shaped-graph.ts: declares no class, interface or type
 packages/app/src/loaded-unchanged.ts: declares no class, interface or type
+packages/app/src/main.ts:|the app's entry point and composition root
 packages/app/src/member-mark-view.ts: declares no class, interface or type
 packages/app/src/message-view.ts: declares no class, interface or type
 packages/app/src/responsibilities-source.ts: declares no class, interface or type
@@ -40,6 +44,7 @@ packages/cli/src/agents-command.ts: declares no class, interface or type
 packages/cli/src/app-settings.ts: declares no class, interface or type
 packages/cli/src/awake-clock.ts: declares no class, interface or type
 packages/cli/src/baseline-document.ts: declares no class, interface or type
+packages/cli/src/bin.ts:|the CLI's bin entry point
 packages/cli/src/config-command.ts: declares no class, interface or type
 packages/cli/src/config-keys.ts: declares no class, interface or type
 packages/cli/src/config-retired.ts: declares no class, interface or type
@@ -85,6 +90,8 @@ packages/cli/src/sensors-command.ts: declares no class, interface or type
 packages/cli/src/serve/app-state-ops.ts: declares no class, interface or type
 packages/cli/src/serve/config-run.ts: declares no class, interface or type
 packages/cli/src/serve/estimate-ops.ts: declares no class, interface or type
+packages/cli/src/serve/front-worker.ts:|a worker thread's entry point in the service
+packages/cli/src/serve/history-worker.ts:|a worker thread's entry point in the service
 packages/cli/src/serve/quiet.ts: declares no class, interface or type
 packages/cli/src/serve/responsibilities-ops.ts: declares no class, interface or type
 packages/cli/src/serve/settings-panes.ts: declares no class, interface or type
@@ -95,17 +102,3 @@ packages/core/src/application/analysis/check-violations.ts: declares no class, i
 packages/core/src/application/analysis/orphan-findings.ts: declares no class, interface or type
 packages/core/src/application/analysis/private-imports-findings.ts: declares no class, interface or type
 packages/core/src/application/analysis/unused-exports-findings.ts: declares no class, interface or type
-packages/core/src/application/run/clear-sensor-results.ts: declares no class, interface or type
-packages/core/src/application/run/internal/async-driver.ts: under internal/
-packages/core/src/application/run/internal/event-queue.ts: under internal/
-packages/core/src/application/run/internal/flow-context.ts: under internal/
-packages/core/src/application/run/internal/run-recorder.ts: under internal/
-packages/core/src/application/run/internal/sync-driver.ts: under internal/
-packages/core/src/application/run/work-out-freshness.ts: declares no class, interface or type
-# Permanent exclusions
-# violation prefix|reason
-packages/app/src/layout.worker.ts:|the ELK layout web worker's entry point
-packages/app/src/main.ts:|the app's entry point and composition root
-packages/cli/src/bin.ts:|the CLI's bin entry point
-packages/cli/src/serve/front-worker.ts:|a worker thread's entry point in the service
-packages/cli/src/serve/history-worker.ts:|a worker thread's entry point in the service

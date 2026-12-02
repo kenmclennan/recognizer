@@ -146,6 +146,7 @@ export async function senseWith(input: SenseInput): Promise<RunEntry[]> {
   };
   const recorder = {
     start: () => ({ duration_ms: 0 }),
+    timed: () => {},
     entry: (_phase: unknown, entry: RunEntry) => {
       entries.push(entry);
       input.onEntry?.(entry);

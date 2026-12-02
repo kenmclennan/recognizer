@@ -1,7 +1,7 @@
 import {
   DEFAULT_STRUCTURE_SETTINGS,
-  limitsFromSettings,
   type PluginRunView,
+  PublishedLimitRules,
   type RepositoryState,
   type RunView,
 } from "@recognizer/core";
@@ -100,7 +100,7 @@ function snapshot(
     earlierFailure: null,
     inputsDigest: "d",
     planInputsDigest: "p",
-    limits: limitsFromSettings(DEFAULT_STRUCTURE_SETTINGS),
+    limits: PublishedLimitRules.of(DEFAULT_STRUCTURE_SETTINGS).limits(),
     rows: {},
     unreadable: {},
     outcomes: {},
@@ -159,9 +159,11 @@ describe("repository state model", () => {
   });
 
   it("a row without a manifest shows its reason", () => {
-    const state = snapshot(1, []);
-
-    state.registry.entries = [entry("ghost", true, false)];
+    const empty = snapshot(1, []);
+    const state = {
+      ...empty,
+      registry: { ...empty.registry, entries: [entry("ghost", true, false)] },
+    };
 
     const [row] = sensorRows(state);
 
@@ -207,9 +209,14 @@ describe("repository state model", () => {
   });
 
   it("an unreadable catalog shows unavailable with every registered row", () => {
-    const state = snapshot(1, ["crap", "mutation"]);
-
-    state.registry.catalog = { state: "unreadable", reason: "no sensors" };
+    const registered = snapshot(1, ["crap", "mutation"]);
+    const state = {
+      ...registered,
+      registry: {
+        ...registered.registry,
+        catalog: { state: "unreadable" as const, reason: "no sensors" },
+      },
+    };
 
     expect(catalogView(state)).toEqual({
       state: "unavailable",

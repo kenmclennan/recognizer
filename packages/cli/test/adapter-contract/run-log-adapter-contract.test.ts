@@ -1,6 +1,7 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { RunKind, RunLogRepository, RunRecord } from "@recognizer/core";
+import { RepositoryRoot } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
 import { FakeRunLogRepository } from "../../../core/test/fakes/fake-run-log-repository.js";
@@ -99,11 +100,20 @@ function suite(title: string, make: () => Made): void {
       (offset) => {
         const { repository, root, records } = make();
 
-        repository.open(root, START, "tester", ["scan"], "run-a");
+        repository.open(
+          RepositoryRoot.of(root),
+          START,
+          "tester",
+          ["scan"],
+          "run-a",
+        );
 
         expect(records()).toHaveLength(1);
 
-        repository.settleKilled(root, killed("run-a", START + offset));
+        repository.settleKilled(
+          RepositoryRoot.of(root),
+          killed("run-a", START + offset),
+        );
 
         expect(records()).toEqual([{ runId: "run-a", outcome: "stopped" }]);
       },
@@ -112,9 +122,24 @@ function suite(title: string, make: () => Made): void {
     it("a_killed_run_leaves_every_other_runs_open_record_alone", () => {
       const { repository, root, records } = make();
 
-      repository.open(root, START, "tester", ["scan"], "run-a");
-      repository.open(root, START + 1000, "tester", ["scan"], "run-b");
-      repository.settleKilled(root, killed("run-b", START + 1000));
+      repository.open(
+        RepositoryRoot.of(root),
+        START,
+        "tester",
+        ["scan"],
+        "run-a",
+      );
+      repository.open(
+        RepositoryRoot.of(root),
+        START + 1000,
+        "tester",
+        ["scan"],
+        "run-b",
+      );
+      repository.settleKilled(
+        RepositoryRoot.of(root),
+        killed("run-b", START + 1000),
+      );
 
       const byId = () =>
         Object.fromEntries(records().map((one) => [one.runId, one.outcome]));
@@ -122,7 +147,10 @@ function suite(title: string, make: () => Made): void {
       expect(records()).toHaveLength(2);
       expect(byId()).toEqual({ "run-a": "running", "run-b": "stopped" });
 
-      repository.settleKilled(root, killed("run-c", START + 2000));
+      repository.settleKilled(
+        RepositoryRoot.of(root),
+        killed("run-c", START + 2000),
+      );
 
       expect(records()).toHaveLength(3);
       expect(byId()).toEqual({
@@ -135,9 +163,21 @@ function suite(title: string, make: () => Made): void {
     it("settling_the_same_killed_run_twice_leaves_one_stopped_record", () => {
       const { repository, root, records } = make();
 
-      repository.open(root, START, "tester", ["scan"], "run-a");
-      repository.settleKilled(root, killed("run-a", START + 60_000));
-      repository.settleKilled(root, killed("run-a", START + 60_000));
+      repository.open(
+        RepositoryRoot.of(root),
+        START,
+        "tester",
+        ["scan"],
+        "run-a",
+      );
+      repository.settleKilled(
+        RepositoryRoot.of(root),
+        killed("run-a", START + 60_000),
+      );
+      repository.settleKilled(
+        RepositoryRoot.of(root),
+        killed("run-a", START + 60_000),
+      );
 
       expect(records()).toEqual([{ runId: "run-a", outcome: "stopped" }]);
     });
@@ -145,10 +185,13 @@ function suite(title: string, make: () => Made): void {
     it("list reports an invalid file as skipped and lists the rest", () => {
       const { repository, root, seedInvalid } = make();
 
-      repository.record(root, scanAt("2026-11-02T09:30:00.100Z"));
+      repository.record(
+        RepositoryRoot.of(root),
+        scanAt("2026-11-02T09:30:00.100Z"),
+      );
       seedInvalid("20261102T093000500Z-sense.json");
 
-      const mixed = repository.list(root);
+      const mixed = repository.list(RepositoryRoot.of(root));
 
       expect(mixed.runs).toHaveLength(1);
       expect(mixed.skipped.map((one) => one.id)).toEqual([
@@ -159,15 +202,20 @@ function suite(title: string, make: () => Made): void {
     it("list of only valid files skips nothing and of only invalid files lists nothing", () => {
       const valid = make();
 
-      valid.repository.record(valid.root, scanAt("2026-11-02T09:30:00.100Z"));
+      valid.repository.record(
+        RepositoryRoot.of(valid.root),
+        scanAt("2026-11-02T09:30:00.100Z"),
+      );
 
-      expect(valid.repository.list(valid.root).skipped).toEqual([]);
+      expect(
+        valid.repository.list(RepositoryRoot.of(valid.root)).skipped,
+      ).toEqual([]);
 
       const broken = make();
 
       broken.seedInvalid("20261102T093000500Z-sense.json");
 
-      const listed = broken.repository.list(broken.root);
+      const listed = broken.repository.list(RepositoryRoot.of(broken.root));
 
       expect(listed.runs).toEqual([]);
       expect(listed.skipped).toHaveLength(1);
@@ -178,33 +226,51 @@ function suite(title: string, make: () => Made): void {
 
       seedInvalid("20261102T093000500Z-sense.json");
 
-      expect(repository.read(root, "../x")).toEqual({ status: "not-an-id" });
-      expect(repository.read(root, "20261102T093000600Z-scan")).toEqual({
+      expect(repository.read(RepositoryRoot.of(root), "../x")).toEqual({
+        status: "not-an-id",
+      });
+      expect(
+        repository.read(RepositoryRoot.of(root), "20261102T093000600Z-scan"),
+      ).toEqual({
         status: "missing",
       });
-      expect(repository.read(root, "20261102T093000500Z-sense").status).toBe(
-        "invalid",
-      );
+      expect(
+        repository.read(RepositoryRoot.of(root), "20261102T093000500Z-sense")
+          .status,
+      ).toBe("invalid");
     });
 
     it("latest is null for an empty folder", () => {
       const { repository, root } = make();
 
-      expect(repository.latest(root)).toBeNull();
+      expect(repository.latest(RepositoryRoot.of(root))).toBeNull();
     });
 
     it("recent returns scan and sense files and not describe or setup files", () => {
       const { repository, root } = make();
 
-      repository.record(root, scanAt("2026-11-02T09:00:00.000Z"));
-      repository.record(root, scanAt("2026-11-02T09:01:00.000Z", "describe"));
-      repository.record(root, scanAt("2026-11-02T09:02:00.000Z", "setup"));
-      repository.record(root, scanAt("2026-11-02T09:03:00.000Z", "sense"));
+      repository.record(
+        RepositoryRoot.of(root),
+        scanAt("2026-11-02T09:00:00.000Z"),
+      );
+      repository.record(
+        RepositoryRoot.of(root),
+        scanAt("2026-11-02T09:01:00.000Z", "describe"),
+      );
+      repository.record(
+        RepositoryRoot.of(root),
+        scanAt("2026-11-02T09:02:00.000Z", "setup"),
+      );
+      repository.record(
+        RepositoryRoot.of(root),
+        scanAt("2026-11-02T09:03:00.000Z", "sense"),
+      );
 
-      expect(repository.recent(root).map((one) => one.record.kind)).toEqual([
-        "sense",
-        "scan",
-      ]);
+      expect(
+        repository
+          .recent(RepositoryRoot.of(root))
+          .map((one) => one.record.kind),
+      ).toEqual(["sense", "scan"]);
     });
 
     it("recent keeps the newest fifty history files and no others", () => {
@@ -212,15 +278,21 @@ function suite(title: string, make: () => Made): void {
 
       for (let index = 0; index < 52; index += 1) {
         repository.record(
-          root,
+          RepositoryRoot.of(root),
           scanAt(new Date(Date.UTC(2026, 10, 2, 9, 0, index)).toISOString()),
         );
       }
 
-      repository.record(root, scanAt("2026-11-02T08:00:00.000Z", "describe"));
-      repository.record(root, scanAt("2026-11-02T08:01:00.000Z", "setup"));
+      repository.record(
+        RepositoryRoot.of(root),
+        scanAt("2026-11-02T08:00:00.000Z", "describe"),
+      );
+      repository.record(
+        RepositoryRoot.of(root),
+        scanAt("2026-11-02T08:01:00.000Z", "setup"),
+      );
 
-      const recent = repository.recent(root);
+      const recent = repository.recent(RepositoryRoot.of(root));
 
       expect(recent).toHaveLength(50);
       expect(recent.every((one) => /-scan\.json$/.test(one.name))).toBe(true);
@@ -288,7 +360,10 @@ describe("Run log adapter document", () => {
     writeFileSync(file, JSON.stringify(legacyStructureRecord()));
 
     const repository = new RunLogAdapter(nodeIo());
-    const read = repository.read(root, "20261102T093000120Z-scan");
+    const read = repository.read(
+      RepositoryRoot.of(root),
+      "20261102T093000120Z-scan",
+    );
 
     expect(read.status).toBe("found");
     expect(
@@ -296,7 +371,7 @@ describe("Run log adapter document", () => {
         ? read.run.record.phases?.map((phase) => phase.phase)
         : undefined,
     ).toEqual(["extract", "describe", "sense"]);
-    expect(repository.list(root).runs[0]).toMatchObject({
+    expect(repository.list(RepositoryRoot.of(root)).runs[0]).toMatchObject({
       entries: 3,
       failed: 0,
     });
@@ -334,7 +409,10 @@ describe("Run log adapter document", () => {
       ),
     ).toEqual(["extract", "structure"]);
 
-    new RunLogAdapter(nodeIo()).settleKilled(root, killed("run-a", START));
+    new RunLogAdapter(nodeIo()).settleKilled(
+      RepositoryRoot.of(root),
+      killed("run-a", START),
+    );
 
     const settled = validateRunRecord(JSON.parse(readFileSync(file, "utf8")));
 
@@ -354,7 +432,7 @@ describe("Run log adapter failures", () => {
 
     expect(
       new RunLogAdapter(failing).record(
-        makeTempDir("run-log-record-"),
+        RepositoryRoot.of(makeTempDir("run-log-record-")),
         scanAt("2026-11-02T09:30:00.100Z"),
       ),
     ).toBe("disk full");
@@ -364,14 +442,17 @@ describe("Run log adapter failures", () => {
     const root = makeTempDir("run-log-cap-");
     const repository = new RunLogAdapter(nodeIo());
 
-    repository.record(root, scanAt("2026-11-02T09:30:00.100Z"));
+    repository.record(
+      RepositoryRoot.of(root),
+      scanAt("2026-11-02T09:30:00.100Z"),
+    );
     writeFileSync(
       join(logDirectory(root), "20261102T093000500Z-scan.json"),
       " ".repeat(2 * 1024 * 1024 + 1),
     );
 
-    expect(repository.recent(root).map((one) => one.name)).toEqual([
-      "20261102T093000100Z-scan.json",
-    ]);
+    expect(
+      repository.recent(RepositoryRoot.of(root)).map((one) => one.name),
+    ).toEqual(["20261102T093000100Z-scan.json"]);
   });
 });

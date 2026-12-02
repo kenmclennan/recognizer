@@ -143,6 +143,7 @@ describe("fake contracts", () => {
       "fake-git.ts",
       "fake-clock.ts",
       "fake-process.ts",
+      "fake-process-starts.ts",
       "fake-repository-files.ts",
       "fake-run-log-repository.ts",
       "fake-scratch.ts",
@@ -162,6 +163,6 @@ describe("fake contracts", () => {
     expect(report.baselined.length + report.registered.length).toBe(
       report.found.length,
     );
-    expect(report.found.length).toBe(57);
+    expect(report.found.length).toBe(58);
   });
 });

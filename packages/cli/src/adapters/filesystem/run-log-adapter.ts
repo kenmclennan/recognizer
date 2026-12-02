@@ -2,24 +2,21 @@ import { join } from "node:path";
 import {
   type DescribeLog,
   type FiledRun,
-  isHistoryFileName,
-  isScanFileName,
   type KilledRun,
-  killedRecord,
-  openScanOf,
+  KilledRunSettlement,
+  type RepositoryRoot,
   RUN_LOG_KEEP,
+  RunFileName,
+  RunFileNames,
   RunId,
   type RunKind,
   type RunListing,
+  RunListings,
   type RunLog,
   type RunLogRepository,
   type RunRead,
   type RunRecord,
-  runIdsOf,
-  runListingOf,
   type SkippedRun,
-  settledBefore,
-  settledRecord,
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import { validateRunRecord } from "../../log-document.js";
@@ -39,12 +36,14 @@ export class RunLogAdapter implements RunLogRepository {
   constructor(private readonly io: Io) {}
 
   open(
-    root: string,
+    repository: RepositoryRoot,
     startedAt: number,
     by: string | undefined,
     invocation: string[],
     runId: string | undefined,
   ): RunLog {
+    const root = repository.value;
+
     const log = openPhasedRunLog(
       this.io,
       root,
@@ -63,11 +62,13 @@ export class RunLogAdapter implements RunLogRepository {
   }
 
   openDescribe(
-    root: string,
+    repository: RepositoryRoot,
     startedAt: number,
     by: string | undefined,
     invocation: string[],
   ): DescribeLog {
+    const root = repository.value;
+
     const log = openRunLog(
       this.io,
       root,
@@ -83,20 +84,26 @@ export class RunLogAdapter implements RunLogRepository {
     };
   }
 
-  record(root: string, record: RunRecord): string | null {
+  record(repository: RepositoryRoot, record: RunRecord): string | null {
+    const root = repository.value;
+
     return writeRunLog(this.io, root, record);
   }
 
   list(
-    root: string,
+    repository: RepositoryRoot,
     kind?: RunKind,
   ): { runs: RunListing[]; skipped: SkippedRun[] } {
+    const root = repository.value;
+
     const runs: RunListing[] = [];
     const skipped: SkippedRun[] = [];
 
-    for (const id of runIdsOf(this.names(root), kind)) {
+    for (const id of RunFileNames.of(this.names(root)).runIds(kind)) {
       try {
-        runs.push(runListingOf(id, this.parsed(root, `${id}.json`)));
+        runs.push(
+          RunListings.of(id, this.parsed(root, `${id}.json`)).listing(),
+        );
       } catch (error) {
         skipped.push({ id, message: (error as Error).message });
       }
@@ -105,7 +112,9 @@ export class RunLogAdapter implements RunLogRepository {
     return { runs, skipped };
   }
 
-  read(root: string, id: string): RunRead {
+  read(repository: RepositoryRoot, id: string): RunRead {
+    const root = repository.value;
+
     if (!RunId.isValid(id)) {
       return { status: "not-an-id" };
     }
@@ -124,20 +133,22 @@ export class RunLogAdapter implements RunLogRepository {
     }
   }
 
-  latest(root: string, kind?: RunKind): RunRead | null {
-    const newest = this.list(root, kind).runs[0];
+  latest(repository: RepositoryRoot, kind?: RunKind): RunRead | null {
+    const newest = this.list(repository, kind).runs[0];
 
-    return newest === undefined ? null : this.read(root, newest.id);
+    return newest === undefined ? null : this.read(repository, newest.id);
   }
 
-  recent(root: string): { name: string; record: RunRecord }[] {
+  recent(repository: RepositoryRoot): { name: string; record: RunRecord }[] {
+    const root = repository.value;
+
     let names: string[];
 
     try {
       names = this.io
         .readDir(logDirectory(root))
         .map((entry) => entry.name)
-        .filter(isHistoryFileName)
+        .filter((name) => RunFileName.of(name).isHistory())
         .sort()
         .reverse()
         .slice(0, RUN_LOG_KEEP);
@@ -163,11 +174,13 @@ export class RunLogAdapter implements RunLogRepository {
     });
   }
 
-  settleKilled(root: string, killed: KilledRun): void {
+  settleKilled(repository: RepositoryRoot, killed: KilledRun): void {
+    const root = repository.value;
+
     let open: FiledRun | null = null;
 
     try {
-      open = openScanOf(this.scans(root), killed);
+      open = KilledRunSettlement.of(killed).openScanIn(this.scans(root));
     } catch {
       open = null;
     }
@@ -182,18 +195,24 @@ export class RunLogAdapter implements RunLogRepository {
       writeAtomic(
         this.io,
         open.file,
-        runDocumentOf(settledRecord(open.record, killed, finished)),
+        runDocumentOf(
+          KilledRunSettlement.of(killed).settledRecord(open.record, finished),
+        ),
       );
 
       return;
     }
 
-    placeRunLog(this.io, root, runDocumentOf(killedRecord(killed, finished)));
+    placeRunLog(
+      this.io,
+      root,
+      runDocumentOf(KilledRunSettlement.of(killed).killedRecord(finished)),
+    );
   }
 
   private settledBefore(root: string, killed: KilledRun): boolean {
     try {
-      return settledBefore(this.scans(root), killed);
+      return KilledRunSettlement.of(killed).settledBefore(this.scans(root));
     } catch {
       return false;
     }
@@ -220,7 +239,7 @@ export class RunLogAdapter implements RunLogRepository {
     const names = this.io
       .readDir(directory)
       .map((entry) => entry.name)
-      .filter(isScanFileName)
+      .filter((name) => RunFileName.of(name).isScan())
       .sort()
       .reverse();
     const found: FiledRun[] = [];

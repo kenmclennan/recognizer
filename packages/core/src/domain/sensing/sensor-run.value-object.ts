@@ -1,10 +1,10 @@
 import type { PhaseRecorder } from "../phase-recorder.js";
 import type { Repository } from "../repository.js";
-import type { RunScope } from "../run-scope.js";
 import type { ScanSink } from "../scan-sink.js";
 import type { ScopeFile } from "../sensor-request.js";
 import type { PluginLimits } from "../shared/process.port.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
+import type { RunScope } from "../shared/run-scope.value-object.js";
 import type { PlannedSensor } from "./sensor-plan.value-object.js";
 
 export interface RunSensorsInput {

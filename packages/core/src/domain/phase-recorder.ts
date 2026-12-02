@@ -3,7 +3,7 @@ import type {
   PhaseName,
   RunEntry,
   RunPhase,
-} from "./run-record.js";
+} from "./shared/run-entry.value-object.js";
 
 export type RecordedPhase = RunPhase & { phase: PhaseName };
 
@@ -15,6 +15,7 @@ export interface PhaseRecorder {
     extra?: Partial<EventEntry>,
     file?: string,
   ): void;
+  timed(phase: RecordedPhase, durationMs: number): void;
   skip(phase: string, reason: string): void;
   removed(file: string): void;
 }

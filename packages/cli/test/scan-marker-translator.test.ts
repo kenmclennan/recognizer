@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { boundReason, REASON_LIMIT } from "@recognizer/core";
+import { BoundedText, REASON_LIMIT } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { parseMarker } from "../src/adapters/filesystem/scan-marker-translator.js";
@@ -605,19 +605,21 @@ describe("scan marker: progress and origin", () => {
 
 describe("scan marker: the reason bound", () => {
   it("keeps 100 characters whole and trims trailing whitespace", () => {
-    expect(boundReason(`${"a".repeat(100)}  \n`)).toBe("a".repeat(100));
+    expect(BoundedText.of(`${"a".repeat(100)}  \n`).reason()).toBe(
+      "a".repeat(100),
+    );
   });
 
   it("keeps exactly the limit whole", () => {
     const text = "b".repeat(REASON_LIMIT);
 
-    expect(boundReason(text)).toBe(text);
+    expect(BoundedText.of(text).reason()).toBe(text);
   });
 
   it("keeps the last 8192 characters of a longer text", () => {
     const text = `x${"c".repeat(REASON_LIMIT)}`;
 
-    expect(boundReason(text)).toBe("c".repeat(REASON_LIMIT));
+    expect(BoundedText.of(text).reason()).toBe("c".repeat(REASON_LIMIT));
   });
 
   it("moves the cut one character later rather than keep half a surrogate pair", () => {
@@ -626,7 +628,7 @@ describe("scan marker: the reason bound", () => {
 
     expect(text.charCodeAt(cut)).toBeGreaterThanOrEqual(0xdc00);
     expect(text.charCodeAt(cut)).toBeLessThanOrEqual(0xdfff);
-    expect(boundReason(text)).toBe("e".repeat(REASON_LIMIT - 1));
+    expect(BoundedText.of(text).reason()).toBe("e".repeat(REASON_LIMIT - 1));
   });
 
   it("bounds the reason of a failed entry in the record", async () => {

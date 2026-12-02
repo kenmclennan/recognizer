@@ -3,7 +3,6 @@ import {
   type ExtractCall,
   type Extraction,
   type ExtractResult,
-  entryFrom,
   type InstalledPlugin,
   type PluginEvent,
   PluginName,
@@ -13,6 +12,7 @@ import {
   type ScannerQueries,
   type Scanners,
   type SyncScanners,
+  TimedEntry,
 } from "@recognizer/core";
 import type { Io, RunResult } from "../../cli.js";
 import { detectLanguages, type Language } from "../../detect.js";
@@ -243,13 +243,13 @@ function installedVersion(io: Io, scanner: InstalledPlugin): string | null {
 
 function resultOf(language: string, scanned: Scanned): ExtractResult {
   const { outcome } = scanned;
-  const entry = entryFrom(language, {
+  const entry = TimedEntry.of(language, {
     command: scanned.command,
     status: scanned.status,
     stderr: scanned.stderr,
     duration_ms: scanned.duration_ms,
     ...(outcome.ok ? {} : { reason: `${outcome.reason} - ${outcome.message}` }),
-  });
+  }).entry();
 
   return outcome.ok
     ? {

@@ -3,9 +3,9 @@ packages/core/src/application/analysis/report-findings.ts: new Date
 packages/core/src/domain/analysis/duplication/findings.ts: JSON.parse
 packages/core/src/domain/plugin-event.ts: Date.now
 packages/core/src/domain/plugin-event.ts: JSON.parse
-packages/core/src/domain/run-log-names.ts: new Date
-packages/core/src/domain/run-log-record.ts: new Date
-packages/core/src/domain/run-log-record.ts: new Date
-packages/core/src/domain/run-log-record.ts: new Date
-packages/core/src/domain/run-log-record.ts: new Date
-packages/core/src/domain/run-log-record.ts: new Date
+packages/core/src/domain/run/run-file-name.value-object.ts: new Date
+packages/core/src/domain/run/run-record.value-object.ts: new Date
+packages/core/src/domain/run/run-record.value-object.ts: new Date
+packages/core/src/domain/run/run-record.value-object.ts: new Date
+packages/core/src/domain/run/run-record.value-object.ts: new Date
+packages/core/src/domain/run/run-record.value-object.ts: new Date

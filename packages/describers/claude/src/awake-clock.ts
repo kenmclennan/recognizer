@@ -6,70 +6,81 @@ export interface AwakeClock {
 }
 
 export interface AwakeClockOptions<Timer> {
-  read: () => number;
-  setTimer: (fn: () => void, ms: number) => Timer;
-  clearTimer: (timer: Timer) => void;
-  setBeatTimer?: (fn: () => void, ms: number) => Timer;
-  tickMs?: number;
-  gapMs?: number;
+  readonly read: () => number;
+  readonly setTimer: (fn: () => void, ms: number) => Timer;
+  readonly clearTimer: (timer: Timer) => void;
+  readonly setBeatTimer?: (fn: () => void, ms: number) => Timer;
+  readonly tickMs?: number;
+  readonly gapMs?: number;
 }
 
 export const AWAKE_TICK_MS = 1000;
 
 export const AWAKE_GAP_MS = 10_000;
 
-export function createAwakeClock<Timer>(
-  options: AwakeClockOptions<Timer>,
-): AwakeClock {
-  const tickMs = options.tickMs ?? AWAKE_TICK_MS;
-  const gapMs = options.gapMs ?? AWAKE_GAP_MS;
-  const setBeatTimer = options.setBeatTimer ?? options.setTimer;
+export class TimerAwakeClock<Timer> implements AwakeClock {
+  private readonly tickMs: number;
+  private readonly gapMs: number;
+  private readonly setBeatTimer: (fn: () => void, ms: number) => Timer;
+  private readonly held: {
+    last: number;
+    slept: number;
+    heartbeat: Timer | undefined;
+    running: boolean;
+  };
 
-  let last = options.read();
-  let slept = 0;
-  let heartbeat: Timer | undefined;
-  let running = false;
+  constructor(private readonly options: AwakeClockOptions<Timer>) {
+    this.tickMs = options.tickMs ?? AWAKE_TICK_MS;
+    this.gapMs = options.gapMs ?? AWAKE_GAP_MS;
+    this.setBeatTimer = options.setBeatTimer ?? options.setTimer;
+    this.held = {
+      last: options.read(),
+      slept: 0,
+      heartbeat: undefined,
+      running: false,
+    };
+  }
 
-  const sync = (): void => {
-    const current = options.read();
-    const elapsed = current - last;
+  private sync(): void {
+    const current = this.options.read();
+    const elapsed = current - this.held.last;
 
-    if (elapsed > gapMs) {
-      slept += elapsed - tickMs;
+    if (elapsed > this.gapMs) {
+      this.held.slept += elapsed - this.tickMs;
     }
 
-    last = current;
-  };
+    this.held.last = current;
+  }
 
-  const now = (): number => {
-    sync();
+  private beat(): void {
+    this.sync();
 
-    return last - slept;
-  };
-
-  const beat = (): void => {
-    sync();
-
-    if (running) {
-      heartbeat = setBeatTimer(beat, tickMs);
+    if (this.held.running) {
+      this.held.heartbeat = this.setBeatTimer(() => this.beat(), this.tickMs);
     }
-  };
+  }
 
-  const after = (ms: number, fn: () => void): (() => void) => {
-    const began = now();
+  now(): number {
+    this.sync();
+
+    return this.held.last - this.held.slept;
+  }
+
+  after(ms: number, fn: () => void): () => void {
+    const began = this.now();
 
     let timer: Timer | undefined;
     let cleared = false;
 
     const arm = (remaining: number): void => {
-      timer = options.setTimer(() => {
+      timer = this.options.setTimer(() => {
         timer = undefined;
 
         if (cleared) {
           return;
         }
 
-        const left = ms - (now() - began);
+        const left = ms - (this.now() - began);
 
         if (left > 0) {
           arm(left);
@@ -87,37 +98,34 @@ export function createAwakeClock<Timer>(
       cleared = true;
 
       if (timer !== undefined) {
-        options.clearTimer(timer);
+        this.options.clearTimer(timer);
         timer = undefined;
       }
     };
-  };
+  }
 
-  return {
-    now,
-    after,
-    start: () => {
-      if (running) {
-        return;
-      }
+  start(): void {
+    if (this.held.running) {
+      return;
+    }
 
-      running = true;
-      sync();
-      heartbeat = setBeatTimer(beat, tickMs);
-    },
-    stop: () => {
-      running = false;
+    this.held.running = true;
+    this.sync();
+    this.held.heartbeat = this.setBeatTimer(() => this.beat(), this.tickMs);
+  }
 
-      if (heartbeat !== undefined) {
-        options.clearTimer(heartbeat);
-        heartbeat = undefined;
-      }
-    },
-  };
+  stop(): void {
+    this.held.running = false;
+
+    if (this.held.heartbeat !== undefined) {
+      this.options.clearTimer(this.held.heartbeat);
+      this.held.heartbeat = undefined;
+    }
+  }
 }
 
 export function systemAwakeClock(): AwakeClock {
-  const clock = createAwakeClock<NodeJS.Timeout>({
+  const clock = new TimerAwakeClock<NodeJS.Timeout>({
     read: () => Number(process.hrtime.bigint() / 1_000_000n),
     setTimer: (fn, ms) => setTimeout(fn, ms),
     setBeatTimer: (fn, ms) => {

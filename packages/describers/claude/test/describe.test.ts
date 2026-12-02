@@ -4,7 +4,7 @@ import { dirname, join, relative } from "node:path";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
-import { createAwakeClock } from "../src/awake-clock.js";
+import { TimerAwakeClock } from "../src/awake-clock.js";
 import { runClaude } from "../src/claude-run.js";
 import { promptVersion, versionOf } from "../src/prompt.js";
 import {
@@ -336,7 +336,7 @@ describe("the call limit", () => {
     let wall = 1_000_000;
     let nextId = 1;
     const pending = new Map<number, { at: number; fn: () => void }>();
-    const clock = createAwakeClock<number>({
+    const clock = new TimerAwakeClock<number>({
       read: () => wall,
       setTimer: (fn, ms) => {
         const id = nextId++;
@@ -408,7 +408,7 @@ describe("the call limit", () => {
 
   it("keeps the awake clock copy identical to the library's", () => {
     const library = readFileSync(
-      join(REPO, "packages/core/src/domain/run/awake-clock.ts"),
+      join(REPO, "packages/core/src/domain/run/awake-clock.value-object.ts"),
       "utf8",
     );
     const system = readFileSync(

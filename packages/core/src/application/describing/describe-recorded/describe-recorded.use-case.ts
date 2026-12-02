@@ -2,9 +2,9 @@ import type { DescribeRecordedRequest } from "../../../domain/describing/describ
 import type {
   DescribeLog,
   RunLogRepository,
-} from "../../../domain/run-log-repository.js";
-import type { RunEntry } from "../../../domain/run-record.js";
+} from "../../../domain/run/run-log.repository.js";
 import type { DescribeResult } from "../../../domain/scan-event.js";
+import type { RunEntry } from "../../../domain/shared/run-entry.value-object.js";
 import {
   type DescribeModulesPorts,
   DescribeModulesService,
@@ -33,7 +33,7 @@ export class DescribeRecordedUseCase implements DescribeRecorded {
         onStart: (total) => {
           if (total > 0) {
             log = this.ports.runLog.openDescribe(
-              request.root.value,
+              request.root,
               startedAt,
               request.by,
               request.invocation,

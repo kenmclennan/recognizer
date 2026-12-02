@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  describeState,
   type ResultInput,
-  runningState,
-  scanState,
-  sensorState,
-  structureChanged,
+  ResultStates,
+  StructureChanges,
 } from "../../src/index.js";
 
 function input(over: Partial<ResultInput> = {}): ResultInput {
@@ -28,8 +25,8 @@ describe("result state", () => {
       scan: { scannedAt: 5, changes: { files: [{ path: "a" }], moved: null } },
     });
 
-    expect(structureChanged(given, ["a", "b"])).toEqual(["a"]);
-    expect(scanState(given, ["a", "b"])).toEqual({
+    expect(StructureChanges.of(given).within(["a", "b"])).toEqual(["a"]);
+    expect(ResultStates.of(given).scanState(["a", "b"])).toEqual({
       kind: "out-of-date",
       modules: ["a"],
     });
@@ -40,8 +37,8 @@ describe("result state", () => {
       scan: { scannedAt: 5, changes: { files: [], moved: {} } },
     });
 
-    expect(structureChanged(given, ["a", "b"])).toEqual([]);
-    expect(scanState(given, ["a", "b"])).toEqual({
+    expect(StructureChanges.of(given).within(["a", "b"])).toEqual([]);
+    expect(ResultStates.of(given).scanState(["a", "b"])).toEqual({
       kind: "current",
       at: 5,
     });
@@ -52,26 +49,25 @@ describe("result state", () => {
       scan: { scannedAt: 5, changes: { files: [{ path: "a" }], moved: {} } },
     });
 
-    expect(structureChanged(given, ["a", "b"])).toEqual(["a"]);
+    expect(StructureChanges.of(given).within(["a", "b"])).toEqual(["a"]);
   });
 
   it("a sensor with no result reads never-run before a scan and out-of-date after one, and one that ran reads current", () => {
     const gaps = new Map<string, string[]>();
 
-    expect(sensorState("crap", input({ scan: null }), ["a"], gaps)).toEqual({
+    expect(
+      ResultStates.of(input({ scan: null })).sensorState("crap", ["a"], gaps),
+    ).toEqual({
       kind: "never-run",
     });
-    expect(sensorState("crap", input(), ["a"], gaps)).toEqual({
+    expect(ResultStates.of(input()).sensorState("crap", ["a"], gaps)).toEqual({
       kind: "out-of-date",
       modules: ["a"],
     });
     expect(
-      sensorState(
-        "crap",
+      ResultStates.of(
         input({ sensors: [{ name: "crap", status: "ran", modifiedMs: 7 }] }),
-        ["a"],
-        gaps,
-      ),
+      ).sensorState("crap", ["a"], gaps),
     ).toEqual({ kind: "current", at: 7 });
   });
 
@@ -85,38 +81,29 @@ describe("result state", () => {
     const after = { gaps: {}, never: [] };
 
     expect(
-      sensorState(
-        "mutation",
+      ResultStates.of(
         input({
           freshness: {},
           sensors,
           run,
           plan: { view: before, settled: false },
         }),
-        ["a"],
-        gaps,
-      ),
+      ).sensorState("mutation", ["a"], gaps),
     ).toEqual({ kind: "checking" });
     expect(
-      sensorState(
-        "mutation",
+      ResultStates.of(
         input({
           freshness: {},
           sensors,
           run,
           plan: { view: after, settled: true },
         }),
-        ["a"],
-        gaps,
-      ),
+      ).sensorState("mutation", ["a"], gaps),
     ).toEqual({ kind: "current", at: 9 });
     expect(
-      sensorState(
-        "mutation",
+      ResultStates.of(
         input({ freshness: {}, plan: { view: before, settled: true } }),
-        ["a"],
-        gaps,
-      ),
+      ).sensorState("mutation", ["a"], gaps),
     ).toEqual({ kind: "never-run" });
   });
 
@@ -128,7 +115,9 @@ describe("result state", () => {
       plan: { view: { gaps: { crap: ["a"] }, never: [] } },
     });
 
-    expect(sensorState("crap", given, ["a", "b"], gaps)).toEqual({
+    expect(
+      ResultStates.of(given).sensorState("crap", ["a", "b"], gaps),
+    ).toEqual({
       kind: "out-of-date",
       modules: ["a"],
     });
@@ -140,7 +129,7 @@ describe("result state", () => {
       run: { running: [], failures: { crap: "boom" }, ranAt: { crap: 3 } },
     });
 
-    expect(sensorState("crap", given, [], new Map())).toEqual({
+    expect(ResultStates.of(given).sensorState("crap", [], new Map())).toEqual({
       kind: "failed",
       at: 3,
     });
@@ -153,7 +142,7 @@ describe("result state", () => {
       sensorProgress: { name: "crap", progress: { done: 2, total: 4 } },
     });
 
-    expect(runningState("crap", given)).toEqual({
+    expect(ResultStates.of(given).runningState("crap")).toEqual({
       kind: "running",
       done: 2,
       total: 4,
@@ -166,7 +155,7 @@ describe("result state", () => {
       descriptions: { lines: { kind: "unread" }, scope: null },
     });
 
-    expect(describeState(given, ["a"], new Map())).toEqual({
+    expect(ResultStates.of(given).describeState(["a"], new Map())).toEqual({
       kind: "never-run",
     });
   });
@@ -177,7 +166,7 @@ describe("result state", () => {
     });
     const gaps = new Map<string, string[]>();
 
-    expect(describeState(given, ["a", "b"], gaps)).toEqual({
+    expect(ResultStates.of(given).describeState(["a", "b"], gaps)).toEqual({
       kind: "out-of-date",
       modules: ["a", "b"],
     });
@@ -198,10 +187,12 @@ describe("result state", () => {
       plan: { view: { gaps: {}, never: [] } },
     });
 
-    expect(describeState(given, ["a", "b"], new Map())).toEqual({
-      kind: "out-of-date",
-      modules: ["b"],
-    });
+    expect(ResultStates.of(given).describeState(["a", "b"], new Map())).toEqual(
+      {
+        kind: "out-of-date",
+        modules: ["b"],
+      },
+    );
   });
 
   it("descriptions with files described only outside the scope read out of date over the scope's files after a scan", () => {
@@ -213,7 +204,7 @@ describe("result state", () => {
       plan: { view: { gaps: {}, never: [] } },
     });
 
-    expect(describeState(given, ["b"], new Map())).toEqual({
+    expect(ResultStates.of(given).describeState(["b"], new Map())).toEqual({
       kind: "out-of-date",
       modules: ["b"],
     });
@@ -241,11 +232,13 @@ describe("result state", () => {
       plan: { view: { gaps: {}, never: [] } },
     });
 
-    expect(describeState(failed, ["a"], new Map())).toEqual({
+    expect(ResultStates.of(failed).describeState(["a"], new Map())).toEqual({
       kind: "failed",
       at: 3,
     });
-    expect(describeState(running, ["a"], new Map()).kind).toBe("running");
+    expect(ResultStates.of(running).describeState(["a"], new Map()).kind).toBe(
+      "running",
+    );
   });
 
   it("an added file outside the scanned modules is out of date for the scan", () => {
@@ -253,10 +246,10 @@ describe("result state", () => {
       scan: { scannedAt: 5, changes: { files: [{ path: "n" }], moved: null } },
     });
 
-    expect(structureChanged(given, ["a", "b"])).toEqual([]);
-    expect(scanState(given, ["a", "b"]).kind).toBe("current");
-    expect(structureChanged(given, ["a", "b"], ["n"])).toEqual(["n"]);
-    expect(scanState(given, ["a", "b"], ["n"])).toEqual({
+    expect(StructureChanges.of(given).within(["a", "b"])).toEqual([]);
+    expect(ResultStates.of(given).scanState(["a", "b"]).kind).toBe("current");
+    expect(StructureChanges.of(given).within(["a", "b"], ["n"])).toEqual(["n"]);
+    expect(ResultStates.of(given).scanState(["a", "b"], ["n"])).toEqual({
       kind: "out-of-date",
       modules: ["n"],
     });
@@ -267,7 +260,10 @@ describe("result state", () => {
       scan: { scannedAt: 5, changes: { files: [{ path: "a" }], moved: null } },
     });
 
-    expect(structureChanged(given, ["a", "b"], ["n"])).toEqual(["a", "n"]);
+    expect(StructureChanges.of(given).within(["a", "b"], ["n"])).toEqual([
+      "a",
+      "n",
+    ]);
   });
 
   it("an added path that is also a module is listed once", () => {
@@ -275,10 +271,12 @@ describe("result state", () => {
       scan: { scannedAt: 5, changes: { files: [{ path: "a" }], moved: null } },
     });
 
-    expect(structureChanged(given, ["a", "b"], ["a"])).toEqual(["a"]);
+    expect(StructureChanges.of(given).within(["a", "b"], ["a"])).toEqual(["a"]);
   });
 
   it("an added path sharing a prefix with a module is its own entry", () => {
-    expect(structureChanged(input(), ["a.ts"], ["a.tsx"])).toEqual(["a.tsx"]);
+    expect(StructureChanges.of(input()).within(["a.ts"], ["a.tsx"])).toEqual([
+      "a.tsx",
+    ]);
   });
 });

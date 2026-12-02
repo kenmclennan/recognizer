@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  PlanRequest,
+  type PlanRequest,
   type PlanRow,
   ScanIntent,
-  ScanPlanView,
+  ScanPlans,
   type ScanTicks,
 } from "../../src/index.js";
 
@@ -27,7 +27,7 @@ function facts() {
 
 describe("plan types as plain data", () => {
   it("planFor_works_on_a_request_that_went_through_json", () => {
-    const request: Parameters<typeof PlanRequest.planFor>[0] = {
+    const request: Parameters<ScanPlans["planFor"]>[0] = {
       mode: "bring",
       ticks,
       scope: null,
@@ -36,8 +36,8 @@ describe("plan types as plain data", () => {
     };
     const copy: typeof request = JSON.parse(JSON.stringify(request));
 
-    const original = PlanRequest.planFor(request, rows, facts(), ["a.py"]);
-    const copied = PlanRequest.planFor(copy, rows, facts(), ["a.py"]);
+    const original = ScanPlans.of(rows, facts(), ["a.py"]).planFor(request);
+    const copied = ScanPlans.of(rows, facts(), ["a.py"]).planFor(copy);
 
     expect(copied).toEqual(original);
     expect(original.intent.sense).toEqual(["crap"]);
@@ -63,8 +63,15 @@ describe("plan types as plain data", () => {
   });
 
   it("plannedWorkOf_is_reachable_on_the_view", () => {
-    expect(ScanPlanView.plannedWorkOf(2, ["crap"], null, 3, new Set())).toEqual(
-      { describe: 2, crap: 3 },
-    );
+    expect(
+      ScanPlans.of(rows, facts(), ["a.py", "b.py", "c.py"]).plannedWork(
+        2,
+        ["crap"],
+        null,
+      ),
+    ).toEqual({
+      describe: 2,
+      crap: 3,
+    });
   });
 });

@@ -1,6 +1,6 @@
 import {
   DEFAULT_STRUCTURE_SETTINGS,
-  limitsFromSettings,
+  PublishedLimitRules,
   type RepositoryState,
 } from "@recognizer/core";
 
@@ -38,7 +38,7 @@ export function snapshotOf(
     earlierFailure: null,
     inputsDigest: "d",
     planInputsDigest: "p",
-    limits: limitsFromSettings(DEFAULT_STRUCTURE_SETTINGS),
+    limits: PublishedLimitRules.of(DEFAULT_STRUCTURE_SETTINGS).limits(),
     rows: {},
     unreadable: {},
     outcomes: {},

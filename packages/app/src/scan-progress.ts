@@ -3,10 +3,8 @@ import {
   type DescribeHalt,
   type Diagnosis,
   type PluginEnd,
+  PluginLifecycle,
   type PluginRunView,
-  pluginBegan,
-  pluginEnded,
-  pluginEndOf,
   type RunView,
 } from "@recognizer/core";
 import { roundedTime } from "./estimate-text";
@@ -100,14 +98,14 @@ export const NO_PROGRESS: RunProgress = {
 function entryOf(plugin: PluginRunView, run: RunView): EntryResult {
   return {
     name: plugin.name,
-    outcome: pluginEndOf(plugin, run),
+    outcome: PluginLifecycle.of(plugin).endIn(run),
     reason: plugin.failure?.reason ?? null,
     diagnosis: plugin.failure?.diagnosis ?? null,
   };
 }
 
 function describeOf(plugin: PluginRunView | undefined): DescribeCount | null {
-  if (plugin === undefined || !pluginBegan(plugin)) {
+  if (plugin === undefined || !PluginLifecycle.of(plugin).began()) {
     return null;
   }
 
@@ -162,10 +160,10 @@ export function progressOfRun(
     overlay.extractSettled ||
     finished ||
     run.logPath !== null ||
-    (describing !== undefined && pluginBegan(describing)) ||
-    senses.some(pluginBegan);
+    (describing !== undefined && PluginLifecycle.of(describing).began()) ||
+    senses.some((one) => PluginLifecycle.of(one).began());
   const begun =
-    run.plugins.some(pluginBegan) ||
+    run.plugins.some((one) => PluginLifecycle.of(one).began()) ||
     run.structure !== null ||
     run.logPath !== null;
   const confirmation = run.confirmation;
@@ -183,7 +181,7 @@ export function progressOfRun(
             : "pending",
     languages: extracts.length > 0 ? extracts.map((one) => one.name) : null,
     extractEntries: extracts
-      .filter(pluginEnded)
+      .filter((one) => PluginLifecycle.of(one).ended())
       .map((one) => entryOf(one, run)),
     extractEstimateMs:
       extracts.find((one) => one.state === "running")?.estimateMs ?? null,
@@ -194,10 +192,12 @@ export function progressOfRun(
         ? confirmation.ask
         : null,
     describeSkipped: confirmation?.answer === "skip",
-    sense: senses.some(pluginBegan)
+    sense: senses.some((one) => PluginLifecycle.of(one).began())
       ? {
           total: senses.length,
-          entries: senses.filter(pluginEnded).map((one) => entryOf(one, run)),
+          entries: senses
+            .filter((one) => PluginLifecycle.of(one).ended())
+            .map((one) => entryOf(one, run)),
         }
       : null,
     sensorProgress: sensorProgressOf(run.plugins),
@@ -207,13 +207,15 @@ export function progressOfRun(
     sensing: senses.find((one) => one.state === "running")?.name ?? null,
     logPath: run.logPath,
     extractRuns: Object.fromEntries(
-      extracts.filter(pluginBegan).map((one) => [
-        one.name,
-        {
-          total: one.progress?.total ?? null,
-          durationMs: one.durationMs,
-        },
-      ]),
+      extracts
+        .filter((one) => PluginLifecycle.of(one).began())
+        .map((one) => [
+          one.name,
+          {
+            total: one.progress?.total ?? null,
+            durationMs: one.durationMs,
+          },
+        ]),
     ),
   };
 }

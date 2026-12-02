@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   type PendingStart,
   type PluginRunView,
+  RunningWorkRules,
   type RunView,
-  workOf,
 } from "../../src/index.js";
 
 function plugin(
@@ -59,20 +59,20 @@ const PENDING: PendingStart = {
 
 describe("workOf", () => {
   it("lists a pending start alone in plan order", () => {
-    const work = workOf(null, PENDING);
+    const work = RunningWorkRules.of(null, PENDING).work();
 
     expect(work.running).toEqual(["describe", "structure", "crap", "lint"]);
     expect(work.started).toBeNull();
   });
 
   it("lists an active run with none started", () => {
-    const work = workOf(
+    const work = RunningWorkRules.of(
       view("checking", [
         plugin("describe", "describe", "queued"),
         plugin("crap", "sense", "queued"),
       ]),
       null,
-    );
+    ).work();
 
     expect(work.running).toEqual(["describe", "crap"]);
     expect(work.started).toBeNull();
@@ -85,104 +85,104 @@ describe("workOf", () => {
         plugin("lint", "sense", first === "running" ? "queued" : "running"),
       ]);
 
-    const during = workOf(run("running"), null);
+    const during = RunningWorkRules.of(run("running"), null).work();
 
     expect(during.running).toEqual(["crap", "lint"]);
     expect(during.started).toBe("crap");
 
-    const after = workOf(
+    const after = RunningWorkRules.of(
       view("running", [
         plugin("crap", "sense", "finished"),
         plugin("lint", "sense", "queued"),
       ]),
       null,
-    );
+    ).work();
 
     expect(after.running).toEqual(["lint"]);
     expect(after.started).toBe("lint");
   });
 
   it("moves started to the first sense plugin when the describe plugin ends", () => {
-    const work = workOf(
+    const work = RunningWorkRules.of(
       view("running", [
         plugin("describe", "describe", "finished"),
         plugin("crap", "sense", "queued"),
       ]),
       null,
-    );
+    ).work();
 
     expect(work.running).toEqual(["crap"]);
     expect(work.started).toBe("crap");
   });
 
   it("reports an ended run as running nothing", () => {
-    const work = workOf(
+    const work = RunningWorkRules.of(
       view("finished", [plugin("crap", "sense", "finished")]),
       null,
-    );
+    ).work();
 
     expect(work).toEqual({ running: [], started: null });
   });
 
   it("lets the active run win over a pending start", () => {
-    const work = workOf(
+    const work = RunningWorkRules.of(
       view("running", [plugin("crap", "sense", "running")]),
       PENDING,
-    );
+    ).work();
 
     expect(work.running).toEqual(["crap"]);
     expect(work.started).toBe("crap");
   });
 
   it("reports the pending start while an ended run is held", () => {
-    const work = workOf(
+    const work = RunningWorkRules.of(
       view("finished", [plugin("crap", "sense", "finished")]),
       PENDING,
-    );
+    ).work();
 
     expect(work.running).toEqual(["describe", "structure", "crap", "lint"]);
   });
 
   it("skips extract plugins", () => {
-    const work = workOf(
+    const work = RunningWorkRules.of(
       view("running", [
         plugin("python", "extract", "running"),
         plugin("crap", "sense", "queued"),
       ]),
       null,
-    );
+    ).work();
 
     expect(work.running).toEqual(["crap"]);
     expect(work.started).toBeNull();
   });
 
   it("started and running name structure only while the plugin runs", () => {
-    const during = workOf(
+    const during = RunningWorkRules.of(
       view("running", [
         plugin("structure", "sense", "running"),
         plugin("crap", "sense", "queued"),
       ]),
       null,
-    );
+    ).work();
 
     expect(during.running).toEqual(["structure", "crap"]);
     expect(during.started).toBe("structure");
 
-    const after = workOf(
+    const after = RunningWorkRules.of(
       view("running", [
         plugin("structure", "sense", "finished"),
         plugin("crap", "sense", "queued"),
       ]),
       null,
-    );
+    ).work();
 
     expect(after.running).toEqual(["crap"]);
     expect(after.started).toBe("crap");
 
-    const last = workOf(
+    const last = RunningWorkRules.of(
       view("running", [plugin("structure", "sense", "finished")]),
       null,
-    );
+    ).work();
 
     expect(last).toEqual({ running: [], started: null });
   });

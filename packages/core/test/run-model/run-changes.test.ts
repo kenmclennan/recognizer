@@ -4,8 +4,8 @@ import {
   type PluginPhase,
   type PluginRunState,
   type PluginTally,
+  RunChanges,
   type RunView,
-  runChangesBetween,
 } from "../../src/index.js";
 
 type Spec = [string, PluginRunState, PluginPhase?];
@@ -68,7 +68,7 @@ describe("runChangesBetween", () => {
     const before = run("r1", [["a", "queued"]]);
     const after = run("r1", [["a", "running"]]);
 
-    expect(runChangesBetween(before, after)).toEqual([
+    expect(RunChanges.between(before, after).list()).toEqual([
       { kind: "sense-started", name: "a" },
     ]);
   });
@@ -83,11 +83,12 @@ describe("runChangesBetween", () => {
       ["b", "running"],
     ]);
 
-    expect(runChangesBetween(before, after).map((one) => one.kind)).toEqual([
-      "sense-ended",
-      "sense-started",
-    ]);
-    expect(runChangesBetween(after, after)).toEqual([]);
+    expect(
+      RunChanges.between(before, after)
+        .list()
+        .map((one) => one.kind),
+    ).toEqual(["sense-ended", "sense-started"]);
+    expect(RunChanges.between(after, after).list()).toEqual([]);
   });
 
   it("reports progress changes", () => {
@@ -98,7 +99,7 @@ describe("runChangesBetween", () => {
       progress: { a: { done: 2, total: 4, unit: "files" } },
     });
 
-    expect(runChangesBetween(before, moved)).toEqual([]);
+    expect(RunChanges.between(before, moved).list()).toEqual([]);
   });
 
   it("a_failed_plugin_event_carries_the_runs_reason_and_diagnosis", () => {
@@ -108,7 +109,7 @@ describe("runChangesBetween", () => {
       failures: { a: { reason: "boom", diagnosis } },
     });
 
-    expect(runChangesBetween(before, failed)).toEqual([
+    expect(RunChanges.between(before, failed).list()).toEqual([
       {
         kind: "sense-ended",
         name: "a",
@@ -127,7 +128,7 @@ describe("runChangesBetween", () => {
       },
     });
 
-    expect(runChangesBetween(before, failed)[0]).toMatchObject({
+    expect(RunChanges.between(before, failed).list()[0]).toMatchObject({
       reason: "the suite web left no coverage",
     });
   });
@@ -136,9 +137,11 @@ describe("runChangesBetween", () => {
     const before = run("r1", [["a", "finished"]]);
     const after = run("r2", [["a", "running"]]);
 
-    expect(runChangesBetween(before, after).map((one) => one.kind)).toEqual([
-      "sense-started",
-    ]);
+    expect(
+      RunChanges.between(before, after)
+        .list()
+        .map((one) => one.kind),
+    ).toEqual(["sense-started"]);
   });
 
   it("reports an extract language that failed with its reason", () => {
@@ -147,7 +150,7 @@ describe("runChangesBetween", () => {
       failures: { python: { reason: "no cargo", diagnosis: null } },
     });
 
-    expect(runChangesBetween(before, after)).toEqual([
+    expect(RunChanges.between(before, after).list()).toEqual([
       {
         kind: "extract-ended",
         name: "python",
@@ -167,10 +170,11 @@ describe("runChangesBetween", () => {
       ["tally", "running"],
     ]);
 
-    expect(runChangesBetween(before, after).map((one) => one.kind)).toEqual([
-      "extract-ended",
-      "sense-started",
-    ]);
+    expect(
+      RunChanges.between(before, after)
+        .list()
+        .map((one) => one.kind),
+    ).toEqual(["extract-ended", "sense-started"]);
   });
 
   it("describe starts, counts each new file and ends once", () => {
@@ -185,14 +189,14 @@ describe("runChangesBetween", () => {
       progress: { describe: { done: 3, total: 3, unit: "files" } },
     });
 
-    expect(runChangesBetween(queued, started)).toEqual([
+    expect(RunChanges.between(queued, started).list()).toEqual([
       { kind: "describe-started", total: 3 },
     ]);
-    expect(runChangesBetween(started, counted)).toEqual([
+    expect(RunChanges.between(started, counted).list()).toEqual([
       { kind: "described" },
       { kind: "described" },
     ]);
-    expect(runChangesBetween(counted, done)).toEqual([
+    expect(RunChanges.between(counted, done).list()).toEqual([
       { kind: "described" },
       { kind: "describe-ended", outcome: "ok", reason: "failed" },
     ]);
@@ -203,7 +207,7 @@ describe("runChangesBetween", () => {
       progress: { describe: { done: 0, total: 0, unit: "files" } },
     });
 
-    expect(runChangesBetween(null, after)).toEqual([
+    expect(RunChanges.between(null, after).list()).toEqual([
       { kind: "describe-started", total: 0 },
       { kind: "describe-ended", outcome: "ok", reason: "failed" },
     ]);
@@ -229,16 +233,16 @@ describe("runChangesBetween", () => {
     });
 
     expect(
-      runChangesBetween(before, everyFailed).filter(
-        (one) => one.kind === "describe-ended",
-      ),
+      RunChanges.between(before, everyFailed)
+        .list()
+        .filter((one) => one.kind === "describe-ended"),
     ).toEqual([
       { kind: "describe-ended", outcome: "failed", reason: "timed out" },
     ]);
     expect(
-      runChangesBetween(before, mixed).filter(
-        (one) => one.kind === "describe-ended",
-      ),
+      RunChanges.between(before, mixed)
+        .list()
+        .filter((one) => one.kind === "describe-ended"),
     ).toMatchObject([{ outcome: "ok" }]);
   });
 
@@ -247,9 +251,9 @@ describe("runChangesBetween", () => {
     const after = run("r1", [["describe", "stopped", "describe"]]);
 
     expect(
-      runChangesBetween(before, after).filter(
-        (one) => one.kind === "describe-ended",
-      ),
+      RunChanges.between(before, after)
+        .list()
+        .filter((one) => one.kind === "describe-ended"),
     ).toMatchObject([{ outcome: "stopped" }]);
   });
 });

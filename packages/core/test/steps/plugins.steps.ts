@@ -13,10 +13,10 @@ import {
   InstalledPlugin,
   InvalidRequest,
   type PlannedWork,
+  PlannedWorkService,
   type PluginCheckReport,
   type PluginKind,
   type ProgramRun,
-  plannedWork,
   Registration,
   RegistrationFileName,
   RepositoryRoot,
@@ -723,12 +723,10 @@ function readPlannedWork(
   name: string,
   scope: WorkScope,
 ): void {
-  state(world).planned = plannedWork(
-    { ...ports(world), staging: world.fakes.scopeStaging },
-    "/repo",
-    name,
-    scope,
-  );
+  state(world).planned = new PlannedWorkService({
+    ...ports(world),
+    staging: world.fakes.scopeStaging,
+  }).plannedWork("/repo", name, scope);
 }
 
 Given(

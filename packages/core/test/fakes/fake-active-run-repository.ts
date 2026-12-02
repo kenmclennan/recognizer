@@ -1,3 +1,4 @@
+import type { RepositoryRoot } from "../../src/domain/shared/repository-root.value-object.js";
 import type {
   ActiveRunRead,
   ActiveRunRepository,
@@ -75,7 +76,7 @@ export class FakeActiveRunRepository implements ActiveRunRepository {
     this.script.length = 0;
   }
 
-  read(_root: string, from: ReadCursor | null): ActiveRunRead {
+  read(_root: RepositoryRoot, from: ReadCursor | null): ActiveRunRead {
     this.reads += 1;
 
     if (this.kind === "none" || this.record === null) {
@@ -97,7 +98,7 @@ export class FakeActiveRunRepository implements ActiveRunRepository {
     };
   }
 
-  settleKilled(_root: string, record: MarkerFacts): void {
+  settleKilled(_root: RepositoryRoot, record: MarkerFacts): void {
     if (this.failSettles > 0) {
       this.failSettles -= 1;
 

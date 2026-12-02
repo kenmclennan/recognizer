@@ -22,14 +22,13 @@ packages/core/src/application/analysis/show-module.ts: not inside a use-case fol
 packages/core/src/application/analysis/tests-hash.ts: not inside a use-case folder
 packages/core/src/application/analysis/unused-exports-findings.ts: not inside a use-case folder
 packages/core/src/application/compose.ts: not inside a subdomain
-packages/core/src/application/run/clear-sensor-results.ts: not inside a use-case folder
-packages/core/src/application/run/fresh-structure.ts: not inside a use-case folder
-packages/core/src/application/run/hold-repository-state.ts: not inside a use-case folder
-packages/core/src/application/run/internal: folder holds no internal.use-case.ts
-packages/core/src/application/run/phases.ts: not inside a use-case folder
-packages/core/src/application/run/plan-scan.ts: not inside a use-case folder
-packages/core/src/application/run/planned-work.ts: not inside a use-case folder
+packages/core/src/application/run/clear-sensor-results.service.ts: not inside a use-case folder
+packages/core/src/application/run/fresh-structure.service.ts: not inside a use-case folder
+packages/core/src/application/run/hold-repository-state.service.ts: not inside a use-case folder
+packages/core/src/application/run/phases.port.ts: not inside a use-case folder
+packages/core/src/application/run/plan-scan.service.ts: not inside a use-case folder
+packages/core/src/application/run/planned-work.service.ts: not inside a use-case folder
 packages/core/src/application/run/ports: folder holds no ports.use-case.ts
-packages/core/src/application/run/read-results-answer.ts: not inside a use-case folder
-packages/core/src/application/run/scan-flow.ts: not inside a use-case folder
-packages/core/src/application/run/work-out-freshness.ts: not inside a use-case folder
+packages/core/src/application/run/read-results-answer.service.ts: not inside a use-case folder
+packages/core/src/application/run/scan-flow.service.ts: not inside a use-case folder
+packages/core/src/application/run/work-out-freshness.service.ts: not inside a use-case folder

@@ -2,13 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   type FiledRun,
   KILLED_REASON,
-  killedRecord,
-  openScanOf,
+  KilledRunSettlement,
   RECYCLE_SLACK_MS,
   type RunRecord,
-  settledBefore,
-  settledRecord,
-  withStoppedEntries,
 } from "../../src/index.js";
 
 const STARTED = "2026-11-02T09:30:00.000Z";
@@ -60,36 +56,38 @@ describe("run-log-settle", () => {
       filed("old", scan({ run_id: "run-a", started: at(-60_000) })),
     ];
 
-    expect(openScanOf(scans, KILLED)?.file).toBe("old");
+    expect(KilledRunSettlement.of(KILLED).openScanIn(scans)?.file).toBe("old");
   });
 
   it("an open scan with no run id is found within the recycle slack", () => {
     const inside = [filed("a", scan({ started: at(-RECYCLE_SLACK_MS) }))];
     const outside = [filed("a", scan({ started: at(-RECYCLE_SLACK_MS - 1) }))];
 
-    expect(openScanOf(inside, KILLED)?.file).toBe("a");
-    expect(openScanOf(outside, KILLED)).toBeNull();
+    expect(KilledRunSettlement.of(KILLED).openScanIn(inside)?.file).toBe("a");
+    expect(KilledRunSettlement.of(KILLED).openScanIn(outside)).toBeNull();
   });
 
   it("a stopped record settled before is detected", () => {
     expect(
-      settledBefore([filed("a", stopped({ run_id: "run-a" }))], KILLED),
+      KilledRunSettlement.of(KILLED).settledBefore([
+        filed("a", stopped({ run_id: "run-a" })),
+      ]),
     ).toBe(true);
     expect(
-      settledBefore(
-        [filed("a", stopped({ started: at(RECYCLE_SLACK_MS) }))],
-        KILLED,
-      ),
+      KilledRunSettlement.of(KILLED).settledBefore([
+        filed("a", stopped({ started: at(RECYCLE_SLACK_MS) })),
+      ]),
     ).toBe(true);
     expect(
-      settledBefore(
-        [filed("a", stopped({ started: at(RECYCLE_SLACK_MS + 1) }))],
-        KILLED,
-      ),
+      KilledRunSettlement.of(KILLED).settledBefore([
+        filed("a", stopped({ started: at(RECYCLE_SLACK_MS + 1) })),
+      ]),
     ).toBe(false);
-    expect(settledBefore([filed("a", scan({ run_id: "run-a" }))], KILLED)).toBe(
-      false,
-    );
+    expect(
+      KilledRunSettlement.of(KILLED).settledBefore([
+        filed("a", scan({ run_id: "run-a" })),
+      ]),
+    ).toBe(false);
   });
 
   it("withStoppedEntries skips names already present and appends to the sense phase", () => {
@@ -102,7 +100,10 @@ describe("run-log-settle", () => {
       stderr: "",
     };
     const phases = [{ phase: "sense" as const, entries: [present] }];
-    const result = withStoppedEntries(phases, ["a", "b"]);
+    const result = KilledRunSettlement.of({
+      ...KILLED,
+      running: ["a", "b"],
+    }).withStoppedEntries(phases);
 
     expect(result).toHaveLength(1);
     expect(result[0]?.entries.map((one) => one.name)).toEqual(["a", "b"]);
@@ -117,15 +118,25 @@ describe("run-log-settle", () => {
     });
 
     const extract = [{ phase: "extract" as const, entries: [present] }];
-    const appended = withStoppedEntries(extract, ["b"]);
+    const appended = KilledRunSettlement.of({
+      ...KILLED,
+      running: ["b"],
+    }).withStoppedEntries(extract);
 
     expect(appended.map((phase) => phase.phase)).toEqual(["extract", "sense"]);
-    expect(withStoppedEntries(phases, ["a"])).toBe(phases);
+    expect(
+      KilledRunSettlement.of({ ...KILLED, running: ["a"] }).withStoppedEntries(
+        phases,
+      ),
+    ).toBe(phases);
   });
 
   it("killedRecord and settledRecord match the records settleKilledRun wrote", () => {
     const finished = "2026-11-02T09:31:00.000Z";
-    const made = killedRecord({ ...KILLED, startedBy: "  ken  " }, finished);
+    const made = KilledRunSettlement.of({
+      ...KILLED,
+      startedBy: "  ken  ",
+    }).killedRecord(finished);
 
     expect(made).toMatchObject({
       log_version: 1,
@@ -140,7 +151,10 @@ describe("run-log-settle", () => {
     });
     expect(made.phases?.[0]?.phase).toBe("sense");
 
-    const settled = settledRecord(scan({ run_id: "run-a" }), KILLED, finished);
+    const settled = KilledRunSettlement.of(KILLED).settledRecord(
+      scan({ run_id: "run-a" }),
+      finished,
+    );
 
     expect(settled).toMatchObject({
       run_id: "run-a",

@@ -33,6 +33,15 @@ export const FAKE_CONTRACTS: FakeContract[] = [
     ],
   },
   {
+    fake: "packages/core/test/fakes/fake-process-starts.ts",
+    fakeName: "FakeProcessStarts",
+    adapter: "packages/cli/src/adapters/plugins/process-starts-adapter.ts",
+    adapterName: "ProcessStartsAdapter",
+    proofs: [
+      "packages/cli/test/adapter-contract/process-starts-adapter-contract.test.ts",
+    ],
+  },
+  {
     fake: "packages/core/test/fakes/fake-repository-files.ts",
     fakeName: "FakeRepositoryFiles",
     adapter: "packages/cli/src/adapters/filesystem/repository-files-adapter.ts",

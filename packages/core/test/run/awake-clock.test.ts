@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createAwakeClock } from "../../src/domain/run/awake-clock.js";
+import { TimerAwakeClock } from "../../src/domain/run/awake-clock.value-object.js";
 
 const HOUR = 3_600_000;
 
@@ -8,7 +8,7 @@ function harness() {
   let nextId = 1;
   const pending = new Map<number, { at: number; fn: () => void }>();
 
-  const clock = createAwakeClock<number>({
+  const clock = new TimerAwakeClock<number>({
     read: () => wall,
     setTimer: (fn, ms) => {
       const id = nextId++;

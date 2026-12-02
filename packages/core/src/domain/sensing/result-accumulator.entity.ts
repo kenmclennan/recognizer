@@ -9,7 +9,7 @@ import type {
   AccumulatedOverlay,
   DeclaredMetric,
 } from "../reported-overlay.js";
-import type { RunScope } from "../run-scope.js";
+import type { RunScope } from "../shared/run-scope.value-object.js";
 
 export interface ResultAccumulatorInput {
   readonly name: string;

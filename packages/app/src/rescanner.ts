@@ -1,18 +1,17 @@
 import {
-  boundReason,
+  BoundedText,
   type Diagnosis,
   type EarlierFailure,
+  PluginLifecycle,
   type PluginOutcome,
-  pluginEnded,
   type RunChange,
+  RunChanges,
   type RunningWork,
   type RunView,
-  runChangesBetween,
 } from "@recognizer/core";
 import {
   IDLE_POLL_MS,
-  idlePhases,
-  nothingRanText,
+  IdlePhases,
   type ScanRunRecord,
   ScanTicks,
 } from "recognizer";
@@ -127,7 +126,7 @@ export function caughtUp(view: RunView | null, scan: ScanRunRecord): boolean {
     (candidate) => candidate.phase === "sense" && candidate.name === sensor,
   );
 
-  return plugin === undefined || pluginEnded(plugin);
+  return plugin === undefined || PluginLifecycle.of(plugin).ended();
 }
 
 function failureText(result: ScanRunResult): string | null {
@@ -558,7 +557,7 @@ export function createRescanner<Carried>(
 
     const effects: Effect[] = [];
 
-    for (const change of runChangesBetween(base, after)) {
+    for (const change of RunChanges.between(base, after).list()) {
       const effect = applyChange(change);
 
       if (effect !== null) {
@@ -674,7 +673,7 @@ export function createRescanner<Carried>(
     }
 
     for (const [name, held] of extractIds) {
-      if (boundReason(held.reason) === reason) {
+      if (BoundedText.of(held.reason).reason() === reason) {
         return { name, id: held.id };
       }
     }
@@ -785,10 +784,11 @@ export function createRescanner<Carried>(
       return;
     }
 
-    const idle = scan.exit === 0 || scan.exit === 1 ? idlePhases(scan) : [];
+    const idle =
+      scan.exit === 0 || scan.exit === 1 ? IdlePhases.of(scan) : null;
 
-    if (idle.length > 0) {
-      const text = nothingRanText(idle);
+    if (idle !== null && idle.phases().length > 0) {
+      const text = idle.nothingRanText();
 
       resetProgress();
       emit({ scanning: null });

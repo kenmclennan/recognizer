@@ -1,6 +1,6 @@
 import {
+  Estimate,
   type EstimateRequest,
-  estimateFrom,
   type ScanHistory,
   ScanTicks,
 } from "@recognizer/core";
@@ -64,7 +64,9 @@ export function pageAnswers(
         return history === undefined
           ? undefined
           : {
-              ok: estimateFrom(history, request as unknown as EstimateRequest),
+              ok: Estimate.of(history).answer(
+                request as unknown as EstimateRequest,
+              ),
             };
       }
       case "scan.start":

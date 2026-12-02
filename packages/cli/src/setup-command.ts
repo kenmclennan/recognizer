@@ -3,18 +3,18 @@ import { parseArgs } from "node:util";
 import {
   type ApplyEvent,
   type DoctorReport,
-  entryFrom,
-  finishedRecord,
   type PlannedChange,
   PolicyRecommendations,
   Rehearsal,
   Repository,
   RepositoryRoot,
   type RunEntry,
+  RunRecords,
   ScanLocation,
   type SetupChoices,
   type SetupEntry,
   type SetupStop,
+  TimedEntry,
   type TryEvent,
 } from "@recognizer/core";
 import { PolicyAdapter } from "./adapters/filesystem/policy-adapter.js";
@@ -138,13 +138,13 @@ function stopFor(): { stop: SetupStop; release: () => void } {
 }
 
 function runEntry(entry: SetupEntry): RunEntry {
-  return entryFrom(entry.name, {
+  return TimedEntry.of(entry.name, {
     command: entry.command,
     status: entry.status,
     duration_ms: entry.durationMs,
     stderr: entry.output,
     ...(entry.reason === undefined ? {} : { reason: entry.reason }),
-  });
+  }).entry();
 }
 
 export async function runApply(
@@ -174,15 +174,15 @@ export async function runApply(
     }
 
     const problem = new RunLogAdapter(io).record(
-      root,
-      finishedRecord({
+      RepositoryRoot.of(root),
+      RunRecords.finished({
         kind: "setup",
         startedAt,
         finishedAt: io.now(),
         by: askedBy(io, undefined),
         arguments: argv,
         entries,
-      }),
+      }).record,
     );
 
     if (problem !== null) {

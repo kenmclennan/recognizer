@@ -1,38 +1,38 @@
 import { availableParallelism } from "node:os";
 import { resolve } from "node:path";
 import {
+  ClearSensorResultsService,
   CommitId,
-  clearSensorResults,
   createScan,
   currentTestsDigest,
   DiscoverPluginsUseCase,
   type FindingsRepository,
   type Git,
   type HistoricalPorts,
-  isActive,
   LimiterService,
   ListRenamesSinceUseCase,
   MemoisedComparisonsService,
   type PendingStart,
+  PlannedWorkService,
   type PlanRequest,
   type PublishedLanguages,
   PublishedPrinciples,
-  plannedWork,
   ReadChangeRangeUseCase,
   ReadDescriptionLinesUseCase,
   ReadRangeMembersUseCase,
   type ReadResultsAnswerPorts,
+  ReadResultsAnswerService,
   ReadViewAuthorUseCase,
   Repository,
   RepositoryRoot,
   type RunningScan,
-  readResultsAnswer,
-  requestFaults,
   type Scan,
   type ScanCacheRepository,
   type ScanChangesPoll,
   type ScanDocumentRepository,
   ScanFailure,
+  ScanRequests,
+  ScanRunRecords,
   type ScopeFiles,
   type ScopeStaging,
   type Scratch,
@@ -449,7 +449,7 @@ export class Service {
         const repository = resolve(text(args, "repository"));
 
         reply(
-          readResultsAnswer(this.results, {
+          new ReadResultsAnswerService(this.results).answer({
             root: repository,
             state: this.repositories.state(repository),
             structure: this.structureOf(repository),
@@ -480,8 +480,7 @@ export class Service {
 
         return;
       case "results.clear":
-        clearSensorResults(
-          this.findings,
+        new ClearSensorResultsService(this.findings).clear(
           resolve(text(args, "repository")),
           text(args, "plugin"),
         );
@@ -738,7 +737,7 @@ export class Service {
     const repository = resolve(text(args, "repository"));
     const run = new ActiveRunAdapter(this.shared).current(repository);
 
-    if (run === null || !isActive(run)) {
+    if (run === null || !ScanRunRecords.of(run).isActive()) {
       return { running: false };
     }
 
@@ -767,15 +766,13 @@ export class Service {
     const modules = textList(args, "modules");
     const suites = textList(args, "suites");
 
-    return plannedWork(
-      { ...pluginPorts(this.shared), staging: this.staging },
-      repository,
-      sensor,
-      {
-        ...(modules === undefined ? {} : { modules }),
-        ...(suites === undefined ? {} : { suites }),
-      },
-    );
+    return new PlannedWorkService({
+      ...pluginPorts(this.shared),
+      staging: this.staging,
+    }).plannedWork(repository, sensor, {
+      ...(modules === undefined ? {} : { modules }),
+      ...(suites === undefined ? {} : { suites }),
+    });
   }
 
   private testsHash(args: Record<string, unknown>): string | null {
@@ -831,7 +828,7 @@ export class Service {
     const start = parseStart(args);
     const scanId = this.nextId("s");
     const faults = [
-      ...requestFaults(start.request),
+      ...ScanRequests.of(start.request).faults(),
       ...(start.plannedFault === null ? [] : [start.plannedFault]),
     ];
 

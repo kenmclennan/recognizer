@@ -91,7 +91,7 @@ export class DescribeFilesUseCase implements DescribeFiles {
       return { halted: true };
     }
 
-    phase.duration_ms = clock.awake() - describeFrom;
+    recorder.timed(phase, clock.awake() - describeFrom);
 
     const stop = result.stopped;
 

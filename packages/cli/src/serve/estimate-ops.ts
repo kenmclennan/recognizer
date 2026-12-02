@@ -1,10 +1,9 @@
 import {
+  Estimate,
   type EstimateAnswer,
   type EstimateRequest,
-  estimateFrom,
   type PartSpec,
   type PlannedWork,
-  scanHistory,
 } from "@recognizer/core";
 import type { Io } from "../cli.js";
 import { readRunRecordFiles } from "./refusals.js";
@@ -15,7 +14,7 @@ export function readEstimate(
   root: string,
   request: EstimateRequest,
 ): EstimateAnswer {
-  return estimateFrom(scanHistory(readRunRecordFiles(io, root)), request);
+  return Estimate.fromRecords(readRunRecordFiles(io, root)).answer(request);
 }
 
 function recordOf(value: unknown, name: string): Record<string, unknown> {

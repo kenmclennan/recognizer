@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { RepositoryRoot } from "../../src/domain/shared/repository-root.value-object.js";
 import {
   Baseline,
   buildFreshness,
@@ -7,11 +8,11 @@ import {
   measuredInputs,
   type Overlay,
   type ReadResultsAnswerPorts,
+  ReadResultsAnswerService,
   type Repository,
   type RepositoryState,
   type ResultsRequest,
   type RunRecord,
-  readResultsAnswer,
   type SensorFindings,
   SensorResult,
   SuiteStandings,
@@ -147,7 +148,8 @@ describe("readResultsAnswer", () => {
     const { findings, ports } = world();
     const document = hold(findings, "lint");
 
-    const held = readResultsAnswer(ports, request()).plugins.lint;
+    const held = new ReadResultsAnswerService(ports).answer(request()).plugins
+      .lint;
     const split = SensorResult.of(document).split(
       buildFreshness(STRUCTURE, null),
     );
@@ -178,7 +180,8 @@ describe("readResultsAnswer", () => {
       { from: "a/x.py", to: "b/y.py", kind: "depends" },
     ]);
 
-    const held = readResultsAnswer(ports, request()).plugins.lint;
+    const held = new ReadResultsAnswerService(ports).answer(request()).plugins
+      .lint;
 
     expect(held?.shown?.map((one) => one.id)).toEqual([
       "violation:a/x.py->b/y.py",
@@ -191,14 +194,16 @@ describe("readResultsAnswer", () => {
 
     hold(findings, "lint");
 
-    const absent = readResultsAnswer(ports, request()).plugins.lint;
+    const absent = new ReadResultsAnswerService(ports).answer(request()).plugins
+      .lint;
 
     baselines.baselines.set(BASELINE, [
       { from: "a/x.py", to: "b/y.py", kind: "depends" },
     ]);
     baselines.unreadable = new Error("the baseline does not parse");
 
-    const unreadable = readResultsAnswer(ports, request()).plugins.lint;
+    const unreadable = new ReadResultsAnswerService(ports).answer(request())
+      .plugins.lint;
 
     for (const held of [absent, unreadable]) {
       expect(held?.shown?.map((one) => one.id)).toEqual([
@@ -214,7 +219,7 @@ describe("readResultsAnswer", () => {
     hold(findings, "lint");
     findings.invalidate("crap", "the document is not valid JSON");
 
-    const answer = readResultsAnswer(ports, request());
+    const answer = new ReadResultsAnswerService(ports).answer(request());
 
     expect(answer.documentOrder).toEqual(["lint"]);
     expect(answer.plugins.crap).toMatchObject({
@@ -246,7 +251,7 @@ describe("readResultsAnswer", () => {
       reason: "the overlay is not valid",
     });
 
-    const answer = readResultsAnswer(ports, request());
+    const answer = new ReadResultsAnswerService(ports).answer(request());
 
     expect(answer.plugins.crap?.overlay).toEqual(overlay);
     expect(answer.plugins.crap?.overlayProblem).toBeNull();
@@ -261,7 +266,7 @@ describe("readResultsAnswer", () => {
 
     catalog.named = ["crap"];
     runLog.record(
-      ROOT,
+      RepositoryRoot.of(ROOT),
       scanRecord("2026-11-02T09:00:05.000Z", [
         {
           name: "crap",
@@ -275,30 +280,44 @@ describe("readResultsAnswer", () => {
       ]),
     );
 
-    expect(Object.keys(readResultsAnswer(ports, request()).refusals)).toEqual([
-      "crap",
-    ]);
+    expect(
+      Object.keys(
+        new ReadResultsAnswerService(ports).answer(request()).refusals,
+      ),
+    ).toEqual(["crap"]);
 
     catalog.failReads = true;
 
-    expect(readResultsAnswer(ports, request()).refusals).toEqual({});
+    expect(
+      new ReadResultsAnswerService(ports).answer(request()).refusals,
+    ).toEqual({});
   });
 
   it("answers the newest finished scan record as the last run and null for an empty run log", () => {
     const empty = world();
 
-    expect(readResultsAnswer(empty.ports, request()).lastRun).toBeNull();
+    expect(
+      new ReadResultsAnswerService(empty.ports).answer(request()).lastRun,
+    ).toBeNull();
 
     const { runLog, ports } = world();
 
-    runLog.record(ROOT, scanRecord("2026-11-02T09:00:05.000Z"));
-    runLog.record(ROOT, scanRecord("2026-11-03T09:00:05.000Z"));
+    runLog.record(
+      RepositoryRoot.of(ROOT),
+      scanRecord("2026-11-02T09:00:05.000Z"),
+    );
+    runLog.record(
+      RepositoryRoot.of(ROOT),
+      scanRecord("2026-11-03T09:00:05.000Z"),
+    );
 
-    const newest = runLog.recent(ROOT)[0]?.name;
+    const newest = runLog.recent(RepositoryRoot.of(ROOT))[0]?.name;
 
     expect(newest).toBeDefined();
     expect(newest).toContain("20261103");
-    expect(readResultsAnswer(ports, request()).lastRun).toBe(newest);
+    expect(new ReadResultsAnswerService(ports).answer(request()).lastRun).toBe(
+      newest,
+    );
   });
 
   it("answers the state's revision and each plugin's reported time", () => {
@@ -307,8 +326,7 @@ describe("readResultsAnswer", () => {
 
     hold(findings, "lint");
 
-    const answer = readResultsAnswer(
-      ports,
+    const answer = new ReadResultsAnswerService(ports).answer(
       request({ state: stateOf(7, { lint: reportedAt }) }),
     );
 

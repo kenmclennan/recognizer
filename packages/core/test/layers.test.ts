@@ -276,7 +276,7 @@ describe("core layers", () => {
     const named = [
       "analysis/ports/analysis.ts",
       "analysis/ports/published-languages.ts",
-      "run/ports/scan.ts",
+      "run/ports/scan.port.ts",
     ];
     const domainNamed = [
       "configuration/setup-files.port.ts",
@@ -408,7 +408,7 @@ describe("core layers", () => {
     ).toBe(false);
     expect(
       baselinedUseCaseImport(
-        "run/read-results-answer.ts",
+        "run/read-results-answer.service.ts",
         "../analysis/sensors-in-effect.js",
       ),
     ).toBe(true);
@@ -577,9 +577,9 @@ describe("core layers", () => {
       "scan-plan.ts",
       "scan-status.ts",
       "sensor-request.ts",
-      "run/scan-outcome.ts",
-      "run/scan-request.ts",
-      "run/scan-plan.ts",
+      "run/scan-outcome.value-object.ts",
+      "run/scan-request.value-object.ts",
+      "run/plan-request.value-object.ts",
     ]) {
       expect(existsSync(join(domain, file)), file).toBe(true);
     }

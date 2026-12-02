@@ -31,11 +31,11 @@ import {
   type ResultState,
   SCAN_KEY,
   type StateText,
+  StructureChanges,
   scopeAdded,
   scopedIds,
   scopeModules,
   stateText,
-  structureChanged,
   wordFreshness,
 } from "./freshness-text";
 import {
@@ -162,7 +162,10 @@ export function planRequestOf(given: PanelInput): PlanRequest {
     mode: input.mode ?? "bring",
     ticks: input.ticks,
     scope: scopedIds(input),
-    changed: structureChanged(input, scopeModules(input), scopeAdded(input)),
+    changed: StructureChanges.of(input).within(
+      scopeModules(input),
+      scopeAdded(input),
+    ),
     added: scopeAdded(input),
   };
 }

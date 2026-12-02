@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  describeRateMs,
-  estimateParts,
+  Estimate,
   type NamedRunRecord,
   type PartSpec,
   type PlannedIntent,
-  scanHistory,
+  type ScanHistory,
 } from "../../src/index.js";
 
 function named(files: { name: string; text: string }[]): NamedRunRecord[] {
@@ -23,13 +22,14 @@ function named(files: { name: string; text: string }[]): NamedRunRecord[] {
 type PlannedRun = { plan: PlannedIntent; work: Record<string, number> };
 
 const historyOf = (files: { name: string; text: string }[]) =>
-  scanHistory(named(files));
+  Estimate.fromRecords(named(files)).history;
 const partsOf = (
-  history: ReturnType<typeof scanHistory>,
+  history: ScanHistory,
   run: PlannedRun,
   rows: PartSpec[],
-  work?: Parameters<typeof estimateParts>[3],
-) => estimateParts(history, { intent: run.plan, work: run.work }, rows, work);
+  work?: Parameters<Estimate["parts"]>[2],
+) =>
+  Estimate.of(history).parts({ intent: run.plan, work: run.work }, rows, work);
 
 type SenseEntry = {
   name: string;
@@ -201,7 +201,7 @@ describe("the estimate line", () => {
   ];
   const rows = [STRUCTURE, DESCRIBE, CRAP, MUTATION];
   it("derives the describe rate from wall time over ok entries", () => {
-    expect(describeRateMs(historyOf(files))).toBe(4000);
+    expect(Estimate.of(historyOf(files)).describeRateMs()).toBe(4000);
   });
 });
 
@@ -232,10 +232,7 @@ describe("the structure part", () => {
   });
 
   it("the structure part takes its figure from its sense samples", () => {
-    const structureParts = (
-      from: ReturnType<typeof scanHistory>,
-      work: Record<string, number>,
-    ) =>
+    const structureParts = (from: ScanHistory, work: Record<string, number>) =>
       partsOf(from, { plan: { describe: false, sense: ["structure"] }, work }, [
         STRUCTURE,
       ]);

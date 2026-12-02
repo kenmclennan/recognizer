@@ -105,23 +105,6 @@ packages/core/src/application/analysis/show-module.ts: not a .use-case.ts, .port
 packages/core/src/application/analysis/tests-hash.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/analysis/unused-exports-findings.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/compose.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/run/clear-sensor-results.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/run/fresh-structure.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/run/hold-repository-state.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/run/internal/async-driver.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/run/internal/event-queue.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/run/internal/flow-context.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/run/internal/run-recorder.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/run/internal/sync-driver.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/run/phases.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/run/plan-scan.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/run/planned-work.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/run/ports/current-tests.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/run/ports/scan.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/run/ports/scope-staging.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/run/read-results-answer.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/run/scan-flow.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/run/work-out-freshness.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/domain/accumulated-document.ts: no domain role suffix
 packages/core/src/domain/analysis/complexity/count.ts: no domain role suffix
 packages/core/src/domain/analysis/duplication/carry.ts: no domain role suffix
@@ -182,44 +165,6 @@ packages/core/src/domain/reported-overlay.ts: no domain role suffix
 packages/core/src/domain/repository-text.ts: no domain role suffix
 packages/core/src/domain/repository.ts: no domain role suffix
 packages/core/src/domain/request-refused.ts: no domain role suffix
-packages/core/src/domain/run-log-names.ts: no domain role suffix
-packages/core/src/domain/run-log-read.ts: no domain role suffix
-packages/core/src/domain/run-log-record.ts: no domain role suffix
-packages/core/src/domain/run-log-repository.ts: no domain role suffix
-packages/core/src/domain/run-log-settle.ts: no domain role suffix
-packages/core/src/domain/run-record.ts: no domain role suffix
-packages/core/src/domain/run-scope.ts: no domain role suffix
-packages/core/src/domain/run/active-run-repository.ts: no domain role suffix
-packages/core/src/domain/run/awake-clock.ts: no domain role suffix
-packages/core/src/domain/run/description-lines.ts: no domain role suffix
-packages/core/src/domain/run/earlier-failure.ts: no domain role suffix
-packages/core/src/domain/run/entry-outcome.ts: no domain role suffix
-packages/core/src/domain/run/estimate.ts: no domain role suffix
-packages/core/src/domain/run/idle-phases.ts: no domain role suffix
-packages/core/src/domain/run/plugin-outcome.ts: no domain role suffix
-packages/core/src/domain/run/plugin-run.ts: no domain role suffix
-packages/core/src/domain/run/poll-intervals.ts: no domain role suffix
-packages/core/src/domain/run/process-starts.ts: no domain role suffix
-packages/core/src/domain/run/published-limits.ts: no domain role suffix
-packages/core/src/domain/run/repository-state.ts: no domain role suffix
-packages/core/src/domain/run/result-freshness.ts: no domain role suffix
-packages/core/src/domain/run/result-rows.ts: no domain role suffix
-packages/core/src/domain/run/result-set.ts: no domain role suffix
-packages/core/src/domain/run/result-state.ts: no domain role suffix
-packages/core/src/domain/run/run-changes.ts: no domain role suffix
-packages/core/src/domain/run/run-history.ts: no domain role suffix
-packages/core/src/domain/run/run.ts: no domain role suffix
-packages/core/src/domain/run/running-work.ts: no domain role suffix
-packages/core/src/domain/run/scan-outcome.ts: no domain role suffix
-packages/core/src/domain/run/scan-plan.ts: no domain role suffix
-packages/core/src/domain/run/scan-request.ts: no domain role suffix
-packages/core/src/domain/run/scan-run-record.ts: no domain role suffix
-packages/core/src/domain/run/sensor-registry.ts: no domain role suffix
-packages/core/src/domain/run/settled-missed-modules.ts: no domain role suffix
-packages/core/src/domain/run/stop-decision.ts: no domain role suffix
-packages/core/src/domain/run/structure-row-state.ts: no domain role suffix
-packages/core/src/domain/run/unreadable-findings.ts: no domain role suffix
-packages/core/src/domain/run/working-result.ts: no domain role suffix
 packages/core/src/domain/scan-event.ts: no domain role suffix
 packages/core/src/domain/scan-plan.ts: no domain role suffix
 packages/core/src/domain/scan-sink.ts: no domain role suffix

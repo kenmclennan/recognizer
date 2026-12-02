@@ -1,5 +1,9 @@
 import type { Gap } from "./gap.js";
-import type { EventEntry, PhaseName, SkippedPhase } from "./run-record.js";
+import type {
+  EventEntry,
+  PhaseName,
+  SkippedPhase,
+} from "./shared/run-entry.value-object.js";
 
 export interface DescribeProjection {
   modules: number;

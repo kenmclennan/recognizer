@@ -2,7 +2,7 @@ import type { ConfigRepository } from "../../../domain/configuration/config.repo
 import type { Describer } from "../../../domain/describing/describer.port.js";
 import type { ResponsibilitiesRepository } from "../../../domain/describing/responsibilities.repository.js";
 import { InvalidRequest } from "../../../domain/invalid-request.js";
-import type { DescriptionLines } from "../../../domain/run/description-lines.js";
+import type { DescriptionLines } from "../../../domain/run/description-lines.value-object.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type { StructureRepository } from "../../../domain/structure-repository.js";
 import type { ReadDescriptionLines } from "./read-description-lines.port.js";

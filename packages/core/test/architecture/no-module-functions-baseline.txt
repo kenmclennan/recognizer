@@ -1,3 +1,6 @@
+
+# Permanent exclusions
+# violation prefix|reason
 packages/app/src/agent-line.ts: agentLineOf
 packages/app/src/agent-line.ts: backLabel
 packages/app/src/agent-line.ts: forwardLabel
@@ -240,6 +243,7 @@ packages/app/src/inspector-view.ts: tokenNodes
 packages/app/src/layout-source.ts: createLayoutSource
 packages/app/src/layout-source.ts: layoutOnMainThread
 packages/app/src/layout-source.ts: startLayoutWorker
+packages/app/src/layout.worker.ts:|the ELK layout web worker's entry point
 packages/app/src/legend-view.ts: buildLegendView
 packages/app/src/legend-view.ts: memberRows
 packages/app/src/legend-view.ts: swatch
@@ -251,6 +255,7 @@ packages/app/src/look-page.ts: collectFacts
 packages/app/src/look-page.ts: here
 packages/app/src/look-page.ts: lookRun
 packages/app/src/look-page.ts: openBrowser
+packages/app/src/main.ts:|the app's entry point and composition root
 packages/app/src/member-mark-view.ts: bandNode
 packages/app/src/member-mark-view.ts: iconNode
 packages/app/src/member-mark-view.ts: legendMemberRow
@@ -853,6 +858,7 @@ packages/cli/src/awake-clock.ts: systemAwakeClock
 packages/cli/src/baseline-document.ts: hasExactKeys
 packages/cli/src/baseline-document.ts: parseBaseline
 packages/cli/src/baseline-document.ts: serialiseBaseline
+packages/cli/src/bin.ts:|the CLI's bin entry point
 packages/cli/src/check-command.ts: analysisReport
 packages/cli/src/check-command.ts: executeCheck
 packages/cli/src/check-command.ts: executeRepository
@@ -1079,6 +1085,8 @@ packages/cli/src/serve/estimate-ops.ts: estimateRequestOf
 packages/cli/src/serve/estimate-ops.ts: numbersOf
 packages/cli/src/serve/estimate-ops.ts: readEstimate
 packages/cli/src/serve/estimate-ops.ts: recordOf
+packages/cli/src/serve/front-worker.ts:|a worker thread's entry point in the service
+packages/cli/src/serve/history-worker.ts:|a worker thread's entry point in the service
 packages/cli/src/serve/inputs-ops.ts: parsed
 packages/cli/src/serve/inputs-ops.ts: problemOf
 packages/cli/src/serve/inputs-ops.ts: readBaseline
@@ -1293,21 +1301,6 @@ packages/core/src/application/compose.ts: setupReadsOver
 packages/core/src/application/compose.ts: syncPhasesOver
 packages/core/src/application/compose.ts: visualisationFresh
 packages/core/src/application/compose.ts: visualisationOver
-packages/core/src/application/run/clear-sensor-results.ts: clearSensorResults
-packages/core/src/application/run/fresh-structure.ts: failureOf
-packages/core/src/application/run/fresh-structure.ts: freshStructure
-packages/core/src/application/run/fresh-structure.ts: readAll
-packages/core/src/application/run/hold-repository-state.ts: factsOf
-packages/core/src/application/run/hold-repository-state.ts: reasonOf
-packages/core/src/application/run/internal/async-driver.ts: drive
-packages/core/src/application/run/internal/sync-driver.ts: driveSync
-packages/core/src/application/run/plan-scan.ts: planScan
-packages/core/src/application/run/planned-work.ts: plannedWork
-packages/core/src/application/run/read-results-answer.ts: readResultsAnswer
-packages/core/src/application/run/read-results-answer.ts: registeredNames
-packages/core/src/application/run/scan-flow.ts: scanFlow
-packages/core/src/application/run/work-out-freshness.ts: latest
-packages/core/src/application/run/work-out-freshness.ts: workOutFreshness
 packages/core/src/domain/analysis/complexity/count.ts: addsOne
 packages/core/src/domain/analysis/complexity/count.ts: cyclomaticComplexity
 packages/core/src/domain/analysis/duplication/carry.ts: carryMeasured
@@ -1478,100 +1471,6 @@ packages/core/src/domain/plugin-order.ts: comparePlugins
 packages/core/src/domain/principles.ts: principleName
 packages/core/src/domain/principles.ts: principleOf
 packages/core/src/domain/repository.ts: byCodeUnit
-packages/core/src/domain/run-log-names.ts: expiredFileNames
-packages/core/src/domain/run-log-names.ts: isRunFileName
-packages/core/src/domain/run-log-names.ts: placedFileName
-packages/core/src/domain/run-log-names.ts: runFileName
-packages/core/src/domain/run-log-read.ts: isHistoryFileName
-packages/core/src/domain/run-log-read.ts: isScanFileName
-packages/core/src/domain/run-log-read.ts: runIdsOf
-packages/core/src/domain/run-log-read.ts: runListingOf
-packages/core/src/domain/run-log-record.ts: askerOf
-packages/core/src/domain/run-log-record.ts: boundReason
-packages/core/src/domain/run-log-record.ts: boundStderr
-packages/core/src/domain/run-log-record.ts: entryFrom
-packages/core/src/domain/run-log-record.ts: finishedRecord
-packages/core/src/domain/run-log-record.ts: phasedRecord
-packages/core/src/domain/run-log-record.ts: runningRecord
-packages/core/src/domain/run-log-settle.ts: isOpenScan
-packages/core/src/domain/run-log-settle.ts: isStoppedScan
-packages/core/src/domain/run-log-settle.ts: killedRecord
-packages/core/src/domain/run-log-settle.ts: openScanOf
-packages/core/src/domain/run-log-settle.ts: settledBefore
-packages/core/src/domain/run-log-settle.ts: settledRecord
-packages/core/src/domain/run-log-settle.ts: stoppedEntry
-packages/core/src/domain/run-log-settle.ts: withStoppedEntries
-packages/core/src/domain/run/awake-clock.ts: createAwakeClock
-packages/core/src/domain/run/description-lines.ts: describedIn
-packages/core/src/domain/run/description-lines.ts: descriptionsAfterEdits
-packages/core/src/domain/run/description-lines.ts: staleIn
-packages/core/src/domain/run/earlier-failure.ts: active
-packages/core/src/domain/run/earlier-failure.ts: earlierFailureOf
-packages/core/src/domain/run/estimate.ts: describeRateMs
-packages/core/src/domain/run/estimate.ts: estimateFrom
-packages/core/src/domain/run/estimate.ts: estimateParts
-packages/core/src/domain/run/estimate.ts: median
-packages/core/src/domain/run/estimate.ts: plural
-packages/core/src/domain/run/estimate.ts: scanHistory
-packages/core/src/domain/run/estimate.ts: secondsText
-packages/core/src/domain/run/estimate.ts: senseFigure
-packages/core/src/domain/run/estimate.ts: workFigure
-packages/core/src/domain/run/idle-phases.ts: idlePhases
-packages/core/src/domain/run/idle-phases.ts: nothingRanText
-packages/core/src/domain/run/plugin-outcome.ts: outcomesAfter
-packages/core/src/domain/run/plugin-outcome.ts: plainEnd
-packages/core/src/domain/run/plugin-outcome.ts: pluginBegan
-packages/core/src/domain/run/plugin-outcome.ts: pluginEndOf
-packages/core/src/domain/run/plugin-outcome.ts: pluginEnded
-packages/core/src/domain/run/plugin-outcome.ts: pluginFailureReason
-packages/core/src/domain/run/published-limits.ts: limitsFromSettings
-packages/core/src/domain/run/result-rows.ts: inScopeOrder
-packages/core/src/domain/run/result-rows.ts: resultRows
-packages/core/src/domain/run/result-rows.ts: rowTicked
-packages/core/src/domain/run/result-rows.ts: withUnscanned
-packages/core/src/domain/run/result-set.ts: keyOf
-packages/core/src/domain/run/result-set.ts: ordered
-packages/core/src/domain/run/result-state.ts: currentAt
-packages/core/src/domain/run/result-state.ts: describeState
-packages/core/src/domain/run/result-state.ts: failureAt
-packages/core/src/domain/run/result-state.ts: runningState
-packages/core/src/domain/run/result-state.ts: scanState
-packages/core/src/domain/run/result-state.ts: sensorState
-packages/core/src/domain/run/result-state.ts: structureChanged
-packages/core/src/domain/run/run-changes.ts: describeChanges
-packages/core/src/domain/run/run-changes.ts: runChangesBetween
-packages/core/src/domain/run/run-history.ts: senseEntries
-packages/core/src/domain/run/running-work.ts: activeWork
-packages/core/src/domain/run/running-work.ts: keyOf
-packages/core/src/domain/run/running-work.ts: workOf
-packages/core/src/domain/run/scan-outcome.ts: exitOf
-packages/core/src/domain/run/scan-outcome.ts: outcomeOfError
-packages/core/src/domain/run/scan-plan.ts: inOrder
-packages/core/src/domain/run/scan-plan.ts: planFor
-packages/core/src/domain/run/scan-plan.ts: plannedWorkOf
-packages/core/src/domain/run/scan-plan.ts: recorded
-packages/core/src/domain/run/scan-request.ts: requestFaults
-packages/core/src/domain/run/scan-run-record.ts: acceptsAnswer
-packages/core/src/domain/run/scan-run-record.ts: isActive
-packages/core/src/domain/run/scan-run-record.ts: isHeldBy
-packages/core/src/domain/run/scan-run-record.ts: isLiveOwner
-packages/core/src/domain/run/scan-run-record.ts: markCrashed
-packages/core/src/domain/run/scan-run-record.ts: markEnded
-packages/core/src/domain/run/scan-run-record.ts: markRefused
-packages/core/src/domain/run/scan-run-record.ts: markRunning
-packages/core/src/domain/run/scan-run-record.ts: markSettledKilled
-packages/core/src/domain/run/scan-run-record.ts: markStopped
-packages/core/src/domain/run/scan-run-record.ts: openRun
-packages/core/src/domain/run/settled-missed-modules.ts: hasFailed
-packages/core/src/domain/run/settled-missed-modules.ts: isLive
-packages/core/src/domain/run/settled-missed-modules.ts: settledMissedModules
-packages/core/src/domain/run/stop-decision.ts: backstopStep
-packages/core/src/domain/run/stop-decision.ts: decideStop
-packages/core/src/domain/run/stop-decision.ts: leadsOwnGroup
-packages/core/src/domain/run/structure-row-state.ts: structureRowStateOf
-packages/core/src/domain/run/unreadable-findings.ts: unreadableFindingsOf
-packages/core/src/domain/run/working-result.ts: reportedMs
-packages/core/src/domain/run/working-result.ts: workingResult
 packages/core/src/domain/scan-plan.ts: suitesForSense
 packages/core/src/domain/scan-plan.ts: tickedPhases
 packages/core/src/domain/scan-status.ts: scanRefusalReason
@@ -1606,11 +1505,3 @@ packages/core/src/domain/unit-cache.ts: unitCacheOf
 packages/core/src/domain/unmeasured-metrics.ts: complexityUnmeasured
 packages/core/src/domain/unmeasured-metrics.ts: duplicationUnmeasured
 packages/core/src/domain/unmeasured-metrics.ts: isDuplicationMeasured
-
-# Permanent exclusions
-# violation prefix|reason
-packages/app/src/layout.worker.ts:|the ELK layout web worker's entry point
-packages/app/src/main.ts:|the app's entry point and composition root
-packages/cli/src/bin.ts:|the CLI's bin entry point
-packages/cli/src/serve/front-worker.ts:|a worker thread's entry point in the service
-packages/cli/src/serve/history-worker.ts:|a worker thread's entry point in the service

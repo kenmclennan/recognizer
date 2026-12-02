@@ -1,16 +1,5 @@
 import { randomUUID } from "node:crypto";
-import {
-  isActive,
-  isHeldBy,
-  isLiveOwner,
-  markCrashed,
-  markEnded,
-  markRefused,
-  markRunning,
-  markSettledKilled,
-  markStopped,
-  openRun,
-} from "@recognizer/core";
+import { ScanRunRecords } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import {
   type Acquired,
@@ -29,7 +18,9 @@ import { answerPath, markerPath, progressPath } from "./scan-run-paths.js";
 const ANSWER_POLL_MS = 250;
 
 function isHeld(io: Io, record: ScanRunRecord): boolean {
-  return isHeldBy(record, new ProcessStartsAdapter(io).startOf(record.pid));
+  return ScanRunRecords.of(record).isHeldBy(
+    new ProcessStartsAdapter(io).startOf(record.pid),
+  );
 }
 
 function readMarker(io: Io, path: string): ScanRunRecord | null {
@@ -48,8 +39,7 @@ function liveOwner(io: Io, path: string): ScanRunRecord | null {
   const marker = readMarker(io, path);
 
   return marker !== null &&
-    isLiveOwner(
-      marker,
+    ScanRunRecords.of(marker).isLiveOwner(
       io.pidAlive(marker.pid) ? { kind: "unknown" } : { kind: "gone" },
     )
     ? marker
@@ -73,7 +63,7 @@ export function acquireMarker(
 
   ensureCacheIgnore(io, path);
 
-  let record: ScanRunRecord = openRun({
+  let record: ScanRunRecord = ScanRunRecords.openRun({
     runId: randomUUID(),
     pid: io.pid(),
     pgid: io.processGroup(io.pid()),
@@ -131,7 +121,8 @@ export function acquireMarker(
     io.rename(temporary, path);
   };
 
-  const active = (): boolean => isActive(record) && holdsRecord();
+  const active = (): boolean =>
+    ScanRunRecords.of(record).isActive() && holdsRecord();
 
   let crash: string | null = null;
 
@@ -144,17 +135,19 @@ export function acquireMarker(
     append: (line) => io.append(progress, line),
     running: () => {
       if (active()) {
-        write(markRunning(record));
+        write(ScanRunRecords.of(record).markRunning());
       }
     },
     refused: (gaps, summary) => {
       if (active()) {
-        write(markRefused(record, gaps, summary, ended()));
+        write(ScanRunRecords.of(record).markRefused(gaps, summary, ended()));
       }
     },
     end: (exit, failure, summary) => {
       if (active()) {
-        write(markEnded(record, exit, failure, summary, ended()));
+        write(
+          ScanRunRecords.of(record).markEnded(exit, failure, summary, ended()),
+        );
       }
     },
     crashed: (text) => {
@@ -164,14 +157,14 @@ export function acquireMarker(
       scope.markers.delete(handle);
 
       if (active()) {
-        write(markCrashed(record, crash, ended()));
+        write(ScanRunRecords.of(record).markCrashed(crash, ended()));
       }
     },
   };
 
   scope.markers.set(handle, (exit) => {
     if (active()) {
-      write(markStopped(record, exit, ended()));
+      write(ScanRunRecords.of(record).markStopped(exit, ended()));
     }
   });
 
@@ -203,11 +196,13 @@ export function readRun(io: Io, root: string): ScanRunRecord | null {
     return null;
   }
 
-  if (!isActive(record) || isHeld(io, record)) {
+  if (!ScanRunRecords.of(record).isActive() || isHeld(io, record)) {
     return record;
   }
 
-  return markSettledKilled(record, endedAtFor(io, root, record));
+  return ScanRunRecords.of(record).markSettledKilled(
+    endedAtFor(io, root, record),
+  );
 }
 
 export function settleKilledMarker(
@@ -222,11 +217,17 @@ export function settleKilledMarker(
     throw new Error(`the scan marker ${path} cannot be read`);
   }
 
-  if (current.run_id !== runId || !isActive(current) || isHeld(io, current)) {
+  if (
+    current.run_id !== runId ||
+    !ScanRunRecords.of(current).isActive() ||
+    isHeld(io, current)
+  ) {
     return "not-owned";
   }
 
-  const settled = markSettledKilled(current, endedAtFor(io, root, current));
+  const settled = ScanRunRecords.of(current).markSettledKilled(
+    endedAtFor(io, root, current),
+  );
   const temporary = `${path}.settle.tmp`;
 
   ensureCacheIgnore(io, temporary);

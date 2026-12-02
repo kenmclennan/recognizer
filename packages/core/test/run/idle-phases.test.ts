@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  idlePhases,
-  nothingRanText,
-} from "../../src/domain/run/idle-phases.js";
+import { IdlePhases } from "../../src/domain/run/idle-phases.value-object.js";
 
 describe("idlePhases and nothingRanText", () => {
   const asked = (changes: object) => ({
@@ -43,8 +40,10 @@ describe("idlePhases and nothingRanText", () => {
       "sense did not run: it ran no entries",
     ],
   ] as const)("%s", (_name, record, idle, text) => {
-    expect(idlePhases(record as never)).toEqual(idle);
-    expect(nothingRanText([...idle] as never)).toBe(text);
+    const phases = IdlePhases.of(record as never);
+
+    expect(phases.phases()).toEqual(idle);
+    expect(phases.nothingRanText()).toBe(text);
   });
 
   it("asks for describe and sense in the record whose summary is missing", () => {
