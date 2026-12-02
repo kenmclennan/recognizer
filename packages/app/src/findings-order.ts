@@ -1,9 +1,8 @@
-import {
-  compareFindings,
-  type Finding,
-  type FindingsLevel,
-  type SelectionStanding,
-  type SensorFindings,
+import type {
+  Finding,
+  FindingsLevel,
+  SelectionStanding,
+  SensorFindings,
 } from "@recognizer/core";
 
 export type FindingRow = {
@@ -34,10 +33,6 @@ export function findingRows(documents: SensorFindings[]): FindingRow[] {
       record,
     })),
   );
-}
-
-export function orderFindings(rows: FindingRow[]): FindingRow[] {
-  return [...rows].sort((a, b) => compareFindings(a.record, b.record));
 }
 
 export function walkFindings(

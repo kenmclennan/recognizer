@@ -2,12 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Finding, type SensorFindings } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import {
-  badge,
-  findingRows,
-  orderFindings,
-  walkFindings,
-} from "../../src/findings-order";
+import { badge, findingRows, walkFindings } from "../../src/findings-order";
 import { sensorFindingsFrom } from "./sensor-findings-from";
 
 function record(
@@ -49,45 +44,6 @@ const docs = [
 
 const rows = findingRows(docs);
 
-function duplicate(
-  id: string,
-  sizes: number[],
-  severity = "warning" as const,
-): Finding {
-  return record(id, "duplication", severity, "m.py").with({
-    files: ["m.py"],
-    members: sizes.map((size, index) => ({
-      file: "m.py",
-      name: `n${index}`,
-      lines: [1, size] as [number, number],
-    })),
-  });
-}
-
-describe("duplication order", () => {
-  it("sorts by lines duplicated descending then id, after other kinds by kind", () => {
-    const ordered = orderFindings(
-      findingRows([
-        document("duplication", [
-          duplicate("d-small", [5, 5]),
-          duplicate("d-b", [9, 9]),
-          duplicate("d-big", [4, 4, 4, 4, 4, 4]),
-          duplicate("d-a", [9, 9]),
-        ]),
-        document("crap", [record("c1", "crap", "warning", "a.py")]),
-      ]),
-    );
-
-    expect(ordered.map((row) => row.id)).toEqual([
-      "c1",
-      "d-big",
-      "d-a",
-      "d-b",
-      "d-small",
-    ]);
-  });
-});
-
 describe("findingRows", () => {
   it("makes one row per record with the first evidence module and the sensor name", () => {
     expect(rows).toHaveLength(6);
@@ -110,9 +66,8 @@ describe("findingRows", () => {
       "utf8",
     );
     const real = findingRows([sensorFindingsFrom(JSON.parse(text))]);
-    const ordered = orderFindings(real);
 
-    expect(ordered.map((row) => row.kind)).toEqual([
+    expect(real.map((row) => row.kind)).toEqual([
       "rule-violation",
       "cycle",
       "orphan",
@@ -121,21 +76,17 @@ describe("findingRows", () => {
   });
 });
 
-describe("orderFindings", () => {
-  it("puts violations first, then kind, module and id ascending", () => {
-    expect(orderFindings(rows).map((row) => row.id)).toEqual([
-      "v1",
-      "v2",
-      "v3",
-      "c1",
-      "h1",
-      "l1",
-    ]);
-  });
-});
-
 describe("walkFindings", () => {
-  const order = orderFindings(rows);
+  const order = findingRows([
+    document("structure", [
+      record("v1", "rule-violation", "violation", "a.py"),
+      record("v2", "rule-violation", "violation", "b.py"),
+      record("v3", "rule-violation", "violation", "b.py"),
+      record("c1", "cycle", "warning", "a.py"),
+      record("h1", "orphan", "warning", "b.py"),
+    ]),
+    document("lint", [record("l1", "style", "warning", "a.py")]),
+  ]);
 
   it("starts at the first or last from no selection", () => {
     expect(walkFindings(order, null, 1)).toBe("v1");
