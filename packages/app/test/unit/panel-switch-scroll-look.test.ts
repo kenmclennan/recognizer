@@ -79,17 +79,17 @@ describe.skipIf(webkit === undefined)("switching side panels", () => {
     const { produced: _produced, ...recording } = await lookRoot({
       answers: {
         "history.list": {
-          ok: { branch: "main", ...HistoryLog.parse(history) },
+          ok: { branch: "main", ...HistoryLog.of(history).parsed() },
         },
         "history.branches": {
           ok: {
             defaultRef: "origin/main",
             total: 0,
-            ...BranchListing.parse(""),
+            ...BranchListing.of("").parsed(),
           },
         },
         "history.pulls": {
-          ok: { status: "ok", detail: "", ...PullRequests.parse([]) },
+          ok: { status: "ok", detail: "", ...PullRequests.of([]).parsed() },
         },
         "history.facts": { ok: [] },
       },

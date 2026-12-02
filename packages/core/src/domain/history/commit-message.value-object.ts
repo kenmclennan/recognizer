@@ -12,14 +12,18 @@ export interface BranchTip {
 }
 
 export class CommitMessage {
-  private constructor() {}
+  private constructor(private readonly text: string | null) {}
 
-  static parse(text: string | null): CommitDetail | null {
-    if (text === null) {
+  static of(text: string | null): CommitMessage {
+    return new CommitMessage(text);
+  }
+
+  detail(): CommitDetail | null {
+    if (this.text === null) {
       return null;
     }
 
-    const fields = text.split("\u001f");
+    const fields = this.text.split("\u001f");
 
     if (fields.length < 3) {
       return null;
@@ -40,8 +44,8 @@ export class CommitMessage {
     return { author: author.trim(), time: seconds, subject, body };
   }
 
-  static tip(text: string | null): BranchTip | null {
-    const detail = CommitMessage.parse(text);
+  tip(): BranchTip | null {
+    const detail = this.detail();
 
     return detail === null
       ? null

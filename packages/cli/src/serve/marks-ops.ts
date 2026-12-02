@@ -113,7 +113,7 @@ export async function viewMembers(
     base: baseScans,
     head: headScans,
     files: members.files,
-  });
+  }).byFile();
 
   return {
     marks: [...marks].map(([id, byName]) => [

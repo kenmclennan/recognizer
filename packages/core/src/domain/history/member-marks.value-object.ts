@@ -27,7 +27,11 @@ type Span = { readonly start: number; readonly end: number };
 export class MemberMarks {
   static readonly TEXT_LIMIT = 2 * 1024 * 1024;
 
-  private constructor() {}
+  private constructor(private readonly input: MemberMarksInput) {}
+
+  static of(input: MemberMarksInput): MemberMarks {
+    return new MemberMarks(input);
+  }
 
   private static trimTrailingBlank(lines: string[]): string {
     let end = lines.length;
@@ -268,9 +272,8 @@ export class MemberMarks {
     return marks;
   }
 
-  static of(
-    input: MemberMarksInput,
-  ): Map<string, Map<string, MemberMarkKind> | null> {
+  byFile(): Map<string, Map<string, MemberMarkKind> | null> {
+    const input = this.input;
     const result = new Map<string, Map<string, MemberMarkKind> | null>();
     const modified = input.marked.filter(
       (entry) =>

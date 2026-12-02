@@ -43,9 +43,9 @@ export class ReadChangeDetailUseCase implements ReadChangeDetail {
 
       if (kind === "commit") {
         return {
-          commit: CommitMessage.parse(
+          commit: CommitMessage.of(
             await limiter.run(() => git.commitDetail(root, reference)),
-          ),
+          ).detail(),
           tip: null,
           pull: null,
           defaultRef: null,
@@ -72,7 +72,7 @@ export class ReadChangeDetailUseCase implements ReadChangeDetail {
 
       return {
         commit: null,
-        tip: CommitMessage.tip(tip),
+        tip: CommitMessage.of(tip).tip(),
         pull,
         defaultRef: git.defaultRef(root),
       };
@@ -123,7 +123,7 @@ export class ReadChangeDetailUseCase implements ReadChangeDetail {
     return {
       status: reply.status,
       detail: reply.detail,
-      pull: PullRequests.detail(reply),
+      pull: PullRequests.ofReply(reply).detail(),
     };
   }
 }

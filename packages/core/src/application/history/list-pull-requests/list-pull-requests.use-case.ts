@@ -40,7 +40,7 @@ export class ListPullRequestsUseCase implements ListPullRequests {
     const reply = ForgeReply.of(result, "gh pr list failed");
     const parsed =
       reply.status === "ok"
-        ? PullRequests.parse(reply.document)
+        ? PullRequests.of(reply.document).parsed()
         : { rows: [], skipped: 0 };
 
     return { status: reply.status, detail: reply.detail, ...parsed };

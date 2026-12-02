@@ -41,9 +41,23 @@ export class PullRequests {
     "ACTION_REQUIRED",
   ]);
 
-  private constructor() {}
+  private constructor(private readonly found: unknown) {}
 
-  static parse(found: unknown): Parsed<PullRequestRow> {
+  static of(found: unknown): PullRequests {
+    return new PullRequests(found);
+  }
+
+  static ofReply(
+    reply: { readonly status: string; readonly document: unknown } | null,
+  ): PullRequests {
+    return new PullRequests(
+      reply === null || reply.status !== "ok" ? null : reply.document,
+    );
+  }
+
+  parsed(): Parsed<PullRequestRow> {
+    const found = this.found;
+
     if (!Array.isArray(found)) {
       return { rows: [], skipped: 1 };
     }
@@ -64,14 +78,8 @@ export class PullRequests {
     return { rows, skipped };
   }
 
-  static detail(
-    reply: { readonly status: string; readonly document: unknown } | null,
-  ): PullDetail | null {
-    if (reply === null || reply.status !== "ok") {
-      return null;
-    }
-
-    const found = reply.document;
+  detail(): PullDetail | null {
+    const found = this.found;
     const entry = Array.isArray(found) ? found[0] : found;
 
     if (typeof entry !== "object" || entry === null) {

@@ -25,7 +25,7 @@ export class ListHistoryUseCase implements ListHistory {
 
     return {
       branch: this.ports.git.branch(root),
-      ...HistoryLog.parse(result.text),
+      ...HistoryLog.of(result.text).parsed(),
     };
   }
 }

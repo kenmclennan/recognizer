@@ -11,10 +11,10 @@ const documentOf = (text: string): unknown => {
   }
 };
 const checksOf = (rollup: unknown) => PullRequests.checksOf(rollup);
-const parseBranches = (text: string) => BranchListing.parse(text);
-const parseHistory = (text: string) => HistoryLog.parse(text);
+const parseBranches = (text: string) => BranchListing.of(text).parsed();
+const parseHistory = (text: string) => HistoryLog.of(text).parsed();
 const parsePullRequests = (text: string) =>
-  PullRequests.parse(documentOf(text));
+  PullRequests.of(documentOf(text)).parsed();
 
 const fixture = (name: string) =>
   readFileSync(

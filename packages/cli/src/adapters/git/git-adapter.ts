@@ -231,7 +231,7 @@ export class GitAdapter implements Git {
     ]).result;
 
     return result.started && result.status === 0
-      ? NameStatus.parse(result.stdout)
+      ? NameStatus.of(result.stdout).entries()
       : null;
   }
 
@@ -494,7 +494,7 @@ export class GitAdapter implements Git {
     ]);
 
     return result.started && result.status === 0
-      ? NameStatus.parse(result.stdout)
+      ? NameStatus.of(result.stdout).entries()
       : null;
   }
 

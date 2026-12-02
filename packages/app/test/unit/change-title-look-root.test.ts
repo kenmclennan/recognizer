@@ -42,12 +42,12 @@ import { pageAnswers } from ${JSON.stringify(here("../test/look-answers.ts"))};
 import { changeAnswers, changeWorld } from ${JSON.stringify(here("../test/look-change-answers.ts"))};
 import { reviveLoaded } from ${JSON.stringify(here("../test/look-recording.ts"))};
 import { BranchListing, CommitMessage, HistoryLog, PullRequests } from "@recognizer/core";
-const parseBranchTip = (text) => CommitMessage.tip(text);
-const parseBranches = (text) => BranchListing.parse(text);
-const parseCommitDetail = (text) => CommitMessage.parse(text);
-const parseHistory = (text) => HistoryLog.parse(text);
-const parsePullDetail = (reply) => PullRequests.detail({ status: reply.status, document: JSON.parse(reply.text) });
-const parsePullRequests = (text) => PullRequests.parse(JSON.parse(text));
+const parseBranchTip = (text) => CommitMessage.of(text).tip();
+const parseBranches = (text) => BranchListing.of(text).parsed();
+const parseCommitDetail = (text) => CommitMessage.of(text).detail();
+const parseHistory = (text) => HistoryLog.of(text).parsed();
+const parsePullDetail = (reply) => PullRequests.ofReply({ status: reply.status, document: JSON.parse(reply.text) }).detail();
+const parsePullRequests = (text) => PullRequests.of(JSON.parse(text)).parsed();
 ${FAKE_WORKER}
 Element.prototype.setPointerCapture = () => {};
 Element.prototype.releasePointerCapture = () => {};

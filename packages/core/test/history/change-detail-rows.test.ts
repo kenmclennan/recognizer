@@ -8,14 +8,15 @@ const documentOf = (text: string): unknown => {
     return undefined;
   }
 };
-const parseCommitDetail = (text: string | null) => CommitMessage.parse(text);
-const parseBranchTip = (text: string | null) => CommitMessage.tip(text);
+const parseCommitDetail = (text: string | null) =>
+  CommitMessage.of(text).detail();
+const parseBranchTip = (text: string | null) => CommitMessage.of(text).tip();
 const parsePullDetail = (reply: { status: string; text: string } | null) =>
-  PullRequests.detail(
+  PullRequests.ofReply(
     reply === null
       ? null
       : { status: reply.status, document: documentOf(reply.text) },
-  );
+  ).detail();
 
 const US = "\u001f";
 const reply = (value: unknown, status = "ok") => ({

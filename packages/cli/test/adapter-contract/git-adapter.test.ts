@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
 import { GitAdapter } from "../../src/adapters/git/git-adapter.js";
 
-const parseNameStatus = (stdout: string) => NameStatus.parse(stdout);
+const parseNameStatus = (stdout: string) => NameStatus.of(stdout).entries();
 
 import { nodeIo } from "../../src/cli.js";
 
