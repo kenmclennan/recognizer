@@ -86,9 +86,9 @@ describe("core names no built-in plugin by its short name", () => {
     expect(check(root, { "src/listed.ts": 1 }).stale).toEqual([]);
   });
 
-  it("a baseline line is read as a path and a count", () => {
+  it("a baseline lists a path once per hit", () => {
     const root = tree({
-      "baseline.txt": "# comment\nsrc/a.ts: 3\n\nsrc/b/c.ts: 1\n",
+      "baseline.txt": "# comment\nsrc/a.ts\nsrc/a.ts\n\nsrc/b/c.ts\nsrc/a.ts\n",
     });
 
     expect(readBaseline(join(root, "baseline.txt"))).toEqual({

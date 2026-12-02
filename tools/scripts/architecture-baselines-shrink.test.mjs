@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import {
+  baselinePaths,
   entryCount,
   grownBaselines,
 } from "./architecture-baselines-shrink.mjs";
@@ -52,6 +53,35 @@ describe("architecture baselines only shrink", () => {
     expect(entryCount(head)).toBe(2);
     expect(grownBaselines([{ path: PATH, base: text(A, B), head }])).toEqual(
       [],
+    );
+  });
+
+  it("counts a per-file count line as that many entries, so a base in that format compares with one entry per line", () => {
+    const base = text("src/a.ts: 2", "src/b.ts: 1");
+    const head = text("src/a.ts", "src/a.ts", "src/b.ts");
+
+    expect(entryCount(base)).toBe(3);
+    expect(grownBaselines([{ path: PATH, base, head }])).toEqual([]);
+    expect(
+      grownBaselines([{ path: PATH, base, head: text(head, "src/c.ts") }]),
+    ).toEqual([`${PATH} grew from 3 to 4 entries`]);
+  });
+
+  it("covers every ratchet baseline in the repository", () => {
+    expect(baselinePaths()).toEqual(
+      expect.arrayContaining([
+        "packages/app/test/unit/behaviour-wiring-baseline.txt",
+        "packages/app/test/unit/no-child-process-baseline.txt",
+        "packages/app/test/unit/no-wall-clock-wait-baseline.txt",
+        "packages/cli/test/behaviour-wiring-baseline.txt",
+        "packages/cli/test/no-child-process-baseline.txt",
+        "packages/cli/test/no-wall-clock-wait-baseline.txt",
+        "packages/cli/test/path-boundary-baseline.txt",
+        "packages/core/test/architecture/forbidden-names-baseline.txt",
+        "packages/core/test/fake-contracts-baseline.txt",
+        "packages/core/test/no-plugin-short-names-baseline.txt",
+        "packages/core/test/no-wall-clock-wait-baseline.txt",
+      ]),
     );
   });
 

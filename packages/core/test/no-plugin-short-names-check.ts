@@ -37,17 +37,17 @@ export function readBaseline(path: string): Record<string, number> {
     return {};
   }
 
-  return Object.fromEntries(
-    readFileSync(path, "utf8")
-      .split("\n")
-      .map((line) => line.trim())
-      .filter((line) => line !== "" && !line.startsWith("#"))
-      .map((line) => {
-        const at = line.lastIndexOf(":");
+  const counts: Record<string, number> = {};
 
-        return [line.slice(0, at).trim(), Number(line.slice(at + 1).trim())];
-      }),
-  );
+  for (const line of readFileSync(path, "utf8").split("\n")) {
+    const entry = line.trim();
+
+    if (entry !== "" && !entry.startsWith("#")) {
+      counts[entry] = (counts[entry] ?? 0) + 1;
+    }
+  }
+
+  return counts;
 }
 
 export function checkShortNames(options: {
