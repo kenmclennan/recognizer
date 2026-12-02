@@ -607,7 +607,8 @@ export async function appRoot(options: AppRootOptions = {}) {
   vi.resetModules();
 
   const { composeApp } = await import("../src/app-root");
-  const view = recordingView();
+  const { editorSource } = await import("../src/editor-source");
+  const view = recordingView(editorSource);
   const app = composeApp(view);
 
   const assignFolder = () => {

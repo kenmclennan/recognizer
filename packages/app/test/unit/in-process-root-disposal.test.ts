@@ -53,8 +53,49 @@ describe("a disposed in-process root", () => {
     expect(at).toBe(second.io.timers.now());
     expect(first.io.timers.now()).toBeGreaterThan(at);
 
-    await first.service.signal(50);
+    await first.service.call("scan.status", { repository: first.repository });
 
     expect(Date.now()).toBe(at);
+  });
+
+  it("refuses a signal", async () => {
+    const root = await inProcessAppRoot({});
+
+    await afterOpen(root);
+
+    const clock = root.io.timers.now();
+
+    disposeRoots();
+
+    await expect(root.service.signal(50)).rejects.toThrow(
+      "the in-process root is disposed",
+    );
+    expect(root.io.timers.now()).toBe(clock);
+  });
+
+  it("ends a waiting loop without another round", async () => {
+    const root = await inProcessAppRoot({});
+
+    await afterOpen(root);
+
+    let rounds = 0;
+    const waiting = untilHolds(root.service, () => {
+      rounds += 1;
+
+      return rounds > 2 ? true : undefined;
+    }).then(
+      () => null,
+      (error: unknown) => error,
+    );
+
+    disposeRoots();
+
+    const ended = await waiting;
+
+    expect(ended).toBeInstanceOf(Error);
+    expect((ended as Error).message).toContain(
+      "the in-process root is disposed",
+    );
+    expect(rounds).toBe(1);
   });
 });

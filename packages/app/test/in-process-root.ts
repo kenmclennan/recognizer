@@ -426,6 +426,10 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
       return reply as Line;
     },
     signal: async (ms: number) => {
+      if (disposed) {
+        throw new Error("the in-process root is disposed: signal refused");
+      }
+
       await root.advance(ms);
       flush();
       await new Promise<void>((resolve) => setTimeout(resolve, 0));

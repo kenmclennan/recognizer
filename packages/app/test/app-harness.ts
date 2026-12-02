@@ -4,7 +4,6 @@ import type { AppView, ExplorerRequest } from "../src/app-root";
 import type { Selection } from "../src/canvas-state";
 import { openInEditor } from "../src/editor-open";
 import type { EditorPort } from "../src/editor-port";
-import { editorSource } from "../src/editor-source";
 import type { Explorer, ScanHost } from "../src/explorer";
 import type { FooterView } from "../src/footer-view";
 import type { HoldingView } from "../src/holding-view";
@@ -163,9 +162,7 @@ export type RecordingView = AppView & {
   rows(): Promise<ReturnType<typeof rowSensors>>;
 };
 
-export function recordingView(
-  editor: EditorPort = editorSource,
-): RecordingView {
+export function recordingView(editor: EditorPort): RecordingView {
   const counts: string[] = [];
   const scanLines: (string | null)[] = [];
   const messages: { text: string; isError: boolean }[] = [];
