@@ -1,8 +1,5 @@
-import type { Finding } from "../../domain/finding.js";
-import type { Repository } from "../../domain/repository.js";
-import type { Measured } from "../../domain/scan-plan.js";
-import type { SensorFindings } from "../../domain/sensor-findings.js";
-import { splitFindings } from "../analysis/split-findings.js";
+import type { Repository } from "./repository.js";
+import type { Measured } from "./scan-plan.js";
 
 export type { Measured };
 
@@ -92,15 +89,13 @@ export function documentFreshness(
   };
 }
 
-export function splitDocument(
-  repository: Repository,
-  document: SensorFindings,
-  tests: string | null,
-): { shown: Finding[]; hidden: Finding[] } {
-  const { current, hidden } = splitFindings(
-    document,
-    buildFreshness(repository, tests),
-  );
+export function measuredWithin(
+  freshness: Pick<DocumentFreshness, "current">,
+  covered: ReadonlySet<string> | null,
+): string[] {
+  if (covered === null) {
+    return [...freshness.current];
+  }
 
-  return { shown: current, hidden };
+  return freshness.current.filter((file) => covered.has(file));
 }

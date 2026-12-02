@@ -1,5 +1,6 @@
 import type { Finding } from "../finding.js";
 import { importText, ruleText } from "../finding-text.js";
+import type { FindingAcceptance } from "../sensor-result.js";
 import type { Violation } from "../violation.js";
 import type {
   BaselineEntry,
@@ -95,6 +96,12 @@ export function narrowViolationRecord(
       .join("; "),
     dependencies: kept,
   });
+}
+
+export function baselineAcceptance(
+  accepted: ReadonlySet<string>,
+): FindingAcceptance {
+  return { narrow: (finding) => narrowViolationRecord(finding, accepted) };
 }
 
 export function isIdEntry(entry: BaselineEntry): entry is IdEntry {

@@ -1,7 +1,7 @@
+import { buildFreshness } from "../../domain/freshness.js";
 import type { Repository } from "../../domain/repository.js";
 import { ResultFreshness } from "../../domain/run/result-freshness.js";
 import type { ResultEntry } from "../../domain/run/result-set.js";
-import { buildFreshness } from "../sensing/freshness.js";
 import {
   freshnessScope,
   sensorFreshness,

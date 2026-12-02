@@ -1,15 +1,16 @@
 import { join } from "node:path";
 import {
+  baselineAcceptance,
+  buildFreshness,
   documentFreshness,
   measuredFiles,
   moduleStandings,
   Repository,
   type SensorFindings,
   type SensorFindingsHeader,
+  SensorResult,
   selectionStandings,
-  splitDocument,
   suiteStandings,
-  visibleFindings,
   worstDisc,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
@@ -52,7 +53,9 @@ describe("results.read answers each document's freshness and split", () => {
       ...(document.tests === undefined ? {} : { tests: document.tests }),
     };
     const freshness = documentFreshness(Repository.empty, measured, TESTS);
-    const split = splitDocument(Repository.empty, document, TESTS);
+    const split = SensorResult.of(document).split(
+      buildFreshness(Repository.empty, TESTS),
+    );
 
     expect(document.findings.length).toBeGreaterThan(0);
     expect(held.freshness).toEqual(freshness);
@@ -447,7 +450,12 @@ describe("results.read answers each plugin's visible findings and each module's 
         published: [],
       }),
     );
-    expect(held.visible).toEqual(visibleFindings(held.shown, new Set()));
+    expect(held.visible).toEqual(
+      SensorResult.of({ ...held.findings, findings: held.shown }).visible(
+        { valid: () => true, current: () => true },
+        baselineAcceptance(new Set()),
+      ),
+    );
     await root.close();
   });
 

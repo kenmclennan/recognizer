@@ -1,4 +1,6 @@
 import {
+  baselineAcceptance,
+  buildFreshness,
   type DocumentFreshness,
   documentFreshness,
   type Finding,
@@ -11,8 +13,7 @@ import {
   type Principle,
   type Repository,
   type SensorFindings,
-  splitDocument,
-  visibleFindings,
+  SensorResult,
 } from "@recognizer/core";
 
 type Measuring = {
@@ -45,9 +46,9 @@ export function visibleFor(
   const visible: Record<string, Finding[]> = {};
 
   for (const document of documents) {
-    visible[document.sensor.name] = visibleFindings(
-      splitDocument(repository, document, tests).shown,
-      accepted,
+    visible[document.sensor.name] = SensorResult.of(document).visible(
+      buildFreshness(repository, tests),
+      baselineAcceptance(accepted),
     );
   }
 
@@ -70,7 +71,7 @@ export function splitFor(
     const name = document.sensor.name;
 
     split[name] = {
-      ...splitDocument(repository, document, tests),
+      ...SensorResult.of(document).split(buildFreshness(repository, tests)),
       visible: visible[name] ?? [],
     };
   }

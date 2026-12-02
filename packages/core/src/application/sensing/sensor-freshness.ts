@@ -1,6 +1,6 @@
+import type { Freshness } from "../../domain/freshness.js";
 import type { Repository } from "../../domain/repository.js";
 import type { Measured } from "../../domain/scan-plan.js";
-import type { Freshness } from "./freshness.js";
 
 export type SensorFreshness =
   | { kind: "never-run" }
