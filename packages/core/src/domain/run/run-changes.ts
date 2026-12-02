@@ -1,41 +1,27 @@
+import type { Diagnosis } from "../diagnosis.js";
 import {
-  type Diagnosis,
-  type PluginRunView,
+  type PluginEnd,
+  pluginBegan,
+  pluginEnded,
   pluginEndOf,
-  type RunView,
-} from "@recognizer/core";
-import { began } from "./scan-progress";
+  pluginFailureReason,
+} from "./plugin-outcome.js";
+import type { PluginRunView } from "./plugin-run.js";
+import type { RunView } from "./run.js";
 
 export type RunChange =
   | { kind: "describe-started"; total: number }
   | { kind: "described" }
-  | {
-      kind: "describe-ended";
-      outcome: "ok" | "failed" | "stopped";
-      reason: string;
-    }
+  | { kind: "describe-ended"; outcome: PluginEnd; reason: string }
   | { kind: "sense-started"; name: string }
   | {
       kind: "sense-ended";
       name: string;
-      outcome: "ok" | "failed" | "stopped";
+      outcome: PluginEnd;
       reason: string;
       diagnosis: Diagnosis | null;
     }
-  | {
-      kind: "extract-ended";
-      name: string;
-      outcome: "ok" | "failed" | "stopped";
-      reason: string;
-    };
-
-function ended(plugin: PluginRunView): boolean {
-  return (
-    plugin.state === "finished" ||
-    plugin.state === "failed" ||
-    plugin.state === "stopped"
-  );
-}
+  | { kind: "extract-ended"; name: string; outcome: PluginEnd; reason: string };
 
 function describeChanges(
   before: PluginRunView | undefined,
@@ -43,9 +29,9 @@ function describeChanges(
   run: RunView,
 ): RunChange[] {
   const changes: RunChange[] = [];
-  const wasStarted = before !== undefined && began(before);
+  const wasStarted = before !== undefined && pluginBegan(before);
 
-  if (began(after) && !wasStarted) {
+  if (pluginBegan(after) && !wasStarted) {
     changes.push({
       kind: "describe-started",
       total: after.progress?.total ?? 0,
@@ -60,12 +46,11 @@ function describeChanges(
     changes.push({ kind: "described" });
   }
 
-  if (ended(after) && !(before !== undefined && ended(before))) {
+  if (pluginEnded(after) && !(before !== undefined && pluginEnded(before))) {
     changes.push({
       kind: "describe-ended",
       outcome: pluginEndOf(after, run),
-      reason:
-        after.failure?.reason ?? after.tally?.firstFailure?.reason ?? "failed",
+      reason: pluginFailureReason(after),
     });
   }
 
@@ -92,8 +77,8 @@ export function runChangesBetween(
 
   for (const plugin of after.plugins) {
     const was = previous.get(`${plugin.phase}:${plugin.name}`);
-    const wasStarted = was !== undefined && began(was);
-    const wasEnded = was !== undefined && ended(was);
+    const wasStarted = was !== undefined && pluginBegan(was);
+    const wasEnded = was !== undefined && pluginEnded(was);
 
     if (plugin.phase === "describe") {
       changes.push(...describeChanges(was, plugin, after));
@@ -102,16 +87,16 @@ export function runChangesBetween(
     }
 
     if (plugin.phase === "sense") {
-      if (began(plugin) && !wasStarted) {
+      if (pluginBegan(plugin) && !wasStarted) {
         changes.push({ kind: "sense-started", name: plugin.name });
       }
 
-      if (ended(plugin) && !wasEnded) {
+      if (pluginEnded(plugin) && !wasEnded) {
         changes.push({
           kind: "sense-ended",
           name: plugin.name,
           outcome: pluginEndOf(plugin, after),
-          reason: plugin.failure?.reason ?? "failed",
+          reason: pluginFailureReason(plugin),
           diagnosis: plugin.failure?.diagnosis ?? null,
         });
       }
@@ -119,12 +104,12 @@ export function runChangesBetween(
       continue;
     }
 
-    if (ended(plugin) && !wasEnded) {
+    if (pluginEnded(plugin) && !wasEnded) {
       changes.push({
         kind: "extract-ended",
         name: plugin.name,
         outcome: pluginEndOf(plugin, after),
-        reason: plugin.failure?.reason ?? "failed",
+        reason: pluginFailureReason(plugin),
       });
     }
   }

@@ -11,12 +11,28 @@ export type PluginEnd = "ok" | "failed" | "stopped";
 
 const DESCRIBE_OUTCOME_KEY = "describe";
 
-function ended(plugin: PluginRunView): boolean {
+export function pluginBegan(plugin: PluginRunView): boolean {
+  return (
+    plugin.state === "running" ||
+    plugin.state === "finished" ||
+    plugin.state === "failed" ||
+    (plugin.state === "stopped" &&
+      (plugin.progress !== null || plugin.stage !== null))
+  );
+}
+
+export function pluginEnded(plugin: PluginRunView): boolean {
   return (
     plugin.state === "finished" ||
     plugin.state === "failed" ||
     plugin.state === "stopped"
   );
+}
+
+export function pluginFailureReason(plugin: PluginRunView): string {
+  return plugin.phase === "describe"
+    ? (plugin.failure?.reason ?? plugin.tally?.firstFailure?.reason ?? "failed")
+    : (plugin.failure?.reason ?? "failed");
 }
 
 function plainEnd(plugin: PluginRunView): PluginEnd {
@@ -69,13 +85,13 @@ export function outcomesAfter(
   );
 
   for (const plugin of after.plugins) {
-    if (plugin.phase === "extract" || !ended(plugin)) {
+    if (plugin.phase === "extract" || !pluginEnded(plugin)) {
       continue;
     }
 
     const was = previous.get(`${plugin.phase}:${plugin.name}`);
 
-    if (was !== undefined && ended(was)) {
+    if (was !== undefined && pluginEnded(was)) {
       continue;
     }
 
@@ -93,15 +109,11 @@ export function outcomesAfter(
       continue;
     }
 
-    const reason =
-      plugin.phase === "describe"
-        ? (plugin.failure?.reason ??
-          plugin.tally?.firstFailure?.reason ??
-          "failed")
-        : (plugin.failure?.reason ?? "failed");
-
     next[key] = {
-      failure: { reason, diagnosis: plugin.failure?.diagnosis ?? null },
+      failure: {
+        reason: pluginFailureReason(plugin),
+        diagnosis: plugin.failure?.diagnosis ?? null,
+      },
       finishedAt: at,
     };
   }

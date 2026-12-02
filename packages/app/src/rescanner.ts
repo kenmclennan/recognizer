@@ -3,8 +3,11 @@ import {
   type Diagnosis,
   type EarlierFailure,
   type PluginOutcome,
+  pluginEnded,
+  type RunChange,
   type RunningWork,
   type RunView,
+  runChangesBetween,
 } from "@recognizer/core";
 import {
   IDLE_POLL_MS,
@@ -17,7 +20,6 @@ import type { ScanOrigin } from "./footer-scan";
 import { loadedUnchanged, sameStructure } from "./loaded-unchanged";
 import type { MessageAction, MessageInput } from "./message-tray";
 import { activityOf } from "./repository-state-model";
-import { type RunChange, runChangesBetween } from "./run-snapshot-events";
 import type { PlannedRun } from "./scan-freshness";
 import type { Loaded } from "./scan-loading";
 import {
@@ -125,12 +127,7 @@ export function caughtUp(view: RunView | null, scan: ScanRunRecord): boolean {
     (candidate) => candidate.phase === "sense" && candidate.name === sensor,
   );
 
-  return (
-    plugin === undefined ||
-    plugin.state === "finished" ||
-    plugin.state === "failed" ||
-    plugin.state === "stopped"
-  );
+  return plugin === undefined || pluginEnded(plugin);
 }
 
 function failureText(result: ScanRunResult): string | null {
