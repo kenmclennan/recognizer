@@ -444,6 +444,34 @@ export type AppRootOptions = {
   sensors?: boolean;
 };
 
+export type RootService = Pick<
+  Serve,
+  "lines" | "started" | "child" | "scratch" | "call"
+> & { signal(ms: number): Promise<void> };
+
+function rootService(serve: Serve): { handle: RootService; dispose(): void } {
+  let disposed = false;
+
+  return {
+    handle: {
+      lines: serve.lines,
+      started: serve.started,
+      child: serve.child,
+      scratch: serve.scratch,
+      call: (op, args) => serve.call(op, args),
+      signal: (ms) =>
+        disposed
+          ? Promise.reject(
+              new Error("the app root is disposed: signal refused"),
+            )
+          : serve.signal(ms),
+    },
+    dispose: () => {
+      disposed = true;
+    },
+  };
+}
+
 export async function appRoot(options: AppRootOptions = {}) {
   const unreadable = makeTempDir("app-root-unreadable-");
   const repository = makeTempDir("app-root-repository-");
@@ -530,7 +558,8 @@ export async function appRoot(options: AppRootOptions = {}) {
   }
 
   const path = isolatedPath(unreadable, plugins);
-  const service = own ? new Serve(plugins) : await sharedServe();
+  const serve = own ? new Serve(plugins) : await sharedServe();
+  const { handle: service, dispose } = rootService(serve);
   const finish = () => {
     chmodSync(unreadable, 0o755);
     rmSync(unreadable, { recursive: true, force: true });
@@ -543,18 +572,20 @@ export async function appRoot(options: AppRootOptions = {}) {
   const rootBridge = createBridge();
   const adopted = { count: 0 };
 
-  service.attach(rootBridge);
+  serve.attach(rootBridge);
 
   if (own) {
     cleanups.push(() => {
-      service.stop();
+      dispose();
+      serve.stop();
       finish();
       bindBridge(bridge);
     });
   } else {
     onTestFinished(() => {
+      dispose();
       finish();
-      service.detach(rootBridge);
+      serve.detach(rootBridge);
       bindBridge(bridge);
     });
   }
