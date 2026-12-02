@@ -38,7 +38,7 @@ export interface FindingsFile {
   commit: string;
   settings: Record<string, unknown>;
   inputs: Record<string, string>;
-  findings: { id: string; kind: string }[];
+  findings: { id: string; kind: string; principle: string }[];
   unmeasured_parts?: { part: string; reason: string }[];
 }
 

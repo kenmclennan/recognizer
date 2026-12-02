@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readdirSync } from "node:fs";
-import { dirname, join, sep } from "node:path";
+import { basename, dirname, join, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
@@ -39,7 +39,7 @@ function scannedFiles(root: string): string[] {
 
   return (readdirSync(root, { recursive: true }) as string[]).filter((path) => {
     const parts = path.split(sep);
-    const name = parts[parts.length - 1];
+    const name = basename(path);
 
     return (
       listed.has(parts.join("/")) &&

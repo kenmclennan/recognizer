@@ -58,3 +58,32 @@ test("core and the CLI type-check their test tree before their tests run", () =>
   );
   expect(cli.indexOf("npm run build")).toBeGreaterThanOrEqual(0);
 });
+
+const PLUGIN_PACKAGES = [
+  "packages/scanners/typescript",
+  "packages/describers/claude",
+  "packages/sensor-structure",
+];
+
+test("the scanner, describer and structure sensor test tsconfigs include the test tree and emit nothing", () => {
+  for (const pkg of PLUGIN_PACKAGES) {
+    const config = readJson<Tsconfig>(`${pkg}/tsconfig.test.json`);
+
+    expect(config.extends).toBe("./tsconfig.json");
+    expect(config.include).toContain("src");
+    expect(config.include).toContain("test");
+    expect(config.compilerOptions?.noEmit).toBe(true);
+    expect(config.compilerOptions?.incremental).toBe(false);
+  }
+});
+
+test("the scanner, describer and structure sensor type-check their test tree after their own build", () => {
+  for (const pkg of PLUGIN_PACKAGES) {
+    const parts = pretestParts(`${pkg}/package.json`);
+
+    expect(parts).toContain("npm run build");
+    expect(parts.indexOf("tsc -p tsconfig.test.json")).toBeGreaterThan(
+      parts.indexOf("npm run build"),
+    );
+  }
+});

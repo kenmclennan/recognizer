@@ -5,14 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
 import { scan } from "../src/index.js";
-import {
-  makeTree,
-  REPO,
-  readJson,
-  runBin,
-  scanTree,
-  validate,
-} from "./helpers.js";
+import { makeTree, REPO, runBin, scanTree, validate } from "./helpers.js";
 
 describe("skip rules", () => {
   it("keeps only unskipped files", () => {
@@ -67,9 +60,11 @@ describe("skip rules", () => {
 });
 
 describe("selection parity", () => {
-  const parity = readJson(join(REPO, "fixtures/selection-parity.json")) as {
+  const parity: {
     typescript: { tree: string[]; accepted: string[] };
-  };
+  } = JSON.parse(
+    readFileSync(join(REPO, "fixtures/selection-parity.json"), "utf8"),
+  );
 
   it("reads exactly the files the shared parity tree accepts", () => {
     const tree = Object.fromEntries(

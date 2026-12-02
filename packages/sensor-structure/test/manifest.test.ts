@@ -438,7 +438,7 @@ describe("the manifest verb", () => {
     expect(kinds.sort()).toEqual(Object.keys(cited).sort());
 
     for (const kind of kinds) {
-      for (const id of cited[kind]) {
+      for (const id of cited[kind] ?? []) {
         expect(declared).toContain(id);
       }
     }

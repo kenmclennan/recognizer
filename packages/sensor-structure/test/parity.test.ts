@@ -35,7 +35,7 @@ describe.skipIf(!HAS_UV)("the structural sensor against core", () => {
       const plugin = sense(box, at);
 
       expect(plugin.status).toBe(0);
-      const bare = (findings: object[] | undefined) =>
+      const bare = (findings: Record<string, unknown>[] | undefined) =>
         (findings ?? []).map(
           ({ summary: _, ...rest }: Record<string, unknown>) => rest,
         );
