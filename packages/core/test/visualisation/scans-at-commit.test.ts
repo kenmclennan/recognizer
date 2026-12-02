@@ -160,7 +160,6 @@ describe("scansAtCommit", () => {
       mode: "incremental",
       sensors: null,
       describe: false,
-      analysis: true,
     });
   });
 });

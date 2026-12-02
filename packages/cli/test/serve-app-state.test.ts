@@ -114,7 +114,6 @@ describe("recognizer serve: app state", () => {
 
     expect(fresh.ok).toEqual({
       describe: false,
-      analysis: true,
       ticked: [],
       onlyView: false,
       remembered: false,
@@ -125,7 +124,6 @@ describe("recognizer serve: app state", () => {
     const written = await served.call("ticks.write", {
       repository: "/r",
       describe: true,
-      analysis: null,
       ticked: ["a"],
       onlyView: true,
       suites: null,
@@ -135,7 +133,6 @@ describe("recognizer serve: app state", () => {
     expect(written.ok).toBeNull();
     expect((await served.call("ticks.read", { repository: "/r" })).ok).toEqual({
       describe: true,
-      analysis: true,
       ticked: ["a"],
       onlyView: true,
       remembered: true,

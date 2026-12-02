@@ -347,7 +347,6 @@ describe("recognizer serve: starting a scan", () => {
       const started = await serve.call("scan.start", {
         repository: viaService,
         describe: false,
-        analysis: false,
         sense: [],
       });
 
@@ -391,7 +390,6 @@ describe("recognizer serve: stopping", () => {
         await serve.call("scan.start", {
           repository,
           describe: false,
-          analysis: false,
           sense: [],
         });
       }
@@ -423,7 +421,6 @@ describe("recognizer serve: stopping", () => {
         await serve.call("scan.start", {
           repository,
           describe: false,
-          analysis: false,
           sense: [],
         });
       }
@@ -524,7 +521,6 @@ describe("recognizer serve: stop by repository", () => {
       const started = await serve.call("scan.start", {
         repository,
         describe: false,
-        analysis: false,
         sense: [],
       });
 

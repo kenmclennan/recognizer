@@ -243,18 +243,6 @@ export function corePublishedSensors(): string[] {
   return names;
 }
 
-export function senseWithPublished(
-  named: string[],
-  analysis: boolean | undefined,
-): string[] {
-  return analysis === true
-    ? [
-        ...corePublishedSensors().filter((name) => !named.includes(name)),
-        ...named,
-      ]
-    : named;
-}
-
 export function corePublishesSensor(name: string): boolean {
   return corePublishedSensors().includes(name);
 }

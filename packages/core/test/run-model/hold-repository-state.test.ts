@@ -1454,7 +1454,6 @@ describe("repository state holder", () => {
   describe("expected planned figures", () => {
     function crapStart(): PendingStart {
       return {
-        analysis: false,
         describe: false,
         sense: ["crap"],
         planned: { crap: 40_000 },
@@ -1539,7 +1538,6 @@ describe("repository state holder", () => {
 
 describe("repository state holder running work", () => {
   const START: PendingStart = {
-    analysis: true,
     describe: false,
     sense: ["structure", "crap", "lint"],
     planned: null,
@@ -3104,7 +3102,6 @@ describe("repository state holder earlier failure", () => {
 
 describe("repository state holder start window", () => {
   const START: PendingStart = {
-    analysis: false,
     describe: false,
     sense: ["crap"],
     planned: { crap: 40_000 },

@@ -62,7 +62,6 @@ describe("a plan", () => {
     expect(union.intent).toEqual({
       describe: true,
       describeAll: false,
-      analysis: true,
       sense: ["crap", "mutation"],
       modules: ["a.py", "b.py", "c.py"],
     });
@@ -107,7 +106,6 @@ describe("a plan", () => {
     expect(plain.intent).toEqual({
       describe: false,
       describeAll: false,
-      analysis: true,
       sense: ["crap"],
       modules: null,
     });
@@ -130,7 +128,6 @@ describe("a plan", () => {
     expect(rescanned.intent).toEqual({
       describe: true,
       describeAll: true,
-      analysis: true,
       sense: ["crap", "mutation"],
       modules: ["a.py", "b.py"],
     });

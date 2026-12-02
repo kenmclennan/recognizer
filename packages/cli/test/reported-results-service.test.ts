@@ -157,7 +157,6 @@ describe("a stopped run through the service", () => {
         const full = await serve.call("scan.start", {
           repository: root,
           describe: false,
-          analysis: false,
           sense: ["crap"],
         });
 
@@ -185,7 +184,6 @@ describe("a stopped run through the service", () => {
         const stopping = await serve.call("scan.start", {
           repository: root,
           describe: false,
-          analysis: false,
           sense: ["crap"],
         });
 
@@ -235,7 +233,6 @@ describe("a stopped run through the service", () => {
         const started = await serve.call("scan.start", {
           repository: root,
           describe: false,
-          analysis: false,
           sense: ["crap"],
         });
 

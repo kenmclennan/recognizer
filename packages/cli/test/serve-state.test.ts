@@ -87,7 +87,6 @@ function start(root: ServeRoot, repository: string, sense: string[]) {
   return root.call("scan.start", {
     repository,
     describe: false,
-    analysis: false,
     sense,
   });
 }
@@ -101,7 +100,6 @@ function startPlanned(
   return root.call("scan.start", {
     repository,
     describe: false,
-    analysis: false,
     sense,
     ...(plannedMs === undefined ? {} : { plannedMs }),
   });
@@ -332,7 +330,6 @@ describe("serve repository state", () => {
     const started = await root.call("scan.start", {
       repository,
       describe: false,
-      analysis: false,
       sense: ["crap"],
       window: "w-9",
     });
@@ -1027,7 +1024,7 @@ describe("serve repository state", () => {
     const answer = (
       await root.call("scan.estimate", {
         repository,
-        intent: { describe: false, analysis: true, sense: ["structure"] },
+        intent: { describe: false, sense: ["structure"] },
         planWork: {},
         parts: [
           {
@@ -1053,7 +1050,6 @@ describe("serve repository state", () => {
     const { root } = typescriptScenario({ sensors: ["crap"] });
     const ticks = {
       describe: false,
-      analysis: true,
       ticked: null,
       armed: [],
       onlyView: false,
@@ -1209,7 +1205,6 @@ describe("serve repository watch poll", () => {
     const started = await root.call("scan.start", {
       repository,
       describe: false,
-      analysis: false,
       sense: ["crap"],
     });
 

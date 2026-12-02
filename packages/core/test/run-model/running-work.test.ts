@@ -50,7 +50,6 @@ function view(state: RunView["state"], plugins: PluginRunView[]): RunView {
 }
 
 const PENDING: PendingStart = {
-  analysis: true,
   describe: true,
   sense: ["structure", "crap", "lint"],
   planned: null,

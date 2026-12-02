@@ -25,7 +25,6 @@ export function scanOf(
 export function ticksOf(over: Partial<ScanTicks> = {}): ScanTicks {
   return {
     describe: false,
-    analysis: true,
     ticked: [],
     armed: [],
     onlyView: false,

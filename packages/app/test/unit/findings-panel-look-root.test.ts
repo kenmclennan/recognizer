@@ -177,7 +177,7 @@ const SCENARIOS = (): Record<string, LookScenario> => ({
       [findingsFile("lint")]: findingsDoc("lint", [violation]),
       [findingsFile("alpha")]: findingsDoc("alpha", [style], IDS, true),
     }),
-    ticks: { describe: false, analysis: false, ticked: ["alpha"] },
+    ticks: { describe: false, ticked: ["alpha"] },
   },
   fresh: made({
     [findingsFile("lint")]: findingsDoc("lint", [violation]),

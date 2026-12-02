@@ -4,7 +4,6 @@ import { createTickChanges } from "../../src/tick-changes";
 
 const START: ScanTicks = {
   describe: false,
-  analysis: true,
   ticked: null,
   armed: [],
   onlyView: false,

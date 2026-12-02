@@ -49,10 +49,6 @@ export function ticksOf(value: unknown): ScanTicks {
 
   return {
     describe: flagOf(given.describe, "ticks.describe"),
-    analysis:
-      given.analysis === undefined
-        ? true
-        : flagOf(given.analysis, "ticks.analysis"),
     ticked:
       given.ticked === null ? null : namesOf(given.ticked, "ticks.ticked"),
     armed: namesOf(given.armed, "ticks.armed"),
@@ -67,9 +63,8 @@ export function changeOf(value: unknown): TickChange {
 
   switch (given.kind) {
     case "describe":
-    case "analysis":
       return {
-        kind: given.kind,
+        kind: "describe",
         ticked: flagOf(given.ticked, "ticked"),
       };
     case "onlyView":

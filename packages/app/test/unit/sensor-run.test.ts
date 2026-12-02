@@ -204,7 +204,6 @@ tests:
         descriptions: descriptionsOf([], () => "missing"),
         ticks: {
           describe: false,
-          analysis: true,
           ticked: [],
           armed: [],
           onlyView: false,
@@ -383,7 +382,6 @@ tests:
         mode: "bring",
         ticks: {
           describe: false,
-          analysis: true,
           ticked: [],
           armed: ["crap"],
           onlyView: false,

@@ -171,7 +171,6 @@ function planned(
     plan: {
       describe,
       describeAll: false,
-      analysis: true,
       sense: ["structure", ...sense],
       modules: null,
     },

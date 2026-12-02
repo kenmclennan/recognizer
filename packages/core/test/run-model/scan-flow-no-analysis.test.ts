@@ -14,7 +14,6 @@ function request(overrides: Partial<ScanRequest> = {}): ScanRequest {
     mode: "full",
     sensors: null,
     describe: false,
-    analysis: true,
     ignoreRetiredConfig: false,
     invocation: ["scan"],
     ...overrides,
@@ -67,20 +66,11 @@ async function drain(scan: RunningScan) {
   return { events, outcome: await scan.outcome };
 }
 
-function shape(events: ScanEvent[]) {
-  return events.map((event) => ({
-    type: event.type,
-    name: "name" in event ? event.name : undefined,
-  }));
-}
-
 describe("a scan without the built-in analysis", () => {
   it("a scan emits no analysis event and runs structure through the sensor phase", async () => {
     const fakes = world(true);
     const run = await drain(
-      scanOver(fakes).start(
-        request({ sensors: [{ name: "structure" }], analysis: true }),
-      ),
+      scanOver(fakes).start(request({ sensors: [{ name: "structure" }] })),
     );
 
     expect(run.outcome).toEqual({ status: "finished" });
@@ -100,14 +90,6 @@ describe("a scan without the built-in analysis", () => {
         .flatMap((log) => log.phases ?? [])
         .map((p) => p.phase),
     ).not.toContain("analysis");
-
-    const again = await drain(
-      scanOver(world(true)).start(
-        request({ sensors: [{ name: "structure" }], analysis: false }),
-      ),
-    );
-
-    expect(shape(again.events)).toEqual(shape(run.events));
   });
 
   it("a scan naming structure with none registered refuses as an unknown sensor", async () => {

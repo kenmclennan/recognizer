@@ -46,7 +46,6 @@ export function requestFrom(
           ? options.sense
           : options.sense.map((name) => ({ name })),
       describe: options.describe,
-      analysis: true,
       ...(options.confirmAbove === undefined
         ? {}
         : { confirmAbove: options.confirmAbove }),

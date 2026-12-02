@@ -1,9 +1,8 @@
 import { resolve } from "node:path";
-import {
-  type DescribeIntent,
-  type PendingStart,
-  type ScanRequest,
-  senseWithPublished,
+import type {
+  DescribeIntent,
+  PendingStart,
+  ScanRequest,
 } from "@recognizer/core";
 import type { ScopeFiles } from "./scope-staging.js";
 import { ArgsError, suiteMap, text, textList } from "./wire.js";
@@ -71,11 +70,7 @@ export function parseStart(args: Record<string, unknown>): StartArguments {
     suited === undefined || Object.keys(suited).length === 0
       ? undefined
       : suited;
-  const named = textList(args, "sense") ?? [];
-  const sense = senseWithPublished(
-    named,
-    args.analysis === true ? true : undefined,
-  );
+  const sense = textList(args, "sense") ?? [];
   const confirmAbove =
     typeof args.confirmAbove === "number" && describe !== false
       ? args.confirmAbove

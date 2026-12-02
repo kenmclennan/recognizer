@@ -225,7 +225,6 @@ describe("results.read answers the files each document measured", () => {
     const started = await root.call("scan.start", {
       repository,
       describe: false,
-      analysis: false,
       sense: [],
     });
 
@@ -444,7 +443,6 @@ describe("results.read answers each plugin's visible findings and each module's 
     const started = await root.call("scan.start", {
       repository,
       describe: false,
-      analysis: false,
       sense: [],
     });
 

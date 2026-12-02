@@ -84,7 +84,6 @@ function planFor(
     const intent: ScanIntent = {
       describe: phases.describe,
       describeAll: true,
-      analysis: ticks.analysis,
       sense: phases.sense,
       modules: scope !== null && any ? scope : null,
       suites: ScanIntent.suitesForSense(phases.sense, phases.suites),
@@ -139,7 +138,6 @@ function planFor(
   const intent: ScanIntent = {
     describe,
     describeAll: false,
-    analysis: ticks.analysis,
     sense,
     modules: planModules,
     suites: ScanIntent.suitesForSense(sense, phases.suites),

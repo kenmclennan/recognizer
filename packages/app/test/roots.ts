@@ -441,7 +441,6 @@ export type AppRootOptions = {
   plugins?: string;
   repositoryFiles?: Record<string, string>;
   ticked?: string[];
-  analysis?: boolean;
   sensors?: boolean;
 };
 
@@ -593,7 +592,6 @@ export async function appRoot(options: AppRootOptions = {}) {
       case "read_scan_ticks":
         return {
           describe: false,
-          analysis: options.analysis ?? false,
           sensors: options.sensors ?? false,
           ticked: options.ticked ?? ["crap", "mutation"],
           remembered: true,

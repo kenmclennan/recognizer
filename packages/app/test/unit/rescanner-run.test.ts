@@ -895,7 +895,6 @@ describe("createRescanner", () => {
 
     other.send("scan.start", {
       repository: root.repository,
-      analysis: false,
       describe: "stale",
       sense: ["alpha"],
     });
@@ -3700,7 +3699,7 @@ describe("one fold of the run record", () => {
   const STOPPED: Scenario = {
     scripts: (gate) => ({ alpha: { gate } }),
     options: {},
-    commandLine: { describe: false, sense: ["alpha"] },
+    commandLine: { describe: false, sense: ["structure", "alpha"] },
     endsWith: null,
   };
 
@@ -3709,7 +3708,7 @@ describe("one fold of the run record", () => {
     "a finished run with a failed second sensor": {
       scripts: (gate) => ({ alpha: { gate }, beta: { fails: true } }),
       options: {},
-      commandLine: { describe: false, sense: ["alpha", "beta"] },
+      commandLine: { describe: false, sense: ["structure", "alpha", "beta"] },
       endsWith: /^Scan failed/,
     },
     "a run with a describe phase": {
@@ -3720,7 +3719,7 @@ describe("one fold of the run record", () => {
       },
       commandLine: {
         describe: "stale",
-        sense: ["alpha"],
+        sense: ["structure", "alpha"],
       },
       endsWith: /^Describe wrote/,
     },
@@ -3791,10 +3790,7 @@ describe("one fold of the run record", () => {
   async function viaCommandLine(scenario: Scenario) {
     const { root, host, adopts, since, gate } = await open(scenario);
 
-    const other = startExternal(root, {
-      analysis: true,
-      ...scenario.commandLine,
-    });
+    const other = startExternal(root, scenario.commandLine);
 
     await untilTogether(root, other, () =>
       host.runState().started === "alpha" ? true : undefined,
@@ -5721,7 +5717,6 @@ describe("external while a start awaits its attach reply", () => {
       repository: root.repository,
       window: "w-2",
       describe: false,
-      analysis: false,
       sense: ["alpha"],
     });
     await reaches(root, () =>
@@ -5795,7 +5790,6 @@ describe("an attached result against the scan's own record", () => {
     await other.advance(2000);
     other.send("scan.start", {
       repository: root.repository,
-      analysis: false,
       describe: false,
       sense: ["alpha"],
     });

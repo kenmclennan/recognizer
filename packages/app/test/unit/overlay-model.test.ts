@@ -112,7 +112,6 @@ const panel = (sensors: PanelInput["sensors"]) =>
     descriptions: descriptionsOf(["a.py", "b.py"], () => "current"),
     ticks: {
       describe: false,
-      analysis: true,
       ticked: [],
       armed: [],
       onlyView: false,
@@ -1172,7 +1171,6 @@ describe("freshnessNote against the Scan panel model", () => {
         descriptions: descriptionsOf(["a.py"], () => "current"),
         ticks: {
           describe: false,
-          analysis: true,
           ticked: [],
           armed: [],
           onlyView: true,

@@ -5,7 +5,6 @@ export type SuiteRef = { name: string; language: string };
 export type ScanIntent = {
   describe: boolean;
   describeAll: boolean;
-  analysis?: boolean;
   sense: string[];
   modules: string[] | null;
   suites?: Record<string, string[]>;
