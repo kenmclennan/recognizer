@@ -9,6 +9,8 @@ import {
   type HealthDisc,
   type ModuleStanding,
   moduleStandings,
+  type SelectionStandings,
+  selectionStandings,
 } from "../../domain/module-standing.js";
 import type { PolicyRule } from "../../domain/policy-rule.js";
 import type { Principle } from "../../domain/principles.js";
@@ -30,10 +32,6 @@ import {
   acceptedBaseline,
 } from "../history/accepted-baseline.js";
 import { measuredFiles } from "../sensing/measured-files.js";
-import {
-  type SelectionStandings,
-  selectionStandings,
-} from "../sensing/selection-standing.js";
 import { type SuiteStanding, suiteStandings } from "../sensing/suite-state.js";
 
 export interface PluginResults {
