@@ -1,7 +1,8 @@
+import type { FindingGroupModel, GroupHelp } from "@recognizer/core";
 import { button, el } from "./dom";
 import type { CardModel, CardRowModel } from "./finding-card";
 import { shortName } from "./finding-sentence";
-import type { FindingGroupModel, GroupHelp } from "./findings-groups";
+import type { FindingRow } from "./findings-order";
 import { icon } from "./icons";
 
 export type FindingRowActions = {
@@ -24,7 +25,7 @@ export type FindingsPanelModel = {
   } | null;
   noPolicy: boolean;
   groups: {
-    group: FindingGroupModel;
+    group: FindingGroupModel<FindingRow>;
     open: boolean;
     cards: CardModel[];
     none: boolean;
@@ -256,7 +257,7 @@ function infoControl(
 }
 
 export function buildFindingGroup(
-  group: FindingGroupModel,
+  group: FindingGroupModel<FindingRow>,
   open: boolean,
   cards: CardModel[],
   state: {

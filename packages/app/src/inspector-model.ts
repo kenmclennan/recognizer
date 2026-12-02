@@ -1,7 +1,9 @@
 import {
   type Dependency,
   File,
+  type FindingGroupModel,
   Folder,
+  groupsOf,
   type Member,
   type Repository,
   type SelectionStanding,
@@ -16,7 +18,6 @@ import {
 import { type Counts, type Line, lastSegment, under } from "./canvas-graph";
 import type { Selection } from "./canvas-state";
 import type { FindingCatalog } from "./finding-catalog";
-import { type FindingGroupModel, groupsOf } from "./findings-groups";
 import type { FindingRow } from "./findings-order";
 import type { Compaction } from "./folder-compaction";
 import {
@@ -189,7 +190,7 @@ export type Row =
       kind: "finding-group";
       catalog: FindingCatalog;
       key: string;
-      group: FindingGroupModel;
+      group: FindingGroupModel<FindingRow>;
       open: boolean;
     };
 

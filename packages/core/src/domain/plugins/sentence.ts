@@ -1,3 +1,5 @@
+import { matchKind } from "../finding-groups.js";
+
 export type Condition =
   | { has: string }
   | { path: string; is: string }
@@ -48,33 +50,6 @@ const FORMATS = [
   "max",
 ];
 const OLD_FORMATS = new Set(["short", "num", "whole", "percent", "plural"]);
-
-export function matchKind(
-  entryKind: string,
-  recordKind: string,
-): Record<string, string> | null {
-  const wanted = entryKind.split(".");
-  const actual = recordKind.split(".");
-
-  if (wanted.length !== actual.length) {
-    return null;
-  }
-
-  const bindings: Record<string, string> = {};
-
-  for (const [index, segment] of wanted.entries()) {
-    const value = actual[index] as string;
-    const placeholder = /^<([a-z][a-z0-9_]*)>$/.exec(segment);
-
-    if (placeholder !== null) {
-      bindings[placeholder[1] as string] = value;
-    } else if (segment !== value) {
-      return null;
-    }
-  }
-
-  return bindings;
-}
 
 function present(value: unknown): boolean {
   return value !== undefined && value !== null;
