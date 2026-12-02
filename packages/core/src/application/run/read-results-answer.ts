@@ -4,6 +4,8 @@ import {
   buildFreshness,
   type DocumentFreshness,
 } from "../../domain/freshness.js";
+import { Baseline } from "../../domain/history/baseline.entity.js";
+import type { BaselineRepository } from "../../domain/history/baseline.repository.js";
 import {
   folderStandings,
   type HealthDisc,
@@ -25,12 +27,12 @@ import {
 import { reportedMs } from "../../domain/run/working-result.js";
 import type { RunLogRepository } from "../../domain/run-log-repository.js";
 import type { SensorFindingsHeader } from "../../domain/sensor-findings.js";
-import { SensorResult } from "../../domain/sensor-result.js";
-import type { SensorsInEffect } from "../analysis/sensors-in-effect.js";
 import {
-  type AcceptedBaselinePorts,
-  acceptedBaseline,
-} from "../history/accepted-baseline.js";
+  type FindingAcceptance,
+  SensorResult,
+} from "../../domain/sensor-result.js";
+import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
+import type { SensorsInEffect } from "../analysis/sensors-in-effect.js";
 import { measuredFiles } from "../sensing/measured-files.js";
 import { type SuiteStanding, suiteStandings } from "../sensing/suite-state.js";
 
@@ -62,13 +64,12 @@ export interface ResultsAnswer {
 export interface ReadResultsAnswerPorts {
   findings: Pick<FindingsRepository, "readAll" | "readOverlays">;
   runLog: Pick<RunLogRepository, "recent">;
-  baselines: AcceptedBaselinePorts;
+  baselines: BaselineRepository;
   catalog: SensorsInEffect;
 }
 
 export interface ResultsRequest {
   root: string;
-  baselinePath: string;
   state: RepositoryState;
   structure: Repository;
   tests: string | null;
@@ -108,7 +109,13 @@ export function readResultsAnswer(
     return plugins[name] as PluginResults;
   };
 
-  const accepted = acceptedBaseline(ports.baselines, request.baselinePath);
+  let accepted: FindingAcceptance;
+
+  try {
+    accepted = ports.baselines.load(RepositoryRoot.of(root)).acceptance();
+  } catch {
+    accepted = Baseline.accepting(new Set());
+  }
 
   for (const one of ports.findings.readAll(root)) {
     const held = entry(one.name);

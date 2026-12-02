@@ -37,6 +37,10 @@ export class CommitId {
     return CommitId.isFull(text) ? text.slice(0, CommitId.SHORT_LENGTH) : text;
   }
 
+  isFull(): boolean {
+    return CommitId.FULL.test(this.value);
+  }
+
   short(): string {
     return this.value.slice(0, CommitId.SHORT_LENGTH);
   }

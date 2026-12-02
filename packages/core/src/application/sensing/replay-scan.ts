@@ -1,3 +1,4 @@
+import type { BaselineFlags } from "../../domain/history/baseline-report.value-object.js";
 import { InvalidRequest } from "../../domain/invalid-request.js";
 import type { PhaseRecorder } from "../../domain/phase-recorder.js";
 import type { PolicyRule } from "../../domain/policy-rule.js";
@@ -13,7 +14,6 @@ import {
   type CheckReportPorts,
   reportOver,
 } from "../analysis/check-repository.js";
-import type { BaselineFlags } from "../history/settle-baseline.js";
 import type { SensingPorts } from "./internal/sensing-ports.js";
 import { planSensors } from "./plan-sensors.js";
 import type { ScanStaging } from "./ports/scan-staging.js";
@@ -39,7 +39,7 @@ export interface ReplayInput {
   rules: readonly PolicyRule[] | null;
   policyFile: string | null;
   policyText: string | null;
-  baselinePath: string | null;
+  baselineRoot: RepositoryRoot | null;
   flags: BaselineFlags;
 }
 
@@ -155,7 +155,7 @@ export async function replayScan(
       ports,
       {
         policy: rules,
-        baselinePath: input.baselinePath,
+        baselineRoot: input.baselineRoot,
         flags,
         named: [],
         rankWithoutPolicy: false,

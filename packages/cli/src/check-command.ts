@@ -31,7 +31,7 @@ import { SensorsAdapter } from "./adapters/plugins/sensors-adapter.js";
 import { ScratchAdapter } from "./adapters/system/scratch-adapter.js";
 import type { Io } from "./cli.js";
 import { asInputError, InputError } from "./errors.js";
-import { freshPorts } from "./fresh-ports.js";
+import { FreshPortsWiring } from "./fresh-ports.js";
 import { installedLanguages } from "./published-languages.js";
 import { requestFrom } from "./scan-main.js";
 
@@ -323,7 +323,7 @@ async function executeScanReplay(
   const documents = new ScanDocumentsAdapter(io);
   const report = await replayScan(
     {
-      ...freshPorts(io, ["sensors"]),
+      ...new FreshPortsWiring(io).ports(["sensors"], baselinePath),
       staging: new ScanStagingAdapter(io, new ScratchAdapter()),
     },
     say,
@@ -333,7 +333,8 @@ async function executeScanReplay(
       rules,
       policyFile: values.policy ?? null,
       policyText: values.policy ? readInput(io, values.policy, "policy") : null,
-      baselinePath,
+      baselineRoot:
+        baselinePath === null ? null : RepositoryRoot.of(resolve(".")),
       flags,
     },
   ).catch((error: unknown) => {
@@ -404,14 +405,17 @@ function executeRepository(
   const say = (stream: "stdout" | "stderr", text: string) =>
     stream === "stderr" ? io.stderr(text) : io.stdout(text);
   const report = asInputError(() =>
-    checkRepositoryFresh(freshPorts(io, ["sensors"]), say, {
-      root,
-      policyFile,
-      baselinePath,
-      flags,
-      named,
-      scan: requestFrom([root, "--extract"], io).request,
-    }),
+    checkRepositoryFresh(
+      new FreshPortsWiring(io).ports(["sensors"], baselinePath),
+      say,
+      {
+        root,
+        policyFile,
+        flags,
+        named,
+        scan: requestFrom([root, "--extract"], io).request,
+      },
+    ),
   );
   const analysis = analysisReport(report);
   const sensorLine = sensorLineOf(report.sensors);

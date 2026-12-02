@@ -2,8 +2,9 @@ import { join } from "node:path";
 import {
   type Git,
   type LimiterService,
+  ReadWorkingTreeUseCase,
+  RepositoryRoot,
   type RepositoryStateHolder,
-  readWorkingTree,
 } from "@recognizer/core";
 
 export interface WorkingTreePorts {
@@ -17,7 +18,9 @@ export async function workingTreeFingerprint(
   root: string,
 ): Promise<string> {
   try {
-    const { entries } = await readWorkingTree(ports, root);
+    const { entries } = await new ReadWorkingTreeUseCase(ports).execute(
+      RepositoryRoot.of(root),
+    );
 
     return entries
       .map(

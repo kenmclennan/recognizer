@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { FileStamp, WorkTree } from "../../src/index.js";
+import type { FileStamp, RepositoryRoot, WorkTree } from "../../src/index.js";
 
 export function sha256(text: string): string {
   return createHash("sha256").update(text).digest("hex");
@@ -21,13 +21,16 @@ export class FakeWorkTree implements WorkTree {
     this.files.delete(relative);
   }
 
-  async isFile(_root: string, relative: string): Promise<boolean> {
+  async isFile(_root: RepositoryRoot, relative: string): Promise<boolean> {
     await this.gate;
 
     return this.files.has(relative);
   }
 
-  async stamp(_root: string, relative: string): Promise<FileStamp | null> {
+  async stamp(
+    _root: RepositoryRoot,
+    relative: string,
+  ): Promise<FileStamp | null> {
     const text = this.files.get(relative);
 
     return text === undefined
@@ -38,7 +41,7 @@ export class FakeWorkTree implements WorkTree {
         };
   }
 
-  async hash(_root: string, relative: string): Promise<string | null> {
+  async hash(_root: RepositoryRoot, relative: string): Promise<string | null> {
     const text = this.files.get(relative);
 
     if (text === undefined) {
@@ -50,7 +53,7 @@ export class FakeWorkTree implements WorkTree {
     return sha256(text);
   }
 
-  async exists(_root: string, relative: string): Promise<boolean> {
+  async exists(_root: RepositoryRoot, relative: string): Promise<boolean> {
     return (
       this.files.has(relative) ||
       this.directories.has(relative) ||
@@ -59,7 +62,7 @@ export class FakeWorkTree implements WorkTree {
   }
 
   async walk(
-    _root: string,
+    _root: RepositoryRoot,
     _relative: string,
     descend: (path: string) => Promise<boolean>,
   ): Promise<readonly string[]> {

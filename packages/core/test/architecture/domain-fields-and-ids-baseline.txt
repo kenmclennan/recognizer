@@ -505,61 +505,6 @@ packages/core/src/domain/gap.ts: Gap.needs is not readonly
 packages/core/src/domain/gap.ts: GapRecord.id is not readonly
 packages/core/src/domain/gap.ts: GapRecord.line is not readonly
 packages/core/src/domain/gap.ts: GapRecord.needs is not readonly
-packages/core/src/domain/history/baseline-repository.ts: IdEntry.id is not readonly
-packages/core/src/domain/history/baseline-repository.ts: Identity.from is not readonly
-packages/core/src/domain/history/baseline-repository.ts: Identity.kind is not readonly
-packages/core/src/domain/history/baseline-repository.ts: Identity.to is not readonly
-packages/core/src/domain/history/baseline-repository.ts: exists(path: string)
-packages/core/src/domain/history/baseline-repository.ts: hash(root: string)
-packages/core/src/domain/history/baseline-repository.ts: read(path: string)
-packages/core/src/domain/history/baseline-repository.ts: write(path: string)
-packages/core/src/domain/history/candidate.ts: BaselineFlags.baseline is not readonly
-packages/core/src/domain/history/candidate.ts: BaselineFlags.init is not readonly
-packages/core/src/domain/history/candidate.ts: BaselineFlags.update is not readonly
-packages/core/src/domain/history/candidate.ts: GrownViolation.grown is not readonly
-packages/core/src/domain/history/candidate.ts: GrownViolation.violation is not readonly
-packages/core/src/domain/history/candidate.ts: beforeSettling(path: string)
-packages/core/src/domain/history/candidate.ts: constructor(path: string)
-packages/core/src/domain/history/change-marks.ts: ChangeClassification.added is not readonly
-packages/core/src/domain/history/change-marks.ts: ChangeClassification.elsewhere is not readonly
-packages/core/src/domain/history/change-marks.ts: ChangeClassification.modified is not readonly
-packages/core/src/domain/history/change-marks.ts: ChangeClassification.removed is not readonly
-packages/core/src/domain/history/change-marks.ts: ChangeClassification.renamed is not readonly
-packages/core/src/domain/history/change-marks.ts: FileChange.from is not readonly
-packages/core/src/domain/history/change-marks.ts: FileChange.path is not readonly
-packages/core/src/domain/history/change-marks.ts: FileChange.status is not readonly
-packages/core/src/domain/history/change-marks.ts: MarkedFile.box is not readonly
-packages/core/src/domain/history/change-marks.ts: MarkedFile.from is not readonly
-packages/core/src/domain/history/change-marks.ts: MarkedFile.id is not readonly
-packages/core/src/domain/history/change-marks.ts: MarkedFile.mark is not readonly
-packages/core/src/domain/history/git-settle.ts: GitSettle.previous is not readonly
-packages/core/src/domain/history/git-settle.ts: GitSettle.waited is not readonly
-packages/core/src/domain/history/member-marks.ts: MemberFile.basePath is not readonly
-packages/core/src/domain/history/member-marks.ts: MemberFile.baseText is not readonly
-packages/core/src/domain/history/member-marks.ts: MemberFile.headText is not readonly
-packages/core/src/domain/history/member-marks.ts: MemberFile.path is not readonly
-packages/core/src/domain/history/member-marks.ts: MemberMarksInput.base is not readonly
-packages/core/src/domain/history/member-marks.ts: MemberMarksInput.files is not readonly
-packages/core/src/domain/history/member-marks.ts: MemberMarksInput.head is not readonly
-packages/core/src/domain/history/member-marks.ts: MemberMarksInput.marked is not readonly
-packages/core/src/domain/history/member-marks.ts: Occurrence.own is not readonly
-packages/core/src/domain/history/member-marks.ts: Occurrence.text is not readonly
-packages/core/src/domain/history/member-marks.ts: Span.end is not readonly
-packages/core/src/domain/history/member-marks.ts: Span.start is not readonly
-packages/core/src/domain/history/rank-by-keys.ts: Fresh.candidate is not readonly
-packages/core/src/domain/history/rank-by-keys.ts: Fresh.fresh is not readonly
-packages/core/src/domain/history/rank-by-keys.ts: Fresh.grown is not readonly
-packages/core/src/domain/history/rank-by-keys.ts: Keyed.keys is not readonly
-packages/core/src/domain/history/rank-by-keys.ts: Ranking.fixed is not readonly
-packages/core/src/domain/history/rank-by-keys.ts: Ranking.new is not readonly
-packages/core/src/domain/history/recorded-scan-repository.ts: read(root: string)
-packages/core/src/domain/history/scan-baseline.ts: isVerified(path: string)
-packages/core/src/domain/history/scan-baseline.ts: shortCommit(commit: string)
-packages/core/src/domain/history/scan-baseline.ts: verify(path: string)
-packages/core/src/domain/history/window-baselines.ts: WindowBaselineState.baseline is not readonly
-packages/core/src/domain/history/window-baselines.ts: WindowBaselineState.origin is not readonly
-packages/core/src/domain/history/window-baselines.ts: WindowBaselineState.published is not readonly
-packages/core/src/domain/history/window-baselines.ts: WindowBaselineState.settle is not readonly
 packages/core/src/domain/language-detection.ts: LanguageTree.listing is not readonly
 packages/core/src/domain/language-rule.ts: LanguageRule.display is not readonly
 packages/core/src/domain/language-rule.ts: LanguageRule.extensions is not readonly

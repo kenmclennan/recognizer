@@ -1,5 +1,9 @@
-import type { BaselineEntry, BaselineRepository } from "@recognizer/core";
-import { RepositoryRoot } from "@recognizer/core";
+import {
+  Baseline,
+  BaselineDigest,
+  type BaselineRepository,
+  RepositoryRoot,
+} from "@recognizer/core";
 import { parseBaseline, serialiseBaseline } from "../../baseline-document.js";
 import type { Io } from "../../cli.js";
 import { InputError } from "../../errors.js";
@@ -24,29 +28,43 @@ export class BaselineUnreadable extends InputError {
 }
 
 export class BaselineAdapter implements BaselineRepository {
-  constructor(private readonly io: Io) {}
+  constructor(
+    private readonly io: Io,
+    private readonly file: string | null = null,
+  ) {}
 
-  exists(path: string): boolean {
-    return this.io.exists(path);
-  }
+  load(root: RepositoryRoot): Baseline {
+    const location = this.locationOf(root);
 
-  read(path: string): BaselineEntry[] {
+    if (!this.io.exists(location)) {
+      return Baseline.absent(location);
+    }
+
     let text: string;
 
     try {
-      text = this.io.readFile(path);
+      text = this.io.readFile(location);
     } catch (error) {
-      throw new BaselineUnreadable(path, (error as Error).message);
+      throw new BaselineUnreadable(location, (error as Error).message);
     }
 
-    return parseBaseline(text);
+    return Baseline.stored(location, parseBaseline(text));
   }
 
-  write(path: string, entries: BaselineEntry[]): void {
-    this.io.writeFile(path, serialiseBaseline(entries));
+  save(root: RepositoryRoot, baseline: Baseline): void {
+    this.io.writeFile(
+      this.locationOf(root),
+      serialiseBaseline([...baseline.entries]),
+    );
   }
 
-  hash(root: string): string {
-    return readRepositoryText(this.io, baselineFile(root)).hash;
+  digest(root: RepositoryRoot): BaselineDigest {
+    return BaselineDigest.of(
+      readRepositoryText(this.io, this.locationOf(root)).hash,
+    );
+  }
+
+  private locationOf(root: RepositoryRoot): string {
+    return this.file ?? baselineFile(root.value);
   }
 }

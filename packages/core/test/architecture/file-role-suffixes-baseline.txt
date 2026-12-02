@@ -48,7 +48,6 @@ packages/cli/src/adapters/filesystem/work-tree-adapter.ts: not named after its t
 packages/cli/src/adapters/filesystem/yaml-keyed-text-adapter.ts: not named after its technology (filesystem)
 packages/cli/src/adapters/git/changes-adapter.ts: not named after its technology (git)
 packages/cli/src/adapters/git/forge-adapter.ts: not named after its technology (git)
-packages/cli/src/adapters/git/name-status-parse.ts: not named after its technology (git)
 packages/cli/src/adapters/plugins/check-sandbox-adapter.ts: not named after its technology (plugins)
 packages/cli/src/adapters/plugins/config-schema-adapter.ts: not named after its technology (plugins)
 packages/cli/src/adapters/plugins/describer-adapter.ts: not named after its technology (plugins)
@@ -166,27 +165,6 @@ packages/core/src/application/describing/read-describer.ts: not a .use-case.ts, 
 packages/core/src/application/describing/read-description-lines.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/describing/read-responsibility-states.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/describing/read-responsibility.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/history/accepted-baseline.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/history/adopt-scan-baseline.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/history/clear-scan-origin.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/history/git-watch.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/history/history-ports.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/history/history-rows.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/history/list-branches.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/history/list-history.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/history/list-pull-requests.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/history/poll-scan-changes.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/history/ports/forge.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/history/ports/work-tree.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/history/rank-against-baseline.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/history/read-change-detail.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/history/read-ref-facts.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/history/read-working-tree.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/history/scan-baseline-ports.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/history/scan-seeding.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/history/seed-scan-baseline.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/history/settle-baseline.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/history/take-scan-origin.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/plugins/check-plugin.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/plugins/check-sensor.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/plugins/diagnose.ts: not a .use-case.ts, .port.ts or .service.ts
@@ -372,18 +350,6 @@ packages/core/src/domain/freshness.ts: no domain role suffix
 packages/core/src/domain/function-length.ts: no domain role suffix
 packages/core/src/domain/gap.ts: no domain role suffix
 packages/core/src/domain/glob.ts: no domain role suffix
-packages/core/src/domain/history/baseline-repository.ts: no domain role suffix
-packages/core/src/domain/history/baseline.ts: no domain role suffix
-packages/core/src/domain/history/candidate.ts: no domain role suffix
-packages/core/src/domain/history/change-marks.ts: no domain role suffix
-packages/core/src/domain/history/git-settle.ts: no domain role suffix
-packages/core/src/domain/history/member-marks.ts: no domain role suffix
-packages/core/src/domain/history/rank-by-keys.ts: no domain role suffix
-packages/core/src/domain/history/recorded-scan-repository.ts: no domain role suffix
-packages/core/src/domain/history/scan-baseline.ts: no domain role suffix
-packages/core/src/domain/history/scan-selection.ts: no domain role suffix
-packages/core/src/domain/history/scan-union.ts: no domain role suffix
-packages/core/src/domain/history/window-baselines.ts: no domain role suffix
 packages/core/src/domain/invalid-entity.ts: no domain role suffix
 packages/core/src/domain/invalid-request.ts: no domain role suffix
 packages/core/src/domain/language-detection.ts: no domain role suffix

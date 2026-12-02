@@ -1,12 +1,12 @@
 import {
   type ChangeMarks,
   type Changes,
-  changeMarks,
+  MarkedChanges,
+  NameStatus,
   type Repository,
   type ViewChange,
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
-import { parseNameStatus } from "./name-status-parse.js";
 
 export class ChangesAdapter implements Changes {
   constructor(private readonly io: Io) {}
@@ -31,6 +31,6 @@ export class ChangesAdapter implements Changes {
       return null;
     }
 
-    return changeMarks(parseNameStatus(result.stdout), repository, base);
+    return MarkedChanges.of(NameStatus.parse(result.stdout), repository, base);
   }
 }

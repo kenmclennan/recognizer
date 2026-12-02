@@ -4,13 +4,13 @@ import {
   CommitId,
   type Git,
   type GitText,
+  NameStatus,
   type NameStatusEntry,
   RepositoryRoot,
   ViewRange,
   type WorkingTreeEntry,
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
-import { parseNameStatus } from "./name-status-parse.js";
 
 function parseRenames(stdout: string): Map<string, string> {
   const tokens = stdout.split("\0").filter((token) => token !== "");
@@ -231,7 +231,7 @@ export class GitAdapter implements Git {
     ]).result;
 
     return result.started && result.status === 0
-      ? parseNameStatus(result.stdout)
+      ? NameStatus.parse(result.stdout)
       : null;
   }
 
@@ -494,7 +494,7 @@ export class GitAdapter implements Git {
     ]);
 
     return result.started && result.status === 0
-      ? parseNameStatus(result.stdout)
+      ? NameStatus.parse(result.stdout)
       : null;
   }
 

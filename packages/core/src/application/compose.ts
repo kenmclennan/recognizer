@@ -1,5 +1,6 @@
 import type { ConfigRepository } from "../domain/config-repository.js";
 import type { FindingsRepository } from "../domain/findings-repository.js";
+import type { BaselineRepository } from "../domain/history/baseline.repository.js";
 import type { LanguageRule } from "../domain/language-rule.js";
 import type { PolicyRepository } from "../domain/policy-repository.js";
 import { Repository } from "../domain/repository.js";
@@ -68,7 +69,6 @@ import type { Confirm } from "./describing/ports/confirm.js";
 import type { Describer } from "./describing/ports/describer.js";
 import { readDescriber } from "./describing/read-describer.js";
 import { readResponsibility } from "./describing/read-responsibility.js";
-import type { BaselineRepository } from "./history/settle-baseline.js";
 import { diagnose } from "./plugins/diagnose.js";
 import { discoverPlugins } from "./plugins/discover-plugins.js";
 import { readInstalledSensors } from "./plugins/installed-sensors.js";

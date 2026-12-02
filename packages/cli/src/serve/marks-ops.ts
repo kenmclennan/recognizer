@@ -1,13 +1,12 @@
 import {
-  type ChangeClassification,
+  ChangeClassification,
   type ChangeRange,
-  changeMarks,
-  classifyOpened,
   type FileChange,
   type HistoricalPorts,
+  MarkedChanges,
   type MarkedFile,
   type MemberMarkKind,
-  memberMarks,
+  MemberMarks,
   type Repository,
   rangeMembers,
   readChangeRange,
@@ -62,7 +61,11 @@ export async function rangeMarks(
   const headScans =
     (await scansOf(documents, ports, root, range.headCommit)) ?? present;
   const baseScans = await scansOf(documents, ports, root, range.baseCommit);
-  const found = changeMarks(fileChangesOf(range.changes), headScans, baseScans);
+  const found = MarkedChanges.of(
+    fileChangesOf(range.changes),
+    headScans,
+    baseScans,
+  );
 
   return { ok: true, files: found.files, unmatched: found.unmatched };
 }
@@ -105,7 +108,7 @@ export async function viewMembers(
 
   const baseScans = repositoryOfScans(documents, members.baseScans);
   const headScans = repositoryOfScans(documents, members.headScans);
-  const marks = memberMarks({
+  const marks = MemberMarks.of({
     marked: marked.files,
     base: baseScans,
     head: headScans,
@@ -129,7 +132,7 @@ export function classifyOpenedOp(
     throw new ArgsError(["marked and changes must be lists"]);
   }
 
-  return classifyOpened(
+  return ChangeClassification.ofOpened(
     fileChangesOf(changes as { status: string; path: string }[]),
     marked as MarkedFile[],
   );

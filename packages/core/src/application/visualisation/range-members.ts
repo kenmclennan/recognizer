@@ -1,4 +1,4 @@
-import { MEMBER_MARKS_TEXT_LIMIT } from "../../domain/history/member-marks.js";
+import { MemberMarks } from "../../domain/history/member-marks.value-object.js";
 import { CommitFile } from "../../domain/shared/commit-file.value-object.js";
 import { CommitId } from "../../domain/shared/commit-id.value-object.js";
 import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
@@ -118,7 +118,7 @@ async function membersIn(
           : await ports.git.showText(
               repositoryRoot,
               CommitFile.of(baseId, basePath),
-              MEMBER_MARKS_TEXT_LIMIT,
+              MemberMarks.TEXT_LIMIT,
             ),
       headText:
         headId === null
@@ -126,7 +126,7 @@ async function membersIn(
           : await ports.git.showText(
               repositoryRoot,
               CommitFile.of(headId, path),
-              MEMBER_MARKS_TEXT_LIMIT,
+              MemberMarks.TEXT_LIMIT,
             ),
     });
   }

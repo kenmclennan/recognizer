@@ -10,14 +10,15 @@ import {
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  adoptScanBaseline,
-  compareScanBaseline,
+  AdoptScanBaselineUseCase,
   LimiterService,
+  RepositoryRoot,
   ScanBaseline,
   type ScanChanges,
-  scanCandidates,
-  takeScanOrigin,
-  WindowBaselines,
+  ScanFactsService,
+  ScanOriginService,
+  ScanWindowsService,
+  TakeScanOriginUseCase,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
@@ -52,6 +53,40 @@ const ports = {
   workTree: new WorkTreeAdapter(),
   limiter: new LimiterService(4),
 };
+
+type WindowBaselines = ScanWindowsService;
+const WindowBaselines = ScanWindowsService;
+
+const takeScanOrigin = (
+  withPorts: typeof ports,
+  windows: ScanWindowsService,
+  key: string,
+  dir: string,
+) =>
+  new TakeScanOriginUseCase(new ScanOriginService(withPorts, windows)).execute(
+    key,
+    RepositoryRoot.of(dir),
+  );
+const adoptScanBaseline = (
+  withPorts: typeof ports,
+  windows: ScanWindowsService,
+  key: string,
+  dir: string,
+) =>
+  new AdoptScanBaselineUseCase(
+    new ScanOriginService(withPorts, windows),
+  ).execute(key, RepositoryRoot.of(dir));
+const scanCandidates = (
+  withPorts: typeof ports,
+  baseline: ScanBaseline,
+  dir: string,
+) =>
+  new ScanFactsService(withPorts).candidates(baseline, RepositoryRoot.of(dir));
+const compareScanBaseline = (
+  withPorts: typeof ports,
+  baseline: ScanBaseline,
+  dir: string,
+) => new ScanFactsService(withPorts).compare(baseline, RepositoryRoot.of(dir));
 
 function git(dir: string, ...args: string[]): void {
   const result = spawnSync(
@@ -111,7 +146,7 @@ async function recordScan(dir: string, language: string): Promise<void> {
   const files = await Promise.all(
     paths.map(async (path) => ({
       path,
-      hash: (await ports.workTree.hash(dir, path)) as string,
+      hash: (await ports.workTree.hash(RepositoryRoot.of(dir), path)) as string,
     })),
   );
 
@@ -129,7 +164,7 @@ function adopted(
 ): ScanBaseline {
   adoptScanBaseline(withPorts, windows, WINDOW, dir);
 
-  return windows.peek(WINDOW)?.baseline as ScanBaseline;
+  return windows.find(WINDOW)?.baseline as ScanBaseline;
 }
 
 function adopt(
@@ -406,7 +441,7 @@ describe("RecordedScansAdapter", () => {
 
     write(dir, ".recognizer/cache/scan.python.json", "{}");
 
-    expect(new RecordedScansAdapter().read(dir)).toEqual([]);
+    expect(new RecordedScansAdapter().read(RepositoryRoot.of(dir))).toEqual([]);
   });
 
   it("holds the hashes and the selection a scan recorded", () => {
@@ -418,7 +453,7 @@ describe("RecordedScansAdapter", () => {
       JSON.stringify({ ...expectedScan("python"), files: [] }),
     );
 
-    const [scan] = new RecordedScansAdapter().read(dir);
+    const [scan] = new RecordedScansAdapter().read(RepositoryRoot.of(dir));
 
     expect(scan?.selection.extensions).toContain(".py");
     expect(filesBelow(dir)).toEqual([".recognizer/cache/scan.python.json"]);
@@ -447,7 +482,7 @@ describe("RecordedScansAdapter", () => {
     );
 
     const commits = new RecordedScansAdapter()
-      .read(dir)
+      .read(RepositoryRoot.of(dir))
       .map((scan) => scan.commit)
       .sort((left, right) => String(left).localeCompare(String(right)));
 
@@ -470,7 +505,7 @@ describe("RecordedScansAdapter", () => {
         JSON.stringify(expectedScan(language)),
       );
 
-      const [scan] = new RecordedScansAdapter().read(dir);
+      const [scan] = new RecordedScansAdapter().read(RepositoryRoot.of(dir));
 
       expect(scan?.commit).toBe(expectedScan(language).commit ?? null);
     }

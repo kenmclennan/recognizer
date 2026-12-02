@@ -1,4 +1,4 @@
-import { listPullRequests } from "@recognizer/core";
+import { ListPullRequestsUseCase, RepositoryRoot } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { FakeIo } from "./support/fake-io.js";
 import {
@@ -28,7 +28,9 @@ function reply(state: ForgeState | null) {
     io.install("gh", forgeProgram(state));
   }
 
-  return listPullRequests(forgePorts(io), "/repo");
+  return new ListPullRequestsUseCase(forgePorts(io)).execute(
+    RepositoryRoot.of("/repo"),
+  );
 }
 
 describe("the fake gh program", () => {

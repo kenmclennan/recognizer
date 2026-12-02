@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  baselineAcceptance,
+  Baseline,
   Finding,
   folderStandings,
   type HealthDisc,
@@ -73,6 +73,16 @@ function documentOf(name: string, findings: Finding[]): SensorFindings {
 }
 
 const key = (from: string, to: string) => `${from}\u0000${to}\u0000depends`;
+
+const baselineAcceptance = (accepted: ReadonlySet<string>) =>
+  Baseline.stored(
+    "",
+    [...accepted].map((one) => {
+      const [from = "", to = "", kind = ""] = one.split("\u0000");
+
+      return { from, to, kind };
+    }),
+  ).acceptance();
 
 const ALL_CURRENT = { valid: () => true, current: () => true };
 

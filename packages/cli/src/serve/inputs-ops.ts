@@ -1,6 +1,6 @@
 import {
+  Baseline,
   type BaselineRepository,
-  identityKey,
   type PolicyRule,
   RepositoryRoot,
   type RepositoryText,
@@ -9,7 +9,6 @@ import {
   BASELINE_RELATIVE,
   BaselineAdapter,
   BaselineUnreadable,
-  baselineFile,
 } from "../adapters/filesystem/baseline-adapter.js";
 import { ConfigAdapter } from "../adapters/filesystem/config-adapter.js";
 import { PolicyAdapter } from "../adapters/filesystem/policy-adapter.js";
@@ -84,15 +83,18 @@ function parsed<T>(
 
 function readBaseline(
   baselines: BaselineRepository,
-  path: string,
+  root: RepositoryRoot,
   refused: string[],
 ): { value: string[] | null; problem: string | null } {
-  if (!baselines.exists(path)) {
-    return { value: null, problem: null };
-  }
-
   try {
-    return { value: baselines.read(path).map(identityKey), problem: null };
+    const baseline = baselines.load(root);
+
+    return {
+      value: baseline.present
+        ? baseline.entries.map((entry) => Baseline.keyOf(entry))
+        : null,
+      problem: null,
+    };
   } catch (error) {
     if (error instanceof BaselineUnreadable) {
       refused.push(`${BASELINE_RELATIVE}: ${error.reason}`);
@@ -132,7 +134,7 @@ export function readInputs(io: Io, root: string): InputsAnswer {
   const policy = parsed(policyText, parsePolicy);
   const baseline = readBaseline(
     new BaselineAdapter(io),
-    baselineFile(root),
+    RepositoryRoot.of(root),
     refused,
   );
 

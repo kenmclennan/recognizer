@@ -47,12 +47,6 @@ packages/core/src/domain/findings-repository.ts: FindingsRepository.settle takes
 packages/core/src/domain/findings-repository.ts: FindingsRepository.stage takes root: string
 packages/core/src/domain/findings-repository.ts: FindingsRepository.writeUnitCache returns string or null
 packages/core/src/domain/findings-repository.ts: FindingsRepository.writeUnitCache takes root: string
-packages/core/src/domain/history/baseline-repository.ts: BaselineRepository.exists takes path: string
-packages/core/src/domain/history/baseline-repository.ts: BaselineRepository.hash returns string
-packages/core/src/domain/history/baseline-repository.ts: BaselineRepository.hash takes root: string
-packages/core/src/domain/history/baseline-repository.ts: BaselineRepository.read takes path: string
-packages/core/src/domain/history/baseline-repository.ts: BaselineRepository.write takes path: string
-packages/core/src/domain/history/recorded-scan-repository.ts: RecordedScanRepository.read takes root: string
 packages/core/src/domain/policy-repository.ts: PolicyRepository.defaultFile returns string or null
 packages/core/src/domain/policy-repository.ts: PolicyRepository.defaultFile takes root: string
 packages/core/src/domain/policy-repository.ts: PolicyRepository.document takes root: string

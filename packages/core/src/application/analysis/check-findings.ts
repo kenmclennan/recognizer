@@ -1,13 +1,11 @@
 import type { Finding } from "../../domain/finding.js";
 import { orderDuplication } from "../../domain/finding-text.js";
+import { Baseline } from "../../domain/history/baseline.entity.js";
+import type { Identity } from "../../domain/history/baseline-entry.value-object.js";
+import { Candidate } from "../../domain/history/candidate.value-object.js";
 import type { SensorFindings } from "../../domain/sensor-findings.js";
 import { Violation } from "../../domain/violation.js";
 import { Warning } from "../../domain/warning.js";
-import {
-  Candidate,
-  type Identity,
-  identityKey,
-} from "../history/settle-baseline.js";
 
 export type ReportedWarning =
   | { type: "warning"; value: Warning }
@@ -32,7 +30,7 @@ export function violationOf(sensor: string, record: Finding): Candidate {
 
     return new Candidate({
       entries,
-      keys: entries.map(identityKey),
+      keys: entries.map((entry) => Baseline.keyOf(entry)),
       value: {
         type: "violation",
         value: {
@@ -53,7 +51,7 @@ export function violationOf(sensor: string, record: Finding): Candidate {
 
   return new Candidate({
     entries: [{ id: record.id }],
-    keys: [identityKey({ id: record.id })],
+    keys: [Baseline.keyOf({ id: record.id })],
     value: { type: "other", value: record },
   });
 }

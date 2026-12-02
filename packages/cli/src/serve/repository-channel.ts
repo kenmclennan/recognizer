@@ -4,7 +4,7 @@ import {
   type RepositoryStateDependencies,
   RepositoryStateHolder,
   type ScanChangesPoll,
-  ScanSeeding,
+  ScanSeedingService,
 } from "@recognizer/core";
 import type { Io } from "../cli.js";
 import type { Polls } from "./watch.js";
@@ -25,7 +25,7 @@ interface Held {
 export class RepositoryChannel {
   private readonly held = new Map<string, Held>();
   private readonly ends = new Map<string, () => void>();
-  private readonly seeding: ScanSeeding;
+  private readonly seeding: ScanSeedingService;
 
   constructor(
     private readonly dependencies: () => RepositoryStateDependencies,
@@ -39,7 +39,7 @@ export class RepositoryChannel {
     ) => Promise<ScanChangesPoll>,
     seedBaseline: (repository: string) => Promise<boolean>,
   ) {
-    this.seeding = new ScanSeeding(seedBaseline);
+    this.seeding = new ScanSeedingService(seedBaseline);
   }
 
   private heldFor(repository: string): Held {

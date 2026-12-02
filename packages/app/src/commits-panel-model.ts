@@ -7,8 +7,7 @@ import type {
   PullRequestRow,
 } from "@recognizer/core";
 import { ChangeKinds } from "@recognizer/core";
-import type { ChangeClassification, FileChange } from "recognizer";
-import { classifyChanges } from "recognizer";
+import { ChangeClassification, type FileChange } from "recognizer";
 import type { RefFacts } from "./commits-port";
 
 export type { BranchRow, Checks, HistoryRow, PullRequestRow };
@@ -330,7 +329,7 @@ export function classify(
 ): Classification | null {
   return changes === null || selections === null || selections.length === 0
     ? null
-    : classifyChanges([...changes], [...selections]);
+    : ChangeClassification.ofChanges([...changes], [...selections]);
 }
 
 export type Tone = "added" | "modified" | "renamed" | "removed";

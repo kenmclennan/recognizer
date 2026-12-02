@@ -1,8 +1,4 @@
-import {
-  parseBranches,
-  parseHistory,
-  parsePullRequests,
-} from "@recognizer/core";
+import { BranchListing, HistoryLog, PullRequests } from "@recognizer/core";
 import { beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { collectFacts, FAKE_WORKER, here, webkit } from "../../src/look-page";
@@ -82,16 +78,18 @@ describe.skipIf(webkit === undefined)("switching side panels", () => {
     ).join("");
     const { produced: _produced, ...recording } = await lookRoot({
       answers: {
-        "history.list": { ok: { branch: "main", ...parseHistory(history) } },
+        "history.list": {
+          ok: { branch: "main", ...HistoryLog.parse(history) },
+        },
         "history.branches": {
           ok: {
             defaultRef: "origin/main",
             total: 0,
-            ...parseBranches(""),
+            ...BranchListing.parse(""),
           },
         },
         "history.pulls": {
-          ok: { status: "ok", detail: "", ...parsePullRequests("[]") },
+          ok: { status: "ok", detail: "", ...PullRequests.parse([]) },
         },
         "history.facts": { ok: [] },
       },

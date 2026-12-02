@@ -1,20 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { ScanBaseline } from "../../src/domain/history/scan-baseline.js";
+import { ScanBaseline } from "../../src/index.js";
+import { sha256 } from "../fakes/fake-work-tree.js";
 import {
   adoptScanBaseline,
+  baselineOf,
   clearScanOrigin,
   compareScanBaseline,
   pollScanChanges,
-  seedScanBaseline,
-  takeScanOrigin,
-} from "../../src/index.js";
-import { sha256 } from "../fakes/fake-work-tree.js";
-import {
-  baselineOf,
   pythonRepository,
   pythonWith,
   ROOT,
   ScanWorld,
+  seedScanBaseline,
+  takeScanOrigin,
 } from "./scan-world.js";
 
 const HEAD = "abcdef0123456789abcdef0123456789abcdef01";
@@ -511,7 +509,7 @@ describe("ScanBaseline", () => {
           },
         },
       ],
-      { branch: "main", commit: "c1" },
+      { branch: "main", commit: "c1aaaaaa" },
     );
 
     expect(
@@ -555,7 +553,7 @@ describe("ScanBaseline", () => {
     const none = pythonRepository();
 
     expect(seedScanBaseline(none.ports, none.windows, ROOT, ROOT)).toBe(false);
-    expect(none.windows.peek(ROOT)).toBeUndefined();
+    expect(none.windows.find(ROOT)).toBeUndefined();
 
     const empty = pythonRepository();
 
@@ -564,30 +562,30 @@ describe("ScanBaseline", () => {
     expect(seedScanBaseline(empty.ports, empty.windows, ROOT, ROOT)).toBe(
       false,
     );
-    expect(empty.windows.peek(ROOT)).toBeUndefined();
+    expect(empty.windows.find(ROOT)).toBeUndefined();
 
     const adopted = pythonRepository();
     const baseline = baselineOf(adopted, ["python"]);
-    const published = adopted.windows.peek(ROOT)?.published;
+    const published = adopted.windows.find(ROOT)?.published;
 
     expect(seedScanBaseline(adopted.ports, adopted.windows, ROOT, ROOT)).toBe(
       false,
     );
-    expect(adopted.windows.peek(ROOT)?.baseline).toBe(baseline);
-    expect(adopted.windows.peek(ROOT)?.published).toBe(published);
+    expect(adopted.windows.find(ROOT)?.baseline).toBe(baseline);
+    expect(adopted.windows.find(ROOT)?.published).toBe(published);
 
     const pending = pythonRepository();
 
     pending.recordScan("python");
     takeScanOrigin(pending.ports, pending.windows, ROOT, ROOT);
 
-    const origin = pending.windows.peek(ROOT)?.origin;
+    const origin = pending.windows.find(ROOT)?.origin;
 
     expect(seedScanBaseline(pending.ports, pending.windows, ROOT, ROOT)).toBe(
       false,
     );
-    expect(pending.windows.peek(ROOT)?.origin).toBe(origin);
-    expect(pending.windows.peek(ROOT)?.baseline).toBeNull();
+    expect(pending.windows.find(ROOT)?.origin).toBe(origin);
+    expect(pending.windows.find(ROOT)?.baseline).toBeNull();
   });
 
   it("seeding takes the scanned commit as the origin, so a HEAD that moved before the service started is reported", async () => {
@@ -649,7 +647,7 @@ describe("ScanBaseline", () => {
       expect(seedScanBaseline(world.ports, world.windows, ROOT, ROOT)).toBe(
         true,
       );
-      expect(world.windows.peek(ROOT)?.baseline?.origin).toEqual({
+      expect(world.windows.find(ROOT)?.baseline?.origin).toEqual({
         branch: "main",
         commit: HEAD,
       });
@@ -688,7 +686,7 @@ describe("ScanBaseline", () => {
     world.refresh();
 
     expect(seedScanBaseline(world.ports, world.windows, ROOT, ROOT)).toBe(true);
-    expect(world.windows.peek(ROOT)?.baseline?.origin).toEqual({
+    expect(world.windows.find(ROOT)?.baseline?.origin).toEqual({
       branch: null,
       commit: null,
     });

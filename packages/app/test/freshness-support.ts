@@ -1,5 +1,5 @@
 import {
-  baselineAcceptance,
+  Baseline,
   buildFreshness,
   type DocumentFreshness,
   documentFreshness,
@@ -48,7 +48,7 @@ export function visibleFor(
   for (const document of documents) {
     visible[document.sensor.name] = SensorResult.of(document).visible(
       buildFreshness(repository, tests),
-      baselineAcceptance(accepted),
+      Baseline.accepting(accepted),
     );
   }
 

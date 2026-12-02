@@ -1,12 +1,12 @@
 import {
   Repository as EmptyRepository,
   type Repository,
-  unionScans,
+  ScanUnion,
   View,
   ViewName,
   viewStaleness,
 } from "@recognizer/core";
-import { changeMarks, classifyOpened, memberMarks } from "recognizer";
+import { ChangeClassification, MarkedChanges, MemberMarks } from "recognizer";
 import { parseViewFile } from "../../../cli/src/adapters/filesystem/view-translator";
 import type {
   ChangeRange,
@@ -17,13 +17,13 @@ import type {
 } from "../../src/views-port";
 import { type DocScan, repositoryFrom } from "./repository-from";
 
-export { changeMarks, classifyOpened };
+export { ChangeClassification, MarkedChanges };
 
 function asRepository(value: Repository | DocScan[]): Repository {
   return Array.isArray(value) ? repositoryFrom(value) : value;
 }
 
-type MarksOutcome = ReadOutcome<ReturnType<typeof changeMarks>>;
+type MarksOutcome = ReadOutcome<ReturnType<typeof MarkedChanges.of>>;
 
 export type FakeViews = ViewsPort & {
   marksOf(base: string, head: string): Promise<MarksOutcome>;
@@ -219,7 +219,7 @@ export function fakeViews(
           ...found,
           baseScans,
           headScans,
-          marks: memberMarks({
+          marks: MemberMarks.of({
             marked: marked.ok ? marked.value.files : [],
             base: baseScans,
             head: headScans,
@@ -257,7 +257,7 @@ export function fakeViews(
         from?: string;
       }[];
 
-      return { ok: true, value: changeMarks(files, headScans, baseScans) };
+      return { ok: true, value: MarkedChanges.of(files, headScans, baseScans) };
     },
     async drawn(base, head) {
       const found = ranges.get(`${base}..${head}`);
@@ -279,7 +279,7 @@ export function fakeViews(
       const baseRead = at(found.baseCommit);
       const headScans = headRead?.ok ? headRead.value : fake.present;
       const baseScans = baseRead?.ok ? baseRead.value : null;
-      const drawn = unionScans(
+      const drawn = ScanUnion.of(
         headScans,
         baseScans,
         marked.value.files
@@ -302,7 +302,7 @@ export function fakeViews(
       };
     },
     async classificationOf(marked, changes: RangeChange[]) {
-      return classifyOpened(
+      return ChangeClassification.ofOpened(
         changes.filter((change) =>
           ["A", "M", "D", "T", "R"].includes(change.status),
         ) as {

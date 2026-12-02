@@ -11,7 +11,7 @@ import { edge, repositoryWith } from "../fakes/dependency-of.js";
 
 export const ROOT = "/r";
 export const POLICY = "/r/.recognizer/policy.yaml";
-export const BASELINE = "/r/.recognizer/baselines/violations.json";
+export const BASELINE = ROOT;
 
 export const FORBID: PolicyRule = Rule.of({
   type: "forbid",
@@ -55,7 +55,6 @@ export function requestOf(overrides: Partial<CheckRequest> = {}): CheckRequest {
   return {
     root: ROOT,
     policyFile: POLICY,
-    baselinePath: BASELINE,
     flags: { baseline: undefined, update: false, init: false },
     named: [],
     ...overrides,

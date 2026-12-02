@@ -32,11 +32,13 @@ describe("fakes", () => {
       )
       .map((name) => (name.split("/").pop() as string).replace(/\.ts$/, ""))
       .concat(
-        ["shared", "scanning"].flatMap((folder) =>
-          readdirSync(resolve(here, "../src/domain", folder))
-            .filter((name) => name.endsWith(".port.ts"))
-            .map((name) => name.replace(/\.port\.ts$/, "")),
-        ),
+        readdirSync(resolve(here, "../src/domain"), { withFileTypes: true })
+          .filter((entry) => entry.isDirectory())
+          .flatMap((entry) =>
+            readdirSync(resolve(here, "../src/domain", entry.name)),
+          )
+          .filter((name) => name.endsWith(".port.ts"))
+          .map((name) => name.replace(/\.port\.ts$/, "")),
       )
       .sort();
     const fakes = createFakes();

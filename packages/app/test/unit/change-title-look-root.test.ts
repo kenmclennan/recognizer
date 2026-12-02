@@ -41,7 +41,13 @@ import { drawRecording } from ${JSON.stringify(here("../test/look-draw.ts"))};
 import { pageAnswers } from ${JSON.stringify(here("../test/look-answers.ts"))};
 import { changeAnswers, changeWorld } from ${JSON.stringify(here("../test/look-change-answers.ts"))};
 import { reviveLoaded } from ${JSON.stringify(here("../test/look-recording.ts"))};
-import { parseBranchTip, parseBranches, parseCommitDetail, parseHistory, parsePullDetail, parsePullRequests } from "@recognizer/core";
+import { BranchListing, CommitMessage, HistoryLog, PullRequests } from "@recognizer/core";
+const parseBranchTip = (text) => CommitMessage.tip(text);
+const parseBranches = (text) => BranchListing.parse(text);
+const parseCommitDetail = (text) => CommitMessage.parse(text);
+const parseHistory = (text) => HistoryLog.parse(text);
+const parsePullDetail = (reply) => PullRequests.detail({ status: reply.status, document: JSON.parse(reply.text) });
+const parsePullRequests = (text) => PullRequests.parse(JSON.parse(text));
 ${FAKE_WORKER}
 Element.prototype.setPointerCapture = () => {};
 Element.prototype.releasePointerCapture = () => {};

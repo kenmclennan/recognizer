@@ -1,9 +1,21 @@
 import { describe, expect, it } from "vitest";
-import {
-  parseBranchTip,
-  parseCommitDetail,
-  parsePullDetail,
-} from "../../src/index.js";
+import { CommitMessage, PullRequests } from "../../src/index.js";
+
+const documentOf = (text: string): unknown => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+};
+const parseCommitDetail = (text: string | null) => CommitMessage.parse(text);
+const parseBranchTip = (text: string | null) => CommitMessage.tip(text);
+const parsePullDetail = (reply: { status: string; text: string } | null) =>
+  PullRequests.detail(
+    reply === null
+      ? null
+      : { status: reply.status, document: documentOf(reply.text) },
+  );
 
 const US = "\u001f";
 const reply = (value: unknown, status = "ok") => ({
