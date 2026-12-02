@@ -234,17 +234,15 @@ describe("phasedRecord", () => {
     expect(phasedRecord(base)).toMatchObject({ outcome: "ok", exit: 0 });
   });
 
-  it("writes run_id, skipped and analysis_ms only when given, in order", () => {
+  it("writes run_id and skipped only when given, in order", () => {
     const bare = phasedRecord(base);
 
     expect(bare).not.toHaveProperty("run_id");
     expect(bare).not.toHaveProperty("skipped");
-    expect(bare).not.toHaveProperty("analysis_ms");
 
     const full = phasedRecord({
       ...base,
       runId: "r",
-      analysisMs: 4,
       skipped: [{ phase: "sense", reason: "none" }],
     });
 
@@ -260,7 +258,6 @@ describe("phasedRecord", () => {
       "exit",
       "phases",
       "skipped",
-      "analysis_ms",
     ]);
   });
 });

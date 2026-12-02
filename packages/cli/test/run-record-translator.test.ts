@@ -23,7 +23,7 @@ function entry(changes: Partial<RunEntry> = {}): RunEntry {
   };
 }
 
-function phased(analysisMs?: number): RunRecord {
+function phased(): RunRecord {
   return {
     log_version: 1,
     kind: "scan",
@@ -37,23 +37,21 @@ function phased(analysisMs?: number): RunRecord {
       { phase: "extract", entries: [entry()] },
       { phase: "analysis", entries: [], duration_ms: 4 },
     ],
-    ...(analysisMs === undefined ? {} : { analysis_ms: analysisMs }),
   };
 }
 
 describe("runDocumentOf", () => {
-  it("maps the analysis phase to structure and analysis_ms to structure_ms", () => {
-    const document = runDocumentOf(phased(9));
+  it("maps the analysis phase to structure", () => {
+    const document = runDocumentOf(phased());
 
     expect(document.phases?.map((phase) => phase.phase)).toEqual([
       "extract",
       "structure",
     ]);
-    expect(document.structure_ms).toBe(9);
-    expect(document).not.toHaveProperty("analysis_ms");
+    expect(document).not.toHaveProperty("structure_ms");
   });
 
-  it("leaves other phases and a record without a duration alone", () => {
+  it("leaves other phases alone and writes no structure_ms", () => {
     const document = runDocumentOf(phased());
 
     expect(document.phases?.[0]).toEqual({
@@ -121,18 +119,47 @@ describe("runDocumentOf", () => {
 });
 
 describe("runDomainOf", () => {
-  it("runDomainOf round-trips every valid log example", () => {
+  it("runDomainOf round-trips every valid log example but a legacy structure_ms", () => {
     const files = readdirSync(VALID_EXAMPLES);
 
     expect(files).toHaveLength(22);
 
-    for (const file of files) {
-      const document = validateRunRecord(
+    const documents = files.map((file) =>
+      validateRunRecord(
         JSON.parse(readFileSync(join(VALID_EXAMPLES, file), "utf8")),
-      );
+      ),
+    );
 
-      expect(runDocumentOf(runDomainOf(document))).toEqual(document);
+    expect(
+      documents.filter((document) => document.structure_ms !== undefined),
+    ).toHaveLength(1);
+
+    for (const document of documents) {
+      const { structure_ms: _structureMs, ...expected } = document;
+
+      expect(runDocumentOf(runDomainOf(document))).toEqual(expected);
     }
+  });
+
+  it("runDomainOf drops a legacy structure_ms", () => {
+    const document = validateRunRecord(
+      JSON.parse(
+        readFileSync(join(VALID_EXAMPLES, "scan-phases-timed.json"), "utf8"),
+      ),
+    );
+
+    expect(document.structure_ms).toBe(1800);
+    expect(Object.keys(runDomainOf(document))).toEqual([
+      "log_version",
+      "kind",
+      "started",
+      "finished",
+      "by",
+      "arguments",
+      "outcome",
+      "exit",
+      "phases",
+    ]);
   });
 
   it("runDomainOf maps structure to analysis", () => {
@@ -147,7 +174,6 @@ describe("runDomainOf", () => {
       { phase: "structure", entries: [], duration_ms: 3 },
     ];
 
-    expect(document.structure_ms).toBeDefined();
     expect(document.phases.some((phase) => phase.phase === "structure")).toBe(
       true,
     );
@@ -158,7 +184,5 @@ describe("runDomainOf", () => {
     expect(domain.phases?.map((phase) => phase.phase)).not.toContain(
       "structure",
     );
-    expect(domain.analysis_ms).toBe(document.structure_ms);
-    expect(domain).not.toHaveProperty("structure_ms");
   });
 });

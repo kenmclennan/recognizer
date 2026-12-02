@@ -86,8 +86,8 @@ export interface OpenPhasedRunLog {
   id(): string | null;
   skip(skipped: SkippedPhase): void;
   update(phases: CoreRunPhase[]): void;
-  finish(phases: CoreRunPhase[], refused?: boolean, analysisMs?: number): void;
-  stop(phases: CoreRunPhase[], analysisMs?: number): void;
+  finish(phases: CoreRunPhase[], refused?: boolean): void;
+  stop(phases: CoreRunPhase[]): void;
 }
 
 function openWriter(
@@ -143,7 +143,7 @@ export function openPhasedRunLog(
   const record = (
     phases: CoreRunPhase[],
     finishedAt: number | null,
-    rest: { refused?: boolean; analysisMs?: number; stopped?: boolean } = {},
+    rest: { refused?: boolean; stopped?: boolean } = {},
   ) =>
     phasedRecord({
       startedAt,
@@ -164,20 +164,10 @@ export function openPhasedRunLog(
       skipped.push(one);
     },
     update: (phases) => write(record(snapshot(phases), null)),
-    finish: (phases, refused = false, analysisMs) =>
-      write(
-        record(snapshot(phases), io.now(), {
-          refused,
-          ...(analysisMs === undefined ? {} : { analysisMs }),
-        }),
-      ),
-    stop: (phases, analysisMs) =>
-      write(
-        record(snapshot(phases), io.now(), {
-          stopped: true,
-          ...(analysisMs === undefined ? {} : { analysisMs }),
-        }),
-      ),
+    finish: (phases, refused = false) =>
+      write(record(snapshot(phases), io.now(), { refused })),
+    stop: (phases) =>
+      write(record(snapshot(phases), io.now(), { stopped: true })),
   };
 }
 
