@@ -71,6 +71,16 @@ function stub(
   update: string[] = changed,
   scopedKeys: string[] = ["mutation"],
 ): FreshnessModel {
+  const neverRun =
+    changed.length > 0
+      ? null
+      : (Object.entries(states).find(
+          ([key, state]) =>
+            scopedKeys.includes(key) &&
+            state.kind === "never-run" &&
+            ticked.includes(key),
+        )?.[0] ?? null);
+
   return {
     rows: Object.entries(states).map(([key, state]) => ({
       key,
@@ -82,6 +92,7 @@ function stub(
     gaps: new Map(Object.entries(gaps)),
     changed,
     update,
+    neverRun,
     ticked: (key: string) => ticked.includes(key),
     action: {
       primary: {

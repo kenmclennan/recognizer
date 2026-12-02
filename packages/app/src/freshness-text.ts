@@ -1,16 +1,14 @@
 import {
   ageText,
   DESCRIBE_KEY,
-  describeState,
   File,
   type ResultState,
+  resultRows,
+  rowTicked,
   SCAN_KEY,
-  scanState,
-  sensorState,
   structureChanged,
   uncheckedKindsOf,
 } from "@recognizer/core";
-import { ScanTicks } from "recognizer";
 import type { IconName } from "./icons";
 import type { ResultsMode } from "./scan-freshness";
 import type { PanelInput, RowSensor } from "./scan-panel-model";
@@ -75,6 +73,7 @@ export type FreshnessModel = {
   rows: ResultRow[];
   changed: string[];
   update: string[];
+  neverRun: string | null;
   noResult: NoResult[];
   summary: Summary;
   action: Action;
@@ -144,28 +143,6 @@ export function stateText(state: ResultState, now: number): StateText {
   }
 }
 
-function isTicked(input: PanelInput, sensors: RowSensor[], key: string) {
-  if (key === SCAN_KEY) {
-    return true;
-  }
-
-  if (key === DESCRIBE_KEY) {
-    return input.ticks.describe;
-  }
-
-  const one = sensors.find(({ name }) => name === key);
-
-  if (one?.runsTests === true) {
-    return ScanTicks.sensorArmed(input.ticks, one);
-  }
-
-  const plain = sensors
-    .filter(({ runsTests }) => !runsTests)
-    .map(({ name }) => name);
-
-  return (input.ticks.ticked ?? plain).includes(key);
-}
-
 export function scopedIds(input: PanelInput): string[] | null {
   return input.ticks.onlyView && input.view ? input.view.modules : null;
 }
@@ -190,17 +167,6 @@ export function scopeAdded(input: PanelInput): string[] {
   return input.scan.changes.files
     .filter(({ kind }) => kind === "added")
     .map(({ path }) => path);
-}
-
-function inScopeOrder(modules: string[], ids: Set<string>): string[] {
-  return modules.filter((id) => ids.has(id));
-}
-
-function withUnscanned(modules: string[], ids: Set<string>): string[] {
-  const known = new Set(modules);
-  const extra = [...ids].filter((id) => !known.has(id)).sort();
-
-  return [...inScopeOrder(modules, ids), ...extra];
 }
 
 function shortModule(id: string): string {
@@ -639,52 +605,30 @@ export function wordFreshness(
     finishedInRun: finishedInThisRun(input),
     descriptions: { lines: input.descriptions, scope: scopedIds(input) },
   };
-  const gaps = new Map<string, string[]>();
-  const rows: ResultRow[] = [
-    {
-      key: SCAN_KEY,
-      name: "Structure",
-      state: scanState(facts, modules, added),
-      tickable: false,
-      scoped: false,
-    },
-    ...(input.describerRegistered
-      ? [
-          {
-            key: DESCRIBE_KEY,
-            name: "Descriptions",
-            state: describeState(facts, modules, gaps),
-            tickable: true,
-            scoped: false,
-          },
-        ]
-      : []),
-    ...sensors.map((one) => ({
-      key: one.name,
-      name: one.display,
-      state: sensorState(one.name, facts, modules, gaps),
-      tickable: true,
-      scoped: one.scoped,
-    })),
+  const answer = resultRows({
+    ...facts,
+    ticks: input.ticks,
+    describerRegistered: input.describerRegistered,
+    rowSensors: sensors,
+    modules,
+    added,
+  });
+  const names = [
+    "Structure",
+    ...(input.describerRegistered ? ["Descriptions"] : []),
+    ...sensors.map(({ display }) => display),
   ];
-  const ticked = (key: string) => isTicked(input, sensors, key);
-  const structure = rows[0]?.state;
-  const structureIds =
-    structure?.kind === "out-of-date" ? structure.modules : [];
-  const wanted = new Set(structureIds);
-
-  for (const row of rows.slice(1)) {
-    if (ticked(row.key) && row.state.kind === "out-of-date") {
-      for (const id of row.state.modules) {
-        wanted.add(id);
-      }
-    }
-  }
-
-  const update = withUnscanned(modules, wanted);
-  const structureSet = new Set(structureIds);
+  const rows: ResultRow[] = answer.rows.map((row, index) => ({
+    key: row.key,
+    name: names[index] ?? row.key,
+    state: row.state,
+    tickable: row.tickable,
+    scoped: row.scoped,
+  }));
+  const ticked = (key: string) => rowTicked(input.ticks, sensors, key);
+  const { changed, update, gaps } = answer;
+  const changedSet = new Set(changed);
   const sensorKind = new Map(rows.map(({ key, state }) => [key, state.kind]));
-  const changed = withUnscanned(modules, structureSet);
   const noResult = noResultOf(input, sensors, rows);
   const runModules = input.runModules ?? 0;
   const whole = !(input.ticks.onlyView && input.view);
@@ -693,6 +637,7 @@ export function wordFreshness(
     rows,
     changed,
     update,
+    neverRun: answer.neverRun,
     noResult,
     summary: summarize(
       input,
@@ -716,7 +661,7 @@ export function wordFreshness(
 
       return kind === "never-run" || kind === "failed" ? "none-yet" : "current";
     },
-    isChanged: (id) => structureSet.has(id),
+    isChanged: (id) => changedSet.has(id),
     footer: input.scanning ? (input.progressText ?? "Scanning…") : null,
     gaps,
     ticked,

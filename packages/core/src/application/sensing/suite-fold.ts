@@ -156,3 +156,35 @@ export function tickedResults(
     .filter(({ name }) => ticked.includes(name))
     .map(({ name }) => results?.find((result) => result.name === name));
 }
+
+export function suiteFold(input: {
+  suites: SuiteRef[];
+  ticked: string[];
+  results: readonly SuiteStanding[] | undefined;
+  running: SuiteRunning | null;
+  now: number;
+  tests: readonly { name: string; directory: string }[];
+  files: readonly string[];
+  measured: boolean;
+  freshness:
+    | { recorded: readonly string[]; current: readonly string[] }
+    | undefined;
+}): { summary: FoldSummary; behind: Map<string, number> } {
+  const summary = foldSummary({
+    all: input.suites.length,
+    results: tickedResults(input.suites, input.ticked, input.results),
+    running: input.running,
+    now: input.now,
+  });
+  const behind =
+    !input.measured || input.freshness === undefined
+      ? new Map<string, number>()
+      : suitesBehind({
+          suites: input.tests,
+          files: input.files,
+          recorded: input.freshness.recorded,
+          current: input.freshness.current,
+        });
+
+  return { summary, behind };
+}

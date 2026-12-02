@@ -80,10 +80,7 @@ export function freshnessMessage(
     };
   }
 
-  const never = model.rows.find(
-    (row) =>
-      row.scoped && row.state.kind === "never-run" && model.ticked(row.key),
-  );
+  const never = model.rows.find((row) => row.key === model.neverRun);
 
   if (never === undefined) {
     return null;

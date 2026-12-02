@@ -3,6 +3,7 @@ import {
   foldSummary,
   type SuiteResult,
   type SuiteRunning,
+  suiteFold,
   suiteRows,
   suiteStanding,
   suitesBehind,
@@ -337,5 +338,51 @@ describe("suites behind", () => {
 
     expect(rows.map((one) => one.state.kind)).toEqual(["ok", "stale"]);
     expect(rows[1]?.state.text).toBe("2 out of date");
+  });
+});
+
+describe("suite fold", () => {
+  const suites = [
+    { name: "a", language: "python" },
+    { name: "b", language: "python" },
+  ];
+  const fold = (over: Partial<Parameters<typeof suiteFold>[0]> = {}) =>
+    suiteFold({
+      suites,
+      ticked: ["a"],
+      results: [suiteStanding(ok("a", HOUR))],
+      running: null,
+      now: NOW,
+      tests: [{ name: "a", directory: "src" }],
+      files: ["src/x.py"],
+      measured: true,
+      freshness: { recorded: ["src/x.py"], current: [] },
+      ...over,
+    });
+
+  it("summarises only the ticked suites against all of them", () => {
+    const { summary } = fold();
+
+    expect(summary).toEqual(
+      foldSummary({
+        all: 2,
+        results: [suiteStanding(ok("a", HOUR))],
+        running: null,
+        now: NOW,
+      }),
+    );
+    expect(summary.text.startsWith("1/2")).toBe(true);
+  });
+
+  it("counts no suite behind when the sensor has no measurement", () => {
+    expect(fold({ measured: false }).behind.size).toBe(0);
+  });
+
+  it("counts no suite behind without freshness facts", () => {
+    expect(fold({ freshness: undefined }).behind.size).toBe(0);
+  });
+
+  it("counts a recorded file not current against the suite that owns it", () => {
+    expect(fold().behind.get("a")).toBe(1);
   });
 });
