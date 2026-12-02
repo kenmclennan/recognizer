@@ -58,8 +58,7 @@ function run(fakes: ReturnType<typeof createFakes>, mode: ScanRequest["mode"]) {
     cachedLanguages: (root) => fakes.scanners.cachedLanguages(root),
     readCached: (root, language) => fakes.scanners.readCached(root, language),
     scanFile: (root, language) => fakes.scanners.scanFile(root, language),
-    previousProtocolNote: (scanner) =>
-      fakes.scanners.previousProtocolNote(scanner),
+    currentProtocol: () => fakes.scanners.currentProtocol(),
     extract: (call: ExtractCall): ExtractResult => ({
       ok: true,
       entry: {

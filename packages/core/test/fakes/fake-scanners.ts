@@ -17,6 +17,7 @@ export interface InventedLanguage {
   modules: number;
   edges: number;
   fails: boolean;
+  protocol?: number;
 }
 
 function entryFor(language: string, failure: string | null): RunEntry {
@@ -51,9 +52,14 @@ export class FakeScanners implements Scanners {
   }
 
   installedPlugins(): InstalledScanner[] {
-    return [...this.languages.keys()].map((language) => ({
+    return [...this.languages].map(([language, invented]) => ({
       name: language,
-      manifest: { languages: [{ name: language }] },
+      command: `${language}-scanner`,
+      manifest: {
+        languages: [{ name: language }],
+        protocol: invented.protocol ?? 7,
+        install: `install ${language}`,
+      },
     }));
   }
 
@@ -100,8 +106,8 @@ export class FakeScanners implements Scanners {
     return cachePath(root, language);
   }
 
-  previousProtocolNote(): null {
-    return null;
+  currentProtocol(): number {
+    return 7;
   }
 
   extract(call: ExtractCall): Promise<ExtractResult> {

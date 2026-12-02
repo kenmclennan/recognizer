@@ -37,6 +37,17 @@ Given(
   },
 );
 
+Given(
+  /^the (Alpha|Beta) scanner speaks protocol (\d+)$/,
+  function (this: ScanWorld, word: string, protocol: string) {
+    const invented = this.fakes.scanners.languages.get(language(word));
+
+    assert.ok(invented);
+
+    invented.protocol = Number(protocol);
+  },
+);
+
 Given("an old Alpha scan is in the cache", function (this: ScanWorld) {
   this.cacheLanguage("alpha", "old");
 });
@@ -263,6 +274,31 @@ Then(
     assert.ok(entry?.entry.reason?.startsWith(`${reason} -`));
   },
 );
+
+Then(
+  "the Alpha entry's reason ends with {string}",
+  function (this: ScanWorld, ending: string) {
+    const entry = this.eventsOf("entry").find(
+      (one) => one.entry.name === "alpha",
+    );
+
+    assert.ok(
+      entry?.entry.reason?.endsWith(ending),
+      String(entry?.entry.reason),
+    );
+  },
+);
+
+Then("the scan said {string} once", function (this: ScanWorld, text: string) {
+  const said = this.events.filter(
+    (event) =>
+      event.type === "notice" &&
+      event.stream === "stderr" &&
+      event.text === `${text}\n`,
+  );
+
+  assert.equal(said.length, 1);
+});
 
 Then("only Beta is extracted", function (this: ScanWorld) {
   assert.deepEqual(this.fakes.scanners.extracted, ["beta"]);

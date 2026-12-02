@@ -36,8 +36,7 @@ function syncOver(fakes: ReturnType<typeof createFakes>) {
     cachedLanguages: (root) => fakes.scanners.cachedLanguages(root),
     readCached: (root, language) => fakes.scanners.readCached(root, language),
     scanFile: (root, language) => fakes.scanners.scanFile(root, language),
-    previousProtocolNote: (scanner) =>
-      fakes.scanners.previousProtocolNote(scanner),
+    currentProtocol: () => fakes.scanners.currentProtocol(),
     extract: (call): ExtractResult => {
       const scanned = repositoryOf({ a: "", b: "", c: "" }, [], call.language);
 

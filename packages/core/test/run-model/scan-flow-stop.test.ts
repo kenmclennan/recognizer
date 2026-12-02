@@ -82,7 +82,7 @@ describe("a stopped scan's run log", () => {
         fakes.scanners.readCached(root, language),
       scanFile: (root: string, language: string) =>
         fakes.scanners.scanFile(root, language),
-      previousProtocolNote: () => fakes.scanners.previousProtocolNote(),
+      currentProtocol: () => fakes.scanners.currentProtocol(),
       extract: (call): ExtractResult => ({
         ok: false,
         entry: {
