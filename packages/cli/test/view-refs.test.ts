@@ -18,7 +18,7 @@ describe("view refs", () => {
   });
 
   it("splits a range at the first dots", () => {
-    expect(ViewRange.parse("main..feat")).toEqual({
+    expect(ViewRange.parse("main..feat")?.change()).toEqual({
       base: "main",
       head: "feat",
       kind: { kind: "other" },

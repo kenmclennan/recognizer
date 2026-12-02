@@ -1,9 +1,9 @@
-import type { RepositoryWire } from "@recognizer/core";
+import type { RepositoryWireFields } from "@recognizer/core";
 
 export type StructureScan = {
   file: string;
   language: string;
-  repository: RepositoryWire;
+  repository: RepositoryWireFields;
 };
 
 export type ScanReport = {

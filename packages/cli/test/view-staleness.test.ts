@@ -1,4 +1,4 @@
-import { staleReasonText, View } from "@recognizer/core";
+import { StaleReason, View } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 
 const change = View.of({
@@ -85,14 +85,14 @@ describe("staleReasons", () => {
   });
 
   it("words each reason", () => {
-    expect(staleReasonText({ kind: "merged", head: "f", base: "m" })).toBe(
-      "head f is merged into m",
-    );
-    expect(staleReasonText({ kind: "head-missing", head: "f" })).toBe(
+    expect(
+      StaleReason.of({ kind: "merged", head: "f", base: "m" }).text(),
+    ).toBe("head f is merged into m");
+    expect(StaleReason.of({ kind: "head-missing", head: "f" }).text()).toBe(
       "head f is not in the repository",
     );
     expect(
-      staleReasonText({ kind: "pick-unresolved", step: 3, path: "a.py" }),
+      StaleReason.of({ kind: "pick-unresolved", step: 3, path: "a.py" }).text(),
     ).toBe("step 3 a.py no longer resolves");
   });
 });

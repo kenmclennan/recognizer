@@ -3,7 +3,6 @@ import {
   CommitId,
   type Repository,
   type StaleReason,
-  staleReasonText,
   type View,
   ViewRange,
 } from "@recognizer/core";
@@ -30,7 +29,7 @@ export type ViewsPanelModel = {
 export type ViewEntry = { name: string; text: string };
 
 export function rangeOf(view: View): string | null {
-  return view.change === undefined ? null : ViewRange.text(view.change);
+  return view.change === undefined ? null : ViewRange.of(view.change).text();
 }
 
 export function metaOf(view: View): string | null {
@@ -81,7 +80,7 @@ export function viewsPanelModel(
 
     const { view } = parsed;
     const reasons = reasonsOf(view, scans, facts.get(name) ?? null).map(
-      staleReasonText,
+      (reason) => reason.text(),
     );
     const row: ViewRow = {
       name,

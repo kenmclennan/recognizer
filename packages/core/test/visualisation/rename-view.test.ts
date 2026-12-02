@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { InvalidRequest, renameView } from "../../src/index.js";
+import { InvalidRequest, RenameViewUseCase } from "../../src/index.js";
 import { VisualisationWorld, viewOf } from "./world.js";
 
 function worldWith(...names: string[]): VisualisationWorld {
@@ -33,7 +33,11 @@ describe("renameView", () => {
     const view = world.views.views.get("old");
 
     expect(
-      renameView(world.ports, { root: "/r", from: "old", to: "new" }),
+      new RenameViewUseCase(world.ports).execute({
+        root: "/r",
+        from: "old",
+        to: "new",
+      }),
     ).toEqual({
       from: "old",
       to: "new",
@@ -48,7 +52,11 @@ describe("renameView", () => {
 
     expect(
       messageOf(() =>
-        renameView(world.ports, { root: "/r", from: "old", to: "new" }),
+        new RenameViewUseCase(world.ports).execute({
+          root: "/r",
+          from: "old",
+          to: "new",
+        }),
       ),
     ).toBe("no such view: old");
     expect([...world.views.views.keys()]).toEqual(["other"]);
@@ -59,7 +67,11 @@ describe("renameView", () => {
 
     expect(
       messageOf(() =>
-        renameView(world.ports, { root: "/r", from: "old", to: "new" }),
+        new RenameViewUseCase(world.ports).execute({
+          root: "/r",
+          from: "old",
+          to: "new",
+        }),
       ),
     ).toBe("view already exists: new");
     expect([...world.views.views.keys()]).toEqual(["old", "new"]);
@@ -70,12 +82,20 @@ describe("renameView", () => {
 
     expect(
       messageOf(() =>
-        renameView(world.ports, { root: "/r", from: "../old", to: "new" }),
+        new RenameViewUseCase(world.ports).execute({
+          root: "/r",
+          from: "../old",
+          to: "new",
+        }),
       ),
     ).toContain("invalid view name: ../old");
     expect(
       messageOf(() =>
-        renameView(world.ports, { root: "/r", from: "old", to: "a/b" }),
+        new RenameViewUseCase(world.ports).execute({
+          root: "/r",
+          from: "old",
+          to: "a/b",
+        }),
       ),
     ).toContain("invalid view name: a/b");
     expect([...world.views.views.keys()]).toEqual(["old"]);
@@ -87,7 +107,11 @@ describe("renameView", () => {
 
     expect(
       messageOf(() =>
-        renameView(world.ports, { root: "/r", from: "same", to: "same" }),
+        new RenameViewUseCase(world.ports).execute({
+          root: "/r",
+          from: "same",
+          to: "same",
+        }),
       ),
     ).toBe("view already exists: same");
     expect([...world.views.views.keys()]).toEqual(["same"]);

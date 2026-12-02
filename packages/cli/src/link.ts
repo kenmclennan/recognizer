@@ -1,4 +1,8 @@
-import { ViewName, type ViewRepository } from "@recognizer/core";
+import {
+  RepositoryRoot,
+  ViewName,
+  type ViewRepository,
+} from "@recognizer/core";
 import type { Io } from "./cli.js";
 
 const SCHEME = "recognizer://";
@@ -156,7 +160,10 @@ export function checkLink(
     return `folder not found or not a directory: ${link.repo}`;
   }
 
-  if (link.view !== null && !views.exists(link.repo, link.view)) {
+  if (
+    link.view !== null &&
+    !views.exists(RepositoryRoot.of(link.repo), ViewName.of(link.view))
+  ) {
     return `${link.view} is not a saved view in ${link.repo}`;
   }
 

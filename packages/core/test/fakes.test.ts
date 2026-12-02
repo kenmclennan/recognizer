@@ -12,7 +12,7 @@ import { repositoryOf } from "./fakes/repository-of.js";
 const here = dirname(fileURLToPath(import.meta.url));
 
 describe("fakes", () => {
-  it("every port except Scan has a fake", () => {
+  it("every port except Scan and HistoricalScan has a fake", () => {
     const application = resolve(here, "../src/application");
     const ports = readdirSync(application, { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
@@ -35,18 +35,22 @@ describe("fakes", () => {
         readdirSync(resolve(here, "../src/domain"), { withFileTypes: true })
           .filter((entry) => entry.isDirectory())
           .flatMap((entry) =>
-            readdirSync(resolve(here, "../src/domain", entry.name)),
+            readdirSync(resolve(here, "../src/domain", entry.name))
+              .filter((name) => name.endsWith(".port.ts"))
+              .map((name) => `${entry.name}/${name}`),
           )
-          .filter((name) => name.endsWith(".port.ts"))
           .filter(
             (name) =>
               ![
-                "configuration-ports.port.ts",
-                "json-text.port.ts",
-                "setup-stop.port.ts",
+                "configuration/configuration-ports.port.ts",
+                "configuration/json-text.port.ts",
+                "configuration/setup-stop.port.ts",
+                "visualisation/historical-scan.port.ts",
               ].includes(name),
           )
-          .map((name) => name.replace(/\.port\.ts$/, "")),
+          .map((name) =>
+            (name.split("/").pop() as string).replace(/\.port\.ts$/, ""),
+          ),
       )
       .sort();
     const fakes = createFakes();

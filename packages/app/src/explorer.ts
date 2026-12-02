@@ -1992,7 +1992,7 @@ export function showExplorer(
       return;
     }
 
-    const range = ViewRange.text(view.change);
+    const range = ViewRange.of(view.change).text();
 
     if (heldDetail !== null && heldDetail.key !== range) {
       heldDetail = null;
@@ -2207,12 +2207,13 @@ export function showExplorer(
 
     const change = view.change;
     const held =
-      heldDetail !== null && heldDetail.key === ViewRange.text(change)
+      heldDetail !== null && heldDetail.key === ViewRange.of(change).text()
         ? heldDetail
         : null;
     const known = commitFacts.get(change.head) ?? null;
     const info =
-      changeInfo?.state === "ok" && changeInfo.range === ViewRange.text(change)
+      changeInfo?.state === "ok" &&
+      changeInfo.range === ViewRange.of(change).text()
         ? changeInfo
         : null;
 
@@ -3639,7 +3640,7 @@ export function showExplorer(
       restored !== null &&
       snap.draft !== null &&
       (changeInfo?.name !== DRAFT_VIEW ||
-        changeInfo.range !== ViewRange.text(snap.draft))
+        changeInfo.range !== ViewRange.of(snap.draft).text())
     ) {
       void loadChange(DRAFT_VIEW, restored, openToken);
     }
@@ -4052,7 +4053,7 @@ export function showExplorer(
       return null;
     }
 
-    const chip = ViewRange.chip(view.change);
+    const chip = ViewRange.of(view.change).chip(view.change.name);
     const summary = summaryOf(view);
 
     return summary === null ? chip : { text: summary.chip, title: chip.title };

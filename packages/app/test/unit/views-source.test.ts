@@ -1,4 +1,4 @@
-import { Repository, repositoryToWire } from "@recognizer/core";
+import { Repository, RepositoryWire } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { createViewsSource } from "../../src/views-source";
 import { repositoryOfDocuments } from "../scan-documents";
@@ -177,7 +177,7 @@ describe("the views source", () => {
                 ok: true,
                 files: [],
                 unmatched: 2,
-                drawn: repositoryToWire(Repository.empty),
+                drawn: RepositoryWire.of(Repository.empty),
               }
             : {
                 added: ["a.ts"],
@@ -235,7 +235,7 @@ describe("the views source", () => {
         ok: true,
         files: [],
         unmatched: 0,
-        drawn: repositoryToWire(repository),
+        drawn: RepositoryWire.of(repository),
       },
     })) as never);
     const reply = await source.drawn("main", "topic");

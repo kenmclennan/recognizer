@@ -6,7 +6,7 @@ import type {
   HistoryRow,
   PullRequestRow,
 } from "@recognizer/core";
-import { ChangeKinds } from "@recognizer/core";
+import { ChangeName } from "@recognizer/core";
 import { ChangeClassification, type FileChange } from "recognizer";
 import type { RefFacts } from "./commits-port";
 
@@ -76,14 +76,14 @@ function whatOf(row: PickRow): string {
 function openOf(row: PickRow): { name: string; kind: ChangeKind } {
   if (row.kind === "commit") {
     return {
-      name: ChangeKinds.commitName(row.label),
+      name: ChangeName.ofCommit(row.label).value,
       kind: { kind: "commit", sha: row.ref },
     };
   }
 
   if (row.kind === "branch") {
     return {
-      name: ChangeKinds.branchName(row.label),
+      name: ChangeName.ofBranch(row.label).value,
       kind: { kind: "branch", name: row.ref },
     };
   }
@@ -91,7 +91,7 @@ function openOf(row: PickRow): { name: string; kind: ChangeKind } {
   return row.number === undefined
     ? { name: whatOf(row), kind: { kind: "other" } }
     : {
-        name: ChangeKinds.pullRequestName(row.number),
+        name: ChangeName.ofPullRequest(row.number).value,
         kind: { kind: "pr", number: row.number },
       };
 }
@@ -182,7 +182,7 @@ export function createSelection(): Selection {
         base: older.defaultFrom,
         head: newer.ref,
         what: `range ${older.label} to ${newer.label}`,
-        name: ChangeKinds.rangeName(older.label, newer.label),
+        name: ChangeName.ofRange(older.label, newer.label).value,
         kind: { kind: "range", from: older.label },
       };
     },

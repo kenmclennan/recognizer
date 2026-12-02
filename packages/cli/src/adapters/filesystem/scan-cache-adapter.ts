@@ -14,7 +14,8 @@ export const CACHE = join(RepositoryRoot.FOLDER, "cache");
 const SCAN_FILE = /^scan\.[^/]+\.json$/;
 
 export class ScanCacheAdapter implements ScanCacheRepository {
-  read(root: string): readonly ScanFileText[] {
+  read(repository: RepositoryRoot): readonly ScanFileText[] {
+    const root = repository.value;
     let names: string[];
 
     try {

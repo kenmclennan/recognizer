@@ -77,7 +77,7 @@ export class RecordedScansAdapter implements RecordedScanRepository {
 
   read(root: RepositoryRoot): readonly RecordedScan[] {
     return this.cache
-      .read(root.value)
+      .read(root)
       .map(({ text }) => recordedOf(text))
       .filter((scan): scan is RecordedScan => scan !== null);
   }

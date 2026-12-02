@@ -1,7 +1,9 @@
 import { join } from "node:path";
 import {
+  InvalidRequest,
   RepositoryRoot,
   type View,
+  type ViewFile,
   ViewName,
   type ViewRead,
   type ViewRepository,
@@ -12,7 +14,7 @@ import { readViewText, serialiseView } from "./view-translator.js";
 export class ViewAdapter implements ViewRepository {
   constructor(private readonly io: Io) {}
 
-  names(root: string): string[] {
+  names(root: RepositoryRoot): ViewName[] {
     try {
       return this.io
         .readDir(this.directory(root))
@@ -20,46 +22,64 @@ export class ViewAdapter implements ViewRepository {
           (entry) => entry.kind === "file" && entry.name.endsWith(".json"),
         )
         .map((entry) => entry.name.slice(0, -".json".length))
-        .filter((name) => ViewName.isValid(name))
-        .sort((a, b) => a.localeCompare(b));
+        .sort((a, b) => a.localeCompare(b))
+        .flatMap((text) => {
+          const name = ViewName.parse(text);
+
+          return name === null ? [] : [name];
+        });
     } catch {
       return [];
     }
   }
 
-  exists(root: string, name: string): boolean {
-    return this.io.exists(this.file(root, name));
+  exists(root: RepositoryRoot, name: ViewName): boolean {
+    return this.io.exists(this.pathOf(root, name));
   }
 
-  read(root: string, name: string): ViewRead {
-    return readViewText(this.io.readFile(this.file(root, name)), name);
+  read(root: RepositoryRoot, name: ViewName): ViewRead {
+    return readViewText(this.io.readFile(this.pathOf(root, name)), name.value);
   }
 
-  text(root: string, name: string): string {
-    return this.io.readFile(this.file(root, name));
+  get(root: RepositoryRoot, name: ViewName): View {
+    if (!this.exists(root, name)) {
+      throw new InvalidRequest([`no such view: ${name.value}`]);
+    }
+
+    const read = this.read(root, name);
+
+    if (!read.ok) {
+      throw new InvalidRequest(read.messages);
+    }
+
+    return read.view;
   }
 
-  write(root: string, name: string, view: View): void {
-    const file = this.file(root, name);
+  file(root: RepositoryRoot, name: ViewName): ViewFile {
+    return { name, text: this.io.readFile(this.pathOf(root, name)) };
+  }
+
+  write(root: RepositoryRoot, name: ViewName, view: View): void {
+    const file = this.pathOf(root, name);
     const temp = `${file}.tmp`;
 
     this.io.writeFile(temp, serialiseView(view));
     this.io.rename(temp, file);
   }
 
-  rename(root: string, from: string, to: string): void {
-    this.io.rename(this.file(root, from), this.file(root, to));
+  rename(root: RepositoryRoot, from: ViewName, to: ViewName): void {
+    this.io.rename(this.pathOf(root, from), this.pathOf(root, to));
   }
 
-  remove(root: string, name: string): void {
-    this.io.remove(this.file(root, name));
+  remove(root: RepositoryRoot, name: ViewName): void {
+    this.io.remove(this.pathOf(root, name));
   }
 
-  private directory(root: string): string {
-    return join(root, RepositoryRoot.FOLDER, "views");
+  private directory(root: RepositoryRoot): string {
+    return join(root.value, RepositoryRoot.FOLDER, "views");
   }
 
-  private file(root: string, name: string): string {
-    return join(this.directory(root), `${name}.json`);
+  private pathOf(root: RepositoryRoot, name: ViewName): string {
+    return join(this.directory(root), `${name.value}.json`);
   }
 }

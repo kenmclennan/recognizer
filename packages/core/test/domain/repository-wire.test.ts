@@ -6,9 +6,8 @@ import {
   Library,
   Member,
   Repository,
-  type RepositoryWire,
-  repositoryFromWire,
-  repositoryToWire,
+  RepositoryWire,
+  type RepositoryWireFields,
 } from "../../src/index.js";
 
 function file(path: string, language: string, members: Member[] = []) {
@@ -90,8 +89,8 @@ function sample(): Repository {
   });
 }
 
-const throughJson = (repository: Repository): RepositoryWire =>
-  JSON.parse(JSON.stringify(repositoryToWire(repository)));
+const throughJson = (repository: Repository): RepositoryWireFields =>
+  JSON.parse(JSON.stringify(RepositoryWire.of(repository)));
 
 describe("the repository wire form", () => {
   it("round-trips a repository through JSON to an equal repository", () => {
@@ -100,14 +99,14 @@ describe("the repository wire form", () => {
     expect(repository.files).toHaveLength(2);
     expect(repository.dependencies).toHaveLength(1);
 
-    const rebuilt = repositoryFromWire(throughJson(repository));
+    const rebuilt = new RepositoryWire(throughJson(repository)).repository();
 
     expect(JSON.stringify(rebuilt)).toBe(JSON.stringify(repository));
     expect(rebuilt).toEqual(repository);
   });
 
   it("leaves the derived folders off the wire", () => {
-    expect(Object.keys(repositoryToWire(sample()))).not.toContain("folders");
+    expect(Object.keys(RepositoryWire.of(sample()))).not.toContain("folders");
   });
 
   it("refuses a wire whose file has an empty path", () => {
@@ -118,15 +117,19 @@ describe("the repository wire form", () => {
       dependencies: [],
     };
 
-    expect(() => repositoryFromWire(broken)).toThrow(InvalidEntity);
-    expect(() => repositoryFromWire(broken)).toThrow("path is empty");
+    expect(() => new RepositoryWire(broken).repository()).toThrow(
+      InvalidEntity,
+    );
+    expect(() => new RepositoryWire(broken).repository()).toThrow(
+      "path is empty",
+    );
   });
 
   it("refuses a wire holding the same path twice in one language", () => {
     const wire = throughJson(sample());
     const broken = { ...wire, files: [wire.files[0]!, wire.files[0]!] };
 
-    expect(() => repositoryFromWire(broken)).toThrow(
+    expect(() => new RepositoryWire(broken).repository()).toThrow(
       "a path is repeated within one language",
     );
   });

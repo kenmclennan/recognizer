@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasStaleEntries, type View, viewStaleness } from "../../src/index.js";
+import type { View } from "../../src/index.js";
 import { repositoryWith, viewOf } from "./world.js";
 
 const place = "shop/application/place.py";
@@ -38,8 +38,7 @@ const picks = (...modules: string[]): View["steps"] =>
 
 describe("viewStaleness", () => {
   it("lists a missing pick with the rename git records", () => {
-    const staleness = viewStaleness({
-      view: view(picks(refund, place)),
+    const staleness = view(picks(refund, place)).staleness({
       now: derived(),
       before: original(),
       renames: [{ from: refund, to: refunds }],
@@ -51,8 +50,7 @@ describe("viewStaleness", () => {
   });
 
   it("reports removed and added relations among the view's modules and the newly relevant ones", () => {
-    const staleness = viewStaleness({
-      view: view(picks(place, order, store)),
+    const staleness = view(picks(place, order, store)).staleness({
       now: derived(),
       before: original(),
       renames: [],
@@ -70,8 +68,7 @@ describe("viewStaleness", () => {
   });
 
   it("is unknown, never healthy, when the earlier scan is unavailable", () => {
-    const staleness = viewStaleness({
-      view: view(picks(place)),
+    const staleness = view(picks(place)).staleness({
       now: derived(),
       before: null,
       renames: [],
@@ -80,12 +77,11 @@ describe("viewStaleness", () => {
     expect(staleness.changed).toBeNull();
     expect(staleness.newlyRelevant).toBeNull();
     expect(staleness.unavailable).toBe("commit abc1234 could not be scanned");
-    expect(hasStaleEntries(staleness)).toBe(true);
+    expect(staleness.stale).toBe(true);
   });
 
   it("names why the earlier scan failed", () => {
-    const staleness = viewStaleness({
-      view: view(picks(place)),
+    const staleness = view(picks(place)).staleness({
       now: derived(),
       before: null,
       renames: [],
@@ -98,8 +94,7 @@ describe("viewStaleness", () => {
   });
 
   it("keeps the view without a commit text when a reason is given", () => {
-    const staleness = viewStaleness({
-      view: view(picks(place), null),
+    const staleness = view(picks(place), null).staleness({
       now: derived(),
       before: null,
       renames: [],
@@ -110,8 +105,7 @@ describe("viewStaleness", () => {
   });
 
   it("ignores a reason when the earlier scan succeeded", () => {
-    const staleness = viewStaleness({
-      view: view(picks(place)),
+    const staleness = view(picks(place)).staleness({
       now: derived(),
       before: original(),
       renames: [],
@@ -122,8 +116,7 @@ describe("viewStaleness", () => {
   });
 
   it("names a view without a commit", () => {
-    const staleness = viewStaleness({
-      view: view(picks(place), null),
+    const staleness = view(picks(place), null).staleness({
       now: derived(),
       before: null,
       renames: [],
@@ -133,8 +126,7 @@ describe("viewStaleness", () => {
   });
 
   it("has empty sections when the view's commit is the current one", () => {
-    const staleness = viewStaleness({
-      view: view(picks(place, refund), "def5678"),
+    const staleness = view(picks(place, refund), "def5678").staleness({
       now: derived(),
       before: null,
       renames: [],
@@ -147,8 +139,9 @@ describe("viewStaleness", () => {
   });
 
   it("lists a rename, a plain missing path and a missing path whose rename target is absent", () => {
-    const staleness = viewStaleness({
-      view: view(picks(refund, "shop/gone.py", "shop/moved.py", place)),
+    const staleness = view(
+      picks(refund, "shop/gone.py", "shop/moved.py", place),
+    ).staleness({
       now: derived(),
       before: original(),
       renames: [
@@ -165,8 +158,7 @@ describe("viewStaleness", () => {
   });
 
   it("lists only the unresolved picks of a partly resolving view, renamed only when the target exists", () => {
-    const staleness = viewStaleness({
-      view: view(picks(place, refund, "shop/moved.py")),
+    const staleness = view(picks(place, refund, "shop/moved.py")).staleness({
       now: derived(),
       before: original(),
       renames: [
@@ -182,14 +174,12 @@ describe("viewStaleness", () => {
   });
 
   it("returns empty sections for a view at the scan's commit and unavailable for a view with no commit, both without an earlier scan", () => {
-    const at = viewStaleness({
-      view: view(picks(place), "def5678"),
+    const at = view(picks(place), "def5678").staleness({
       now: derived(),
       before: null,
       renames: [],
     });
-    const none = viewStaleness({
-      view: view(picks(place), null),
+    const none = view(picks(place), null).staleness({
       now: derived(),
       before: null,
       renames: [],
@@ -206,8 +196,7 @@ describe("viewStaleness", () => {
   });
 
   it("is stale exactly when the report has an entry", () => {
-    const unchanged = viewStaleness({
-      view: view(picks(place)),
+    const unchanged = view(picks(place)).staleness({
       now: repositoryWith(
         [place, order, store, refund],
         [
@@ -219,20 +208,17 @@ describe("viewStaleness", () => {
       before: original(),
       renames: [],
     });
-    const present = viewStaleness({
-      view: view(picks(place), "def5678"),
+    const present = view(picks(place), "def5678").staleness({
       now: derived(),
       before: null,
       renames: [],
     });
-    const missing = viewStaleness({
-      view: view(picks(refund), "def5678"),
+    const missing = view(picks(refund), "def5678").staleness({
       now: derived(),
       before: null,
       renames: [],
     });
-    const unscanned = viewStaleness({
-      view: view(picks(place)),
+    const unscanned = view(picks(place)).staleness({
       now: derived(),
       before: null,
       renames: [],

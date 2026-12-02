@@ -87,36 +87,3 @@ packages/core/src/application/sensing/sense-one.ts: not inside a use-case folder
 packages/core/src/application/sensing/sensor-freshness.ts: not inside a use-case folder
 packages/core/src/application/sensing/suite-fold.ts: not inside a use-case folder
 packages/core/src/application/sensing/suite-state.ts: not inside a use-case folder
-packages/core/src/application/visualisation/add-to-view.ts: not inside a use-case folder
-packages/core/src/application/visualisation/ask-callers.ts: not inside a use-case folder
-packages/core/src/application/visualisation/ask-path.ts: not inside a use-case folder
-packages/core/src/application/visualisation/ask-used-by.ts: not inside a use-case folder
-packages/core/src/application/visualisation/ask-uses.ts: not inside a use-case folder
-packages/core/src/application/visualisation/change-view.ts: not inside a use-case folder
-packages/core/src/application/visualisation/check-views.ts: not inside a use-case folder
-packages/core/src/application/visualisation/create-view.ts: not inside a use-case folder
-packages/core/src/application/visualisation/diff-view.ts: not inside a use-case folder
-packages/core/src/application/visualisation/focus-view.ts: not inside a use-case folder
-packages/core/src/application/visualisation/fold-view.ts: not inside a use-case folder
-packages/core/src/application/visualisation/internal: folder holds no internal.use-case.ts
-packages/core/src/application/visualisation/list-renames-since.ts: not inside a use-case folder
-packages/core/src/application/visualisation/list-view-files.ts: not inside a use-case folder
-packages/core/src/application/visualisation/list-views.ts: not inside a use-case folder
-packages/core/src/application/visualisation/look-up-view.ts: not inside a use-case folder
-packages/core/src/application/visualisation/memoised-comparisons.ts: not inside a use-case folder
-packages/core/src/application/visualisation/note-view.ts: not inside a use-case folder
-packages/core/src/application/visualisation/ports: folder holds no ports.use-case.ts
-packages/core/src/application/visualisation/range-members.ts: not inside a use-case folder
-packages/core/src/application/visualisation/read-change-range.ts: not inside a use-case folder
-packages/core/src/application/visualisation/read-scan-documents.ts: not inside a use-case folder
-packages/core/src/application/visualisation/read-view-author.ts: not inside a use-case folder
-packages/core/src/application/visualisation/remove-from-view.ts: not inside a use-case folder
-packages/core/src/application/visualisation/remove-view.ts: not inside a use-case folder
-packages/core/src/application/visualisation/rename-view.ts: not inside a use-case folder
-packages/core/src/application/visualisation/reorder-view-notes.ts: not inside a use-case folder
-packages/core/src/application/visualisation/rule-view.ts: not inside a use-case folder
-packages/core/src/application/visualisation/save-view.ts: not inside a use-case folder
-packages/core/src/application/visualisation/scans-at-commit.ts: not inside a use-case folder
-packages/core/src/application/visualisation/set-view.ts: not inside a use-case folder
-packages/core/src/application/visualisation/show-view.ts: not inside a use-case folder
-packages/core/src/application/visualisation/view-staleness.ts: not inside a use-case folder

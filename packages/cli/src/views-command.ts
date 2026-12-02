@@ -3,7 +3,6 @@ import { parseArgs } from "node:util";
 import {
   type CheckedView,
   type ResolvedView,
-  staleReasonText,
   View,
   type ViewMutation,
   ViewRange,
@@ -501,7 +500,7 @@ function runShow(argv: string[], io: Io): number {
     `saved at ${view.commit ?? "none"}`,
     ...(view.change === undefined
       ? []
-      : [`change: ${ViewRange.text(view.change)}`]),
+      : [`change: ${ViewRange.of(view.change).text()}`]),
     view.steps.length === 0 ? "no steps" : "steps:",
     ...view.steps.map((step, index) => `  ${index + 1}. ${describeStep(step)}`),
     `resolves to ${plural(resolved.modules.length, "file")}`,
@@ -574,10 +573,8 @@ function runList(argv: string[], io: Io): number {
         "error" in row
           ? `${row.name}  invalid: ${row.error}`
           : [
-              `${row.name}  ${row.plan === true ? "plan  " : ""}${row.change === undefined ? "" : `${ViewRange.text(row.change)}  `}${plural(row.steps, "step")}  ${row.commit ?? "none"}  ${row.title !== undefined ? `${row.title} - ` : ""}${row.description}`,
-              ...row.stale.map(
-                (reason) => `  stale: ${staleReasonText(reason)}`,
-              ),
+              `${row.name}  ${row.plan === true ? "plan  " : ""}${row.change === undefined ? "" : `${ViewRange.of(row.change).text()}  `}${plural(row.steps, "step")}  ${row.commit ?? "none"}  ${row.title !== undefined ? `${row.title} - ` : ""}${row.description}`,
+              ...row.stale.map((reason) => `  stale: ${reason.text()}`),
             ].join("\n"),
       )
       .join("\n"),
@@ -621,7 +618,7 @@ function checkLines(results: CheckedView[]): string[] {
     for (const reason of result.stale.filter(
       (entry) => entry.kind !== "pick-unresolved",
     )) {
-      lines.push(`  stale: ${staleReasonText(reason)}`);
+      lines.push(`  stale: ${reason.text()}`);
     }
   }
 

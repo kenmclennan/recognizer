@@ -166,7 +166,7 @@ export function summariseChange(
   zone: string,
 ): ChangeSummary {
   const kind = change.kind;
-  const plain = ViewRange.chip(change).text;
+  const plain = ViewRange.of(change).chip(change.name).text;
   const counts = countsText(facts.counts);
   let title = plain;
   let chip = plain;

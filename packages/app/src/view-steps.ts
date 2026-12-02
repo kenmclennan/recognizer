@@ -18,7 +18,7 @@ function resolved(steps: ViewStep[], scans: Repository): Set<string> {
 }
 
 export function stepsFor(
-  base: ViewStep[],
+  base: readonly ViewStep[],
   canvas: CanvasContent,
   scans: Repository,
 ): ViewStep[] {

@@ -1,18 +1,20 @@
 import {
   ChangeClassification,
   type ChangeRange,
+  CommitId,
   type FileChange,
   type HistoricalPorts,
   MarkedChanges,
   type MarkedFile,
   type MemberMarkKind,
   MemberMarks,
+  ReadChangeRangeUseCase,
+  ReadRangeMembersUseCase,
+  ReadScansAtCommitUseCase,
   type Repository,
-  rangeMembers,
-  readChangeRange,
-  repositoryOfScans,
+  RepositoryRoot,
   type ScanDocumentRepository,
-  scansAtCommit,
+  ViewRange,
 } from "@recognizer/core";
 import { ArgsError } from "./wire.js";
 
@@ -42,13 +44,18 @@ async function scansOf(
   root: string,
   commit: string | null,
 ): Promise<Repository | null> {
-  if (commit === null) {
+  const id = commit === null ? null : CommitId.parse(commit);
+
+  if (id === null) {
     return null;
   }
 
-  const read = await scansAtCommit(ports, root, commit);
+  const read = await new ReadScansAtCommitUseCase(ports).execute(
+    RepositoryRoot.of(root),
+    id,
+  );
 
-  return read.ok ? repositoryOfScans(documents, read.scans) : null;
+  return read.ok ? documents.repositoryOf(read.scans) : null;
 }
 
 export async function rangeMarks(
@@ -78,7 +85,14 @@ export async function viewMarks(
   head: string,
   present: Repository,
 ): Promise<MarksAnswer> {
-  const range = readChangeRange(ports, root, base, head);
+  const asked = ViewRange.between(base, head);
+  const range =
+    asked === null
+      ? null
+      : new ReadChangeRangeUseCase(ports.git).execute(
+          RepositoryRoot.of(root),
+          asked,
+        );
 
   if (range === null) {
     return { ok: false, reason: "the change could not be read" };
@@ -99,15 +113,24 @@ export async function viewMembers(
   head: string,
   present: Repository,
 ): Promise<{ marks: MemberMarksWire }> {
-  const members = await rangeMembers(ports, root, base, head);
+  const range = ViewRange.between(base, head);
+
+  if (range === null) {
+    return { marks: [] };
+  }
+
+  const members = await new ReadRangeMembersUseCase(ports).execute(
+    RepositoryRoot.of(root),
+    range,
+  );
   const marked = await viewMarks(documents, ports, root, base, head, present);
 
   if (!members.ok || !marked.ok) {
     return { marks: [] };
   }
 
-  const baseScans = repositoryOfScans(documents, members.baseScans);
-  const headScans = repositoryOfScans(documents, members.headScans);
+  const baseScans = documents.repositoryOf(members.baseScans);
+  const headScans = documents.repositoryOf(members.headScans);
   const marks = MemberMarks.of({
     marked: marked.files,
     base: baseScans,

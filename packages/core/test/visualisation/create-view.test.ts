@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createView, InvalidRequest } from "../../src/index.js";
+import { CreateViewUseCase, InvalidRequest } from "../../src/index.js";
 import { repositoryWith, VisualisationWorld, viewOf } from "./world.js";
 
 const request = {
@@ -17,14 +17,14 @@ describe("createView", () => {
 
     world.views.views.set("v", viewOf([]));
 
-    expect(() => createView(world.ports, request)).toThrow(
+    expect(() => new CreateViewUseCase(world.ports).execute(request)).toThrow(
       new InvalidRequest(["view already exists: v"]),
     );
   });
 
   it("refuses a blank description", () => {
     expect(() =>
-      createView(new VisualisationWorld().ports, {
+      new CreateViewUseCase(new VisualisationWorld().ports).execute({
         ...request,
         description: "  ",
       }),
@@ -33,7 +33,7 @@ describe("createView", () => {
 
   it("refuses a plan with a change range", () => {
     expect(() =>
-      createView(new VisualisationWorld().ports, {
+      new CreateViewUseCase(new VisualisationWorld().ports).execute({
         ...request,
         plan: true,
         change: "a..b",
@@ -43,7 +43,7 @@ describe("createView", () => {
 
   it("refuses an unknown ref", () => {
     expect(() =>
-      createView(new VisualisationWorld().ports, {
+      new CreateViewUseCase(new VisualisationWorld().ports).execute({
         ...request,
         change: "a..b",
       }),
@@ -62,7 +62,10 @@ describe("createView", () => {
     });
 
     expect(() =>
-      createView(world.ports, { ...request, fromWindow: "w-1" }),
+      new CreateViewUseCase(world.ports).execute({
+        ...request,
+        fromWindow: "w-1",
+      }),
     ).toThrow("w-1 shows /elsewhere, not /r");
   });
 
@@ -78,7 +81,10 @@ describe("createView", () => {
       focus: null,
     });
 
-    const made = createView(world.ports, { ...request, fromWindow: "w-1" });
+    const made = new CreateViewUseCase(world.ports).execute({
+      ...request,
+      fromWindow: "w-1",
+    });
 
     expect(made).toMatchObject({
       view: "v",

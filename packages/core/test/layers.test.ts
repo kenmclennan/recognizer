@@ -285,8 +285,6 @@ describe("core layers", () => {
       "sensing/ports/sensors.ts",
       "describing/ports/describer-ref.ts",
       "run/ports/scan.ts",
-      "visualisation/ports/changes.ts",
-      "visualisation/ports/windows.ts",
     ];
     const domainNamed = [
       "configuration/setup-files.port.ts",
@@ -635,7 +633,7 @@ describe("core layers", () => {
       existsSync(join(domain, "history/recorded-scan.repository.ts")),
     ).toBe(true);
     expect(
-      existsSync(join(domain, "visualisation/scan-document-repository.ts")),
+      existsSync(join(domain, "visualisation/scan-document.repository.ts")),
     ).toBe(true);
     expect(
       existsSync(join(application, "history/ports/recorded-scans.ts")),
@@ -647,7 +645,7 @@ describe("core layers", () => {
       'export * from "./domain/history/recorded-scan.repository.js";',
     );
     expect(root).toContain(
-      'export * from "./domain/visualisation/scan-document-repository.js";',
+      'export * from "./domain/visualisation/scan-document.repository.js";',
     );
     expect(root).not.toContain("ports/recorded-scans.js");
     expect(root).not.toContain("ports/scan-documents.js");

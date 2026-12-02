@@ -77,21 +77,3 @@ packages/core/src/domain/structure-repository.ts: StructureRepository.exists tak
 packages/core/src/domain/structure-repository.ts: StructureRepository.read takes root: string
 packages/core/src/domain/structure-repository.ts: StructureRepository.save takes language: string
 packages/core/src/domain/structure-repository.ts: StructureRepository.save takes root: string
-packages/core/src/domain/visualisation/scan-cache-repository.ts: ScanCacheRepository.read takes root: string
-packages/core/src/domain/visualisation/scan-document-repository.ts: ScanDocumentRepository.text returns string
-packages/core/src/domain/visualisation/scan-document-repository.ts: ScanDocumentRepository.text takes path: string
-packages/core/src/domain/visualisation/view-repository.ts: ViewRepository.exists takes name: string
-packages/core/src/domain/visualisation/view-repository.ts: ViewRepository.exists takes root: string
-packages/core/src/domain/visualisation/view-repository.ts: ViewRepository.names takes root: string
-packages/core/src/domain/visualisation/view-repository.ts: ViewRepository.read takes name: string
-packages/core/src/domain/visualisation/view-repository.ts: ViewRepository.read takes root: string
-packages/core/src/domain/visualisation/view-repository.ts: ViewRepository.remove takes name: string
-packages/core/src/domain/visualisation/view-repository.ts: ViewRepository.remove takes root: string
-packages/core/src/domain/visualisation/view-repository.ts: ViewRepository.rename takes from: string
-packages/core/src/domain/visualisation/view-repository.ts: ViewRepository.rename takes root: string
-packages/core/src/domain/visualisation/view-repository.ts: ViewRepository.rename takes to: string
-packages/core/src/domain/visualisation/view-repository.ts: ViewRepository.text returns string
-packages/core/src/domain/visualisation/view-repository.ts: ViewRepository.text takes name: string
-packages/core/src/domain/visualisation/view-repository.ts: ViewRepository.text takes root: string
-packages/core/src/domain/visualisation/view-repository.ts: ViewRepository.write takes name: string
-packages/core/src/domain/visualisation/view-repository.ts: ViewRepository.write takes root: string

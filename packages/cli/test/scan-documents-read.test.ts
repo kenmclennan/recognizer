@@ -1,15 +1,12 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  readStructure as readStructureOf,
-  repositoryFromWire,
-} from "@recognizer/core";
+import { RepositoryWire, type ScanFileText } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { REPO } from "./helpers.js";
 import { scanDocuments } from "./support/scan-documents.js";
 
-const readStructure = (files: Parameters<typeof readStructureOf>[1]) =>
-  readStructureOf(scanDocuments, files);
+const readStructure = (files: readonly ScanFileText[]) =>
+  scanDocuments.structure(files);
 
 function scanText(
   ids: string[],
@@ -160,7 +157,7 @@ describe("loadScans", () => {
       const text = files.find((one) => one.file === file)?.text ?? "";
       const document = JSON.parse(text);
 
-      expect(repositoryFromWire(repository).files).toHaveLength(
+      expect(new RepositoryWire(repository).repository().files).toHaveLength(
         scanDocuments.repository([{ language, document }], "validated").files
           .length,
       );

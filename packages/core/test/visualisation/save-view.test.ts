@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { InvalidRequest, saveView } from "../../src/index.js";
+import { InvalidRequest, SaveViewUseCase } from "../../src/index.js";
 import { VisualisationWorld, viewOf } from "./world.js";
 
 describe("saveView", () => {
@@ -7,7 +7,13 @@ describe("saveView", () => {
     const world = new VisualisationWorld();
     const view = viewOf([{ kind: "pick", module: "a.py" }]);
 
-    expect(saveView(world.ports, { root: "/r", name: "mine", view })).toEqual({
+    expect(
+      new SaveViewUseCase(world.ports).execute({
+        root: "/r",
+        name: "mine",
+        view,
+      }),
+    ).toEqual({
       view: "mine",
     });
     expect(world.views.written).toEqual(["mine"]);
@@ -19,7 +25,11 @@ describe("saveView", () => {
     const view = viewOf([{ kind: "pick", module: "a.py" }]);
 
     expect(() =>
-      saveView(world.ports, { root: "/r", name: "../x", view }),
+      new SaveViewUseCase(world.ports).execute({
+        root: "/r",
+        name: "../x",
+        view,
+      }),
     ).toThrow(InvalidRequest);
     expect(world.views.written).toEqual([]);
   });
@@ -29,8 +39,16 @@ describe("saveView", () => {
     const first = viewOf([{ kind: "pick", module: "a.py" }]);
     const second = viewOf([{ kind: "pick", module: "b.py" }]);
 
-    saveView(world.ports, { root: "/r", name: "mine", view: first });
-    saveView(world.ports, { root: "/r", name: "mine", view: second });
+    new SaveViewUseCase(world.ports).execute({
+      root: "/r",
+      name: "mine",
+      view: first,
+    });
+    new SaveViewUseCase(world.ports).execute({
+      root: "/r",
+      name: "mine",
+      view: second,
+    });
 
     expect(world.views.views.get("mine")).toBe(second);
     expect(world.views.written).toEqual(["mine", "mine"]);

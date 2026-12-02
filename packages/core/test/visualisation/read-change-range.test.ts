@@ -1,9 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { readChangeRange } from "../../src/index.js";
+import {
+  type ChangeRange,
+  ReadChangeRangeUseCase,
+  RepositoryRoot,
+  ViewRange,
+} from "../../src/index.js";
 import { FakeGit } from "../fakes/fake-git.js";
 
 const BASE = "aaaaaaa1";
 const HEAD = "bbbbbbb2";
+
+function readChangeRange(
+  fake: FakeGit,
+  base: string,
+  head: string,
+): ChangeRange | null {
+  return new ReadChangeRangeUseCase(fake).execute(
+    RepositoryRoot.of("/r"),
+    ViewRange.between(base, head) as ViewRange,
+  );
+}
 
 function git(): FakeGit {
   const fake = new FakeGit("c0ffee");
@@ -23,7 +39,7 @@ describe("readChangeRange", () => {
       { status: "A", path: "added.ts" },
     ]);
 
-    expect(readChangeRange({ git: fake }, "/r", "main", "topic")).toEqual({
+    expect(readChangeRange(fake, "main", "topic")).toEqual({
       baseCommit: BASE,
       headCommit: HEAD,
       merged: false,
@@ -39,7 +55,7 @@ describe("readChangeRange", () => {
 
     fake.diffs.set(`${BASE}...${HEAD}`, [{ status: "M", path: "a.ts" }]);
 
-    const range = readChangeRange({ git: fake }, "/r", "main", "topic");
+    const range = readChangeRange(fake, "main", "topic");
 
     expect(range?.merged).toBe(false);
     expect(range?.changes).toHaveLength(1);
@@ -51,9 +67,7 @@ describe("readChangeRange", () => {
     fake.ancestors.add(`${HEAD}>${BASE}`);
     fake.diffs.set(`${BASE}...${HEAD}`, []);
 
-    expect(readChangeRange({ git: fake }, "/r", "main", "topic")?.merged).toBe(
-      true,
-    );
+    expect(readChangeRange(fake, "main", "topic")?.merged).toBe(true);
   });
 
   it("equal commits are not merged and have no changes", () => {
@@ -62,7 +76,7 @@ describe("readChangeRange", () => {
     fake.refs.set("same", BASE);
     fake.diffs.set(`${BASE}...${BASE}`, []);
 
-    expect(readChangeRange({ git: fake }, "/r", "main", "same")).toEqual({
+    expect(readChangeRange(fake, "main", "same")).toEqual({
       baseCommit: BASE,
       headCommit: BASE,
       merged: false,
@@ -71,13 +85,13 @@ describe("readChangeRange", () => {
   });
 
   it("an unknown head or base gives its commit as null and no changes", () => {
-    expect(readChangeRange({ git: git() }, "/r", "main", "ghost")).toEqual({
+    expect(readChangeRange(git(), "main", "ghost")).toEqual({
       baseCommit: BASE,
       headCommit: null,
       merged: false,
       changes: [],
     });
-    expect(readChangeRange({ git: git() }, "/r", "ghost", "topic")).toEqual({
+    expect(readChangeRange(git(), "ghost", "topic")).toEqual({
       baseCommit: null,
       headCommit: HEAD,
       merged: false,
@@ -85,23 +99,16 @@ describe("readChangeRange", () => {
     });
   });
 
-  it("option-shaped refs are refused before git runs", () => {
-    const fake = git();
-
-    expect(readChangeRange({ git: fake }, "/r", "--output=x", "topic")).toBe(
-      null,
-    );
-    expect(readChangeRange({ git: fake }, "/r", "main", "a..b")).toBe(null);
-    expect(fake.calls).toEqual([]);
+  it("option-shaped refs never become a range to read", () => {
+    expect(ViewRange.between("--output=x", "topic")).toBeNull();
+    expect(ViewRange.between("main", "a..b")).toBeNull();
   });
 
   it("a folder outside git returns null", () => {
-    expect(
-      readChangeRange({ git: new FakeGit(null) }, "/r", "main", "topic"),
-    ).toBe(null);
+    expect(readChangeRange(new FakeGit(null), "main", "topic")).toBe(null);
   });
 
   it("returns null when git could not diff", () => {
-    expect(readChangeRange({ git: git() }, "/r", "main", "topic")).toBe(null);
+    expect(readChangeRange(git(), "main", "topic")).toBe(null);
   });
 });

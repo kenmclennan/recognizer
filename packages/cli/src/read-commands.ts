@@ -5,21 +5,18 @@ import {
   discoverPlugins,
   type FileKind,
   type FindingNote,
-  fieldTokens,
   findingsByModuleFrom,
   findMatches,
   folderOf,
   listModules,
+  MemberTokens,
   MODULE_SORTS,
   type ModuleSort,
-  memberHeadTokens,
-  methodTokens,
   publishedPrinciplesOf,
   type Repository,
   type SensorResults,
   type ShownMemberFacts,
   showModule,
-  tokensText,
 } from "@recognizer/core";
 import { documentKind } from "./adapters/filesystem/scan-translator.js";
 import type { Io } from "./cli.js";
@@ -165,7 +162,7 @@ interface ShownMember {
 
 function shownMember(
   facts: ShownMemberFacts,
-  edges: Parameters<typeof memberHeadTokens>[1],
+  edges: Parameters<typeof MemberTokens.ofMember>[1],
 ): ShownMember {
   const { member } = facts;
 
@@ -174,14 +171,15 @@ function shownMember(
     kind: member.kind,
     line: member.line,
     visibility: facts.visibility,
-    signature: tokensText(
-      memberHeadTokens(member, edges) ?? [{ text: member.name, role: "name" }],
-    ),
+    signature: (
+      MemberTokens.ofMember(member, edges) ??
+      new MemberTokens([{ text: member.name, role: "name" }])
+    ).text(),
     ...(facts.fields === undefined
       ? {}
       : {
           fields: facts.fields.map((field) => ({
-            signature: tokensText(fieldTokens(field)),
+            signature: MemberTokens.ofField(field).text(),
             line: field.line,
             private: field.private,
           })),
@@ -190,7 +188,7 @@ function shownMember(
       ? {}
       : {
           methods: facts.methods.map((method) => ({
-            signature: tokensText(methodTokens(method)),
+            signature: MemberTokens.ofMethod(method).text(),
             line: method.line,
             private: method.private === true,
           })),

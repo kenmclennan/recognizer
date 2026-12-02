@@ -57,7 +57,12 @@ const expected: Record<string, string[]> = {
     "work-tree-adapter.ts",
     "yaml-keyed-text-adapter.ts",
   ],
-  git: ["changes-adapter.ts", "forge-adapter.ts", "git-adapter.ts"],
+  git: [
+    "changes-adapter.ts",
+    "forge-adapter.ts",
+    "git-adapter.ts",
+    "git-historical-scan-adapter.ts",
+  ],
   plugins: [
     "check-sandbox-adapter.ts",
     "config-schema-adapter.ts",

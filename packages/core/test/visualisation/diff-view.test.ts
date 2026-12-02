@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diffView, RequestRefused } from "../../src/index.js";
+import { DiffViewUseCase, RequestRefused } from "../../src/index.js";
 import { repositoryWith, VisualisationWorld, viewOf } from "./world.js";
 
 function worldWith(commit: string | null): VisualisationWorld {
@@ -20,7 +20,10 @@ function worldWith(commit: string | null): VisualisationWorld {
 describe("diffView", () => {
   it("refuses a view with no change range", () => {
     expect(() =>
-      diffView(worldWith("base1").ports, { root: "/r", name: "plain" }),
+      new DiffViewUseCase(worldWith("base1").ports).execute({
+        root: "/r",
+        name: "plain",
+      }),
     ).toThrow(new RequestRefused(["view plain is not a change view"]));
   });
 
@@ -29,15 +32,15 @@ describe("diffView", () => {
 
     world.git.refs.delete("topic");
 
-    expect(() => diffView(world.ports, { root: "/r", name: "ranged" })).toThrow(
-      "head topic is not in the repository",
-    );
+    expect(() =>
+      new DiffViewUseCase(world.ports).execute({ root: "/r", name: "ranged" }),
+    ).toThrow("head topic is not in the repository");
   });
 
   it("uses the base scan when the one extraction is at the base commit", () => {
     const world = worldWith("base1");
 
-    diffView(world.ports, { root: "/r", name: "ranged" });
+    new DiffViewUseCase(world.ports).execute({ root: "/r", name: "ranged" });
 
     expect(world.changes.lastBase).toBe(world.structure);
   });
@@ -45,7 +48,7 @@ describe("diffView", () => {
   it("does not use a scan one commit off the base", () => {
     const world = worldWith("other");
 
-    diffView(world.ports, { root: "/r", name: "ranged" });
+    new DiffViewUseCase(world.ports).execute({ root: "/r", name: "ranged" });
 
     expect(world.changes.lastBase).toBeNull();
   });
@@ -54,7 +57,7 @@ describe("diffView", () => {
     const world = worldWith(null);
 
     world.structure = repositoryWith(["a.py"]);
-    diffView(world.ports, { root: "/r", name: "ranged" });
+    new DiffViewUseCase(world.ports).execute({ root: "/r", name: "ranged" });
 
     expect(world.changes.lastBase).toBeNull();
   });

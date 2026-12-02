@@ -1,9 +1,4 @@
-import {
-  Repository,
-  repositoryToWire,
-  ScanUnion,
-  viewStaleness,
-} from "@recognizer/core";
+import { Repository, RepositoryWire, ScanUnion } from "@recognizer/core";
 import { parseViewFile } from "../../cli/src/adapters/filesystem/view-translator";
 import {
   type BranchesReply,
@@ -147,8 +142,7 @@ export function changeAnswers(world: ChangeWorld, pages: Answer): Answer {
     const read = view.commit === null ? null : scansAt(view.commit);
 
     return {
-      ok: viewStaleness({
-        view,
+      ok: view.staleness({
         now: world.present,
         before: read?.ok ? read.value : null,
         renames,
@@ -297,7 +291,7 @@ export function changeAnswers(world: ChangeWorld, pages: Answer): Answer {
         return {
           ok: {
             ...reply,
-            drawn: repositoryToWire(drawn),
+            drawn: RepositoryWire.of(drawn),
             ...(!head.ok && head.reason !== undefined
               ? { headUnreadable: head.reason }
               : {}),

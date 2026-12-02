@@ -1,7 +1,7 @@
 import {
   Repository,
-  type RepositoryWire,
-  repositoryFromWire,
+  RepositoryWire,
+  type RepositoryWireFields,
   type ViewFields,
   type ViewStaleness,
 } from "@recognizer/core";
@@ -42,7 +42,7 @@ type DrawnReply =
       ok: true;
       files: MarkedFile[];
       unmatched: number;
-      drawn: RepositoryWire;
+      drawn: RepositoryWireFields;
       headUnreadable?: string;
       baseUnreadable?: string;
     }
@@ -50,7 +50,7 @@ type DrawnReply =
 
 function repositoryOf(scans: ScanTexts) {
   return Repository.join(
-    scans.map(({ repository }) => repositoryFromWire(repository)),
+    scans.map(({ repository }) => new RepositoryWire(repository).repository()),
   );
 }
 
@@ -131,7 +131,7 @@ export function createViewsSource(call: Invoke = invoke as Invoke): ViewsPort {
         value: {
           files,
           unmatched,
-          drawn: repositoryFromWire(drawn),
+          drawn: new RepositoryWire(drawn).repository(),
           ...(headUnreadable === undefined ? {} : { headUnreadable }),
           ...(baseUnreadable === undefined ? {} : { baseUnreadable }),
         },
