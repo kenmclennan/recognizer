@@ -2,11 +2,11 @@ import {
   emptySelectionStandings,
   type HealthDisc,
   type ModuleStanding,
+  type PluginResults,
   type RepositoryState,
   type SelectionStandings,
 } from "@recognizer/core";
 import type {
-  PluginResults,
   RepositoryStateItem,
   RepositoryStatePort,
   ResultDocuments,
