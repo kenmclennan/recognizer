@@ -3,6 +3,7 @@ import type {
   SetupRunOutcome,
   TryEvent,
 } from "../../domain/configuration/setup-event.js";
+import { scanRefusalReason } from "../../domain/scan-status.js";
 import type { ConfigurationPorts } from "./internal/configuration-ports.js";
 import { runChange, undoChanges } from "./internal/run-change.js";
 import { restore, snapshotOf } from "./internal/snapshot.js";
@@ -49,7 +50,7 @@ export async function trySetup(
 
     return {
       status: "refused",
-      reason: status.refusal ?? "a scan is already running",
+      reason: scanRefusalReason(status),
     };
   }
 

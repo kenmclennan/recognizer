@@ -12,7 +12,7 @@ import {
 import { PlaceholderKey } from "./placeholder-key.js";
 import { PlaceholderSet } from "./placeholder-set.js";
 import type { PluginEvents } from "./plugin-events.js";
-import type { RunVerdict } from "./run-verdict.js";
+import { RunVerdict } from "./run-verdict.js";
 import { sentenceProblems } from "./sentence.js";
 
 interface LimitSetting {
@@ -398,30 +398,28 @@ export class PluginManifest {
     left: () => LeftDocument,
     events: PluginEvents,
   ): RunVerdict {
-    const finishedEarly: RunVerdict = {
-      status: "warn",
-      reason: "finished before it could be stopped",
-    };
+    const finishedEarly = RunVerdict.warn(
+      "finished before it could be stopped",
+    );
 
     if (!sent || run.status === 0) {
       return finishedEarly;
     }
 
     if (this.manifest.kind === "describer") {
-      return { status: "ok" };
+      return RunVerdict.ok();
     }
 
     const document = left();
 
     if (document.state === "absent") {
-      return { status: "ok" };
+      return RunVerdict.ok();
     }
 
     if (document.state === "invalid") {
-      return {
-        status: "fail",
-        reason: `the document left after SIGTERM is invalid: ${document.message}`,
-      };
+      return RunVerdict.fail(
+        `the document left after SIGTERM is invalid: ${document.message}`,
+      );
     }
 
     if (
@@ -431,14 +429,12 @@ export class PluginManifest {
     ) {
       return events.reachedStartTotal()
         ? finishedEarly
-        : {
-            status: "fail",
-            reason:
-              "the document left after SIGTERM is complete, but the run had not reported all its work",
-          };
+        : RunVerdict.fail(
+            "the document left after SIGTERM is complete, but the run had not reported all its work",
+          );
     }
 
-    return { status: "ok" };
+    return RunVerdict.ok();
   }
 
   private limitSettings(): LimitSetting[] {

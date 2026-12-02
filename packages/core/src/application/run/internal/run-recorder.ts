@@ -2,6 +2,7 @@ import type {
   PhaseRecorder,
   RecordedPhase,
 } from "../../../domain/phase-recorder.js";
+import { EntryOutcome } from "../../../domain/run/entry-outcome.js";
 import type { RunLog } from "../../../domain/run-log-repository.js";
 import type {
   EventEntry,
@@ -12,15 +13,6 @@ import type {
   SkippedPhase,
 } from "../../../domain/run-record.js";
 import type { ScanSink } from "../../../domain/scan-sink.js";
-
-function eventEntry(entry: RunEntry): EventEntry {
-  return {
-    name: entry.name,
-    outcome: entry.outcome,
-    ...(entry.reason === undefined ? {} : { reason: entry.reason }),
-    ...(entry.diagnosis === undefined ? {} : { diagnosis: entry.diagnosis }),
-  };
-}
 
 export class RunRecorder implements PhaseRecorder {
   failed = false;
@@ -50,7 +42,8 @@ export class RunRecorder implements PhaseRecorder {
     extra: Partial<EventEntry> = {},
     file?: string,
   ): void {
-    const shown = { ...eventEntry(entry), ...extra };
+    const outcome = new EntryOutcome(entry);
+    const shown = { ...outcome.event(), ...extra };
 
     phase.entries.push(entry);
     this.summary.get(phase.phase)?.push(shown);
@@ -63,7 +56,7 @@ export class RunRecorder implements PhaseRecorder {
       ...(file === undefined ? {} : { file }),
     });
 
-    if (entry.outcome === "failed") {
+    if (outcome.failed) {
       this.failed = true;
     }
   }
@@ -122,8 +115,8 @@ export class RunRecorder implements PhaseRecorder {
   }
 
   firstFailed(): EventEntry | undefined {
-    return this.phases
-      .flatMap((one) => this.summary.get(one.phase) ?? [])
-      .find((entry) => entry.outcome === "failed");
+    return EntryOutcome.firstFailed(
+      this.phases.flatMap((one) => this.summary.get(one.phase) ?? []),
+    );
   }
 }

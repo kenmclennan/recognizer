@@ -4,7 +4,7 @@ import {
   type PluginEvent,
   parseEventLine,
 } from "../plugin-event.js";
-import type { RunVerdict } from "./run-verdict.js";
+import { RunVerdict } from "./run-verdict.js";
 
 export class PluginEvents {
   constructor(
@@ -16,7 +16,7 @@ export class PluginEvents {
     const lines = this.eventLines();
 
     if (lines.length === 0) {
-      return { status: "warn", reason: "the run reported nothing" };
+      return RunVerdict.warn("the run reported nothing");
     }
 
     let unit: string | null = null;
@@ -28,10 +28,9 @@ export class PluginEvents {
       if (parsed.kind !== "event") {
         const past = PluginEvents.stageTotalProblem(line);
 
-        return {
-          status: "fail",
-          reason: past ?? `an event line is not a valid event: ${line}`,
-        };
+        return RunVerdict.fail(
+          past ?? `an event line is not a valid event: ${line}`,
+        );
       }
 
       const event: PluginEvent = parsed.event;
@@ -43,10 +42,9 @@ export class PluginEvents {
           event.event === "settled") &&
         !started
       ) {
-        return {
-          status: "fail",
-          reason: `a ${event.event} event came before any start event`,
-        };
+        return RunVerdict.fail(
+          `a ${event.event} event came before any start event`,
+        );
       }
 
       if (event.event === "start") {
@@ -56,29 +54,26 @@ export class PluginEvents {
 
       if (event.event === "progress") {
         if (!started) {
-          return {
-            status: "fail",
-            reason: "a progress event came before any start event",
-          };
+          return RunVerdict.fail(
+            "a progress event came before any start event",
+          );
         }
 
         if (event.done > event.total) {
-          return {
-            status: "fail",
-            reason: `progress reports ${event.done} done of ${event.total}`,
-          };
+          return RunVerdict.fail(
+            `progress reports ${event.done} done of ${event.total}`,
+          );
         }
 
         if (event.unit !== unit) {
-          return {
-            status: "fail",
-            reason: `progress counts ${event.unit}, but the last start counted ${unit}`,
-          };
+          return RunVerdict.fail(
+            `progress counts ${event.unit}, but the last start counted ${unit}`,
+          );
         }
       }
     }
 
-    return { status: "ok" };
+    return RunVerdict.ok();
   }
 
   reachedStartTotal(): boolean {

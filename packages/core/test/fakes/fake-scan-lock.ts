@@ -17,6 +17,7 @@ export interface LockRecord {
   released: boolean;
   events: ScanEvent[];
   crashed: unknown;
+  failure: RunFailure | null;
 }
 
 export class FakeScanLock implements ScanLock {
@@ -41,6 +42,7 @@ export class FakeScanLock implements ScanLock {
       released: false,
       events: [],
       crashed: null,
+      failure: null,
     };
     const lock: HeldLock = {
       startedAt: this.startedAt,
@@ -54,7 +56,8 @@ export class FakeScanLock implements ScanLock {
       refused: (_gaps: GapRecord[], _summary: RunSummary) => {
         record.phase = "refused";
       },
-      end: (exit: number, _failure: RunFailure | null) => {
+      end: (exit: number, failure: RunFailure | null) => {
+        record.failure = failure;
         record.phase = exit === 0 ? "finished" : "failed";
       },
       crashed: (error) => {

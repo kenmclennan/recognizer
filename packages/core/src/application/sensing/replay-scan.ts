@@ -2,6 +2,7 @@ import { InvalidRequest } from "../../domain/invalid-request.js";
 import type { PhaseRecorder } from "../../domain/phase-recorder.js";
 import type { PolicyRule } from "../../domain/policy-rule.js";
 import type { Repository } from "../../domain/repository.js";
+import { EntryOutcome } from "../../domain/run/entry-outcome.js";
 import type { RunEntry } from "../../domain/run-record.js";
 import type { ScanSink } from "../../domain/scan-sink.js";
 import {
@@ -131,9 +132,13 @@ export async function replayScan(
 
     const results = readSensorResults(ports, say, staged, repository);
     const failures = new Map(
-      recorder.entries
-        .filter((entry) => entry.outcome === "failed")
-        .map((entry) => [entry.name, entry.reason ?? "failed"]),
+      recorder.entries.flatMap((entry) => {
+        const outcome = new EntryOutcome(entry);
+
+        return outcome.failed
+          ? [[entry.name, outcome.reason("failed")] as const]
+          : [];
+      }),
     );
     const sensors = results.sensors.map((row) =>
       failures.has(row.name)

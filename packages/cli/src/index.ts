@@ -202,7 +202,6 @@ export {
 export {
   diagnosisDocumentOf,
   diagnosisOf,
-  readDiagnosis,
 } from "./adapters/filesystem/diagnosis-translator.js";
 export {
   findingRecordOf,

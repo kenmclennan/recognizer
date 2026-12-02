@@ -1,11 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { readDiagnosis } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import {
-  diagnosisDocumentOf,
-  diagnosisOf,
-  readDiagnosis,
-} from "../src/index.js";
+import { diagnosisDocumentOf, diagnosisOf } from "../src/index.js";
 import { REPO } from "./helpers.js";
 
 const FINDINGS = join(REPO, "schema/findings-examples");

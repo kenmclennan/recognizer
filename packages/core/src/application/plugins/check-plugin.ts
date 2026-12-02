@@ -11,7 +11,6 @@ import {
   type LeftDocument,
   PluginManifest,
 } from "../../domain/plugins/plugin-manifest.js";
-import type { RunVerdict } from "../../domain/plugins/run-verdict.js";
 import { DESCRIBER_RUN_WORDS } from "../describing/read-describer.js";
 import type { PluginPorts } from "./internal/plugin-ports.js";
 import type { ProgramRun } from "./ports/programs.js";
@@ -49,10 +48,6 @@ function result(
   reason?: string,
 ): PluginCheckResult {
   return reason === undefined ? { name, status } : { name, status, reason };
-}
-
-function verdictResult(name: string, verdict: RunVerdict): PluginCheckResult {
-  return result(name, verdict.status, verdict.reason);
 }
 
 function fail(name: string, reason: string): PluginCheckResult {
@@ -250,12 +245,11 @@ async function verbResults(
       verb.checked,
       verb.facts.result === null
         ? ok("events")
-        : verdictResult(
-            "events",
-            new PluginEvents(verb.facts.result.stderr, (value) =>
-              ports.validators.event(value),
-            ).verdict(),
-          ),
+        : new PluginEvents(verb.facts.result.stderr, (value) =>
+            ports.validators.event(value),
+          )
+            .verdict()
+            .result("events"),
       await stopResult(ports, command, manifest, workspace, options),
     ];
   } finally {
@@ -611,15 +605,14 @@ export async function stopResult(
   cancelFirstEvent();
 
   const verdict = (run: ProgramRun, wasSent: boolean) =>
-    verdictResult(
-      "stop",
-      entity.stopVerdict(
+    entity
+      .stopVerdict(
         run,
         wasSent,
         () => leftDocument(ports, manifest, outputFile),
         new PluginEvents(run.stderr, (value) => ports.validators.event(value)),
-      ),
-    );
+      )
+      .result("stop");
 
   if (early !== null) {
     return verdict(early, false);
