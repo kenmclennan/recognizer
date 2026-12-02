@@ -298,7 +298,7 @@ function summarize(
       const single = modules.length === 1;
 
       if (reason === "unknown") {
-        return ` ${sensor} has no result for ${changedList(modules)}: no installed scanner publishes rules for ${joinNames(languages ?? [])}, so ${single ? "its" : "their"} ${joinNames(input.uncheckedKinds ?? uncheckedKindsOf(null))} findings are unknown, not clean.`;
+        return ` ${sensor} has no result for ${changedList(modules)}: no installed scanner publishes rules for ${joinNames(languages ?? [])}, so ${single ? "its" : "their"} ${joinNames(uncheckedKindsOf(null))} findings are unknown, not clean.`;
       }
 
       if (reason === "unowned") {

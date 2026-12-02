@@ -315,20 +315,17 @@ describe("the structure row's time and the unreadable published state", () => {
     });
   });
 
-  it("builds the structure status from its findings file when the published analysis cannot be read", async () => {
+  it("builds the structure status from its findings file through withSensors", async () => {
     const loaded = await withSensors(empty, {
       ...inertSensors,
       ...withFile(7),
-      analysis: async () => {
-        throw new Error("the service is gone");
-      },
     });
 
     expect(loaded.sensors.some(({ name }) => name === "structure")).toBe(true);
     expect(loaded.split.structure).toBeDefined();
   });
 
-  it("builds the failed structure row when the analysis cannot be read but rows say failed", async () => {
+  it("builds the failed structure row when its findings file is refused and rows say failed", async () => {
     const reader = withFile(7);
     const loaded = await withSensors(empty, {
       ...inertSensors,
@@ -339,9 +336,6 @@ describe("the structure row's time and the unreadable published state", () => {
           refused: [{ name: "structure", reason: "bad json" }],
         },
       }),
-      analysis: async () => {
-        throw new Error("the service is gone");
-      },
       rows: async () => ({ structure: "failed" }),
     });
 

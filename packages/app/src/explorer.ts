@@ -514,7 +514,6 @@ export function showExplorer(
   let scanRegisteredSensors: string[] = [];
   let scanDescriberRegistered = false;
   let installedSensors: InstalledSensors | null = null;
-  let uncheckedKinds: string[] | undefined;
   let catalog: FindingCatalog = buildCatalog(null);
   let scrollTarget: string | null = null;
   let graph: CanvasGraph = emptyGraph();
@@ -3069,14 +3068,6 @@ export function showExplorer(
       });
     }
 
-    try {
-      const analysis = await scanHost.port.analysis();
-
-      uncheckedKinds = analysis.unchecked;
-    } catch {
-      uncheckedKinds = undefined;
-    }
-
     catalog = buildCatalog(installedSensors);
     refreshHealth();
 
@@ -3124,7 +3115,6 @@ export function showExplorer(
       configProblem: scanConfigProblem,
       registeredSensors: scanRegisteredSensors,
       describerRegistered: scanDescriberRegistered,
-      ...(uncheckedKinds === undefined ? {} : { uncheckedKinds }),
       sensors: loaded.sensors,
       lines: { modules: loaded.modules },
       descriptions: scanHost.descriptions(),

@@ -102,7 +102,6 @@ export type PanelInput = {
   configProblem?: string | null;
   registeredSensors: string[];
   describerRegistered: boolean;
-  uncheckedKinds?: string[];
   sensors: SensorStatus[];
   lines: { modules: string[] };
   descriptions: DescriptionLines;
