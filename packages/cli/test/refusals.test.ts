@@ -1,15 +1,12 @@
 import { copyFileSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { RunRecord } from "@recognizer/core";
+import { RunHistory, type RunRecord } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { nodeIo } from "../src/cli.js";
 import { scanHistory } from "../src/index.js";
 import { validateRunRecord } from "../src/log-document.js";
-import {
-  readRunRecordFiles,
-  refusalsOf as refusalsOfRecords,
-} from "../src/serve/refusals.js";
+import { readRunRecordFiles } from "../src/serve/refusals.js";
 
 type Registered = { name: string; modifiedMs?: number | null };
 
@@ -30,8 +27,7 @@ function refusalsOf(
       }
     });
 
-  return refusalsOfRecords(
-    records,
+  return new RunHistory(records).refusals(
     registered,
     (name) => statuses.find((one) => one.name === name)?.modifiedMs ?? null,
   );
