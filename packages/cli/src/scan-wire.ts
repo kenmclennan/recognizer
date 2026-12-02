@@ -12,7 +12,6 @@ import {
   phaseLine,
   pluginLine,
   startLine,
-  structureLine,
   summaryLine,
 } from "./scan-phases.js";
 
@@ -40,11 +39,6 @@ export function fileLine(event: ScanEvent): string | null {
       );
     case "entry":
       return entryLine(event.phase, event.entry as EventEntry);
-    case "analysis":
-      return structureLine({
-        state: event.state,
-        ...(event.files === undefined ? {} : { files: event.files }),
-      });
     case "projection":
       return jsonLine({
         event: "projection",

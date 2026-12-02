@@ -191,7 +191,7 @@ describe("scan --sense running a registered sensor", () => {
         s.status,
       ]),
     ).toEqual([
-      ["structure", "ran"],
+      ["structure", "partial"],
       ["fake-sensor", "ran"],
     ]);
   });
@@ -1110,7 +1110,7 @@ describe("show and modules read the findings files", () => {
 
     expect(
       fake.writes.filter((path) => path.endsWith("structure.json.tmp")).length,
-    ).toBe(4);
+    ).toBe(2);
   });
 
   it("reads nothing for structure when it is off", async () => {
@@ -1313,11 +1313,10 @@ describe("scan --sense leaves a running record while it works", () => {
     });
     expect(record.phases.map((one: { phase: string }) => one.phase)).toEqual([
       "extract",
-      "structure",
       "sense",
     ]);
     expect(
-      record.phases[2].entries.map((one: { name: string }) => one.name),
+      record.phases[1].entries.map((one: { name: string }) => one.name),
     ).toEqual(["first"]);
 
     const listed = await run(["log", "--repository", ROOT], fake.io);
@@ -1426,9 +1425,9 @@ describe("scan --sense running a registered sensor as a real process", () => {
     const file = join(root, ".recognizer/cache/findings/fake-sensor.json");
     const document = JSON.parse(readFileSync(file, "utf8"));
 
-    expect(sensed.err()).toBe("duplication: 4 files parsed, 0 reused\n");
+    expect(sensed.err()).toBe("");
     expect(out.err()).toBe(
-      "partly checked: 4 files in python: the installed scanner publishes no supertype rules for them, so their supertype findings are unknown, not clean\n",
+      "duplication not measured since the last scan: run recognizer scan\ncomplexity not measured since the last scan: run recognizer scan\npartly checked: 4 files in python: the installed scanner publishes no supertype rules for them, so their supertype findings are unknown, not clean\n",
     );
     expect(document.commit).toBe(git("rev-parse", "HEAD").trim());
     expect(JSON.parse(out.out()).violations).toHaveLength(1);

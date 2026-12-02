@@ -65,16 +65,15 @@ const COVERAGE_PROGRAMS = {
 
 describe("senseRepository", () => {
   it(
-    "reports not run when it is unticked and there is no stored file",
+    "reports a sensor as not run when it is unticked and there is no stored file",
     async () => {
-      const root = await inProcessAppRoot({ uncommitted: true });
+      const root = await inProcessAppRoot();
       const loaded = await awaitLoaded(root);
 
-      expect(statusOf(loaded.sensors ?? [], "structure")).toEqual({
-        name: "structure",
+      expect(statusOf(loaded.sensors ?? [], "crap")).toEqual({
+        name: "crap",
         status: "not run",
       });
-      expect(loaded.findings).toEqual([]);
     },
     TIMEOUT,
   );
@@ -89,7 +88,6 @@ describe("senseRepository", () => {
         warnings: { id: string; evidence: { modules?: string[] } }[];
       };
       const root = await inProcessAppRoot({
-        uncommitted: true,
         files: {
           [POLICY_AT]: policy,
           [findingsAt("structure")]: documentText(
@@ -150,7 +148,6 @@ describe("senseRepository", () => {
     "reports duplication as not measured when the stored document lacks it",
     async () => {
       const root = await inProcessAppRoot({
-        uncommitted: true,
         files: {
           [findingsAt("structure")]: withSettings({ complexity_limit: 10 }),
         },
@@ -168,7 +165,6 @@ describe("senseRepository", () => {
     "reports duplication then complexity when the document has neither",
     async () => {
       const root = await inProcessAppRoot({
-        uncommitted: true,
         files: { [findingsAt("structure")]: withSettings({}) },
       });
 
@@ -184,7 +180,6 @@ describe("senseRepository", () => {
     "carries no notMeasured when the document measures everything",
     async () => {
       const root = await inProcessAppRoot({
-        uncommitted: true,
         files: {
           [findingsAt("structure")]: withSettings({
             duplication: {},
@@ -204,7 +199,6 @@ describe("senseRepository", () => {
     "clears the note when a scan rewrites the structure document with duplication",
     async () => {
       const root = await inProcessAppRoot({
-        uncommitted: true,
         files: {
           [findingsAt("structure")]: withSettings({ complexity_limit: 10 }),
         },
@@ -240,9 +234,8 @@ describe("senseRepository", () => {
       const root = await inProcessAppRoot({
         config: "sensors:\n  structure: off\n",
         files: {
-          [findingsAt("structure")]: documentText(
-            structureDocument("check", policy),
-          ),
+          [findingsAt("structure")]: (head) =>
+            documentText(structureDocument("check", policy, head)),
         },
       });
       const loaded = await awaitLoaded(root);
@@ -262,7 +255,6 @@ describe("senseRepository", () => {
     "shows one failed row for an unreadable structure file",
     async () => {
       const root = await inProcessAppRoot({
-        uncommitted: true,
         files: { [findingsAt("structure")]: "{not json" },
       });
       const rows = (await statusesOf(root)).filter(
@@ -283,7 +275,6 @@ describe("senseRepository", () => {
     "shows a failed Scan row for an unreadable findings file of a test-running sensor",
     async () => {
       const root = await inProcessAppRoot({
-        uncommitted: true,
         files: { [findingsAt("crap")]: "{not json" },
       });
       const sensors = await statusesOf(root);
@@ -548,7 +539,6 @@ tests:
     "falls back without a policy when the policy uses a retired key",
     async () => {
       const root = await inProcessAppRoot({
-        uncommitted: true,
         files: {
           [POLICY_AT]: "components:\n  one: shop/**\n",
           [findingsAt("structure")]: documentText(

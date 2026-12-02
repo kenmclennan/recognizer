@@ -153,9 +153,28 @@ export interface Scanned {
   repository: string;
   commit: string;
   core: FindingsFile;
+  coreOverlay: OverlayFile;
 }
 
-export function scanned(box: World, config: string | null = null): Scanned {
+export const REFERENCE = join(
+  REPO,
+  "fixtures/structure/plugin-parity-reference",
+);
+
+export type ReferenceName = "plain" | "long-function-5" | "every-key";
+
+export function reference(name: ReferenceName): {
+  findings: Omit<FindingsFile, "commit">;
+  overlay: Omit<OverlayFile, "commit">;
+} {
+  return JSON.parse(readFileSync(join(REFERENCE, `${name}.json`), "utf8"));
+}
+
+export function scanned(
+  box: World,
+  config: string | null = null,
+  expected: ReferenceName = "plain",
+): Scanned {
   const repository = makeTempDir("structural-repo-");
 
   cpSync(FIXTURE, repository, { recursive: true });
@@ -174,15 +193,13 @@ export function scanned(box: World, config: string | null = null): Scanned {
     throw new Error(`the scan failed:\n${scan.stdout}\n${scan.stderr}`);
   }
 
+  const held = reference(expected);
+
   return {
     repository,
     commit,
-    core: JSON.parse(
-      readFileSync(
-        join(repository, ".recognizer/cache/findings/structure.json"),
-        "utf8",
-      ),
-    ),
+    coreOverlay: { ...held.overlay, commit },
+    core: { ...held.findings, commit },
   };
 }
 
@@ -262,7 +279,7 @@ export function sense(
   );
   const overlayFile = join(
     at.repository,
-    ".recognizer/cache/overlays/structural.json",
+    ".recognizer/cache/overlays/structure.json",
   );
 
   return {

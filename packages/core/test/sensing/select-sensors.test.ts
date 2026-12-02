@@ -125,12 +125,16 @@ describe("selectSensors over the registry", () => {
     ]);
   });
 
-  it("does not put a sensor named structure in effect", () => {
-    const { fakes } = world("a", "structure");
+  it("puts a sensor named structure in effect and selects it by name", () => {
+    const { fakes, select } = world("a", "structure");
 
     expect(fakes.catalog.sensorsInEffect().map((one) => one.name)).toEqual([
       "a",
+      "structure",
     ]);
+    expect(
+      select([{ name: "structure" }]).selected.map((one) => one.name),
+    ).toEqual(["structure"]);
   });
 
   it("selects nothing when no sense is requested", () => {

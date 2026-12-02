@@ -2,6 +2,10 @@ import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import type { Program } from "../../../cli/test/support/index";
+import {
+  manifestText,
+  overlayMetrics,
+} from "../../../sensor-structure/src/manifest";
 import { collectFacts, FAKE_WORKER, here, webkit } from "../../src/look-page";
 import { untilHolds } from "../app-harness";
 import { appSensor } from "../in-process-root";
@@ -185,6 +189,28 @@ const withCrapMetric =
     return { ...(result as object), stdout: JSON.stringify(manifest) } as never;
   };
 
+const structureSensor: Program = (call) =>
+  call.args[0] === "manifest"
+    ? { started: true, status: 0, stdout: manifestText(), stderr: "" }
+    : appSensor("structure", false, false, () => "")(call);
+
+const structureFiles = (
+  complexity: Record<string, number>,
+  inputs: Record<string, string>,
+) => ({
+  [overlayFile("structure")]: (commit: string) =>
+    JSON.stringify({
+      overlay_version: 1,
+      commit,
+      inputs,
+      modified: false,
+      producer: { name: "structure", version: "0.1.0" },
+      metrics: overlayMetrics().filter(({ name }) => name === "complexity"),
+      values: { complexity },
+    }),
+  [findingsFile("structure")]: findingsOf("structure", inputs),
+});
+
 const SENSORS = "sensors:\n  crap: {}\n  mutation: {}\n";
 
 const made = (
@@ -197,10 +223,22 @@ const made = (
     "app/risk.py": risk,
     "src/other.py": OTHER_TEXT,
     "lib/none.py": NONE_TEXT,
+    ...(rest.config === undefined
+      ? structureFiles(
+          {
+            ...(risk === MIXED_TEXT
+              ? MIXED_VALUES.complexity
+              : RISK_VALUES.complexity),
+            "src/other.py::pick": 1,
+          },
+          hashes(risk),
+        )
+      : {}),
     ...files,
   },
   programs: {
     "recognizer-scan-typescript": scanProgram(scan, ["python"]),
+    "recognizer-sense-structure": structureSensor,
     ...rest.programs,
   },
   ...Object.fromEntries(

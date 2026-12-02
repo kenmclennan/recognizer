@@ -1,0 +1,418 @@
+{
+  "findings": {
+    "findings_version": 2,
+    "sensor": {
+      "name": "structure",
+      "version": "23"
+    },
+    "modified": false,
+    "settings": {
+      "entry_points": [],
+      "entry_annotations": [],
+      "warnings": {
+        "cycle": true,
+        "orphan": true,
+        "unused_exports": false,
+        "private_imports": true,
+        "long_function": true,
+        "complexity": true
+      },
+      "long_function_limit": 20,
+      "complexity_limit": 10,
+      "duplication": {
+        "threshold": 0.82,
+        "min_lines": 4,
+        "pair_min_lines": 6,
+        "min_nodes": 20
+      }
+    },
+    "findings": [
+      {
+        "id": "rule-violation:forbid src/domain/** -> src/adapters/**:src/domain/order.ts",
+        "kind": "rule-violation",
+        "severity": "violation",
+        "principle": "repository-policy",
+        "summary": "depends on src/adapters/store.ts at line 1",
+        "evidence": {
+          "modules": [
+            "src/domain/order.ts"
+          ],
+          "edges": [
+            {
+              "from": "src/domain/order.ts",
+              "to": "src/adapters/store.ts",
+              "kind": "depends",
+              "lines": [
+                1
+              ],
+              "rules": [
+                {
+                  "type": "forbid",
+                  "pattern": "src/domain/** -> src/adapters/**"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "cycle:src/loop/a.ts,src/loop/b.ts",
+        "kind": "cycle",
+        "severity": "warning",
+        "principle": "levelization",
+        "citation": {
+          "author": "John Lakos",
+          "work": "Large-Scale C++ Software Design",
+          "year": 1996
+        },
+        "summary": "cycle of 2 files: src/loop/a.ts, src/loop/b.ts",
+        "fix_pattern": "break-cycle",
+        "evidence": {
+          "modules": [
+            "src/loop/a.ts",
+            "src/loop/b.ts"
+          ],
+          "edges": [
+            {
+              "from": "src/loop/a.ts",
+              "to": "src/loop/b.ts"
+            },
+            {
+              "from": "src/loop/b.ts",
+              "to": "src/loop/a.ts"
+            }
+          ]
+        }
+      },
+      {
+        "id": "orphan:app/__init__.py",
+        "kind": "orphan",
+        "severity": "warning",
+        "principle": "dead-code",
+        "citation": {
+          "author": "Robert C. Martin",
+          "work": "Clean Code",
+          "year": 2008,
+          "locator": "heuristic G9"
+        },
+        "summary": "app/__init__.py is imported by no file and is not an entry point; a library can list its public API in warnings.orphan.entry_points",
+        "fix_pattern": "remove-or-wire-orphan",
+        "evidence": {
+          "modules": [
+            "app/__init__.py"
+          ]
+        }
+      },
+      {
+        "id": "orphan:app/service.py",
+        "kind": "orphan",
+        "severity": "warning",
+        "principle": "dead-code",
+        "citation": {
+          "author": "Robert C. Martin",
+          "work": "Clean Code",
+          "year": 2008,
+          "locator": "heuristic G9"
+        },
+        "summary": "app/service.py is imported by no file and is not an entry point; a library can list its public API in warnings.orphan.entry_points",
+        "fix_pattern": "remove-or-wire-orphan",
+        "evidence": {
+          "modules": [
+            "app/service.py"
+          ]
+        }
+      },
+      {
+        "id": "orphan:src/orphan.ts",
+        "kind": "orphan",
+        "severity": "warning",
+        "principle": "dead-code",
+        "citation": {
+          "author": "Robert C. Martin",
+          "work": "Clean Code",
+          "year": 2008,
+          "locator": "heuristic G9"
+        },
+        "summary": "src/orphan.ts is imported by no file and is not an entry point; a library can list its public API in warnings.orphan.entry_points",
+        "fix_pattern": "remove-or-wire-orphan",
+        "evidence": {
+          "modules": [
+            "src/orphan.ts"
+          ]
+        }
+      },
+      {
+        "id": "private_imports:app/service.py",
+        "kind": "private_imports",
+        "severity": "warning",
+        "principle": "information-hiding",
+        "citation": {
+          "author": "David Parnas",
+          "work": "On the Criteria To Be Used in Decomposing Systems into Modules",
+          "year": 1972
+        },
+        "summary": "app/service.py imports 1 private name from 1 file (app/models.py)",
+        "evidence": {
+          "modules": [
+            "app/service.py"
+          ],
+          "edges": [
+            {
+              "from": "app/service.py",
+              "to": "app/models.py",
+              "kind": "depends",
+              "lines": [
+                1
+              ]
+            }
+          ],
+          "members": [
+            {
+              "module": "app/models.py",
+              "name": "_hidden",
+              "file": "app/models.py",
+              "lines": [
+                1,
+                1
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "long_function:src/complex.ts::classify",
+        "kind": "long_function",
+        "severity": "warning",
+        "principle": "small-functions",
+        "citation": {
+          "author": "Robert C. Martin",
+          "work": "Clean Code",
+          "year": 2008,
+          "locator": "chapter 3"
+        },
+        "summary": "classify has a 35-line body, over the limit of 20",
+        "evidence": {
+          "modules": [
+            "src/complex.ts"
+          ],
+          "members": [
+            {
+              "module": "src/complex.ts",
+              "name": "classify",
+              "file": "src/complex.ts",
+              "lines": [
+                1,
+                36
+              ]
+            }
+          ],
+          "measures": {
+            "lines": 35,
+            "limit": 20,
+            "body_line": 2
+          }
+        }
+      },
+      {
+        "id": "long_function:src/long.ts::describeAll",
+        "kind": "long_function",
+        "severity": "warning",
+        "principle": "small-functions",
+        "citation": {
+          "author": "Robert C. Martin",
+          "work": "Clean Code",
+          "year": 2008,
+          "locator": "chapter 3"
+        },
+        "summary": "describeAll has a 24-line body, over the limit of 20",
+        "evidence": {
+          "modules": [
+            "src/long.ts"
+          ],
+          "members": [
+            {
+              "module": "src/long.ts",
+              "name": "describeAll",
+              "file": "src/long.ts",
+              "lines": [
+                1,
+                25
+              ]
+            }
+          ],
+          "measures": {
+            "lines": 24,
+            "limit": 20,
+            "body_line": 2
+          }
+        }
+      },
+      {
+        "id": "duplication:src/duplicates.ts::sumWithLevy|src/duplicates.ts::total",
+        "kind": "duplication",
+        "severity": "warning",
+        "principle": "dont-repeat-yourself",
+        "citation": {
+          "author": "Andrew Hunt and David Thomas",
+          "work": "The Pragmatic Programmer",
+          "year": 1999
+        },
+        "summary": "sumWithLevy in src/duplicates.ts is 100% similar to total in src/duplicates.ts",
+        "fix_pattern": "extract-shared-function",
+        "evidence": {
+          "modules": [
+            "src/duplicates.ts"
+          ],
+          "members": [
+            {
+              "module": "src/duplicates.ts",
+              "name": "sumWithLevy",
+              "file": "src/duplicates.ts",
+              "lines": [
+                26,
+                35
+              ]
+            },
+            {
+              "module": "src/duplicates.ts",
+              "name": "total",
+              "file": "src/duplicates.ts",
+              "lines": [
+                15,
+                24
+              ]
+            }
+          ],
+          "measures": {
+            "similarity": 1
+          }
+        }
+      },
+      {
+        "id": "complexity:src/complex.ts::classify",
+        "kind": "complexity",
+        "severity": "warning",
+        "principle": "cyclomatic-complexity-limit",
+        "citation": {
+          "author": "Thomas J. McCabe",
+          "work": "A Complexity Measure, IEEE Transactions on Software Engineering",
+          "year": 1976,
+          "locator": "page 314, upper bound of 10"
+        },
+        "summary": "classify has complexity 12, over the limit of 10",
+        "evidence": {
+          "modules": [
+            "src/complex.ts"
+          ],
+          "members": [
+            {
+              "module": "src/complex.ts",
+              "name": "classify",
+              "file": "src/complex.ts",
+              "lines": [
+                1,
+                36
+              ]
+            }
+          ],
+          "measures": {
+            "complexity": 12,
+            "limit": 10
+          }
+        }
+      }
+    ],
+    "inputs": {
+      "app/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "app/models.py": "66d9f2090bbeced8f46400b489e81790e32f42a44af452b4314d2955288ac168",
+      "app/service.py": "4dedb48947f2de822bc34de69a1f7244331608f0579e261a4f3363e5436b3757",
+      "src/adapters/store.ts": "fde31035f9a68818bef2d2528f3dc53d6e382595bd058c3a0264f4c2fd10883d",
+      "src/complex.ts": "b8db8928e19e4205f5350ac7307f8d4c2449820de2a5a8d7b974d160e75799f5",
+      "src/domain/order.ts": "bf93f96dc8584e4a5bba7f7fa15b3d34d36bc7a8e6832ede36116a5eaa89632c",
+      "src/duplicates.ts": "e3f9be96df8869842da7a4686686bc5f0ebb76c894d13b0b24fbac50b0a16e5b",
+      "src/long.ts": "a913465e6a544b2a3fc948468f121cb6e20e1b7f9ce483b466181d0598559925",
+      "src/loop/a.ts": "dcfc2d39cde9d2d4b91f4f4e9d28773a292a0d33c2f63862ae28feccf9954ef4",
+      "src/loop/b.ts": "50b9e768b997e48e7dad40523b7b844395f64c370c95e14dd0b21b60818cc423",
+      "src/main.ts": "208225dc2f405a59f126b50966d64ba7ce27710f9ec47a82ee9af6f3af485c50",
+      "src/orphan.ts": "8796f311dc82c3a305f6a79fe7b4b4dda2e881bdafb80e6e57f0d6c8ef3d4546"
+    }
+  },
+  "overlay": {
+    "overlay_version": 2,
+    "modified": false,
+    "producer": {
+      "name": "recognizer",
+      "version": "0.1.0"
+    },
+    "inputs": {
+      "app/models.py": "66d9f2090bbeced8f46400b489e81790e32f42a44af452b4314d2955288ac168",
+      "app/service.py": "4dedb48947f2de822bc34de69a1f7244331608f0579e261a4f3363e5436b3757",
+      "src/adapters/store.ts": "fde31035f9a68818bef2d2528f3dc53d6e382595bd058c3a0264f4c2fd10883d",
+      "src/complex.ts": "b8db8928e19e4205f5350ac7307f8d4c2449820de2a5a8d7b974d160e75799f5",
+      "src/domain/order.ts": "bf93f96dc8584e4a5bba7f7fa15b3d34d36bc7a8e6832ede36116a5eaa89632c",
+      "src/duplicates.ts": "e3f9be96df8869842da7a4686686bc5f0ebb76c894d13b0b24fbac50b0a16e5b",
+      "src/long.ts": "a913465e6a544b2a3fc948468f121cb6e20e1b7f9ce483b466181d0598559925",
+      "src/loop/a.ts": "dcfc2d39cde9d2d4b91f4f4e9d28773a292a0d33c2f63862ae28feccf9954ef4",
+      "src/loop/b.ts": "50b9e768b997e48e7dad40523b7b844395f64c370c95e14dd0b21b60818cc423",
+      "src/main.ts": "208225dc2f405a59f126b50966d64ba7ce27710f9ec47a82ee9af6f3af485c50",
+      "src/orphan.ts": "8796f311dc82c3a305f6a79fe7b4b4dda2e881bdafb80e6e57f0d6c8ef3d4546"
+    },
+    "metrics": [
+      {
+        "name": "complexity",
+        "type": "count",
+        "granularity": "member",
+        "bad": "high"
+      },
+      {
+        "name": "function_length",
+        "type": "count",
+        "granularity": "member",
+        "bad": "high"
+      },
+      {
+        "name": "duplication",
+        "type": "count",
+        "granularity": "module",
+        "bad": "high"
+      }
+    ],
+    "values": {
+      "complexity": {
+        "app/models.py::_hidden": 1,
+        "app/models.py::shown": 1,
+        "app/service.py::run": 1,
+        "src/adapters/store.ts::save": 1,
+        "src/complex.ts::classify": 12,
+        "src/domain/order.ts::place": 1,
+        "src/duplicates.ts::roundMoney": 1,
+        "src/duplicates.ts::total": 3,
+        "src/duplicates.ts::sumWithLevy": 3,
+        "src/long.ts::describeAll": 2,
+        "src/loop/a.ts::ping": 2,
+        "src/loop/b.ts::bounce": 2,
+        "src/main.ts::main": 1,
+        "src/orphan.ts::unused": 1
+      },
+      "function_length": {
+        "app/models.py::_hidden": 1,
+        "app/models.py::shown": 1,
+        "app/service.py::run": 1,
+        "src/adapters/store.ts::save": 2,
+        "src/complex.ts::classify": 35,
+        "src/domain/order.ts::place": 2,
+        "src/duplicates.ts::roundMoney": 2,
+        "src/duplicates.ts::total": 9,
+        "src/duplicates.ts::sumWithLevy": 9,
+        "src/long.ts::describeAll": 24,
+        "src/loop/a.ts::ping": 2,
+        "src/loop/b.ts::bounce": 2,
+        "src/main.ts::main": 2,
+        "src/orphan.ts::unused": 2
+      },
+      "duplication": {
+        "src/duplicates.ts": 20
+      }
+    }
+  }
+}

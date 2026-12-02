@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { plannedWorkFrom, workArgs } from "../src/serve/sensor-work.js";
-import { parseStart } from "../src/serve/start-request.js";
+import { parseStart, senseWithStructure } from "../src/serve/start-request.js";
 import {
   ACTIVE_POLL_MS,
   IDLE_POLL_MS,
@@ -55,6 +55,32 @@ function ticks(over: Record<string, unknown> = {}) {
 }
 
 describe("recognizer serve: starting a scan", () => {
+  it.each([
+    [[], true, ["structure"]],
+    [[], false, []],
+    [["crap"], true, ["structure", "crap"]],
+    [["structure"], true, ["structure"]],
+    [["crap"], false, ["crap"]],
+  ] as [string[], boolean, string[]][])(
+    "senseWithStructure maps sense %j with analysis %s to %j",
+    (sense, analysis, expected) => {
+      expect(senseWithStructure(sense, analysis)).toEqual(expected);
+    },
+  );
+
+  it("an analysis start with no sense runs the structure sensor and one without runs none", () => {
+    const on = parseStart({ repository: "/repo", analysis: true });
+    const off = parseStart({ repository: "/repo", analysis: false });
+
+    expect(on.request.sensors).toEqual([{ name: "structure" }]);
+    expect(on.pending.sense).toEqual(["structure"]);
+    expect(on.flags).toContain("--sense");
+    expect(on.flags).toContain("structure");
+    expect(off.request.sensors).toBeNull();
+    expect(off.flags).not.toContain("--sense");
+    expect(off.flags).not.toContain("--skip-analysis");
+  });
+
   it("a_start_request_builds_the_scan_request_the_flags_make", () => {
     const start = parseStart({
       repository: "/repo",
@@ -75,7 +101,6 @@ describe("recognizer serve: starting a scan", () => {
       "--describe",
       "--sense",
       "crap,mutation",
-      "--skip-analysis",
     ]);
   });
 
@@ -607,7 +632,7 @@ describe("recognizer serve: view.lookup", () => {
 
 describe("recognizer serve: starting a scan, in process", () => {
   it("a_locked_repository_is_refused_through_the_service", async () => {
-    const { root, repository } = typescriptScenario();
+    const { root, repository } = typescriptScenario({ sensors: ["structure"] });
 
     root.io.alive.add(root.io.pid());
     plantMarkerIn(root.io.files, repository, {
@@ -636,6 +661,7 @@ describe("recognizer serve: starting a scan, in process", () => {
   it("a_refused_second_start_leaves_the_first_windows_start", async () => {
     const held = holdingScanner();
     const { root, repository } = typescriptScenario({
+      sensors: ["structure"],
       programs: { "recognizer-scan-typescript": held.program },
     });
     const first = await root.call(

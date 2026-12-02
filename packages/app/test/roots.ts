@@ -215,6 +215,12 @@ export function launcher(directory: string, name: string, body: string): void {
   registerShim(path);
 }
 
+const DISPLAYS: Record<string, string> = {
+  crap: "C.R.A.P.",
+  mutation: "Mutation",
+  structure: "Structural analysis",
+};
+
 function manifestOf(name: string, runsTests: boolean): string {
   const base = JSON.parse(readFileSync(MANIFEST_EXAMPLE, "utf8"));
 
@@ -225,7 +231,7 @@ function manifestOf(name: string, runsTests: boolean): string {
   return JSON.stringify({
     ...base,
     name,
-    display: name === "crap" ? "C.R.A.P." : "Mutation",
+    display: DISPLAYS[name] ?? name,
     runs_tests: runsTests,
     ...(runsTests ? { planned_work: { verb: "mutate" } } : {}),
     install: `brew install ${name}`,
@@ -283,6 +289,7 @@ function writeLaunchers(directory: string, gates: string): void {
   );
 
   for (const [name, runsTests] of [
+    ["structure", false],
     ["crap", false],
     ["mutation", true],
   ] as const) {

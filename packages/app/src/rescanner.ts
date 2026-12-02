@@ -1073,6 +1073,19 @@ export function createRescanner<Carried>(
       activeSeen = next.id;
     }
 
+    if (
+      next !== null &&
+      next.state === "finished" &&
+      activeSeen === null &&
+      own !== null &&
+      scanStartedWall !== null &&
+      next.startedBy === "app" &&
+      next.id !== startedFrom &&
+      Date.parse(next.startedAt) >= scanStartedWall
+    ) {
+      activeSeen = next.id;
+    }
+
     if (next !== null && next.id === activeSeen && !isRunActive(next)) {
       publish();
       ports.progress(lastUpdate);

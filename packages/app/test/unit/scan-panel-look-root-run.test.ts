@@ -133,13 +133,13 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     expect(f.run.messages.map((m: Facts) => m.text)).toEqual([
       "Describe wrote 2 lines, 0 files failed.",
       expect.stringMatching(/^Scan complete - \d+s$/),
-      "Scan started - C.R.A.P., tally, describe",
+      "Scan started - C.R.A.P., structure, tally, describe",
     ]);
   });
 
   it("posts only the start to the tray for a stopped run", () => {
     expect(f.stopMessages.map((m: Facts) => m.text)).toEqual([
-      "Scan started - describe",
+      "Scan started - structure, describe",
     ]);
   });
 

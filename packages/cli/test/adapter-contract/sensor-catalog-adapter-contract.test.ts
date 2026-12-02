@@ -56,12 +56,12 @@ describe("the sensor catalog's sensors in effect", () => {
     return new SensorCatalogAdapter(registryIo(registryFolderFor(directory)));
   })();
 
-  it("excludes structure and orders by name, in the adapter and the fake alike", () => {
+  it("lists a registered structure sensor and orders by name, in the adapter and the fake alike", () => {
     const names = (catalog: { sensorsInEffect(): { name: string }[] }) =>
       catalog.sensorsInEffect().map((one) => one.name);
 
-    expect(names(real)).toEqual(["alpha", "zeta"]);
-    expect(names(fake)).toEqual(["alpha", "zeta"]);
+    expect(names(real)).toEqual(["alpha", "structure", "zeta"]);
+    expect(names(fake)).toEqual(["alpha", "structure", "zeta"]);
   });
 
   it("omits a registered structure sensor from the installed names and the installed read, in the adapter and the fake alike", () => {

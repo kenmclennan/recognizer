@@ -85,8 +85,9 @@ function specsOf(
   registrations: PluginRegistrations,
   document: Record<string, unknown>,
 ): PluginSpec[] {
-  const specs: PluginSpec[] = sensorsInEffect({ registrations }).map(
-    (sensor): PluginSpec => {
+  const specs: PluginSpec[] = sensorsInEffect({ registrations })
+    .filter((sensor) => sensor.name !== "structure")
+    .map((sensor): PluginSpec => {
       const settings = settingsIn(document, sensor.name);
 
       return {
@@ -99,8 +100,7 @@ function specsOf(
         settings,
         installLine: null,
       };
-    },
-  );
+    });
   const describer = registrations.entries().describer;
 
   if (describer !== null) {

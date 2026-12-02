@@ -85,7 +85,12 @@ export function appSensor(
     if (verb === "manifest") {
       const manifest = JSON.parse(sensorManifest(name));
 
-      manifest.display = name === "crap" ? "C.R.A.P." : "Mutation";
+      manifest.display =
+        name === "crap"
+          ? "C.R.A.P."
+          : name === "structure"
+            ? "Structural analysis"
+            : "Mutation";
       manifest.runs_tests = runsTests;
 
       if (runsTests) {
@@ -144,6 +149,34 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
   const configText = options.config ?? DEFAULT_CONFIG;
   const registers = (name: string) =>
     new RegExp(`^\\s+${name}:`, "m").test(configText);
+  const givenStructure =
+    ".recognizer/cache/findings/structure.json" in (options.files ?? {});
+  const structureProgram = (): Record<string, Program> => {
+    const sensor = appSensor("structure", false, stamped, hashOf);
+
+    return {
+      "recognizer-sense-structure": (call) => {
+        const stored = `${REPOSITORY}/.recognizer/cache/findings/structure.json`;
+
+        if (
+          call.args[0] !== "run" ||
+          !givenStructure ||
+          !root.io.files.exists(stored)
+        ) {
+          return sensor(call);
+        }
+
+        const output = call.args[call.args.indexOf("--output") + 1] ?? "";
+
+        call.files.writeFile(
+          output,
+          root.io.files.readBytes(stored).toString(),
+        );
+
+        return { started: true, status: 0, stderr: "", stdout: "" };
+      },
+    };
+  };
   let history: HistoryOps | undefined;
   const root = serveRoot({
     polls: options.polls ?? pollsFromEnvironment(),
@@ -153,6 +186,7 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
         : Promise.resolve(op.startsWith("history.") ? undefined : null),
     programs: {
       "recognizer-scan-typescript": typescriptScanner(),
+      ...structureProgram(),
       ...(registers("crap")
         ? {
             "recognizer-sense-crap": appSensor("crap", false, stamped, hashOf),
@@ -539,6 +573,7 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
         repositories: root.repositories,
         programs: {
           "recognizer-scan-typescript": typescriptScanner(),
+          ...structureProgram(),
           ...options.programs,
         },
       });

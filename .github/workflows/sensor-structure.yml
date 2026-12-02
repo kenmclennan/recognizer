@@ -10,6 +10,7 @@ on:
       - packages/scanners/typescript/**
       - fixtures/structure/plugin-parity/**
       - fixtures/structure/plugin-parity-expected/**
+      - fixtures/structure/plugin-parity-reference/**
       - schema/**
       - package.json
       - package-lock.json

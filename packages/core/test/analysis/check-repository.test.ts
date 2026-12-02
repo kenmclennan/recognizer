@@ -4,7 +4,9 @@ import {
   DEFAULT_STRUCTURE_SETTINGS,
   Finding,
   measuredInputs,
+  registrationFileName,
   type SensorFindings,
+  serializeRegistration,
   Warning,
 } from "../../src/index.js";
 import { repositoryInLanguages } from "../fakes/files-in-languages.js";
@@ -17,6 +19,44 @@ import {
 } from "./analysis-world.js";
 
 describe("checkRepository", () => {
+  it("check with a registered structure sensor reports as without", () => {
+    const run = (registered: boolean) => {
+      const { fakes, say } = worldOf();
+
+      fakes.config.settings = DEFAULT_STRUCTURE_SETTINGS;
+
+      if (registered) {
+        const command = ["/registered/structure"];
+
+        fakes.pluginRegistrations.place(
+          "user",
+          registrationFileName("sensor", "structure"),
+          serializeRegistration({
+            kind: "sensor",
+            name: "structure",
+            command,
+            manifest: [...command, "manifest"],
+          }),
+          1,
+        );
+      }
+
+      return checkRepository(
+        checkPortsOf(fakes),
+        say,
+        requestOf(),
+        breaching(),
+      );
+    };
+    const without = run(false);
+    const registered = run(true);
+
+    expect(without.ranked?.violations).toHaveLength(1);
+    expect(registered.sensors).toEqual(without.sensors);
+    expect(registered.ranked).toEqual(without.ranked);
+    expect(registered.exit).toBe(without.exit);
+  });
+
   it("reports a new violation and exits 1", () => {
     const { fakes, say } = worldOf();
     fakes.config.settings = DEFAULT_STRUCTURE_SETTINGS;

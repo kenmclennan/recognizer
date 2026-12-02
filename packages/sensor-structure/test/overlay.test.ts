@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { validateOverlay } from "recognizer";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -39,14 +39,19 @@ describe.skipIf(!HAS_UV)("the structural sensor's overlay", () => {
       const box = world();
       const at = scanned(box);
       const plugin = sense(box, at);
-      const core = JSON.parse(
-        readFileSync(
-          join(at.repository, ".recognizer/cache/overlays/structure.json"),
-          "utf8",
-        ),
-      );
+      const core = at.coreOverlay;
 
       expect(plugin.overlay).not.toBeNull();
+      expect(
+        existsSync(
+          join(at.repository, ".recognizer/cache/overlays/structure.json"),
+        ),
+      ).toBe(true);
+      expect(
+        existsSync(
+          join(at.repository, ".recognizer/cache/overlays/structural.json"),
+        ),
+      ).toBe(false);
 
       for (const metric of ["complexity", "function_length", "duplication"]) {
         expect(plugin.overlay?.values[metric]).toEqual(core.values[metric]);

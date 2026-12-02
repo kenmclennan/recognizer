@@ -28,7 +28,6 @@ export class RunRecorder implements PhaseRecorder {
   readonly skipped: SkippedPhase[] = [];
   private readonly phases: RecordedPhase[] = [];
   private readonly summary = new Map<PhaseName, EventEntry[]>();
-  private analysisPhase: RunPhase | null = null;
 
   constructor(
     private readonly sink: ScanSink,
@@ -78,22 +77,8 @@ export class RunRecorder implements PhaseRecorder {
     this.removedFiles.push(file);
   }
 
-  analysis(phase: RunPhase | null): void {
-    this.analysisPhase = phase;
-  }
-
   recorded(): RunPhase[] {
-    if (this.analysisPhase === null) {
-      return this.phases;
-    }
-
-    const at = this.phases.findIndex((one) => one.phase === "extract") + 1;
-
-    return [
-      ...this.phases.slice(0, at),
-      this.analysisPhase,
-      ...this.phases.slice(at),
-    ];
+    return this.phases;
   }
 
   ranSummary(commit: string | null): RunSummary {
