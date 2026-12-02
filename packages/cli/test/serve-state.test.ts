@@ -1133,6 +1133,39 @@ describe("serve repository state", () => {
     expect(restored.inputsDigest).toBe(first.inputsDigest);
     await root.close();
   });
+
+  it("inputs_digest_follows_the_baseline_file", async () => {
+    const { root, repository } = typescriptScenario({ sensors: ["crap"] });
+    const baseline = `${repository}/.recognizer/baselines/violations.json`;
+    const committedBaseline = realText(
+      join(
+        REPO,
+        "fixtures",
+        "check",
+        ".recognizer",
+        "baselines",
+        "violations.json",
+      ),
+    );
+
+    expect(committedBaseline.length).toBeGreaterThan(0);
+
+    root.io.files.writeFile(baseline, committedBaseline);
+
+    const first = (await root.call("repository.state", { repository })).ok;
+
+    root.io.files.writeFile(baseline, `${committedBaseline}\n`);
+
+    const changed = (await root.call("repository.state", { repository })).ok;
+
+    root.io.files.writeFile(baseline, committedBaseline);
+
+    const restored = (await root.call("repository.state", { repository })).ok;
+
+    expect(changed.inputsDigest).not.toBe(first.inputsDigest);
+    expect(restored.inputsDigest).toBe(first.inputsDigest);
+    await root.close();
+  });
 });
 
 describe("serve repository watch poll", () => {

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   compareUtf8,
+  currentTestsDigest,
   currentTestsHash,
   freshnessFor,
   Repository,
@@ -10,6 +11,7 @@ import {
   testsHashOf,
 } from "../../src/index.js";
 import { createFakes } from "../fakes/container.js";
+import { FIXTURE_LANGUAGES } from "../fakes/fixture-languages.js";
 import { ROOT } from "./analysis-world.js";
 
 function world() {
@@ -176,6 +178,43 @@ describe("testsHashOf", () => {
     expect(testsHashOf(ports, ROOT, new Map(Object.entries(hashes)))).toBe(
       fakes.digest.sha256("tests/a.py\tscanned-a\ntests/b.py\tdisk-b\n"),
     );
+  });
+});
+
+describe("currentTestsDigest", () => {
+  it("gives_the_tests_digest_when_an_installed_language_publishes_test_files", () => {
+    const { fakes, ports } = world();
+
+    fakes.repositoryFiles.listed = ["tests/a.py"];
+    fakes.source.hashes.set(`${ROOT}/tests/a.py`, "disk-a");
+
+    const digest = currentTestsDigest(ports, ROOT);
+
+    expect(digest).not.toBeNull();
+    expect(digest).toBe(testsHashOf(ports, ROOT, new Map()));
+  });
+
+  it("is_null_without_listing_when_no_installed_language_publishes_test_files", () => {
+    const published = world();
+
+    published.fakes.repositoryFiles.listed = ["tests/a.py"];
+    currentTestsDigest(published.ports, ROOT);
+
+    expect(published.fakes.repositoryFiles.calls).toEqual(["list"]);
+
+    const { fakes, ports } = world();
+
+    fakes.repositoryFiles.listed = ["tests/a.py"];
+    fakes.languages.given = FIXTURE_LANGUAGES.map(
+      ({ test_files: _, ...rule }) => rule,
+    );
+
+    expect(currentTestsDigest(ports, ROOT)).toBeNull();
+    expect(fakes.repositoryFiles.calls).toEqual([]);
+
+    fakes.languages.given = [];
+
+    expect(currentTestsDigest(ports, ROOT)).toBeNull();
   });
 });
 

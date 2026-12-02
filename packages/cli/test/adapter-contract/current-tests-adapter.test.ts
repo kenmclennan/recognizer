@@ -1,9 +1,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { LanguageRule } from "@recognizer/core";
+import { currentTestsDigest, type LanguageRule } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
-import { currentTestsDigest } from "../../src/adapters/filesystem/current-tests-adapter.js";
 import { RepositoryFilesAdapter } from "../../src/adapters/filesystem/repository-files-adapter.js";
 import { SourceFilesAdapter } from "../../src/adapters/filesystem/source-files-adapter.js";
 import { nodeIo } from "../../src/cli.js";

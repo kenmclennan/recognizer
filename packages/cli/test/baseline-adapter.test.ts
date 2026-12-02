@@ -1,11 +1,15 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   BaselineAdapter,
   BaselineUnreadable,
   parseBaseline,
 } from "../src/adapters/filesystem/baseline-adapter.js";
+import { nodeIo } from "../src/cli.js";
 import { InputError } from "../src/errors.js";
+import { REPO } from "./helpers.js";
 import { FakeIo } from "./support/fake-io.js";
 
 const ROOT = "/repo";
@@ -25,6 +29,10 @@ function withFile(text: string): FakeIo {
   io.files.writeFile(PATH, text);
 
   return io;
+}
+
+function sha256(text: string): string {
+  return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
 function thrownBy(run: () => unknown): unknown {
@@ -91,5 +99,27 @@ describe("the baseline adapter", () => {
 
     expect(entries.length).toBeGreaterThan(0);
     expect(entries).toEqual(parseBaseline(text));
+  });
+
+  it("hashes_the_baseline_file_under_the_root_as_its_text", () => {
+    const io = withFile(VALID);
+
+    expect(new BaselineAdapter(io).hash(ROOT)).toBe(sha256(VALID));
+  });
+
+  it("hashes_an_absent_baseline_file_as_empty_text", () => {
+    expect(new BaselineAdapter(new FakeIo()).hash(ROOT)).toBe(sha256(""));
+  });
+
+  it("hashes_the_committed_check_fixture_baseline_as_its_text", () => {
+    const root = join(REPO, "fixtures/check");
+    const text = readFileSync(
+      join(root, ".recognizer/baselines/violations.json"),
+      "utf8",
+    );
+    const hash = new BaselineAdapter(nodeIo()).hash(root);
+
+    expect(hash).toBe(sha256(text));
+    expect(hash).not.toBe(sha256(""));
   });
 });

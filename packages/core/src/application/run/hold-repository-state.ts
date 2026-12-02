@@ -65,6 +65,8 @@ import {
   DEFAULT_STRUCTURE_SETTINGS,
   type StructureSettings,
 } from "../../domain/structure-settings.js";
+import type { ResponsibilitiesRepository } from "../describing/read-responsibility-states.js";
+import type { BaselineRepository } from "../history/settle-baseline.js";
 import type {
   InstalledRead,
   SensorInEffect,
@@ -72,11 +74,7 @@ import type {
 import { buildFreshness } from "../sensing/freshness.js";
 import { freshnessScope, sensorStale } from "../sensing/sensor-freshness.js";
 import type { Clock } from "../shared/ports/clock.js";
-import type {
-  BaselineText,
-  CurrentTests,
-  ResponsibilitiesText,
-} from "./ports/current-tests.js";
+import type { CurrentTests } from "./ports/current-tests.js";
 import type { DescriptionLinesReader } from "./ports/description-lines.js";
 import type { PublishedRules } from "./ports/published-rules.js";
 import { workOutFreshness } from "./work-out-freshness.js";
@@ -95,8 +93,8 @@ export interface RepositoryStateDependencies {
   findings: FindingsRepository;
   structure: StructureRepository;
   policy: PolicyRepository;
-  baseline: BaselineText;
-  responsibilities: ResponsibilitiesText;
+  baseline: BaselineRepository;
+  responsibilities: ResponsibilitiesRepository;
   descriptions: DescriptionLinesReader;
   currentTests: CurrentTests;
   languages: PublishedRules;

@@ -8,7 +8,10 @@ import { installedScanners } from "../../src/adapters/plugins/installed-scanners
 import { ScannersAdapter } from "../../src/adapters/plugins/scanners-adapter.js";
 import { SurveyPluginsAdapter } from "../../src/adapters/plugins/survey-plugins-adapter.js";
 import { pluginPorts } from "../../src/plugins-container.js";
-import { installedLanguages } from "../../src/published-languages.js";
+import {
+  installedLanguages,
+  readableInstalledLanguages,
+} from "../../src/published-languages.js";
 import { runSetup } from "../../src/setup-command.js";
 import { cliScenario } from "../support/cli-scenario.js";
 import { scannerManifestText } from "../support/manifest-text.js";
@@ -231,5 +234,28 @@ describe("installed scanners cache", () => {
 
     expect(reads.languageRules().length).toBeGreaterThan(0);
     expect(manifestRuns()).toBe(after);
+  });
+});
+
+describe("readable installed languages", () => {
+  it("refuses_when_a_scanner_manifest_cannot_be_read", () => {
+    const { io, register } = world();
+
+    register("good");
+    register("bad", false);
+
+    expect(() => readableInstalledLanguages(io).rules()).toThrow(
+      /^a scanner manifest could not be read:/,
+    );
+  });
+
+  it("gives_the_rules_when_every_manifest_reads", () => {
+    const { io, register } = world();
+
+    register("good");
+
+    const rules = readableInstalledLanguages(io).rules();
+
+    expect(rules.length).toBeGreaterThan(0);
   });
 });

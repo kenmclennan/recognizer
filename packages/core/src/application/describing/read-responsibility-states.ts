@@ -1,3 +1,5 @@
+export type { ResponsibilitiesRepository } from "../../domain/describing/responsibilities-repository.js";
+
 import {
   type LineStatusReason,
   lineStatus,

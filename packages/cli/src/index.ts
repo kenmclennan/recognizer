@@ -179,10 +179,6 @@ export {
   violationText,
 } from "@recognizer/core";
 export {
-  parseBaseline,
-  serialiseBaseline,
-} from "./adapters/filesystem/baseline-adapter.js";
-export {
   diagnosisDocumentOf,
   diagnosisOf,
 } from "./adapters/filesystem/diagnosis-translator.js";
@@ -205,6 +201,10 @@ export {
   createAwakeClock,
   systemAwakeClock,
 } from "./awake-clock.js";
+export {
+  parseBaseline,
+  serialiseBaseline,
+} from "./baseline-document.js";
 export { parseKeySchema } from "./config-keys.js";
 export {
   type Config,

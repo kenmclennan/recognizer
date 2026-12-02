@@ -2,6 +2,7 @@ import { availableParallelism } from "node:os";
 import { resolve } from "node:path";
 import {
   createScan,
+  currentTestsDigest,
   discoverPlugins,
   type FindingsRepository,
   type Git,
@@ -12,6 +13,7 @@ import {
   MemoisedComparisons,
   type PendingStart,
   type PlanRequest,
+  type PublishedLanguages,
   publishedPrinciplesOf,
   Repository,
   type RunningScan,
@@ -28,14 +30,12 @@ import {
   type StopOwner,
   type StructureRepository,
   scansAtCommit,
+  type TestsHashPorts,
   testsHashOf,
   typedHistorical,
 } from "@recognizer/core";
 import { ActiveRunAdapter } from "../adapters/filesystem/active-run-adapter.js";
-import {
-  BaselineTextAdapter,
-  CurrentTestsAdapter,
-} from "../adapters/filesystem/current-tests-adapter.js";
+import { BaselineAdapter } from "../adapters/filesystem/baseline-adapter.js";
 import { RepositoryFilesAdapter } from "../adapters/filesystem/repository-files-adapter.js";
 import { ResponsibilitiesAdapter } from "../adapters/filesystem/responsibilities-adapter.js";
 import { ScanCacheAdapter } from "../adapters/filesystem/scan-cache-adapter.js";
@@ -57,7 +57,10 @@ import { type Io, nodeIo } from "../cli.js";
 import { describingFor } from "../describing-container.js";
 import { errorText } from "../errors.js";
 import { manifestPorts } from "../manifest-ports.js";
-import { installedLanguages } from "../published-languages.js";
+import {
+  installedLanguages,
+  readableInstalledLanguages,
+} from "../published-languages.js";
 import { scanPorts } from "../scan-container.js";
 import { liveScopes, processScope, StopScope } from "../stop-scope.js";
 import { visualisationFor } from "../visualisation-container.js";
@@ -143,6 +146,19 @@ interface Started {
   running: RunningScan;
 }
 
+function testsHashPortsOf(
+  io: Io,
+  languages: PublishedLanguages,
+): TestsHashPorts {
+  return {
+    source: new SourceFilesAdapter(io),
+    repositoryFiles: new RepositoryFilesAdapter(io),
+    digest: new DigestAdapter(),
+    testReports: new TestReportsAdapter(io),
+    languages,
+  };
+}
+
 export class Service {
   private readonly started = new Map<string, Started>();
   private readonly watches = new Map<string, () => void>();
@@ -206,12 +222,21 @@ export class Service {
         findings: ports.findings,
         structure: ports.structure,
         policy: ports.policy,
-        baseline: new BaselineTextAdapter(this.shared),
+        baseline: new BaselineAdapter(this.shared),
         responsibilities: new ResponsibilitiesAdapter(this.shared),
         descriptions: {
           read: (root) => descriptionLinesOp(this.shared, root),
         },
-        currentTests: new CurrentTestsAdapter(this.shared),
+        currentTests: {
+          digest: (root) =>
+            currentTestsDigest(
+              testsHashPortsOf(
+                this.shared,
+                readableInstalledLanguages(this.shared),
+              ),
+              root,
+            ),
+        },
         languages: installedLanguages(this.shared),
         clock: new ClockAdapter(this.shared),
       }),
@@ -711,13 +736,7 @@ export class Service {
     const repository = resolve(text(args, "repository"));
 
     return testsHashOf(
-      {
-        source: new SourceFilesAdapter(this.shared),
-        repositoryFiles: new RepositoryFilesAdapter(this.shared),
-        digest: new DigestAdapter(),
-        testReports: new TestReportsAdapter(this.shared),
-        languages: installedLanguages(this.shared),
-      },
+      testsHashPortsOf(this.shared, installedLanguages(this.shared)),
       repository,
       knownHashes(args, "known"),
     );

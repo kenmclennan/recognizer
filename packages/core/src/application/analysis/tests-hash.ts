@@ -18,6 +18,17 @@ export interface TestsHashPorts {
   languages: PublishedLanguages;
 }
 
+export function currentTestsDigest(
+  ports: TestsHashPorts,
+  root: string,
+): string | null {
+  const published = ports.languages
+    .rules()
+    .some((rule) => (rule.test_files ?? []).length > 0);
+
+  return published ? testsHashOf(ports, root, new Map()) : null;
+}
+
 export function currentTestsHash(
   ports: TestsHashPorts,
   root: string,
