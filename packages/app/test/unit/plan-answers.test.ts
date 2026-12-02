@@ -12,8 +12,7 @@ const request = (changed: string[] = []): PlanRequest => ({
   mode: "bring",
   ticks: {
     describe: false,
-    analysis: true,
-    ticked: [],
+    ticked: ["crap"],
     armed: [],
     onlyView: false,
     suites: {},
@@ -28,8 +27,7 @@ const view = (modules: number): ScanPlanView => ({
   intent: {
     describe: false,
     describeAll: false,
-    analysis: true,
-    sense: [],
+    sense: ["crap"],
     modules: null,
   },
   dropped: [],

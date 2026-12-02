@@ -6,7 +6,6 @@ import {
   type Diagnosis,
   type DocumentFreshness,
   foldSummary,
-  type LanguageUnchecked,
   type Repository,
   type SuiteRunning,
   suiteRows,
@@ -31,9 +30,7 @@ import {
 import { scopeCaption } from "./findings-scope";
 import type { ScanState } from "./footer-scan";
 import {
-  ANALYSIS_KEY,
   type FreshnessModel,
-  joinNames,
   type ResultState,
   SCAN_KEY,
   type StateText,
@@ -105,9 +102,7 @@ export type PanelInput = {
   configProblem?: string | null;
   registeredSensors: string[];
   describerRegistered: boolean;
-  analysisDisplay?: string;
   uncheckedKinds?: string[];
-  uncheckedByLanguage?: LanguageUnchecked[];
   sensors: SensorStatus[];
   lines: { modules: string[] };
   descriptions: DescriptionLines;
@@ -144,7 +139,6 @@ const NO_PLAN: ScanPlanView = {
   intent: {
     describe: false,
     describeAll: false,
-    analysis: true,
     sense: [],
     modules: null,
   },
@@ -156,10 +150,6 @@ const NO_PLAN: ScanPlanView = {
   never: [],
   missed: [],
 };
-
-function pendingIntent(input: PanelInput): ScanPlanView["intent"] {
-  return { ...NO_PLAN.intent, analysis: input.ticks.analysis };
-}
 
 function effectiveInput(given: PanelInput): PanelInput {
   return {
@@ -441,45 +431,6 @@ function header(
   };
 }
 
-const KIND_NOUNS: Record<string, string> = {
-  "test-file": "test files",
-  supertype: "supertype links",
-  "private-import": "private imports",
-};
-
-function analysisNote(input: PanelInput): string | null {
-  const status = input.sensors.find(({ name }) => name === ANALYSIS_KEY);
-  const held = new Set(
-    (input.scans?.files ?? []).map(({ language }) => language),
-  );
-  const notes = [
-    ...(status?.notMeasured?.includes("duplication") === true
-      ? ["Duplication: run a scan"]
-      : []),
-    ...(status?.notMeasured?.includes("complexity") === true
-      ? ["Complexity: run a scan"]
-      : []),
-  ];
-
-  const sentences = (input.uncheckedByLanguage ?? [])
-    .filter(({ language }) => held.has(language))
-    .map(
-      ({ display, unchecked }) =>
-        `${display} is not checked for ${joinNames(unchecked.map((kind) => KIND_NOUNS[kind] ?? kind))}, so those findings are unknown, not clean.`,
-    );
-
-  const lead =
-    notes.length === 0
-      ? []
-      : [sentences.length === 0 ? notes.join(". ") : `${notes.join(". ")}.`];
-  const all = [...lead, ...sentences];
-
-  return all.length === 0 ? null : all.join(" ");
-}
-
-const ANALYSIS_TITLE =
-  "Finds import cycles, files nothing imports, unused exports, private imports, long or complex functions, duplication and policy violations. Runs with every scan and needs no tests.";
-
 export function plannedMsOf(
   parts: readonly { key: string; ms: number | null }[],
 ): Record<string, number> {
@@ -533,13 +484,12 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
   const unplanned = plannedRun(
     freshness,
     input.mode ?? "bring",
-    input.plan?.view ?? { ...NO_PLAN, intent: pendingIntent(input) },
+    input.plan?.view ?? NO_PLAN,
     sensors,
   );
   const estimateRequest: EstimateRequest = {
     intent: {
       describe: unplanned.plan.describe,
-      analysis: unplanned.plan.analysis,
       sense: unplanned.plan.sense,
     },
     planWork: unplanned.work,
@@ -562,22 +512,19 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
     .filter(({ runsTests }) => !runsTests)
     .map(({ name }) => name);
   const titles = new Map<string, string>([
-    [ANALYSIS_KEY, ANALYSIS_TITLE],
     [DESCRIBE_KEY, DESCRIBE_TITLE],
     ...sensors.map((one): [string, string] => [one.name, one.title]),
   ]);
 
   const plainTicked = (key: string, runsTests: boolean | undefined): boolean =>
-    key === ANALYSIS_KEY
-      ? input.ticks.analysis
-      : key === DESCRIBE_KEY
-        ? input.ticks.describe
-        : runsTests === true
-          ? ScanTicks.sensorArmed(
-              input.ticks,
-              sensors.find((one) => one.name === key) ?? { name: key },
-            )
-          : (input.ticks.ticked ?? plain).includes(key);
+    key === DESCRIBE_KEY
+      ? input.ticks.describe
+      : runsTests === true
+        ? ScanTicks.sensorArmed(
+            input.ticks,
+            sensors.find((one) => one.name === key) ?? { name: key },
+          )
+        : (input.ticks.ticked ?? plain).includes(key);
   const tickedKeys = new Set(
     freshness.rows
       .filter(
@@ -613,7 +560,6 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
   const rows: ScanRow[] = freshness.rows
     .filter((row) => row.key !== SCAN_KEY)
     .map((row) => {
-      const structure = row.key === ANALYSIS_KEY;
       const sensor = sensors.find((one) => one.name === row.key);
       const names = (sensor?.suites ?? []).map(({ name }) => name);
       const foldable = sensor?.runsTests === true && names.length > 0;
@@ -625,11 +571,8 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
             : input.describeSkipped === true
               ? "skipped this scan"
               : null
-          : structure
-            ? analysisNote(input)
-            : stoppedNote(row.key, input);
-      const why =
-        structure || row.key === DESCRIBE_KEY ? null : whyFor(row.key, input);
+          : stoppedNote(row.key, input);
+      const why = row.key === DESCRIBE_KEY ? null : whyFor(row.key, input);
       const failedReason = input.sensors.find((one) => one.name === row.key);
       const titled = [
         full.text,
@@ -725,9 +668,8 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
         row.state.kind === "current" && row.state.at !== null
           ? { icon: full.icon, text: ageText(row.state.at, input.now, "short") }
           : full;
-      const isTicked = structure
-        ? input.ticks.analysis
-        : row.key === DESCRIBE_KEY
+      const isTicked =
+        row.key === DESCRIBE_KEY
           ? input.ticks.describe
           : sensor?.runsTests === true
             ? input.ticks.armed.includes(row.key)

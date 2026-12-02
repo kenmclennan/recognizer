@@ -148,7 +148,6 @@ export function fakeRunSnapshot(
       plan === null
         ? null
         : {
-            analysis: plan.analysis,
             describe: plan.describe,
             sense: plan.sense,
             planned: null,

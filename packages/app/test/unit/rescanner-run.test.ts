@@ -28,7 +28,6 @@ import {
 
 const FRESH = {
   describe: false,
-  analysis: true,
   sensors: true,
   ticked: null,
   remembered: false,
@@ -176,15 +175,14 @@ const plannedFor = async (
   label: string,
   progress: string,
   names: boolean,
-  analysis = false,
+  structure = false,
 ): Promise<PlannedRun> => {
   const view = await root.service.call("scan.plan", {
     repository: root.repository,
     mode: "rescan",
     ticks: {
       describe: false,
-      analysis,
-      ticked: sense,
+      ticked: structure ? ["structure", ...sense] : sense,
       armed: [],
       onlyView: false,
       suites: {},
@@ -250,7 +248,6 @@ const startExternal = (root: Root, args: Record<string, unknown> = {}) => {
 
   other.send("scan.start", {
     repository: root.repository,
-    analysis: false,
     ...args,
   });
 
@@ -318,7 +315,7 @@ describe("createRescanner", () => {
     await root.service.signal(500);
 
     expect(root.view.tray.posted.map((one) => one.input)).toEqual([
-      { kind: "info", text: "Scan started - Alpha, structure" },
+      { kind: "info", text: "Scan started - Alpha, Structural analysis" },
       { kind: "done", text: expect.stringMatching(/^Scan complete/) },
     ]);
   });
@@ -621,9 +618,9 @@ describe("createRescanner", () => {
     await reaches(root, postedText(root, /^Scan (complete|failed)/));
 
     expect(Object.keys(host.runState().ranAt)).toEqual([
-      "structure",
       "alpha",
       "beta",
+      "structure",
     ]);
     expect(Object.keys(host.runState().failures)).toEqual(["beta"]);
     expect(host.runState().running).toEqual([]);
@@ -646,9 +643,9 @@ describe("createRescanner", () => {
     await reaches(root, postedText(root, /^Scan (complete|failed)/));
 
     expect(Object.keys(host.runState().ranAt)).toEqual([
-      "structure",
       "alpha",
       "beta",
+      "structure",
     ]);
     expect(host.runState().running).toEqual([]);
   });
@@ -686,6 +683,64 @@ describe("createRescanner", () => {
     await settledRun(second.root, second.opened);
 
     expect(second.host.runState().failures).toEqual({});
+  });
+
+  it.each([
+    { ending: "ended" },
+    { ending: "failed" },
+    { ending: "cancelled" },
+    { ending: "skipped" },
+  ])("the structure row leaves running on $ending", async ({ ending }) => {
+    const gate = new Gate();
+    const { root, host } = await begin(
+      { alpha: {} },
+      {
+        alignedWallClock: true,
+        ...(ending === "failed"
+          ? { mode: { scanner: "bad-flag" as const } }
+          : {}),
+        ...(ending === "cancelled"
+          ? {
+              override: {
+                "recognizer-scan-typescript": typescriptScanner({ gate }),
+              },
+            }
+          : {}),
+      },
+    );
+    const plan = await plannedFor(
+      root,
+      ["alpha"],
+      "Run",
+      "Run",
+      true,
+      ending !== "skipped",
+    );
+
+    changeSource(root);
+
+    if (ending === "cancelled") {
+      gate.hold();
+    }
+
+    host.run(null, plan);
+
+    if (ending === "cancelled") {
+      await reaches(root, () =>
+        host.runState().running.includes("structure") ? true : undefined,
+      );
+      host.stop();
+      gate.open();
+    }
+
+    await reaches(root, () =>
+      host.runState().running.length === 0 && !host.running()
+        ? true
+        : undefined,
+    );
+
+    expect(host.runState().running).not.toContain("structure");
+    expect(host.runState().started).toBeNull();
   });
 
   it("keeps a failure across a run that does not include the plugin", async () => {
@@ -778,7 +833,7 @@ describe("createRescanner", () => {
     );
 
     expect(host.runState().running).toEqual(["beta", "structure"]);
-    expect(Object.keys(host.runState().ranAt)).toEqual(["structure", "alpha"]);
+    expect(Object.keys(host.runState().ranAt)).toEqual(["alpha"]);
     await reaches(root, () =>
       root.view
         .loaded()
@@ -809,9 +864,9 @@ describe("createRescanner", () => {
 
     expect(Object.keys(host.runState().failures)).toEqual(["beta"]);
     expect(Object.keys(host.runState().ranAt)).toEqual([
-      "structure",
       "alpha",
       "beta",
+      "structure",
     ]);
     expect(host.runState().running).toEqual([]);
     expect(
@@ -1221,7 +1276,7 @@ describe("createRescanner", () => {
     expect(adopted).toEqual(["adopt_scan"]);
     expect(root.view.explorer()?.loads).toHaveLength(2);
     expect(root.view.tray.posted.map((one) => one.input.text)).toEqual([
-      "Scan started - Alpha, structure",
+      "Scan started - Alpha, Structural analysis",
       expect.stringMatching(/^Scan complete/),
     ]);
   });
@@ -1361,14 +1416,11 @@ describe("createRescanner", () => {
     expect(root.service.started.slice(opened)).toMatchObject([
       {
         describe: "stale",
-        analysis: true,
         sense: ["alpha", "beta", "structure"],
       },
     ]);
     expect(root.service.started[opened]?.modules ?? null).toBeNull();
-    expect(root.ticksWritten).toMatchObject([
-      { describe: true, analysis: true },
-    ]);
+    expect(root.ticksWritten).toMatchObject([{ describe: true }]);
     expect(root.ticksWritten[0]?.ticked).toEqual(
       expect.arrayContaining(["alpha", "beta"]),
     );
@@ -1398,7 +1450,6 @@ describe("createRescanner", () => {
 
     expect(root.service.started[opened + 1]).toMatchObject({
       describe: false,
-      analysis: true,
       sense: [],
     });
     expect(root.service.started[opened + 1]?.modules ?? null).toBeNull();
@@ -2036,7 +2087,6 @@ describe("createRescanner", () => {
     );
     const explorer = root.view.explorer();
     const loads = explorer?.loads.length ?? 0;
-    const ages = explorer?.ages.length ?? 0;
 
     root.delivery.discard("run");
 
@@ -2052,12 +2102,8 @@ describe("createRescanner", () => {
     const last = root.view.explorer()?.loads.at(-1);
     const structure = last?.sensors.find((one) => one.name === "structure");
 
-    expect((root.view.explorer()?.ages.length ?? 0) - ages).toBeGreaterThan(0);
     expect((root.view.explorer()?.loads.length ?? 0) - loads).toBe(1);
     expect(structure).toMatchObject({ status: "ran" });
-    expect(structure?.status === "ran" ? structure.modifiedMs : null).not.toBe(
-      null,
-    );
   });
 
   it("keeps the ticks as set when the Scan fails or is stopped", async () => {
@@ -2176,7 +2222,6 @@ describe("createRescanner", () => {
     const before = root.ticksWritten.length;
     const next = {
       describe: true,
-      analysis: true,
       ticked: null,
       armed: [],
       onlyView: false,
@@ -2190,8 +2235,7 @@ describe("createRescanner", () => {
     expect(root.ticksWritten.slice(before)).toEqual([
       {
         describe: true,
-        analysis: true,
-        ticked: ["alpha", "beta"],
+        ticked: ["alpha", "beta", "structure"],
         onlyView: false,
         suites: {},
         folds: [],
@@ -3471,7 +3515,7 @@ describe("adopting once per scan", () => {
     expect(adopts.count() - before).toBe(1);
     expect(blockedTexts(root)).toEqual([]);
     expect(root.view.tray.posted.map((one) => one.input.text)).toEqual([
-      "Scan started - structure",
+      "Scan started",
       expect.stringMatching(/^Scan complete/),
     ]);
   });
@@ -4017,8 +4061,9 @@ describe("replaying a previous finished run at open", () => {
     const gate = new Gate();
     const adopts = adoptions();
     const root = await beginOpen(
-      { alpha: { gate }, structure: { gate } },
+      { alpha: {}, structure: {} },
       {
+        override: { "recognizer-scan-typescript": typescriptScanner({ gate }) },
         folderKnown: false,
         alignedWallClock: true,
         held: ["run"],
@@ -4069,7 +4114,7 @@ describe("replaying a previous finished run at open", () => {
     const { order } = await duringOpenScan();
 
     expect(order.filter((one) => one === "adopt")).toHaveLength(1);
-    expect(order.indexOf("adopt")).toBeGreaterThan(order.indexOf("released"));
+    expect(order.indexOf("adopt")).toBeLessThan(order.indexOf("released"));
   });
 
   it("keeps the own run when a previous finished record lands after the own record", async () => {

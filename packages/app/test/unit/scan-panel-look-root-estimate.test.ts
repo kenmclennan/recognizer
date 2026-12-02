@@ -38,7 +38,7 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     expect(f.estimateTicked.afterButtons).toBe(true);
     expect(f.estimateTicked.text).toBe("About 3 min");
     expect(f.estimateTicked.title).toBe(
-      "Structural analysis: <1 min (last run)\nMutation: 3 min (2 functions at recent pace)",
+      "Mutation: 3 min (2 functions at recent pace)\nStructural analysis: <1 min (last run)",
     );
     expect(f.estimateUnticked.hidden).toBe(true);
   });

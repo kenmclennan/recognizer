@@ -3,7 +3,7 @@ import { createEstimateAnswers } from "../../src/estimate-answers";
 import type { EstimateAnswer, EstimateRequest } from "../../src/estimate-text";
 
 const REQUEST: EstimateRequest = {
-  intent: { describe: false, analysis: true, sense: [] },
+  intent: { describe: false, sense: [] },
   planWork: {},
   parts: [],
   work: {},
@@ -132,10 +132,7 @@ describe("createEstimateAnswers", () => {
 
     answers.ask(REQUEST, "a");
     await flush();
-    answers.ask(
-      { ...REQUEST, intent: { describe: true, analysis: true, sense: [] } },
-      "a",
-    );
+    answers.ask({ ...REQUEST, intent: { describe: true, sense: [] } }, "a");
     await flush();
 
     expect(calls.count).toBe(2);

@@ -50,7 +50,7 @@ describe.skipIf(webkit === undefined)("settling a drawn recording", () => {
         for (;;) {
           const rows = await root.view.rows();
 
-          if (rows.length === 2) {
+          if (rows.length === 3) {
             break;
           }
 

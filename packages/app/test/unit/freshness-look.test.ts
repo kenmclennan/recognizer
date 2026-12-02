@@ -83,7 +83,17 @@ const findingsDocument = (commit: string) =>
     tests: TESTS,
     findings: [finding("on-a", "app/a.py"), finding("on-b", "app/b.py")],
   });
-const CONFIG = "sensors:\n  crap: {}\n";
+const structureDocument = (commit: string) =>
+  JSON.stringify({
+    findings_version: 2,
+    sensor: { name: "structure", version: "0.1.0" },
+    commit,
+    modified: false,
+    settings: {},
+    inputs: { "app/a.py": H1, "app/b.py": H2 },
+    findings: [],
+  });
+const CONFIG = "sensors:\n  structure: {}\n  crap: {}\n";
 
 const crap: Program = (call) => {
   const result = appSensor("crap", true, false, () => H1)(call);
@@ -107,6 +117,7 @@ const scenario = (testText: string, extra: Record<string, unknown> = {}) => ({
     ".recognizer/policy.yaml": "entry: [app/a.py]\n",
     ".recognizer/cache/overlays/crap.json": overlay,
     ".recognizer/cache/findings/crap.json": findingsDocument,
+    ".recognizer/cache/findings/structure.json": structureDocument,
     [TEST_FILE]: testText,
     "app/a.py": A_TEXT,
     "app/b.py": B_TEXT,

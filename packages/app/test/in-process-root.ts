@@ -56,13 +56,15 @@ export type InProcessRootOptions = {
 
 const FIXED_TICKS: StoredTicks = {
   describe: false,
-  analysis: false,
   sensors: false,
   ticked: ["crap", "mutation"],
   remembered: true,
   suites: {},
   folds: [],
 };
+
+export const STRUCTURE_DESCRIPTION =
+  "Finds rule violations, cycles, orphans, private imports, long and complex functions and duplicated code from the scan.";
 
 const DEFAULT_CONFIG = "sensors:\n  crap: {}\n  mutation: {}\n";
 
@@ -92,6 +94,11 @@ export function appSensor(
             ? "Structural analysis"
             : "Mutation";
       manifest.runs_tests = runsTests;
+
+      if (name === "structure") {
+        delete manifest.expansion;
+        manifest.description = STRUCTURE_DESCRIPTION;
+      }
 
       if (runsTests) {
         manifest.planned_work = { verb: "mutate" };
@@ -508,7 +515,6 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
         stored = {
           ...stored,
           describe: Boolean(args.describe),
-          analysis: Boolean(args.analysis),
           ticked: args.ticked as string[],
           onlyView: Boolean(args.onlyView),
           suites: args.suites as StoredTicks["suites"],

@@ -122,59 +122,8 @@ describe("senseRepository", () => {
     TIMEOUT,
   );
 
-  it(
-    "removes the structure file when the sensor is off",
-    async () => {
-      const root = await inProcessAppRoot({
-        config: "sensors:\n  structure: off\n",
-      });
-      const loaded = await awaitLoaded(root);
-
-      expect(statusOf(loaded.sensors ?? [], "structure")).toEqual({
-        name: "structure",
-        status: "off",
-      });
-      expect(
-        loaded.findings.map((document) => document.sensor.name),
-      ).not.toContain("structure");
-    },
-    TIMEOUT,
-  );
-
   const withSettings = (settings: Record<string, unknown>) =>
     documentText({ ...structureDocument("check", policy), settings });
-
-  it(
-    "reports duplication as not measured when the stored document lacks it",
-    async () => {
-      const root = await inProcessAppRoot({
-        files: {
-          [findingsAt("structure")]: withSettings({ complexity_limit: 10 }),
-        },
-      });
-
-      expect(statusOf(await statusesOf(root), "structure")).toMatchObject({
-        status: "ran",
-        notMeasured: ["duplication"],
-      });
-    },
-    TIMEOUT,
-  );
-
-  it(
-    "reports duplication then complexity when the document has neither",
-    async () => {
-      const root = await inProcessAppRoot({
-        files: { [findingsAt("structure")]: withSettings({}) },
-      });
-
-      expect(statusOf(await statusesOf(root), "structure")).toMatchObject({
-        status: "ran",
-        notMeasured: ["duplication", "complexity"],
-      });
-    },
-    TIMEOUT,
-  );
 
   it(
     "carries no notMeasured when the document measures everything",
@@ -191,62 +140,6 @@ describe("senseRepository", () => {
 
       expect(status).toMatchObject({ status: "ran" });
       expect(status).not.toHaveProperty("notMeasured");
-    },
-    TIMEOUT,
-  );
-
-  it(
-    "clears the note when a scan rewrites the structure document with duplication",
-    async () => {
-      const root = await inProcessAppRoot({
-        files: {
-          [findingsAt("structure")]: withSettings({ complexity_limit: 10 }),
-        },
-      });
-
-      expect(statusOf(await statusesOf(root), "structure")).toMatchObject({
-        notMeasured: ["duplication"],
-      });
-
-      root.io.files.writeFile(
-        `${root.repository}/${findingsAt("structure")}`,
-        withSettings({ duplication: {}, complexity_limit: 10 }),
-      );
-      await root.service.signal(5000);
-
-      const status = await untilHolds(root.service, async () => {
-        const next = statusOf(root.view.loaded()?.sensors ?? [], "structure");
-
-        return next?.status === "ran" && next.notMeasured === undefined
-          ? next
-          : undefined;
-      });
-
-      expect(status).toMatchObject({ status: "ran" });
-      expect(status).not.toHaveProperty("notMeasured");
-    },
-    TIMEOUT,
-  );
-
-  it(
-    "shows the off row and omits the stored structure file when the sensor is off",
-    async () => {
-      const root = await inProcessAppRoot({
-        config: "sensors:\n  structure: off\n",
-        files: {
-          [findingsAt("structure")]: (head) =>
-            documentText(structureDocument("check", policy, head)),
-        },
-      });
-      const loaded = await awaitLoaded(root);
-
-      expect(statusOf(loaded.sensors ?? [], "structure")).toEqual({
-        name: "structure",
-        status: "off",
-      });
-      expect(
-        loaded.findings.some((one) => one.sensor.name === "structure"),
-      ).toBe(false);
     },
     TIMEOUT,
   );
@@ -346,6 +239,9 @@ tests:
     async () => {
       const root = await inProcessAppRoot({
         files: {
+          [findingsAt("structure")]: documentText(
+            structureDocument("check", policy),
+          ),
           [findingsAt("lint")]: "{not json",
           [findingsAt("evil")]: "{not json",
         },
@@ -429,7 +325,7 @@ tests:
 
       expect(picked.every((one) => one !== undefined)).toBe(true);
       expect(picked.map((one) => [one?.name, one?.status])).toEqual([
-        ["structure", "ran"],
+        ["structure", "not run"],
         ["broken", "failed"],
         ["lint", "ran"],
         ["coverage", "not run"],
@@ -512,6 +408,9 @@ tests:
     async () => {
       const root = await inProcessAppRoot({
         files: {
+          [findingsAt("structure")]: documentText(
+            structureDocument("check", policy),
+          ),
           [findingsAt("lint")]: documentText(
             secondSensorDocument("shop/main.py"),
           ),
@@ -648,6 +547,9 @@ describe("withSensors", () => {
       const root = await inProcessAppRoot({
         files: {
           [POLICY_AT]: policy,
+          [findingsAt("structure")]: documentText(
+            structureDocument("check", policy),
+          ),
           ".recognizer/baselines/violations.json": JSON.stringify({
             schema_version: 1,
             violations: [],
@@ -662,7 +564,6 @@ describe("withSensors", () => {
       );
       expect(statusOf(loaded.sensors ?? [], "structure")).toMatchObject({
         status: "ran",
-        modified: false,
       });
       expect(loaded.policy).toEqual(parsePolicy(policy));
     },

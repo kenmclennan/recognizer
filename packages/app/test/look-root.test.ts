@@ -115,10 +115,10 @@ const unregisteredAfter = {
               });
             }
 
-            return count === 2 ? true : undefined;
+            return count === 3 ? true : undefined;
           },
           60_000,
-          "the rows to reach 2",
+          "the rows to reach 3",
         );
       },
     },

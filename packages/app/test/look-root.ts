@@ -317,14 +317,16 @@ export async function lookRoot(
   await recordResponsibilities();
 
   const changedPaths = scenario.changed ?? [];
+  const armed = scenario.armed ?? ["crap"];
   const planArgs = {
     repository: root.repository,
     mode: "bring",
     ticks: {
       describe: false,
-      analysis: false,
-      ticked: [],
-      armed: scenario.armed ?? ["crap"],
+      ticked: ((scenario.ticks?.ticked as string[] | undefined) ?? []).filter(
+        (name) => !armed.includes(name),
+      ),
+      armed,
       onlyView: false,
       suites: {},
       folds: [],

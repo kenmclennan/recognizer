@@ -40,7 +40,6 @@ export const OPEN_RUN: PlannedRun = {
   plan: {
     describe: false,
     describeAll: false,
-    analysis: true,
     sense: [],
     modules: null,
   },

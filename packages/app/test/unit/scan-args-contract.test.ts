@@ -5,7 +5,15 @@ import { describe, expect, it } from "vitest";
 import type { FreshnessModel } from "../../src/freshness-text";
 import { OPEN_RUN } from "../../src/scan-freshness";
 import type { ScanPlan, ScanTicks } from "../../src/scan-panel-model";
+import { disposeRoots } from "../app-harness";
 import { plannedRun } from "../fixtures";
+import { inProcessAppRoot } from "../in-process-root";
+import {
+  afterOpen,
+  sampleFiles,
+  sensorsOf,
+  settledRun,
+} from "../rescan-support";
 
 const FOLDER = "/work/repo";
 const SUITES_FILE = "/work/repo/.recognizer/cache/scan-suites-w-1.json";
@@ -141,5 +149,40 @@ describe("the arguments the app hands a historical scan", () => {
     const options = parseScanArgs(fixture.open_folder.slice(1));
 
     expect(options.ignoreRetiredConfig).toBe(false);
+  });
+});
+
+describe("what the app sends for a scan", () => {
+  it("a scan carries a sense list and no analysis member", async () => {
+    const { config, programs } = sensorsOf({ alpha: {} });
+    const root = await inProcessAppRoot({
+      config,
+      programs,
+      files: sampleFiles(),
+      ticks: {
+        describe: false,
+        sensors: true,
+        ticked: null,
+        remembered: false,
+      },
+    });
+
+    try {
+      const opened = await afterOpen(root);
+      const host = root.view.explorer()?.host;
+
+      host?.run(null);
+      await settledRun(root, opened);
+
+      const started = root.service.started[opened] as Record<string, unknown>;
+      const written = root.ticksWritten.at(-1) as Record<string, unknown>;
+
+      expect(Object.keys(started)).toContain("sense");
+      expect(Object.keys(started)).not.toContain("analysis");
+      expect(Object.keys(written)).toContain("ticked");
+      expect(Object.keys(written)).not.toContain("analysis");
+    } finally {
+      await disposeRoots();
+    }
   });
 });

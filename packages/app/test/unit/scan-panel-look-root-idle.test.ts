@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { webkit } from "../../src/look-page";
+import { STRUCTURE_DESCRIPTION } from "../in-process-root";
 import {
   ACCENT,
   type Facts,
@@ -46,9 +47,7 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
     const title = (key: string) =>
       f.fresh.rows.find((r: Facts) => r.key === key).title;
 
-    expect(title("structure")).toBe(
-      "Finds import cycles, files nothing imports, unused exports, private imports, long or complex functions, duplication and policy violations. Runs with every scan and needs no tests.",
-    );
+    expect(title("structure")).toBe(STRUCTURE_DESCRIPTION);
     expect(title("describe")).toBe(
       "Writes one line per file saying what it is responsible for.",
     );
@@ -75,11 +74,11 @@ describe.skipIf(webkit === undefined)("the Scan panel", () => {
 
   it("lists Descriptions and the third-party rows, none disabled, when the installed list is unavailable", () => {
     expect(f.down).toEqual([
-      { name: "Structural analysis", disabled: false },
       { name: "Descriptions", disabled: false },
       { name: "alpha", disabled: false },
       { name: "beta", disabled: false },
       { name: "tally", disabled: false },
+      { name: "Structural analysis", disabled: false },
       { name: "crap", disabled: false },
       { name: "mutation", disabled: false },
     ]);
