@@ -87,6 +87,7 @@ describe("nodeIo.run with a ceiling", () => {
   );
 
   it("leaves no sleep running after a command that ends before its limit", () => {
+    const watchdogLimitMs = 3071 + process.pid / 10_000_000;
     const stubs = makeTempDir("ceiling-survivor-");
     const stub = join(stubs, "pgrep");
 
@@ -98,7 +99,7 @@ describe("nodeIo.run with a ceiling", () => {
 
     try {
       const result = nodeIo().run("sh", ["-c", "sleep 0.3"], {
-        timeoutMs: 3071,
+        timeoutMs: watchdogLimitMs,
       });
 
       expect(result.status).toBe(0);
@@ -106,7 +107,7 @@ describe("nodeIo.run with a ceiling", () => {
       process.env.PATH = originalPath;
     }
 
-    expect(sleepLines("sleep 3.071")).toEqual([]);
+    expect(sleepLines(`sleep ${watchdogLimitMs / 1000}`)).toEqual([]);
   });
 
   it("returns the command's own exit status and streams", () => {
@@ -125,12 +126,13 @@ describe("nodeIo.run with a ceiling", () => {
   });
 
   it("leaves no command process after the ceiling expires", () => {
-    const result = nodeIo().run("sh", ["-c", "sleep 30.123 & wait"], {
+    const sleep = `sleep 30.123${process.pid}`;
+    const result = nodeIo().run("sh", ["-c", `${sleep} & wait`], {
       timeoutMs: 300,
     });
 
     expect(result.status).toBe(124);
-    expect(sleepLines("sleep 30.123")).toEqual([]);
+    expect(sleepLines(sleep)).toEqual([]);
   });
 
   it(
