@@ -102,6 +102,7 @@ The plugin manifest and real-plugin tests (`plugin-manifests.test.ts`, `plugin-r
   - `packages/cli/test/adapters-layout.test.ts`: where each adapter file lives.
   - `packages/cli/test/scan-container.test.ts`: the port keys the scan container wires.
   - `packages/cli/test/scan-container-wiring.test.ts`: one real adapter per port.
+  - `packages/core/test/no-plugin-short-names.test.ts` with `no-plugin-short-names-baseline.txt`: a string literal equal to a built-in plugin's short name in core's source, counted per file against a baseline that only shrinks.
   - `packages/core/test/fakes.test.ts`: every port except a listed few has a fake.
   - `packages/core/test/fake-contracts.test.ts` with `fake-contracts-baseline.txt`: each fake is registered against its adapter's contract or baselined.
   - `behaviour-wiring.test.ts` with its baseline, in both `packages/app/test/unit` and `packages/cli/test`: a test that wires adapters by hand is listed.
