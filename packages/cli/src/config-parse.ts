@@ -1,41 +1,35 @@
 import {
+  acceptConfig,
   type Config,
-  type DuplicateSuite,
-  duplicateSuites,
-  duplicationFaultsIn,
-  type EmptySection,
-  emptySections,
-  expandedConfigOf,
-  expandShortForms,
-  retiredSensorsIn,
+  type ConfigOptions,
+  type ConfigRead,
+  type ConfigSection,
+  readsAnyConfig,
+  readsSensors,
   type SensorEntry,
   type SensorRegistration,
   sensorSettingsOf,
   type TestSuite,
-  withMovedDuplicationSensor,
-  withoutEmptySections,
 } from "@recognizer/core";
 import { parse } from "yaml";
 import {
-  retiredKeysIn,
-  withoutRetiredKeysAndEmptiedSections,
-  withoutToleratedKeys,
-} from "./config-retired.js";
+  ConfigSchemaAdapter,
+  schemaMessages,
+} from "./adapters/plugins/config-schema-adapter.js";
 import { InputError } from "./errors.js";
-import configSchema from "./generated/config.schema.json" with { type: "json" };
-import validate from "./generated/config-validator.js";
 
 export {
   type Config,
-  type DuplicateSuite,
-  duplicateSuites,
-  type EmptySection,
-  emptySections,
+  type ConfigOptions,
+  type ConfigRead,
+  type ConfigSection,
+  readsAnyConfig,
+  readsSensors,
   type SensorEntry,
   type SensorRegistration,
+  schemaMessages,
   sensorSettingsOf,
   type TestSuite,
-  withoutEmptySections,
 };
 
 export interface DuplicationInput {
@@ -59,133 +53,6 @@ export interface StructureSettingsInput {
   };
 }
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-const SCHEMA_SENSORS: readonly string[] = Object.keys(
-  configSchema.properties.sensors.properties,
-);
-
-function withShortFormsExpanded(document: unknown): unknown {
-  if (!isPlainObject(document) || !isPlainObject(document.sensors)) {
-    return document;
-  }
-
-  const open = Object.fromEntries(
-    Object.entries(document.sensors).filter(
-      ([name]) => !SCHEMA_SENSORS.includes(name),
-    ),
-  );
-
-  return {
-    ...document,
-    sensors: { ...document.sensors, ...expandShortForms(open) },
-  };
-}
-
-function rejectRetiredOverlays(document: unknown): void {
-  const retired = retiredKeysIn(document).find(
-    ({ path, tolerated }) => path[0] === "overlays" && tolerated !== true,
-  );
-
-  if (retired !== undefined) {
-    throw new InputError([retired.message]);
-  }
-}
-
-function rejectEmptySections(document: unknown): void {
-  const [first] = emptySections(document);
-
-  if (first !== undefined) {
-    throw new InputError([first.message]);
-  }
-}
-
-function rejectRetiredSensors(document: unknown): void {
-  const [first] = retiredSensorsIn(document);
-
-  if (first !== undefined) {
-    throw new InputError([first.message]);
-  }
-}
-
-function rejectDuplicationFaults(document: unknown): void {
-  const [first] = duplicationFaultsIn(document);
-
-  if (first !== undefined) {
-    throw new InputError([first.message]);
-  }
-}
-
-function rejectRetiredWarnings(document: unknown): void {
-  const retired = retiredKeysIn(document).find(
-    ({ path, tolerated }) => path[0] !== "overlays" && tolerated !== true,
-  );
-
-  if (retired !== undefined) {
-    throw new InputError([retired.message]);
-  }
-}
-
-function rejectDuplicateSuites(document: unknown): void {
-  const [first] = duplicateSuites(document);
-
-  if (first !== undefined) {
-    throw new InputError([first.message]);
-  }
-}
-
-export function schemaMessages(document: unknown): string[] {
-  if (validate(document)) {
-    return [];
-  }
-
-  return (validate.errors ?? []).map((error) => {
-    const extra =
-      error.keyword === "additionalProperties"
-        ? ` (${String(error.params.additionalProperty)})`
-        : "";
-
-    return `config${error.instancePath} ${error.message ?? "is invalid"}${extra}`;
-  });
-}
-
-export function expandedConfig(document: unknown): Config {
-  return expandedConfigOf(document) as Config;
-}
-
-export type ConfigSection = "scanners" | "sensors" | "tests";
-export type ConfigRead = "all" | readonly ConfigSection[];
-
-export function readsAnyConfig(read: ConfigRead): boolean {
-  return read === "all" || read.length > 0;
-}
-
-export function readsSensors(read: ConfigRead): boolean {
-  return read === "all" || read.includes("sensors");
-}
-
-function project(document: unknown, read: ConfigRead): unknown {
-  if (read === "all" || !isPlainObject(document)) {
-    return document;
-  }
-
-  const keep = new Set<string>(read);
-
-  if (keep.has("sensors")) {
-    keep.add("tests");
-  }
-
-  return Object.fromEntries(
-    Object.entries(document).filter(([key]) => keep.has(key)),
-  );
-}
-
-export interface ConfigOptions {
-  skipRetired?: boolean;
-}
-
 export function parseConfig(
   text: string,
   read: ConfigRead = "all",
@@ -205,37 +72,16 @@ export function parseConfig(
     ]);
   }
 
-  document = project(document, read);
+  const acceptance = acceptConfig(
+    { configSchema: new ConfigSchemaAdapter() },
+    document,
+    read,
+    options,
+  );
 
-  if (options.skipRetired === true) {
-    const moved = withMovedDuplicationSensor(
-      withoutRetiredKeysAndEmptiedSections(document),
-    );
-
-    if (moved.messages.length > 0) {
-      throw new InputError(moved.messages);
-    }
-
-    document = moved.document;
+  if (acceptance.status === "refused") {
+    throw new InputError(acceptance.messages);
   }
 
-  document = withoutToleratedKeys(document);
-
-  rejectRetiredOverlays(document);
-  rejectRetiredSensors(document);
-  rejectDuplicationFaults(document);
-  rejectEmptySections(document);
-  rejectRetiredWarnings(document);
-
-  document = withShortFormsExpanded(document);
-
-  if (validate(document)) {
-    rejectDuplicateSuites(document);
-
-    return expandedConfig(document);
-  }
-
-  const messages = schemaMessages(document);
-
-  throw new InputError(messages.length > 0 ? messages : ["config is invalid"]);
+  return acceptance.config;
 }

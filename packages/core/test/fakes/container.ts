@@ -19,6 +19,7 @@ import { FakeCheckSandbox } from "./fake-check-sandbox.js";
 import { FakeClock } from "./fake-clock.js";
 import { FakeConfigKeys } from "./fake-config-keys.js";
 import { FakeConfigRepository } from "./fake-config-repository.js";
+import { FakeConfigSchema } from "./fake-config-schema.js";
 import { FakeConfirm } from "./fake-confirm.js";
 import { FakeCurrentTests } from "./fake-current-tests.js";
 import { FakeDescriber } from "./fake-describer.js";
@@ -117,6 +118,7 @@ export interface Fakes {
   assistant: FakeAssistant;
   setupScan: FakeSetupScan;
   configKeys: FakeConfigKeys;
+  configSchema: FakeConfigSchema;
   keyedText: FakeKeyedText;
   keyOwners: FakeKeyOwners;
 }
@@ -188,6 +190,7 @@ export function createFakes(commit: string | null = "c0ffee"): Fakes {
     assistant: new FakeAssistant(),
     setupScan: new FakeSetupScan(),
     configKeys: new FakeConfigKeys(),
+    configSchema: new FakeConfigSchema(),
     keyedText: new FakeKeyedText(),
     keyOwners: new FakeKeyOwners(),
   };

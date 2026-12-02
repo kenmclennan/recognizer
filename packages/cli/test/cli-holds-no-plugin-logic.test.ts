@@ -247,6 +247,27 @@ describe("the CLI holds no plugin logic", () => {
     );
   });
 
+  it("keeps config rules out of config-parse.ts and config-retired.ts", () => {
+    const rules =
+      /\b(retiredKeysIn|emptySections|duplicateSuites|duplicationFaultsIn|retiredSensorsIn|withMovedDuplicationSensor|expandShortForms|expandedConfigOf|withoutToleratedKeys)\b/;
+    const parse = readFileSync(join(SRC, "config-parse.ts"), "utf8");
+    const retired = readFileSync(join(SRC, "config-retired.ts"), "utf8");
+
+    expect(parse.includes("acceptConfig")).toBe(true);
+    expect(parse.includes("readsAnyConfig")).toBe(true);
+    expect(rules.test(parse)).toBe(false);
+    expect(/\bfunction\b/.test(retired)).toBe(false);
+    expect(rules.test("  rejectEmptySections(emptySections(document));")).toBe(
+      true,
+    );
+    expect(rules.test("  document = withoutToleratedKeys(document);")).toBe(
+      true,
+    );
+    expect(
+      rules.test("const acceptance = acceptConfig(ports, document);"),
+    ).toBe(false);
+  });
+
   it("keeps config-parse.ts free of retired-sensor rules", () => {
     const rules =
       /was removed|unknown setting|must be above 0|must be an integer of at least 1|DUPLICATION_KEYS/;
