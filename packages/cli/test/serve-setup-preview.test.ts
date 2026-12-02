@@ -13,7 +13,6 @@ const loom = JSON.parse(
 ) as Survey;
 
 const choices = {
-  analysis: { on: true, limits: { long_function: 30 } },
   runners: [{ name: "engine" }, { name: "app" }, { name: "tauri" }],
   tools: ["cargo-llvm-cov"],
 };
