@@ -1,4 +1,8 @@
-import type { PolicyRule, Repository } from "@recognizer/core";
+import {
+  type PolicyRule,
+  type Repository,
+  RepositoryRoot,
+} from "@recognizer/core";
 import { PolicyAdapter } from "./adapters/filesystem/policy-adapter.js";
 import { StructureAdapter } from "./adapters/filesystem/structure-adapter.js";
 import { installedScanners } from "./adapters/plugins/installed-scanners.js";
@@ -22,7 +26,7 @@ export function loadStructureInputs(root: string): {
 
   return {
     repository: new StructureAdapter(io).read(root),
-    policy: new PolicyAdapter(io).rules(root),
+    policy: new PolicyAdapter(io).rules(RepositoryRoot.of(root)),
   };
 }
 

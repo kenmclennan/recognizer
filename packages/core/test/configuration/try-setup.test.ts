@@ -48,7 +48,7 @@ describe("setup try", () => {
     );
 
     const outcome = await new TrySetupUseCase(world.ports).execute({
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
       changes,
       onEvent: (event) => events.push(event),
     });
@@ -68,7 +68,7 @@ describe("setup try", () => {
     const before = world.fakes.setupFiles.snapshot();
     const events: TryEvent[] = [];
     const outcome = await new TrySetupUseCase(world.ports).execute({
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
       changes: kept(),
       onEvent: (event) => events.push(event),
     });
@@ -86,7 +86,7 @@ describe("setup try", () => {
     const before = world.fakes.setupFiles.snapshot();
     const events: TryEvent[] = [];
     const outcome = await new TrySetupUseCase(world.ports).execute({
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
       changes,
       onEvent: (event) => events.push(event),
     });
@@ -106,7 +106,7 @@ describe("setup try", () => {
     const events: TryEvent[] = [];
 
     await new TrySetupUseCase(world.ports).execute({
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
       changes: kept(),
       onEvent: (event) => events.push(event),
     });
@@ -134,7 +134,7 @@ describe("setup try", () => {
     const events: TryEvent[] = [];
 
     await new TrySetupUseCase(world.ports).execute({
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
       changes: kept(),
       onEvent: (event) => events.push(event),
     });
@@ -162,7 +162,7 @@ describe("setup try", () => {
     const events: TryEvent[] = [];
 
     await new TrySetupUseCase(world.ports).execute({
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
       changes: kept(),
       onEvent: (event) => events.push(event),
     });
@@ -183,7 +183,7 @@ describe("setup try", () => {
     world.fakes.programs.held.add("cargo");
 
     const tried = new TrySetupUseCase(world.ports).execute({
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
       changes,
       stop,
       onEvent: (event) => {
@@ -214,7 +214,7 @@ describe("setup try", () => {
     const world = runWorldOf();
 
     await new TrySetupUseCase(world.ports).execute({
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
       changes: kept(),
       onEvent: () => {},
     });
@@ -232,7 +232,7 @@ describe("setup try", () => {
 
     expect(
       await new TrySetupUseCase(world.ports).execute({
-        root: ROOT,
+        root: RepositoryRoot.of(ROOT),
         changes: changesFor(),
         onEvent: () => {},
       }),

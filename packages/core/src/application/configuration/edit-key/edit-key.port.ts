@@ -2,10 +2,11 @@ import type {
   KeySubject,
   KeyVerb,
 } from "../../../domain/configuration/key-edits.value-object.js";
+import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 
 export interface EditKeyRequest {
   subject: KeySubject;
-  root: string;
+  root: RepositoryRoot;
   verb: KeyVerb;
   key: string;
   value?: string;

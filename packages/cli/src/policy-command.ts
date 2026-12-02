@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { KeySchemas, POLICY_KEYS } from "@recognizer/core";
+import { KeySchemas, POLICY_KEYS, RepositoryRoot } from "@recognizer/core";
 import type { Io } from "./cli.js";
 import { ConfigurationComposition } from "./configuration-composition.js";
 import { asInputError, InputError } from "./errors.js";
@@ -30,7 +30,7 @@ function rootOf(repository: string | undefined): string {
 
 function runMigrate(values: { repository?: string }, io: Io): number {
   const outcome = new ConfigurationComposition(io).useCases().migratePolicy({
-    root: rootOf(values.repository),
+    root: RepositoryRoot.of(rootOf(values.repository)),
   });
 
   if (outcome.status === "missing") {
@@ -71,7 +71,7 @@ function runAddForbid(
 
   const outcome = asInputError(() =>
     new ConfigurationComposition(io).useCases().addForbid({
-      root: rootOf(values.repository),
+      root: RepositoryRoot.of(rootOf(values.repository)),
       from,
       to,
     }),

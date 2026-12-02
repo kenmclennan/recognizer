@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { RepositoryRoot } from "../../src/domain/shared/repository-root.value-object.js";
 import { ReadSetupUseCase } from "../../src/index.js";
 import { ROOT, worldOf } from "./world.js";
 
@@ -11,7 +12,7 @@ async function translated(lines: string[]): Promise<unknown[]> {
   world.fakes.setupScan.lines = lines;
 
   await new ReadSetupUseCase(world.ports).execute({
-    root: ROOT,
+    root: RepositoryRoot.of(ROOT),
     extract: true,
     onLine: (line) => received.push(line),
   });

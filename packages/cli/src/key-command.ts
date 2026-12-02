@@ -5,6 +5,7 @@ import {
   KeyConstraints,
   type KeyVerb,
   type PublishedKeys,
+  RepositoryRoot,
 } from "@recognizer/core";
 import type { Io } from "./cli.js";
 import { ConfigurationComposition } from "./configuration-composition.js";
@@ -154,7 +155,7 @@ export function runKeyed(
   const outcome = asInputError(() =>
     new ConfigurationComposition(io).useCases().editKey({
       subject: command.noun,
-      root: resolve(values.repository ?? "."),
+      root: RepositoryRoot.of(resolve(values.repository ?? ".")),
       verb,
       key: first ?? "",
       ...(second === undefined ? {} : { value: second }),

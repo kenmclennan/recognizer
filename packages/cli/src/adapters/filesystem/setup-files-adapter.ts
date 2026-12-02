@@ -1,34 +1,38 @@
-import type { SetupDirectoryEntry, SetupFiles } from "@recognizer/core";
+import type {
+  SetupDirectoryEntry,
+  SetupFiles,
+  SetupPath,
+} from "@recognizer/core";
 import type { Io } from "../../cli.js";
 
 export class SetupFilesAdapter implements SetupFiles {
   constructor(private readonly io: Io) {}
 
-  text(path: string): string | null {
+  text(file: SetupPath): string | null {
     try {
-      return this.io.readBytes(path).toString("utf8");
+      return this.io.readBytes(file.value).toString("utf8");
     } catch {
       return null;
     }
   }
 
-  exists(path: string): boolean {
-    return this.io.exists(path);
+  exists(file: SetupPath): boolean {
+    return this.io.exists(file.value);
   }
 
-  children(directory: string): SetupDirectoryEntry[] | null {
+  children(directory: SetupPath): SetupDirectoryEntry[] | null {
     try {
-      return this.io.readDir(directory);
+      return this.io.readDir(directory.value);
     } catch {
       return null;
     }
   }
 
-  write(path: string, text: string): void {
-    this.io.writeFile(path, text);
+  write(file: SetupPath, text: string): void {
+    this.io.writeFile(file.value, text);
   }
 
-  remove(path: string): void {
-    this.io.remove(path);
+  remove(file: SetupPath): void {
+    this.io.remove(file.value);
   }
 }

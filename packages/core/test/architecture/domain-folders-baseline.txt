@@ -1,8 +1,6 @@
 packages/core/src/domain/accumulated-document.ts: at the domain root
 packages/core/src/domain/analysis/unknown-files.ts: basename unknown-files.ts also used elsewhere in domain/
 packages/core/src/domain/checkpoint-replaces.ts: at the domain root
-packages/core/src/domain/config-document.ts: at the domain root
-packages/core/src/domain/config-repository.ts: at the domain root
 packages/core/src/domain/coupling-metrics.ts: at the domain root
 packages/core/src/domain/dependency.ts: at the domain root
 packages/core/src/domain/diagnosis.ts: at the domain root
@@ -34,7 +32,6 @@ packages/core/src/domain/path.ts: at the domain root
 packages/core/src/domain/phase-recorder.ts: at the domain root
 packages/core/src/domain/plugin-event.ts: at the domain root
 packages/core/src/domain/plugin-order.ts: at the domain root
-packages/core/src/domain/policy-repository.ts: at the domain root
 packages/core/src/domain/policy-rule.ts: at the domain root
 packages/core/src/domain/principles.ts: at the domain root
 packages/core/src/domain/reported-overlay.ts: at the domain root

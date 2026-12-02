@@ -159,7 +159,7 @@ export async function runApply(
     const outcome = await new ConfigurationComposition(io)
       .useCases()
       .applySetup({
-        root,
+        root: RepositoryRoot.of(root),
         changes,
         stop,
         onEvent: emit,
@@ -202,7 +202,7 @@ export async function runTry(
 
   try {
     const outcome = await new ConfigurationComposition(io).useCases().trySetup({
-      root,
+      root: RepositoryRoot.of(root),
       changes,
       stop,
       onEvent: emit,
@@ -247,7 +247,7 @@ export async function runSetup(argv: string[], io: Io): Promise<number> {
     }
 
     const survey = await configuration.surveySetup({
-      root,
+      root: RepositoryRoot.of(root),
       ...scanOf(values.scan),
     });
 
@@ -259,7 +259,7 @@ export async function runSetup(argv: string[], io: Io): Promise<number> {
   if (verb === "changes") {
     const choices = choicesOf(io, values.choices);
     const { built } = await configuration.buildSetupChanges({
-      root,
+      root: RepositoryRoot.of(root),
       choices,
       ...scanOf(values.scan),
     });
@@ -288,7 +288,7 @@ export async function runSetup(argv: string[], io: Io): Promise<number> {
   if (verb === "apply" || verb === "try") {
     const choices = choicesOf(io, values.choices);
     const { survey, built } = await configuration.buildSetupChanges({
-      root,
+      root: RepositoryRoot.of(root),
       choices,
     });
     const emit = (event: unknown) => io.stdout(`${JSON.stringify(event)}\n`);

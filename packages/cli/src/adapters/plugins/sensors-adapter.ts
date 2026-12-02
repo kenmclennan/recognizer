@@ -57,7 +57,7 @@ export class SensorsAdapter implements Sensors, Analysis {
   }
 
   analysisPlan(config: ConfigDocument | null): StructureSettings | "off" {
-    return resolveStructureSettings(config as unknown as Config | null);
+    return resolveStructureSettings(config?.values ?? null);
   }
 
   reportPolicyProblems(

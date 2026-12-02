@@ -1,4 +1,4 @@
-import type { ConfigDocument } from "../../domain/config-document.js";
+import type { ConfigDocument } from "../../domain/configuration/config-document.entity.js";
 import type { Gap } from "../../domain/gap.js";
 import type { DetectLanguagesInput } from "../../domain/scanning/detected-languages.value-object.js";
 import type {

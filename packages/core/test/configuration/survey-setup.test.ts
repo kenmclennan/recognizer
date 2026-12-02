@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { RepositoryRoot } from "../../src/domain/shared/repository-root.value-object.js";
 import {
   InvalidRequest,
   type LanguageRule,
@@ -69,7 +70,7 @@ describe("surveySetup", () => {
     ]);
 
     const survey = await new SurveySetupUseCase(world.ports).execute({
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
     });
 
     expect(survey.language_display).toEqual({
@@ -84,7 +85,7 @@ describe("surveySetup", () => {
     claiming(world, [{ ...TYPESCRIPT, display: "TypeScript" }, PYTHON]);
 
     const survey = await new SurveySetupUseCase(world.ports).execute({
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
       scan: scanOfFiles(["a.ts"], "python"),
     });
 
@@ -101,7 +102,7 @@ describe("surveySetup", () => {
     ]);
 
     const survey = await new SurveySetupUseCase(world.ports).execute({
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
     });
 
     expect(survey.language_display).toEqual({ python: "Python" });
@@ -117,7 +118,7 @@ describe("surveySetup", () => {
 
     const surveyWith = await new SurveySetupUseCase(
       withDescriber.ports,
-    ).execute({ root: ROOT });
+    ).execute({ root: RepositoryRoot.of(ROOT) });
 
     expect(surveyWith.checks.map((check) => check.id)).toContain("mira");
     expect("assistant" in surveyWith).toBe(false);
@@ -126,7 +127,9 @@ describe("surveySetup", () => {
 
     expect(
       "assistant" in
-        (await new SurveySetupUseCase(without.ports).execute({ root: ROOT })),
+        (await new SurveySetupUseCase(without.ports).execute({
+          root: RepositoryRoot.of(ROOT),
+        })),
     ).toBe(false);
   });
 
@@ -161,10 +164,10 @@ describe("surveySetup", () => {
     ];
 
     const first = await new SurveySetupUseCase(world.ports).execute({
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
     });
     const second = await new SurveySetupUseCase(world.ports).execute({
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
     });
 
     expect(second).toEqual(first);
@@ -186,7 +189,9 @@ describe("surveySetup", () => {
       "node_modules/y.ts",
       "a.ts",
     ]);
-    await new SurveySetupUseCase(world.ports).execute({ root: ROOT });
+    await new SurveySetupUseCase(world.ports).execute({
+      root: RepositoryRoot.of(ROOT),
+    });
 
     expect(world.fakes.surveyPlugins.requests[0]?.files).toEqual([
       "a.ts",
@@ -205,7 +210,9 @@ describe("surveySetup", () => {
       ".worktrees/w/c.ts",
       "gone.ts",
     ];
-    await new SurveySetupUseCase(world.ports).execute({ root: ROOT });
+    await new SurveySetupUseCase(world.ports).execute({
+      root: RepositoryRoot.of(ROOT),
+    });
 
     expect(world.fakes.surveyPlugins.requests[0]?.files).toEqual(["a.ts"]);
   });
@@ -217,7 +224,9 @@ describe("surveySetup", () => {
     world.fakes.config.setup = {
       tests: [{ name: "old", language: "python", directory: "legacy" }],
     };
-    await new SurveySetupUseCase(world.ports).execute({ root: ROOT });
+    await new SurveySetupUseCase(world.ports).execute({
+      root: RepositoryRoot.of(ROOT),
+    });
 
     expect(world.fakes.surveyPlugins.requests).toEqual([
       {
@@ -232,10 +241,14 @@ describe("surveySetup", () => {
     const world = worldOf();
 
     await expect(
-      new SurveySetupUseCase(world.ports).execute({ root: "/work/missing" }),
+      new SurveySetupUseCase(world.ports).execute({
+        root: RepositoryRoot.of("/work/missing"),
+      }),
     ).rejects.toThrow(InvalidRequest);
     await expect(
-      new SurveySetupUseCase(world.ports).execute({ root: "/work/missing" }),
+      new SurveySetupUseCase(world.ports).execute({
+        root: RepositoryRoot.of("/work/missing"),
+      }),
     ).rejects.toThrow("repository is not a directory: /work/missing");
   });
 
@@ -254,7 +267,7 @@ describe("surveySetup", () => {
 
     const scan = scanOfFiles(["a/x.ts"]);
     const survey = await new SurveySetupUseCase(world.ports).execute({
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
       scan,
     });
 
@@ -274,7 +287,7 @@ describe("surveySetup", () => {
   it("gives no files when the repository has no scan", async () => {
     const world = worldOf();
     const survey = await new SurveySetupUseCase(world.ports).execute({
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
     });
 
     expect(survey.files).toBeNull();
@@ -289,7 +302,7 @@ describe("surveySetup", () => {
 
     const scan = scanOfFiles(["scripts/a.ts", "src/b.ts", "root.ts"]);
     const survey = await new SurveySetupUseCase(world.ports).execute({
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
       scan,
     });
 
@@ -300,7 +313,7 @@ describe("surveySetup", () => {
     expect(
       (
         await new SurveySetupUseCase(without.ports).execute({
-          root: ROOT,
+          root: RepositoryRoot.of(ROOT),
           scan,
         })
       ).policy,
@@ -327,7 +340,7 @@ describe("surveySetup", () => {
       ...world.ports,
       reads: {
         ...world.ports.reads,
-        diagnose: (root: string) => {
+        diagnose: (root: RepositoryRoot) => {
           const report = world.ports.reads.diagnose(root);
 
           return {
@@ -342,7 +355,9 @@ describe("surveySetup", () => {
       },
     };
 
-    const survey = await new SurveySetupUseCase(ports).execute({ root: ROOT });
+    const survey = await new SurveySetupUseCase(ports).execute({
+      root: RepositoryRoot.of(ROOT),
+    });
 
     expect(
       survey.fixes
@@ -363,7 +378,7 @@ describe("setup survey gap notes", () => {
     seedFiles(world, ["a.go", "b.go", "c.ts"]);
 
     const survey = await new SurveySetupUseCase(world.ports).execute({
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
     });
 
     expect(survey.notes).toEqual([NO_RUNNER_NOTE("typescript", 1)]);
@@ -376,7 +391,11 @@ describe("setup survey gap notes", () => {
     seedFiles(world, ["a.py", "b.py", "c.ts", "tsconfig.json"]);
 
     expect(
-      (await new SurveySetupUseCase(world.ports).execute({ root: ROOT })).notes,
+      (
+        await new SurveySetupUseCase(world.ports).execute({
+          root: RepositoryRoot.of(ROOT),
+        })
+      ).notes,
     ).toEqual([NO_RUNNER_NOTE("python", 2)]);
   });
 
@@ -387,7 +406,11 @@ describe("setup survey gap notes", () => {
     seedFiles(world, ["a.go"]);
 
     expect(
-      (await new SurveySetupUseCase(world.ports).execute({ root: ROOT })).notes,
+      (
+        await new SurveySetupUseCase(world.ports).execute({
+          root: RepositoryRoot.of(ROOT),
+        })
+      ).notes,
     ).toEqual([]);
   });
 
@@ -408,7 +431,7 @@ describe("setup survey gap notes", () => {
     ]);
 
     const survey = await new SurveySetupUseCase(world.ports).execute({
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
     });
 
     expect(survey.notes).toEqual([NO_RUNNER_NOTE("python", 3)]);
@@ -422,7 +445,9 @@ describe("setup survey gap notes", () => {
     seedFiles(world, ["a.py", "b.go"]);
 
     expect(
-      await new SurveySetupUseCase(world.ports).execute({ root: ROOT }),
+      await new SurveySetupUseCase(world.ports).execute({
+        root: RepositoryRoot.of(ROOT),
+      }),
     ).not.toHaveProperty("unread");
   });
 
@@ -443,13 +468,21 @@ describe("setup survey gap notes", () => {
     seedFiles(world, files);
 
     expect(
-      (await new SurveySetupUseCase(world.ports).execute({ root: ROOT })).notes,
+      (
+        await new SurveySetupUseCase(world.ports).execute({
+          root: RepositoryRoot.of(ROOT),
+        })
+      ).notes,
     ).toEqual([NO_RUNNER_NOTE("python", 3)]);
 
     seedFiles(world, [...files, "d.ts"]);
 
     expect(
-      (await new SurveySetupUseCase(world.ports).execute({ root: ROOT })).notes,
+      (
+        await new SurveySetupUseCase(world.ports).execute({
+          root: RepositoryRoot.of(ROOT),
+        })
+      ).notes,
     ).toEqual([NO_RUNNER_NOTE("typescript", 4)]);
   });
 
@@ -460,7 +493,11 @@ describe("setup survey gap notes", () => {
     seedFiles(world, ["tests/a.py"]);
 
     expect(
-      (await new SurveySetupUseCase(world.ports).execute({ root: ROOT })).notes,
+      (
+        await new SurveySetupUseCase(world.ports).execute({
+          root: RepositoryRoot.of(ROOT),
+        })
+      ).notes,
     ).toEqual([]);
   });
 
@@ -488,7 +525,11 @@ describe("setup survey gap notes", () => {
     ]);
 
     expect(
-      (await new SurveySetupUseCase(world.ports).execute({ root: ROOT })).notes,
+      (
+        await new SurveySetupUseCase(world.ports).execute({
+          root: RepositoryRoot.of(ROOT),
+        })
+      ).notes,
     ).toEqual([NO_RUNNER_NOTE("python", 3)]);
   });
 
@@ -521,7 +562,11 @@ describe("setup survey gap notes", () => {
     ];
 
     expect(
-      (await new SurveySetupUseCase(world.ports).execute({ root: ROOT })).notes,
+      (
+        await new SurveySetupUseCase(world.ports).execute({
+          root: RepositoryRoot.of(ROOT),
+        })
+      ).notes,
     ).toEqual([]);
   });
 
@@ -544,7 +589,11 @@ describe("setup survey gap notes", () => {
     ];
 
     expect(
-      (await new SurveySetupUseCase(world.ports).execute({ root: ROOT })).notes,
+      (
+        await new SurveySetupUseCase(world.ports).execute({
+          root: RepositoryRoot.of(ROOT),
+        })
+      ).notes,
     ).toEqual([{ language: "python", directory: ".", text: "no env" }]);
   });
 
@@ -602,7 +651,7 @@ describe("setup survey gap notes", () => {
       answering(world, "cobertura");
 
       const survey = await new SurveySetupUseCase(world.ports).execute({
-        root: ROOT,
+        root: RepositoryRoot.of(ROOT),
       });
 
       expect(survey.runners).toEqual([]);
@@ -618,7 +667,7 @@ describe("setup survey gap notes", () => {
       answering(world, "cobertura");
 
       const survey = await new SurveySetupUseCase(world.ports).execute({
-        root: ROOT,
+        root: RepositoryRoot.of(ROOT),
       });
 
       expect(survey.runners.map((runner) => runner.name)).toEqual(["engine"]);
@@ -627,7 +676,9 @@ describe("setup survey gap notes", () => {
     it("reads no key schema when no runner was answered", async () => {
       const world = worldOf();
 
-      await new SurveySetupUseCase(world.ports).execute({ root: ROOT });
+      await new SurveySetupUseCase(world.ports).execute({
+        root: RepositoryRoot.of(ROOT),
+      });
 
       expect(world.fakes.keyOwners.reads).toBe(0);
     });
@@ -696,7 +747,9 @@ describe("setup survey gap notes", () => {
       );
       world.fakes.surveyPlugins.seeded = answers;
 
-      return new SurveySetupUseCase(world.ports).execute({ root: ROOT });
+      return new SurveySetupUseCase(world.ports).execute({
+        root: RepositoryRoot.of(ROOT),
+      });
     }
 
     it("keeps a runner whose language, runner and format are all published", async () => {

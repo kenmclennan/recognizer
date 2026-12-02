@@ -1,5 +1,6 @@
 import { cpSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { RepositoryRoot } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
@@ -33,7 +34,7 @@ describe("key edits over committed content", () => {
 
       const listing = configuration.editKey({
         subject: "config",
-        root: REPO,
+        root: RepositoryRoot.of(REPO),
         verb: "list",
         key: "",
       });
@@ -57,7 +58,7 @@ describe("key edits over committed content", () => {
 
       const listing = configurationOver().editKey({
         subject: "policy",
-        root,
+        root: RepositoryRoot.of(root),
         verb: "list",
         key: "",
       });

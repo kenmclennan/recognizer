@@ -1,4 +1,7 @@
-import type { RecentFoldersRepository } from "../../src/index.js";
+import type {
+  RecentFolders,
+  RecentFoldersRepository,
+} from "../../src/index.js";
 
 export class FakeRecentFolders implements RecentFoldersRepository {
   value: unknown = null;
@@ -27,8 +30,8 @@ export class FakeRecentFolders implements RecentFoldersRepository {
     return structuredClone(this.value);
   }
 
-  store(value: string[]): void {
-    this.value = structuredClone(value);
+  store(folders: RecentFolders): void {
+    this.value = folders.list();
     this.text = null;
     this.stores += 1;
   }

@@ -1,10 +1,11 @@
-import type { ConfigRepository } from "../../domain/config-repository.js";
+import type { ConfigRepository } from "../../domain/configuration/config.repository.js";
 import {
   type ClaimingScanner,
   chooseScanner,
   type ScannerChoice,
 } from "../../domain/plugins/choose-scanner.js";
 import type { InstalledPlugin } from "../../domain/plugins/installed-plugin.js";
+import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
 import type { RepositoryChecks } from "./ports/repository-checks.js";
 
 export type ScannerChoicePorts = {
@@ -17,8 +18,10 @@ function namedScanners(
   root: string,
 ): Record<string, string> | null {
   try {
-    return config.setupDocument(root).present
-      ? config.scannerSetup(root).scanners
+    const at = RepositoryRoot.of(root);
+
+    return config.setupDocument(at).present
+      ? config.scannerSetup(at).scanners
       : null;
   } catch {
     return null;

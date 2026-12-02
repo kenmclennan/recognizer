@@ -1,12 +1,12 @@
-import type { ConfigRepository } from "../domain/config-repository.js";
+import type { ConfigRepository } from "../domain/configuration/config.repository.js";
 import type {
   ConfigurationPorts,
   SetupReads,
 } from "../domain/configuration/configuration-ports.port.js";
+import type { PolicyRepository } from "../domain/configuration/policy.repository.js";
 import type { FindingsRepository } from "../domain/findings-repository.js";
 import type { BaselineRepository } from "../domain/history/baseline.repository.js";
 import type { LanguageRule } from "../domain/language-rule.js";
-import type { PolicyRepository } from "../domain/policy-repository.js";
 import { Repository } from "../domain/repository.js";
 import type { ScanOutcome } from "../domain/run/scan-outcome.js";
 import type { PlanRequest, ScanPlanView } from "../domain/run/scan-plan.js";
@@ -395,7 +395,7 @@ function freshSources(ports: FreshPorts, request: FreshRequest): FreshSources {
   return {
     isDirectory: (root) => ports.structure.exists(root),
     validateConfig: (root) => {
-      ports.config.run(root, false);
+      ports.config.run(RepositoryRoot.of(root), false);
     },
     detect: (root) => {
       ports.scanners.discover();
@@ -556,10 +556,8 @@ export function setupReadsOver({
       scanners.discover();
 
       const parts = scanners
-        .detect(RepositoryRoot.of(root))
-        .map((language) =>
-          scanners.readCached(RepositoryRoot.of(root), language),
-        );
+        .detect(root)
+        .map((language) => scanners.readCached(root, language));
 
       return parts.length > 0 && parts.every((part) => part !== null)
         ? Repository.join(parts as Repository[])
@@ -583,7 +581,7 @@ export function setupReadsOver({
           : { description: describer.manifest.description }),
         runs_tests: false,
       })),
-    diagnose: (root) => diagnose(plugins, root, false),
+    diagnose: (root) => diagnose(plugins, root.value, false),
   };
 }
 
@@ -622,7 +620,7 @@ export class ConfigurationUseCases {
     return new ReadKeySchemaUseCase(this.ports).execute();
   }
 
-  migratePolicy(request: { root: string }) {
+  migratePolicy(request: { root: RepositoryRoot }) {
     return new MigratePolicyUseCase(this.ports).execute(request);
   }
 

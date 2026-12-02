@@ -1,14 +1,16 @@
 import { createHash } from "node:crypto";
 import {
   InvalidRequest,
+  PolicyFile,
+  type PolicyPath,
   type PolicyRepository,
   PolicyRule,
-  type RepositoryText,
+  type RepositoryRoot,
 } from "../../src/index.js";
 
 export class FakePolicyRepository implements PolicyRepository {
   held: readonly PolicyRule[] | null = [];
-  file: string | null = null;
+  file: PolicyPath | null = null;
 
   presentValue = false;
 
@@ -24,7 +26,7 @@ export class FakePolicyRepository implements PolicyRepository {
     return this.held ?? [];
   }
 
-  defaultFile(): string | null {
+  defaultFile(): PolicyPath | null {
     return this.file;
   }
 
@@ -32,23 +34,23 @@ export class FakePolicyRepository implements PolicyRepository {
   saves: string[] = [];
   problemsByText = new Map<string, string[]>();
 
-  text(): RepositoryText {
+  load(root: RepositoryRoot): PolicyFile {
     const text = this.heldText ?? "";
 
-    return {
+    return PolicyFile.stored(root, {
       present: this.heldText !== null,
       text,
       hash: createHash("sha256").update(text, "utf8").digest("hex"),
-    };
+    });
   }
 
-  saveText(_root: string, text: string): void {
-    this.heldText = text;
-    this.saves.push(text);
+  save(file: PolicyFile): void {
+    this.heldText = file.text;
+    this.saves.push(file.text);
   }
 
-  problems(text: string): string[] {
-    return this.problemsByText.get(text) ?? [];
+  problems(file: PolicyFile): string[] {
+    return this.problemsByText.get(file.text) ?? [];
   }
 
   raw: Record<string, unknown> = {};

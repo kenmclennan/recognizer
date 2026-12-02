@@ -50,7 +50,7 @@ type Descent =
 type Opened = { doc: KeyedDocument } | { refused: string };
 
 export class KeyDocument {
-  private opened: KeyedDocument | null = null;
+  private readonly opened = new Map<"document", KeyedDocument>();
 
   constructor(
     private readonly published: PublishedKeys,
@@ -601,16 +601,20 @@ export class KeyDocument {
   }
 
   emit(): string {
-    if (this.opened === null) {
+    const opened = this.opened.get("document");
+
+    if (opened === undefined) {
       throw new Error("emit before any edit opened the document");
     }
 
-    return this.opened.emit();
+    return opened.emit();
   }
 
   private openAs(subject: string): Opened {
-    if (this.opened !== null) {
-      return { doc: this.opened };
+    const held = this.opened.get("document");
+
+    if (held !== undefined) {
+      return { doc: held };
     }
 
     const opened = this.open(subject);
@@ -619,7 +623,7 @@ export class KeyDocument {
       return opened;
     }
 
-    this.opened = opened;
+    this.opened.set("document", opened);
 
     return { doc: opened };
   }

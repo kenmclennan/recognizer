@@ -1,4 +1,8 @@
-import type { SetupScan, SetupScanOutcome } from "../../src/index.js";
+import type {
+  RepositoryRoot,
+  SetupScan,
+  SetupScanOutcome,
+} from "../../src/index.js";
 
 export class FakeSetupScan implements SetupScan {
   outcome: SetupScanOutcome = { ok: true };
@@ -7,10 +11,10 @@ export class FakeSetupScan implements SetupScan {
   onExtract: () => void = () => {};
 
   extract(
-    root: string,
+    root: RepositoryRoot,
     onLine: (line: string) => void,
   ): Promise<SetupScanOutcome> {
-    this.calls.push(root);
+    this.calls.push(root.value);
 
     for (const line of this.lines) {
       onLine(line);

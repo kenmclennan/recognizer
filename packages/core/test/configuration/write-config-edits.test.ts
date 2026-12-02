@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { RepositoryRoot } from "../../src/domain/shared/repository-root.value-object.js";
 import { WriteConfigEditsUseCase } from "../../src/index.js";
 import { ROOT, worldOf } from "./world.js";
 
@@ -9,7 +10,10 @@ function seeded(text: string | null) {
 
   world.fakes.config.held = text;
 
-  return { world, hash: world.fakes.config.text().hash };
+  return {
+    world,
+    hash: world.fakes.config.load(RepositoryRoot.of(ROOT)).hash ?? "",
+  };
 }
 
 describe("writeConfigEdits", () => {
@@ -17,7 +21,7 @@ describe("writeConfigEdits", () => {
     const { world, hash } = seeded(json({}));
 
     const outcome = new WriteConfigEditsUseCase(world.ports).execute({
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
       baseHash: hash,
       edits: [
         { op: "set", key: "scanners.python", value: "2" },
@@ -35,7 +39,7 @@ describe("writeConfigEdits", () => {
     const { world, hash } = seeded(json({}));
 
     const outcome = new WriteConfigEditsUseCase(world.ports).execute({
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
       baseHash: hash,
       edits: [
         { op: "set", key: "scanners.python", value: "2" },
@@ -57,7 +61,7 @@ describe("writeConfigEdits", () => {
     const { world } = seeded(json({}));
 
     const outcome = new WriteConfigEditsUseCase(world.ports).execute({
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
       baseHash: "stale",
       edits: [{ op: "set", key: "scanners.python", value: "2" }],
     });
@@ -73,7 +77,7 @@ describe("writeConfigEdits", () => {
     const { world, hash } = seeded(null);
 
     const outcome = new WriteConfigEditsUseCase(world.ports).execute({
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
       baseHash: hash,
       edits: [{ op: "set", key: "scanners.python", value: "1" }],
     });
@@ -89,7 +93,7 @@ describe("writeConfigEdits", () => {
     const { world, hash } = seeded(json({ scanners: { python: "1" } }));
 
     const outcome = new WriteConfigEditsUseCase(world.ports).execute({
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
       baseHash: hash,
       edits: [{ op: "unset", key: "sensors.mine.command" }],
     });
@@ -106,7 +110,7 @@ describe("writeConfigEdits", () => {
     for (const key of ["a/b", "a..b", "-x", "", "a b"]) {
       expect(
         new WriteConfigEditsUseCase(world.ports).execute({
-          root: ROOT,
+          root: RepositoryRoot.of(ROOT),
           baseHash: hash,
           edits: [{ op: "set", key, value: "1" }],
         }),
@@ -125,7 +129,7 @@ describe("writeConfigEdits", () => {
 
     expect(
       new WriteConfigEditsUseCase(world.ports).execute({
-        root: ROOT,
+        root: RepositoryRoot.of(ROOT),
         baseHash: hash,
         edits: [{ op: "set", key: "scanners.python" }],
       }),

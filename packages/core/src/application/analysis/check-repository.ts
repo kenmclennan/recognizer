@@ -4,6 +4,8 @@ import {
   narrowUnknownFiles,
   unknownFilesOf,
 } from "../../domain/analysis/unknown-files.js";
+import type { PolicyRepository } from "../../domain/configuration/policy.repository.js";
+import { PolicyPath } from "../../domain/configuration/policy-path.value-object.js";
 import type { CouplingRow } from "../../domain/coupling-metrics.js";
 import type { FindingsRepository } from "../../domain/findings-repository.js";
 import type { BaselineRepository } from "../../domain/history/baseline.repository.js";
@@ -17,7 +19,6 @@ import {
   type PartlyChecked,
   partlyCheckedOf,
 } from "../../domain/partly-checked.js";
-import type { PolicyRepository } from "../../domain/policy-repository.js";
 import type { PolicyRule } from "../../domain/policy-rule.js";
 import type { Repository } from "../../domain/repository.js";
 import type { Say } from "../../domain/shared/process.port.js";
@@ -252,7 +253,10 @@ export function checkRepository(
     throw new InvalidRequest(unknown.map((id) => `no such file: ${id}`));
   }
 
-  const policy = policyFile === null ? null : ports.policy.rulesAt(policyFile);
+  const policy =
+    policyFile === null
+      ? null
+      : ports.policy.rulesAt(PolicyPath.of(policyFile));
 
   if (policyFile !== null) {
     ports.analysis.reportPolicyProblems(

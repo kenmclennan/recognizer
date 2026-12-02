@@ -1,4 +1,4 @@
-import type { ConfigRepository } from "../../../domain/config-repository.js";
+import type { ConfigRepository } from "../../../domain/configuration/config.repository.js";
 import type { FindingsRepository } from "../../../domain/findings-repository.js";
 import type { Clock } from "../../../domain/shared/clock.port.js";
 import type { SelectionFiles } from "../ports/selection-files.js";

@@ -1,4 +1,8 @@
-import type { SetupDirectoryEntry, SetupFiles } from "../../src/index.js";
+import type {
+  SetupDirectoryEntry,
+  SetupFiles,
+  SetupPath,
+} from "../../src/index.js";
 
 function parentOf(path: string): string {
   const at = path.lastIndexOf("/");
@@ -7,6 +11,10 @@ function parentOf(path: string): string {
 }
 
 export class FakeSetupFiles implements SetupFiles {
+  private static pathOf(file: SetupPath | string): string {
+    return typeof file === "string" ? file : file.value;
+  }
+
   readonly files = new Map<string, string>();
   readonly directories = new Set<string>();
 
@@ -18,15 +26,19 @@ export class FakeSetupFiles implements SetupFiles {
     this.directories.add(path);
   }
 
-  text(path: string): string | null {
-    return this.files.get(path) ?? null;
+  text(file: SetupPath | string): string | null {
+    return this.files.get(FakeSetupFiles.pathOf(file)) ?? null;
   }
 
-  exists(path: string): boolean {
+  exists(file: SetupPath | string): boolean {
+    const path = FakeSetupFiles.pathOf(file);
+
     return this.files.has(path) || this.isDirectory(path);
   }
 
-  children(directory: string): SetupDirectoryEntry[] | null {
+  children(at: SetupPath | string): SetupDirectoryEntry[] | null {
+    const directory = FakeSetupFiles.pathOf(at);
+
     if (!this.isDirectory(directory)) {
       return null;
     }
@@ -53,13 +65,15 @@ export class FakeSetupFiles implements SetupFiles {
     return [...found].map(([name, kind]) => ({ name, kind }));
   }
 
-  write(path: string, text: string): void {
+  write(file: SetupPath | string, text: string): void {
+    const path = FakeSetupFiles.pathOf(file);
+
     this.files.set(path, text);
     this.directories.add(parentOf(path));
   }
 
-  remove(path: string): void {
-    this.files.delete(path);
+  remove(file: SetupPath | string): void {
+    this.files.delete(FakeSetupFiles.pathOf(file));
   }
 
   snapshot(): string {

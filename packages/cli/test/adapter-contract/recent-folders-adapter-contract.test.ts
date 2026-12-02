@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { RecentFolders } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { FakeRecentFolders } from "../../../core/test/fakes/fake-recent-folders.js";
 import { RecentFoldersAdapter } from "../../src/adapters/filesystem/recent-folders-adapter.js";
@@ -32,7 +33,7 @@ describe("RecentFolders contract (real adapter) file", () => {
 
     expect(existsSync(subject.folder)).toBe(false);
 
-    subject.repository.store(["/a"]);
+    subject.repository.store(RecentFolders.of(["/a"]));
 
     expect(
       JSON.parse(readFileSync(join(subject.folder, "recent.json"), "utf8")),
@@ -45,7 +46,7 @@ describe("RecentFolders contract (real adapter) file", () => {
       (io) => new RecentFoldersAdapter(io),
     );
 
-    subject.repository.store(["/a"]);
+    subject.repository.store(RecentFolders.of(["/a"]));
 
     expect(readFileSync(join(subject.folder, "recent.json"), "utf8")).toBe(
       `${JSON.stringify(["/a"], null, 2)}\n`,
@@ -66,7 +67,7 @@ describe("RecentFolders contract (real adapter) file", () => {
       pid: () => 1,
     };
 
-    new RecentFoldersAdapter(io).store(["/b", "/c"]);
+    new RecentFoldersAdapter(io).store(RecentFolders.of(["/b", "/c"]));
 
     expect(written.at(-1)).toBe(
       "/home/someone/Library/Application Support/com.kenmclennan.recognizer/recent.json",

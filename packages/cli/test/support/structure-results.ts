@@ -3,6 +3,7 @@ import {
   LanguageBehaviour,
   measuredInputs,
   type Repository,
+  RepositoryRoot,
   registrationFileName,
   type StructureSettings,
   serializeRegistration,
@@ -57,7 +58,7 @@ export function arrangeStructure(
   );
   const sensed = structureSensor(
     repository,
-    new PolicyAdapter(io).rules(root),
+    new PolicyAdapter(io).rules(RepositoryRoot.of(root)),
     options.settings ?? DEFAULT_STRUCTURE_SETTINGS,
     { commit, modified },
     new LanguageBehaviour(installedLanguages(io).rules()),

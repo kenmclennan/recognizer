@@ -1,5 +1,9 @@
 import { resolve } from "node:path";
-import { type ConfigEdit, InvalidRequest } from "@recognizer/core";
+import {
+  type ConfigEdit,
+  InvalidRequest,
+  RepositoryRoot,
+} from "@recognizer/core";
 import type { Io } from "../cli.js";
 import { ConfigurationComposition } from "../configuration-composition.js";
 import { ArgsError, text } from "./wire.js";
@@ -55,7 +59,7 @@ export function configWrite(io: Io, args: Record<string, unknown>): unknown {
 
   try {
     return new ConfigurationComposition(io).useCases().writeConfigEdits({
-      root,
+      root: RepositoryRoot.of(root),
       edits,
       baseHash: args.baseHash,
     });

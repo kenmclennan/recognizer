@@ -1,18 +1,18 @@
-import type {
+import {
   ConfigDocument,
-  ConfigRepository,
-  RepositoryText,
-  StructureSettings,
-  SuiteEntry,
+  ConfigFile,
+  type ConfigRepository,
+  type RegisteredScanners,
+  type RepositoryRoot,
+  type SetupDocument,
+  type StructureSettings,
 } from "@recognizer/core";
 import { parse } from "yaml";
 import type { Io } from "../../cli.js";
 import {
-  type Config,
   type ConfigRead,
   ConfigReads,
   parseConfig,
-  SensorSettings,
 } from "../../config-parse.js";
 import { InputError } from "../../errors.js";
 import { resolveStructureSettings } from "../../structure-sensor.js";
@@ -25,72 +25,59 @@ export class ConfigAdapter implements ConfigRepository {
     private readonly read: ConfigRead,
   ) {}
 
-  scannerSetup(root: string): {
-    scanners: Record<string, string>;
-  } {
-    const registered = readConfig(this.io, root, ["scanners"]);
+  scannerSetup(root: RepositoryRoot): RegisteredScanners {
+    const registered = readConfig(this.io, root.value, ["scanners"]);
 
     return {
       scanners: registered?.scanners ?? {},
     };
   }
 
-  run(root: string, skipRetired: boolean): ConfigDocument | null {
-    return (ConfigReads.of(this.read).readsAnyConfig()
-      ? readConfig(this.io, root, this.read, { skipRetired })
-      : null) as unknown as ConfigDocument | null;
+  run(root: RepositoryRoot, skipRetired: boolean): ConfigDocument | null {
+    return ConfigReads.of(this.read).readsAnyConfig()
+      ? this.document(
+          readConfig(this.io, root.value, this.read, { skipRetired }),
+        )
+      : null;
   }
 
-  analysis(root: string, skipRetired: boolean): ConfigDocument | null {
-    return readConfig(this.io, root, ["sensors"], {
-      skipRetired,
-    }) as unknown as ConfigDocument | null;
+  analysis(root: RepositoryRoot, skipRetired: boolean): ConfigDocument | null {
+    return this.document(
+      readConfig(this.io, root.value, ["sensors"], { skipRetired }),
+    );
   }
 
   readsSensorConfig(): boolean {
     return ConfigReads.of(this.read).readsSensors();
   }
 
-  structureSettings(root: string): StructureSettings | "off" {
-    return resolveStructureSettings(readConfig(this.io, root, ["sensors"]));
+  structureSettings(root: RepositoryRoot): StructureSettings | "off" {
+    return resolveStructureSettings(
+      readConfig(this.io, root.value, ["sensors"]),
+    );
   }
 
-  sensorSettings(
-    config: ConfigDocument | null,
-    name: string,
-  ): Record<string, unknown> {
-    return SensorSettings.of(
-      config as unknown as Config | null,
-      name,
-      JSON,
-    ).values();
+  sensorConfig(root: RepositoryRoot): ConfigDocument | null {
+    return this.document(readConfig(this.io, root.value, ["sensors", "tests"]));
   }
 
-  tests(config: ConfigDocument | null): SuiteEntry[] | undefined {
-    return (config as unknown as Config | null)?.tests;
+  load(root: RepositoryRoot): ConfigFile {
+    return ConfigFile.stored(
+      root,
+      readRepositoryText(this.io, configFile(root.value)),
+    );
   }
 
-  sensorConfig(root: string): ConfigDocument | null {
-    return readConfig(this.io, root, [
-      "sensors",
-      "tests",
-    ]) as unknown as ConfigDocument | null;
+  save(file: ConfigFile): void {
+    saveRepositoryText(this.io, configFile(file.root.value), file.text);
   }
 
-  text(root: string): RepositoryText {
-    return readRepositoryText(this.io, configFile(root));
-  }
-
-  saveText(root: string, text: string): void {
-    saveRepositoryText(this.io, configFile(root), text);
-  }
-
-  invalidReasons(root: string): string[] | null {
+  invalidReasons(root: RepositoryRoot): string[] | null {
     try {
-      const text = this.text(root);
+      const file = this.load(root);
 
-      if (text.present) {
-        parseConfig(text.text);
+      if (file.present) {
+        parseConfig(file.text);
       }
 
       return null;
@@ -101,11 +88,8 @@ export class ConfigAdapter implements ConfigRepository {
     }
   }
 
-  setupDocument(root: string): {
-    present: boolean;
-    document: Record<string, unknown>;
-  } {
-    const file = configFile(root);
+  setupDocument(root: RepositoryRoot): SetupDocument {
+    const file = configFile(root.value);
 
     if (!this.io.exists(file)) {
       return { present: false, document: {} };
@@ -124,5 +108,11 @@ export class ConfigAdapter implements ConfigRepository {
     } catch {
       return { present: true, document: {} };
     }
+  }
+
+  private document(
+    values: ReturnType<typeof readConfig>,
+  ): ConfigDocument | null {
+    return values === null ? null : ConfigDocument.of(values, JSON);
   }
 }

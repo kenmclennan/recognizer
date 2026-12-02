@@ -24,7 +24,7 @@ function describing(world: ReturnType<typeof worldOf>) {
 }
 
 const ask = {
-  root: ROOT,
+  root: RepositoryRoot.of(ROOT),
   model: "sonnet",
   prompt: "p",
   schema: "{}",

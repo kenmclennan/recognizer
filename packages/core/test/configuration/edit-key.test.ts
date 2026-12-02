@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { RepositoryRoot } from "../../src/domain/shared/repository-root.value-object.js";
 import { type EditKeyRequest, EditKeyUseCase } from "../../src/index.js";
 import { ROOT, worldOf } from "./world.js";
 
 const config = (verb: EditKeyRequest["verb"], key: string, value?: string) =>
   ({
     subject: "config",
-    root: ROOT,
+    root: RepositoryRoot.of(ROOT),
     verb,
     key,
     ...(value === undefined ? {} : { value }),

@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import type { SensingPorts } from "../../src/application/sensing/internal/sensing-ports.js";
 import { planSensors } from "../../src/application/sensing/plan-sensors.js";
 import { runSensors } from "../../src/application/sensing/run-sensors.js";
-import type {
-  InstalledRead,
-  PhaseRecorder,
-  RunEntry,
-  ScanSink,
+import {
+  type Config,
+  ConfigDocument,
+  type InstalledRead,
+  type PhaseRecorder,
+  type RunEntry,
+  type ScanSink,
 } from "../../src/index.js";
 import { createFakes } from "../fakes/container.js";
 import { repositoryOf } from "../fakes/repository-of.js";
@@ -48,7 +50,6 @@ function installed(): InstalledRead {
 
 function planFor(suitesFile: string | undefined) {
   const ports = {
-    config: { tests: () => [{ name: "unit" }] },
     files: {
       read: () => ({ ok: true, text: JSON.stringify({ alpha: ["unit"] }) }),
       absolute: (file: string) => file,
@@ -64,7 +65,10 @@ function planFor(suitesFile: string | undefined) {
       installed: installed(),
     },
     sense: "all",
-    config: null,
+    config: ConfigDocument.of(
+      { tests: [{ name: "unit" }] } as unknown as Config,
+      JSON,
+    ),
     suitesFile,
     modulesFile: undefined,
   });

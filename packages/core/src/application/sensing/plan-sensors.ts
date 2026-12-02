@@ -53,9 +53,7 @@ export function planSensors(
   const broken = new Map(
     (installed.registeredUnreadable ?? []).map((one) => [one.name, one.reason]),
   );
-  const configured = (ports.config.tests(input.config) ?? []).map(
-    (suite) => suite.name,
-  );
+  const configured = (input.config?.suites() ?? []).map((suite) => suite.name);
   const parsed =
     input.suitesFile === undefined
       ? {}

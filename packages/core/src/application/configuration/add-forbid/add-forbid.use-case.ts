@@ -1,5 +1,4 @@
 import type { PolicyEditPorts } from "../../../domain/configuration/configuration-ports.port.js";
-import { PolicyEdit } from "../../../domain/configuration/policy-edit.value-object.js";
 import { InvalidRequest } from "../../../domain/invalid-request.js";
 import type {
   AddForbid,
@@ -32,8 +31,8 @@ export class AddForbidUseCase implements AddForbid {
       ]);
     }
 
-    const original = ports.policy.text(root).text;
-    const read = ports.keyedText.plain(original);
+    const original = ports.policy.load(root);
+    const read = original.plain(ports.keyedText);
 
     if ("invalid" in read) {
       return { status: "invalid-yaml", message: read.invalid };
@@ -57,18 +56,18 @@ export class AddForbidUseCase implements AddForbid {
       return { status: "duplicate" };
     }
 
-    const text = ports.keyedText.rewrite(original, [
-      { op: "append-rules", name: "forbid", rules: [{ from, to }] },
-    ]);
-    const invalid = PolicyEdit.of(original, text).introducedProblems(
-      ports.policy,
+    const edited = original.withText(
+      original.rewritten(ports.keyedText, [
+        { op: "append-rules", name: "forbid", rules: [{ from, to }] },
+      ]),
     );
+    const invalid = original.introducedProblems(edited, ports.policy);
 
     if (invalid !== null) {
       return { status: "refused", reason: invalid };
     }
 
-    ports.policy.saveText(root, text);
+    ports.policy.save(edited);
 
     return { status: "added" };
   }

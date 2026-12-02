@@ -4,6 +4,7 @@ import type { Rewrite } from "../../../domain/configuration/keyed-text.port.js";
 import { PolicyDocument } from "../../../domain/configuration/policy-document.entity.js";
 import { RetiredKeys } from "../../../domain/configuration/retired-keys.specification.js";
 import { RetiredPolicy } from "../../../domain/configuration/retired-policy.value-object.js";
+import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type {
   MigratePolicy,
   MigratePolicyOutcome,
@@ -16,16 +17,16 @@ export class MigratePolicyUseCase implements MigratePolicy {
     return typeof value === "object" && value !== null && !Array.isArray(value);
   }
 
-  execute({ root }: { root: string }): MigratePolicyOutcome {
+  execute({ root }: { root: RepositoryRoot }): MigratePolicyOutcome {
     const ports = this.ports;
 
-    const current = ports.policy.text(root);
+    const current = ports.policy.load(root);
 
     if (!current.present) {
       return { status: "missing", reason: MISSING_POLICY };
     }
 
-    const read = ports.keyedText.plain(current.text);
+    const read = current.plain(ports.keyedText);
 
     if ("invalid" in read) {
       return {
@@ -66,9 +67,8 @@ export class MigratePolicyUseCase implements MigratePolicy {
       { op: "keep-header" },
     ];
 
-    ports.policy.saveText(
-      root,
-      ports.keyedText.rewrite(current.text, rewrites),
+    ports.policy.save(
+      current.withText(current.rewritten(ports.keyedText, rewrites)),
     );
 
     return {

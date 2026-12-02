@@ -3,6 +3,7 @@ import type {
   RunningSetupProgram,
   SetupPrograms,
 } from "../../../domain/configuration/setup-programs.port.js";
+import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 
 export interface Ran {
   ok: boolean;
@@ -14,7 +15,7 @@ export interface Ran {
 export class SetupRunService {
   constructor(
     private readonly programs: SetupPrograms,
-    private readonly root: string,
+    private readonly root: RepositoryRoot,
   ) {}
 
   async runChange(
@@ -93,7 +94,7 @@ export class SetupRunService {
         const [program, ...args] = change.undo;
 
         await this.programs.start(program as string, args, {
-          cwd: this.root,
+          cwd: this.root.value,
         }).result;
       }
 

@@ -1,4 +1,4 @@
-import type { ConfigDocument } from "../../../domain/config-document.js";
+import type { ConfigDocument } from "../../../domain/configuration/config-document.entity.js";
 import type { PolicyRule } from "../../../domain/policy-rule.js";
 import type { Repository } from "../../../domain/repository.js";
 import type { Say } from "../../../domain/shared/process.port.js";

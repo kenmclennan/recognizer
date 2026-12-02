@@ -6,6 +6,7 @@ import {
   checkRepositoryFresh,
   type Finding,
   InvalidRequest,
+  PolicyPath,
   type Ranked,
   type ReportedViolation,
   type ReportedWarning,
@@ -312,7 +313,9 @@ async function executeScanReplay(
 
   const repository = read.repository;
   const rules = values.policy
-    ? asInputError(() => new PolicyAdapter(io).rulesAt(values.policy as string))
+    ? asInputError(() =>
+        new PolicyAdapter(io).rulesAt(PolicyPath.of(values.policy as string)),
+      )
     : null;
   const baselinePath = values.policy
     ? (values.baseline ??
@@ -387,7 +390,10 @@ function executeRepository(
   io: Io,
 ): number {
   const root = resolve(values.repository ?? ".");
-  const policyFile = values.policy ?? new PolicyAdapter(io).defaultFile(root);
+  const policyFile =
+    values.policy ??
+    new PolicyAdapter(io).defaultFile(RepositoryRoot.of(root))?.value ??
+    null;
   const flags: BaselineFlags = {
     baseline: values.baseline,
     update: values["update-baseline"] === true,

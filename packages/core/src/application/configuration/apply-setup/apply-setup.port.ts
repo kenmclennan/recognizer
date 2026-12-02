@@ -6,13 +6,14 @@ import type {
   SetupRunOutcome,
 } from "../../../domain/configuration/setup-event.event.js";
 import type { SetupStop } from "../../../domain/configuration/setup-stop.port.js";
+import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 
 export type SetupApplyEvent = ApplyEvent<SetupDoctorReport>;
 
 export type ApplyResultEvent = Extract<SetupApplyEvent, { event: "result" }>;
 
 export interface ApplySetupInput {
-  root: string;
+  root: RepositoryRoot;
   changes: PlannedChange[];
   stop?: SetupStop;
   onEvent: (event: SetupApplyEvent) => void;

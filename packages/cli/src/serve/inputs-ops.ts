@@ -1,9 +1,9 @@
 import {
   Baseline,
   type BaselineRepository,
+  type KeyedFile,
   type PolicyRule,
   RepositoryRoot,
-  type RepositoryText,
 } from "@recognizer/core";
 import {
   BASELINE_RELATIVE,
@@ -43,14 +43,14 @@ function problemOf(error: unknown): string {
 }
 
 function readText(
-  read: () => RepositoryText,
+  read: () => KeyedFile,
   label: string,
   refused: string[],
 ): { text: string | null; hash: string } {
   try {
     const text = read();
 
-    return { text: text.present ? text.text : null, hash: text.hash };
+    return { text: text.present ? text.text : null, hash: text.hash ?? "" };
   } catch (error) {
     refused.push(`${label}: ${(error as Error).message}`);
 
@@ -59,7 +59,7 @@ function readText(
 }
 
 function readInput(
-  read: () => RepositoryText,
+  read: () => KeyedFile,
   label: string,
   refused: string[],
 ): string | null {
@@ -108,7 +108,7 @@ function readBaseline(
 
 export function readPolicy(io: Io, root: string): PolicyRule[] | null {
   const text = readInput(
-    () => new PolicyAdapter(io).text(root),
+    () => new PolicyAdapter(io).load(RepositoryRoot.of(root)),
     `${RepositoryRoot.FOLDER}/policy.yaml`,
     [],
   );
@@ -120,13 +120,13 @@ export function readInputs(io: Io, root: string): InputsAnswer {
   const refused: string[] = [];
   const checks = new RepositoryChecksAdapter(io);
   const configRead = readText(
-    () => new ConfigAdapter(io, "all").text(root),
+    () => new ConfigAdapter(io, "all").load(RepositoryRoot.of(root)),
     `${RepositoryRoot.FOLDER}/config.yaml`,
     refused,
   );
   const configText = configRead.text;
   const policyText = readInput(
-    () => new PolicyAdapter(io).text(root),
+    () => new PolicyAdapter(io).load(RepositoryRoot.of(root)),
     `${RepositoryRoot.FOLDER}/policy.yaml`,
     refused,
   );

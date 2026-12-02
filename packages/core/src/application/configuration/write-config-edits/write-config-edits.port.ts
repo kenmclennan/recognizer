@@ -1,3 +1,5 @@
+import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
+
 export interface ConfigEdit {
   op: "set" | "unset" | "add-section";
   key: string;
@@ -5,7 +7,7 @@ export interface ConfigEdit {
 }
 
 export interface WriteConfigEditsRequest {
-  root: string;
+  root: RepositoryRoot;
   edits: ConfigEdit[];
   baseHash: string;
 }
