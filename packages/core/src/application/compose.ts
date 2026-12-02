@@ -1,4 +1,5 @@
 import type { ConfigRepository } from "../domain/config-repository.js";
+import { corePublishesSensor } from "../domain/configuration/published-keys.js";
 import type { FindingsRepository } from "../domain/findings-repository.js";
 import type { LanguageRule } from "../domain/language-rule.js";
 import type { PolicyRepository } from "../domain/policy-repository.js";
@@ -537,14 +538,16 @@ export function setupReadsOver({
         : null;
     },
     sensors: () =>
-      readInstalledSensors(plugins).sensors.map((sensor) => ({
-        name: sensor.name,
-        display: sensor.display,
-        ...(sensor.description === undefined
-          ? {}
-          : { description: sensor.description }),
-        runs_tests: sensor.runs_tests,
-      })),
+      readInstalledSensors(plugins)
+        .sensors.filter((sensor) => !corePublishesSensor(sensor.name))
+        .map((sensor) => ({
+          name: sensor.name,
+          display: sensor.display,
+          ...(sensor.description === undefined
+            ? {}
+            : { description: sensor.description }),
+          runs_tests: sensor.runs_tests,
+        })),
     describers: () =>
       discoverPlugins(plugins, ["describer"]).plugins.map((describer) => ({
         name: describer.name,

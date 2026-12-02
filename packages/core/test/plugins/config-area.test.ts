@@ -260,7 +260,7 @@ describe("readConfigArea", () => {
     ]);
   });
 
-  it("a registered structure sensor adds no spec and no problem to the config area", () => {
+  it("a registered structure sensor adds a spec and no problem to the config area", () => {
     const repository = new FakeRepositoryChecks();
     const registrations = new FakePluginRegistrations();
 
@@ -283,8 +283,10 @@ describe("readConfigArea", () => {
     const reading = readConfigArea(repository, registrations, ROOT, false);
 
     expect(reading.problems).toEqual([]);
-    expect(reading.registered?.specs).toEqual([]);
-    expect(reading.registered?.sensors).toEqual([]);
+    expect(reading.registered?.specs.map((spec) => spec.subject)).toEqual([
+      "structure",
+    ]);
+    expect(reading.registered?.sensors).toEqual(["structure"]);
   });
 
   it("registers specs from the registry, with the settings the config holds, and the describer", () => {
@@ -300,12 +302,11 @@ describe("readConfigArea", () => {
         sensors: {
           a: { k: 1 },
           gone: { command: [`${SENSE}gone`, "run"] },
-          structure: { duplication: false },
         },
       },
     };
 
-    for (const name of ["a", "b", "structure"]) {
+    for (const name of ["a", "b"]) {
       registrations.place(
         "user",
         registrationFileName("sensor", name),

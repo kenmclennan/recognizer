@@ -64,7 +64,7 @@ describe("the sensor catalog's sensors in effect", () => {
     expect(names(fake)).toEqual(["alpha", "structure", "zeta"]);
   });
 
-  it("omits a registered structure sensor from the installed names and the installed read, in the adapter and the fake alike", () => {
+  it("lists a registered structure sensor in the installed names and the installed read, in the adapter and the fake alike", () => {
     const names = (catalog: { installedNames(): string[] }) =>
       catalog.installedNames();
     const read = (catalog: {
@@ -78,10 +78,9 @@ describe("the sensor catalog's sensors in effect", () => {
       return [...result.sensors, ...result.unreadable].map((one) => one.name);
     };
 
-    expect(names(real)).toEqual(["alpha", "zeta"]);
-    expect(names(fake)).toEqual(["alpha", "zeta"]);
-    expect(read(real)).not.toContain("structure");
-    expect(read(fake)).not.toContain("structure");
+    expect(names(real)).toEqual(["alpha", "structure", "zeta"]);
+    expect(names(fake)).toEqual(["alpha", "structure", "zeta"]);
+    expect(read(real)).toContain("structure");
   });
 
   it("carries the registration's command and manifest words in the fake as in the adapter", () => {

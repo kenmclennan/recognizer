@@ -115,7 +115,11 @@ describe("opening the Scan panel re-reads the installed sensors", () => {
       ).ok.registry.entries;
       const unreadable = entries.find(({ name }) => name === "tally");
 
-      expect(entries.map(({ name }) => name)).toEqual(["ledger", "tally"]);
+      expect(entries.map(({ name }) => name)).toEqual([
+        "ledger",
+        "tally",
+        "structure",
+      ]);
       expect(unreadable).toMatchObject({
         manifest: null,
         reason: expect.stringContaining("exited 1"),
