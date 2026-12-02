@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  type Candidate,
+  Candidate,
   InvalidRequest,
   identityKey,
   settleBaseline,
@@ -14,7 +14,7 @@ const FLAGS = { baseline: undefined, update: false, init: false };
 function candidate(to: string): Candidate {
   const entry = { from: "a/x.py", to, kind: "depends" };
 
-  return {
+  return new Candidate({
     entries: [entry],
     keys: [identityKey(entry)],
     value: {
@@ -28,7 +28,7 @@ function candidate(to: string): Candidate {
         grown: false,
       },
     },
-  };
+  });
 }
 
 function baselineOf(...targets: string[]): FakeBaselineRepository {
