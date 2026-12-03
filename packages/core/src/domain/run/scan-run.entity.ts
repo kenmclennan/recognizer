@@ -43,11 +43,45 @@ export const REFUSED_RUN_EXIT = 4;
 export const CRASHED_RUN_EXIT = 2;
 export const STOPPED_RUN_EXIT = 143;
 
-export class ScanRunRecords {
+export interface ScanRunFacts {
+  readonly runId: string;
+  readonly pid: number;
+  readonly pgid: number | null;
+  readonly startedAt: string;
+  readonly startedBy: MarkerOrigin;
+  readonly repository: string;
+  readonly sensors: string[];
+  readonly describe: boolean;
+  readonly suites: Record<string, string[]>;
+}
+
+export class ScanRun {
   private constructor(readonly record: ScanRunRecord) {}
 
-  static of(record: ScanRunRecord): ScanRunRecords {
-    return new ScanRunRecords(record);
+  static of(record: ScanRunRecord): ScanRun {
+    return new ScanRun(record);
+  }
+
+  static open(facts: ScanRunFacts): ScanRun {
+    return new ScanRun({
+      version: 5,
+      run_id: facts.runId,
+      pid: facts.pid,
+      pgid: facts.pgid,
+      started_at: facts.startedAt,
+      started_by: facts.startedBy,
+      repository: facts.repository,
+      sensors: facts.sensors,
+      describe: facts.describe,
+      suites: facts.suites,
+      phase: "checking",
+      ended_at: null,
+      exit: null,
+      gaps: [],
+      failure: null,
+      commit: null,
+      ran: null,
+    });
   }
 
   isActive(): boolean {
@@ -56,6 +90,10 @@ export class ScanRunRecords {
 
   acceptsAnswer(): boolean {
     return this.record.phase === "running";
+  }
+
+  isSameRun(other: ScanRun): boolean {
+    return this.record.run_id === other.record.run_id;
   }
 
   isLiveOwner(start: ProcessStart): boolean {
@@ -83,82 +121,39 @@ export class ScanRunRecords {
     );
   }
 
-  static openRun(facts: {
-    runId: string;
-    pid: number;
-    pgid: number | null;
-    startedAt: string;
-    startedBy: MarkerOrigin;
-    repository: string;
-    sensors: string[];
-    describe: boolean;
-    suites: Record<string, string[]>;
-  }): ScanRunRecord {
-    return {
-      version: 5,
-      run_id: facts.runId,
-      pid: facts.pid,
-      pgid: facts.pgid,
-      started_at: facts.startedAt,
-      started_by: facts.startedBy,
-      repository: facts.repository,
-      sensors: facts.sensors,
-      describe: facts.describe,
-      suites: facts.suites,
-      phase: "checking",
-      ended_at: null,
-      exit: null,
-      gaps: [],
-      failure: null,
-      commit: null,
-      ran: null,
-    };
+  running(): ScanRun {
+    return this.changed({ phase: "running" });
   }
 
-  markRunning(): ScanRunRecord {
-    return { ...this.record, phase: "running" };
-  }
-
-  markRefused(
-    gaps: RunGap[],
-    summary: RunSummary,
-    endedAt: string,
-  ): ScanRunRecord {
-    const { record } = this;
-
-    return {
-      ...record,
+  refused(gaps: RunGap[], summary: RunSummary, endedAt: string): ScanRun {
+    return this.changed({
       phase: "refused",
       gaps,
       ended_at: endedAt,
       exit: REFUSED_RUN_EXIT,
       commit: summary.commit,
       ran: summary.ran,
-    };
+    });
   }
 
-  markEnded(
+  ended(
     exit: number,
     failure: RunFailure | null,
     summary: RunSummary,
     endedAt: string,
-  ): ScanRunRecord {
-    const { record } = this;
-
+  ): ScanRun {
     const recorded = { commit: summary.commit, ran: summary.ran };
 
     if (failure === null && exit === 0) {
-      return {
-        ...record,
+      return this.changed({
         phase: "finished",
         ended_at: endedAt,
         exit,
         ...recorded,
-      };
+      });
     }
 
-    return {
-      ...record,
+    return this.changed({
       phase: "failed",
       ended_at: endedAt,
       exit,
@@ -167,14 +162,11 @@ export class ScanRunRecords {
           ? null
           : { ...failure, reason: BoundedText.of(failure.reason).reason() },
       ...recorded,
-    };
+    });
   }
 
-  markCrashed(text: string | null, endedAt: string): ScanRunRecord {
-    const { record } = this;
-
-    return {
-      ...record,
+  crashed(text: string | null, endedAt: string): ScanRun {
+    return this.changed({
       phase: "failed",
       ended_at: endedAt,
       exit: CRASHED_RUN_EXIT,
@@ -184,18 +176,18 @@ export class ScanRunRecords {
         code: null,
         reason: BoundedText.of(text ?? GENERIC_REASON).reason(),
       },
-    };
+    });
   }
 
-  markStopped(exit: number, endedAt: string): ScanRunRecord {
-    const { record } = this;
-
-    return { ...record, phase: "stopped", ended_at: endedAt, exit };
+  stopped(exit: number, endedAt: string): ScanRun {
+    return this.changed({ phase: "stopped", ended_at: endedAt, exit });
   }
 
-  markSettledKilled(endedAt: string): ScanRunRecord {
-    const { record } = this;
+  settledKilled(endedAt: string): ScanRun {
+    return this.changed({ phase: "stopped", ended_at: endedAt });
+  }
 
-    return { ...record, phase: "stopped", ended_at: endedAt };
+  private changed(changes: Partial<ScanRunRecord>): ScanRun {
+    return this.isActive() ? new ScanRun({ ...this.record, ...changes }) : this;
   }
 }

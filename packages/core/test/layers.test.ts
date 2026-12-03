@@ -276,9 +276,9 @@ describe("core layers", () => {
     const named = [
       "analysis/ports/analysis.ts",
       "analysis/ports/published-languages.ts",
-      "run/ports/scan.port.ts",
     ];
     const domainNamed = [
+      "run/scan.port.ts",
       "configuration/setup-files.port.ts",
       "configuration/survey-plugins.port.ts",
       "configuration/assistant.port.ts",
@@ -408,8 +408,8 @@ describe("core layers", () => {
     ).toBe(false);
     expect(
       baselinedUseCaseImport(
-        "run/read-results-answer.service.ts",
-        "../analysis/sensors-in-effect.js",
+        "analysis/report-findings.ts",
+        "./sensors-in-effect.js",
       ),
     ).toBe(true);
     expect(

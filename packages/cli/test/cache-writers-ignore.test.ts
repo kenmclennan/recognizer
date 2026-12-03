@@ -1,12 +1,10 @@
+import { type MarkerFacts, RepositoryRoot } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
+import { ActiveRunAdapter } from "../src/adapters/filesystem/active-run-adapter.js";
 import { FindingsAdapter } from "../src/adapters/filesystem/findings-adapter.js";
 import { placeRunLog } from "../src/adapters/filesystem/run-log-files.js";
 import { cacheFile } from "../src/adapters/filesystem/scan-cache-adapter.js";
 import { ScanLockAdapter } from "../src/adapters/filesystem/scan-lock-adapter.js";
-import {
-  acquireMarker,
-  settleKilledMarker,
-} from "../src/adapters/filesystem/scan-run-io.js";
 import { markerPath } from "../src/adapters/filesystem/scan-run-paths.js";
 import { StructureAdapter } from "../src/adapters/filesystem/structure-adapter.js";
 import { ScopeStagingAdapter } from "../src/adapters/plugins/scope-staging-adapter.js";
@@ -31,13 +29,16 @@ function scanned() {
 }
 
 function marker(io: FakeIo) {
-  const acquired = acquireMarker(io, ROOT, { sensors: [], describe: false });
+  const acquired = new ScanLockAdapter(io).acquire(RepositoryRoot.of(ROOT), {
+    sensors: [],
+    describe: false,
+  });
 
   if (!acquired.ok) {
     throw new Error("marker refused");
   }
 
-  return acquired.held;
+  return acquired.lock;
 }
 
 const SITES: [string, (io: FakeIo) => string][] = [
@@ -101,7 +102,7 @@ const SITES: [string, (io: FakeIo) => string][] = [
       }),
   ],
   [
-    "acquireMarker",
+    "ScanLockAdapter.acquire",
     (io) => {
       marker(io);
 
@@ -109,20 +110,18 @@ const SITES: [string, (io: FakeIo) => string][] = [
     },
   ],
   [
-    "settleKilledMarker",
+    "ActiveRunAdapter.settleKilled",
     (io) => {
       io.alive.add(io.processId);
       marker(io).running();
       io.remove(IGNORE);
       io.alive.clear();
 
-      expect(
-        settleKilledMarker(
-          io,
-          ROOT,
-          JSON.parse(io.readFile(markerPath(ROOT))).run_id,
-        ),
-      ).toBe("settled");
+      new ActiveRunAdapter(io).settleKilled(RepositoryRoot.of(ROOT), {
+        runId: JSON.parse(io.readFile(markerPath(ROOT))).run_id,
+      } as MarkerFacts);
+
+      expect(JSON.parse(io.readFile(markerPath(ROOT))).phase).toBe("stopped");
 
       return markerPath(ROOT);
     },

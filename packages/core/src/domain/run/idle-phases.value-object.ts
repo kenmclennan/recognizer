@@ -1,4 +1,4 @@
-import type { ScanRunRecord } from "./scan-run-record.entity.js";
+import type { ScanRunRecord } from "./scan-run.entity.js";
 
 export interface IdlePhase {
   readonly phase: "describe" | "sense";

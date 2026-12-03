@@ -1,6 +1,10 @@
-import { Repository } from "../../domain/repository.js";
-import type { ScanOutcome } from "../../domain/run/scan-outcome.value-object.js";
-import { InvalidRequest } from "../../domain/run/scan-request.value-object.js";
+import { Repository } from "../../../domain/repository.js";
+import type { ScanOutcome } from "../../../domain/run/scan-outcome.value-object.js";
+import { InvalidRequest } from "../../../domain/run/scan-request.value-object.js";
+import type {
+  FreshStructure,
+  ReadFreshStructure,
+} from "./read-fresh-structure.port.js";
 
 export interface FreshSources {
   isDirectory(root: string): boolean;
@@ -11,12 +15,7 @@ export interface FreshSources {
   extract(): ScanOutcome;
 }
 
-export interface FreshStructure {
-  repository: Repository;
-  scanned: boolean;
-}
-
-export class FreshStructureService {
+export class ReadFreshStructureUseCase implements ReadFreshStructure {
   constructor(private readonly sources: FreshSources) {}
 
   private readAll(root: string, languages: string[]): Repository | null {

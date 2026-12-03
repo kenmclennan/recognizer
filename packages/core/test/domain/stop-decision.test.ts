@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  ScanRun,
   type ScanRunRecord,
-  ScanRunRecords,
   StopDecision,
   type StopFacts,
 } from "../../src/index.js";
 
 const run = (over: Partial<ScanRunRecord> = {}): ScanRunRecord => ({
-  ...ScanRunRecords.openRun({
+  ...ScanRun.open({
     runId: "r1",
     pid: 10,
     pgid: 10,
@@ -17,7 +17,7 @@ const run = (over: Partial<ScanRunRecord> = {}): ScanRunRecord => ({
     sensors: [],
     describe: false,
     suites: {},
-  }),
+  }).record,
   ...over,
 });
 

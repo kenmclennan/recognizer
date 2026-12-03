@@ -1,8 +1,9 @@
 import {
+  type HoldRepositoryState,
+  HoldRepositoryStateUseCase,
   type PendingStart,
   type RepositoryState,
   type RepositoryStateDependencies,
-  RepositoryStateHolder,
   type ScanChangesPoll,
   ScanSeedingService,
 } from "@recognizer/core";
@@ -14,7 +15,7 @@ import {
 } from "./working-tree-watch.js";
 
 interface Held {
-  holder: RepositoryStateHolder;
+  holder: HoldRepositoryState;
   tree: WorkingTreeWatch;
   watchers: number;
   adoptions: number;
@@ -46,7 +47,10 @@ export class RepositoryChannel {
     let found = this.held.get(repository);
 
     if (found === undefined) {
-      const holder = new RepositoryStateHolder(repository, this.dependencies());
+      const holder = new HoldRepositoryStateUseCase(
+        repository,
+        this.dependencies(),
+      );
 
       found = {
         holder,

@@ -4,6 +4,7 @@ import {
   RepositoryRoot,
   RUN_LOG_KEEP,
   type RunEntry,
+  RunId,
   type RunKind,
   type RunRead,
   type RunRecord,
@@ -55,7 +56,10 @@ function record(
 }
 
 function writeRunLog(io: Io, root: string, written: RunRecord): string | null {
-  return new RunLogAdapter(io).record(RepositoryRoot.of(root), written);
+  return (
+    new RunLogAdapter(io).record(RepositoryRoot.of(root), written)?.message ??
+    null
+  );
 }
 
 function listRuns(io: Io, root: string, kind?: RunKind) {
@@ -63,7 +67,11 @@ function listRuns(io: Io, root: string, kind?: RunKind) {
 }
 
 function readRun(io: Io, root: string, id: string): RunRead {
-  return new RunLogAdapter(io).read(RepositoryRoot.of(root), id);
+  const runId = RunId.parse(id);
+
+  return runId === null
+    ? { status: "not-an-id" }
+    : new RunLogAdapter(io).read(RepositoryRoot.of(root), runId);
 }
 
 function foundRecord(read: RunRead | null): RunRecord | undefined {

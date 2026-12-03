@@ -1,7 +1,4 @@
-import {
-  type ScanRunRecord,
-  ScanRunRecords,
-} from "./scan-run-record.entity.js";
+import { ScanRun, type ScanRunRecord } from "./scan-run.entity.js";
 
 export type StopOwner = "any" | "app";
 
@@ -37,7 +34,7 @@ export class StopDecision {
 
     if (
       run === null ||
-      !ScanRunRecords.of(run).isActive() ||
+      !ScanRun.of(run).isActive() ||
       run.pid === facts.selfPid
     ) {
       return "none";
@@ -62,7 +59,7 @@ export class StopDecision {
   ): BackstopStep {
     if (
       now === null ||
-      !ScanRunRecords.of(now).isActive() ||
+      !ScanRun.of(now).isActive() ||
       now.run_id !== first.run_id
     ) {
       return "release";

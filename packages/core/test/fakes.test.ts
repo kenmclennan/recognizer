@@ -24,7 +24,6 @@ describe("fakes", () => {
           : [],
       )
       .filter((name) => name.endsWith(".ts"))
-      .filter((name) => !["run/ports/scan.port.ts"].includes(name))
       .map((name) =>
         (name.split("/").pop() as string).replace(/(\.port)?\.ts$/, ""),
       )
@@ -43,6 +42,7 @@ describe("fakes", () => {
                 "configuration/json-text.port.ts",
                 "configuration/setup-stop.port.ts",
                 "plugins/plugin-ports.port.ts",
+                "run/scan.port.ts",
                 "visualisation/historical-scan.port.ts",
               ].includes(name),
           )

@@ -2,6 +2,7 @@ import { join } from "node:path";
 import {
   type DescribeLog,
   type FiledRun,
+  type Invocation,
   type KilledRun,
   KilledRunSettlement,
   type RepositoryRoot,
@@ -39,7 +40,7 @@ export class RunLogAdapter implements RunLogRepository {
     repository: RepositoryRoot,
     startedAt: number,
     by: string | undefined,
-    invocation: string[],
+    invocation: Invocation,
     runId: string | undefined,
   ): RunLog {
     const root = repository.value;
@@ -49,7 +50,7 @@ export class RunLogAdapter implements RunLogRepository {
       root,
       startedAt,
       by,
-      invocation,
+      [...invocation.words],
       runId,
     );
     return {
@@ -65,18 +66,13 @@ export class RunLogAdapter implements RunLogRepository {
     repository: RepositoryRoot,
     startedAt: number,
     by: string | undefined,
-    invocation: string[],
+    invocation: Invocation,
   ): DescribeLog {
     const root = repository.value;
 
-    const log = openRunLog(
-      this.io,
-      root,
-      "describe",
-      startedAt,
-      by,
-      invocation,
-    );
+    const log = openRunLog(this.io, root, "describe", startedAt, by, [
+      ...invocation.words,
+    ]);
     return {
       update: (entries) => log.update(entries),
       finish: (entries, crashed) => log.finish(entries, crashed),
@@ -84,10 +80,11 @@ export class RunLogAdapter implements RunLogRepository {
     };
   }
 
-  record(repository: RepositoryRoot, record: RunRecord): string | null {
+  record(repository: RepositoryRoot, record: RunRecord): Error | null {
     const root = repository.value;
+    const problem = writeRunLog(this.io, root, record);
 
-    return writeRunLog(this.io, root, record);
+    return problem === null ? null : new Error(problem);
   }
 
   list(
@@ -112,21 +109,18 @@ export class RunLogAdapter implements RunLogRepository {
     return { runs, skipped };
   }
 
-  read(repository: RepositoryRoot, id: string): RunRead {
+  read(repository: RepositoryRoot, runId: RunId): RunRead {
     const root = repository.value;
+    const id = runId.value;
 
-    if (!RunId.isValid(id)) {
-      return { status: "not-an-id" };
-    }
-
-    if (!this.io.exists(join(logDirectory(root), `${id}.json`))) {
+    if (!this.io.exists(join(logDirectory(root), runId.fileName()))) {
       return { status: "missing" };
     }
 
     try {
       return {
         status: "found",
-        run: { id, record: this.parsed(root, `${id}.json`) },
+        run: { id, record: this.parsed(root, runId.fileName()) },
       };
     } catch (error) {
       return { status: "invalid", message: (error as Error).message };
@@ -136,7 +130,13 @@ export class RunLogAdapter implements RunLogRepository {
   latest(repository: RepositoryRoot, kind?: RunKind): RunRead | null {
     const newest = this.list(repository, kind).runs[0];
 
-    return newest === undefined ? null : this.read(repository, newest.id);
+    if (newest === undefined) {
+      return null;
+    }
+
+    const id = RunId.parse(newest.id);
+
+    return id === null ? { status: "not-an-id" } : this.read(repository, id);
   }
 
   recent(repository: RepositoryRoot): { name: string; record: RunRecord }[] {

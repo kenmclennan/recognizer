@@ -1,6 +1,6 @@
 export interface ScopeFiles {
-  modules?: string;
-  suites?: string;
+  readonly modules?: string;
+  readonly suites?: string;
   remove(): void;
 }
 

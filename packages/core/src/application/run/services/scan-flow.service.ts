@@ -1,27 +1,80 @@
-import type { DescribeOutcome } from "../../domain/describing/describe-files.value-object.js";
-import type { DescribingSettings } from "../../domain/describing/describing-settings.value-object.js";
-import type { LocatedDescriber } from "../../domain/describing/located-describer.value-object.js";
-import type { Gap } from "../../domain/gap.js";
-import { EntryOutcome } from "../../domain/run/entry-outcome.value-object.js";
-import type { RunLogRepository } from "../../domain/run/run-log.repository.js";
-import type { ScanOutcome } from "../../domain/run/scan-outcome.value-object.js";
-import type { ScanRequest } from "../../domain/run/scan-request.value-object.js";
+import type { ConfigDocument } from "../../../domain/configuration/config-document.entity.js";
+import type {
+  DescribeFilesInput,
+  DescribeOutcome,
+  FindDescriberGapsInput,
+} from "../../../domain/describing/describe-files.value-object.js";
+import type { DescribingSettings } from "../../../domain/describing/describing-settings.value-object.js";
+import type { LocatedDescriber } from "../../../domain/describing/located-describer.value-object.js";
+import type { Gap } from "../../../domain/gap.js";
+import { EntryOutcome } from "../../../domain/run/entry-outcome.value-object.js";
+import { Invocation } from "../../../domain/run/invocation.value-object.js";
+import type { RunLogRepository } from "../../../domain/run/run-log.repository.js";
+import type { ScanOutcome } from "../../../domain/run/scan-outcome.value-object.js";
+import type { ScanRequest } from "../../../domain/run/scan-request.value-object.js";
 import {
   InvalidRequest,
   ScanRequests,
-} from "../../domain/run/scan-request.value-object.js";
-import type { ExtractOutcome } from "../../domain/scanning/extraction-request.value-object.js";
-import { InstallLines } from "../../domain/sensing/install-lines.value-object.js";
-import type { PlannedSensor } from "../../domain/sensing/sensor-plan.value-object.js";
-import type { Clock } from "../../domain/shared/clock.port.js";
-import type { Git } from "../../domain/shared/git.port.js";
-import type { ProcessControl } from "../../domain/shared/process.port.js";
-import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
-import type { HeldLock, ScanLock } from "../../domain/shared/scan-lock.port.js";
-import type { StructureRepository } from "../../domain/structure-repository.js";
-import type { RunPhases } from "./phases.port.js";
-import type { FlowContextService } from "./services/flow-context.service.js";
-import { RunRecorderService } from "./services/run-recorder.service.js";
+} from "../../../domain/run/scan-request.value-object.js";
+import type { DetectLanguagesInput } from "../../../domain/scanning/detected-languages.value-object.js";
+import type {
+  ExtractOutcome,
+  ExtractScansInput,
+} from "../../../domain/scanning/extraction-request.value-object.js";
+import type {
+  ScannerDiscovery,
+  ScannerSetup,
+} from "../../../domain/scanning/scanners.port.js";
+import { InstallLines } from "../../../domain/sensing/install-lines.value-object.js";
+import type {
+  CommitGapsInput,
+  ProgramGapsInput,
+  ReadinessInput,
+} from "../../../domain/sensing/sensor-gaps.value-object.js";
+import type {
+  PlannedSensor,
+  SensorPlan,
+  SensorPlanInput,
+  SensorSelection,
+  SensorSelectionInput,
+} from "../../../domain/sensing/sensor-plan.value-object.js";
+import type { RunSensorsInput } from "../../../domain/sensing/sensor-run.value-object.js";
+import type { Clock } from "../../../domain/shared/clock.port.js";
+import type { Git } from "../../../domain/shared/git.port.js";
+import type { ProcessControl } from "../../../domain/shared/process.port.js";
+import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
+import type {
+  HeldLock,
+  ScanLock,
+} from "../../../domain/shared/scan-lock.port.js";
+import type { StructureRepository } from "../../../domain/structure-repository.js";
+import type { FlowContextService } from "./flow-context.service.js";
+import { RunRecorderService } from "./run-recorder.service.js";
+
+export interface RunPhases {
+  discoverScanners(): ScannerDiscovery;
+  readScannerSetup(root: string): ScannerSetup;
+  readRunConfig(root: string, skipRetired: boolean): ConfigDocument | null;
+  locateDescriber(root: string): LocatedDescriber;
+  selectSensors(input: SensorSelectionInput): SensorSelection;
+  planSensors(input: SensorPlanInput): SensorPlan;
+  detectLanguages(input: DetectLanguagesInput): string[];
+  findLanguageGaps(detected: string[]): Gap[];
+  describingSettings(
+    describer: NonNullable<LocatedDescriber["describer"]>,
+    root: string,
+  ): DescribingSettings;
+  findCommitGaps(input: CommitGapsInput): Gap[];
+  findDescriberGaps(input: FindDescriberGapsInput): Gap[];
+  findProgramGaps(input: ProgramGapsInput): Gap[];
+  isDescriberRegistered(located: LocatedDescriber): boolean;
+  findReadinessGaps(input: ReadinessInput): Gap[];
+  extractScans(
+    input: ExtractScansInput,
+  ): Promise<ExtractOutcome> | ExtractOutcome;
+  describeFiles(input: DescribeFilesInput): Promise<DescribeOutcome>;
+  runSensors(input: RunSensorsInput): Promise<void>;
+}
 
 export interface RunPorts {
   git: Git;
@@ -160,7 +213,7 @@ export class ScanFlowService {
               RepositoryRoot.of(root),
               taken === null ? startedAt : taken.startedAt,
               request.by,
-              request.invocation,
+              Invocation.of(request.invocation),
               taken === null ? undefined : taken.runId,
             )
           : null;

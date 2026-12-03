@@ -26,7 +26,7 @@ import {
   type PaneSensor,
   type PlanRequest,
   type PlanRow,
-  PlanScanService,
+  PlanScanUseCase,
   parseConfig,
   parseKeySchema,
   resolveStructureSettings,
@@ -211,7 +211,7 @@ export function planSync(
   const scans = facts.scans;
   const all = scans.files.map(({ path }) => path);
 
-  return new PlanScanService({
+  return new PlanScanUseCase({
     readSensorRows: () => facts.sensors,
     readModules: () => all,
     findSensorGaps: (root, rows, modules, edited, added) =>

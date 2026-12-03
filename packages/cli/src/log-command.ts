@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
   RepositoryRoot,
+  RunId,
   type RunKind,
   type RunListing,
   type RunRead,
@@ -139,8 +140,12 @@ export function runLog(argv: string[], io: Io): number {
   };
 
   if (positionals[0] !== undefined) {
+    const id = RunId.parse(positionals[0]);
+
     return print(
-      log.read(RepositoryRoot.of(root), positionals[0]),
+      id === null
+        ? { status: "not-an-id" }
+        : log.read(RepositoryRoot.of(root), id),
       positionals[0],
     );
   }

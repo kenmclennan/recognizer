@@ -2,6 +2,7 @@ import type { RepositoryRoot } from "../../src/domain/shared/repository-root.val
 import {
   type DescribeLog,
   type FiledRun,
+  type Invocation,
   KILLED_REASON,
   type KilledRun,
   KilledRunSettlement,
@@ -84,7 +85,7 @@ export class FakeRunLogRepository implements RunLogRepository {
     this.add(this.openScan(runId, 0));
   }
 
-  record(_root: RepositoryRoot, record: RunRecord): string | null {
+  record(_root: RepositoryRoot, record: RunRecord): Error | null {
     this.add(record);
 
     return null;
@@ -115,11 +116,8 @@ export class FakeRunLogRepository implements RunLogRepository {
     return { runs, skipped };
   }
 
-  read(_root: RepositoryRoot, id: string): RunRead {
-    if (!RunId.isValid(id)) {
-      return { status: "not-an-id" };
-    }
-
+  read(_root: RepositoryRoot, runId: RunId): RunRead {
+    const id = runId.value;
     const message = this.invalid.get(`${id}.json`);
 
     if (message !== undefined) {
@@ -136,7 +134,13 @@ export class FakeRunLogRepository implements RunLogRepository {
   latest(root: RepositoryRoot, kind?: RunKind): RunRead | null {
     const newest = this.list(root, kind).runs[0];
 
-    return newest === undefined ? null : this.read(root, newest.id);
+    if (newest === undefined) {
+      return null;
+    }
+
+    const id = RunId.parse(newest.id);
+
+    return id === null ? { status: "not-an-id" } : this.read(root, id);
   }
 
   recent(_root: RepositoryRoot): { name: string; record: RunRecord }[] {
@@ -215,12 +219,12 @@ export class FakeRunLogRepository implements RunLogRepository {
     _root: RepositoryRoot,
     startedAt: number,
     by: string | undefined,
-    invocation: string[],
+    invocation: Invocation,
   ): DescribeLog {
     const run = {
       startedAt,
       by,
-      invocation,
+      invocation: [...invocation.words],
       updates: [] as RunEntry[][],
       entries: [] as RunEntry[],
       finished: false,
@@ -256,7 +260,7 @@ export class FakeRunLogRepository implements RunLogRepository {
     _root?: RepositoryRoot,
     startedAt?: number,
     _by?: string,
-    _invocation?: string[],
+    _invocation?: Invocation,
     runId?: string,
   ): RunLog {
     const entry =

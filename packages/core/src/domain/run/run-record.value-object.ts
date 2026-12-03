@@ -6,6 +6,7 @@ import type {
   RunPhase,
   SkippedPhase,
 } from "../shared/run-entry.value-object.js";
+import { Instant } from "./instant.value-object.js";
 
 export type RunKind = "scan" | "sense" | "describe" | "measure" | "setup";
 
@@ -172,8 +173,8 @@ export class RunRecords {
     return new RunRecords({
       log_version: 1,
       kind: input.kind,
-      started: new Date(input.startedAt).toISOString(),
-      finished: new Date(input.finishedAt).toISOString(),
+      started: Instant.at(input.startedAt).iso(),
+      finished: Instant.at(input.finishedAt).iso(),
       by: input.by,
       arguments: input.arguments,
       outcome: stopped ? "stopped" : failed ? "failed" : "ok",
@@ -192,7 +193,7 @@ export class RunRecords {
     return new RunRecords({
       log_version: 1,
       kind: input.kind,
-      started: new Date(input.startedAt).toISOString(),
+      started: Instant.at(input.startedAt).iso(),
       finished: null,
       by: input.by,
       arguments: input.arguments,
@@ -224,11 +225,9 @@ export class RunRecords {
     return new RunRecords({
       log_version: 1,
       kind: "scan",
-      started: new Date(input.startedAt).toISOString(),
+      started: Instant.at(input.startedAt).iso(),
       finished:
-        input.finishedAt === null
-          ? null
-          : new Date(input.finishedAt).toISOString(),
+        input.finishedAt === null ? null : Instant.at(input.finishedAt).iso(),
       by: input.by,
       ...(input.runId === undefined ? {} : { run_id: input.runId }),
       arguments: input.arguments,

@@ -15,8 +15,3 @@ packages/core/src/application/analysis/sense-structure.ts: imports packages/core
 packages/core/src/application/analysis/sense-structure.ts: imports packages/core/src/application/analysis/orphan-findings.ts
 packages/core/src/application/analysis/sense-structure.ts: imports packages/core/src/application/analysis/private-imports-findings.ts
 packages/core/src/application/analysis/sense-structure.ts: imports packages/core/src/application/analysis/unused-exports-findings.ts
-packages/core/src/application/run/hold-repository-state.service.ts: imports packages/core/src/application/run/work-out-freshness.service.ts
-packages/core/src/application/run/planned-work.service.ts: imports packages/core/src/application/plugins/check-sensors/check-sensors.use-case.ts
-packages/core/src/application/run/planned-work.service.ts: imports packages/core/src/application/plugins/select-sensors-to-check/select-sensors-to-check.use-case.ts
-packages/core/src/application/run/read-results-answer.service.ts: imports packages/core/src/application/analysis/sensors-in-effect.ts
-packages/core/src/application/run/scan-flow.service.ts: imports packages/core/src/application/run/phases.port.ts

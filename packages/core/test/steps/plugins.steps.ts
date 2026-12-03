@@ -13,7 +13,7 @@ import {
   InstalledPlugin,
   InvalidRequest,
   type PlannedWork,
-  PlannedWorkService,
+  PlanWorkUseCase,
   type PluginCheckReport,
   type PluginKind,
   type ProgramRun,
@@ -723,9 +723,18 @@ function readPlannedWork(
   name: string,
   scope: WorkScope,
 ): void {
-  state(world).planned = new PlannedWorkService({
-    ...ports(world),
+  const wired = ports(world);
+
+  state(world).planned = new PlanWorkUseCase({
     staging: world.fakes.scopeStaging,
+    checks: {
+      work: (root, sensor, options) =>
+        new CheckSensorsUseCase(wired).check(
+          root,
+          new SelectSensorsToCheckUseCase(wired).select(root, sensor),
+          options,
+        )[0]?.work,
+    },
   }).plannedWork("/repo", name, scope);
 }
 

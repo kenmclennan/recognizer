@@ -1,14 +1,11 @@
-import { randomUUID } from "node:crypto";
-import { ScanRunRecords } from "@recognizer/core";
-import type { Io } from "../../cli.js";
 import {
-  type Acquired,
-  type HeldMarker,
-  type MarkerDetails,
-  markerOrigin,
-  type ScanRunRecord,
-} from "../../scan-marker.js";
-import { processScope } from "../../stop-scope.js";
+  type RepositoryRoot,
+  ScanRun,
+  type ScanRunAddition,
+  type ScanRunRepository,
+} from "@recognizer/core";
+import type { Io } from "../../cli.js";
+import type { HeldMarker, ScanRunRecord } from "../../scan-marker.js";
 import { ProcessStartsAdapter } from "../plugins/process-starts-adapter.js";
 import { ensureCacheIgnore } from "./cache-ignore.js";
 import { parseAnswer } from "./scan-answer-translator.js";
@@ -18,7 +15,7 @@ import { answerPath, markerPath, progressPath } from "./scan-run-paths.js";
 const ANSWER_POLL_MS = 250;
 
 function isHeld(io: Io, record: ScanRunRecord): boolean {
-  return ScanRunRecords.of(record).isHeldBy(
+  return ScanRun.of(record).isHeldBy(
     new ProcessStartsAdapter(io).startOf(record.pid),
   );
 }
@@ -39,7 +36,7 @@ function liveOwner(io: Io, path: string): ScanRunRecord | null {
   const marker = readMarker(io, path);
 
   return marker !== null &&
-    ScanRunRecords.of(marker).isLiveOwner(
+    ScanRun.of(marker).isLiveOwner(
       io.pidAlive(marker.pid) ? { kind: "unknown" } : { kind: "gone" },
     )
     ? marker
@@ -52,123 +49,68 @@ export function readLiveMarker(io: Io, root: string): ScanRunRecord | null {
   return marker !== null && isHeld(io, marker) ? marker : null;
 }
 
-export function acquireMarker(
-  io: Io,
-  root: string,
-  details: MarkerDetails,
-): Acquired {
-  const scope = io.scope ?? processScope;
-  const path = markerPath(root);
-  const progress = progressPath(root);
+export class ScanRunMarker implements ScanRunRepository {
+  constructor(private readonly io: Io) {}
 
-  ensureCacheIgnore(io, path);
+  add(repository: RepositoryRoot, run: ScanRun): ScanRunAddition {
+    const root = repository.value;
+    const path = markerPath(root);
+    const content = `${JSON.stringify(run.record, null, 2)}\n`;
 
-  let record: ScanRunRecord = ScanRunRecords.openRun({
-    runId: randomUUID(),
-    pid: io.pid(),
-    pgid: io.processGroup(io.pid()),
-    startedAt: new Date(io.now()).toISOString(),
-    startedBy: markerOrigin(io),
-    repository: root,
-    sensors: details.sensors,
-    describe: details.describe,
-    suites: details.suites ?? {},
-  });
-  const content = `${JSON.stringify(record, null, 2)}\n`;
+    ensureCacheIgnore(this.io, path);
 
-  const refused = (): Acquired | null => {
-    const owner = liveOwner(io, path);
+    if (!this.io.createExclusive(path, content)) {
+      const owner = liveOwner(this.io, path);
 
-    return owner === null ? null : { ok: false, marker: owner, path };
-  };
-
-  if (!io.createExclusive(path, content)) {
-    const owner = refused();
-
-    if (owner !== null) {
-      return owner;
-    }
-
-    io.remove(progress);
-    io.remove(answerPath(root));
-    io.remove(path);
-
-    if (!io.createExclusive(path, content)) {
-      const raced = refused();
-
-      if (raced !== null) {
-        return raced;
+      if (owner !== null) {
+        return { added: false, holder: ScanRun.of(owner) };
       }
 
-      throw new Error(`cannot take the scan marker ${path}`);
+      this.io.remove(progressPath(root));
+      this.io.remove(answerPath(root));
+      this.io.remove(path);
+
+      if (!this.io.createExclusive(path, content)) {
+        const raced = liveOwner(this.io, path);
+
+        if (raced !== null) {
+          return { added: false, holder: ScanRun.of(raced) };
+        }
+
+        throw new Error(`cannot take the scan marker ${path}`);
+      }
     }
+
+    this.io.writeFile(progressPath(root), "");
+
+    return { added: true };
   }
 
-  io.writeFile(progress, "");
+  isHeld(run: ScanRun): boolean {
+    return isHeld(this.io, run.record);
+  }
 
-  const holdsRecord = (): boolean => {
-    const current = readMarker(io, path);
+  find(repository: RepositoryRoot): ScanRun | null {
+    const record = readMarker(this.io, markerPath(repository.value));
 
-    return current !== null && current.pid === record.pid;
-  };
+    return record === null ? null : ScanRun.of(record);
+  }
 
-  const write = (next: ScanRunRecord) => {
-    record = next;
+  save(repository: RepositoryRoot, run: ScanRun): void {
+    const path = markerPath(repository.value);
+    const stored = this.find(repository);
 
-    const temporary = `${path}.${record.pid}.tmp`;
-
-    io.writeFile(temporary, `${JSON.stringify(record, null, 2)}\n`);
-    io.rename(temporary, path);
-  };
-
-  const active = (): boolean =>
-    ScanRunRecords.of(record).isActive() && holdsRecord();
-
-  let crash: string | null = null;
-
-  const ended = (): string => new Date(io.now()).toISOString();
-
-  const handle: HeldMarker = {
-    runId: record.run_id,
-    startedAt: record.started_at,
-    origin: record.started_by,
-    append: (line) => io.append(progress, line),
-    running: () => {
-      if (active()) {
-        write(ScanRunRecords.of(record).markRunning());
-      }
-    },
-    refused: (gaps, summary) => {
-      if (active()) {
-        write(ScanRunRecords.of(record).markRefused(gaps, summary, ended()));
-      }
-    },
-    end: (exit, failure, summary) => {
-      if (active()) {
-        write(
-          ScanRunRecords.of(record).markEnded(exit, failure, summary, ended()),
-        );
-      }
-    },
-    crashed: (text) => {
-      crash = text;
-    },
-    release: () => {
-      scope.markers.delete(handle);
-
-      if (active()) {
-        write(ScanRunRecords.of(record).markCrashed(crash, ended()));
-      }
-    },
-  };
-
-  scope.markers.set(handle, (exit) => {
-    if (active()) {
-      write(ScanRunRecords.of(record).markStopped(exit, ended()));
+    if (stored === null || !stored.isSameRun(run)) {
+      return;
     }
-  });
 
-  return { ok: true, held: handle };
+    const temporary = `${path}.${this.io.pid()}.tmp`;
+
+    ensureCacheIgnore(this.io, temporary);
+
+    this.io.writeFile(temporary, `${JSON.stringify(run.record, null, 2)}\n`);
+    this.io.rename(temporary, path);
+  }
 }
 
 export function endedAtFor(
@@ -196,46 +138,11 @@ export function readRun(io: Io, root: string): ScanRunRecord | null {
     return null;
   }
 
-  if (!ScanRunRecords.of(record).isActive() || isHeld(io, record)) {
+  if (!ScanRun.of(record).isActive() || isHeld(io, record)) {
     return record;
   }
 
-  return ScanRunRecords.of(record).markSettledKilled(
-    endedAtFor(io, root, record),
-  );
-}
-
-export function settleKilledMarker(
-  io: Io,
-  root: string,
-  runId: string,
-): "settled" | "not-owned" {
-  const path = markerPath(root);
-  const current = parseMarker(io.readFile(path));
-
-  if (current === null) {
-    throw new Error(`the scan marker ${path} cannot be read`);
-  }
-
-  if (
-    current.run_id !== runId ||
-    !ScanRunRecords.of(current).isActive() ||
-    isHeld(io, current)
-  ) {
-    return "not-owned";
-  }
-
-  const settled = ScanRunRecords.of(current).markSettledKilled(
-    endedAtFor(io, root, current),
-  );
-  const temporary = `${path}.settle.tmp`;
-
-  ensureCacheIgnore(io, temporary);
-
-  io.writeFile(temporary, `${JSON.stringify(settled, null, 2)}\n`);
-  io.rename(temporary, path);
-
-  return "settled";
+  return ScanRun.of(record).settledKilled(endedAtFor(io, root, record)).record;
 }
 
 export function appendedLines(

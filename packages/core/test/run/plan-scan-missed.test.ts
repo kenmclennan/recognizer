@@ -3,7 +3,7 @@ import {
   type LiveRowFacts,
   type MissedModules,
   type PlanPhases,
-  PlanScanService,
+  PlanScanUseCase,
 } from "../../src/index.js";
 
 const MISSED: MissedModules[] = [
@@ -29,11 +29,11 @@ const REQUEST = {
   scope: null,
   changed: [],
   added: [],
-} as unknown as Parameters<PlanScanService["plan"]>[0];
+} as unknown as Parameters<PlanScanUseCase["plan"]>[0];
 
 describe("the plan's missed modules", () => {
   it("lists every entry when no live row facts are held", () => {
-    expect(new PlanScanService(phasesOver()).plan(REQUEST).missed).toEqual(
+    expect(new PlanScanUseCase(phasesOver()).plan(REQUEST).missed).toEqual(
       MISSED,
     );
   });
@@ -45,7 +45,7 @@ describe("the plan's missed modules", () => {
       rows: { mutation: "failed" },
     };
 
-    expect(new PlanScanService(phasesOver(live)).plan(REQUEST).missed).toEqual([
+    expect(new PlanScanUseCase(phasesOver(live)).plan(REQUEST).missed).toEqual([
       MISSED[1],
     ]);
   });

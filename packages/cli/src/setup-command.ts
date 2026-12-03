@@ -186,7 +186,7 @@ export async function runApply(
     );
 
     if (problem !== null) {
-      io.stderr(`could not write run log: ${problem}\n`);
+      io.stderr(`could not write run log: ${problem.message}\n`);
     }
 
     return outcome.ok;

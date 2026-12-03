@@ -1,15 +1,14 @@
-import type { MissedModules } from "../../domain/missed-modules.js";
+import type { MissedModules } from "../../../domain/missed-modules.js";
 import {
   type PlanRequest,
   ScanPlans,
   type ScanPlanView,
-} from "../../domain/run/plan-request.value-object.js";
-import { DESCRIBE_KEY } from "../../domain/run/result-state.value-object.js";
-import {
-  type LiveRowFacts,
-  SettledMissedModules,
-} from "../../domain/run/settled-missed-modules.value-object.js";
-import type { SensorRow } from "../../domain/scan-plan.js";
+} from "../../../domain/run/plan-request.value-object.js";
+import { DESCRIBE_KEY } from "../../../domain/run/result-state.value-object.js";
+import type { LiveRowFacts } from "../../../domain/run/settled-missed-modules.value-object.js";
+import { SettledMissedModules } from "../../../domain/run/settled-missed-modules.value-object.js";
+import type { SensorRow } from "../../../domain/scan-plan.js";
+import type { PlanScan } from "./plan-scan.port.js";
 
 export interface PlanPhases {
   readSensorRows(root: string): SensorRow[];
@@ -35,7 +34,7 @@ export interface PlanPhases {
   liveRowFacts?(root: string): LiveRowFacts;
 }
 
-export class PlanScanService {
+export class PlanScanUseCase implements PlanScan {
   constructor(private readonly phases: PlanPhases) {}
 
   plan(request: PlanRequest): ScanPlanView {

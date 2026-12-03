@@ -262,7 +262,7 @@ export async function runSetupAction(
       );
 
       if (problem !== null) {
-        io.stderr(`could not write run log: ${problem}\n`);
+        io.stderr(`could not write run log: ${problem.message}\n`);
       }
 
       return { status: "finished", result: outcome.result };

@@ -17,6 +17,7 @@ import type {
   ScanPlanView,
 } from "../domain/run/plan-request.value-object.js";
 import type { RunLogRepository } from "../domain/run/run-log.repository.js";
+import type { RunningScan, Scan } from "../domain/run/scan.port.js";
 import type { ScanOutcome } from "../domain/run/scan-outcome.value-object.js";
 import type { ScanRequest } from "../domain/run/scan-request.value-object.js";
 import type { LiveRowFacts } from "../domain/run/settled-missed-modules.value-object.js";
@@ -100,17 +101,21 @@ import { ReadResponsibilityUseCase } from "./describing/read-responsibility/read
 import { DiagnoseSetupUseCase } from "./plugins/diagnose-setup/diagnose-setup.use-case.js";
 import { DiscoverPluginsUseCase } from "./plugins/discover-plugins/discover-plugins.use-case.js";
 import {
+  type PlanPhases,
+  PlanScanUseCase,
+} from "./run/plan-scan/plan-scan.use-case.js";
+import {
   type FreshSources,
-  FreshStructureService,
-} from "./run/fresh-structure.service.js";
-import type { RunPhases } from "./run/phases.port.js";
-import type { PlanPhases } from "./run/plan-scan.service.js";
-import { PlanScanService } from "./run/plan-scan.service.js";
-import type { RunningScan, Scan } from "./run/ports/scan.port.js";
-import { type RunPorts, ScanFlowService } from "./run/scan-flow.service.js";
+  ReadFreshStructureUseCase,
+} from "./run/read-fresh-structure/read-fresh-structure.use-case.js";
 import { AsyncDriverService } from "./run/services/async-driver.service.js";
 import { EventQueueService } from "./run/services/event-queue.service.js";
 import { FlowContextService } from "./run/services/flow-context.service.js";
+import {
+  type RunPhases,
+  type RunPorts,
+  ScanFlowService,
+} from "./run/services/scan-flow.service.js";
 import { SyncDriverService } from "./run/services/sync-driver.service.js";
 import { DetectLanguagesUseCase } from "./scanning/detect-languages/detect-languages.use-case.js";
 import { DiscoverScannersUseCase } from "./scanning/discover-scanners/discover-scanners.use-case.js";
@@ -434,7 +439,7 @@ export function createPlanner(
   const phases = planPhasesOver(ports);
 
   return (request) =>
-    Promise.resolve(new PlanScanService(phases).plan(request));
+    Promise.resolve(new PlanScanUseCase(phases).plan(request));
 }
 
 function phasesOver(ports: ScanPorts): RunPhases {
@@ -555,7 +560,9 @@ export function freshScansOver(
   request: FreshRequest,
   root: string,
 ): { repository: Repository; scanned: boolean } {
-  return new FreshStructureService(freshSources(ports, request)).fresh(root);
+  return new ReadFreshStructureUseCase(freshSources(ports, request)).fresh(
+    root,
+  );
 }
 
 export function checkRepositoryFresh(
@@ -565,7 +572,7 @@ export function checkRepositoryFresh(
 ): CheckReport {
   refuseBadCheckRequest(request);
 
-  const { repository } = new FreshStructureService(
+  const { repository } = new ReadFreshStructureUseCase(
     freshSources(ports, request),
   ).fresh(request.root);
 
@@ -590,7 +597,7 @@ export function reportFindingsFresh(
     as: request.as,
     findingsText: request.findingsText,
     repository: () =>
-      new FreshStructureService(freshSources(ports, request)).fresh(
+      new ReadFreshStructureUseCase(freshSources(ports, request)).fresh(
         request.root,
       ).repository,
   });
