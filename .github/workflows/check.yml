@@ -65,7 +65,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      units: ${{ steps.decide.outputs.units }}
+      node_units: ${{ steps.decide.outputs.node_units }}
+      macos_units: ${{ steps.decide.outputs.macos_units }}
       toolchain: ${{ steps.decide.outputs.toolchain }}
     steps:
       - uses: actions/checkout@v4
@@ -99,15 +100,39 @@ jobs:
           tar -xzf "$RUNNER_TEMP/toolchain/recognizer-toolchain.tar.gz" -C "$extracted"
           node tools/scripts/verify-toolchain.mjs "$extracted"
 
+  node-plugins:
+    needs: [test, changes]
+    if: needs.changes.outputs.node_units != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        unit: ${{ fromJSON(needs.changes.outputs.node_units) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: npm run build -w packages/cli
+      - run: |
+          version=$(node packages/app/scripts/stamp-version.mjs committed "${{ matrix.unit }}")
+          node tools/scripts/build-plugin.mjs "${{ matrix.unit }}" "$version" "$RUNNER_TEMP/plugin-${{ matrix.unit }}"
+          extracted=$(mktemp -d)
+          tar -xzf "$RUNNER_TEMP/plugin-${{ matrix.unit }}/${{ matrix.unit }}-$version.tar.gz" -C "$extracted"
+          node tools/scripts/verify-plugin.mjs "${{ matrix.unit }}" "$extracted"
+
   plugins:
     needs: [test, changes]
-    if: needs.changes.outputs.units != '[]'
+    if: needs.changes.outputs.macos_units != '[]'
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        unit: ${{ fromJSON(needs.changes.outputs.units) }}
+        unit: ${{ fromJSON(needs.changes.outputs.macos_units) }}
     env:
       CARGO_BUILD_JOBS: "3"
       CARGO_TARGET_DIR: ${{ github.workspace }}/../../cargo-target
@@ -120,9 +145,6 @@ jobs:
       - uses: ./.github/actions/install-uv
       - run: rustup target add aarch64-apple-darwin
       - run: npm run build -w packages/cli
-      - run: npm run build -w recognizer-scan-typescript
-      - run: npm run build -w recognizer-describe-claude
-      - run: npm run build -w recognizer-sense-structure
       - run: |
           version=$(node packages/app/scripts/stamp-version.mjs committed "${{ matrix.unit }}")
           node tools/scripts/build-plugin.mjs "${{ matrix.unit }}" "$version" "$RUNNER_TEMP/plugin-${{ matrix.unit }}"

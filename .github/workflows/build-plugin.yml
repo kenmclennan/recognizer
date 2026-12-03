@@ -14,9 +14,27 @@ permissions:
   contents: read
 
 jobs:
+  runner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      runs-on: ${{ steps.pick.outputs.runs-on }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.commit }}
+
+      - id: pick
+        name: Pick the runner the unit needs
+        env:
+          UNIT: ${{ inputs.unit }}
+        run: node tools/scripts/ci-changes.mjs runner "$UNIT" >> "$GITHUB_OUTPUT"
+
   build:
     name: build (${{ inputs.unit }})
-    runs-on: [self-hosted, macOS, ARM64]
+    needs: runner
+    runs-on: ${{ fromJSON(needs.runner.outputs.runs-on) }}
     timeout-minutes: 60
     env:
       CARGO_BUILD_JOBS: "3"
