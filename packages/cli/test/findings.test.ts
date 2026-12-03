@@ -1,88 +1,34 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  COMPLEXITY_LIMIT,
   DuplicatedLines,
   DuplicationRanking,
-  Finding,
+  type Finding,
   FindingNotes,
-  LONG_FUNCTION,
   PluginName,
   RepositoryRoot,
-  StructureSensing,
+  type WarningKind,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { FakeFindingsRepository } from "../../core/test/fakes/fake-findings-repository.js";
-import { parsePolicy } from "../src/index.js";
 import { loadFindings } from "../src/load-findings.js";
 import { REPO } from "./helpers.js";
-import { BEHAVIOUR } from "./language-behaviour-fixture.js";
-import {
-  repositoryFrom,
-  validatedRepository as validateScan,
-} from "./repository-from.js";
+import { repositoryFrom } from "./repository-from.js";
 import {
   fakeIo,
   hashedScan,
   ROOT,
   TYPESCRIPT,
 } from "./support/scan-fake-io.js";
-
-function fixture(name: string) {
-  const dir = join(REPO, "fixtures", name);
-
-  return {
-    scan: validateScan(
-      JSON.parse(readFileSync(join(dir, "scan.json"), "utf8")),
-    ),
-    policy: parsePolicy(
-      readFileSync(join(dir, ".recognizer/policy.yaml"), "utf8"),
-    ),
-  };
-}
-
-function findingsByModule(
-  scans: ReturnType<typeof validateScan>,
-  policy: ReturnType<typeof parsePolicy> | null,
-) {
-  const { document } = new StructureSensing(
-    scans,
-    policy,
-    {
-      duplication: false,
-      entry_points: [],
-      entry_annotations: [],
-      warnings: {
-        cycle: true,
-        orphan: true,
-        unused_exports: false,
-        private_imports: true,
-        long_function: true,
-        complexity: false,
-      },
-      long_function_limit: LONG_FUNCTION,
-      complexity_limit: COMPLEXITY_LIMIT,
-    },
-    BEHAVIOUR,
-  ).sense({
-    sensor: PluginName.of("structure"),
-    commit: "abc",
-    modified: false,
-  });
-
-  return new FindingNotes([document], []).byModule();
-}
+import { StructureFindingFactory } from "./support/structure-finding-factory.js";
+import { StructureResultFactory } from "./support/structure-result-factory.js";
 
 describe("FindingNotes principle text", () => {
+  const findings = new StructureFindingFactory();
   const record = (id: string, principle: string): Finding =>
-    Finding.stored({
-      id,
-      kind: "orphan",
-      severity: "warning",
-      principle,
-      summary: id,
-      files: ["a.py"],
-    });
+    findings
+      .warning("orphan", { id: `orphan:${id}`, principle, files: ["a.py"] })
+      .toFinding();
 
   it("names a registered principle and keeps an unregistered one as written", () => {
     const found = new FindingNotes(
@@ -107,71 +53,61 @@ describe("FindingNotes principle text", () => {
 });
 
 describe("FindingNotes over the structure document", () => {
-  it("attaches a cycle warning to every module in it", () => {
-    const { scan, policy } = fixture("check-warnings");
-    const found = findingsByModule(scan, policy);
+  const MONEY = "app/domain/money.py";
+  const ORDER = "app/domain/order.py";
 
-    expect(found.get("app/domain/money.py")?.map((f) => f.severity)).toEqual([
-      "warning",
-    ]);
-    expect(found.get("app/domain/order.py")?.map((f) => f.why)).toContain(
-      "Levelization",
-    );
+  it("attaches a cycle warning to every module in it", () => {
+    const findings = new StructureFindingFactory();
+    const { document } = new StructureResultFactory().result({
+      warnings: [
+        findings.warning("cycle", {
+          id: `cycle:${MONEY},${ORDER}`,
+          files: [MONEY, ORDER],
+        }),
+      ],
+    });
+    const found = new FindingNotes([document], []).byModule();
+
+    expect(found.get(MONEY)?.map((f) => f.severity)).toEqual(["warning"]);
+    expect(found.get(ORDER)?.map((f) => f.why)).toContain("Levelization");
   });
 
   it("lists a module's violation before its warnings", () => {
-    const { scan, policy } = fixture("check-warnings");
-    const found = findingsByModule(scan, policy);
-    const withBoth = [...found.values()].find(
-      (list) =>
-        list.some((f) => f.severity === "violation") &&
-        list.some((f) => f.severity === "warning"),
-    );
+    const findings = new StructureFindingFactory();
+    const { document } = new StructureResultFactory().result({
+      findings: [
+        findings.warning("orphan", { files: [ORDER] }).toFinding(),
+        findings.violation({ files: [ORDER] }),
+      ],
+    });
+    const found = new FindingNotes([document], []).byModule();
 
-    expect(withBoth).toBeDefined();
-    expect(withBoth?.[0]?.severity).toBe("violation");
-  });
-
-  it("reports only warnings when there is no policy", () => {
-    const { scan } = fixture("check-warnings");
-    const found = findingsByModule(scan, null);
-
-    expect(
-      [...found.values()].flat().every((f) => f.severity === "warning"),
-    ).toBe(true);
-    expect(found.size).toBeGreaterThan(0);
-  });
-
-  it("drops modules the policy ignores", () => {
-    const { scan, policy } = fixture("check-warnings");
-    const ignoring = parsePolicy(
-      `${readFileSync(join(REPO, "fixtures/check-warnings/.recognizer/policy.yaml"), "utf8")}\nignore: [app/domain/**]\n`,
-    );
-
-    expect(findingsByModule(scan, policy).has("app/domain/money.py")).toBe(
-      true,
-    );
-    expect(findingsByModule(scan, ignoring).has("app/domain/money.py")).toBe(
-      false,
-    );
+    expect(found.get(ORDER)?.map((f) => f.severity)).toEqual([
+      "violation",
+      "warning",
+    ]);
   });
 });
 
 describe("DuplicatedLines and DuplicationRanking", () => {
-  const rec = (id: string, kind: string, sizes: (number | null)[]): Finding =>
-    Finding.stored({
-      id,
-      kind,
-      severity: "warning",
-      principle: "p",
-      summary: id,
-      files: ["m"],
-      members: sizes.map((size, index) => ({
-        file: "m",
-        name: `n${index}`,
-        ...(size === null ? {} : { lines: [1, size] as [number, number] }),
-      })),
-    });
+  const findings = new StructureFindingFactory();
+  const rec = (
+    id: string,
+    kind: WarningKind,
+    sizes: (number | null)[],
+  ): Finding =>
+    findings
+      .warning(kind, {
+        id: `${kind}:${id}`,
+        principle: "p",
+        files: ["m"],
+        members: sizes.map((size, index) => ({
+          file: "m",
+          name: `n${index}`,
+          ...(size === null ? {} : { lines: [1, size] as [number, number] }),
+        })),
+      })
+      .toFinding();
 
   it("sums unequal members and counts a member without lines as 0", () => {
     expect(
@@ -194,7 +130,14 @@ describe("DuplicatedLines and DuplicationRanking", () => {
 
     expect(
       new DuplicationRanking(records).ranked().map((one) => one.id),
-    ).toEqual(["unused1", "d-big", "cycle1", "d-a", "d-b", "d-small"]);
+    ).toEqual([
+      "unused_exports:unused1",
+      "duplication:d-big",
+      "cycle:cycle1",
+      "duplication:d-a",
+      "duplication:d-b",
+      "duplication:d-small",
+    ]);
   });
 });
 

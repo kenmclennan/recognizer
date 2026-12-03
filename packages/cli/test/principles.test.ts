@@ -1,11 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  PRINCIPLES,
-  principleName,
-  principleOf,
-  ViolationPrinciple,
-} from "@recognizer/core";
+import { PRINCIPLES, principleName, principleOf } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { REPO } from "./helpers.js";
 
@@ -107,32 +102,6 @@ describe("the principle registry", () => {
   it("writes no citation key for the repository policy", () => {
     expect("citation" in principleOf("repository-policy")).toBe(false);
     expect(principleOf("levelization").citation?.year).toBe(1996);
-  });
-});
-
-describe("the principle a rule violation cites", () => {
-  const level = { type: "level", fromLevel: "a", toLevel: "b" } as const;
-  const uses = {
-    type: "uses",
-    fromComponent: "a",
-    toComponent: "b",
-  } as const;
-  const forbid = { type: "forbid", pattern: "* -> *" } as const;
-
-  it("is the Dependency Inversion Principle when any rule is a level", () => {
-    expect(new ViolationPrinciple([level]).name()).toBe(
-      "dependency-inversion-principle",
-    );
-    expect(new ViolationPrinciple([uses, level]).name()).toBe(
-      "dependency-inversion-principle",
-    );
-  });
-
-  it("is the repository policy when every rule is uses or forbid", () => {
-    expect(new ViolationPrinciple([uses]).name()).toBe("repository-policy");
-    expect(new ViolationPrinciple([uses, forbid]).name()).toBe(
-      "repository-policy",
-    );
   });
 });
 

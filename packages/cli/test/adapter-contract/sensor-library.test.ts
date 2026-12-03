@@ -1,6 +1,6 @@
 import { cpSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { Finding, Repository } from "@recognizer/core";
+import { Repository } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
 import { parsePolicy } from "../../src/adapters/filesystem/policy-translator.js";
@@ -10,6 +10,7 @@ import {
   loadStructureInputs,
 } from "../../src/sensor-library.js";
 import { FIXTURE } from "../helpers.js";
+import { StructureFindingFactory } from "../support/structure-finding-factory.js";
 
 describe("loadStructureInputs", () => {
   it("reads the scan caches and the policy of a repository", () => {
@@ -54,20 +55,19 @@ describe("loadStructureInputs", () => {
 
 describe("duplicatedLines", () => {
   it("exports duplicatedLines", () => {
+    const findings = new StructureFindingFactory();
     const finding = (id: string, lines: [number, number][]) =>
-      Finding.stored({
-        id,
-        kind: "duplication",
-        severity: "warning",
-        principle: "dry",
-        summary: id,
-        files: ["a.ts"],
-        members: lines.map((span, index) => ({
-          file: "a.ts",
-          name: `f${index}`,
-          lines: span,
-        })),
-      });
+      findings
+        .warning("duplication", {
+          id: `duplication:${id}`,
+          files: ["a.ts"],
+          members: lines.map((span, index) => ({
+            file: "a.ts",
+            name: `f${index}`,
+            lines: span,
+          })),
+        })
+        .toFinding();
 
     expect(
       duplicatedLines([
