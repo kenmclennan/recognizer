@@ -4,6 +4,7 @@ import { Repository } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import type { Language } from "../../detect.js";
 import { ensureCacheIgnore } from "./cache-ignore.js";
+import { FilesystemFailure } from "./filesystem-failure.js";
 import {
   CACHE,
   cacheFile,
@@ -19,7 +20,11 @@ export class StructureAdapter implements StructureRepository {
       this.io.readDir(root);
 
       return true;
-    } catch {
+    } catch (error) {
+      if (!FilesystemFailure.of(error).isAbsentPath()) {
+        throw error;
+      }
+
       return false;
     }
   }
@@ -58,7 +63,11 @@ export class StructureAdapter implements StructureRepository {
 
     try {
       names = this.io.readDir(join(root, CACHE)).map(({ name }) => name);
-    } catch {
+    } catch (error) {
+      if (!FilesystemFailure.of(error).isAbsentPath()) {
+        throw error;
+      }
+
       return Repository.empty;
     }
 

@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import type { RepositoryRoot, SourceFiles } from "@recognizer/core";
 import type { Io } from "../../cli.js";
+import { FilesystemFailure } from "./filesystem-failure.js";
 
 export class SourceFilesAdapter implements SourceFiles {
   constructor(private readonly io: Io) {}
@@ -18,7 +19,11 @@ export class SourceFilesAdapter implements SourceFiles {
       return Buffer.from(this.io.readBytes(join(root.value, path))).toString(
         "utf8",
       );
-    } catch {
+    } catch (error) {
+      if (!FilesystemFailure.of(error).isAbsentPath()) {
+        throw error;
+      }
+
       return null;
     }
   }

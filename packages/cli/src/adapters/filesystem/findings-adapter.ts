@@ -29,6 +29,7 @@ import {
   STRUCTURE_OVERLAY_METRICS,
 } from "../../structure-overlay.js";
 import { ensureCacheIgnore } from "./cache-ignore.js";
+import { FilesystemFailure } from "./filesystem-failure.js";
 import {
   concludePair,
   findingsFile,
@@ -89,8 +90,20 @@ export class FindingsAdapter implements FindingsRepository {
       return null;
     }
 
+    let text: string;
+
     try {
-      const document = readSensorFindings(JSON.parse(this.io.readFile(file)), {
+      text = this.io.readFile(file);
+    } catch (error) {
+      if (!FilesystemFailure.of(error).isAbsentPath()) {
+        throw error;
+      }
+
+      return null;
+    }
+
+    try {
+      const document = readSensorFindings(JSON.parse(text), {
         name: sensor.value,
       });
 
@@ -125,11 +138,20 @@ export class FindingsAdapter implements FindingsRepository {
   }
 
   readStructure(root: RepositoryRoot): SensorFindings | null {
+    let text: string;
+
     try {
-      return readSensorFindings(
-        JSON.parse(this.io.readFile(findingsFile(root.value, "structure"))),
-        { name: "structure" },
-      );
+      text = this.io.readFile(findingsFile(root.value, "structure"));
+    } catch (error) {
+      if (!FilesystemFailure.of(error).isAbsentPath()) {
+        throw error;
+      }
+
+      return null;
+    }
+
+    try {
+      return readSensorFindings(JSON.parse(text), { name: "structure" });
     } catch {
       return null;
     }

@@ -12,7 +12,11 @@ export class SetupFilesAdapter implements SetupFiles {
   text(file: SetupPath): string | null {
     try {
       return this.io.readBytes(file.value).toString("utf8");
-    } catch {
+    } catch (error) {
+      if (!FilesystemFailure.of(error).isAbsentPath()) {
+        throw error;
+      }
+
       return null;
     }
   }

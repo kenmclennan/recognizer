@@ -477,8 +477,20 @@ function storedFindings(
     return null;
   }
 
+  let text: string;
+
   try {
-    return readSensorFindings(JSON.parse(io.readFile(stored)), { name });
+    text = io.readFile(stored);
+  } catch (error) {
+    if (!FilesystemFailure.of(error).isAbsentPath()) {
+      throw error;
+    }
+
+    return null;
+  }
+
+  try {
+    return readSensorFindings(JSON.parse(text), { name });
   } catch {
     return null;
   }

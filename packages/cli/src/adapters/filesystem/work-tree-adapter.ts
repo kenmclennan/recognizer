@@ -8,7 +8,11 @@ export class WorkTreeAdapter implements WorkTree {
   async isFile(root: RepositoryRoot, relative: string): Promise<boolean> {
     try {
       return (await stat(join(root.value, relative))).isFile();
-    } catch {
+    } catch (error) {
+      if (!FilesystemFailure.of(error).isAbsentPath()) {
+        throw error;
+      }
+
       return false;
     }
   }
@@ -23,7 +27,11 @@ export class WorkTreeAdapter implements WorkTree {
       return meta.isFile()
         ? { modified: meta.mtimeMs, length: meta.size }
         : null;
-    } catch {
+    } catch (error) {
+      if (!FilesystemFailure.of(error).isAbsentPath()) {
+        throw error;
+      }
+
       return null;
     }
   }
@@ -33,7 +41,11 @@ export class WorkTreeAdapter implements WorkTree {
       return createHash("sha256")
         .update(await readFile(join(root.value, relative)))
         .digest("hex");
-    } catch {
+    } catch (error) {
+      if (!FilesystemFailure.of(error).isAbsentPath()) {
+        throw error;
+      }
+
       return null;
     }
   }
@@ -43,7 +55,11 @@ export class WorkTreeAdapter implements WorkTree {
       await stat(join(root.value, relative));
 
       return true;
-    } catch {
+    } catch (error) {
+      if (!FilesystemFailure.of(error).isAbsentPath()) {
+        throw error;
+      }
+
       return false;
     }
   }
