@@ -1,6 +1,6 @@
 import type { KeyEditPorts } from "../../../domain/configuration/configuration-ports.port.js";
+import { KeyPublication } from "../../../domain/configuration/key-publication.value-object.js";
 import { InvalidRequest } from "../../../domain/invalid-request.js";
-import { KeyPublicationService } from "../services/key-publication.service.js";
 import type {
   ConfigEdit,
   WriteConfigEdits,
@@ -66,10 +66,9 @@ export class WriteConfigEditsUseCase implements WriteConfigEdits {
     }
 
     try {
-      const published = new KeyPublicationService(ports.keyOwners).publishedFor(
-        "config",
-        root,
-      );
+      const published = KeyPublication.ofConfig(
+        ports.keyOwners.schemas(root),
+      ).published();
       let file = current;
 
       for (const edit of edits) {

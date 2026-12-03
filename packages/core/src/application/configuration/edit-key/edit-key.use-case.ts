@@ -1,7 +1,7 @@
 import type { KeyEditPorts } from "../../../domain/configuration/configuration-ports.port.js";
 import { MISSING_POLICY } from "../../../domain/configuration/key-edits.value-object.js";
+import { KeyPublication } from "../../../domain/configuration/key-publication.value-object.js";
 import { PolicyFile } from "../../../domain/configuration/policy-file.entity.js";
-import { KeyPublicationService } from "../services/key-publication.service.js";
 import type {
   EditKey,
   EditKeyOutcome,
@@ -14,10 +14,11 @@ export class EditKeyUseCase implements EditKey {
   execute({ subject, root, verb, key, value }: EditKeyRequest): EditKeyOutcome {
     const ports = this.ports;
 
-    const published = new KeyPublicationService(ports.keyOwners).publishedFor(
-      subject,
-      root,
-    );
+    const published = (
+      subject === "policy"
+        ? KeyPublication.ofPolicy()
+        : KeyPublication.ofConfig(ports.keyOwners.schemas(root))
+    ).published();
     const current =
       subject === "config" ? ports.config.load(root) : ports.policy.load(root);
     const edits = current.edits(ports.keyedText, published);

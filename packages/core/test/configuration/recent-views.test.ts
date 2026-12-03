@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   InvalidRequest,
-  RECENT_VIEW_LIMIT,
-  RecentViewsService,
+  ReadRecentViewsUseCase,
+  RecentViews,
+  RecordRecentViewUseCase,
 } from "../../src/index.js";
 import { FakeRecentViews } from "../fakes/fake-recent-views.js";
 
@@ -11,10 +12,10 @@ describe("recent views", () => {
     const fake = FakeRecentViews.holding({ "/one": ["a"] });
 
     expect(() =>
-      new RecentViewsService(fake).recordRecentView("/one", "bad name"),
+      new RecordRecentViewUseCase(fake).execute("/one", "bad name"),
     ).toThrow(InvalidRequest);
     expect(() =>
-      new RecentViewsService(fake).recordRecentView("/one", "bad name"),
+      new RecordRecentViewUseCase(fake).execute("/one", "bad name"),
     ).toThrow('"bad name" is not a valid view name');
     expect(fake.value).not.toBeNull();
     expect(fake.value).toEqual({ "/one": ["a"] });
@@ -24,22 +25,22 @@ describe("recent views", () => {
   it("the views list holds exactly five", () => {
     const four = FakeRecentViews.holding({ "/one": ["a", "b", "c", "d"] });
 
-    new RecentViewsService(four).recordRecentView("/one", "e");
+    new RecordRecentViewUseCase(four).execute("/one", "e");
 
-    expect(new RecentViewsService(four).readRecentViews("/one")).toEqual([
+    expect(new ReadRecentViewsUseCase(four).execute("/one")).toEqual([
       "e",
       "a",
       "b",
       "c",
       "d",
     ]);
-    expect(new RecentViewsService(four).readRecentViews("/one")).toHaveLength(
-      RECENT_VIEW_LIMIT,
+    expect(new ReadRecentViewsUseCase(four).execute("/one")).toHaveLength(
+      RecentViews.LIMIT,
     );
 
-    new RecentViewsService(four).recordRecentView("/one", "f");
+    new RecordRecentViewUseCase(four).execute("/one", "f");
 
-    expect(new RecentViewsService(four).readRecentViews("/one")).toEqual([
+    expect(new ReadRecentViewsUseCase(four).execute("/one")).toEqual([
       "f",
       "e",
       "a",
@@ -51,16 +52,16 @@ describe("recent views", () => {
   it("recording a view again moves it first and keys by folder", () => {
     const fake = new FakeRecentViews();
 
-    new RecentViewsService(fake).recordRecentView("/two", "x");
-    new RecentViewsService(fake).recordRecentView("/one", "a");
-    new RecentViewsService(fake).recordRecentView("/one", "b");
-    new RecentViewsService(fake).recordRecentView("/one", "a");
+    new RecordRecentViewUseCase(fake).execute("/two", "x");
+    new RecordRecentViewUseCase(fake).execute("/one", "a");
+    new RecordRecentViewUseCase(fake).execute("/one", "b");
+    new RecordRecentViewUseCase(fake).execute("/one", "a");
 
-    expect(new RecentViewsService(fake).readRecentViews("/one")).toEqual([
+    expect(new ReadRecentViewsUseCase(fake).execute("/one")).toEqual([
       "a",
       "b",
     ]);
-    expect(new RecentViewsService(fake).readRecentViews("/two")).toEqual(["x"]);
+    expect(new ReadRecentViewsUseCase(fake).execute("/two")).toEqual(["x"]);
     expect(Object.keys(fake.value as object)).toEqual(["/one", "/two"]);
   });
 
@@ -69,11 +70,11 @@ describe("recent views", () => {
 
     fake.place("not json");
 
-    expect(() => new RecentViewsService(fake).readRecentViews("/one")).toThrow(
+    expect(() => new ReadRecentViewsUseCase(fake).execute("/one")).toThrow(
       "not valid JSON",
     );
     expect(() =>
-      new RecentViewsService(fake).recordRecentView("/one", "a"),
+      new RecordRecentViewUseCase(fake).execute("/one", "a"),
     ).toThrow("not valid JSON");
     expect(fake.text).toBe("not json");
     expect(fake.stores).toBe(0);
@@ -82,17 +83,17 @@ describe("recent views", () => {
   it("one bad folder entry fails the read and is not replaced on record", () => {
     const bad = FakeRecentViews.holding({ "/one": ["a"], "/two": "x" });
 
-    expect(() => new RecentViewsService(bad).readRecentViews("/one")).toThrow(
+    expect(() => new ReadRecentViewsUseCase(bad).execute("/one")).toThrow(
       "in the wrong form",
     );
-    expect(() =>
-      new RecentViewsService(bad).recordRecentView("/one", "b"),
-    ).toThrow("in the wrong form");
+    expect(() => new RecordRecentViewUseCase(bad).execute("/one", "b")).toThrow(
+      "in the wrong form",
+    );
     expect(bad.stores).toBe(0);
     expect(
-      new RecentViewsService(
+      new ReadRecentViewsUseCase(
         FakeRecentViews.holding({ "/one": ["a"], "/two": ["b"] }),
-      ).readRecentViews("/one"),
+      ).execute("/one"),
     ).toEqual(["a"]);
   });
 });

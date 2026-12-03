@@ -11,6 +11,23 @@ export interface StoredTicks {
   readonly folds: string[];
 }
 
+export interface StoredScanTicks {
+  readonly describe: boolean;
+  readonly ticked: string[];
+  readonly onlyView: boolean;
+  readonly remembered: boolean;
+  readonly suites: Record<string, SuiteTicks>;
+  readonly folds: string[];
+}
+
+export interface ScanTicksWrite {
+  readonly describe: boolean;
+  readonly ticked: string[];
+  readonly onlyView: boolean;
+  readonly suites?: Record<string, SuiteTicks> | null;
+  readonly folds?: string[] | null;
+}
+
 export class RememberedScanTicks {
   private constructor(
     private readonly byFolder: ReadonlyMap<string, StoredTicks>,
@@ -44,6 +61,40 @@ export class RememberedScanTicks {
 
   of(folder: string): StoredTicks | null {
     return this.byFolder.get(folder) ?? null;
+  }
+
+  heldFor(folder: string): StoredScanTicks {
+    const stored = this.of(folder);
+
+    if (stored === null) {
+      return {
+        describe: false,
+        ticked: [],
+        onlyView: false,
+        remembered: false,
+        suites: {},
+        folds: [],
+      };
+    }
+
+    return {
+      describe: stored.describe,
+      ticked: stored.ticked,
+      onlyView: stored.only_view,
+      remembered: true,
+      suites: stored.suites,
+      folds: stored.folds,
+    };
+  }
+
+  remembering(folder: string, ticks: ScanTicksWrite): RememberedScanTicks {
+    return this.with(folder, {
+      describe: ticks.describe,
+      ticked: ticks.ticked,
+      only_view: ticks.onlyView,
+      suites: ticks.suites ?? {},
+      folds: ticks.folds ?? [],
+    });
   }
 
   with(folder: string, ticks: StoredTicks): RememberedScanTicks {

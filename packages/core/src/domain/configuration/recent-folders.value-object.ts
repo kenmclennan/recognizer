@@ -9,6 +9,10 @@ export class RecentFolders {
     );
   }
 
+  static none(): RecentFolders {
+    return RecentFolders.of([]);
+  }
+
   static fromJson(value: unknown): RecentFolders | null {
     return Array.isArray(value) &&
       value.every((entry) => typeof entry === "string")

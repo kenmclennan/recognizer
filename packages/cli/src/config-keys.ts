@@ -1,5 +1,5 @@
 import {
-  KeyPublicationService,
+  KeyPublication,
   type KeySchema,
   KeySchemas,
   type PublishedKeys,
@@ -52,8 +52,7 @@ export function parseKeySchema(
 }
 
 export function loadKeys(io: Io, root: string): PublishedKeys {
-  return new KeyPublicationService(new KeyOwnersAdapter(io)).publishedFor(
-    "config",
-    RepositoryRoot.of(root),
-  );
+  return KeyPublication.ofConfig(
+    new KeyOwnersAdapter(io).schemas(RepositoryRoot.of(root)),
+  ).published();
 }
