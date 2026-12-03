@@ -12,10 +12,15 @@ export type BarHover = {
   visible: () => boolean;
 };
 
-export const timerScheduler: Scheduler = {
-  after: (fn, ms) => setTimeout(fn, ms),
-  cancel: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
-};
+export class TimerScheduler implements Scheduler {
+  after(fn: () => void, ms: number): unknown {
+    return setTimeout(fn, ms);
+  }
+
+  cancel(handle: unknown): void {
+    clearTimeout(handle as ReturnType<typeof setTimeout>);
+  }
+}
 
 export function createBarHover(
   scheduler: Scheduler,

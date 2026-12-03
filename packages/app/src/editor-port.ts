@@ -3,7 +3,8 @@ export type EditorPort = {
   openFolder(): Promise<void>;
 };
 
-export const inertEditor: EditorPort = {
-  openFile: async () => {},
-  openFolder: async () => {},
-};
+export class InertEditor implements EditorPort {
+  async openFile(): Promise<void> {}
+
+  async openFolder(): Promise<void> {}
+}

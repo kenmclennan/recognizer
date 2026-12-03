@@ -11,7 +11,10 @@ export type WindowPort = {
   onDrive(handler: DriveHandler): () => void;
 };
 
-export const inertWindow: WindowPort = {
-  publish: async () => {},
-  onDrive: () => () => {},
-};
+export class InertWindow implements WindowPort {
+  async publish(): Promise<void> {}
+
+  onDrive(): () => void {
+    return () => {};
+  }
+}

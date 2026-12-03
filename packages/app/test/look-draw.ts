@@ -1,7 +1,13 @@
 import { composeApp } from "../src/app-root";
 import { domViewOver } from "../src/dom-view";
+import { EditorSource } from "../src/editor-source";
 import type { Carried, Explorer } from "../src/explorer";
 import { buildFooter } from "../src/footer-view";
+import { RepositorySource } from "../src/repository-source";
+import { ResponsibilitiesSource } from "../src/responsibilities-source";
+import { SettingsModalSource } from "../src/settings-modal-source";
+import { SetupSource } from "../src/setup-source";
+import { WindowSource } from "../src/window-source";
 import { answerFor, type Recording } from "./look-recording";
 import { changed } from "./look-until";
 
@@ -381,22 +387,35 @@ export async function drawRecording(
 
   const footerElement =
     document.getElementById("footer") ?? document.createElement("footer");
-  const inner = domViewOver(container, buildFooter(footerElement));
+  const editor = new EditorSource();
+  const inner = domViewOver(container, buildFooter(footerElement), {
+    editor,
+    responsibilities: new ResponsibilitiesSource(),
+    window: new WindowSource(),
+  });
   const built: Explorer[] = [];
   let carried = options.carried ?? null;
-  const app = composeApp({
-    ...inner,
-    showExplorer: (request) => {
-      const explorer = inner.showExplorer(
-        carried === null ? request : { ...request, carried },
-      );
+  const app = composeApp(
+    {
+      ...inner,
+      showExplorer: (request) => {
+        const explorer = inner.showExplorer(
+          carried === null ? request : { ...request, carried },
+        );
 
-      carried = null;
-      built.push(explorer);
+        carried = null;
+        built.push(explorer);
 
-      return explorer;
+        return explorer;
+      },
     },
-  });
+    {
+      repository: new RepositorySource(),
+      setup: new SetupSource(),
+      editor,
+      settings: new SettingsModalSource(),
+    },
+  );
 
   void app.started;
 

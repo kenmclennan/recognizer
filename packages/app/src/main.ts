@@ -2,14 +2,31 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import "./style.css";
 import { composeApp } from "./app-root";
 import { domViewOver } from "./dom-view";
+import { EditorSource } from "./editor-source";
 import { buildFooter } from "./footer-view";
+import { RepositorySource } from "./repository-source";
+import { ResponsibilitiesSource } from "./responsibilities-source";
+import { SettingsModalSource } from "./settings-modal-source";
+import { SetupSource } from "./setup-source";
+import { WindowSource } from "./window-source";
 
 const content = document.getElementById("content") as HTMLElement;
 const footer = buildFooter(document.getElementById("footer") as HTMLElement);
 
-const domView = domViewOver(content, footer);
+const editor = new EditorSource();
 
-const app = composeApp(domView);
+const domView = domViewOver(content, footer, {
+  editor,
+  responsibilities: new ResponsibilitiesSource(),
+  window: new WindowSource(),
+});
+
+const app = composeApp(domView, {
+  repository: new RepositorySource(),
+  setup: new SetupSource(),
+  editor,
+  settings: new SettingsModalSource(),
+});
 
 document.addEventListener("keydown", (event) => {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "b") {

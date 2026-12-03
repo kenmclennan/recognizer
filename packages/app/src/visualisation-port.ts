@@ -8,6 +8,8 @@ export interface VisualisationPort {
   parse(text: string): Promise<ParsedView>;
 }
 
-export const inertVisualisation: VisualisationPort = {
-  parse: async () => ({ ok: false, reason: "no core is connected" }),
-};
+export class InertVisualisation implements VisualisationPort {
+  async parse(): Promise<ParsedView> {
+    return { ok: false, reason: "no core is connected" };
+  }
+}

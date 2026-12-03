@@ -1,13 +1,13 @@
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { TimerAwakeClock } from "recognizer";
 import { createBusyGate } from "./busy-gate";
-import { editorSource } from "./editor-source";
+import type { EditorPort } from "./editor-port";
 import type { Carried, Explorer, ScanHost } from "./explorer";
 import { NO_CHANGES, type ScanOrigin } from "./footer-scan";
 import type { FooterView } from "./footer-view";
 import { settledMessage } from "./holding-settled";
 import type { HoldingView } from "./holding-view";
-import { repositorySource } from "./repository-source";
+import type { RepositorySource } from "./repository-source";
 import { createRepositoryStateHolder } from "./repository-state-holder";
 import {
   descriptionsChanged,
@@ -25,12 +25,11 @@ import { rowSensors } from "./scan-panel-model";
 import { scanSource, setScanRepository } from "./scan-source";
 import { SensorLoading } from "./sensor-run";
 import { createSensorsSource } from "./sensors-source";
-import { settingsModalSource } from "./settings-modal-source";
+import type { SettingsModalPort } from "./settings-modal-port";
 import type { SettingsModal, SettingsModalDeps } from "./settings-modal-view";
 import type { SetupModal, SetupModalDeps } from "./setup-modal-view";
 import { doctorProblems } from "./setup-model";
-import type { DoctorRead } from "./setup-port";
-import { setupSource } from "./setup-source";
+import type { DoctorRead, SetupPort } from "./setup-port";
 import { singleFlight } from "./single-flight";
 import {
   createViewComparisons,
@@ -71,15 +70,31 @@ export type App = {
 
 export type AppTimers = { wait: (ms: number) => Promise<void> };
 
-const REAL_TIMERS: AppTimers = {
-  wait: (ms) => new Promise((resolve) => globalThis.setTimeout(resolve, ms)),
+class RealAppTimers implements AppTimers {
+  wait(ms: number): Promise<void> {
+    return new Promise((resolve) => globalThis.setTimeout(resolve, ms));
+  }
+}
+
+export type AppSources = {
+  repository: RepositorySource;
+  setup: SetupPort;
+  editor: EditorPort;
+  settings: SettingsModalPort;
 };
 
 export function composeApp(
   view: AppView,
-  timers: AppTimers = REAL_TIMERS,
+  sources: AppSources,
+  timers: AppTimers = new RealAppTimers(),
 ): App {
   const footerView = view.footer;
+  const {
+    repository: repositorySource,
+    setup: setupSource,
+    editor: editorSource,
+    settings: settingsModalSource,
+  } = sources;
 
   let explorer: Explorer | null = null;
   let folderName = "";

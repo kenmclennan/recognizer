@@ -1,6 +1,6 @@
 import { afterEach, vi } from "vitest";
 import { scaledTimeout } from "../../../tools/scripts/pool-scale.mjs";
-import type { AppView, ExplorerRequest } from "../src/app-root";
+import type { AppSources, AppView, ExplorerRequest } from "../src/app-root";
 import type { Selection } from "../src/canvas-state";
 import { openInEditor } from "../src/editor-open";
 import type { EditorPort } from "../src/editor-port";
@@ -161,6 +161,22 @@ export type RecordingView = AppView & {
   update(): Promise<boolean>;
   rows(): Promise<ReturnType<typeof rowSensors>>;
 };
+
+export async function appSources(): Promise<AppSources> {
+  const [repository, setup, editor, settings] = await Promise.all([
+    import("../src/repository-source"),
+    import("../src/setup-source"),
+    import("../src/editor-source"),
+    import("../src/settings-modal-source"),
+  ]);
+
+  return {
+    repository: new repository.RepositorySource(),
+    setup: new setup.SetupSource(),
+    editor: new editor.EditorSource(),
+    settings: new settings.SettingsModalSource(),
+  };
+}
 
 export function recordingView(editor: EditorPort): RecordingView {
   const counts: string[] = [];

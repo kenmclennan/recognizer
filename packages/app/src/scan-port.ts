@@ -57,46 +57,68 @@ export type ScanPort = {
   onRun(handler: (event: RunEvent) => void): () => void;
 };
 
-export const inertScan: ScanPort = {
-  run: async () => ({ status: "finished", exitCode: 0 }),
-  stop: async () => {},
-  answerDescribe: async () => {},
-  readCache: async () => ({ scans: [], notices: [] }),
-  readTicks: async () => ({
-    describe: false,
-    sensors: false,
-    ticked: null,
-    remembered: false,
-    suites: {},
-    folds: [],
-  }),
-  writeTicks: async () => {},
-  readDescribing: async () => ({
-    batchSize: 1,
-    confirmAboveUsd: 0,
-  }),
-  watchExternal: async () => {},
-  plan: async () => ({
-    intent: {
+export class InertScan implements ScanPort {
+  async run(): Promise<ScanRunResult> {
+    return { status: "finished", exitCode: 0 };
+  }
+
+  async stop(): Promise<void> {}
+
+  async answerDescribe(): Promise<void> {}
+
+  async readCache(): Promise<ScanReport> {
+    return { scans: [], notices: [] };
+  }
+
+  async readTicks(): Promise<StoredTicks> {
+    return {
       describe: false,
-      describeAll: false,
-      sense: [],
-      modules: null,
-    },
-    dropped: [],
-    modules: 0,
-    idle: true,
-    work: {},
-    gaps: {},
-    never: [],
-    missed: [],
-  }),
-  estimate: async () => ({
-    lastRun: null,
-    describeRateMs: null,
-    parts: [],
-  }),
-  changeTicks: async (ticks, changes) =>
-    TickSelection.of(ticks).afterChanges(changes).ticks,
-  onRun: () => () => {},
-};
+      sensors: false,
+      ticked: null,
+      remembered: false,
+      suites: {},
+      folds: [],
+    };
+  }
+
+  async writeTicks(): Promise<void> {}
+
+  async readDescribing(): Promise<DescribingSettings> {
+    return { batchSize: 1, confirmAboveUsd: 0 };
+  }
+
+  async watchExternal(): Promise<void> {}
+
+  async plan(): Promise<ScanPlanView> {
+    return {
+      intent: {
+        describe: false,
+        describeAll: false,
+        sense: [],
+        modules: null,
+      },
+      dropped: [],
+      modules: 0,
+      idle: true,
+      work: {},
+      gaps: {},
+      never: [],
+      missed: [],
+    };
+  }
+
+  async estimate(): Promise<EstimateAnswer> {
+    return { lastRun: null, describeRateMs: null, parts: [] };
+  }
+
+  async changeTicks(
+    ticks: ScanTicks,
+    changes: TickChange[],
+  ): Promise<ScanTicks> {
+    return TickSelection.of(ticks).afterChanges(changes).ticks;
+  }
+
+  onRun(): () => void {
+    return () => {};
+  }
+}

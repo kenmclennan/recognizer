@@ -169,35 +169,63 @@ export const NO_INPUTS: SensorInputs = {
   refused: [],
 };
 
-export const inertSensors: SensorsPort = {
-  readResults: async () => ({
-    findings: { files: [], refused: [] },
-    overlays: { files: [], refused: [] },
-    documentOrder: [],
-    standing: {},
-    folders: {},
-    selections: new SelectionTally().standings(),
-    refusals: {},
-    freshness: {},
-    lastRun: null,
-  }),
-  readTestsHash: async () => null,
-  clearResults: async () => {},
-  inputs: async () => NO_INPUTS,
-  sensorList: async () => ({
-    status: "unavailable",
-    reason: "the installed sensors are not available",
-  }),
-  rows: async () => ({}),
-  held: async () => [],
-  unreadable: async () => ({}),
-  rereadSensors: async () => {},
-  describer: async () => ({
-    status: "unavailable",
-    reason: "the describer is not available",
-  }),
-  plannedWork: async () => null,
-};
+export class InertSensors implements SensorsPort {
+  async readResults(): Promise<StoredResults> {
+    return {
+      findings: { files: [], refused: [] },
+      overlays: { files: [], refused: [] },
+      documentOrder: [],
+      standing: {},
+      folders: {},
+      selections: new SelectionTally().standings(),
+      refusals: {},
+      freshness: {},
+      lastRun: null,
+    };
+  }
+
+  async readTestsHash(): Promise<string | null> {
+    return null;
+  }
+
+  async clearResults(): Promise<void> {}
+
+  async inputs(): Promise<SensorInputs> {
+    return NO_INPUTS;
+  }
+
+  async sensorList(): Promise<InstalledSensors> {
+    return {
+      status: "unavailable",
+      reason: "the installed sensors are not available",
+    };
+  }
+
+  async rows(): Promise<Record<string, SensorRowState>> {
+    return {};
+  }
+
+  async held(): Promise<string[]> {
+    return [];
+  }
+
+  async unreadable(): Promise<Record<string, string>> {
+    return {};
+  }
+
+  async rereadSensors(): Promise<void> {}
+
+  async describer(): Promise<DescriberInEffect> {
+    return {
+      status: "unavailable",
+      reason: "the describer is not available",
+    };
+  }
+
+  async plannedWork(): Promise<PlannedWork | null> {
+    return null;
+  }
+}
 
 export { scansCommit };
 

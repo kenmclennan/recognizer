@@ -3,7 +3,7 @@ import type { Member } from "../../member.js";
 import type { Repository } from "../../repository.js";
 import type { LanguageBehaviour } from "../language-behaviour.value-object.js";
 import { PolicyCheck } from "../policy-check.value-object.js";
-import { PolicyRule } from "../policy-rule.value-object.js";
+import { type PolicyRule, PolicyRules } from "../policy-rule.value-object.js";
 import { Warning } from "../warning.entity.js";
 import { EntryPointSpecification } from "./entry-point.specification.js";
 import { TestImporters } from "./test-importers.value-object.js";
@@ -30,7 +30,7 @@ export class UnusedExportFindings {
     const used = this.usedNames([...edges, ...declarations]);
     const viaExpect = this.usedThroughExpect(ids, used);
     const entry = new EntryPointSpecification(
-      PolicyRule.entries(policy),
+      new PolicyRules(policy).entries(),
       entryPoints,
       this.behaviour,
     );

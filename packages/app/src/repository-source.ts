@@ -1,14 +1,29 @@
 import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { ScanOrigin } from "./footer-scan";
 
-export const repositorySource = {
-  windowFolder: () => invoke<string | null>("window_folder"),
-  adoptScan: () => invoke<ScanOrigin>("adopt_scan"),
-  chooseFolder: () => invoke<void>("choose_folder"),
-  onFolderAssigned: (run: () => void) => listen("folder-assigned", () => run()),
-  onRescan: (run: () => void) => listen("rescan", () => run()),
-  onOpenSettings: (run: () => void) => listen("open-settings", () => run()),
-};
+export class RepositorySource {
+  windowFolder(): Promise<string | null> {
+    return invoke<string | null>("window_folder");
+  }
 
-export type RepositorySource = typeof repositorySource;
+  adoptScan(): Promise<ScanOrigin> {
+    return invoke<ScanOrigin>("adopt_scan");
+  }
+
+  chooseFolder(): Promise<void> {
+    return invoke<void>("choose_folder");
+  }
+
+  onFolderAssigned(run: () => void): Promise<UnlistenFn> {
+    return listen("folder-assigned", () => run());
+  }
+
+  onRescan(run: () => void): Promise<UnlistenFn> {
+    return listen("rescan", () => run());
+  }
+
+  onOpenSettings(run: () => void): Promise<UnlistenFn> {
+    return listen("open-settings", () => run());
+  }
+}

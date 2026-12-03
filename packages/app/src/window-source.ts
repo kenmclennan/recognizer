@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { WindowPort } from "./window-port";
+import type { DriveHandler, WindowPort } from "./window-port";
 
 type DriveEvent = {
   request: number;
@@ -10,10 +10,12 @@ type DriveEvent = {
   by: string;
 };
 
-export const windowSource: WindowPort = {
-  publish: (text) =>
-    invoke<void>("publish_window_state", { state: JSON.parse(text) }),
-  onDrive(handler) {
+export class WindowSource implements WindowPort {
+  publish(text: string): Promise<void> {
+    return invoke<void>("publish_window_state", { state: JSON.parse(text) });
+  }
+
+  onDrive(handler: DriveHandler): () => void {
     const stop = listen<DriveEvent>("window-drive", async (event) => {
       const { request, action, args, options, by } = event.payload;
       const answer = await handler({ action, args, options, by });
@@ -31,5 +33,5 @@ export const windowSource: WindowPort = {
     });
 
     return () => void stop.then((unlisten) => unlisten());
-  },
-};
+  }
+}

@@ -68,36 +68,81 @@ export type ViewsPort = {
   author(): Promise<string>;
 };
 
-export const inertViews: ViewsPort = {
-  remove: async () => {},
-  changeRange: async () => null,
-  recent: async () => [],
-  recordOpened: async () => {},
-  list: async () => ({ views: [], refused: [] }),
-  save: async () => "",
-  rename: async () => {},
-  link: async (name) => name,
-  renamesSince: async () => [],
-  staleness: async () => ({
-    missing: [],
-    changed: null,
-    newlyRelevant: null,
-    unavailable: "no repository is open",
-    stale: true,
-  }),
-  rangeMembers: async () => ({ ok: false, reason: "no repository is open" }),
-  drawn: async () => ({ ok: false, reason: "no repository is open" }),
-  classificationOf: async (_, changes) => ({
-    added: [],
-    modified: [],
-    renamed: [],
-    removed: [],
-    elsewhere: changes.map(({ path }) => path),
-  }),
-  takePendingView: async () => null,
-  copy: async () => {},
-  onChanged: () => () => {},
-  author: async () => "Me",
-};
+export class InertViews implements ViewsPort {
+  async remove(): Promise<void> {}
+
+  async changeRange(): Promise<ChangeRange | null> {
+    return null;
+  }
+
+  async recent(): Promise<string[]> {
+    return [];
+  }
+
+  async recordOpened(): Promise<void> {}
+
+  async list(): Promise<ViewListing> {
+    return { views: [], refused: [] };
+  }
+
+  async save(): Promise<string> {
+    return "";
+  }
+
+  async rename(): Promise<void> {}
+
+  async link(name: string): Promise<string> {
+    return name;
+  }
+
+  async renamesSince(): Promise<{ from: string; to: string }[]> {
+    return [];
+  }
+
+  async staleness(): Promise<ViewStaleness> {
+    return {
+      missing: [],
+      changed: null,
+      newlyRelevant: null,
+      unavailable: "no repository is open",
+      stale: true,
+    };
+  }
+
+  async rangeMembers(): Promise<ReadOutcome<RangeMembers>> {
+    return { ok: false, reason: "no repository is open" };
+  }
+
+  async drawn(): Promise<ReadOutcome<DrawnChange>> {
+    return { ok: false, reason: "no repository is open" };
+  }
+
+  async classificationOf(
+    _marked: MarkedFile[],
+    changes: RangeChange[],
+  ): Promise<Classification> {
+    return {
+      added: [],
+      modified: [],
+      renamed: [],
+      removed: [],
+      elsewhere: changes.map(({ path }) => path),
+    };
+  }
+
+  async takePendingView(): Promise<string | null> {
+    return null;
+  }
+
+  async copy(): Promise<void> {}
+
+  onChanged(): () => void {
+    return () => {};
+  }
+
+  async author(): Promise<string> {
+    return "Me";
+  }
+}
 
 export const DRAFT_VIEW = "(unsaved)";

@@ -1,4 +1,4 @@
-import { PolicyRule, type PolicyRuleFields } from "@recognizer/core";
+import { type PolicyRuleFields, PolicyRules } from "@recognizer/core";
 import { invoke } from "@tauri-apps/api/core";
 import type { PlannedWork } from "./estimate-text";
 import type { RepositoryStateHolder } from "./repository-state-holder";
@@ -48,7 +48,7 @@ export function createSensorsSource(deps: SensorsSourceDeps): SensorsPort {
         policy:
           read.policy === null
             ? null
-            : read.policy.map((rule) => PolicyRule.of(rule)),
+            : [...PolicyRules.fromFields(read.policy).rules],
       };
     },
     sensorList: async () => installedSensorsOf(await deps.state.latest()),

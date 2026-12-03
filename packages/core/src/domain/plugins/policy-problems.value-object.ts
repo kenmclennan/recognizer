@@ -1,4 +1,7 @@
-import { PolicyRule } from "../analysis/policy-rule.value-object.js";
+import {
+  type PolicyRule,
+  PolicyRules,
+} from "../analysis/policy-rule.value-object.js";
 import { compileGlob } from "../glob.js";
 import type { Repository } from "../repository.js";
 
@@ -17,8 +20,9 @@ export class PolicyProblems {
   ) {}
 
   found(): PolicyProblem[] {
-    const entryRules = PolicyRule.entries(this.policy);
-    const forbidRules = PolicyRule.forbids(this.policy);
+    const rules = new PolicyRules(this.policy);
+    const entryRules = rules.entries();
+    const forbidRules = rules.forbids();
 
     if (entryRules.length === 0 && forbidRules.length === 0) {
       return [];

@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { PolicyCheck, PolicyRule } from "../../src/index.js";
+import {
+  ForbidRule,
+  IgnoreRule,
+  PolicyCheck,
+  type PolicyRule,
+} from "../../src/index.js";
 import { edge, repositoryWith } from "../fakes/dependency-of.js";
 
 const forbid = (pattern: string, from: string, to: string): PolicyRule =>
-  PolicyRule.of({
-    type: "forbid",
+  new ForbidRule({
     pattern,
     from: [from],
     to: [to],
@@ -44,7 +48,7 @@ describe("Repository.violations", () => {
     );
     const rules: PolicyRule[] = [
       forbid("a/** -> b/**", "a/**", "b/**"),
-      PolicyRule.of({ type: "ignore", glob: "b/**" }),
+      new IgnoreRule({ glob: "b/**" }),
     ];
 
     expect(repository.dependencies).toHaveLength(1);

@@ -1,20 +1,30 @@
 import type { AppView } from "./app-root";
 import { commitsSource } from "./commits-source";
-import { editorSource } from "./editor-source";
+import type { EditorPort } from "./editor-port";
 import { showEmpty } from "./empty-view";
 import { showExplorer } from "./explorer";
 import type { FooterView } from "./footer-view";
 import { showHolding } from "./holding-view";
 import { showMessage } from "./message-view";
-import { responsibilitiesSource } from "./responsibilities-source";
+import type { ResponsibilitiesPort } from "./responsibilities-port";
 import { showOpen } from "./scan-open-view";
 import { openSettingsModal } from "./settings-modal-view";
 import { openSetupModal } from "./setup-modal-view";
 import { viewsSource } from "./views-source";
 import { createVisualisationSource } from "./visualisation-source";
-import { windowSource } from "./window-source";
+import type { WindowPort } from "./window-port";
 
-export function domViewOver(content: HTMLElement, footer: FooterView): AppView {
+export type ViewSources = {
+  editor: EditorPort;
+  responsibilities: ResponsibilitiesPort;
+  window: WindowPort;
+};
+
+export function domViewOver(
+  content: HTMLElement,
+  footer: FooterView,
+  sources: ViewSources,
+): AppView {
   return {
     footer,
     clear: () => content.replaceChildren(),
@@ -33,9 +43,9 @@ export function domViewOver(content: HTMLElement, footer: FooterView): AppView {
         request.carried,
         undefined,
         localStorage,
-        editorSource,
-        responsibilitiesSource,
-        windowSource,
+        sources.editor,
+        sources.responsibilities,
+        sources.window,
         request.scanHost,
         (id) => footer.withdraw(id),
         request.onKeys,

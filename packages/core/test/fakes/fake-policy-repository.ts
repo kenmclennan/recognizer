@@ -1,10 +1,13 @@
 import { createHash } from "node:crypto";
 import {
+  EntryRule,
+  ForbidRule,
+  IgnoreRule,
   InvalidRequest,
   PolicyFile,
   type PolicyPath,
   type PolicyRepository,
-  PolicyRule,
+  type PolicyRule,
   type RepositoryRoot,
 } from "../../src/index.js";
 
@@ -77,11 +80,11 @@ export class FakePolicyRepository implements PolicyRepository {
     const rules: PolicyRule[] = [];
 
     for (const glob of list(document.ignore)) {
-      rules.push(PolicyRule.of({ type: "ignore", glob: text(glob, "ignore") }));
+      rules.push(new IgnoreRule({ glob: text(glob, "ignore") }));
     }
 
     for (const glob of list(document.entry)) {
-      rules.push(PolicyRule.of({ type: "entry", glob: text(glob, "entry") }));
+      rules.push(new EntryRule({ glob: text(glob, "entry") }));
     }
 
     for (const entry of list(document.forbid)) {
@@ -90,8 +93,7 @@ export class FakePolicyRepository implements PolicyRepository {
       const toGlobs = list(to).map((glob) => text(glob, "forbid to"));
 
       rules.push(
-        PolicyRule.of({
-          type: "forbid",
+        new ForbidRule({
           pattern: `${fromGlobs.join(",")} -> ${toGlobs.join(",")}`,
           from: fromGlobs,
           to: toGlobs,

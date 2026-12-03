@@ -1,4 +1,7 @@
-import { PolicyRule } from "../../../domain/analysis/policy-rule.value-object.js";
+import {
+  type PolicyRule,
+  PolicyRules,
+} from "../../../domain/analysis/policy-rule.value-object.js";
 import { PolicyDocument } from "../../../domain/configuration/policy-document.entity.js";
 import { RetiredKeys } from "../../../domain/configuration/retired-keys.specification.js";
 import { PolicyProblems } from "../../../domain/plugins/policy-problems.value-object.js";
@@ -55,10 +58,10 @@ export class PolicyAreaService {
     }
 
     const policy = facts.parsed.rules;
+    const rules = new PolicyRules(policy);
 
     if (
-      (PolicyRule.entries(policy).length === 0 &&
-        PolicyRule.forbids(policy).length === 0) ||
+      (rules.entries().length === 0 && rules.forbids().length === 0) ||
       languages.length === 0
     ) {
       return [];

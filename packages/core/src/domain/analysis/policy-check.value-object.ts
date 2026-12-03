@@ -2,7 +2,7 @@ import { type Dependency, Library } from "../dependency.js";
 import type { Repository } from "../repository.js";
 import { sealedGroups } from "../sealed-hierarchy.js";
 import { strongComponents } from "../strong-components.js";
-import { PolicyRule } from "./policy-rule.value-object.js";
+import { type PolicyRule, PolicyRules } from "./policy-rule.value-object.js";
 import { Violation, type ViolationDependency } from "./violation.entity.js";
 import { Warning } from "./warning.entity.js";
 
@@ -19,7 +19,7 @@ export class PolicyCheck {
   ) {}
 
   keptGraph(): KeptGraph {
-    const ignores = PolicyRule.ignores(this.rules);
+    const ignores = new PolicyRules(this.rules).ignores();
     const dropped = (id: string) =>
       !Library.owns(id) && ignores.some((rule) => rule.ignores(id));
 
@@ -50,7 +50,7 @@ export class PolicyCheck {
   }
 
   violations(): Violation[] {
-    const forbids = PolicyRule.forbids(this.rules);
+    const forbids = new PolicyRules(this.rules).forbids();
     const { edges } = this.keptGraph();
     const found = new Map<
       string,

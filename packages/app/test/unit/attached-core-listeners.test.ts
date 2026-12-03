@@ -2,12 +2,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import { attachedCoreListeners, bridge, disposeRoots } from "../app-harness";
 
 async function sources() {
-  const { setupSource } = await import("../../src/setup-source");
+  const { SetupSource } = await import("../../src/setup-source");
   const { getCurrentWebviewWindow } = await import(
     "@tauri-apps/api/webviewWindow"
   );
 
-  return { setupSource, getCurrentWebviewWindow };
+  return { setupSource: new SetupSource(), getCurrentWebviewWindow };
 }
 
 function held() {

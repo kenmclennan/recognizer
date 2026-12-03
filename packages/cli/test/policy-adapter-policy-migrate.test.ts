@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { OrphanFindings, PolicyRule } from "@recognizer/core";
+import { OrphanFindings, PolicyRules } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { check, parsePolicy } from "../src/index.js";
@@ -92,7 +92,7 @@ async function migrated(text: string): Promise<string> {
 function globMatches(glob: string, id: string): boolean {
   const policy = parsePolicy(`entry: ['${glob}']\n`);
 
-  return PolicyRule.entries(policy).some((rule) => rule.marks(id));
+  return new PolicyRules(policy).entries().some((rule) => rule.marks(id));
 }
 
 function oldTriples(text: string, edges: [string, string][]): string[] {
