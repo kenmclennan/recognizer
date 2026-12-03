@@ -9,6 +9,7 @@ import {
   InstalledSensors,
   RegisteredSensors,
 } from "../../../domain/plugins/installed-sensors.value-object.js";
+import { Plugin } from "../../../domain/plugins/plugin.entity.js";
 import type {
   PluginFact,
   PluginSpec,
@@ -16,7 +17,6 @@ import type {
 import {
   MANIFEST_TIMEOUT_MS,
   type ManifestRead,
-  PluginManifest,
 } from "../../../domain/plugins/plugin-manifest.value-object.js";
 import type { PluginPorts } from "../../../domain/plugins/plugin-ports.port.js";
 import { PluginProgram } from "../../../domain/plugins/plugin-program.value-object.js";
@@ -95,11 +95,7 @@ export class DiagnoseSetupUseCase implements DiagnoseSetup {
       return { status: "missing" };
     }
 
-    const read = PluginManifest.interpret(
-      words.join(" "),
-      run,
-      this.ports.validators,
-    );
+    const read = Plugin.interpret(words.join(" "), run, this.ports.validators);
 
     return read.ok
       ? { status: "read", read }

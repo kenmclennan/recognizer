@@ -1,6 +1,7 @@
 import { DESCRIBER_RUN_WORDS } from "../../../domain/describing/describer-run-words.value-object.js";
 import { joinPath } from "../../../domain/path.js";
 import { EVENT_PREFIX } from "../../../domain/plugin-event.js";
+import { Plugin } from "../../../domain/plugins/plugin.entity.js";
 import {
   PluginCheck,
   type PluginCheckOptions,
@@ -11,7 +12,6 @@ import {
   type LeftDocument,
   type Manifest,
   OPEN_RUN_LIMIT_MS,
-  PluginManifest,
 } from "../../../domain/plugins/plugin-manifest.value-object.js";
 import type { PluginPorts } from "../../../domain/plugins/plugin-ports.port.js";
 import type { ProgramRun } from "../../../domain/plugins/programs.port.js";
@@ -61,23 +61,24 @@ export class PluginVerbChecksService {
       return checks.map((check) => check.needsManifest());
     }
 
-    const workspace = this.workspace(manifest, options);
+    const plugin = new Plugin(manifest);
+    const workspace = this.workspace(plugin, options);
 
     if (typeof workspace === "string") {
       return checks.map((check) => check.fail(workspace));
     }
 
     try {
-      const verb = this.runVerb(command, manifest, workspace, options);
+      const verb = this.runVerb(command, plugin, workspace, options);
 
       return [
-        this.checkVerb(command, manifest, workspace),
+        this.checkVerb(command, plugin, workspace),
         this.guideVerb(command, workspace),
         verb.checked,
         verb.result === null
           ? new PluginCheck("events").ok()
           : this.events(verb.result).verdict().result("events"),
-        await this.stop(command, manifest, workspace, options),
+        await this.stop(command, plugin, workspace, options),
       ];
     } finally {
       workspace.cleanup();
@@ -86,20 +87,19 @@ export class PluginVerbChecksService {
 
   async stop(
     command: string,
-    manifest: Manifest,
+    plugin: Plugin,
     workspace: PluginWorkspace,
     options: PluginCheckOptions,
   ): Promise<PluginCheckResult> {
     const check = new PluginCheck("stop");
     const outputFile = joinPath(workspace.output, "stop.json");
-    const entity = new PluginManifest(manifest);
-    const args = entity.runArguments(
+    const args = plugin.runArguments(
       workspace,
       outputFile,
       options.request,
       DESCRIBER_RUN_WORDS,
     );
-    const noDefault = entity.noDefaultProblem(
+    const noDefault = plugin.noDefaultProblem(
       options.request,
       DESCRIBER_RUN_WORDS,
     );
@@ -152,11 +152,11 @@ export class PluginVerbChecksService {
     cancelFirstEvent();
 
     const verdict = (run: ProgramRun, wasSent: boolean) =>
-      entity
+      plugin
         .stopVerdict(
           run,
           wasSent,
-          () => this.leftDocument(manifest, outputFile),
+          () => this.leftDocument(plugin, outputFile),
           this.events(run),
         )
         .result("stop");
@@ -188,7 +188,7 @@ export class PluginVerbChecksService {
   }
 
   private workspace(
-    manifest: Manifest,
+    plugin: Plugin,
     options: PluginCheckOptions,
   ): PluginWorkspace | string {
     const { sandbox } = this.ports;
@@ -217,7 +217,7 @@ export class PluginVerbChecksService {
       sandbox.removeDir(output);
     };
 
-    for (const extension of new PluginManifest(manifest).sampleExtensions()) {
+    for (const extension of plugin.sampleExtensions()) {
       sandbox.writeFile(joinPath(repository, `sample${extension}`), "\n");
     }
 
@@ -260,23 +260,23 @@ export class PluginVerbChecksService {
 
   private checkVerb(
     command: string,
-    manifest: Manifest,
+    plugin: Plugin,
     workspace: PluginWorkspace,
   ): PluginCheckResult {
     const check = new PluginCheck("check-verb");
 
-    if (!manifest.check) {
+    if (!plugin.declaresCheck()) {
       return check.result("ok", "declares no check");
     }
 
-    const checkArgs =
-      manifest.kind === "sensor"
-        ? ["check", "--repository", workspace.repository]
-        : ["check"];
-    const run = this.ports.programs.run(command, checkArgs, {
-      cwd: workspace.repository,
-      timeoutMs: OPEN_RUN_LIMIT_MS,
-    });
+    const run = this.ports.programs.run(
+      command,
+      plugin.checkArguments(workspace.repository),
+      {
+        cwd: workspace.repository,
+        timeoutMs: OPEN_RUN_LIMIT_MS,
+      },
+    );
 
     if (!run.started || run.status !== 0) {
       return check.fail(`check exited ${run.status ?? "without a status"}`);
@@ -313,20 +313,19 @@ export class PluginVerbChecksService {
 
   private runVerb(
     command: string,
-    manifest: Manifest,
+    plugin: Plugin,
     workspace: PluginWorkspace,
     options: PluginCheckOptions,
   ): VerbRun {
     const check = new PluginCheck("run-verb");
     const outputFile = joinPath(workspace.output, "document.json");
-    const entity = new PluginManifest(manifest);
-    const args = entity.runArguments(
+    const args = plugin.runArguments(
       workspace,
       outputFile,
       options.request,
       DESCRIBER_RUN_WORDS,
     );
-    const noDefault = entity.noDefaultProblem(
+    const noDefault = plugin.noDefaultProblem(
       options.request,
       DESCRIBER_RUN_WORDS,
     );
@@ -344,7 +343,7 @@ export class PluginVerbChecksService {
 
     const run = this.ports.programs.run(command, args, {
       cwd: workspace.repository,
-      timeoutMs: entity.runLimitMs(),
+      timeoutMs: plugin.runLimitMs(),
     });
 
     if (!run.started) {
@@ -369,7 +368,7 @@ export class PluginVerbChecksService {
       };
     }
 
-    if (manifest.kind === "describer") {
+    if (!plugin.writesDocument()) {
       return {
         result: run,
         checked:
@@ -379,7 +378,7 @@ export class PluginVerbChecksService {
       };
     }
 
-    const problem = this.documentProblem(manifest, outputFile);
+    const problem = this.documentProblem(plugin, outputFile);
 
     return {
       result: run,
@@ -397,8 +396,8 @@ export class PluginVerbChecksService {
     );
   }
 
-  private documentProblem(manifest: Manifest, file: string): string | null {
-    const left = this.leftDocument(manifest, file);
+  private documentProblem(plugin: Plugin, file: string): string | null {
+    const left = this.leftDocument(plugin, file);
 
     if (left.state === "absent") {
       return "wrote no document";
@@ -409,7 +408,7 @@ export class PluginVerbChecksService {
       : null;
   }
 
-  private leftDocument(manifest: Manifest, file: string): LeftDocument {
+  private leftDocument(plugin: Plugin, file: string): LeftDocument {
     const { sandbox, validators } = this.ports;
 
     if (!sandbox.exists(file)) {
@@ -430,10 +429,7 @@ export class PluginVerbChecksService {
       return { state: "invalid", message: "it is not valid JSON" };
     }
 
-    const invalid =
-      manifest.kind === "scanner"
-        ? validators.scan(read.document)
-        : validators.findings(read.document, { name: manifest.name });
+    const invalid = plugin.documentProblem(read.document, validators);
 
     return invalid === null
       ? { state: "valid", document: read.document as Record<string, unknown> }

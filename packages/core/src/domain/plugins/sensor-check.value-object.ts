@@ -1,5 +1,4 @@
 import type { DocumentParser } from "./document-validators.port.js";
-import { SensorCommand } from "./sensor-command.value-object.js";
 
 export interface SensorGap {
   readonly code: string;
@@ -130,87 +129,5 @@ export class SensorAnswer {
           reusable: work.reusable,
         }
       : undefined;
-  }
-}
-
-export class SensorCheck {
-  readonly command: SensorCommand;
-
-  constructor(private readonly sensor: CheckableSensor) {
-    this.command = new SensorCommand(sensor.command);
-  }
-
-  checkable(): boolean {
-    return this.command.checkable(this.sensor.manifest);
-  }
-
-  unchecked(): SensorReport {
-    return this.ready(false);
-  }
-
-  undemanded(): SensorReport {
-    return this.ready(true);
-  }
-
-  notInstalled(): SensorReport {
-    return {
-      name: this.sensor.name,
-      ready: false,
-      checked: true,
-      gaps: [
-        {
-          code: "sensors-missing",
-          suite: null,
-          line: this.command.notInstalled(),
-        },
-      ],
-      notes: [],
-    };
-  }
-
-  unanswered(why: string): SensorReport {
-    return {
-      name: this.sensor.name,
-      ready: false,
-      checked: true,
-      gaps: [
-        {
-          code: "check-failed",
-          suite: null,
-          line: `the readiness check of ${this.sensor.name} did not answer: ${why}`,
-        },
-      ],
-      notes: [],
-    };
-  }
-
-  answered(answer: SensorAnswer): SensorReport {
-    return {
-      name: this.sensor.name,
-      ready: answer.gaps.length === 0,
-      checked: true,
-      gaps: answer.gaps,
-      notes: answer.notes,
-      ...(answer.work === undefined ? {} : { work: answer.work }),
-    };
-  }
-
-  failure(stderr: string, fallback: string): string {
-    return (
-      stderr
-        .split("\n")
-        .map((line) => line.trim())
-        .find((line) => line !== "") ?? fallback
-    );
-  }
-
-  private ready(checked: boolean): SensorReport {
-    return {
-      name: this.sensor.name,
-      ready: true,
-      checked,
-      gaps: [],
-      notes: [],
-    };
   }
 }

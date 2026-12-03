@@ -2,6 +2,7 @@ import { join } from "node:path";
 import {
   CheckPluginUseCase,
   type Manifest,
+  Plugin,
   type PluginCheckOptions,
   type PluginCheckResult,
   PluginVerbChecksService,
@@ -28,7 +29,7 @@ const stopResult = (
 ) =>
   new PluginVerbChecksService(pluginPorts(io)).stop(
     command,
-    manifest,
+    new Plugin(manifest),
     workspace,
     options,
   );

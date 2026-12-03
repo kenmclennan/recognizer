@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import {
   type LeftDocument,
   type Manifest,
+  Plugin,
   PluginEvents,
-  PluginManifest,
 } from "../../src/index.js";
 import { FakeDocumentValidators } from "../fakes/fake-document-validators.js";
 
@@ -30,7 +30,7 @@ const withSettings = (settings: unknown[], extra: object = {}): Manifest =>
     ...extra,
   }) as Manifest;
 
-describe("PluginManifest", () => {
+describe("Plugin", () => {
   it("passes the manifest protocol to the sentence check", () => {
     const base = sensor();
     const [first] = base.findings as NonNullable<Manifest["findings"]>;
@@ -42,7 +42,7 @@ describe("PluginManifest", () => {
       },
     };
     const at = (protocol: number) =>
-      new PluginManifest({
+      new Plugin({
         ...base,
         protocol,
         findings: [counted],
@@ -54,14 +54,12 @@ describe("PluginManifest", () => {
   });
 
   it("passes_a_command_named_for_its_kind_and_name", () => {
-    expect(
-      new PluginManifest(sensor()).namingProblem(`/opt/bin/${SENSE}`),
-    ).toBeNull();
+    expect(new Plugin(sensor()).namingProblem(`/opt/bin/${SENSE}`)).toBeNull();
   });
 
   it("names_a_command_that_does_not_match", () => {
     expect(
-      new PluginManifest(sensor()).namingProblem(
+      new Plugin(sensor()).namingProblem(
         `/opt/bin/${["recognizer", "scan", "crap"].join("-")}`,
       ),
     ).toBe(
@@ -71,40 +69,38 @@ describe("PluginManifest", () => {
 
   it("passes_the_current_protocol", () => {
     expect(
-      new PluginManifest({ ...sensor(), protocol: 3 }).protocolProblem(3),
+      new Plugin({ ...sensor(), protocol: 3 }).protocolProblem(3),
     ).toBeNull();
   });
 
   it("warns_on_the_previous_protocol", () => {
     const manifest = { ...sensor(), protocol: 2 };
-    const problem = new PluginManifest(manifest).protocolProblem(3);
+    const problem = new Plugin(manifest).protocolProblem(3);
 
     expect(problem).toEqual({
       severity: "warn",
       reason: `crap speaks protocol 2, the previous one (current is 3); upgrade it: ${manifest.install}`,
     });
     expect(
-      new PluginManifest({ ...sensor(), protocol: 1 }).protocolProblem(2)
-        ?.severity,
+      new Plugin({ ...sensor(), protocol: 1 }).protocolProblem(2)?.severity,
     ).toBe("warn");
   });
 
   it("fails_an_unsupported_protocol", () => {
     const manifest = { ...sensor(), protocol: 1 };
 
-    expect(new PluginManifest(manifest).protocolProblem(3)).toEqual({
+    expect(new Plugin(manifest).protocolProblem(3)).toEqual({
       severity: "fail",
       reason: `crap speaks protocol 1, which this recognizer (protocol 3) does not support; fix: ${manifest.install}`,
     });
     expect(
-      new PluginManifest({ ...sensor(), protocol: 0 }).protocolProblem(1)
-        ?.severity,
+      new Plugin({ ...sensor(), protocol: 0 }).protocolProblem(1)?.severity,
     ).toBe("fail");
   });
 
   it("folder granularity needs protocol 6", () => {
     const withFolder = (protocol: number) =>
-      new PluginManifest({
+      new Plugin({
         ...sensor(),
         protocol,
         metrics: [{ name: "folder_modules", granularity: "folder" }],
@@ -115,7 +111,7 @@ describe("PluginManifest", () => {
     );
     expect(withFolder(6).folderGranularityProblem()).toBeNull();
     expect(
-      new PluginManifest({
+      new Plugin({
         ...sensor(),
         protocol: 5,
         metrics: [
@@ -139,7 +135,7 @@ describe("PluginManifest", () => {
         parts: [[{ text: "{evidence.measures.complexity|nope}" }]],
       },
     };
-    const problems = new PluginManifest({
+    const problems = new Plugin({
       ...base,
       findings: [good, bad],
     } as Manifest).sentenceProblems();
@@ -163,7 +159,7 @@ describe("PluginManifest", () => {
         },
       ],
     } as unknown as Manifest;
-    const problems = new PluginManifest(manifest).grammarProblems();
+    const problems = new Plugin(manifest).grammarProblems();
 
     expect(problems).toHaveLength(2);
     expect(problems[0]).toBe(
@@ -176,7 +172,7 @@ describe("PluginManifest", () => {
 
   it("reports_limit_problems", () => {
     const expectOne = (manifest: Manifest, message: string) => {
-      const problems = new PluginManifest(manifest).limitProblems();
+      const problems = new Plugin(manifest).limitProblems();
 
       expect(problems).toHaveLength(1);
       expect(problems[0]).toBe(message);
@@ -228,7 +224,7 @@ describe("PluginManifest", () => {
 
   it("reports_placeholder_problems", () => {
     const expectOne = (manifest: Manifest, message: string) => {
-      const problems = new PluginManifest(manifest).placeholderProblems();
+      const problems = new Plugin(manifest).placeholderProblems();
 
       expect(problems).toHaveLength(1);
       expect(problems[0]).toBe(message);
@@ -267,7 +263,7 @@ describe("PluginManifest", () => {
   });
 
   it("reports_nothing_for_the_committed_sensor_example", () => {
-    const manifest = new PluginManifest(sensor());
+    const manifest = new Plugin(sensor());
 
     expect(manifest.sentenceProblems()).toEqual([]);
     expect(manifest.grammarProblems()).toEqual([]);
@@ -308,23 +304,13 @@ describe("PluginManifest", () => {
 
     it("builds_the_scanner_run_arguments", () => {
       expect(
-        new PluginManifest(scanner()).runArguments(
-          target,
-          "/out",
-          undefined,
-          WORDS,
-        ),
+        new Plugin(scanner()).runArguments(target, "/out", undefined, WORDS),
       ).toEqual(["run", "/repo", "--output", "/out", "--commit", "abc"]);
     });
 
     it("builds_the_sensor_run_arguments", () => {
       expect(
-        new PluginManifest(sensor()).runArguments(
-          target,
-          "/out",
-          undefined,
-          WORDS,
-        ),
+        new Plugin(sensor()).runArguments(target, "/out", undefined, WORDS),
       ).toEqual([
         "run",
         "--repository",
@@ -337,7 +323,7 @@ describe("PluginManifest", () => {
     });
 
     it("builds_the_describer_run_arguments_from_the_published_model", () => {
-      const args = new PluginManifest(describer()).runArguments(
+      const args = new Plugin(describer()).runArguments(
         target,
         "/out",
         "req.json",
@@ -353,7 +339,7 @@ describe("PluginManifest", () => {
       const effort = { key: "effort", scope: "machine", default: "low" };
 
       expect(
-        new PluginManifest({
+        new Plugin({
           ...manifest,
           settings: [...manifest.settings, effort],
         }).runArguments(target, "/out", "req.json", [
@@ -373,7 +359,7 @@ describe("PluginManifest", () => {
         "req.json",
       ]);
       expect(
-        new PluginManifest(describer()).noDefaultProblem("req.json", [
+        new Plugin(describer()).noDefaultProblem("req.json", [
           "run",
           "{effort}",
         ]),
@@ -382,38 +368,28 @@ describe("PluginManifest", () => {
 
     it("has_no_run_arguments_for_a_describer_without_a_request_or_a_model", () => {
       expect(
-        new PluginManifest(describer()).runArguments(
-          target,
-          "/out",
-          undefined,
-          WORDS,
-        ),
+        new Plugin(describer()).runArguments(target, "/out", undefined, WORDS),
       ).toBeNull();
       expect(
-        new PluginManifest(noModel()).runArguments(
-          target,
-          "/out",
-          "req.json",
-          WORDS,
-        ),
+        new Plugin(noModel()).runArguments(target, "/out", "req.json", WORDS),
       ).toBeNull();
     });
 
     it("refuses_a_describer_with_a_request_and_no_published_model", () => {
-      expect(
-        new PluginManifest(noModel()).noDefaultProblem("req.json", WORDS),
-      ).toBe("the manifest publishes no model default to check with");
+      expect(new Plugin(noModel()).noDefaultProblem("req.json", WORDS)).toBe(
+        "the manifest publishes no model default to check with",
+      );
     });
 
     it("does_not_refuse_the_other_describer_and_non_describer_cases", () => {
       expect(
-        new PluginManifest(noModel()).noDefaultProblem(undefined, WORDS),
+        new Plugin(noModel()).noDefaultProblem(undefined, WORDS),
       ).toBeNull();
       expect(
-        new PluginManifest(describer()).noDefaultProblem("req.json", WORDS),
+        new Plugin(describer()).noDefaultProblem("req.json", WORDS),
       ).toBeNull();
       expect(
-        new PluginManifest(sensor()).noDefaultProblem("req.json", WORDS),
+        new Plugin(sensor()).noDefaultProblem("req.json", WORDS),
       ).toBeNull();
     });
 
@@ -421,21 +397,21 @@ describe("PluginManifest", () => {
       const base = sensor();
 
       expect(
-        new PluginManifest({
+        new Plugin({
           ...base,
           long_running: false,
           time_limit_seconds: 30,
         }).runLimitMs(),
       ).toBe(30_000);
       expect(
-        new PluginManifest({
+        new Plugin({
           ...base,
           long_running: true,
           time_limit_seconds: 30,
         }).runLimitMs(),
       ).toBe(600_000);
       expect(
-        new PluginManifest({
+        new Plugin({
           ...base,
           long_running: false,
           time_limit_seconds: undefined,
@@ -448,7 +424,7 @@ describe("PluginManifest", () => {
         status: "warn",
         reason: "finished before it could be stopped",
       };
-      const manifest = new PluginManifest(sensor());
+      const manifest = new Plugin(sensor());
 
       expect(manifest.stopVerdict(killed, false, never, events())).toEqual(
         early,
@@ -460,18 +436,13 @@ describe("PluginManifest", () => {
 
     it("passes_a_describer_stop_without_reading_the_document", () => {
       expect(
-        new PluginManifest(describer()).stopVerdict(
-          killed,
-          true,
-          never,
-          events(),
-        ),
+        new Plugin(describer()).stopVerdict(killed, true, never, events()),
       ).toEqual({ status: "ok" });
     });
 
     it("passes_a_stop_with_no_document_left", () => {
       expect(
-        new PluginManifest(sensor()).stopVerdict(
+        new Plugin(sensor()).stopVerdict(
           killed,
           true,
           () => ({ state: "absent" }),
@@ -482,7 +453,7 @@ describe("PluginManifest", () => {
 
     it("fails_a_stop_whose_document_is_invalid", () => {
       expect(
-        new PluginManifest(sensor()).stopVerdict(
+        new Plugin(sensor()).stopVerdict(
           killed,
           true,
           () => ({ state: "invalid", message: "bad" }),
@@ -495,7 +466,7 @@ describe("PluginManifest", () => {
     });
 
     it("passes_a_stopped_or_partial_sensor_document", () => {
-      const manifest = new PluginManifest(sensor());
+      const manifest = new Plugin(sensor());
 
       for (const document of [{ stopped: true }, { partial: true }]) {
         expect(
@@ -506,7 +477,7 @@ describe("PluginManifest", () => {
 
     it("passes_a_scanner_document_without_stopped_or_partial", () => {
       expect(
-        new PluginManifest(scanner()).stopVerdict(
+        new Plugin(scanner()).stopVerdict(
           killed,
           true,
           () => valid({}),
@@ -517,7 +488,7 @@ describe("PluginManifest", () => {
 
     it("warns_on_a_complete_sensor_document_that_reached_the_start_total", () => {
       expect(
-        new PluginManifest(sensor()).stopVerdict(
+        new Plugin(sensor()).stopVerdict(
           killed,
           true,
           () => valid({}),
@@ -531,7 +502,7 @@ describe("PluginManifest", () => {
 
     it("fails_on_a_complete_sensor_document_short_of_the_start_total", () => {
       expect(
-        new PluginManifest(sensor()).stopVerdict(
+        new Plugin(sensor()).stopVerdict(
           killed,
           true,
           () => valid({}),
@@ -546,28 +517,13 @@ describe("PluginManifest", () => {
 
     it("builds_run_arguments_over_the_committed_examples", () => {
       expect(
-        new PluginManifest(scanner()).runArguments(
-          target,
-          "/o",
-          undefined,
-          WORDS,
-        ),
+        new Plugin(scanner()).runArguments(target, "/o", undefined, WORDS),
       ).not.toBeNull();
       expect(
-        new PluginManifest(sensor()).runArguments(
-          target,
-          "/o",
-          undefined,
-          WORDS,
-        ),
+        new Plugin(sensor()).runArguments(target, "/o", undefined, WORDS),
       ).not.toBeNull();
       expect(
-        new PluginManifest(describer()).runArguments(
-          target,
-          "/o",
-          undefined,
-          WORDS,
-        ),
+        new Plugin(describer()).runArguments(target, "/o", undefined, WORDS),
       ).toBeNull();
     });
   });
