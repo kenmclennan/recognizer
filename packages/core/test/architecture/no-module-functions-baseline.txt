@@ -767,7 +767,6 @@ packages/cli/src/adapters/filesystem/scan-answer-translator.ts: parseAnswer
 packages/cli/src/adapters/filesystem/scan-cache-adapter.ts: cacheFile
 packages/cli/src/adapters/filesystem/scan-cache-adapter.ts: readCachedRepository
 packages/cli/src/adapters/filesystem/scan-marker-translator.ts: parseMarker
-packages/cli/src/adapters/filesystem/scan-run-io.ts: acquireMarker
 packages/cli/src/adapters/filesystem/scan-run-io.ts: appendedLines
 packages/cli/src/adapters/filesystem/scan-run-io.ts: awaitDescribeAnswer
 packages/cli/src/adapters/filesystem/scan-run-io.ts: endedAtFor
@@ -776,7 +775,6 @@ packages/cli/src/adapters/filesystem/scan-run-io.ts: liveOwner
 packages/cli/src/adapters/filesystem/scan-run-io.ts: readLiveMarker
 packages/cli/src/adapters/filesystem/scan-run-io.ts: readMarker
 packages/cli/src/adapters/filesystem/scan-run-io.ts: readRun
-packages/cli/src/adapters/filesystem/scan-run-io.ts: settleKilledMarker
 packages/cli/src/adapters/filesystem/scan-run-io.ts: takeAnswer
 packages/cli/src/adapters/filesystem/scan-run-paths.ts: answerPath
 packages/cli/src/adapters/filesystem/scan-run-paths.ts: markerPath

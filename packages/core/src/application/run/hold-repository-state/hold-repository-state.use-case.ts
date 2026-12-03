@@ -1,94 +1,93 @@
-import type { ConfigRepository } from "../../domain/configuration/config.repository.js";
-import type { PolicyRepository } from "../../domain/configuration/policy.repository.js";
-import type { ResponsibilitiesRepository } from "../../domain/describing/responsibilities.repository.js";
-import { findingGroupKey } from "../../domain/finding-groups.js";
+import type { ConfigRepository } from "../../../domain/configuration/config.repository.js";
+import type { PolicyRepository } from "../../../domain/configuration/policy.repository.js";
+import type { ResponsibilitiesRepository } from "../../../domain/describing/responsibilities.repository.js";
+import { findingGroupKey } from "../../../domain/finding-groups.js";
 import type {
   CommitResults,
   FindingsRepository,
   StoredFindings,
   StoredOverlay,
-} from "../../domain/findings-repository.js";
-import { buildFreshness } from "../../domain/freshness.js";
-import type { BaselineRepository } from "../../domain/history/baseline.repository.js";
-import { InvalidEntity } from "../../domain/invalid-entity.js";
-import type {
-  InstalledRead,
-  SensorInEffect,
-} from "../../domain/plugins/installed-sensors.value-object.js";
-import { Repository } from "../../domain/repository.js";
+} from "../../../domain/findings-repository.js";
+import { buildFreshness } from "../../../domain/freshness.js";
+import type { BaselineRepository } from "../../../domain/history/baseline.repository.js";
+import { InvalidEntity } from "../../../domain/invalid-entity.js";
+import type { InstalledRead } from "../../../domain/plugins/installed-sensors.value-object.js";
+import { Repository } from "../../../domain/repository.js";
 import type {
   ActiveRunRead,
   ActiveRunRepository,
   MarkerFacts,
   ReadCursor,
-} from "../../domain/run/active-run.repository.js";
+} from "../../../domain/run/active-run.repository.js";
+import type { CurrentTests } from "../../../domain/run/current-tests.port.js";
 import {
   DescriptionLineRules,
   type DescriptionLines,
-} from "../../domain/run/description-lines.value-object.js";
+} from "../../../domain/run/description-lines.value-object.js";
 import {
   type EarlierFailure,
   EarlierFailures,
-} from "../../domain/run/earlier-failure.value-object.js";
+} from "../../../domain/run/earlier-failure.value-object.js";
+import { HeldResults } from "../../../domain/run/held-results.value-object.js";
 import {
   type PluginOutcome,
   PluginOutcomes,
-} from "../../domain/run/plugin-outcome.value-object.js";
+} from "../../../domain/run/plugin-outcome.value-object.js";
 import {
   PublishedLimitRules,
   type PublishedLimits,
-} from "../../domain/run/published-limits.value-object.js";
-import type { RepositoryState } from "../../domain/run/repository-state.value-object.js";
-import { ResultFreshness } from "../../domain/run/result-freshness.value-object.js";
+} from "../../../domain/run/published-limits.value-object.js";
+import type { RepositoryState } from "../../../domain/run/repository-state.value-object.js";
+import { ResultFreshness } from "../../../domain/run/result-freshness.value-object.js";
 import {
   type ResultAt,
   type ResultEntry,
   ResultSet,
-} from "../../domain/run/result-set.entity.js";
-import { Run, type RunReport } from "../../domain/run/run.entity.js";
-import type { RunLogRepository } from "../../domain/run/run-log.repository.js";
+} from "../../../domain/run/result-set.entity.js";
+import { Run, type RunReport } from "../../../domain/run/run.entity.js";
+import type { RunLogRepository } from "../../../domain/run/run-log.repository.js";
 import {
   type PendingStart,
   RunningWorkRules,
-} from "../../domain/run/running-work.value-object.js";
+} from "../../../domain/run/running-work.value-object.js";
 import {
   type InstalledFacts,
   type ManifestFacts,
   SensorRegistry,
-} from "../../domain/run/sensor-registry.entity.js";
+} from "../../../domain/run/sensor-registry.entity.js";
 import {
   NO_STRUCTURE_CHANGES,
   type StructureRowChanges,
   StructureRowStates,
-} from "../../domain/run/structure-row-state.value-object.js";
-import { UnreadableFindings } from "../../domain/run/unreadable-findings.value-object.js";
-import type { Measured } from "../../domain/scan-plan.js";
-import { FreshnessScope } from "../../domain/sensing/sensor-freshness.value-object.js";
+} from "../../../domain/run/structure-row-state.value-object.js";
+import { UnreadableFindings } from "../../../domain/run/unreadable-findings.value-object.js";
+import type { Measured } from "../../../domain/scan-plan.js";
+import type { SensorCatalog } from "../../../domain/sensing/sensor-catalog.port.js";
+import { FreshnessScope } from "../../../domain/sensing/sensor-freshness.value-object.js";
 import {
   SensorRowFacts,
   type SensorRowState,
-} from "../../domain/sensing/sensor-row-state.value-object.js";
-import type { Clock } from "../../domain/shared/clock.port.js";
-import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
-import type { StructureRepository } from "../../domain/structure-repository.js";
+} from "../../../domain/sensing/sensor-row-state.value-object.js";
+import type { Clock } from "../../../domain/shared/clock.port.js";
+import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
+import type { StructureRepository } from "../../../domain/structure-repository.js";
 import {
   DEFAULT_STRUCTURE_SETTINGS,
   type StructureSettings,
-} from "../../domain/structure-settings.js";
-import type { CurrentTests } from "./ports/current-tests.port.js";
-import { WorkOutFreshnessService } from "./work-out-freshness.service.js";
-
-export interface HeldCatalog {
-  sensorsInEffect(): SensorInEffect[];
-  unreadableFolders(): string[];
-  readInstalled(): InstalledRead;
-}
+} from "../../../domain/structure-settings.js";
+import type {
+  HoldRepositoryState,
+  StateListener,
+} from "./hold-repository-state.port.js";
 
 export interface RepositoryStateDependencies {
   active: ActiveRunRepository;
   runLog: RunLogRepository;
   config: ConfigRepository;
-  catalog: HeldCatalog;
+  catalog: Pick<
+    SensorCatalog,
+    "sensorsInEffect" | "unreadableFolders" | "readInstalled"
+  >;
   findings: FindingsRepository;
   structure: StructureRepository;
   policy: PolicyRepository;
@@ -98,8 +97,6 @@ export interface RepositoryStateDependencies {
   currentTests: CurrentTests;
   clock: Clock;
 }
-
-export type StateListener = (state: RepositoryState) => void;
 
 interface Settling {
   runId: string;
@@ -115,7 +112,7 @@ interface StoredFacts {
   tests?: string;
 }
 
-export class RepositoryStateHolder {
+export class HoldRepositoryStateUseCase implements HoldRepositoryState {
   private revision = 0;
   private published: RepositoryState | null = null;
   private scan: { at: number; changes: StructureRowChanges } | null = null;
@@ -283,7 +280,7 @@ export class RepositoryStateHolder {
     } catch (error) {
       read = {
         kind: "unreadable",
-        reason: RepositoryStateHolder.reasonOf(error),
+        reason: HoldRepositoryStateUseCase.reasonOf(error),
       };
     }
 
@@ -443,7 +440,7 @@ export class RepositoryStateHolder {
       this.registered = [...new Set(inEffect.map(({ name }) => name))];
 
       if (this.installed === null || key !== this.catalogNames) {
-        const read = RepositoryStateHolder.factsOf(
+        const read = HoldRepositoryStateUseCase.factsOf(
           this.deps.catalog.readInstalled(),
         );
         const missing = this.registered.filter(
@@ -464,7 +461,7 @@ export class RepositoryStateHolder {
     } catch (error) {
       this.catalogNames = null;
       this.registry = this.registry.unreadable(
-        RepositoryStateHolder.reasonOf(error),
+        HoldRepositoryStateUseCase.reasonOf(error),
         this.registered,
       );
 
@@ -756,7 +753,7 @@ export class RepositoryStateHolder {
     let digest: string | null;
 
     try {
-      digest = this.deps.currentTests.digest(this.root);
+      digest = this.deps.currentTests.digest(RepositoryRoot.of(this.root));
     } catch {
       return this.lastGoodTestsDigest;
     }
@@ -881,7 +878,7 @@ export class RepositoryStateHolder {
 
       next.set(
         name,
-        new WorkOutFreshnessService(this.workingEntries(name)).freshness(
+        new HeldResults(this.workingEntries(name)).freshness(
           structure,
           scoped,
           currentTests,

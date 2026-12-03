@@ -1,0 +1,54 @@
+import type { Finding } from "../../../domain/finding.js";
+import type { DocumentFreshness } from "../../../domain/freshness.js";
+import type {
+  HealthDisc,
+  ModuleStanding,
+  SelectionStandings,
+} from "../../../domain/module-standing.js";
+import type { PolicyRule } from "../../../domain/policy-rule.js";
+import type { Principle } from "../../../domain/principles.js";
+import type { Overlay } from "../../../domain/reported-overlay.js";
+import type { Repository } from "../../../domain/repository.js";
+import type { RepositoryState } from "../../../domain/run/repository-state.value-object.js";
+import type { SensorRefusal } from "../../../domain/run/run-history.entity.js";
+import type { SuiteStanding } from "../../../domain/sensing/suite-standing.value-object.js";
+import type { SensorFindingsHeader } from "../../../domain/sensor-findings.js";
+
+export interface PluginResults {
+  findings: SensorFindingsHeader | null;
+  overlay: Overlay | null;
+  findingsProblem: string | null;
+  overlayProblem: string | null;
+  modifiedMs?: number | null;
+  freshness: DocumentFreshness | null;
+  measured: string[] | null;
+  shown: Finding[] | null;
+  hidden: Finding[] | null;
+  visible: Finding[] | null;
+  suites: SuiteStanding[] | null;
+}
+
+export interface ResultsAnswer {
+  revision: number;
+  plugins: Record<string, PluginResults>;
+  documentOrder: string[];
+  modules: Record<string, ModuleStanding>;
+  folders: Record<string, HealthDisc>;
+  selections: SelectionStandings;
+  refusals: Record<string, SensorRefusal>;
+  lastRun: string | null;
+}
+
+export interface ResultsRequest {
+  root: string;
+  state: RepositoryState;
+  structure: Repository;
+  tests: string | null;
+  policy: readonly PolicyRule[] | null;
+  narrowedByPolicy: readonly string[];
+  published: readonly Principle[];
+}
+
+export interface ReadResultsAnswer {
+  answer(request: ResultsRequest): ResultsAnswer;
+}

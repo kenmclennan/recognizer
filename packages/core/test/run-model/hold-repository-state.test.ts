@@ -3,12 +3,13 @@ import {
   DEFAULT_STRUCTURE_SETTINGS,
   type DescriptionLines,
   type FindingEntry,
+  type HoldRepositoryState,
+  HoldRepositoryStateUseCase,
   NO_CHANGES,
   type Overlay,
   type PendingStart,
   RepositoryRoot,
   type RepositoryState,
-  RepositoryStateHolder,
   type RunReport,
 } from "../../src/index.js";
 import {
@@ -2597,7 +2598,7 @@ describe("repository state holder outcomes", () => {
         return readWithTime(root);
       };
 
-      const holder = new RepositoryStateHolder(
+      const holder = new HoldRepositoryStateUseCase(
         ROOT,
         repositoryStateDependenciesOf(fakes),
       );

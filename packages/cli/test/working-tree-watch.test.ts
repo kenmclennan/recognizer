@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { LimiterService, type RepositoryStateHolder } from "@recognizer/core";
+import { type HoldRepositoryState, LimiterService } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { GitAdapter } from "../src/adapters/git/git-adapter.js";
@@ -52,7 +52,7 @@ function ports() {
 }
 
 function holderStub(): {
-  holder: RepositoryStateHolder;
+  holder: HoldRepositoryState;
   fired: () => number;
   setActive: (value: boolean) => void;
   digestCached: () => void;
@@ -72,7 +72,7 @@ function holderStub(): {
         onChange();
       },
       verifyTestsDigest: () => {},
-    } as unknown as RepositoryStateHolder,
+    } as unknown as HoldRepositoryState,
     fired: () => count,
     setActive: (value) => {
       active = value;

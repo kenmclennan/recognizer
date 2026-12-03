@@ -1,10 +1,10 @@
-import { buildFreshness } from "../../domain/freshness.js";
-import type { Repository } from "../../domain/repository.js";
-import { ResultFreshness } from "../../domain/run/result-freshness.value-object.js";
-import type { ResultEntry } from "../../domain/run/result-set.entity.js";
-import { FreshnessScope } from "../../domain/sensing/sensor-freshness.value-object.js";
+import { buildFreshness } from "../freshness.js";
+import type { Repository } from "../repository.js";
+import { FreshnessScope } from "../sensing/sensor-freshness.value-object.js";
+import { ResultFreshness } from "./result-freshness.value-object.js";
+import type { ResultEntry } from "./result-set.entity.js";
 
-export class WorkOutFreshnessService {
+export class HeldResults {
   constructor(private readonly entries: readonly ResultEntry[]) {}
 
   private latest(): ResultEntry | null {

@@ -5,7 +5,7 @@ import {
   type ReadCursor,
   type RepositoryRoot,
   type RunReport,
-  ScanRunRecords,
+  ScanRun,
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import { errorText } from "../../errors.js";
@@ -17,7 +17,7 @@ import {
   appendedLines,
   endedAtFor,
   readRun,
-  settleKilledMarker,
+  ScanRunMarker,
 } from "./scan-run-io.js";
 import { markerPath } from "./scan-run-paths.js";
 
@@ -62,10 +62,10 @@ export class ActiveRunAdapter implements ActiveRunRepository {
       }
     }
 
-    const active = ScanRunRecords.of(record).isActive();
+    const active = ScanRun.of(record).isActive();
     const killed =
       active &&
-      !ScanRunRecords.of(record).isHeldBy(
+      !ScanRun.of(record).isHeldBy(
         new ProcessStartsAdapter(this.io).startOf(record.pid),
       );
     const kind = killed ? "killed" : active ? "live" : "ended";
@@ -91,7 +91,20 @@ export class ActiveRunAdapter implements ActiveRunRepository {
 
   settleKilled(repository: RepositoryRoot, record: MarkerFacts): void {
     const root = repository.value;
+    const runs = new ScanRunMarker(this.io);
+    const current = runs.find(repository);
 
-    settleKilledMarker(this.io, root, record.runId);
+    if (current === null) {
+      throw new Error(`the scan marker ${markerPath(root)} cannot be read`);
+    }
+
+    if (current.record.run_id !== record.runId || runs.isHeld(current)) {
+      return;
+    }
+
+    runs.save(
+      repository,
+      current.settledKilled(endedAtFor(this.io, root, current.record)),
+    );
   }
 }

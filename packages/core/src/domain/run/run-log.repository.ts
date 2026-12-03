@@ -4,6 +4,8 @@ import type {
   RunPhase,
   SkippedPhase,
 } from "../shared/run-entry.value-object.js";
+import type { RunId } from "../shared/run-id.value-object.js";
+import type { Invocation } from "./invocation.value-object.js";
 import type {
   RunListing,
   RunRead,
@@ -37,22 +39,22 @@ export interface RunLogRepository {
     root: RepositoryRoot,
     startedAt: number,
     by: string | undefined,
-    invocation: string[],
+    invocation: Invocation,
     runId: string | undefined,
   ): RunLog;
   openDescribe(
     root: RepositoryRoot,
     startedAt: number,
     by: string | undefined,
-    invocation: string[],
+    invocation: Invocation,
   ): DescribeLog;
   settleKilled(root: RepositoryRoot, killed: KilledRun): void;
-  record(root: RepositoryRoot, record: RunRecord): string | null;
+  record(root: RepositoryRoot, record: RunRecord): Error | null;
   list(
     root: RepositoryRoot,
     kind?: RunKind,
   ): { runs: RunListing[]; skipped: SkippedRun[] };
-  read(root: RepositoryRoot, id: string): RunRead;
+  read(root: RepositoryRoot, id: RunId): RunRead;
   latest(root: RepositoryRoot, kind?: RunKind): RunRead | null;
   recent(root: RepositoryRoot): { name: string; record: RunRecord }[];
 }

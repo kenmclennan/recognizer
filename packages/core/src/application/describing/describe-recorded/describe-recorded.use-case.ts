@@ -1,4 +1,5 @@
 import type { DescribeRecordedRequest } from "../../../domain/describing/describe-files.value-object.js";
+import { Invocation } from "../../../domain/run/invocation.value-object.js";
 import type {
   DescribeLog,
   RunLogRepository,
@@ -36,7 +37,7 @@ export class DescribeRecordedUseCase implements DescribeRecorded {
               request.root,
               startedAt,
               request.by,
-              request.invocation,
+              Invocation.of(request.invocation),
             );
           }
 

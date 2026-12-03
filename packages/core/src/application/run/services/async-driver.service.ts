@@ -3,8 +3,8 @@ import {
   ScanOutcomes,
 } from "../../../domain/run/scan-outcome.value-object.js";
 import type { ScanRequest } from "../../../domain/run/scan-request.value-object.js";
-import type { ScanFlowService } from "../scan-flow.service.js";
 import type { FlowContextService } from "./flow-context.service.js";
+import type { ScanFlowService } from "./scan-flow.service.js";
 
 export class AsyncDriverService {
   constructor(private readonly scanFlow: ScanFlowService) {}

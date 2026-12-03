@@ -1,7 +1,8 @@
 import { availableParallelism } from "node:os";
 import { resolve } from "node:path";
 import {
-  ClearSensorResultsService,
+  CheckSensorsUseCase,
+  ClearSensorResultsUseCase,
   CommitId,
   createScan,
   currentTestsDigest,
@@ -13,15 +14,15 @@ import {
   ListRenamesSinceUseCase,
   MemoisedComparisonsService,
   type PendingStart,
-  PlannedWorkService,
   type PlanRequest,
+  PlanWorkUseCase,
   type PublishedLanguages,
   PublishedPrinciples,
   ReadChangeRangeUseCase,
   ReadDescriptionLinesUseCase,
   ReadRangeMembersUseCase,
   type ReadResultsAnswerPorts,
-  ReadResultsAnswerService,
+  ReadResultsAnswerUseCase,
   ReadViewAuthorUseCase,
   Repository,
   RepositoryRoot,
@@ -32,10 +33,11 @@ import {
   type ScanDocumentRepository,
   ScanFailure,
   ScanRequests,
-  ScanRunRecords,
+  ScanRun,
   type ScopeFiles,
   type ScopeStaging,
   type Scratch,
+  SelectSensorsToCheckUseCase,
   type StopOwner,
   type StructureRepository,
   type TestsHashPorts,
@@ -253,7 +255,7 @@ export class Service {
                   this.shared,
                   readableInstalledLanguages(this.shared),
                 ),
-                root,
+                root.value,
               ),
           },
           clock: new ClockAdapter(this.shared),
@@ -452,7 +454,7 @@ export class Service {
         ).discover(["sensor"]).plugins;
 
         reply(
-          new ReadResultsAnswerService(this.results).answer({
+          new ReadResultsAnswerUseCase(this.results).answer({
             root: repository,
             state: this.repositories.state(repository),
             structure: this.structureOf(repository),
@@ -482,7 +484,7 @@ export class Service {
 
         return;
       case "results.clear":
-        new ClearSensorResultsService(this.findings).clear(
+        new ClearSensorResultsUseCase(this.findings).clear(
           resolve(text(args, "repository")),
           text(args, "plugin"),
         );
@@ -739,7 +741,7 @@ export class Service {
     const repository = resolve(text(args, "repository"));
     const run = new ActiveRunAdapter(this.shared).current(repository);
 
-    if (run === null || !ScanRunRecords.of(run).isActive()) {
+    if (run === null || !ScanRun.of(run).isActive()) {
       return { running: false };
     }
 
@@ -768,9 +770,18 @@ export class Service {
     const modules = textList(args, "modules");
     const suites = textList(args, "suites");
 
-    return new PlannedWorkService({
-      ...pluginPorts(this.shared),
+    const ports = pluginPorts(this.shared);
+
+    return new PlanWorkUseCase({
       staging: this.staging,
+      checks: {
+        work: (root, name, options) =>
+          new CheckSensorsUseCase(ports).check(
+            root,
+            new SelectSensorsToCheckUseCase(ports).select(root, name),
+            options,
+          )[0]?.work,
+      },
     }).plannedWork(repository, sensor, {
       ...(modules === undefined ? {} : { modules }),
       ...(suites === undefined ? {} : { suites }),

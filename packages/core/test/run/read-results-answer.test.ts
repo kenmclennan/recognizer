@@ -8,7 +8,7 @@ import {
   measuredInputs,
   type Overlay,
   type ReadResultsAnswerPorts,
-  ReadResultsAnswerService,
+  ReadResultsAnswerUseCase,
   type Repository,
   type RepositoryState,
   type ResultsRequest,
@@ -149,7 +149,7 @@ describe("readResultsAnswer", () => {
     const { findings, ports } = world();
     const document = hold(findings, "lint");
 
-    const held = new ReadResultsAnswerService(ports).answer(request()).plugins
+    const held = new ReadResultsAnswerUseCase(ports).answer(request()).plugins
       .lint;
     const split = SensorResult.of(document).split(
       buildFreshness(STRUCTURE, null),
@@ -181,7 +181,7 @@ describe("readResultsAnswer", () => {
       { from: "a/x.py", to: "b/y.py", kind: "depends" },
     ]);
 
-    const held = new ReadResultsAnswerService(ports).answer(request()).plugins
+    const held = new ReadResultsAnswerUseCase(ports).answer(request()).plugins
       .lint;
 
     expect(held?.shown?.map((one) => one.id)).toEqual([
@@ -195,7 +195,7 @@ describe("readResultsAnswer", () => {
 
     hold(findings, "lint");
 
-    const absent = new ReadResultsAnswerService(ports).answer(request()).plugins
+    const absent = new ReadResultsAnswerUseCase(ports).answer(request()).plugins
       .lint;
 
     baselines.baselines.set(BASELINE, [
@@ -203,7 +203,7 @@ describe("readResultsAnswer", () => {
     ]);
     baselines.unreadable = new Error("the baseline does not parse");
 
-    const unreadable = new ReadResultsAnswerService(ports).answer(request())
+    const unreadable = new ReadResultsAnswerUseCase(ports).answer(request())
       .plugins.lint;
 
     for (const held of [absent, unreadable]) {
@@ -220,7 +220,7 @@ describe("readResultsAnswer", () => {
     hold(findings, "lint");
     findings.invalidate("crap", "the document is not valid JSON");
 
-    const answer = new ReadResultsAnswerService(ports).answer(request());
+    const answer = new ReadResultsAnswerUseCase(ports).answer(request());
 
     expect(answer.documentOrder).toEqual(["lint"]);
     expect(answer.plugins.crap).toMatchObject({
@@ -252,7 +252,7 @@ describe("readResultsAnswer", () => {
       reason: "the overlay is not valid",
     });
 
-    const answer = new ReadResultsAnswerService(ports).answer(request());
+    const answer = new ReadResultsAnswerUseCase(ports).answer(request());
 
     expect(answer.plugins.crap?.overlay).toEqual(overlay);
     expect(answer.plugins.crap?.overlayProblem).toBeNull();
@@ -283,14 +283,14 @@ describe("readResultsAnswer", () => {
 
     expect(
       Object.keys(
-        new ReadResultsAnswerService(ports).answer(request()).refusals,
+        new ReadResultsAnswerUseCase(ports).answer(request()).refusals,
       ),
     ).toEqual(["crap"]);
 
     catalog.failReads = true;
 
     expect(
-      new ReadResultsAnswerService(ports).answer(request()).refusals,
+      new ReadResultsAnswerUseCase(ports).answer(request()).refusals,
     ).toEqual({});
   });
 
@@ -298,7 +298,7 @@ describe("readResultsAnswer", () => {
     const empty = world();
 
     expect(
-      new ReadResultsAnswerService(empty.ports).answer(request()).lastRun,
+      new ReadResultsAnswerUseCase(empty.ports).answer(request()).lastRun,
     ).toBeNull();
 
     const { runLog, ports } = world();
@@ -316,7 +316,7 @@ describe("readResultsAnswer", () => {
 
     expect(newest).toBeDefined();
     expect(newest).toContain("20261103");
-    expect(new ReadResultsAnswerService(ports).answer(request()).lastRun).toBe(
+    expect(new ReadResultsAnswerUseCase(ports).answer(request()).lastRun).toBe(
       newest,
     );
   });
@@ -327,7 +327,7 @@ describe("readResultsAnswer", () => {
 
     hold(findings, "lint");
 
-    const answer = new ReadResultsAnswerService(ports).answer(
+    const answer = new ReadResultsAnswerUseCase(ports).answer(
       request({ state: stateOf(7, { lint: reportedAt }) }),
     );
 

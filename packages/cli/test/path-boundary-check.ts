@@ -159,10 +159,9 @@ const SCAN_RUN_HELPERS = {
     "answerPath",
   ],
   "scan-run-io": [
-    "acquireMarker",
     "readLiveMarker",
     "readRun",
-    "settleKilledMarker",
+    "ScanRunMarker",
     "endedAtFor",
     "appendedLines",
     "awaitDescribeAnswer",

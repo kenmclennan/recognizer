@@ -1,3 +1,4 @@
+import { Instant } from "./instant.value-object.js";
 import type { RunKind } from "./run-record.value-object.js";
 
 export const RUN_LOG_KEEP = 50;
@@ -14,10 +15,7 @@ export class RunFileName {
   }
 
   static at(epoch: number, kind: string): RunFileName {
-    const text = new Date(epoch)
-      .toISOString()
-      .replace(/[-:]/g, "")
-      .replace(".", "");
+    const text = Instant.at(epoch).iso().replace(/[-:]/g, "").replace(".", "");
 
     return new RunFileName(`${text}-${kind}.json`);
   }

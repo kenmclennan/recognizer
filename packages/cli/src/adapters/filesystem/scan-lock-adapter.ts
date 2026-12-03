@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { dirname, join } from "node:path";
 import {
   type AcquiredLock,
@@ -5,21 +6,33 @@ import {
   type LockDetails,
   type RepositoryRoot,
   type ScanLock,
-  ScanRunRecords,
+  ScanRun,
+  ScanRunHoldService,
   type ScanStatus,
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import { errorText } from "../../errors.js";
-import { refusalText, type ScanRunRecord } from "../../scan-marker.js";
+import {
+  type HeldMarker,
+  markerOrigin,
+  refusalText,
+  type ScanRunRecord,
+} from "../../scan-marker.js";
 import { fileLine } from "../../scan-wire.js";
+import { processScope } from "../../stop-scope.js";
 import { ensureCacheIgnore } from "./cache-ignore.js";
 import {
-  acquireMarker,
   awaitDescribeAnswer,
   readLiveMarker,
   readRun,
+  ScanRunMarker,
 } from "./scan-run-io.js";
-import { ANSWER_FILE, answerPath, markerPath } from "./scan-run-paths.js";
+import {
+  ANSWER_FILE,
+  answerPath,
+  markerPath,
+  progressPath,
+} from "./scan-run-paths.js";
 
 export class ScanLockAdapter implements ScanLock {
   constructor(private readonly io: Io) {}
@@ -27,13 +40,49 @@ export class ScanLockAdapter implements ScanLock {
   acquire(repository: RepositoryRoot, details: LockDetails): AcquiredLock {
     const root = repository.value;
 
-    const acquired = acquireMarker(this.io, root, details);
+    const runs = new ScanRunMarker(this.io);
+    const run = ScanRun.open({
+      runId: randomUUID(),
+      pid: this.io.pid(),
+      pgid: this.io.processGroup(this.io.pid()),
+      startedAt: new Date(this.io.now()).toISOString(),
+      startedBy: markerOrigin(this.io),
+      repository: root,
+      sensors: details.sensors,
+      describe: details.describe,
+      suites: details.suites ?? {},
+    });
+    const added = runs.add(repository, run);
 
-    if (!acquired.ok) {
-      return { ok: false, text: refusalText(acquired.marker, acquired.path) };
+    if (!added.added) {
+      return {
+        ok: false,
+        text: refusalText(added.holder.record, markerPath(root)),
+      };
     }
 
-    const { held } = acquired;
+    const hold = new ScanRunHoldService(repository, run, {
+      runs,
+      clock: { now: () => this.io.now() },
+    });
+    const scope = this.io.scope ?? processScope;
+    const held: HeldMarker = {
+      runId: run.record.run_id,
+      startedAt: run.record.started_at,
+      origin: run.record.started_by,
+      append: (line) => this.io.append(progressPath(root), line),
+      running: () => hold.running(),
+      refused: (gaps, summary) => hold.refused(gaps, summary),
+      end: (exit, failure, summary) => hold.end(exit, failure, summary),
+      crashed: (text) => hold.crashed(text),
+      release: () => {
+        scope.markers.delete(held);
+        hold.release();
+      },
+    };
+
+    scope.markers.set(held, (exit) => hold.stopped(exit));
+
     const lock: HeldLock = {
       startedAt: Date.parse(held.startedAt),
       runId: held.runId,
@@ -46,8 +95,7 @@ export class ScanLockAdapter implements ScanLock {
       },
       running: () => held.running(),
       refused: (gaps, summary) => held.refused(gaps, summary),
-      end: (exit, failure, summary) =>
-        held.end(exit, failure as never, summary),
+      end: (exit, failure, summary) => held.end(exit, failure, summary),
       crashed: (error) => held.crashed(errorText(error)),
       release: () => held.release(),
       awaitAnswer: async () => {
@@ -84,7 +132,7 @@ export class ScanLockAdapter implements ScanLock {
   answer(root: string, describe: boolean): void {
     const run = readRun(this.io, root);
 
-    if (run === null || !ScanRunRecords.of(run).acceptsAnswer()) {
+    if (run === null || !ScanRun.of(run).acceptsAnswer()) {
       throw new Error("no scan is waiting for an answer");
     }
 

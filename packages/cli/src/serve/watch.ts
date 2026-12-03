@@ -1,4 +1,4 @@
-import { ACTIVE_POLL_MS, IDLE_POLL_MS, ScanRunRecords } from "@recognizer/core";
+import { ACTIVE_POLL_MS, IDLE_POLL_MS, ScanRun } from "@recognizer/core";
 import { ActiveRunAdapter } from "../adapters/filesystem/active-run-adapter.js";
 import type { Io } from "../cli.js";
 import type { ScanRunRecord } from "../scan-marker.js";
@@ -31,7 +31,7 @@ export function pollInterval(
   state: WatchState,
   polls: Polls = DEFAULT_POLLS,
 ): number {
-  return state.run !== null && ScanRunRecords.of(state.run).isActive()
+  return state.run !== null && ScanRun.of(state.run).isActive()
     ? polls.activeMs
     : polls.idleMs;
 }
@@ -64,7 +64,7 @@ export function watchTick(
   }
 
   const changed = JSON.stringify(state.run) !== JSON.stringify(run);
-  const active = ScanRunRecords.of(run).isActive();
+  const active = ScanRun.of(run).isActive();
   const read = runs.appended(root, state.offset);
   const lines = fresh && !active ? [] : read.lines;
 

@@ -1,9 +1,6 @@
 import type { Gap } from "../gap.js";
 import { InvalidRequest } from "../invalid-request.js";
-import {
-  REFUSED_RUN_EXIT,
-  STOPPED_RUN_EXIT,
-} from "./scan-run-record.entity.js";
+import { REFUSED_RUN_EXIT, STOPPED_RUN_EXIT } from "./scan-run.entity.js";
 
 export type ScanOutcome =
   | { status: "finished" }

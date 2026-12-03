@@ -1,7 +1,7 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { RunKind, RunLogRepository, RunRecord } from "@recognizer/core";
-import { RepositoryRoot } from "@recognizer/core";
+import { Invocation, RepositoryRoot, RunId } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
 import { FakeRunLogRepository } from "../../../core/test/fakes/fake-run-log-repository.js";
@@ -28,6 +28,10 @@ interface Made {
 }
 
 const START = Date.parse("2026-11-27T02:38:51.494Z");
+
+function runId(text: string): RunId {
+  return RunId.parse(text) as RunId;
+}
 
 function killed(runId: string, startedAt: number) {
   return {
@@ -104,7 +108,7 @@ function suite(title: string, make: () => Made): void {
           RepositoryRoot.of(root),
           START,
           "tester",
-          ["scan"],
+          Invocation.of(["scan"]),
           "run-a",
         );
 
@@ -126,14 +130,14 @@ function suite(title: string, make: () => Made): void {
         RepositoryRoot.of(root),
         START,
         "tester",
-        ["scan"],
+        Invocation.of(["scan"]),
         "run-a",
       );
       repository.open(
         RepositoryRoot.of(root),
         START + 1000,
         "tester",
-        ["scan"],
+        Invocation.of(["scan"]),
         "run-b",
       );
       repository.settleKilled(
@@ -167,7 +171,7 @@ function suite(title: string, make: () => Made): void {
         RepositoryRoot.of(root),
         START,
         "tester",
-        ["scan"],
+        Invocation.of(["scan"]),
         "run-a",
       );
       repository.settleKilled(
@@ -221,22 +225,24 @@ function suite(title: string, make: () => Made): void {
       expect(listed.skipped).toHaveLength(1);
     });
 
-    it("read returns not-an-id, missing and invalid", () => {
+    it("read returns missing and invalid", () => {
       const { repository, root, seedInvalid } = make();
 
       seedInvalid("20261102T093000500Z-sense.json");
 
-      expect(repository.read(RepositoryRoot.of(root), "../x")).toEqual({
-        status: "not-an-id",
-      });
       expect(
-        repository.read(RepositoryRoot.of(root), "20261102T093000600Z-scan"),
+        repository.read(
+          RepositoryRoot.of(root),
+          runId("20261102T093000600Z-scan"),
+        ),
       ).toEqual({
         status: "missing",
       });
       expect(
-        repository.read(RepositoryRoot.of(root), "20261102T093000500Z-sense")
-          .status,
+        repository.read(
+          RepositoryRoot.of(root),
+          runId("20261102T093000500Z-sense"),
+        ).status,
       ).toBe("invalid");
     });
 
@@ -362,7 +368,7 @@ describe("Run log adapter document", () => {
     const repository = new RunLogAdapter(nodeIo());
     const read = repository.read(
       RepositoryRoot.of(root),
-      "20261102T093000120Z-scan",
+      runId("20261102T093000120Z-scan"),
     );
 
     expect(read.status).toBe("found");
@@ -422,7 +428,7 @@ describe("Run log adapter document", () => {
 });
 
 describe("Run log adapter failures", () => {
-  it("record returns the failure message instead of throwing", () => {
+  it("record returns the failure instead of throwing", () => {
     const failing = {
       ...nodeIo(),
       writeFile: () => {
@@ -434,7 +440,7 @@ describe("Run log adapter failures", () => {
       new RunLogAdapter(failing).record(
         RepositoryRoot.of(makeTempDir("run-log-record-")),
         scanAt("2026-11-02T09:30:00.100Z"),
-      ),
+      )?.message,
     ).toBe("disk full");
   });
 

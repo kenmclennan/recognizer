@@ -1,8 +1,9 @@
 import {
+  type HoldRepositoryState,
+  HoldRepositoryStateUseCase,
   type MarkerFacts,
   type ReportedResult,
   type Repository,
-  RepositoryStateHolder,
   type SensorFindings,
 } from "../../src/index.js";
 import {
@@ -17,8 +18,11 @@ export const ROOT = "/work/repository";
 export function holderOver(
   fakes: Fakes,
   root: string = ROOT,
-): RepositoryStateHolder {
-  return new RepositoryStateHolder(root, repositoryStateDependenciesOf(fakes));
+): HoldRepositoryState {
+  return new HoldRepositoryStateUseCase(
+    root,
+    repositoryStateDependenciesOf(fakes),
+  );
 }
 
 export function fakesWith(...names: string[]): Fakes {

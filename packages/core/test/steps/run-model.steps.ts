@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { Given, Then, When } from "@cucumber/cucumber";
 import {
+  type HoldRepositoryState,
+  HoldRepositoryStateUseCase,
   type RepositoryState,
-  RepositoryStateHolder,
 } from "../../src/index.js";
 import { repositoryStateDependenciesOf } from "../fakes/container.js";
 import type { ScanWorld } from "../fakes/world.js";
@@ -12,7 +13,7 @@ import { findingsOf } from "../run-model/support.js";
 const SENSORS = ["first", "second", "third"];
 
 interface Trial {
-  holder: RepositoryStateHolder;
+  holder: HoldRepositoryState;
   seen: RepositoryState[];
   before: RepositoryState | null;
   saved: number;
@@ -20,10 +21,10 @@ interface Trial {
 
 const trials = new WeakMap<object, Trial>();
 
-function holderOf(world: ScanWorld): RepositoryStateHolder {
+function holderOf(world: ScanWorld): HoldRepositoryState {
   const { fakes } = world;
 
-  return new RepositoryStateHolder(
+  return new HoldRepositoryStateUseCase(
     REPOSITORY,
     repositoryStateDependenciesOf(fakes),
   );

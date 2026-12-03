@@ -1,11 +1,11 @@
-import type { Finding } from "../../domain/finding.js";
-import type { FindingsRepository } from "../../domain/findings-repository.js";
+import type { Finding } from "../../../domain/finding.js";
+import type { FindingsRepository } from "../../../domain/findings-repository.js";
 import {
   buildFreshness,
   type DocumentFreshness,
-} from "../../domain/freshness.js";
-import { Baseline } from "../../domain/history/baseline.entity.js";
-import type { BaselineRepository } from "../../domain/history/baseline.repository.js";
+} from "../../../domain/freshness.js";
+import { Baseline } from "../../../domain/history/baseline.entity.js";
+import type { BaselineRepository } from "../../../domain/history/baseline.repository.js";
 import {
   folderStandings,
   type HealthDisc,
@@ -13,75 +13,46 @@ import {
   moduleStandings,
   type SelectionStandings,
   selectionStandings,
-} from "../../domain/module-standing.js";
-import type { PolicyRule } from "../../domain/policy-rule.js";
-import type { Principle } from "../../domain/principles.js";
-import type { Overlay } from "../../domain/reported-overlay.js";
-import type { Repository } from "../../domain/repository.js";
-import { Estimate } from "../../domain/run/estimate.value-object.js";
-import type { RepositoryState } from "../../domain/run/repository-state.value-object.js";
+} from "../../../domain/module-standing.js";
+import type { PolicyRule } from "../../../domain/policy-rule.js";
+import type { Principle } from "../../../domain/principles.js";
+import type { Overlay } from "../../../domain/reported-overlay.js";
+import type { Repository } from "../../../domain/repository.js";
+import { Estimate } from "../../../domain/run/estimate.value-object.js";
+import type { RepositoryState } from "../../../domain/run/repository-state.value-object.js";
 import {
   RunHistory,
   type SensorRefusal,
-} from "../../domain/run/run-history.entity.js";
-import type { RunLogRepository } from "../../domain/run/run-log.repository.js";
-import { WorkingResult } from "../../domain/run/working-result.value-object.js";
-import { MeasuredFiles } from "../../domain/sensing/measured-files.value-object.js";
+} from "../../../domain/run/run-history.entity.js";
+import type { RunLogRepository } from "../../../domain/run/run-log.repository.js";
+import { WorkingResult } from "../../../domain/run/working-result.value-object.js";
+import { MeasuredFiles } from "../../../domain/sensing/measured-files.value-object.js";
+import type { SensorCatalog } from "../../../domain/sensing/sensor-catalog.port.js";
 import {
   type SuiteStanding,
   SuiteStandings,
-} from "../../domain/sensing/suite-standing.value-object.js";
-import type { SensorFindingsHeader } from "../../domain/sensor-findings.js";
+} from "../../../domain/sensing/suite-standing.value-object.js";
+import type { SensorFindingsHeader } from "../../../domain/sensor-findings.js";
 import {
   type FindingAcceptance,
   SensorResult,
-} from "../../domain/sensor-result.js";
-import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
-import type { SensorsInEffect } from "../analysis/sensors-in-effect.js";
-
-export interface PluginResults {
-  findings: SensorFindingsHeader | null;
-  overlay: Overlay | null;
-  findingsProblem: string | null;
-  overlayProblem: string | null;
-  modifiedMs?: number | null;
-  freshness: DocumentFreshness | null;
-  measured: string[] | null;
-  shown: Finding[] | null;
-  hidden: Finding[] | null;
-  visible: Finding[] | null;
-  suites: SuiteStanding[] | null;
-}
-
-export interface ResultsAnswer {
-  revision: number;
-  plugins: Record<string, PluginResults>;
-  documentOrder: string[];
-  modules: Record<string, ModuleStanding>;
-  folders: Record<string, HealthDisc>;
-  selections: SelectionStandings;
-  refusals: Record<string, SensorRefusal>;
-  lastRun: string | null;
-}
+} from "../../../domain/sensor-result.js";
+import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
+import type {
+  PluginResults,
+  ReadResultsAnswer,
+  ResultsAnswer,
+  ResultsRequest,
+} from "./read-results-answer.port.js";
 
 export interface ReadResultsAnswerPorts {
   findings: Pick<FindingsRepository, "readAll" | "readOverlays">;
   runLog: Pick<RunLogRepository, "recent">;
   baselines: BaselineRepository;
-  catalog: SensorsInEffect;
+  catalog: Pick<SensorCatalog, "sensorsInEffect">;
 }
 
-export interface ResultsRequest {
-  root: string;
-  state: RepositoryState;
-  structure: Repository;
-  tests: string | null;
-  policy: readonly PolicyRule[] | null;
-  narrowedByPolicy: readonly string[];
-  published: readonly Principle[];
-}
-
-export class ReadResultsAnswerService {
+export class ReadResultsAnswerUseCase implements ReadResultsAnswer {
   constructor(private readonly ports: ReadResultsAnswerPorts) {}
 
   private registeredNames(): string[] {

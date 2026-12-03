@@ -1,10 +1,10 @@
 import { join } from "node:path";
 import {
   type Git,
+  type HoldRepositoryState,
   type LimiterService,
   ReadWorkingTreeUseCase,
   RepositoryRoot,
-  type RepositoryStateHolder,
 } from "@recognizer/core";
 
 export interface WorkingTreePorts {
@@ -43,7 +43,7 @@ export class WorkingTreeWatch {
   constructor(
     private readonly ports: WorkingTreePorts,
     private readonly root: string,
-    private readonly holder: RepositoryStateHolder,
+    private readonly holder: HoldRepositoryState,
   ) {}
 
   private async settle(first: string): Promise<string> {

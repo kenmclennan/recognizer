@@ -90,7 +90,7 @@ export {
   type PlanningPorts,
   type PlanRequest,
   type PlanRow,
-  PlanScanService,
+  PlanScanUseCase,
   Plugin,
   type PluginEvent,
   type PluginKind,
