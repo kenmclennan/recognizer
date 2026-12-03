@@ -1,4 +1,4 @@
-import { bruteForcePairs, prunedPairs } from "@recognizer/core";
+import { FingerprintSets } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 
 function seeded(seed: number): () => number {
@@ -21,16 +21,18 @@ function randomSets(random: () => number, count: number, alphabet: number) {
   });
 }
 
-describe("prunedPairs", () => {
+describe("FingerprintSets.prunedPairs", () => {
   for (const threshold of [0.3, 0.5, 0.82, 1]) {
     it(`finds exactly the pairs a brute-force comparison finds at ${threshold}`, () => {
       const random = seeded(7);
 
       for (let round = 0; round < 40; round += 1) {
         const sets = randomSets(random, 25, 14);
-        const pruned = prunedPairs(sets, threshold);
+        const pruned = new FingerprintSets(sets).prunedPairs(threshold);
 
-        expect(pruned).toEqual(bruteForcePairs(sets, threshold));
+        expect(pruned).toEqual(
+          new FingerprintSets(sets).bruteForcePairs(threshold),
+        );
       }
     });
   }
@@ -38,8 +40,8 @@ describe("prunedPairs", () => {
   it("keeps a pair whose ratio equals the threshold exactly", () => {
     const sets = [new Set(["a", "b"]), new Set(["a", "b", "c", "d"])];
 
-    expect(prunedPairs(sets, 0.5)).toEqual([[0, 1, 2, 4]]);
-    expect(prunedPairs(sets, 0.51)).toEqual([]);
+    expect(new FingerprintSets(sets).prunedPairs(0.5)).toEqual([[0, 1, 2, 4]]);
+    expect(new FingerprintSets(sets).prunedPairs(0.51)).toEqual([]);
   });
 
   it("orders pairs by their positions and names the lower position first", () => {
@@ -49,7 +51,9 @@ describe("prunedPairs", () => {
       new Set(["a", "b", "c"]),
     ];
 
-    expect(prunedPairs(sets, 0.4).map(([i, j]) => [i, j])).toEqual([
+    expect(
+      new FingerprintSets(sets).prunedPairs(0.4).map(([i, j]) => [i, j]),
+    ).toEqual([
       [0, 1],
       [0, 2],
       [1, 2],

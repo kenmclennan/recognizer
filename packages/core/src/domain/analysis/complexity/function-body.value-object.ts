@@ -1,10 +1,7 @@
-import type { GrammarRule } from "../duplication/grammars.js";
-import {
-  childrenOf,
-  fieldChild,
-  type SyntaxNode,
-} from "../duplication/syntax.js";
-import { vocabularyOf } from "../duplication/vocabulary.js";
+import type { GrammarRule } from "../duplication/grammar-rule.value-object.js";
+import { Subtree } from "../duplication/subtree.value-object.js";
+import type { SyntaxNode } from "../duplication/syntax.port.js";
+import { Vocabulary } from "../duplication/vocabulary.value-object.js";
 
 export class FunctionBody {
   constructor(
@@ -15,7 +12,7 @@ export class FunctionBody {
 
   cyclomaticComplexity(): number {
     let total = 1;
-    const stack = childrenOf(this.node);
+    const stack = new Subtree(this.node).children();
 
     for (
       let current = stack.pop();
@@ -30,7 +27,7 @@ export class FunctionBody {
         total += 1;
       }
 
-      stack.push(...childrenOf(current));
+      stack.push(...new Subtree(current).children());
     }
 
     return total;
@@ -41,13 +38,13 @@ export class FunctionBody {
       return true;
     }
 
-    const vocabulary = vocabularyOf(this.rule);
+    const vocabulary = Vocabulary.of(this.rule);
 
     if (!vocabulary.operatorNodeTypes.has(node.type)) {
       return false;
     }
 
-    const operator = fieldChild(node, vocabulary.fields.operator);
+    const operator = vocabulary.child(node, vocabulary.fields.operator);
 
     return (
       operator !== null && this.rule.boolean_operators.includes(operator.type)

@@ -1,16 +1,18 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  assignIdentities,
   DEFAULT_DUPLICATION_SETTINGS,
-  findFunctions,
+  DuplicationMeasuringService,
+  FunctionIdentities,
+  FunctionSearch,
+  FunctionUnits,
+  GrammarCatalogue,
   type GrammarRule,
-  grammarFor,
-  isTrivialShape,
-  measureDuplication,
-  normalise,
-  unitsInSource,
-  vocabularyOf,
+  NormalisedShape,
+  RepositoryRoot,
+  SourceFileName,
+  TrivialShape,
+  Vocabulary,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import {
@@ -49,7 +51,9 @@ const SHAPES: [string, "constructor" | "accessor" | null][] = [
 async function csharp(source: string) {
   const parsers = await loadParsers(["csharp"], GRAMMAR_DIRECTORY);
   const tree = parsers.get("csharp")?.parse(source);
-  const found = findFunctions(tree?.rootNode as never, ruleNamed("csharp"));
+  const found = new FunctionSearch(ruleNamed("csharp")).in(
+    tree?.rootNode as never,
+  );
 
   return found;
 }
@@ -106,12 +110,16 @@ describe("the shapes of the Python, TypeScript, Rust and Kotlin grammars", () =>
     it(`classifies ${language} ${JSON.stringify(source)} as ${shape ?? "neither shape"}`, async () => {
       const parsers = await loadParsers([language], GRAMMAR_DIRECTORY);
       const tree = parsers.get(language)?.parse(source);
-      const found = findFunctions(tree?.rootNode as never, ruleNamed(language));
+      const found = new FunctionSearch(ruleNamed(language)).in(
+        tree?.rootNode as never,
+      );
       const target = found.at(-1);
 
       expect(target).toBeDefined();
       expect(
-        isTrivialShape(target!.node, vocabularyOf(ruleNamed(language))),
+        new TrivialShape(Vocabulary.of(ruleNamed(language))).isSatisfiedBy(
+          target!.node,
+        ),
       ).toBe(shape !== null);
     });
   }
@@ -124,7 +132,9 @@ describe("the C# shapes and normalisation held over from the Python sensor", () 
 
       expect(first).toBeDefined();
       expect(
-        isTrivialShape(first!.node, vocabularyOf(ruleNamed("csharp"))),
+        new TrivialShape(Vocabulary.of(ruleNamed("csharp"))).isSatisfiedBy(
+          first!.node,
+        ),
       ).toBe(shape !== null);
     });
   }
@@ -134,7 +144,8 @@ describe("the C# shapes and normalisation held over from the Python sensor", () 
       const [first] = await csharp(source);
 
       return JSON.stringify(
-        normalise(first!.node, new Set(), vocabularyOf(ruleNamed("csharp"))),
+        NormalisedShape.of(first!.node, Vocabulary.of(ruleNamed("csharp")))
+          ?.tree ?? null,
       );
     };
     const first = await of("class A { int F() { return one.Go(x); } }");
@@ -149,15 +160,12 @@ describe("the C# shapes and normalisation held over from the Python sensor", () 
     const { fake, scans } = measuredFixture("fixtures/csharp/sample");
 
     expect(
-      measureDuplication(
+      new DuplicationMeasuringService(
         analysisPortsOf(fake.io),
         sayOf(fake.io),
-        ROOT,
-        scans,
-        DEFAULT_DUPLICATION_SETTINGS,
         await allParsers(),
         GRAMMAR_RULES,
-      ),
+      ).measure(RepositoryRoot.of(ROOT), scans, DEFAULT_DUPLICATION_SETTINGS),
     ).toEqual([]);
   });
 
@@ -167,15 +175,12 @@ describe("the C# shapes and normalisation held over from the Python sensor", () 
     const io = { ...fake.io, readBytes: () => bytes };
 
     expect(
-      measureDuplication(
+      new DuplicationMeasuringService(
         analysisPortsOf(io),
         sayOf(io),
-        ROOT,
-        scans,
-        DEFAULT_DUPLICATION_SETTINGS,
         await allParsers(),
         GRAMMAR_RULES,
-      ),
+      ).measure(RepositoryRoot.of(ROOT), scans, DEFAULT_DUPLICATION_SETTINGS),
     ).toEqual([]);
     expect(fake.err()).toContain("duplication: skipped a.py: not valid UTF-8");
   });
@@ -183,23 +188,37 @@ describe("the C# shapes and normalisation held over from the Python sensor", () 
   it("measures this repository's own TypeScript without throwing and with unique ids", async () => {
     const parsers = await allParsers();
     const source = readFileSync(
-      join(REPO, "packages/core/src/domain/analysis/duplication/shapes.ts"),
+      join(
+        REPO,
+        "packages/core/src/domain/analysis/duplication/trivial-shape.specification.ts",
+      ),
       "utf8",
     );
-    const units = unitsInSource(
-      "packages/core/src/domain/analysis/duplication/shapes.ts",
-      "packages/core/src/domain/analysis/duplication/shapes.ts",
-      source,
-      grammarFor("shapes.ts", GRAMMAR_RULES) as GrammarRule,
-      parsers,
+    const rule = new GrammarCatalogue(GRAMMAR_RULES).ruleFor(
+      new SourceFileName("shapes.ts"),
+    ) as GrammarRule;
+    const tree = parsers.get(rule.name)?.parse(source);
+
+    if (tree === undefined || tree === null) {
+      throw new Error("the typescript parser is not loaded");
+    }
+
+    const units = new FunctionUnits(
+      rule,
       { ...DEFAULT_DUPLICATION_SETTINGS, min_lines: 1, min_nodes: 1 },
       new DigestAdapter().sha1Prefix,
+    ).in(
+      "packages/core/src/domain/analysis/duplication/trivial-shape.specification.ts",
+      tree.rootNode,
     );
-    const identities = assignIdentities(
+
+    tree.delete();
+
+    const identities = new FunctionIdentities(
       units.map(
         (unit) => [unit.module, unit.qualified, unit.startLine] as const,
       ),
-    );
+    ).all();
 
     expect(units.length).toBeGreaterThan(0);
     expect(new Set(identities).size).toBe(identities.length);

@@ -1,9 +1,4 @@
-import {
-  bodyOf,
-  findFunctions,
-  type Grammar,
-  vocabularyOf,
-} from "@recognizer/core";
+import { FunctionSearch, type Grammar, Vocabulary } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { allParsers, ruleNamed } from "../duplication-helpers.js";
 
@@ -13,17 +8,19 @@ async function bodies(
 ): Promise<Record<string, boolean>> {
   const parsers = await allParsers();
   const tree = parsers.get(grammar)?.parse(source);
-  const found = findFunctions(tree?.rootNode as never, ruleNamed(grammar));
+  const found = new FunctionSearch(ruleNamed(grammar)).in(
+    tree?.rootNode as never,
+  );
 
   return Object.fromEntries(
     found.map((one) => [
       one.qualified,
-      bodyOf(one.node, vocabularyOf(ruleNamed(grammar))) !== null,
+      Vocabulary.of(ruleNamed(grammar)).bodyOf(one.node) !== null,
     ]),
   );
 }
 
-describe("bodyOf", () => {
+describe("Vocabulary.bodyOf", () => {
   it("gives no body to a Kotlin interface, abstract, external or expect function and one to every other function", async () => {
     const kotlin = `interface Port {
     fun bare(a: Int): Int

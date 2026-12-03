@@ -76,7 +76,6 @@ packages/cli/src/adapters/system/scratch-adapter.ts: not named after its technol
 packages/cli/src/adapters/system/windows-adapter.ts: not named after its technology (system)
 packages/cli/src/adapters/terminal/confirm-adapter.ts: not named after its technology (terminal)
 packages/core/src/application/analysis/long-function-findings.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/analysis/measure-duplication.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/analysis/measure-folders.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/analysis/measure-modules.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/analysis/orphan-findings.ts: not a .use-case.ts, .port.ts or .service.ts
@@ -87,18 +86,6 @@ packages/core/src/application/analysis/run-structure-analysis.ts: not a .use-cas
 packages/core/src/application/analysis/sense-structure.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/analysis/unused-exports-findings.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/compose.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/domain/analysis/duplication/carry.ts: no domain role suffix
-packages/core/src/domain/analysis/duplication/findings.ts: no domain role suffix
-packages/core/src/domain/analysis/duplication/fingerprint.ts: no domain role suffix
-packages/core/src/domain/analysis/duplication/functions.ts: no domain role suffix
-packages/core/src/domain/analysis/duplication/grammars.ts: no domain role suffix
-packages/core/src/domain/analysis/duplication/identity.ts: no domain role suffix
-packages/core/src/domain/analysis/duplication/normalise.ts: no domain role suffix
-packages/core/src/domain/analysis/duplication/score.ts: no domain role suffix
-packages/core/src/domain/analysis/duplication/shapes.ts: no domain role suffix
-packages/core/src/domain/analysis/duplication/span.ts: no domain role suffix
-packages/core/src/domain/analysis/duplication/syntax.ts: no domain role suffix
-packages/core/src/domain/analysis/duplication/vocabulary.ts: no domain role suffix
 packages/core/src/domain/analysis/entry-points.ts: no domain role suffix
 packages/core/src/domain/analysis/stored-structure.ts: no domain role suffix
 packages/core/src/domain/analysis/test-importers.ts: no domain role suffix

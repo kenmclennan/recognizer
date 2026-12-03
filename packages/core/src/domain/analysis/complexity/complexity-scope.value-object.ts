@@ -3,12 +3,13 @@ import type { Repository } from "../../repository.js";
 import type { Say } from "../../shared/process.port.js";
 import type { RepositoryRoot } from "../../shared/repository-root.value-object.js";
 import type { Warning } from "../../warning.js";
-import {
-  type Grammar,
-  type GrammarRule,
-  grammarFor,
-} from "../duplication/grammars.js";
-import type { SyntaxParser } from "../duplication/syntax.js";
+import { GrammarCatalogue } from "../duplication/grammar-catalogue.value-object.js";
+import type {
+  Grammar,
+  GrammarRule,
+} from "../duplication/grammar-rule.value-object.js";
+import { SourceFileName } from "../duplication/source-file-name.value-object.js";
+import type { SyntaxParser } from "../duplication/syntax.port.js";
 import type { LanguageBehaviour } from "../language-behaviour.value-object.js";
 import type { SourceFiles } from "../source-files.port.js";
 import type { ComplexityLimit } from "./complexity-limit.value-object.js";
@@ -56,9 +57,10 @@ export class ComplexityScope {
     say: Say,
   ): Generator<ModuleSource> {
     const { ids } = this.repository.graphKeeping(this.policy);
+    const catalogue = new GrammarCatalogue(this.rules);
 
     for (const module of this.repository.files) {
-      const rule = grammarFor(module.path, this.rules);
+      const rule = catalogue.ruleFor(new SourceFileName(module.path));
 
       if (
         rule === null ||

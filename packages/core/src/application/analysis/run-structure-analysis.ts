@@ -1,14 +1,14 @@
 import { ComplexityLimit } from "../../domain/analysis/complexity/complexity-limit.value-object.js";
 import { ComplexityScope } from "../../domain/analysis/complexity/complexity-scope.value-object.js";
 import type { Digest } from "../../domain/analysis/digest.port.js";
-import { carryMeasured } from "../../domain/analysis/duplication/carry.js";
-import type { DuplicationSettings } from "../../domain/analysis/duplication/findings.js";
-import type { GrammarRule } from "../../domain/analysis/duplication/grammars.js";
+import { FindingsCarry } from "../../domain/analysis/duplication/findings-carry.value-object.js";
+import type { GrammarRule } from "../../domain/analysis/duplication/grammar-rule.value-object.js";
 import type { FindingsRepository } from "../../domain/analysis/findings.repository.js";
 import { LanguageBehaviour } from "../../domain/analysis/language-behaviour.value-object.js";
 import type { PublishedLanguages } from "../../domain/analysis/published-languages.port.js";
 import { ScannedCommit } from "../../domain/analysis/scanned-commit.value-object.js";
 import type { SourceFiles } from "../../domain/analysis/source-files.port.js";
+import type { DuplicationSettings } from "../../domain/duplication-settings.js";
 import type { PolicyRule } from "../../domain/policy-rule.js";
 import type { Repository } from "../../domain/repository.js";
 import type { Say } from "../../domain/shared/process.port.js";
@@ -16,12 +16,12 @@ import { RepositoryRoot } from "../../domain/shared/repository-root.value-object
 import type { StructureSettings } from "../../domain/structure-settings.js";
 import type { Warning } from "../../domain/warning.js";
 import { functionLengths } from "./long-function-findings.js";
-import {
-  type MeasurePorts,
-  measureDuplication,
-} from "./measure-duplication.js";
 import type { Parsers } from "./ports/parsing.js";
 import { type StructureResult, senseStructure } from "./sense-structure.js";
+import {
+  DuplicationMeasuringService,
+  type MeasurePorts,
+} from "./services/duplication-measuring.service.js";
 
 export interface StructureAnalysisPorts {
   findings: FindingsRepository;
@@ -91,14 +91,10 @@ export function measureStructure(
     "duplication",
     settings.duplication !== false,
     (loaded) =>
-      measureDuplication(
-        measuring,
-        say,
-        root,
+      new DuplicationMeasuringService(measuring, say, loaded, rules).measure(
+        RepositoryRoot.of(root),
         repository,
         settings.duplication as DuplicationSettings,
-        loaded,
-        rules,
         true,
       ),
   );
@@ -176,10 +172,9 @@ export function runStructureAnalysis(
 
     sensed = {
       ...plain,
-      document: carryMeasured(
+      document: new FindingsCarry(settings).carried(
         ports.findings.readStructure(RepositoryRoot.of(root)),
         plain.document,
-        settings,
       ),
     };
   }

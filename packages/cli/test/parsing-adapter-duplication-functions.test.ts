@@ -1,10 +1,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  assignIdentities,
-  findFunctions,
+  FunctionIdentities,
+  FunctionSearch,
+  GrammarCatalogue,
   type GrammarRule,
-  grammarFor,
+  SourceFileName,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import {
@@ -76,17 +77,21 @@ describe("function finding and identity against the Python goldens", () => {
       const items: [string, string, number][] = [];
 
       for (const path of sourceFiles(language)) {
-        const rule = grammarFor(path, GRAMMAR_RULES) as GrammarRule;
+        const rule = new GrammarCatalogue(GRAMMAR_RULES).ruleFor(
+          new SourceFileName(path),
+        ) as GrammarRule;
         const tree = parsers
           .get(rule.name)
           ?.parse(readFileSync(join(REPO, path), "utf8"));
 
-        for (const found of findFunctions(tree?.rootNode as never, rule)) {
+        for (const found of new FunctionSearch(rule).in(
+          tree?.rootNode as never,
+        )) {
           items.push([path, found.qualified, found.node.startPosition.row + 1]);
         }
       }
 
-      const identities = assignIdentities(items);
+      const identities = new FunctionIdentities(items).all();
       const rows = items.map(([module, name, line], index) => ({
         module,
         name,

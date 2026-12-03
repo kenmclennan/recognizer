@@ -1,14 +1,13 @@
 import {
-  compareCodePoints,
-  findingFor,
-  roundPercent,
-  roundSimilarity,
-  type Unit,
+  CodePointText,
+  DuplicationFamily,
+  DuplicationUnit,
+  Similarity,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 
-function unit(identity: string, module = "m"): Unit {
-  return {
+function unit(identity: string, module = "m"): DuplicationUnit {
+  return new DuplicationUnit({
     module,
     file: module,
     qualified: identity,
@@ -19,21 +18,24 @@ function unit(identity: string, module = "m"): Unit {
     endIndex: 10,
     fingerprints: new Set(),
     identity,
-  };
+  });
 }
 
 describe("rounding and ordering as Python does them", () => {
   it("rounds a three-place tie to even and the percentage of 13 over 16 to 81", () => {
-    expect(roundSimilarity(13 / 16)).toBe(0.812);
-    expect(roundPercent(13 / 16)).toBe(81);
+    expect(new Similarity(13 / 16).rounded()).toBe(0.812);
+    expect(new Similarity(13 / 16).percent()).toBe(81);
   });
 
   it("rounds the percentage of 33 over 40 to 82", () => {
-    expect(roundPercent(33 / 40)).toBe(82);
+    expect(new Similarity(33 / 40).percent()).toBe(82);
   });
 
   it("writes both figures into a finding", () => {
-    const finding = findingFor([unit("a"), unit("b")], 13 / 16);
+    const finding = new DuplicationFamily(
+      [unit("a"), unit("b")],
+      13 / 16,
+    ).warning();
 
     expect(finding.measures).toEqual({ similarity: 0.812 });
     expect(finding.summary).toContain("is 81% similar to");
@@ -43,10 +45,13 @@ describe("rounding and ordering as Python does them", () => {
     const astral = "\u{1F600}";
     const bmp = "\uFFFD";
 
-    expect(compareCodePoints(`x${astral}`, `x${bmp}`)).toBe(1);
+    expect(new CodePointText(`x${astral}`).compareTo(`x${bmp}`)).toBe(1);
     expect(`x${astral}` < `x${bmp}`).toBe(true);
 
-    const finding = findingFor([unit(`x${astral}`), unit(`x${bmp}`)], 0.9);
+    const finding = new DuplicationFamily(
+      [unit(`x${astral}`), unit(`x${bmp}`)],
+      0.9,
+    ).warning();
 
     expect(finding.id).toBe(`duplication:x${bmp}|x${astral}`);
   });

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_DUPLICATION_SETTINGS,
+  DuplicationMeasuringService,
   type Finding,
-  measureDuplication,
+  RepositoryRoot,
 } from "../../src/index.js";
 import {
   allParsers,
@@ -69,15 +70,12 @@ describe("duplication findings against the Python sensor's goldens", () => {
         expect(golden.length).toBeGreaterThan(0);
       }
 
-      const findings = measureDuplication(
+      const findings = new DuplicationMeasuringService(
         fakes,
         say,
-        ROOT,
-        scans,
-        DEFAULT_DUPLICATION_SETTINGS,
         await allParsers(),
         GRAMMAR_RULES,
-      );
+      ).measure(RepositoryRoot.of(ROOT), scans, DEFAULT_DUPLICATION_SETTINGS);
 
       expect(findings.map((warning) => recordOf(warning.toFinding()))).toEqual(
         golden,
@@ -108,15 +106,12 @@ describe("the corpus manifest", () => {
       const { fakes, scans, say } = measuredFixture(
         `fixtures/duplication/corpus/${language}`,
       );
-      const findings = measureDuplication(
+      const findings = new DuplicationMeasuringService(
         fakes,
         say,
-        ROOT,
-        scans,
-        DEFAULT_DUPLICATION_SETTINGS,
         await allParsers(),
         GRAMMAR_RULES,
-      );
+      ).measure(RepositoryRoot.of(ROOT), scans, DEFAULT_DUPLICATION_SETTINGS);
       const pairs = new Set(
         findings.flatMap((finding) => {
           const names = (finding.members ?? []).map(
