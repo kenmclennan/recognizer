@@ -1,0 +1,20 @@
+packages/app/src/rescanner.ts: RescanPorts now is optional: () => number
+packages/cli/src/adapters/plugins/scanners-adapter.ts: ExtractInput onEvent is optional: (name: string, event: PluginEvent) => void
+packages/cli/src/configuration-composition.ts: ConfigurationOptions scan is optional: SetupScan
+packages/cli/src/serve/history-ops.ts: HistoryOps constructor adapters cache is optional: ScanCacheRepository
+packages/cli/src/serve/history-ops.ts: HistoryOps constructor adapters workTree is optional: WorkTree
+packages/cli/src/serve/service.ts: ServiceOptions base is optional: () => Io
+packages/cli/src/serve/service.ts: ServiceOptions history is optional: (op: string, args: Record<string, unknown>) => Promise<unknown>
+packages/cli/src/serve/service.ts: ServiceOptions scoped is optional: (scope: StopScope) => Io
+packages/cli/src/stop-scope.ts: StopScope constructor after has a default: After
+packages/core/src/application/configuration/apply-setup/apply-setup.port.ts: ApplySetupInput onEntry is optional: (entry: SetupEntry) => void
+packages/core/src/application/configuration/apply-setup/apply-setup.port.ts: ApplySetupInput stop is optional: SetupStop
+packages/core/src/application/configuration/try-setup/try-setup.port.ts: TrySetupInput stop is optional: SetupStop
+packages/core/src/application/plugins/check-sensors/check-sensors.port.ts: CheckSensors.check read is optional: ManifestCommandReader
+packages/core/src/domain/describing/describe-files.value-object.ts: DescribeModulesRequest onEntry is optional: (entry: RunEntry) => void
+packages/core/src/domain/describing/describe-files.value-object.ts: DescribeModulesRequest onEvent is optional: (name: string, event: PluginProgress) => void
+packages/core/src/domain/describing/describe-files.value-object.ts: DescribeModulesRequest onProjection is optional: (projection: DescribeProjection) => void
+packages/core/src/domain/describing/describe-files.value-object.ts: DescribeModulesRequest onStart is optional: (total: number) => void
+packages/core/src/domain/plugins/plugin-event-reader.entity.ts: PluginEventReader constructor onEvent is optional: (event: PluginEvent) => void
+packages/core/src/domain/plugins/programs.port.ts: Programs.start options is optional: ProgramStartOptions
+packages/core/src/domain/run/awake-clock.value-object.ts: AwakeClockOptions setBeatTimer is optional: (fn: () => void, ms: number) => Timer

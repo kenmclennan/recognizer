@@ -6,7 +6,6 @@ import {
 import type { ConfigurationPorts } from "../../../domain/configuration/configuration-ports.port.js";
 import { PolicyRecommendations } from "../../../domain/configuration/policy-recommendations.value-object.js";
 import { SETUP_ASSISTANT_TEXT } from "../../../domain/configuration/setup-assistant-text.value-object.js";
-import { NoStop } from "../../../domain/configuration/setup-stop.port.js";
 import { Repository } from "../../../domain/repository.js";
 import { ScanInProgress } from "../../../domain/run/scan-status.value-object.js";
 import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
@@ -32,8 +31,7 @@ export class RecommendPolicyUseCase implements RecommendPolicy {
 
   async execute(input: RecommendPolicyInput): Promise<RecommendOutcome> {
     const ports = this.ports;
-
-    const stop = input.stop ?? new NoStop();
+    const stop = input.stop;
     const status = ports.lock.status(input.root);
 
     if (status.running) {

@@ -98,8 +98,7 @@ export class DescribeModulesService {
 
       request.onProjection?.(projection);
 
-      const approved =
-        request.confirm === undefined || (await request.confirm(projection));
+      const approved = await request.confirm(projection);
       const selected = approved ? candidates : [];
 
       request.onStart?.(selected.length);

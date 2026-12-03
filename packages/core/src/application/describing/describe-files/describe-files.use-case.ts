@@ -46,32 +46,29 @@ export class DescribeFilesUseCase implements DescribeFiles {
         kind: input.selection,
         ...(input.within === undefined ? {} : { within: input.within }),
       },
-      ...(limit === undefined
-        ? {}
-        : {
-            confirm: async (projection: DescribeProjection) => {
-              if (
-                projection.modules === 0 ||
-                (projection.cost_usd !== null && projection.cost_usd <= limit)
-              ) {
-                return true;
-              }
+      confirm: async (projection: DescribeProjection) => {
+        if (
+          limit === undefined ||
+          projection.modules === 0 ||
+          (projection.cost_usd !== null && projection.cost_usd <= limit)
+        ) {
+          return true;
+        }
 
-              sink.emit({ type: "confirmation-asked", projection });
+        sink.emit({ type: "confirmation-asked", projection });
 
-              await sink.flush();
+        await sink.flush();
 
-              const describe = await confirm.ask(lock);
+        const describe = await confirm.ask(lock);
 
-              if (lock !== null) {
-                sink.emit({ type: "confirmation-answered", describe });
-              }
+        if (lock !== null) {
+          sink.emit({ type: "confirmation-answered", describe });
+        }
 
-              describeFrom = clock.awake();
+        describeFrom = clock.awake();
 
-              return describe;
-            },
-          }),
+        return describe;
+      },
       onProjection: (projection) => {
         sink.emit({ type: "projection", projection });
       },

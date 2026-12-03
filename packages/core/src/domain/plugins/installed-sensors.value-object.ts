@@ -78,11 +78,11 @@ export interface SensorInEffect {
 export class SensorRegistrations {
   constructor(private readonly plugins: readonly RegisteredPlugin[]) {}
 
-  static of(registrations?: PluginRegistrations): SensorRegistrations {
+  static of(registrations: PluginRegistrations): SensorRegistrations {
     return new SensorRegistrations(
-      (registrations?.entries().plugins ?? []).filter(
-        (entry) => entry.kind === "sensor",
-      ),
+      registrations
+        .entries()
+        .plugins.filter((entry) => entry.kind === "sensor"),
     );
   }
 

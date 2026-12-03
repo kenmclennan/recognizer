@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   AssistantOutcome,
   type AssistantResult,
+  NoStop,
   RecommendPolicyUseCase,
   RepositoryRoot,
   SETUP_ASSISTANT_TEXT,
@@ -29,6 +30,7 @@ const ask = {
   prompt: "p",
   schema: "{}",
   onLine: () => {},
+  stop: new NoStop(),
 };
 
 function result(facts: Partial<AssistantResult>): AssistantResult {
