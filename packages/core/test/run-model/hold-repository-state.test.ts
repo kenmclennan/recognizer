@@ -2698,14 +2698,14 @@ describe("repository state holder outcomes", () => {
       fakes: ReturnType<typeof createFakes>,
       sourceHash: string,
     ): void {
-      const held = fakes.responsibilities.read(RepositoryRoot.of(ROOT));
-
-      held.set("a.py", {
-        line: "Places orders.",
-        sourceHash,
-        describer: fakes.describer.command,
-        version: fakes.describer.version,
-      });
+      const held = fakes.responsibilities
+        .read(RepositoryRoot.of(ROOT))
+        .with("a.py", {
+          line: "Places orders.",
+          sourceHash,
+          describer: fakes.describer.command,
+          version: fakes.describer.version,
+        });
       fakes.responsibilities.write(RepositoryRoot.of(ROOT), held);
     }
 

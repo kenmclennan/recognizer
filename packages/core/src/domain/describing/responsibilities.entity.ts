@@ -17,7 +17,7 @@ export interface DescribedStanding {
 }
 
 export class Responsibilities {
-  readonly #lines: Map<string, Responsibility>;
+  readonly #lines: ReadonlyMap<string, Responsibility>;
 
   constructor(lines: Iterable<readonly [string, Responsibility]> = []) {
     this.#lines = new Map(lines);
@@ -64,12 +64,14 @@ export class Responsibilities {
     return this.#lines.get(id);
   }
 
-  set(id: string, line: Responsibility): void {
-    this.#lines.set(id, line);
+  with(id: string, line: Responsibility): Responsibilities {
+    return new Responsibilities([...this.#lines, [id, line]]);
   }
 
-  remove(id: string): boolean {
-    return this.#lines.delete(id);
+  without(id: string): Responsibilities {
+    return new Responsibilities(
+      [...this.#lines].filter(([held]) => held !== id),
+    );
   }
 
   ids(): string[] {

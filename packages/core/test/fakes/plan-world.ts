@@ -83,7 +83,7 @@ export class PlanWorld {
   describeLines(kinds: Record<string, LineKind>): void {
     const { describer, responsibilities, structure } = this.fakes;
     const hashes = structure.read(PLAN_REPOSITORY).scannedHashes();
-    const held = new Responsibilities();
+    let held = new Responsibilities();
 
     describer.registered = true;
 
@@ -94,7 +94,7 @@ export class PlanWorld {
           "responsibilities is invalid",
         );
       } else if (kind !== "missing") {
-        held.set(id, {
+        held = held.with(id, {
           line: "a line",
           sourceHash: kind === "current" ? (hashes.get(id) ?? "") : "stale",
           describer: describer.command,
