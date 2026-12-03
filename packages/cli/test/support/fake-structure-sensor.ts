@@ -7,7 +7,10 @@ import {
   manifestText,
   packageVersion,
 } from "../../../sensor-structure/src/manifest.js";
-import { overlayValues } from "../../../sensor-structure/src/overlay.js";
+import {
+  overlayDocument,
+  overlayValues,
+} from "../../../sensor-structure/src/overlay.js";
 import { sensorFindingsDocument } from "../../src/adapters/filesystem/findings-translator.js";
 import type { RunResult } from "../../src/cli.js";
 import { REGISTRY_FOLDER } from "../registered-plugins.js";
@@ -50,6 +53,31 @@ export class FakeStructureSensor {
     );
   }
 
+  leaveRun(io: Registering, root: string): void {
+    const document = sensorFindingsDocument(this.result.document);
+    const cache = `${root}/.recognizer/cache`;
+
+    io.files.writeFile(
+      `${cache}/findings/structure.json`,
+      `${JSON.stringify(document, null, 2)}\n`,
+    );
+    io.files.writeFile(
+      `${cache}/overlays/structure.json`,
+      `${JSON.stringify(
+        overlayDocument(
+          "structure",
+          packageVersion(),
+          document.commit,
+          document.modified,
+          this.overlay(),
+          { ...document.inputs },
+        ),
+        null,
+        2,
+      )}\n`,
+    );
+  }
+
   private respond(call: ProgramCall): RunResult {
     const [verb] = call.args;
     const done = { started: true, status: 0, stdout: "", stderr: "" };
@@ -72,8 +100,7 @@ export class FakeStructureSensor {
     return done;
   }
 
-  private report(call: ProgramCall): void {
-    const document = sensorFindingsDocument(this.result.document);
+  private overlay(): Record<string, Record<string, number>> {
     const values = overlayValues({
       complexity: null,
       functionLength: {},
@@ -81,9 +108,15 @@ export class FakeStructureSensor {
       modules: this.result.metrics,
       folders: this.result.folder_metrics,
     });
-    const overlay = Object.fromEntries(
+
+    return Object.fromEntries(
       Object.entries(values).filter(([, byId]) => Object.keys(byId).length > 0),
     );
+  }
+
+  private report(call: ProgramCall): void {
+    const document = sensorFindingsDocument(this.result.document);
+    const overlay = this.overlay();
 
     call.stderr(
       `${event({ event: "start", total: Math.max(this.result.metrics.length, 1), unit: "modules" })}\n`,
