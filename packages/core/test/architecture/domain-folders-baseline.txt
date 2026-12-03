@@ -1,5 +1,3 @@
-packages/core/src/domain/accumulated-document.ts: at the domain root
-packages/core/src/domain/checkpoint-replaces.ts: at the domain root
 packages/core/src/domain/dependency.ts: at the domain root
 packages/core/src/domain/diagnosis.ts: at the domain root
 packages/core/src/domain/duplication-settings.ts: at the domain root
@@ -25,7 +23,6 @@ packages/core/src/domain/neighbours.ts: at the domain root
 packages/core/src/domain/overlay-rules.ts: at the domain root
 packages/core/src/domain/partly-checked.ts: at the domain root
 packages/core/src/domain/path.ts: at the domain root
-packages/core/src/domain/phase-recorder.ts: at the domain root
 packages/core/src/domain/plugin-event.ts: at the domain root
 packages/core/src/domain/plugin-order.ts: at the domain root
 packages/core/src/domain/policy-rule.ts: at the domain root
@@ -34,11 +31,6 @@ packages/core/src/domain/reported-overlay.ts: at the domain root
 packages/core/src/domain/repository-text.ts: at the domain root
 packages/core/src/domain/repository.ts: at the domain root
 packages/core/src/domain/request-refused.ts: at the domain root
-packages/core/src/domain/scan-event.ts: at the domain root
-packages/core/src/domain/scan-plan.ts: at the domain root
-packages/core/src/domain/scan-sink.ts: at the domain root
-packages/core/src/domain/scan-status.ts: at the domain root
-packages/core/src/domain/scan-ticks.ts: at the domain root
 packages/core/src/domain/sealed-hierarchy.ts: at the domain root
 packages/core/src/domain/sensor-findings.ts: at the domain root
 packages/core/src/domain/sensor-program.ts: at the domain root
@@ -47,7 +39,6 @@ packages/core/src/domain/strong-components.ts: at the domain root
 packages/core/src/domain/structure-repository.ts: at the domain root
 packages/core/src/domain/structure-settings.ts: at the domain root
 packages/core/src/domain/unchecked-kinds.ts: at the domain root
-packages/core/src/domain/unit-cache.ts: at the domain root
 packages/core/src/domain/unmeasured-metrics.ts: at the domain root
 packages/core/src/domain/violation.ts: at the domain root
 packages/core/src/domain/warning.ts: at the domain root

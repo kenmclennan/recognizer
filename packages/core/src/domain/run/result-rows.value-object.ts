@@ -1,5 +1,3 @@
-import type { SuiteRef } from "../scan-plan.js";
-import { ScanTicks } from "../scan-ticks.js";
 import {
   DESCRIBE_KEY,
   type ResultInput,
@@ -7,6 +5,8 @@ import {
   ResultStates,
   SCAN_KEY,
 } from "./result-state.value-object.js";
+import type { SuiteRef } from "./scan-plan.value-object.js";
+import { type ScanTicks, TickSelection } from "./scan-ticks.value-object.js";
 
 export type ResultRowSensor = {
   readonly name: string;
@@ -70,7 +70,9 @@ export class TickedRows {
     const one = rowSensors.find(({ name }) => name === key);
 
     if (one?.runsTests === true) {
-      return ScanTicks.sensorArmed(ticks, one);
+      return TickSelection.of({ onlyView: false, folds: [], ...ticks }).arms(
+        one,
+      );
     }
 
     const plain = rowSensors

@@ -748,9 +748,6 @@ packages/core/src/domain/analysis/test-importers.ts: testImportersOf
 packages/core/src/domain/analysis/test-importers.ts: testOnlySummary
 packages/core/src/domain/analysis/test-importers.ts: unusedTestOnlyClause
 packages/core/src/domain/analysis/test-importers.ts: unusedTestOnlySentence
-packages/core/src/domain/checkpoint-replaces.ts: alwaysReplaces
-packages/core/src/domain/checkpoint-replaces.ts: checkpointReplaces
-packages/core/src/domain/checkpoint-replaces.ts: isCheckpoint
 packages/core/src/domain/diagnosis.ts: readDiagnosis
 packages/core/src/domain/finding-groups.ts: findingGroupKey
 packages/core/src/domain/finding-groups.ts: groupsOf
@@ -797,16 +794,12 @@ packages/core/src/domain/plugin-event.ts: parseEventLine
 packages/core/src/domain/plugin-order.ts: comparePlugins
 packages/core/src/domain/principles.ts: principleName
 packages/core/src/domain/principles.ts: principleOf
-packages/core/src/domain/scan-status.ts: scanRefusalReason
 packages/core/src/domain/sealed-hierarchy.ts: sealedGroups
 packages/core/src/domain/sensor-program.ts: sensorProgramName
 packages/core/src/domain/strong-components.ts: strongComponents
 packages/core/src/domain/structure-settings.ts: describeSettings
 packages/core/src/domain/unchecked-kinds.ts: uncheckedByLanguageOf
 packages/core/src/domain/unchecked-kinds.ts: uncheckedKindsOf
-packages/core/src/domain/unit-cache.ts: reusable
-packages/core/src/domain/unit-cache.ts: unitCacheDocument
-packages/core/src/domain/unit-cache.ts: unitCacheOf
 packages/core/src/domain/unmeasured-metrics.ts: complexityUnmeasured
 packages/core/src/domain/unmeasured-metrics.ts: duplicationUnmeasured
 packages/core/src/domain/unmeasured-metrics.ts: isDuplicationMeasured

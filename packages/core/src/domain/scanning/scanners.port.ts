@@ -1,6 +1,6 @@
 import type { Extraction } from "../extraction.js";
 import type { Repository } from "../repository.js";
-import type { PluginProgress } from "../scan-event.js";
+import type { PluginProgress } from "../run/scan-event.event.js";
 import type { PluginLimits, Say } from "../shared/process.port.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
 import type { RunEntry } from "../shared/run-entry.value-object.js";

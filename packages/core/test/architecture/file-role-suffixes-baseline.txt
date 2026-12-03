@@ -88,7 +88,6 @@ packages/core/src/application/analysis/run-structure-analysis.ts: not a .use-cas
 packages/core/src/application/analysis/sense-structure.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/analysis/unused-exports-findings.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/compose.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/domain/accumulated-document.ts: no domain role suffix
 packages/core/src/domain/analysis/complexity/count.ts: no domain role suffix
 packages/core/src/domain/analysis/duplication/carry.ts: no domain role suffix
 packages/core/src/domain/analysis/duplication/findings.ts: no domain role suffix
@@ -105,7 +104,6 @@ packages/core/src/domain/analysis/duplication/vocabulary.ts: no domain role suff
 packages/core/src/domain/analysis/entry-points.ts: no domain role suffix
 packages/core/src/domain/analysis/stored-structure.ts: no domain role suffix
 packages/core/src/domain/analysis/test-importers.ts: no domain role suffix
-packages/core/src/domain/checkpoint-replaces.ts: no domain role suffix
 packages/core/src/domain/dependency.ts: no domain role suffix
 packages/core/src/domain/diagnosis.ts: no domain role suffix
 packages/core/src/domain/duplication-settings.ts: no domain role suffix
@@ -131,7 +129,6 @@ packages/core/src/domain/neighbours.ts: no domain role suffix
 packages/core/src/domain/overlay-rules.ts: no domain role suffix
 packages/core/src/domain/partly-checked.ts: no domain role suffix
 packages/core/src/domain/path.ts: no domain role suffix
-packages/core/src/domain/phase-recorder.ts: no domain role suffix
 packages/core/src/domain/plugin-event.ts: no domain role suffix
 packages/core/src/domain/plugin-order.ts: no domain role suffix
 packages/core/src/domain/policy-rule.ts: no domain role suffix
@@ -140,11 +137,6 @@ packages/core/src/domain/reported-overlay.ts: no domain role suffix
 packages/core/src/domain/repository-text.ts: no domain role suffix
 packages/core/src/domain/repository.ts: no domain role suffix
 packages/core/src/domain/request-refused.ts: no domain role suffix
-packages/core/src/domain/scan-event.ts: no domain role suffix
-packages/core/src/domain/scan-plan.ts: no domain role suffix
-packages/core/src/domain/scan-sink.ts: no domain role suffix
-packages/core/src/domain/scan-status.ts: no domain role suffix
-packages/core/src/domain/scan-ticks.ts: no domain role suffix
 packages/core/src/domain/sealed-hierarchy.ts: no domain role suffix
 packages/core/src/domain/sensor-findings.ts: no domain role suffix
 packages/core/src/domain/sensor-program.ts: no domain role suffix
@@ -153,7 +145,6 @@ packages/core/src/domain/strong-components.ts: no domain role suffix
 packages/core/src/domain/structure-repository.ts: no domain role suffix
 packages/core/src/domain/structure-settings.ts: no domain role suffix
 packages/core/src/domain/unchecked-kinds.ts: no domain role suffix
-packages/core/src/domain/unit-cache.ts: no domain role suffix
 packages/core/src/domain/unmeasured-metrics.ts: no domain role suffix
 packages/core/src/domain/violation.ts: no domain role suffix
 packages/core/src/domain/warning.ts: no domain role suffix

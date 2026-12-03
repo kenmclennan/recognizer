@@ -1,50 +1,50 @@
-import type { Gap } from "./gap.js";
+import type { Gap } from "../gap.js";
 import type {
   EventEntry,
   PhaseName,
   SkippedPhase,
-} from "./shared/run-entry.value-object.js";
+} from "../shared/run-entry.value-object.js";
 
 export interface DescribeProjection {
-  modules: number;
-  model: string;
-  input_tokens: number;
-  output_tokens: number;
-  cost_usd: number | null;
+  readonly modules: number;
+  readonly model: string;
+  readonly input_tokens: number;
+  readonly output_tokens: number;
+  readonly cost_usd: number | null;
 }
 
 export interface DescribeStop {
-  cause: "limit" | "failures";
-  module: string;
-  reason: string;
-  described: number;
-  not_described: string[];
-  threshold: number;
+  readonly cause: "limit" | "failures";
+  readonly module: string;
+  readonly reason: string;
+  readonly described: number;
+  readonly not_described: string[];
+  readonly threshold: number;
 }
 
 export interface DescribeResult {
-  described: string[];
-  failed: { module: string; reason: string }[];
-  current: number;
-  pruned: string[];
-  stopped: DescribeStop | null;
+  readonly described: string[];
+  readonly failed: { module: string; reason: string }[];
+  readonly current: number;
+  readonly pruned: string[];
+  readonly stopped: DescribeStop | null;
 }
 
 export type PluginProgress = { readonly [field: string]: unknown };
 
 export type PhaseDetail =
   | {
-      state: "run";
-      commit: string | null;
-      reason: string;
-      languages?: readonly string[];
+      readonly state: "run";
+      readonly commit: string | null;
+      readonly reason: string;
+      readonly languages?: readonly string[];
     }
-  | { state: "current"; commit: string }
-  | { total: number };
+  | { readonly state: "current"; readonly commit: string }
+  | { readonly total: number };
 
 export interface SummaryPhase {
-  phase: PhaseName;
-  entries: EventEntry[];
+  readonly phase: PhaseName;
+  readonly entries: EventEntry[];
 }
 
 export type ScanEvent =

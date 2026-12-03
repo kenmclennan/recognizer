@@ -1,5 +1,5 @@
 import type { ConfigRepository } from "../../../domain/configuration/config.repository.js";
-import type { SensorRow } from "../../../domain/scan-plan.js";
+import type { SensorRow } from "../../../domain/run/scan-plan.value-object.js";
 import type { SensorCatalog } from "../../../domain/sensing/sensor-catalog.port.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type { ReadSensorRows } from "./read-sensor-rows.port.js";

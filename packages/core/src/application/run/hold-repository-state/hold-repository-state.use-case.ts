@@ -50,6 +50,7 @@ import {
   type PendingStart,
   RunningWorkRules,
 } from "../../../domain/run/running-work.value-object.js";
+import type { Measured } from "../../../domain/run/scan-plan.value-object.js";
 import {
   type InstalledFacts,
   type ManifestFacts,
@@ -61,7 +62,6 @@ import {
   StructureRowStates,
 } from "../../../domain/run/structure-row-state.value-object.js";
 import { UnreadableFindings } from "../../../domain/run/unreadable-findings.value-object.js";
-import type { Measured } from "../../../domain/scan-plan.js";
 import type { SensorCatalog } from "../../../domain/sensing/sensor-catalog.port.js";
 import { FreshnessScope } from "../../../domain/sensing/sensor-freshness.value-object.js";
 import {

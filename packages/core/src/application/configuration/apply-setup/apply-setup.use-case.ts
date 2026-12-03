@@ -9,7 +9,7 @@ import type {
 } from "../../../domain/configuration/setup-event.event.js";
 import type { RunningSetupProgram } from "../../../domain/configuration/setup-programs.port.js";
 import { NO_STOP } from "../../../domain/configuration/setup-stop.port.js";
-import { scanRefusalReason } from "../../../domain/scan-status.js";
+import { ScanInProgress } from "../../../domain/run/scan-status.value-object.js";
 import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import { SetupRunService } from "../services/setup-run.service.js";
 import { SetupSnapshotService } from "../services/setup-snapshot.service.js";
@@ -54,7 +54,7 @@ export class ApplySetupUseCase implements ApplySetup {
 
       return {
         status: "refused",
-        reason: scanRefusalReason(status),
+        reason: new ScanInProgress(status).refusalReason(),
       };
     }
 

@@ -8,6 +8,7 @@ import {
   measureStructure,
   type Parsers,
   runStructureAnalysis,
+  UnitCache,
 } from "../../src/index.js";
 import { createFakes } from "../fakes/container.js";
 import { FIXTURE_LANGUAGES } from "../fakes/fixture-languages.js";
@@ -103,7 +104,7 @@ describe("measureStructure", () => {
         readUnitCache: () => {
           calls.push("readUnitCache");
 
-          return { cache: {}, problem: null };
+          return { cache: UnitCache.empty(), problem: null };
         },
         writeUnitCache: () => {
           calls.push("writeUnitCache");

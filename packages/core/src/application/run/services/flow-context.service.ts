@@ -1,5 +1,5 @@
-import type { ScanEvent } from "../../../domain/scan-event.js";
-import type { ScanSink } from "../../../domain/scan-sink.js";
+import type { ScanEvent } from "../../../domain/run/scan-event.event.js";
+import type { ScanSink } from "../../../domain/run/scan-sink.port.js";
 import type { HeldLock } from "../../../domain/shared/scan-lock.port.js";
 
 export class FlowContextService implements ScanSink {

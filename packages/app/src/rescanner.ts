@@ -8,12 +8,13 @@ import {
   RunChanges,
   type RunningWork,
   type RunView,
+  TickSelection,
 } from "@recognizer/core";
 import {
   IDLE_POLL_MS,
   IdlePhases,
   type ScanRunRecord,
-  ScanTicks,
+  type ScanTicks,
 } from "recognizer";
 import type { ScanOrigin } from "./footer-scan";
 import { loadedUnchanged, sameStructure } from "./loaded-unchanged";
@@ -1218,9 +1219,8 @@ export function createRescanner<Carried>(
       return;
     }
 
-    const plan = ScanTicks.onlyArmed(
+    const plan = TickSelection.of(effective).onlyArmed(
       { ...intent, ...(planned === undefined ? { describeAll: false } : {}) },
-      effective.armed,
       registered.sensors
         .filter(({ runsTests }) => runsTests)
         .map(({ name }) => name),

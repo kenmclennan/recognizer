@@ -4,7 +4,7 @@ import type {
   DescribeLog,
   RunLogRepository,
 } from "../../../domain/run/run-log.repository.js";
-import type { DescribeResult } from "../../../domain/scan-event.js";
+import type { DescribeResult } from "../../../domain/run/scan-event.event.js";
 import type { RunEntry } from "../../../domain/shared/run-entry.value-object.js";
 import {
   type DescribeModulesPorts,

@@ -1,4 +1,4 @@
-import type { DescribeStop } from "../scan-event.js";
+import type { DescribeStop } from "../run/scan-event.event.js";
 
 export const LIMIT_STATUS = 75;
 

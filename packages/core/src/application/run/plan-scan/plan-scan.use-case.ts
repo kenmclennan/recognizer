@@ -5,9 +5,9 @@ import {
   type ScanPlanView,
 } from "../../../domain/run/plan-request.value-object.js";
 import { DESCRIBE_KEY } from "../../../domain/run/result-state.value-object.js";
+import type { SensorRow } from "../../../domain/run/scan-plan.value-object.js";
 import type { LiveRowFacts } from "../../../domain/run/settled-missed-modules.value-object.js";
 import { SettledMissedModules } from "../../../domain/run/settled-missed-modules.value-object.js";
-import type { SensorRow } from "../../../domain/scan-plan.js";
 import type { PlanScan } from "./plan-scan.port.js";
 
 export interface PlanPhases {

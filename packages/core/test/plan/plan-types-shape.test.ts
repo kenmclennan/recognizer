@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   type PlanRequest,
   type PlanRow,
-  ScanIntent,
   ScanPlans,
   type ScanTicks,
+  TickedPhases,
+  TickSelection,
 } from "../../src/index.js";
 
 const ticks: ScanTicks = {
@@ -44,21 +45,27 @@ describe("plan types as plain data", () => {
     expect(original.work).toEqual({ crap: 1 });
   });
 
-  it("members_are_callable_unbound", () => {
-    const { tickedPhases } = ScanIntent;
-
-    const phases = tickedPhases({ ...ticks, ticked: ["crap", "ghost"] }, rows);
+  it("phases_drop_unknown_ticked_names", () => {
+    const phases = TickSelection.of({
+      ...ticks,
+      ticked: ["crap", "ghost"],
+    }).phases(rows);
 
     expect(phases.sense).toEqual(["crap"]);
     expect(phases.dropped).toEqual(["ghost"]);
   });
 
-  it("suitesForSense_keeps_only_sensed_suites", () => {
+  it("suitesFor_keeps_only_sensed_suites", () => {
     expect(
-      ScanIntent.suitesForSense(["crap"], {
-        crap: ["unit"],
-        mutation: ["web"],
-      }),
+      new TickedPhases(
+        false,
+        [],
+        {
+          crap: ["unit"],
+          mutation: ["web"],
+        },
+        [],
+      ).suitesFor(["crap"]),
     ).toEqual({ crap: ["unit"] });
   });
 

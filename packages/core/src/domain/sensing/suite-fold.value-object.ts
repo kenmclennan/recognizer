@@ -1,4 +1,4 @@
-import type { SuiteRef } from "../scan-plan.js";
+import type { SuiteRef } from "../run/scan-plan.value-object.js";
 import {
   Age,
   type SuiteRunning,

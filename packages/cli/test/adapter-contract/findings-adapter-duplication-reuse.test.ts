@@ -145,8 +145,8 @@ describe("reusing results for unchanged files", () => {
     expect(
       analysisPortsOf(setup.fake.io).findings.readUnitCache(
         RepositoryRoot.of(ROOT),
-      ).cache,
-    ).toEqual({});
+      ).cache.size,
+    ).toBe(0);
 
     await measure(setup);
 
@@ -174,8 +174,8 @@ describe("reusing results for unchanged files", () => {
     expect(
       analysisPortsOf(setup.fake.io).findings.readUnitCache(
         RepositoryRoot.of(ROOT),
-      ).cache,
-    ).toEqual({});
+      ).cache.size,
+    ).toBe(0);
 
     await measure(setup);
 

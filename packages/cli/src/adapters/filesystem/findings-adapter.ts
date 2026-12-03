@@ -18,11 +18,9 @@ import {
   type StoredFindings,
   type StoredOverlay,
   type StructureOverlayInput,
-  type UnitCache,
+  UnitCache,
   type UnitCacheRead,
   type UnitCacheWrite,
-  unitCacheDocument,
-  unitCacheOf,
 } from "@recognizer/core";
 import { type Io, packageVersion } from "../../cli.js";
 import { type Overlay, validateOverlay } from "../../overlays.js";
@@ -158,17 +156,17 @@ export class FindingsAdapter implements FindingsRepository {
     const path = unitCachePath(root.value);
 
     if (!this.io.exists(path)) {
-      return { cache: {}, problem: null };
+      return { cache: UnitCache.empty(), problem: null };
     }
 
     try {
       return {
-        cache: unitCacheOf(JSON.parse(this.io.readFile(path))),
+        cache: UnitCache.read(JSON.parse(this.io.readFile(path))),
         problem: null,
       };
     } catch (error) {
       return {
-        cache: {},
+        cache: UnitCache.empty(),
         problem: `duplication: ignored the unreadable unit cache ${path}: ${(error as Error).message}\n`,
       };
     }
@@ -181,7 +179,7 @@ export class FindingsAdapter implements FindingsRepository {
     ensureCacheIgnore(this.io, temp);
 
     try {
-      this.io.writeFile(temp, `${JSON.stringify(unitCacheDocument(cache))}\n`);
+      this.io.writeFile(temp, `${JSON.stringify(cache.document())}\n`);
       this.io.rename(temp, target);
 
       return { problem: null };

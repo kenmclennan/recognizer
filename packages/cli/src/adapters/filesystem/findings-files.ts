@@ -1,15 +1,13 @@
 import { join } from "node:path";
 import {
   type AccumulatedOverlay,
-  alwaysReplaces,
+  Checkpoint,
   type CheckpointFacts,
   CommitId,
   type CommitResults,
   type CompletedRun,
-  checkpointReplaces,
   InvalidEntity,
-  isCheckpoint,
-  type Replaces,
+  Replacement,
   RepositoryRoot,
   type RunScope,
   type SensorFindings,
@@ -283,7 +281,7 @@ function settleStaged(
   io: Io,
   paths: { findings: string; overlays: string; name: string },
   read: (staged: string) => StagedRead,
-  replaces: Replaces,
+  replacement: Replacement,
   overlay: "moves" | "leaves",
 ): Staged {
   const stagedFindings = `${paths.findings}.tmp`;
@@ -301,7 +299,10 @@ function settleStaged(
 
   if (
     staged.refusal !== undefined ||
-    !replaces(storedFindings(io, paths.findings, paths.name), staged.facts)
+    !replacement.allows(
+      storedFindings(io, paths.findings, paths.name),
+      staged.facts,
+    )
   ) {
     io.remove(stagedFindings);
 
@@ -355,14 +356,14 @@ export function settlePair(
           io,
           pathsOf(root, scope, name),
           validated,
-          checkpointReplaces,
+          Replacement.GUARDED,
           "moves",
         )
       : settleStaged(
           io,
           pathsOf(root, scope, name),
           validated,
-          alwaysReplaces,
+          Replacement.ALWAYS,
           "moves",
         );
 
@@ -391,7 +392,9 @@ export function promotePair(
         commit,
       });
 
-      return isCheckpoint(incoming) ? { facts: incoming } : { refusal: null };
+      return new Checkpoint(incoming).isCheckpoint()
+        ? { facts: incoming }
+        : { refusal: null };
     } catch {
       return { refusal: null };
     }
@@ -401,7 +404,7 @@ export function promotePair(
     io,
     pathsOf(root, scope, name),
     read,
-    checkpointReplaces,
+    Replacement.GUARDED,
     "moves",
   );
 
@@ -441,7 +444,7 @@ export function concludePair(
     io,
     pathsOf(root, scope, name),
     read,
-    alwaysReplaces,
+    Replacement.ALWAYS,
     "leaves",
   );
 

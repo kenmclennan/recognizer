@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ScanTicks } from "../../src/index.js";
+import { type ScanTicks, TickSelection } from "../../src/index.js";
 
 const START: ScanTicks = {
   describe: false,
@@ -14,11 +14,23 @@ const SUITES = ["unit", "web"];
 
 describe("tick changes", () => {
   it("applies each change to the result of the one before", () => {
-    const once = ScanTicks.afterSuiteTick(START, "crap", "unit", true, SUITES);
-    const twice = ScanTicks.afterSuiteTick(once, "crap", "web", true, SUITES);
+    const once = TickSelection.of(START).afterChange({
+      kind: "suite",
+      sensor: "crap",
+      suite: "unit",
+      ticked: true,
+      suites: SUITES,
+    }).ticks;
+    const twice = TickSelection.of(once).afterChange({
+      kind: "suite",
+      sensor: "crap",
+      suite: "web",
+      ticked: true,
+      suites: SUITES,
+    }).ticks;
 
     expect(
-      ScanTicks.afterTickChanges(START, [
+      TickSelection.of(START).afterChanges([
         {
           kind: "suite",
           sensor: "crap",
@@ -33,28 +45,28 @@ describe("tick changes", () => {
           ticked: true,
           suites: SUITES,
         },
-      ]),
+      ]).ticks,
     ).toEqual(twice);
     expect(twice.suites.crap?.ticked).toEqual(["unit", "web"]);
   });
 
   it("arms a sensor without suites and unarms it", () => {
-    const on = ScanTicks.afterTickChanges(START, [
+    const on = TickSelection.of(START).afterChanges([
       { kind: "sensor", sensor: "crap", ticked: true, suites: [] },
-    ]);
+    ]).ticks;
 
     expect(on.armed).toEqual(["crap"]);
     expect(
-      ScanTicks.afterTickChanges(on, [
+      TickSelection.of(on).afterChanges([
         { kind: "sensor", sensor: "crap", ticked: false, suites: [] },
-      ]).armed,
+      ]).ticks.armed,
     ).toEqual([]);
   });
 
   it("ticks a sensor with suites through the suite rule", () => {
-    const on = ScanTicks.afterTickChanges(START, [
+    const on = TickSelection.of(START).afterChanges([
       { kind: "sensor", sensor: "crap", ticked: true, suites: SUITES },
-    ]);
+    ]).ticks;
 
     expect(on.armed).toEqual(["crap"]);
     expect(on.suites.crap?.ticked).toEqual(SUITES);
@@ -62,26 +74,26 @@ describe("tick changes", () => {
 
   it("ticks a plain sensor from the plain list when none is stored", () => {
     expect(
-      ScanTicks.afterTickChanges(START, [
+      TickSelection.of(START).afterChanges([
         { kind: "plain", sensor: "a", ticked: false, plain: ["a", "b"] },
-      ]).ticked,
+      ]).ticks.ticked,
     ).toEqual(["b"]);
   });
 
   it("sets describe and only-view, toggles a fold and closes folds on open", () => {
-    const set = ScanTicks.afterTickChanges(START, [
+    const set = TickSelection.of(START).afterChanges([
       { kind: "describe", ticked: true },
       { kind: "onlyView", on: true },
       { kind: "fold", sensor: "crap" },
-    ]);
+    ]).ticks;
 
     expect(set).toMatchObject({
       describe: true,
       onlyView: true,
       folds: ["crap"],
     });
-    expect(ScanTicks.afterTickChanges(set, [{ kind: "open" }]).folds).toEqual(
-      [],
-    );
+    expect(
+      TickSelection.of(set).afterChanges([{ kind: "open" }]).ticks.folds,
+    ).toEqual([]);
   });
 });

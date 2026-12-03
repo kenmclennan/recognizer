@@ -7,7 +7,7 @@ import type { DescriberRef } from "../../../domain/describing/describer-ref.valu
 import type {
   DescribeProjection,
   DescribeResult,
-} from "../../../domain/scan-event.js";
+} from "../../../domain/run/scan-event.event.js";
 import {
   type DescribeModulesPorts,
   DescribeModulesService,

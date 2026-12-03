@@ -8,7 +8,7 @@ import { PolicyRecommendations } from "../../../domain/configuration/policy-reco
 import { SETUP_ASSISTANT_TEXT } from "../../../domain/configuration/setup-assistant-text.value-object.js";
 import { NO_STOP } from "../../../domain/configuration/setup-stop.port.js";
 import { Repository } from "../../../domain/repository.js";
-import { scanRefusalReason } from "../../../domain/scan-status.js";
+import { ScanInProgress } from "../../../domain/run/scan-status.value-object.js";
 import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type {
   RecommendPolicy,
@@ -39,7 +39,7 @@ export class RecommendPolicyUseCase implements RecommendPolicy {
     if (status.running) {
       return {
         status: "refused",
-        reason: scanRefusalReason(status),
+        reason: new ScanInProgress(status).refusalReason(),
       };
     }
 

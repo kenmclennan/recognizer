@@ -1,4 +1,4 @@
-import { type MarkerFacts, RepositoryRoot } from "@recognizer/core";
+import { type MarkerFacts, RepositoryRoot, UnitCache } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { ActiveRunAdapter } from "../src/adapters/filesystem/active-run-adapter.js";
 import { FindingsAdapter } from "../src/adapters/filesystem/findings-adapter.js";
@@ -46,8 +46,10 @@ const SITES: [string, (io: FakeIo) => string][] = [
     "FindingsAdapter.writeUnitCache",
     (io) => {
       expect(
-        new FindingsAdapter(io).writeUnitCache(RepositoryRoot.of(ROOT), {})
-          .problem,
+        new FindingsAdapter(io).writeUnitCache(
+          RepositoryRoot.of(ROOT),
+          UnitCache.empty(),
+        ).problem,
       ).toBeNull();
 
       return `${CACHE}/duplication-units.json`;

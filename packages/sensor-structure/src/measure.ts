@@ -4,6 +4,7 @@ import {
   LanguageBehaviour,
   measureStructure,
   type SensorFindings,
+  UnitCache,
   type UnmeasuredPart,
 } from "@recognizer/core";
 import {
@@ -51,7 +52,7 @@ export async function measure(
   const measured = measureStructure(
     {
       findings: {
-        readUnitCache: () => ({ cache: {}, problem: null }),
+        readUnitCache: () => ({ cache: UnitCache.empty(), problem: null }),
         writeUnitCache: () => ({ problem: null }),
       },
       source: new SourceFilesAdapter(nodeIo()),
