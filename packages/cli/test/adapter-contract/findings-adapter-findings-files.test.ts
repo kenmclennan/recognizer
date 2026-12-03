@@ -542,6 +542,46 @@ describe("the adapter's findings paths and document reader", () => {
     ).toThrow();
   });
 
+  it("reads a missing measured or structure document as absent", () => {
+    const { root, adapter } = adapterAt();
+
+    expect(
+      adapter.measuredOf(RepositoryRoot.of(root), PluginName.of("tally")),
+    ).toBeNull();
+    expect(adapter.readStructure(RepositoryRoot.of(root))).toBeNull();
+  });
+
+  it.each([
+    ["is not JSON", "{ not json"],
+    ["is not findings", '{"not":"findings"}'],
+  ])(
+    "fails naming a measured or structure document that %s and leaves it in place",
+    (_title, text) => {
+      const { root, adapter } = adapterAt();
+      const tally = adapter.findingsPath(
+        RepositoryRoot.of(root),
+        PluginName.of("tally"),
+      ).value;
+      const structure = adapter.findingsPath(
+        RepositoryRoot.of(root),
+        PluginName.of("structure"),
+      ).value;
+
+      mkdirSync(join(tally, ".."), { recursive: true });
+      writeFileSync(tally, text);
+      writeFileSync(structure, text);
+
+      expect(() =>
+        adapter.measuredOf(RepositoryRoot.of(root), PluginName.of("tally")),
+      ).toThrow(`${tally} is not a findings document`);
+      expect(() => adapter.readStructure(RepositoryRoot.of(root))).toThrow(
+        `${structure} is not a findings document`,
+      );
+      expect(readFileSync(tally, "utf8")).toBe(text);
+      expect(readFileSync(structure, "utf8")).toBe(text);
+    },
+  );
+
   it("agrees with the fake repository on the path strings", () => {
     const { adapter } = adapterAt();
     const fake = new FakeFindingsRepository();
@@ -582,7 +622,7 @@ describe("promote", () => {
     storedCommit?: string;
     stagedOverlay?: boolean;
     scope?: RunScope;
-    outcome: "promoted" | "discarded" | "absent";
+    outcome: "promoted" | "discarded" | "absent" | "fails";
     keepsStored: boolean;
   }
 
@@ -649,11 +689,12 @@ describe("promote", () => {
       keepsStored: true,
     },
     {
-      title: "a stored file that is not valid findings is replaced",
+      title:
+        "a stored file that is not valid findings fails the promote and is kept",
       staged: checkpoint(1),
       stored: "invalid",
-      outcome: "promoted",
-      keepsStored: false,
+      outcome: "fails",
+      keepsStored: true,
     },
     {
       title: "a stored checkpoint is replaced by a smaller checkpoint",
@@ -737,16 +778,21 @@ describe("promote", () => {
         writeFileSync(`${overlay}.tmp`, "staged overlay");
       }
 
-      expect(
+      const promote = () =>
         adapter.promote(
           RepositoryRoot.of(root),
           scope,
           PluginName.of("duplication"),
           DocumentCommit.of(sha),
-        ),
-      ).toBe(row.outcome);
-      expect(existsSync(`${path}.tmp`)).toBe(false);
-      expect(existsSync(`${overlay}.tmp`)).toBe(false);
+        );
+
+      if (row.outcome === "fails") {
+        expect(promote).toThrow(`${path} is not a findings document`);
+      } else {
+        expect(promote()).toBe(row.outcome);
+        expect(existsSync(`${path}.tmp`)).toBe(false);
+        expect(existsSync(`${overlay}.tmp`)).toBe(false);
+      }
 
       if (row.keepsStored) {
         expect(readFileSync(path, "utf8")).toBe(storedBytes);
@@ -809,15 +855,20 @@ describe("promote", () => {
       };
       const before = held();
 
-      expect(
+      const promote = () =>
         fake.promote(
           RepositoryRoot.of(ROOT),
           scope,
           PluginName.of("duplication"),
           DocumentCommit.of(sha),
-        ),
-      ).toBe(row.outcome);
-      expect(fake.staged.size).toBe(0);
+        );
+
+      if (row.outcome === "fails") {
+        expect(promote).toThrow("duplication is not a findings document");
+      } else {
+        expect(promote()).toBe(row.outcome);
+        expect(fake.staged.size).toBe(0);
+      }
 
       if (row.keepsStored) {
         expect(held()).toBe(before);
@@ -1110,6 +1161,35 @@ describe("settle validates its staged file", () => {
       expect(existsSync(`${path}.tmp`)).toBe(false);
     });
   }
+
+  it("a checkpoint ending fails naming a stored output that is not JSON and leaves it in place", () => {
+    const { root, adapter, path } = seed(tree, "not json", raw(partial(3)));
+
+    expect(() =>
+      adapter.settle(
+        RepositoryRoot.of(root),
+        tree,
+        PluginName.of("duplication"),
+        "checkpoint",
+      ),
+    ).toThrow(`${path} is not a findings document`);
+    expect(readFileSync(path, "utf8")).toBe("not json");
+  });
+
+  it("a complete ending replaces a stored output that is not JSON", () => {
+    const staged = raw(complete(3));
+    const { root, adapter, path } = seed(tree, "not json", staged);
+
+    expect(
+      adapter.settle(
+        RepositoryRoot.of(root),
+        tree,
+        PluginName.of("duplication"),
+        "complete",
+      ),
+    ).toBe("replaced");
+    expect(readFileSync(path, "utf8")).toBe(staged);
+  });
 
   it("a staged complete document replaces a stored partial output", () => {
     const staged = raw(complete(3));

@@ -461,4 +461,21 @@ describe("Run log adapter failures", () => {
       repository.recent(RepositoryRoot.of(root)).map((one) => one.name),
     ).toEqual(["20261102T093000100Z-scan.json"]);
   });
+
+  it("recent fails naming a run record that does not parse and leaves it in place", () => {
+    const root = makeTempDir("run-log-unparsed-");
+    const repository = new RunLogAdapter(nodeIo());
+    const damaged = join(logDirectory(root), "20261102T093000500Z-scan.json");
+
+    repository.record(
+      RepositoryRoot.of(root),
+      scanAt("2026-11-02T09:30:00.100Z"),
+    );
+    writeFileSync(damaged, "{ not json");
+
+    expect(() => repository.recent(RepositoryRoot.of(root))).toThrow(
+      `${damaged} is not a run record`,
+    );
+    expect(readFileSync(damaged, "utf8")).toBe("{ not json");
+  });
 });

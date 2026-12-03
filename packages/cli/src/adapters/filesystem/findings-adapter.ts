@@ -8,6 +8,7 @@ import {
   type DocumentCommit,
   FindingsFile,
   type FindingsRepository,
+  InvalidRequest,
   type Measured,
   PluginName,
   type ReportedFindings,
@@ -111,8 +112,8 @@ export class FindingsAdapter implements FindingsRepository {
         ...(document.inputs !== undefined ? { inputs: document.inputs } : {}),
         ...(document.tests !== undefined ? { tests: document.tests } : {}),
       };
-    } catch {
-      return {};
+    } catch (error) {
+      throw this.unparsed(file, error);
     }
   }
 
@@ -138,10 +139,11 @@ export class FindingsAdapter implements FindingsRepository {
   }
 
   readStructure(root: RepositoryRoot): SensorFindings | null {
+    const file = findingsFile(root.value, "structure");
     let text: string;
 
     try {
-      text = this.io.readFile(findingsFile(root.value, "structure"));
+      text = this.io.readFile(file);
     } catch (error) {
       if (!FilesystemFailure.of(error).isAbsentPath()) {
         throw error;
@@ -152,8 +154,8 @@ export class FindingsAdapter implements FindingsRepository {
 
     try {
       return readSensorFindings(JSON.parse(text), { name: "structure" });
-    } catch {
-      return null;
+    } catch (error) {
+      throw this.unparsed(file, error);
     }
   }
 
@@ -244,6 +246,12 @@ export class FindingsAdapter implements FindingsRepository {
 
       throw error;
     }
+  }
+
+  private unparsed(file: string, error: unknown): InvalidRequest {
+    return new InvalidRequest([
+      `${file} is not a findings document: ${(error as Error).message}; fix or remove it`,
+    ]);
   }
 
   documentOfAccumulated(

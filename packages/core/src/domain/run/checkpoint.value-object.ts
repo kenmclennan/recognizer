@@ -44,7 +44,10 @@ export class Replacement {
 
   private constructor(private readonly guarded: boolean) {}
 
-  allows(existing: CheckpointFacts | null, incoming: CheckpointFacts): boolean {
-    return !this.guarded || new Checkpoint(incoming).replaces(existing);
+  allows(
+    existing: () => CheckpointFacts | null,
+    incoming: CheckpointFacts,
+  ): boolean {
+    return !this.guarded || new Checkpoint(incoming).replaces(existing());
   }
 }

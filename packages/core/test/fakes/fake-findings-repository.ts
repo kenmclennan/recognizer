@@ -22,6 +22,7 @@ import type {
 import {
   Checkpoint,
   FindingsFile,
+  InvalidRequest,
   PluginName,
   UnitCache,
 } from "../../src/index.js";
@@ -141,9 +142,7 @@ export class FakeFindingsRepository implements FindingsRepository {
   }
 
   readStructure(): SensorFindings | null {
-    const held = this.stored.get("structure");
-
-    return held?.status === "read" ? held.document : null;
+    return this.existing({ kind: "working-tree" }, "structure");
   }
 
   save(_root: RepositoryRoot, document: SensorFindings): void {
@@ -237,19 +236,17 @@ export class FakeFindingsRepository implements FindingsRepository {
       return "kept";
     }
 
-    this.staged.delete(key);
-
     if (ending === "checkpoint") {
-      const held =
-        scope.kind === "commit"
-          ? this.commits.get(scope.commit)?.stored.get(name)
-          : this.stored.get(name);
-      const existing = held?.status === "read" ? held.document : null;
+      const existing = this.existing(scope, name);
+
+      this.staged.delete(key);
 
       if (!new Checkpoint(staged.document).replaces(existing)) {
         return "kept";
       }
     }
+
+    this.staged.delete(key);
 
     const stored: StoredFindings = {
       name,
@@ -295,20 +292,21 @@ export class FakeFindingsRepository implements FindingsRepository {
       return "absent";
     }
 
-    this.staged.delete(key);
-
-    const held =
-      scope.kind === "commit"
-        ? this.commits.get(scope.commit)?.stored.get(name)
-        : this.stored.get(name);
-    const existing = held?.status === "read" ? held.document : null;
-
     if (
       staged.document.sensor.name !== name ||
       staged.document.commit !== commit ||
-      !new Checkpoint(staged.document).isCheckpoint() ||
-      !new Checkpoint(staged.document).replaces(existing)
+      !new Checkpoint(staged.document).isCheckpoint()
     ) {
+      this.staged.delete(key);
+
+      return "discarded";
+    }
+
+    const existing = this.existing(scope, name);
+
+    this.staged.delete(key);
+
+    if (!new Checkpoint(staged.document).replaces(existing)) {
       return "discarded";
     }
 
@@ -399,6 +397,21 @@ export class FakeFindingsRepository implements FindingsRepository {
 
   removeCommit(_root: RepositoryRoot, commit: CommitId): void {
     this.commits.delete(commit.value);
+  }
+
+  private existing(scope: RunScope, name: string): SensorFindings | null {
+    const held =
+      scope.kind === "commit"
+        ? this.commits.get(scope.commit)?.stored.get(name)
+        : this.stored.get(name);
+
+    if (held?.status === "invalid") {
+      throw new InvalidRequest([
+        `${name} is not a findings document: ${held.reason}; fix or remove it`,
+      ]);
+    }
+
+    return held?.status === "read" ? held.document : null;
   }
 }
 

@@ -84,6 +84,14 @@ describe("an unguarded replacement", () => {
     ["a stored checkpoint", partial(5), complete(0)],
     ["an incoming empty document", complete(10), {}],
   ])("replaces for %s", (_title, existing, incoming) => {
-    expect(Replacement.ALWAYS.allows(existing, incoming)).toBe(true);
+    expect(Replacement.ALWAYS.allows(() => existing, incoming)).toBe(true);
+  });
+
+  it("never reads the existing output", () => {
+    const unread = (): CheckpointFacts | null => {
+      throw new Error("the existing output was read");
+    };
+
+    expect(Replacement.ALWAYS.allows(unread, complete(0))).toBe(true);
   });
 });
