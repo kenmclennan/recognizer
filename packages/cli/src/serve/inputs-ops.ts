@@ -137,6 +137,15 @@ export function readInputs(io: Io, root: string): InputsAnswer {
     RepositoryRoot.of(root),
     refused,
   );
+  let registeredSensors: string[] = [];
+  let describer = false;
+
+  try {
+    registeredSensors = registeredNames(io, root);
+    describer = describerRegistered(io);
+  } catch (error) {
+    refused.push(`plugin registrations: ${(error as Error).message}`);
+  }
 
   return {
     configText,
@@ -145,8 +154,8 @@ export function readInputs(io: Io, root: string): InputsAnswer {
     configProblem: config.problem,
     configDisplayName: checks.configDisplayName,
     policyDisplayName: checks.policyDisplayName,
-    registeredSensors: registeredNames(io, root),
-    describerRegistered: describerRegistered(io),
+    registeredSensors,
+    describerRegistered: describer,
     policy: policy.value,
     policyProblem: policy.problem,
     baseline: baseline.value,

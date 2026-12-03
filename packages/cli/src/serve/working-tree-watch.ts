@@ -17,19 +17,13 @@ export async function workingTreeFingerprint(
   ports: WorkingTreePorts,
   root: string,
 ): Promise<string> {
-  try {
-    const { entries } = await new ReadWorkingTreeUseCase(ports).execute(
-      RepositoryRoot.of(root),
-    );
+  const { entries } = await new ReadWorkingTreeUseCase(ports).execute(
+    RepositoryRoot.of(root),
+  );
 
-    return entries
-      .map(
-        ({ code, path }) => `${code}:${path}:${ports.stamp(join(root, path))}`,
-      )
-      .join("\n");
-  } catch {
-    return "";
-  }
+  return entries
+    .map(({ code, path }) => `${code}:${path}:${ports.stamp(join(root, path))}`)
+    .join("\n");
 }
 
 const SETTLE_ATTEMPTS = 3;

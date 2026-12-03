@@ -88,6 +88,27 @@ describe("the inputs reply reports the describer from the registry", () => {
     );
   });
 
+  it("an unreadable registry folder is refused with the filesystem message", () => {
+    const io = registry(true);
+    const failing = {
+      ...io,
+      readDir: (path: string) => {
+        if (path.includes("recognizer-shim-registry-")) {
+          throw new Error("boom: permission denied");
+        }
+
+        return io.readDir(path);
+      },
+    };
+    const answer = readInputs(failing, repositoryWith(null));
+
+    expect(answer.refused).toEqual([
+      "plugin registrations: boom: permission denied",
+    ]);
+    expect(answer.registeredSensors).toEqual([]);
+    expect(answer.describerRegistered).toBe(false);
+  });
+
   it("reads this repository's own config and the registry independently", () => {
     const root = repositoryWith(null);
 
