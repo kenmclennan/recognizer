@@ -8,6 +8,7 @@ import type { RunResult } from "../src/cli.js";
 import { HistoryOps } from "../src/serve/history-ops.js";
 import { OPERATIONS } from "../src/serve/wire.js";
 import {
+  DiskHistoryOps,
   event,
   FAKE_BIN,
   FAKE_REGISTRY,
@@ -1219,7 +1220,7 @@ describe("serve repository watch poll", () => {
     });
     const folder = makeTempDir("serve-structure-row-");
 
-    ops = new HistoryOps(root.io);
+    ops = new DiskHistoryOps(root.io);
     writeFileSync(join(folder, "a.py"), "a = 1\n");
     mkdirSync(join(folder, ".recognizer/cache"), { recursive: true });
     writeFileSync(
@@ -1513,7 +1514,7 @@ describe("serve repository watch poll", () => {
       }),
     );
 
-    ops = new HistoryOps(root.io);
+    ops = new DiskHistoryOps(root.io);
     writeFileSync(join(folder, "a.py"), "a = 2\n");
 
     const watch = (await root.call("repository.watch", { repository: folder }))
@@ -1549,7 +1550,7 @@ describe("serve repository watch poll", () => {
       "sensors:\n  gauge: {}\n",
     );
 
-    ops = new HistoryOps(root.io);
+    ops = new DiskHistoryOps(root.io);
     writeFileSync(join(folder, "a.py"), "a = 2\n");
 
     await root.call("changes.take", { repository: folder, window: "w-1" });
@@ -1585,7 +1586,7 @@ describe("serve repository watch poll", () => {
     });
     const folder = makeTempDir("serve-structure-row-unscanned-");
 
-    ops = new HistoryOps(root.io);
+    ops = new DiskHistoryOps(root.io);
     writeFileSync(join(folder, "a.py"), "a = 1\n");
 
     const watch = (await root.call("repository.watch", { repository: folder }))

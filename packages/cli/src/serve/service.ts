@@ -62,7 +62,7 @@ import { TestReportsAdapter } from "../adapters/plugins/test-reports-adapter.js"
 import { ClockAdapter } from "../adapters/system/clock-adapter.js";
 import { DigestAdapter } from "../adapters/system/digest-adapter.js";
 import { ScratchAdapter } from "../adapters/system/scratch-adapter.js";
-import { type Io, nodeIo } from "../cli.js";
+import type { Io } from "../cli.js";
 import { CompositionRoot } from "../composition-root.js";
 import { DescribingContainer } from "../describing-container.js";
 import { errorText } from "../errors.js";
@@ -84,7 +84,7 @@ import {
 } from "./app-state-ops.js";
 import { configKeys, configWrite } from "./config-run.js";
 import { estimateRequestOf, readEstimate } from "./estimate-ops.js";
-import { HistoryChannel } from "./history-channel.js";
+import type { HistoryCalls } from "./history-channel.js";
 import { readInputs, readPolicy } from "./inputs-ops.js";
 import { classifyOpenedOp, viewMembers } from "./marks-ops.js";
 import { quiet } from "./quiet.js";
@@ -134,10 +134,10 @@ export interface ServiceOptions {
   write(message: unknown): void;
   signals?: Signals;
   backstopMs?: number;
-  base?: () => Io;
-  scoped?: (scope: StopScope) => Io;
+  base: () => Io;
+  scoped: (scope: StopScope) => Io;
   polls?: Polls;
-  history?: (op: string, args: Record<string, unknown>) => Promise<unknown>;
+  history: HistoryCalls;
   adapters?: {
     git?: Git;
     scratch?: Scratch;
@@ -179,15 +179,8 @@ export class Service {
   private readonly staging: ScopeStaging;
   private readonly planner: Scan;
   private readonly historical: HistoricalPorts;
-  private readonly historyChannel = new HistoryChannel();
-
-  private async history(
-    op: string,
-    args: Record<string, unknown>,
-  ): Promise<unknown> {
-    const own = await this.options.history?.(op, args);
-
-    return own === undefined ? this.historyChannel.call(op, args) : own;
+  private history(op: string, args: Record<string, unknown>): Promise<unknown> {
+    return this.options.history.call(op, args);
   }
 
   private readonly backstops = new StopBackstops();
@@ -200,7 +193,7 @@ export class Service {
   constructor(private readonly options: ServiceOptions) {
     this.signals = options.signals ?? systemSignals();
     this.backstopMs = options.backstopMs ?? SIGNAL_BACKSTOP_MS;
-    this.shared = quiet((options.base ?? (() => nodeIo(processScope)))());
+    this.shared = quiet(options.base());
     this.polls = options.polls ?? DEFAULT_POLLS;
     const ports = scanPorts(this.shared, "all");
 
@@ -292,9 +285,7 @@ export class Service {
   }
 
   private scopedIo(scope: StopScope): Io {
-    return this.options.scoped === undefined
-      ? nodeIo(scope)
-      : this.options.scoped(scope);
+    return this.options.scoped(scope);
   }
 
   private write(message: unknown): void {
@@ -992,7 +983,7 @@ export class Service {
   }
 
   stopAll(exit: number): Promise<void> {
-    void this.historyChannel.close();
+    void this.options.history.close();
 
     for (const end of this.watches.values()) {
       end();

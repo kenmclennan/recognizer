@@ -24,10 +24,10 @@ import { pluginPorts } from "./plugins-container.js";
 
 export interface ConfigurationOptions {
   environment?: Readonly<Record<string, string>>;
-  scan?: SetupScan;
+  scan: SetupScan;
 }
 
-class UnavailableSetupScan implements SetupScan {
+export class UnavailableSetupScan implements SetupScan {
   async extract(): Promise<SetupScanOutcome> {
     return {
       ok: false,
@@ -39,7 +39,7 @@ class UnavailableSetupScan implements SetupScan {
 export class ConfigurationComposition {
   constructor(
     private readonly io: Io,
-    private readonly options: ConfigurationOptions = {},
+    private readonly options: ConfigurationOptions,
   ) {}
 
   ports(): ConfigurationPorts {
@@ -53,7 +53,7 @@ export class ConfigurationComposition {
       listing: new RepositoryFilesAdapter(own),
       plugins: new SurveyPluginsAdapter(own),
       assistant: new AssistantAdapter(own),
-      scan: this.options.scan ?? new UnavailableSetupScan(),
+      scan: this.options.scan,
       keys: new ConfigKeysAdapter(),
       keyedText: new YamlKeyedTextAdapter(),
       keyOwners: new KeyOwnersAdapter(own),

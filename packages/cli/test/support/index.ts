@@ -8,6 +8,7 @@ export * from "../../../core/test/fakes/fake-scope-staging.js";
 export * from "../../../core/test/fakes/fake-scratch.js";
 export * from "../../../core/test/fakes/fake-setup-files.js";
 export * from "./cli-scenario.js";
+export * from "./disk-history-ops.js";
 export * from "./document-validators.js";
 export * from "./fake-io.js";
 export * from "./files-scan-cache.js";

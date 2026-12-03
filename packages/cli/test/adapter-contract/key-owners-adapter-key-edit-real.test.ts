@@ -5,7 +5,10 @@ import { describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
 import { nodeIo } from "../../src/cli.js";
-import { ConfigurationComposition } from "../../src/configuration-composition.js";
+import {
+  ConfigurationComposition,
+  UnavailableSetupScan,
+} from "../../src/configuration-composition.js";
 import { REPO } from "../helpers.js";
 import { isolatedPath } from "../isolated-path.js";
 import { registryFolderFor } from "../plugin-registry-shim.js";
@@ -17,6 +20,7 @@ function configurationOver() {
   const launchers = typescriptLaunchers();
 
   return new ConfigurationComposition(nodeIo(), {
+    scan: new UnavailableSetupScan(),
     environment: {
       PATH: isolatedPath(launchers),
       RECOGNIZER_PLUGIN_DIRS: `:${registryFolderFor(launchers)}`,

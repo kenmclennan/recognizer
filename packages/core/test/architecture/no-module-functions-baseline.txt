@@ -1147,7 +1147,6 @@ packages/cli/src/stop-scope.ts: awakeClock
 packages/cli/src/stop-scope.ts: descendantsOf
 packages/cli/src/stop-scope.ts: exited
 packages/cli/src/stop-scope.ts: gone
-packages/cli/src/stop-scope.ts: realAfter
 packages/cli/src/stop-scope.ts: signalPid
 packages/cli/src/stop-scope.ts: wasStopped
 packages/cli/src/structure-overlay.ts: buildStructureOverlay

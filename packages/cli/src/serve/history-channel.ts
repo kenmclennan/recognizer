@@ -5,7 +5,12 @@ interface Pending {
   reject(error: Error): void;
 }
 
-export class HistoryChannel {
+export interface HistoryCalls {
+  call(op: string, args: Record<string, unknown>): Promise<unknown>;
+  close(): Promise<void>;
+}
+
+export class HistoryChannel implements HistoryCalls {
   private worker: Worker | undefined;
   private readonly pending = new Map<number, Pending>();
   private counter = 0;

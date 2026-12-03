@@ -5,7 +5,10 @@ import type {
   LimiterService,
   ScanCacheRepository,
   Scratch,
+  WorkTree,
 } from "@recognizer/core";
+import { ScanCacheAdapter } from "./adapters/filesystem/scan-cache-adapter.js";
+import { WorkTreeAdapter } from "./adapters/filesystem/work-tree-adapter.js";
 import { GitHistoricalScanAdapter } from "./adapters/git/git-historical-scan-adapter.js";
 
 export class CompositionRoot {
@@ -23,5 +26,9 @@ export class CompositionRoot {
       ports.cache,
       ports.limiter,
     );
+  }
+
+  historyReads(): { cache: ScanCacheRepository; workTree: WorkTree } {
+    return { cache: new ScanCacheAdapter(), workTree: new WorkTreeAdapter() };
   }
 }

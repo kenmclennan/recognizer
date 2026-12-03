@@ -25,7 +25,6 @@ import {
 } from "@recognizer/core";
 import { RecordedScansAdapter } from "../adapters/filesystem/recorded-scans-adapter.js";
 import { RepositoryFilesAdapter } from "../adapters/filesystem/repository-files-adapter.js";
-import { WorkTreeAdapter } from "../adapters/filesystem/work-tree-adapter.js";
 import { ForgeAdapter } from "../adapters/git/forge-adapter.js";
 import { GitAdapter } from "../adapters/git/git-adapter.js";
 import type { Io } from "../cli.js";
@@ -72,14 +71,14 @@ export class HistoryOps {
 
   constructor(
     io: Io,
-    adapters: { cache?: ScanCacheRepository; workTree?: WorkTree } = {},
+    adapters: { cache: ScanCacheRepository; workTree: WorkTree },
   ) {
     const ports = {
       git: new GitAdapter(io),
       files: new RepositoryFilesAdapter(io),
       forge: new ForgeAdapter(io),
       recordedScans: new RecordedScansAdapter(adapters.cache),
-      workTree: adapters.workTree ?? new WorkTreeAdapter(),
+      workTree: adapters.workTree,
       limiter: new LimiterService(
         Math.max(1, Math.min(MAX_HISTORY_READS, availableParallelism())),
       ),

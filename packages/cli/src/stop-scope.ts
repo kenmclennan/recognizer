@@ -17,13 +17,15 @@ const DESCENDANT_POLL_MS = 50;
 
 export type After = (ms: number, action: () => void) => () => void;
 
-const realAfter: After = (ms, action) => {
-  const timer = setTimeout(action, ms);
+export class UnrefTimers {
+  readonly after: After = (ms, action) => {
+    const timer = setTimeout(action, ms);
 
-  timer.unref();
+    timer.unref();
 
-  return () => clearTimeout(timer);
-};
+    return () => clearTimeout(timer);
+  };
+}
 
 export function descendantsOf(roots: number[]): number[] {
   const listing = spawnSync("ps", ["-A", "-o", "pid=,ppid="], {
@@ -124,7 +126,7 @@ export class StopScope {
 
   constructor(
     private readonly processWide: boolean = false,
-    private readonly after: After = realAfter,
+    private readonly after: After,
   ) {}
 
   onStop(hook: () => Promise<void>): () => void {
@@ -220,6 +222,6 @@ export class StopScope {
   }
 }
 
-export const processScope = new StopScope(true);
+export const processScope = new StopScope(true, new UnrefTimers().after);
 
 export const liveScopes = new Set<StopScope>();

@@ -1,11 +1,11 @@
 import { afterAll } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
 import { nodeIo } from "../../src/cli.js";
-import { StopScope } from "../../src/stop-scope.js";
+import { StopScope, UnrefTimers } from "../../src/stop-scope.js";
 import { launcher } from "../serve-harness.js";
 import { ioContract } from "./io-contract.js";
 
-const scope = new StopScope();
+const scope = new StopScope(false, new UnrefTimers().after);
 
 afterAll(() => scope.stop(0, 100));
 
