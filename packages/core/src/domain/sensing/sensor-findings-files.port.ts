@@ -19,7 +19,7 @@ export type GatheredFindings =
 
 export interface StoredSensorResults {
   readonly gathered: readonly GatheredFindings[];
-  readonly hiddenKeys: Set<string>;
+  readonly hiddenKeys: ReadonlySet<string>;
   readonly overlays: readonly StoredOverlay[];
   readonly tests: string | null;
 }

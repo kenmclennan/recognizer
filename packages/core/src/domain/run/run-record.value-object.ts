@@ -17,16 +17,16 @@ export interface RunRecord {
   readonly finished: string | null;
   readonly by: string;
   readonly run_id?: string;
-  readonly arguments: string[];
+  readonly arguments: readonly string[];
   readonly outcome: "ok" | "failed" | "running" | "stopped";
   readonly exit: 0 | 1;
-  readonly entries?: RunEntry[];
-  readonly phases?: RunPhase[];
-  readonly skipped?: SkippedPhase[];
+  readonly entries?: readonly RunEntry[];
+  readonly phases?: readonly RunPhase[];
+  readonly skipped?: readonly SkippedPhase[];
 }
 
 export interface EntryTiming {
-  readonly command: string[];
+  readonly command: readonly string[];
   readonly status: number | null;
   readonly stderr: string;
   readonly duration_ms: number;
@@ -37,7 +37,7 @@ export interface EntryTiming {
   readonly fixed_ms?: number;
   readonly incomplete?: boolean;
   readonly work?: EntryWork;
-  readonly suites?: EntrySuite[];
+  readonly suites?: readonly EntrySuite[];
 }
 
 export const STDERR_LIMIT = 8192;
@@ -131,7 +131,7 @@ export class TimedEntry {
     const ok = timing.reason === undefined;
     return {
       name,
-      command: timing.command,
+      command: [...timing.command],
       status: timing.status,
       outcome: ok ? "ok" : timing.stopped === true ? "stopped" : "failed",
       duration_ms: timing.duration_ms,
@@ -146,7 +146,7 @@ export class TimedEntry {
       ...(timing.incomplete === true ? { incomplete: true as const } : {}),
       ...(timing.work === undefined ? {} : { work: timing.work }),
       ...(timing.suites !== undefined && timing.suites.length > 0
-        ? { suites: timing.suites }
+        ? { suites: [...timing.suites] }
         : {}),
     };
   }

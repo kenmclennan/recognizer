@@ -26,7 +26,7 @@ export type FreshnessMessage = {
 
 export type PlannedRun = {
   plan: ScanIntent;
-  dropped: string[];
+  dropped: readonly string[];
   modules: number;
   idle: boolean;
   label: string;

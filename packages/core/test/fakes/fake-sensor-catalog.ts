@@ -16,7 +16,7 @@ export class FakeSensorCatalog implements SensorCatalog {
   readonly reads: (readonly string[] | undefined)[] = [];
   failReads = false;
   readonly unreadable: string[] = [];
-  readonly registeredReads: string[][] = [];
+  readonly registeredReads: (readonly string[])[] = [];
   named: string[] = [];
   readonly pathRunsTests = new Map<string, boolean>();
 

@@ -13,7 +13,7 @@ export interface DescriptionRow {
   module: string;
   status: "current" | "out-of-date" | "missing" | "unreadable";
   line: string | null;
-  reasons: ("source" | "describer" | "version")[];
+  reasons: readonly ("source" | "describer" | "version")[];
 }
 
 export interface DescriptionsCheck {

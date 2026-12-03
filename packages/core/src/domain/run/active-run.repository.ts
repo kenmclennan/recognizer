@@ -16,15 +16,15 @@ export interface MarkerFacts {
   readonly startedBy: RunStarter;
   readonly startedAt: string;
   readonly scope: RunScope;
-  readonly sensors: string[];
+  readonly sensors: readonly string[];
   readonly describe: boolean;
-  readonly suites: Record<string, string[]>;
+  readonly suites: Readonly<Record<string, string[]>>;
   readonly phase: MarkerPhase;
   readonly endedAt: string | null;
   readonly exit: number | null;
-  readonly gaps: RunGap[];
+  readonly gaps: readonly RunGap[];
   readonly failure: RunFailure | null;
-  readonly ran: string[] | null;
+  readonly ran: readonly string[] | null;
 }
 
 export type ActiveRunRead =

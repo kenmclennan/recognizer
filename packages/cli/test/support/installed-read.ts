@@ -46,7 +46,7 @@ export function readExamples(
 }
 
 function readCommandOf(failing: readonly string[]) {
-  return (words: string[]): ManifestRead => {
+  return (words: readonly string[]): ManifestRead => {
     const name = (words[0] as string).replace("recognizer-sense-", "");
 
     return failing.includes(name)

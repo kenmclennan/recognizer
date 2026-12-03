@@ -31,7 +31,7 @@ export interface KilledRun {
   readonly runId: string;
   readonly startedAt: string;
   readonly startedBy: string;
-  readonly running: string[];
+  readonly running: readonly string[];
 }
 
 export interface RunLogRepository {

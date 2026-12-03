@@ -3,7 +3,7 @@ import { DESCRIBE_KEY } from "./result-state.value-object.js";
 import type { PlannedEstimates, RunView } from "./run.entity.js";
 
 export interface RunningWork {
-  readonly running: string[];
+  readonly running: readonly string[];
   readonly started: string | null;
 }
 

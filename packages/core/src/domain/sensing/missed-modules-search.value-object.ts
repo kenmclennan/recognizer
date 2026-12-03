@@ -28,7 +28,7 @@ export interface MissedSensor {
 }
 
 export interface MissedInput {
-  readonly scope: string[];
+  readonly scope: readonly string[];
   readonly scanned: ReadonlySet<string>;
   readonly gaps: Readonly<Record<string, string[]>>;
   readonly never: readonly string[];

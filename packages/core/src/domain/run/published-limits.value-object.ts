@@ -3,7 +3,7 @@ import type { StructureSettings } from "../structure-settings.js";
 
 export interface PublishedLimits {
   readonly longFunction: number;
-  readonly cells: {
+  readonly cells: readonly {
     metric: string;
     direction: "above" | "below";
     value: number | null;

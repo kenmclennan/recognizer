@@ -399,7 +399,7 @@ async function executeScanReplay(
   return report.exit;
 }
 
-function sensorLineOf(sensors: SensorStatus[]): string {
+function sensorLineOf(sensors: readonly SensorStatus[]): string {
   return sensors
     .map(
       (one) =>

@@ -11,7 +11,7 @@ export interface SensorRunStatus {
   readonly findings?: number;
   readonly modifiedMs?: number | null;
   readonly reported?: { readonly at: string; readonly commit: string };
-  readonly notMeasured?: string[];
+  readonly notMeasured?: readonly string[];
   readonly commit?: string;
   readonly modified?: boolean;
   readonly stopped?: { readonly measured: number; readonly total: number };
@@ -19,7 +19,7 @@ export interface SensorRunStatus {
   readonly diagnosis?: Diagnosis;
   readonly refusal?: SensorRefusal;
   readonly measured?: {
-    readonly inputs?: Record<string, string>;
+    readonly inputs?: Readonly<Record<string, string>>;
     readonly tests?: string;
   };
   readonly suites?: readonly SuiteStanding[];

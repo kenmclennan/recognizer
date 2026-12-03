@@ -64,7 +64,7 @@ import {
 } from "./suite-look";
 
 export type RunState = {
-  running: string[];
+  running: readonly string[];
   started: string | null;
   failures: Record<string, string>;
   diagnoses: Record<string, Diagnosis>;

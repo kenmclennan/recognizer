@@ -85,7 +85,10 @@ export type RescanPorts<Carried> = {
 };
 
 export type Rescanner = {
-  run: (modules?: string[] | null, planned?: PlannedRun) => Promise<void>;
+  run: (
+    modules?: readonly string[] | null,
+    planned?: PlannedRun,
+  ) => Promise<void>;
   stop: () => Promise<void>;
   answerDescribe: (describe: boolean) => Promise<void>;
   refresh: () => Promise<void>;
@@ -1133,7 +1136,10 @@ export function createRescanner<Carried>(
     }
   });
 
-  async function execute(modules: string[] | null, planned?: PlannedRun) {
+  async function execute(
+    modules: readonly string[] | null,
+    planned?: PlannedRun,
+  ) {
     try {
       await splitting;
       await executeScan(modules, planned);
@@ -1181,7 +1187,7 @@ export function createRescanner<Carried>(
   }
 
   async function planIntent(
-    modules: string[] | null,
+    modules: readonly string[] | null,
     effective: ReturnType<typeof effectiveTicks>,
   ) {
     try {
@@ -1239,7 +1245,10 @@ export function createRescanner<Carried>(
     await externalQueue;
   }
 
-  async function executeScan(modules: string[] | null, planned?: PlannedRun) {
+  async function executeScan(
+    modules: readonly string[] | null,
+    planned?: PlannedRun,
+  ) {
     attachedToOther = false;
 
     const registered = await ports.registered();

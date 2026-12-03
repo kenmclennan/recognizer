@@ -30,7 +30,7 @@ export interface RegistryEntry {
 
 export interface SensorRegistryView {
   readonly catalog: CatalogState;
-  readonly entries: RegistryEntry[];
+  readonly entries: readonly RegistryEntry[];
 }
 
 export interface InstalledFacts {

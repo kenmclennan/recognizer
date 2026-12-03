@@ -56,12 +56,14 @@ export interface InstalledRead {
   readonly registeredUnreadable?: UnreadableSensor[];
 }
 
-export type ManifestCommandReader = (command: string[]) => ManifestRead;
+export type ManifestCommandReader = (
+  command: readonly string[],
+) => ManifestRead;
 
 export interface RegisteredSensorInput {
   readonly name: string;
-  readonly command: string[];
-  readonly manifest?: string[];
+  readonly command: readonly string[];
+  readonly manifest?: readonly string[];
 }
 
 export interface RegisteredRead {

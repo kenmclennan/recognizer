@@ -16,9 +16,9 @@ export interface ExtractScansInput {
   readonly force: boolean;
   readonly commit: string | null;
   readonly modified: boolean | null;
-  readonly detected: string[];
+  readonly detected: readonly string[];
   readonly scanners: readonly InstalledScanner[];
-  readonly named: Record<string, string>;
+  readonly named: Readonly<Record<string, string>>;
   readonly limits: PluginLimits;
   readonly sink: ScanSink;
   readonly recorder: PhaseRecorder;
@@ -30,7 +30,7 @@ export type ExtractOutcome =
   | {
       readonly stopped: false;
       readonly repository: Repository;
-      readonly missing: string[];
+      readonly missing: readonly string[];
     };
 
 export interface ExtractCall {
@@ -70,7 +70,7 @@ export interface ScannerDiscovery {
 }
 
 export interface ScannerSetup {
-  readonly scanners: Record<string, string>;
+  readonly scanners: Readonly<Record<string, string>>;
 }
 
 export interface ScannerQueries {

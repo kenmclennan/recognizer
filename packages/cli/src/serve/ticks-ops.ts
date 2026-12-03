@@ -40,7 +40,7 @@ function nameOf(value: unknown, name: string): string {
 export function ticksOf(value: unknown): ScanTicks {
   const given = recordOf(value, "ticks");
   const suites = recordOf(given.suites, "ticks.suites");
-  const entries: ScanTicks["suites"] = {};
+  const entries: Record<string, ScanTicks["suites"][string]> = {};
 
   for (const [sensor, entry] of Object.entries(suites)) {
     const one = recordOf(entry, "ticks.suites");

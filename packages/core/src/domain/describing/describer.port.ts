@@ -77,7 +77,7 @@ export interface DescribeWatcher {
 
 export interface DescribeRecord {
   readonly by: string | undefined;
-  readonly invocation: string[];
+  readonly invocation: readonly string[];
 }
 
 export interface DescribeFilesInput {
@@ -85,7 +85,7 @@ export interface DescribeFilesInput {
   readonly repository: Repository;
   readonly describer: DescriberRef;
   readonly selection: DescribeSelection;
-  readonly values: Record<string, string | number | boolean>;
+  readonly values: Readonly<Record<string, string | number | boolean>>;
   readonly concurrentRuns: number;
   readonly prices: Prices | undefined;
   readonly spendLimit: SpendLimit;
@@ -106,5 +106,5 @@ export interface FindDescriberGapsInput {
   readonly root: RepositoryRoot;
   readonly describe: boolean;
   readonly located: LocatedDescriber;
-  readonly install: Record<string, string>;
+  readonly install: Readonly<Record<string, string>>;
 }

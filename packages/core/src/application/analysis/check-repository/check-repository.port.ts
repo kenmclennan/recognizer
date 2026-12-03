@@ -40,9 +40,9 @@ export interface CheckReport {
   metrics: CouplingRow[] | null;
   folderMetrics: CouplingRow[] | null;
   measured: boolean;
-  notMeasured: NotMeasured[];
-  unmeasuredParts: UnmeasuredPartNote[];
-  sensors: SensorStatus[];
+  notMeasured: readonly NotMeasured[];
+  unmeasuredParts: readonly UnmeasuredPartNote[];
+  sensors: readonly SensorStatus[];
   unknownFiles: UnknownFiles | null;
   partlyChecked: PartlyChecked[];
   exit: 0 | 1;

@@ -129,7 +129,7 @@ export interface RunChoices {
 
 export interface RunRemaining {
   readonly ms: number | null;
-  readonly silent: string[];
+  readonly silent: readonly string[];
 }
 
 export type PlannedEstimates = Readonly<Record<string, number>>;
@@ -140,16 +140,16 @@ export interface RunView {
   readonly startedFrom: string | null;
   readonly startedAt: string;
   readonly scope: RunScope;
-  readonly sensors: string[];
+  readonly sensors: readonly string[];
   readonly describe: boolean;
-  readonly suites: Record<string, string[]>;
+  readonly suites: Readonly<Record<string, string[]>>;
   readonly state: RunState;
   readonly endedAt: string | null;
   readonly exit: number | null;
-  readonly gaps: RunGap[];
+  readonly gaps: readonly RunGap[];
   readonly failure: RunFailure | null;
-  readonly ran: string[] | null;
-  readonly plugins: PluginRunView[];
+  readonly ran: readonly string[] | null;
+  readonly plugins: readonly PluginRunView[];
   readonly remaining: RunRemaining | null;
   readonly confirmation: RunConfirmation | null;
   readonly describeHalt: DescribeHalt | null;

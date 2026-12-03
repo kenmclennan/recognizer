@@ -14,7 +14,7 @@ import { SuiteSelection } from "./suite-selection.specification.js";
 
 export interface SensorPlanRequest {
   readonly selection: SensorSelection;
-  readonly sense: null | "all" | SensorRequest[];
+  readonly sense: null | "all" | readonly SensorRequest[];
   readonly config: ConfigDocument | null;
   readonly suites: { readonly value: unknown } | undefined;
   readonly modules: string | undefined;
@@ -22,16 +22,16 @@ export interface SensorPlanRequest {
 
 export interface PlannedSensor {
   readonly name: string;
-  readonly command: string[];
+  readonly command: readonly string[];
   readonly runsTests: boolean;
   readonly scoped: boolean;
-  readonly manifest?: string[];
+  readonly manifest?: readonly string[];
   readonly broken?: { reason: string };
 }
 
 export interface SensorPlan {
-  readonly selected: PlannedSensor[];
-  readonly chosen: Record<string, string[]>;
+  readonly selected: readonly PlannedSensor[];
+  readonly chosen: Readonly<Record<string, string[]>>;
 }
 
 export class SensorPlanner {

@@ -9,7 +9,7 @@ export const DESCRIBE_KEY = "describe";
 
 export type ResultState =
   | { kind: "current"; at: number | null }
-  | { kind: "out-of-date"; modules: string[] }
+  | { kind: "out-of-date"; modules: readonly string[] }
   | { kind: "never-run" }
   | { kind: "checking" }
   | { kind: "not-measured" }
@@ -49,7 +49,10 @@ export type ResultInput = {
   readonly extracting?: boolean;
   readonly freshness?: unknown;
   readonly plan?: {
-    view: { gaps: Readonly<Record<string, string[]>>; never: string[] };
+    view: {
+      gaps: Readonly<Record<string, readonly string[]>>;
+      never: readonly string[];
+    };
     settled?: boolean;
   } | null;
   readonly scansCommit?: { commit: string | null; modified: boolean };
@@ -157,7 +160,7 @@ export class ResultStates {
   sensorState(
     name: string,
     modules: string[],
-    gaps: Map<string, string[]>,
+    gaps: Map<string, readonly string[]>,
   ): ResultState {
     const { input } = this;
     const running = this.runningState(name);
@@ -221,7 +224,10 @@ export class ResultStates {
       : { kind: "current", at: this.currentAt(name) };
   }
 
-  describeState(modules: string[], gaps: Map<string, string[]>): ResultState {
+  describeState(
+    modules: readonly string[],
+    gaps: Map<string, readonly string[]>,
+  ): ResultState {
     const { input } = this;
     const running = this.runningState(DESCRIBE_KEY);
 

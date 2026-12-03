@@ -6,13 +6,13 @@ export type SensorFreshness =
   | { readonly kind: "never-run" }
   | {
       readonly kind: "known";
-      readonly outOfDate: string[];
-      readonly missing: string[];
+      readonly outOfDate: readonly string[];
+      readonly missing: readonly string[];
     };
 
 export class FreshnessScope {
   private constructor(
-    readonly modules: string[],
+    readonly modules: readonly string[],
     readonly hashes: ReadonlyMap<string, string>,
     readonly withFunctions: ReadonlySet<string>,
     readonly freshness: Freshness,
@@ -22,7 +22,7 @@ export class FreshnessScope {
   ) {}
 
   static of(
-    modules: string[],
+    modules: readonly string[],
     repository: Repository,
     freshness: Freshness,
     edited: Iterable<string> = [],

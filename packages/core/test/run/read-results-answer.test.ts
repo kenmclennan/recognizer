@@ -139,7 +139,7 @@ function scanRecord(
     arguments: ["scan"],
     outcome: "ok",
     exit: 0,
-    phases: [{ phase: "sense", entries: entries ?? [] }],
+    phases: [{ phase: "sense", entries: [...(entries ?? [])] }],
   };
 }
 

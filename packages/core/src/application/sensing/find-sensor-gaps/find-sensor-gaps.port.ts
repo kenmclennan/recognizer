@@ -12,7 +12,7 @@ export interface FindSensorGaps {
   find(
     root: RepositoryRoot,
     rows: readonly SensorRow[],
-    modules: string[],
+    modules: readonly string[],
     edited?: readonly string[],
     added?: readonly string[],
   ): SensorGaps;

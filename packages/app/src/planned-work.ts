@@ -13,7 +13,7 @@ export type PlannedWorkCache = {
 export function workScopes(
   plan: {
     sense: readonly string[];
-    modules: string[] | null;
+    modules: readonly string[] | null;
     suites?: Record<string, string[]>;
   },
   installed: InstalledSensors | null,

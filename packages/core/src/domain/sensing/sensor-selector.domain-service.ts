@@ -15,7 +15,7 @@ import {
 import type { SensorProgram } from "./sensors.port.js";
 
 export interface SensorSelection {
-  readonly selected: SensorProgram[];
+  readonly selected: readonly SensorProgram[];
   readonly installed: InstalledRead;
 }
 

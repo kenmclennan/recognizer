@@ -16,7 +16,10 @@ export class FindDescribeGapUseCase implements FindDescribeGap {
     },
   ) {}
 
-  find(root: RepositoryRoot, modules: string[]): string[] | null {
+  find(
+    root: RepositoryRoot,
+    modules: readonly string[],
+  ): readonly string[] | null {
     try {
       const describer = this.ports.describer.locate(root).describer;
 

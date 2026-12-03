@@ -185,11 +185,11 @@ describe("readRegisteredSensors", () => {
   });
 
   function reader(answers: Record<string, ManifestRead>) {
-    const calls: string[][] = [];
+    const calls: (readonly string[])[] = [];
 
     return {
       calls,
-      read: (words: string[]): ManifestRead => {
+      read: (words: readonly string[]): ManifestRead => {
         calls.push(words);
 
         return (

@@ -10,7 +10,7 @@ export type CachedScansState =
   | {
       readonly state: "stale";
       readonly reason: "uncommitted";
-      readonly paths: string[];
+      readonly paths: readonly string[];
     }
   | { readonly state: "stale"; readonly reason: "scan" }
   | { readonly state: "corrupt"; readonly cache: CorruptCache };

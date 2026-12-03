@@ -135,7 +135,7 @@ export type InstalledSensors =
 
 export type WorkRequest = {
   sensor: string;
-  modules: string[] | null;
+  modules: readonly string[] | null;
   suites: string[] | null;
 };
 

@@ -6,8 +6,8 @@ import type { SensorProgram } from "./sensors.port.js";
 export interface RegisteredSensor {
   readonly name: string;
   readonly program: readonly string[];
-  readonly settings: Record<string, unknown>;
-  readonly manifest?: string[];
+  readonly settings: Readonly<Record<string, unknown>>;
+  readonly manifest?: readonly string[];
 }
 
 export class SensorChoice {

@@ -17,19 +17,22 @@ export interface PlanPhases {
   findSensorGaps(
     root: RepositoryRoot,
     rows: SensorRow[],
-    modules: string[],
-    edited: string[],
-    added: string[],
+    modules: readonly string[],
+    edited: readonly string[],
+    added: readonly string[],
   ): { gaps: Record<string, string[]>; never: string[] };
-  findDescribeGap(root: RepositoryRoot, modules: string[]): string[] | null;
+  findDescribeGap(
+    root: RepositoryRoot,
+    modules: readonly string[],
+  ): readonly string[] | null;
   findMissedModules(
     root: RepositoryRoot,
     rows: SensorRow[],
     found: {
-      scope: string[];
+      scope: readonly string[];
       gaps: Record<string, string[]>;
       never: string[];
-      changed: string[];
+      changed: readonly string[];
     },
   ): MissedModules[];
   liveRowFacts(root: RepositoryRoot): LiveRowFacts;
@@ -61,7 +64,7 @@ export class PlanScanUseCase implements PlanScan {
       found,
     );
     const describeGap = phases.findDescribeGap(root, modules);
-    const gapsByRow = new Map(Object.entries(gaps));
+    const gapsByRow = new Map<string, readonly string[]>(Object.entries(gaps));
 
     if (describeGap !== null) {
       gapsByRow.set(DESCRIBE_KEY, describeGap);

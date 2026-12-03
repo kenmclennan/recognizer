@@ -7,7 +7,7 @@ export interface SuiteSelectionSensor {
 }
 
 export class SuiteSelection {
-  private constructor(readonly chosen: Record<string, string[]>) {}
+  private constructor(readonly chosen: Readonly<Record<string, string[]>>) {}
 
   static invalidJson(reason: string): InvalidRequest {
     return new InvalidRequest([`--suites file is not valid JSON: ${reason}`]);

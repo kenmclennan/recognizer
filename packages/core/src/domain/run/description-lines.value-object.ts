@@ -3,8 +3,8 @@ export type DescriptionLines =
   | {
       kind: "read";
       at: number | null;
-      described: string[];
-      stale: string[];
+      described: readonly string[];
+      stale: readonly string[];
     };
 
 export class DescriptionLineRules {
@@ -14,7 +14,7 @@ export class DescriptionLineRules {
     return new DescriptionLineRules(lines);
   }
 
-  describedIn(modules: string[]): number {
+  describedIn(modules: readonly string[]): number {
     const { lines } = this;
 
     if (lines.kind === "unread") {
@@ -26,7 +26,7 @@ export class DescriptionLineRules {
     return modules.filter((id) => described.has(id)).length;
   }
 
-  staleIn(scope: string[] | null): string[] {
+  staleIn(scope: readonly string[] | null): readonly string[] {
     const { lines } = this;
 
     if (lines.kind === "unread") {

@@ -30,10 +30,12 @@ function phaseDocumentOf(phase: CoreRunPhase): DocumentRunPhase {
 }
 
 export function runDocumentOf(record: CoreRunRecord): DocumentRunRecord {
-  const { entries, phases, ...rest } = record;
+  const { entries, phases, skipped, ...rest } = record;
 
   return {
     ...rest,
+    arguments: [...rest.arguments],
+    ...(skipped === undefined ? {} : { skipped: [...skipped] }),
     ...(entries === undefined ? {} : { entries: entries.map(entryDocumentOf) }),
     ...(phases === undefined ? {} : { phases: phases.map(phaseDocumentOf) }),
   };

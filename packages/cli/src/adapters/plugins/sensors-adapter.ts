@@ -84,7 +84,7 @@ export class SensorsAdapter implements Sensors, Analysis {
       this.io,
       call.limits as unknown as Limits,
       call.root.value,
-      call.command,
+      [...call.command],
       commit,
       call.output,
       () =>
@@ -106,7 +106,7 @@ export class SensorsAdapter implements Sensors, Analysis {
         );
       },
       call.env,
-      call.manifest,
+      call.manifest === null ? null : [...call.manifest],
     );
   }
 }

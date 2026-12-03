@@ -56,7 +56,7 @@ function selectedWithExamples(
   registered: { name: string; command: string[]; manifest?: string[] }[],
   suites?: readonly unknown[],
 ) {
-  const reader = (words: string[]) => {
+  const reader = (words: readonly string[]) => {
     const name = (words[0] as string).replace("recognizer-sense-", "");
 
     return {
