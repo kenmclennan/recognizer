@@ -1,6 +1,6 @@
-import type { GapRecord } from "../gap.js";
 import type { ScanEvent } from "../run/scan-event.event.js";
 import type { ScanStatus } from "../run/scan-status.value-object.js";
+import type { GapRecord } from "../sensing/gap.value-object.js";
 import type { RepositoryRoot } from "./repository-root.value-object.js";
 import type { RunFailure, RunSummary } from "./run-entry.value-object.js";
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SensorSettings } from "../../src/domain/configuration/config.entity.js";
-import { sensorProgramName } from "../../src/domain/sensor-program.js";
+import { PluginProgram } from "../../src/domain/plugins/plugin-program.value-object.js";
 
 describe("sensorSettingsOf", () => {
   it("gives no settings for a null config", () => {
@@ -11,7 +11,11 @@ describe("sensorSettingsOf", () => {
     const config = {
       sensors: {
         crap: {
-          command: [sensorProgramName("crap"), "--settings", '{"a":1}'],
+          command: [
+            new PluginProgram("sensor", "crap").text(),
+            "--settings",
+            '{"a":1}',
+          ],
         },
       },
     };
@@ -34,7 +38,13 @@ describe("sensorSettingsOf", () => {
   it("gives no settings when the settings value is not JSON", () => {
     const config = {
       sensors: {
-        crap: { command: [sensorProgramName("crap"), "--settings", "{nope"] },
+        crap: {
+          command: [
+            new PluginProgram("sensor", "crap").text(),
+            "--settings",
+            "{nope",
+          ],
+        },
       },
     };
 
@@ -44,7 +54,13 @@ describe("sensorSettingsOf", () => {
   it("gives no settings when the settings value is an array", () => {
     const config = {
       sensors: {
-        crap: { command: [sensorProgramName("crap"), "--settings", "[1,2]"] },
+        crap: {
+          command: [
+            new PluginProgram("sensor", "crap").text(),
+            "--settings",
+            "[1,2]",
+          ],
+        },
       },
     };
 

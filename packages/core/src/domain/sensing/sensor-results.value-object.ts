@@ -1,5 +1,5 @@
 import type { Coupling } from "../analysis/coupling-metrics.value-object.js";
-import type { SensorFindings } from "../sensor-findings.js";
+import type { SensorFindings } from "./sensor-findings.value-object.js";
 
 export interface SensorStatus {
   readonly name: string;

@@ -1,5 +1,5 @@
-import type { Gap } from "../gap.js";
 import { InvalidRequest } from "../invalid-request.js";
+import type { Gap } from "../sensing/gap.value-object.js";
 import { REFUSED_RUN_EXIT, STOPPED_RUN_EXIT } from "./scan-run.entity.js";
 
 export type ScanOutcome =

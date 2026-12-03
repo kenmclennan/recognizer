@@ -32,11 +32,11 @@ import type { RunLogRepository } from "../../../domain/run/run-log.repository.js
 import { WorkingResult } from "../../../domain/run/working-result.value-object.js";
 import { MeasuredFiles } from "../../../domain/sensing/measured-files.value-object.js";
 import type { SensorCatalog } from "../../../domain/sensing/sensor-catalog.port.js";
+import type { SensorFindingsHeader } from "../../../domain/sensing/sensor-findings.value-object.js";
 import {
   type SuiteStanding,
   SuiteStandings,
 } from "../../../domain/sensing/suite-standing.value-object.js";
-import type { SensorFindingsHeader } from "../../../domain/sensor-findings.js";
 import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type {
   PluginResults,

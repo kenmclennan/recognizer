@@ -7,7 +7,7 @@ import type { PolicyRule, ViolatedRule } from "../../domain/policy-rule.js";
 import { principleOf } from "../../domain/principles.js";
 import type { Repository } from "../../domain/repository.js";
 import { MeasuredFiles } from "../../domain/sensing/measured-files.value-object.js";
-import type { SensorFindings } from "../../domain/sensor-findings.js";
+import type { SensorFindings } from "../../domain/sensing/sensor-findings.value-object.js";
 import {
   STRUCTURE_SENSOR_VERSION,
   type StructureSettings,

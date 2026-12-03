@@ -19,7 +19,6 @@ import {
 } from "@recognizer/core";
 import {
   type Config,
-  comparePlugins,
   DescribeGap,
   type KeySchema,
   type PaneDescriber,
@@ -27,6 +26,7 @@ import {
   type PlanRequest,
   type PlanRow,
   PlanScanUseCase,
+  PluginOrder,
   parseConfig,
   parseKeySchema,
   resolveStructureSettings,
@@ -413,7 +413,7 @@ function installedSensorOf(document: ManifestDocument): InstalledSensor {
 }
 
 export function installedSensors(): InstalledSensor[] {
-  return installedNames().map(installedSensor).sort(comparePlugins);
+  return new PluginOrder(installedNames().map(installedSensor)).sorted();
 }
 
 export function structureSensor(): InstalledSensor {
@@ -423,7 +423,7 @@ export function structureSensor(): InstalledSensor {
 }
 
 export function installedSensorsWithStructure(): InstalledSensor[] {
-  return [...installedSensors(), structureSensor()].sort(comparePlugins);
+  return new PluginOrder([...installedSensors(), structureSensor()]).sorted();
 }
 
 export function structureCatalog(): FindingCatalog {
@@ -442,9 +442,9 @@ export function paneSources(): {
       PaneDescriber;
 
   return {
-    sensors: installedNames()
-      .map((name) => read(`sensor-${name}.json`))
-      .sort(comparePlugins),
+    sensors: new PluginOrder(
+      installedNames().map((name) => read(`sensor-${name}.json`)),
+    ).sorted(),
     describers: [read("describer.json")],
   };
 }

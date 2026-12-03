@@ -1,4 +1,4 @@
-import { comparePlugins } from "../plugin-order.js";
+import { PluginOrder } from "../plugins/plugin-order.value-object.js";
 import { CORE_PANES, type Setting } from "./core-settings.value-object.js";
 import { KeyLookup } from "./key-lookup.value-object.js";
 import type { PublishedKeys } from "./published-keys.value-object.js";
@@ -60,10 +60,10 @@ export class SettingsPanes {
     const suitePanes: SettingsPane[] = [];
     const addedToDescribing: Setting[] = [];
 
-    const plugins = [
+    const plugins = new PluginOrder([
       ...this.sources.describers.map((one) => ({ ...one, sensor: false })),
       ...this.sources.sensors.map((one) => ({ ...one, sensor: true })),
-    ].sort(comparePlugins);
+    ]).sorted();
 
     for (const plugin of plugins) {
       const fields = this.pluginFields(

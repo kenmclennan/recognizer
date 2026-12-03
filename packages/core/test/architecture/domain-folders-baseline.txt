@@ -9,7 +9,6 @@ packages/core/src/domain/finding-text.ts: at the domain root
 packages/core/src/domain/finding.ts: at the domain root
 packages/core/src/domain/folder.ts: at the domain root
 packages/core/src/domain/function-length.ts: at the domain root
-packages/core/src/domain/gap.ts: at the domain root
 packages/core/src/domain/glob.ts: at the domain root
 packages/core/src/domain/invalid-entity.ts: at the domain root
 packages/core/src/domain/invalid-request.ts: at the domain root
@@ -17,14 +16,10 @@ packages/core/src/domain/language-detection.ts: at the domain root
 packages/core/src/domain/language-rule.ts: at the domain root
 packages/core/src/domain/language.ts: at the domain root
 packages/core/src/domain/member.ts: at the domain root
-packages/core/src/domain/missed-modules.ts: at the domain root
 packages/core/src/domain/module-standing.ts: at the domain root
 packages/core/src/domain/neighbours.ts: at the domain root
 packages/core/src/domain/overlay-rules.ts: at the domain root
-packages/core/src/domain/partly-checked.ts: at the domain root
 packages/core/src/domain/path.ts: at the domain root
-packages/core/src/domain/plugin-event.ts: at the domain root
-packages/core/src/domain/plugin-order.ts: at the domain root
 packages/core/src/domain/policy-rule.ts: at the domain root
 packages/core/src/domain/principles.ts: at the domain root
 packages/core/src/domain/reported-overlay.ts: at the domain root
@@ -32,13 +27,8 @@ packages/core/src/domain/repository-text.ts: at the domain root
 packages/core/src/domain/repository.ts: at the domain root
 packages/core/src/domain/request-refused.ts: at the domain root
 packages/core/src/domain/sealed-hierarchy.ts: at the domain root
-packages/core/src/domain/sensor-findings.ts: at the domain root
-packages/core/src/domain/sensor-program.ts: at the domain root
-packages/core/src/domain/sensor-request.ts: at the domain root
 packages/core/src/domain/strong-components.ts: at the domain root
 packages/core/src/domain/structure-repository.ts: at the domain root
 packages/core/src/domain/structure-settings.ts: at the domain root
-packages/core/src/domain/unchecked-kinds.ts: at the domain root
-packages/core/src/domain/unmeasured-metrics.ts: at the domain root
 packages/core/src/domain/violation.ts: at the domain root
 packages/core/src/domain/warning.ts: at the domain root

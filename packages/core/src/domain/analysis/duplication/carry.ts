@@ -1,4 +1,4 @@
-import type { SensorFindings } from "../../sensor-findings.js";
+import type { SensorFindings } from "../../sensing/sensor-findings.value-object.js";
 import type { StructureSettings } from "../../structure-settings.js";
 import type { DuplicationSettings } from "./findings.js";
 

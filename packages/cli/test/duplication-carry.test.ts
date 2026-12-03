@@ -2,10 +2,10 @@ import type { SensorFindings } from "@recognizer/core";
 import {
   carryMeasured as carryDuplication,
   carryMeasured,
-  complexityUnmeasured,
   DEFAULT_DUPLICATION_SETTINGS,
   DEFAULT_STRUCTURE_SETTINGS,
   Finding,
+  MeasuredMetrics,
   type StructureSettings,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
@@ -144,21 +144,27 @@ describe("carryMeasured complexity", () => {
       "complexity:a.py::f",
     ]);
     expect(carried.settings.complexity_limit).toBe(10);
-    expect(complexityUnmeasured(carried, SETTINGS)).toBe(false);
+    expect(new MeasuredMetrics(carried).complexityUnmeasured(SETTINGS)).toBe(
+      false,
+    );
   });
 
   it("does not carry complexity judged against another limit", () => {
     const carried = carryMeasured(storedBoth(15), document(), SETTINGS);
 
     expect(carried.findings.map((one) => one.id)).toEqual(["duplication:a"]);
-    expect(complexityUnmeasured(carried, SETTINGS)).toBe(true);
+    expect(new MeasuredMetrics(carried).complexityUnmeasured(SETTINGS)).toBe(
+      true,
+    );
   });
 
   it("does not carry complexity when the stored document records no limit", () => {
     const carried = carryMeasured(storedBoth(null), document(), SETTINGS);
 
     expect(carried.findings.map((one) => one.id)).toEqual(["duplication:a"]);
-    expect(complexityUnmeasured(carried, SETTINGS)).toBe(true);
+    expect(new MeasuredMetrics(carried).complexityUnmeasured(SETTINGS)).toBe(
+      true,
+    );
   });
 
   it("does not carry complexity when the commit or inputs differ", () => {
@@ -184,7 +190,9 @@ describe("carryMeasured complexity", () => {
     expect(carried.findings.map((one) => one.id)).toEqual([
       "complexity:a.py::f",
     ]);
-    expect(complexityUnmeasured(carried, SETTINGS)).toBe(false);
+    expect(new MeasuredMetrics(carried).complexityUnmeasured(SETTINGS)).toBe(
+      false,
+    );
     expect(carried.settings.duplication).toBeUndefined();
   });
 
@@ -192,7 +200,9 @@ describe("carryMeasured complexity", () => {
     const carried = carryMeasured(storedBoth(15), document(), SETTINGS);
 
     expect(carried.settings.duplication).toBeDefined();
-    expect(complexityUnmeasured(carried, SETTINGS)).toBe(true);
+    expect(new MeasuredMetrics(carried).complexityUnmeasured(SETTINGS)).toBe(
+      true,
+    );
   });
 
   it("reports nothing unmeasured while complexity is switched off", () => {
@@ -201,7 +211,9 @@ describe("carryMeasured complexity", () => {
       warnings: { ...SETTINGS.warnings, complexity: false },
     };
 
-    expect(complexityUnmeasured(document(), off)).toBe(false);
+    expect(new MeasuredMetrics(document()).complexityUnmeasured(off)).toBe(
+      false,
+    );
     expect(
       carryMeasured(storedBoth(), document(), off).findings.map(
         (one) => one.id,

@@ -1,10 +1,13 @@
+import type { DocumentParser } from "./document-validators.port.js";
 import {
   EVENT_PREFIX,
   type EventValidator,
   type PluginEvent,
-  parseEventLine,
-} from "../plugin-event.js";
-import type { DocumentParser } from "./document-validators.port.js";
+} from "./plugin-event.event.js";
+import {
+  type EventCheck,
+  PluginEventLine,
+} from "./plugin-event-line.value-object.js";
 import { RunVerdict } from "./run-verdict.value-object.js";
 
 export class PluginEvents {
@@ -25,7 +28,7 @@ export class PluginEvents {
     let started = false;
 
     for (const line of lines) {
-      const parsed = parseEventLine(line, this.valid);
+      const parsed = new PluginEventLine(line).read(this.check());
 
       if (parsed.kind !== "event") {
         const past = this.stageTotalProblem(line);
@@ -83,7 +86,7 @@ export class PluginEvents {
     let done: number | null = null;
 
     for (const line of this.eventLines()) {
-      const parsed = parseEventLine(line, this.valid);
+      const parsed = new PluginEventLine(line).read(this.check());
 
       if (parsed.kind !== "event") {
         continue;
@@ -104,10 +107,14 @@ export class PluginEvents {
 
   hasDiagnosis(): boolean {
     return this.eventLines().some((line) => {
-      const parsed = parseEventLine(line, this.valid);
+      const parsed = new PluginEventLine(line).read(this.check());
 
       return parsed.kind === "event" && parsed.event.event === "diagnosis";
     });
+  }
+
+  private check(): EventCheck {
+    return { parse: this.parse, event: this.valid };
   }
 
   private eventLines(): string[] {

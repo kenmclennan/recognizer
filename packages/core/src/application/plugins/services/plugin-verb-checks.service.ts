@@ -1,12 +1,12 @@
 import { DESCRIBER_RUN_WORDS } from "../../../domain/describing/describer-run-words.value-object.js";
 import { joinPath } from "../../../domain/path.js";
-import { EVENT_PREFIX } from "../../../domain/plugin-event.js";
 import { Plugin } from "../../../domain/plugins/plugin.entity.js";
 import {
   PluginCheck,
   type PluginCheckOptions,
   type PluginCheckResult,
 } from "../../../domain/plugins/plugin-check.value-object.js";
+import { EVENT_PREFIX } from "../../../domain/plugins/plugin-event.event.js";
 import { PluginEvents } from "../../../domain/plugins/plugin-events.value-object.js";
 import {
   type LeftDocument,

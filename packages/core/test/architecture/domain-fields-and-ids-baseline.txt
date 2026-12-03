@@ -158,18 +158,6 @@ packages/core/src/domain/folder.ts: chainOf(path: string)
 packages/core/src/domain/folder.ts: constructor(path: string)
 packages/core/src/domain/folder.ts: containing(path: string)
 packages/core/src/domain/folder.ts: parentPath(path: string)
-packages/core/src/domain/gap.ts: Fix.command is not readonly
-packages/core/src/domain/gap.ts: Fix.cwd is not readonly
-packages/core/src/domain/gap.ts: Fix.env is not readonly
-packages/core/src/domain/gap.ts: Fix.kind is not readonly
-packages/core/src/domain/gap.ts: Fix.text is not readonly
-packages/core/src/domain/gap.ts: Gap.fix is not readonly
-packages/core/src/domain/gap.ts: Gap.id is not readonly
-packages/core/src/domain/gap.ts: Gap.line is not readonly
-packages/core/src/domain/gap.ts: Gap.needs is not readonly
-packages/core/src/domain/gap.ts: GapRecord.id is not readonly
-packages/core/src/domain/gap.ts: GapRecord.line is not readonly
-packages/core/src/domain/gap.ts: GapRecord.needs is not readonly
 packages/core/src/domain/language-detection.ts: LanguageTree.listing is not readonly
 packages/core/src/domain/language-rule.ts: LanguageRule.display is not readonly
 packages/core/src/domain/language-rule.ts: LanguageRule.extensions is not readonly
@@ -188,10 +176,6 @@ packages/core/src/domain/language-rule.ts: hasFile(path: string)
 packages/core/src/domain/language-rule.ts: hasFile(path: string)
 packages/core/src/domain/language-rule.ts: readsDirectoriesOf(path: string)
 packages/core/src/domain/language-rule.ts: readsPath(path: string)
-packages/core/src/domain/missed-modules.ts: MissedModules.languages is not readonly
-packages/core/src/domain/missed-modules.ts: MissedModules.modules is not readonly
-packages/core/src/domain/missed-modules.ts: MissedModules.reason is not readonly
-packages/core/src/domain/missed-modules.ts: MissedModules.sensor is not readonly
 packages/core/src/domain/module-standing.ts: ModuleStanding.disc is not readonly
 packages/core/src/domain/module-standing.ts: ModuleStanding.findings is not readonly
 packages/core/src/domain/module-standing.ts: SelectionStanding.count is not readonly
@@ -213,14 +197,7 @@ packages/core/src/domain/neighbours.ts: under(path: string)
 packages/core/src/domain/overlay-rules.ts: ExpectedOverlay.commit is not readonly
 packages/core/src/domain/overlay-rules.ts: ExpectedOverlay.metrics is not readonly
 packages/core/src/domain/overlay-rules.ts: ExpectedOverlay.modified is not readonly
-packages/core/src/domain/partly-checked.ts: PartlyChecked.files is not readonly
-packages/core/src/domain/partly-checked.ts: PartlyChecked.language is not readonly
-packages/core/src/domain/partly-checked.ts: PartlyChecked.unchecked is not readonly
 packages/core/src/domain/path.ts: baseName(path: string)
-packages/core/src/domain/plugin-event.ts: SuiteDuration.duration_ms is not readonly
-packages/core/src/domain/plugin-event.ts: SuiteDuration.name is not readonly
-packages/core/src/domain/plugin-order.ts: Ordered.display is not readonly
-packages/core/src/domain/plugin-order.ts: Ordered.name is not readonly
 packages/core/src/domain/principles.ts: Principle.citation is not readonly
 packages/core/src/domain/principles.ts: Principle.id is not readonly
 packages/core/src/domain/principles.ts: Principle.name is not readonly
@@ -254,10 +231,6 @@ packages/core/src/domain/repository.ts: file(path: string)
 packages/core/src/domain/repository.ts: filesAt(path: string)
 packages/core/src/domain/repository.ts: folder(path: string)
 packages/core/src/domain/repository.ts: hasFile(path: string)
-packages/core/src/domain/sensor-request.ts: ScopeFile.file is not readonly
-packages/core/src/domain/sensor-request.ts: ScopeFile.names is not readonly
-packages/core/src/domain/sensor-request.ts: SensorRequest.name is not readonly
-packages/core/src/domain/sensor-request.ts: SensorRequest.suites is not readonly
 packages/core/src/domain/structure-repository.ts: discard(root: string)
 packages/core/src/domain/structure-repository.ts: exists(root: string)
 packages/core/src/domain/structure-repository.ts: read(root: string)
@@ -268,6 +241,3 @@ packages/core/src/domain/structure-settings.ts: StructureSettings.entry_annotati
 packages/core/src/domain/structure-settings.ts: StructureSettings.entry_points is not readonly
 packages/core/src/domain/structure-settings.ts: StructureSettings.long_function_limit is not readonly
 packages/core/src/domain/structure-settings.ts: StructureSettings.warnings is not readonly
-packages/core/src/domain/unchecked-kinds.ts: LanguageUnchecked.display is not readonly
-packages/core/src/domain/unchecked-kinds.ts: LanguageUnchecked.language is not readonly
-packages/core/src/domain/unchecked-kinds.ts: LanguageUnchecked.unchecked is not readonly

@@ -1,4 +1,3 @@
-import { SENSOR_PROGRAM_PREFIX } from "../sensor-program.js";
 import type { PluginKind } from "./plugin-manifest.value-object.js";
 
 export const KINDS: readonly PluginKind[] = ["scanner", "sensor", "describer"];
@@ -6,7 +5,7 @@ export const KINDS: readonly PluginKind[] = ["scanner", "sensor", "describer"];
 export class PluginProgram {
   private static readonly PREFIXES: Readonly<Record<PluginKind, string>> = {
     scanner: "recognizer-scan-",
-    sensor: SENSOR_PROGRAM_PREFIX,
+    sensor: "recognizer-sense-",
     describer: "recognizer-describe-",
   };
 

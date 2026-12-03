@@ -1,5 +1,5 @@
 import type { Finding } from "../finding.js";
-import type { SensorFindings } from "../sensor-findings.js";
+import type { SensorFindings } from "../sensing/sensor-findings.value-object.js";
 import { CommitId } from "../shared/commit-id.value-object.js";
 import { PluginName } from "../shared/plugin-name.value-object.js";
 import type { StoredFindings } from "./findings.repository.js";

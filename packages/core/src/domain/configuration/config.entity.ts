@@ -1,4 +1,4 @@
-import { sensorProgramName } from "../sensor-program.js";
+import { PluginProgram } from "../plugins/plugin-program.value-object.js";
 import type { JsonText } from "./json-text.port.js";
 
 export interface SensorRegistration {
@@ -41,7 +41,7 @@ export class SensorSettings {
   ): SensorSettings {
     return new SensorSettings(
       config?.sensors?.[name],
-      sensorProgramName(name),
+      new PluginProgram("sensor", name).text(),
       json,
     );
   }

@@ -27,7 +27,7 @@ export type RunEndState = "finished" | "failed" | "stopped" | "refused";
 export interface RunGap {
   readonly id: string;
   readonly line: string;
-  readonly needs: string[];
+  readonly needs: readonly string[];
 }
 
 export interface RunEnd {

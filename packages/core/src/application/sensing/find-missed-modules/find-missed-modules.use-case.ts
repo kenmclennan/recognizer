@@ -1,6 +1,6 @@
 import type { FindingsRepository } from "../../../domain/analysis/findings.repository.js";
-import type { MissedModules } from "../../../domain/missed-modules.js";
 import type { SensorRow } from "../../../domain/run/scan-plan.value-object.js";
+import type { MissedModules } from "../../../domain/sensing/missed-modules.value-object.js";
 import {
   MissedModulesSearch,
   type MissedSensor,

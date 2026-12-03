@@ -1,5 +1,8 @@
 import type { Diagnosis } from "../diagnosis.js";
-import type { SensorFindings, SensorWork } from "../sensor-findings.js";
+import type {
+  SensorFindings,
+  SensorWork,
+} from "./sensor-findings.value-object.js";
 
 export class RecordedRun {
   private constructor(

@@ -1,5 +1,5 @@
 import type { Repository } from "../repository.js";
-import type { UnknownFiles } from "../sensor-findings.js";
+import type { UnknownFiles } from "../sensing/sensor-findings.value-object.js";
 import type { LanguageBehaviour } from "./language-behaviour.value-object.js";
 
 export class UnknownLanguageFiles {

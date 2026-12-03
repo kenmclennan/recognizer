@@ -1,4 +1,4 @@
-import type { Gap } from "../gap.js";
+import type { Gap } from "../sensing/gap.value-object.js";
 import type {
   EventEntry,
   PhaseName,

@@ -1,4 +1,7 @@
-import type { SensorFindings, UnknownFiles } from "../sensor-findings.js";
+import type {
+  SensorFindings,
+  UnknownFiles,
+} from "../sensing/sensor-findings.value-object.js";
 import {
   STRUCTURE_SENSOR_VERSION,
   type StructureSettings,

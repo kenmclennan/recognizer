@@ -1,4 +1,4 @@
-import { comparePlugins } from "../plugin-order.js";
+import { PluginOrder } from "../plugins/plugin-order.value-object.js";
 import type { InstalledCheck } from "./configuration-ports.port.js";
 import { DirectoryPath } from "./directory-path.value-object.js";
 import { OrderedText } from "./ordered-text.value-object.js";
@@ -35,9 +35,10 @@ export class SurveyFacts {
         runs_tests: false,
         mark: this.configured ? "set-up" : null,
       },
-      ...[
+      ...new PluginOrder([
         ...installed.sensors.map((sensor) => ({
           name: sensor.name,
+          display: sensor.display,
           check: {
             id: sensor.name,
             display: sensor.display,
@@ -51,6 +52,7 @@ export class SurveyFacts {
         })),
         ...installed.describers.map((describer) => ({
           name: describer.name,
+          display: describer.display,
           check: {
             id: describer.name,
             display: describer.display,
@@ -62,13 +64,8 @@ export class SurveyFacts {
             mark: null,
           },
         })),
-      ]
-        .sort((a, b) =>
-          comparePlugins(
-            { name: a.name, display: a.check.display },
-            { name: b.name, display: b.check.display },
-          ),
-        )
+      ])
+        .sorted()
         .map((one) => one.check),
     ];
   }
