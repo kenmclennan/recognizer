@@ -442,7 +442,7 @@ export function createSetupController(deps: SetupDeps): SetupController {
     }
 
     const choices = choicesOf(state);
-    const reply = deps.port.preview(state.survey, choices);
+    const reply = deps.port.preview(state.run, choices);
     const request = { key, choices, reply };
 
     asked = request;

@@ -3,6 +3,7 @@ import {
   type RecommendOutcome,
 } from "../../../domain/configuration/assistant-outcome.value-object.js";
 import type { ConfigurationPorts } from "../../../domain/configuration/configuration-ports.port.js";
+import { HeldSetupSurvey } from "../../../domain/configuration/held-setup-survey.value-object.js";
 import { PolicyRecommendationRequest } from "../../../domain/configuration/policy-recommendation-request.value-object.js";
 import { PolicyRecommendations } from "../../../domain/configuration/policy-recommendations.value-object.js";
 import { SETUP_ASSISTANT_TEXT } from "../../../domain/configuration/setup-assistant-text.value-object.js";
@@ -29,16 +30,18 @@ export class RecommendPolicyUseCase implements RecommendPolicy {
       };
     }
 
-    const held = ports.surveys.find(input.run);
+    const held = HeldSetupSurvey.of(
+      ports.surveys.find(input.run),
+      input.run,
+      input.root,
+    );
+    const survey = held.survey();
 
-    if (!held.held || held.survey.repository !== input.root.value) {
-      return {
-        status: "refused",
-        reason: `no survey of this repository is held for setup run ${input.run.value}; open setup again to survey it`,
-      };
+    if (survey === null) {
+      return { status: "refused", reason: held.refusal() };
     }
 
-    const request = PolicyRecommendationRequest.about(held.survey);
+    const request = PolicyRecommendationRequest.about(survey);
     const running = ports.assistant.ask({
       root: input.root.value,
       model: input.model,

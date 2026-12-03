@@ -1,16 +1,11 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { SetupChanges, type Survey } from "@recognizer/core";
+import { SetupChanges, SetupRunId, type Survey } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { REPO } from "./helpers.js";
-import { typescriptScenario } from "./support/index.js";
-
-const loom = JSON.parse(
-  readFileSync(
-    join(REPO, "schema/setup-survey-examples/valid/loom.json"),
-    "utf8",
-  ),
-) as Survey;
+import {
+  FakeSetupSurveys,
+  type ServeRoot,
+  SurveyFactory,
+  typescriptScenario,
+} from "./support/index.js";
 
 const choices = {
   runners: [{ name: "engine" }, { name: "app" }, { name: "tauri" }],
@@ -23,10 +18,36 @@ type Preview = {
   rehearsal: { id: string }[];
 };
 
+function holding(run: string, survey: (repository: string) => Survey) {
+  const surveys = new FakeSetupSurveys();
+  const scenario = typescriptScenario({ adapters: { surveys } });
+
+  surveys.put(SetupRunId.of(run), survey(scenario.repository));
+
+  return { ...scenario, surveys };
+}
+
+async function surveyed(root: ServeRoot, repository: string) {
+  const reply = await root.call("setup.start", {
+    repository,
+    action: "survey",
+    extract: false,
+    environment: {},
+  });
+
+  return root.outcome(reply.ok as string);
+}
+
 describe("recognizer serve: setup preview", () => {
-  it("answers the loom survey's changes, dropped runners and Run once list for the choices sent", async () => {
-    const { root } = typescriptScenario();
-    const reply = await root.call("setup.preview", { survey: loom, choices });
+  it("answers the changes, dropped runners and Run once list of the loom survey held for the run", async () => {
+    const { root, repository } = holding("u7", (at) =>
+      new SurveyFactory().of(at),
+    );
+    const reply = await root.call("setup.preview", {
+      repository,
+      run: "u7",
+      choices,
+    });
     const preview = reply.ok as Preview;
 
     expect(Object.keys(preview)).toEqual(["changes", "dropped", "rehearsal"]);
@@ -43,14 +64,18 @@ describe("recognizer serve: setup preview", () => {
       "tests-tauri",
     ]);
     expect(preview.changes).toEqual(
-      SetupChanges.of(loom).build(choices).changes,
+      SetupChanges.of(new SurveyFactory().of(repository)).build(choices)
+        .changes,
     );
 
     await root.close();
   });
 
   it("answers the same preview for a survey whose checks still carry limits", async () => {
-    const { root } = typescriptScenario();
+    const { root, repository, surveys } = holding("u7", (at) =>
+      new SurveyFactory().of(at),
+    );
+    const loom = new SurveyFactory().of(repository);
     const legacy = {
       ...loom,
       checks: loom.checks.map((check, index) => ({
@@ -69,8 +94,19 @@ describe("recognizer serve: setup preview", () => {
       })),
     };
 
-    const current = await root.call("setup.preview", { survey: loom, choices });
-    const old = await root.call("setup.preview", { survey: legacy, choices });
+    const current = await root.call("setup.preview", {
+      repository,
+      run: "u7",
+      choices,
+    });
+
+    surveys.put(SetupRunId.of("u8"), legacy);
+
+    const old = await root.call("setup.preview", {
+      repository,
+      run: "u8",
+      choices,
+    });
 
     expect((current.ok as Preview).changes).not.toEqual([]);
     expect(old.ok).toEqual(current.ok);
@@ -78,13 +114,62 @@ describe("recognizer serve: setup preview", () => {
     await root.close();
   });
 
-  it("refuses a survey or choices that is not an object", async () => {
-    const { root } = typescriptScenario();
+  it("previews the survey the service's own survey run held, and ignores a survey the request sends", async () => {
+    const { root, repository } = typescriptScenario();
+    const outcome = await surveyed(root, repository);
+    const held = outcome.survey as Survey;
+    const sent = new SurveyFactory().of(repository);
+
+    const reply = await root.call("setup.preview", {
+      repository,
+      run: outcome.run,
+      survey: sent,
+      choices,
+    });
+    const built = SetupChanges.of(held).build(choices);
+
+    expect(reply.ok).toEqual({
+      changes: built.changes,
+      dropped: built.dropped,
+      rehearsal: [],
+    });
+    expect((reply.ok as Preview).changes).not.toEqual(
+      SetupChanges.of(sent).build(choices).changes,
+    );
+
+    await root.close();
+  });
+
+  it("refuses a preview for a run that holds no survey of the repository, naming the reason", async () => {
+    const { root, repository } = holding("u7", () =>
+      new SurveyFactory().of("/elsewhere"),
+    );
+
+    for (const run of ["u7", "u999"]) {
+      const reply = await root.call("setup.preview", {
+        repository,
+        run,
+        survey: new SurveyFactory().of(repository),
+        choices,
+      });
+
+      expect(reply.ok).toBeUndefined();
+      expect(reply.error).toBe(
+        `no survey of this repository is held for setup run ${run}; open setup again to survey it`,
+      );
+    }
+
+    await root.close();
+  });
+
+  it("refuses choices that are not an object or a request that names no run", async () => {
+    const { root, repository } = holding("u7", (at) =>
+      new SurveyFactory().of(at),
+    );
     const cases = [
-      { args: { choices: {} }, reason: "survey must be an object" },
-      { args: { survey: [], choices: {} }, reason: "survey must be an object" },
+      { args: { repository, choices }, reason: "run must be" },
       {
-        args: { survey: loom, choices: "x" },
+        args: { repository, run: "u7", choices: "x" },
         reason: "choices must be an object",
       },
     ];

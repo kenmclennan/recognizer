@@ -36,7 +36,7 @@ export type FakeSetup = SetupPort & {
   recommendedRuns: string[];
   applied: SetupChoices[];
   tried: SetupChoices[];
-  previewed: { survey: Survey; choices: SetupChoices }[];
+  previewed: { run: string; choices: SetupChoices }[];
   holdPreview: Promise<void> | null;
   previewFailure: string | null;
   gate: Promise<void> | null;
@@ -238,8 +238,8 @@ export function fakeSetup(options: Partial<FakeSetup> = {}): FakeSetup {
         ok: ran && Object.keys(fake.notReady).length === 0,
       };
     },
-    async preview(survey, choices): Promise<SetupPreview> {
-      fake.previewed.push({ survey, choices });
+    async preview(run, choices): Promise<SetupPreview> {
+      fake.previewed.push({ run, choices });
 
       if (fake.holdPreview !== null) {
         await fake.holdPreview;
@@ -249,6 +249,7 @@ export function fakeSetup(options: Partial<FakeSetup> = {}): FakeSetup {
         throw new Error(fake.previewFailure);
       }
 
+      const survey = surveyOf(fake);
       const { changes, dropped } = buildChanges(survey, choices);
 
       return {

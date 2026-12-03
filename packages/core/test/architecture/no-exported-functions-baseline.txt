@@ -635,7 +635,6 @@ packages/cli/src/serve/settings-ops.ts: settingsWriteReply
 packages/cli/src/serve/settings-panes.ts: settingsPanesReply
 packages/cli/src/serve/setup-run.ts: parseSetup
 packages/cli/src/serve/setup-run.ts: runSetupAction
-packages/cli/src/serve/setup-run.ts: setupPreview
 packages/cli/src/serve/setup-run.ts: stopControl
 packages/cli/src/serve/start-request.ts: parseStart
 packages/cli/src/serve/start-request.ts: withFiles

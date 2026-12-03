@@ -693,6 +693,15 @@ impl CoreClient {
 
                 json!({ "ok": null })
             }
+            "setup.preview" => {
+                if let Some(map) = args.as_object_mut() {
+                    map.retain(|name, _| {
+                        matches!(name.as_str(), "repository" | "window" | "run" | "choices")
+                    });
+                }
+
+                self.request(op, args, None)
+            }
             "scan.start" => self.start_scan(label, args),
             "scan.stop" => self.stop_one(label, args),
             "scan.watch" => self.watch_for(label, args),
@@ -1613,6 +1622,39 @@ done
             .unwrap();
 
         assert_eq!(lines_of(&log)[0]["args"]["repository"], "/real/folder");
+    }
+
+    #[test]
+    fn a_preview_relays_the_run_and_choices_without_a_survey() {
+        let dir = TempDir::new().unwrap();
+        let (client, _, log, _) = client(dir.path(), ECHO, "{}");
+
+        client
+            .call(
+                "w-1",
+                Some(Path::new("/real/folder")),
+                "setup.preview",
+                json!({
+                    "repository": "/evil",
+                    "run": "u7",
+                    "choices": { "tools": ["cargo-llvm-cov"] },
+                    "survey": { "version": 1 },
+                }),
+            )
+            .unwrap();
+
+        let written = &lines_of(&log)[0];
+
+        assert_eq!(written["op"], "setup.preview");
+        assert_eq!(
+            written["args"],
+            json!({
+                "repository": "/real/folder",
+                "window": "w-1",
+                "run": "u7",
+                "choices": { "tools": ["cargo-llvm-cov"] },
+            })
+        );
     }
 
     #[test]
