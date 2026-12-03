@@ -288,3 +288,63 @@ describe("a failure in one measure", () => {
     ).toBe(true);
   });
 });
+
+describe("a source that cannot be read or decoded", () => {
+  function measureWith(readBytes: () => Uint8Array) {
+    const { fakes, scans, say, err } = measuredSources({
+      "a.py": branches("f", 10),
+    });
+
+    fakes.source.readBytes = readBytes;
+
+    const run = new RunStructureAnalysisUseCase(
+      fakes,
+      new StructureMeasuringService(
+        fakes,
+        new DuplicationMeasuringService(fakes),
+      ),
+    ).run({
+      say,
+      root: RepositoryRoot.of(ROOT),
+      repository: scans,
+      policy: null,
+      settings: DEFAULT_STRUCTURE_SETTINGS,
+      parsers,
+      rules: GRAMMAR_RULES,
+      sensor: PluginName.of("structure"),
+    });
+
+    return { run, err };
+  }
+
+  it("is skipped by both measures, each naming the file and the read error", () => {
+    const { run, err } = measureWith(() => {
+      throw new Error("permission denied");
+    });
+
+    expect(err).toEqual([
+      "duplication: skipped a.py: could not be read: permission denied\n",
+      "complexity: skipped a.py: could not be read: permission denied\n",
+    ]);
+    expect(run.error).toBeNull();
+    expect(
+      run.sensed.document.findings.some(
+        (finding) => finding.kind === "complexity",
+      ),
+    ).toBe(false);
+  });
+
+  it("is skipped by both measures as not valid UTF-8", () => {
+    const { run, err } = measureWith(() => new Uint8Array([0x66, 0xff, 0xfe]));
+
+    expect(err).toEqual([
+      "duplication: skipped a.py: not valid UTF-8\n",
+      "complexity: skipped a.py: not valid UTF-8\n",
+    ]);
+    expect(
+      run.sensed.document.findings.some(
+        (finding) => finding.kind === "complexity",
+      ),
+    ).toBe(false);
+  });
+});
