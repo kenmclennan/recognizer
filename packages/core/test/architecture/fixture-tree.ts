@@ -2,12 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
-import {
-  type Baseline,
-  type Comparison,
-  compareWithBaseline,
-  readBaseline,
-} from "./baseline.js";
+import { Baseline, type Comparison } from "./baseline.js";
 
 export const REPOSITORY = fileURLToPath(
   new URL("../../../../", import.meta.url),
@@ -28,11 +23,11 @@ export function realTreeComparison(
   slug: string,
   rule: (repositoryRoot: string) => string[],
 ): Comparison {
-  return compareWithBaseline(rule(REPOSITORY), baselineOf(slug));
+  return baselineOf(slug).compare(rule(REPOSITORY));
 }
 
 export function baselineOf(slug: string): Baseline {
-  return readBaseline(
+  return Baseline.read(
     join(REPOSITORY, "packages/core/test/architecture", `${slug}-baseline.txt`),
   );
 }

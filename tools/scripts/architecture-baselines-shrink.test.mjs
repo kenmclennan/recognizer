@@ -65,7 +65,8 @@ describe("architecture baselines only shrink", () => {
     ).toEqual([]);
   });
 
-  it("does not count comments, blank lines or permanent exclusions", () => {
+  it("counts permanent exclusions with the entries and does not count comments or blank lines", () => {
+    const exclusion = "packages/core/src/domain/c.ts:|the home of the clock";
     const head = text(
       "# a comment",
       A,
@@ -73,13 +74,21 @@ describe("architecture baselines only shrink", () => {
       B,
       "# Permanent exclusions",
       "# violation prefix|reason",
-      "packages/core/src/domain/c.ts:|the home of the clock",
+      exclusion,
     );
 
-    expect(entryCount(head)).toBe(2);
-    expect(grownBaselines([{ path: PATH, base: text(A, B), head }])).toEqual(
-      [],
-    );
+    expect(entryCount(head)).toBe(3);
+    expect(grownBaselines([{ path: PATH, base: text(A, B), head }])).toEqual([
+      `${PATH} grew from 2 to 3 entries`,
+      `${PATH} adds an entry absent at the base: ${exclusion}`,
+    ]);
+  });
+
+  it("passes a line moved from the permanent exclusions to the entries", () => {
+    const base = text(A, "# Permanent exclusions", B);
+    const head = text(A, B, "# Permanent exclusions");
+
+    expect(grownBaselines([{ path: PATH, base, head }])).toEqual([]);
   });
 
   it("counts a per-file count line as that many entries, so a base in that format compares with one entry per line", () => {

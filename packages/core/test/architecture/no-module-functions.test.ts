@@ -1,7 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { compareWithBaseline } from "./baseline.js";
 import {
   baselineOf,
   realTreeComparison,
@@ -88,9 +87,8 @@ describe("no module-level functions, exported or not", () => {
     });
 
     expect(
-      compareWithBaseline(
+      baselineOf("no-module-functions-sensor-structure").compare(
         noModuleFunctions(root, [SENSOR_STRUCTURE]),
-        baselineOf("no-module-functions-sensor-structure"),
       ).unlisted,
     ).toEqual(["packages/sensor-structure/src/measure.ts: added"]);
   });

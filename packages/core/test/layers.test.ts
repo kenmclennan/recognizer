@@ -3,7 +3,7 @@ import { builtinModules } from "node:module";
 import { dirname, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { readBaseline } from "./architecture/baseline.js";
+import { Baseline } from "./architecture/baseline.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const core = resolve(here, "..");
@@ -105,7 +105,7 @@ function reachesOtherSubdomain(file: string, specifier: string): boolean {
 const APPLICATION_ROOT = "packages/core/src/application";
 
 const useCaseBaseline = new Set(
-  readBaseline(
+  Baseline.read(
     join(here, "architecture", "use-cases-import-no-use-case-baseline.txt"),
   ).entries,
 );

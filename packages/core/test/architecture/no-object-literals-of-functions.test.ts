@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { compareWithBaseline } from "./baseline.js";
 import { baselineOf, realTreeComparison, writeTree } from "./fixture-tree.js";
 import { noObjectLiteralsOfFunctions } from "./no-object-literals-of-functions.js";
 import { SENSOR_STRUCTURE } from "./source-tree.js";
@@ -70,9 +69,8 @@ describe("no module-level object literal of functions, exported or not", () => {
     });
 
     expect(
-      compareWithBaseline(
+      baselineOf("no-object-literals-of-functions-sensor-structure").compare(
         noObjectLiteralsOfFunctions(root, [SENSOR_STRUCTURE]),
-        baselineOf("no-object-literals-of-functions-sensor-structure"),
       ).unlisted,
     ).toEqual(["packages/sensor-structure/src/measure.ts: measure"]);
   });

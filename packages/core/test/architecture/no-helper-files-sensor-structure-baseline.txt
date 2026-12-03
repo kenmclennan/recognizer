@@ -2,4 +2,3 @@ packages/sensor-structure/src/sentences.ts: declares no class, interface or type
 packages/sensor-structure/src/unmeasured.ts: declares no class, interface or type
 # Permanent exclusions
 # violation prefix|reason
-packages/sensor-structure/src/bin.ts:|the structure sensor's bin entry point
