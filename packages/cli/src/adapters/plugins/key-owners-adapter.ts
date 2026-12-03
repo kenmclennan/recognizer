@@ -1,9 +1,9 @@
 import {
   type InstalledSensorEntry,
-  InstalledSensorsService,
   type KeyEntry,
   type KeyOwners,
   PlaceholderSet,
+  RegisteredPluginSet,
   type RepositoryRoot,
   type SectionEntry,
   UnansweredOwner,
@@ -70,7 +70,10 @@ export class KeyOwnersAdapter implements KeyOwners {
   constructor(private readonly io: Io) {}
 
   schemas(_root?: RepositoryRoot) {
-    const path = new InstalledSensorsService(manifestPorts(this.io)).read();
+    const ports = manifestPorts(this.io);
+    const path = new RegisteredPluginSet(
+      ports.registrations.entries().plugins,
+    ).installedSensors((words) => ports.manifests.readCommand(words));
     const published: Published[] = path.sensors.map((sensor) => ({
       id: sensor.name,
       label: `sensors.${sensor.name}`,

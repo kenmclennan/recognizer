@@ -1,8 +1,7 @@
 import {
   type InstalledRead,
-  InstalledSensorsService,
-  ManifestReaderService,
   type PluginLimits,
+  RegisteredPluginSet,
   type RegisteredRead,
   type RegisteredSensorInput,
   RegisteredSensors,
@@ -37,11 +36,15 @@ export class SensorCatalogAdapter implements SensorCatalog {
     names?: readonly string[],
     limits?: PluginLimits,
   ): InstalledRead {
-    return new InstalledSensorsService(manifestPorts(this.io)).read(
-      names,
+    const ports = manifestPorts(this.io);
+
+    return new RegisteredPluginSet(
+      ports.registrations.entries().plugins,
+    ).installedSensors(
       limits === undefined
-        ? undefined
+        ? (words) => ports.manifests.readCommand(words)
         : (limits as unknown as Limits).readCommandOf,
+      names,
     );
   }
 
@@ -51,8 +54,7 @@ export class SensorCatalogAdapter implements SensorCatalog {
   ): RegisteredRead {
     return new RegisteredSensors(sensors).read(
       limits === undefined
-        ? (words) =>
-            new ManifestReaderService(manifestPorts(this.io)).readCommand(words)
+        ? (words) => manifestPorts(this.io).manifests.readCommand(words)
         : (limits as unknown as Limits).readCommandOf,
     );
   }

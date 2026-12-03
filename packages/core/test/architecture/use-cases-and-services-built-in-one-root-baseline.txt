@@ -1,9 +1,4 @@
 packages/cli/src/adapters/filesystem/scan-lock-adapter.ts: new ScanRunHoldService
-packages/cli/src/adapters/plugins/describer-adapter.ts: new ManifestReaderService
-packages/cli/src/adapters/plugins/describer-adapter.ts: new ManifestReaderService
-packages/cli/src/adapters/plugins/key-owners-adapter.ts: new InstalledSensorsService
-packages/cli/src/adapters/plugins/sensor-catalog-adapter.ts: new InstalledSensorsService
-packages/cli/src/adapters/plugins/sensor-catalog-adapter.ts: new ManifestReaderService
 packages/cli/src/agents-command.ts: new InstallAgentFilesUseCase
 packages/cli/src/agents-command.ts: new UninstallAgentFilesUseCase
 packages/cli/src/check-command.ts: new CheckRepositoryUseCase
@@ -15,8 +10,6 @@ packages/cli/src/plugin-command.ts: new CheckPluginUseCase
 packages/cli/src/plugin-command.ts: new RegisterPluginUseCase
 packages/cli/src/plugin-command.ts: new ScaffoldPluginUseCase
 packages/cli/src/plugin-command.ts: new UnregisterPluginUseCase
-packages/cli/src/plugin-run.ts: new ManifestReaderService
-packages/cli/src/plugin-run.ts: new ManifestReaderService
 packages/cli/src/plugins-command.ts: new ChooseScannersUseCase
 packages/cli/src/plugins-command.ts: new DiscoverPluginsUseCase
 packages/cli/src/read-commands.ts: new DiscoverPluginsUseCase
@@ -24,7 +17,6 @@ packages/cli/src/read-commands.ts: new FindMatchesUseCase
 packages/cli/src/read-commands.ts: new ListModulesUseCase
 packages/cli/src/read-commands.ts: new ShowModuleUseCase
 packages/cli/src/sensors-command.ts: new CheckSensorsUseCase
-packages/cli/src/sensors-command.ts: new InstalledSensorsService
 packages/cli/src/sensors-command.ts: new SelectSensorsToCheckUseCase
 packages/cli/src/serve-command.ts: new Service
 packages/cli/src/serve/app-state-ops.ts: new ClearRecentFoldersUseCase
@@ -72,7 +64,6 @@ packages/cli/src/serve/service.ts: new ReadViewAuthorUseCase
 packages/cli/src/serve/service.ts: new SelectSensorsToCheckUseCase
 packages/cli/src/serve/settings-ops.ts: new DiscoverPluginsUseCase
 packages/cli/src/serve/settings-panes.ts: new DiscoverPluginsUseCase
-packages/cli/src/serve/settings-panes.ts: new InstalledSensorsService
 packages/cli/src/serve/view-change-ops.ts: new ReadChangeRangeUseCase
 packages/cli/src/serve/view-change-ops.ts: new ReadScansAtCommitUseCase
 packages/cli/src/serve/working-tree-watch.ts: new ReadWorkingTreeUseCase
@@ -113,7 +104,6 @@ packages/core/src/application/compose.ts: new FlowContextService
 packages/core/src/application/compose.ts: new FlowContextService
 packages/core/src/application/compose.ts: new FocusViewUseCase
 packages/core/src/application/compose.ts: new FoldViewUseCase
-packages/core/src/application/compose.ts: new InstalledSensorsService
 packages/core/src/application/compose.ts: new IsDescriberRegisteredUseCase
 packages/core/src/application/compose.ts: new ListViewFilesUseCase
 packages/core/src/application/compose.ts: new ListViewsUseCase
@@ -166,16 +156,10 @@ packages/core/src/application/plugins/check-plugin/check-plugin.use-case.ts: new
 packages/core/src/application/plugins/check-sensors/check-sensors.use-case.ts: new SensorChecksService
 packages/core/src/application/plugins/diagnose-setup/diagnose-setup.use-case.ts: new ConfigAreaService
 packages/core/src/application/plugins/diagnose-setup/diagnose-setup.use-case.ts: new DescriberCheckService
-packages/core/src/application/plugins/diagnose-setup/diagnose-setup.use-case.ts: new ManifestReaderService
 packages/core/src/application/plugins/diagnose-setup/diagnose-setup.use-case.ts: new PluginDiscoveryService
 packages/core/src/application/plugins/diagnose-setup/diagnose-setup.use-case.ts: new PolicyAreaService
 packages/core/src/application/plugins/diagnose-setup/diagnose-setup.use-case.ts: new SensorChecksService
 packages/core/src/application/plugins/discover-plugins/discover-plugins.use-case.ts: new PluginDiscoveryService
 packages/core/src/application/plugins/probe-describer-check/probe-describer-check.use-case.ts: new DescriberCheckService
-packages/core/src/application/plugins/register-plugin/register-plugin.use-case.ts: new ManifestReaderService
-packages/core/src/application/plugins/select-sensors-to-check/select-sensors-to-check.use-case.ts: new ManifestReaderService
-packages/core/src/application/plugins/services/plugin-discovery.service.ts: new ManifestReaderService
-packages/core/src/application/plugins/services/sensor-checks.service.ts: new ManifestReaderService
-packages/core/src/application/services/installed-sensors.service.ts: new ManifestReaderService
 # Permanent exclusions
 # violation prefix|reason

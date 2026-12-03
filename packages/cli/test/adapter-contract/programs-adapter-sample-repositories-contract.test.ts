@@ -6,6 +6,7 @@ import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
 import { FakeSampleRepositories } from "../../../core/test/fakes/fake-sample-repositories.js";
 import { ProgramsAdapter } from "../../src/adapters/plugins/programs-adapter.js";
 import { nodeIo } from "../../src/cli.js";
+import { documentValidators } from "../../src/manifest-ports.js";
 
 interface Subject {
   readonly samples: SampleRepositories;
@@ -49,7 +50,7 @@ suite("SampleRepositories contract (fake)", () => {
 });
 
 suite("SampleRepositories contract (real adapter)", () => ({
-  samples: new ProgramsAdapter(nodeIo()),
+  samples: new ProgramsAdapter(nodeIo(), documentValidators),
   folder: () => {
     const folder = makeTempDir("sample-repositories-");
 

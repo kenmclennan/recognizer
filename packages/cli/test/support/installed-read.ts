@@ -1,10 +1,10 @@
 import {
   type InstalledRead,
   InstalledSensors,
-  InstalledSensorsService,
   type Manifest,
   type ManifestRead,
   type PluginRegistrations,
+  RegisteredPluginSet,
   type RegisteredSensorInput,
   RegisteredSensors,
 } from "@recognizer/core";
@@ -30,7 +30,7 @@ export function examplePorts(names: readonly string[] = ["crap", "mutation"]) {
   };
 
   return {
-    programs: new ProgramsAdapter(nodeIo()),
+    programs: new ProgramsAdapter(nodeIo(), documentValidators),
     validators: documentValidators,
     registrations,
   };
@@ -40,10 +40,9 @@ export function readExamples(
   failing: readonly string[] = [],
   names?: readonly string[],
 ): InstalledRead {
-  return new InstalledSensorsService(examplePorts()).read(
-    names,
-    readCommandOf(failing),
-  );
+  return new RegisteredPluginSet(
+    examplePorts().registrations.entries().plugins,
+  ).installedSensors(readCommandOf(failing), names);
 }
 
 function readCommandOf(failing: readonly string[]) {

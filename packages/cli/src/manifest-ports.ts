@@ -9,10 +9,14 @@ export function manifestPorts(io: Io): {
   programs: ProgramsAdapter;
   validators: DocumentValidatorsAdapter;
   registrations: PluginRegistrationsAdapter;
+  manifests: ProgramsAdapter;
 } {
+  const programs = new ProgramsAdapter(io, documentValidators);
+
   return {
-    programs: new ProgramsAdapter(io),
+    programs,
     validators: documentValidators,
+    manifests: programs,
     registrations: new PluginRegistrationsAdapter(io),
   };
 }

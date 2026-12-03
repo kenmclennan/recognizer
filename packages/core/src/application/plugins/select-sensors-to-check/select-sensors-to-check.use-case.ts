@@ -9,12 +9,11 @@ import { RequestedSensors } from "../../../domain/plugins/requested-sensors.valu
 import type { CheckableSensor } from "../../../domain/plugins/sensor-check.value-object.js";
 import { SensorCommand } from "../../../domain/plugins/sensor-command.value-object.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
-import { ManifestReaderService } from "../../services/manifest-reader.service.js";
 import type { SelectSensorsToCheck } from "./select-sensors-to-check.port.js";
 
 export type SensorsToCheckPorts = Pick<
   PluginPorts,
-  "programs" | "validators" | "repository" | "registrations"
+  "manifests" | "validators" | "repository" | "registrations"
 >;
 
 export class SelectSensorsToCheckUseCase implements SelectSensorsToCheck {
@@ -43,11 +42,10 @@ export class SelectSensorsToCheckUseCase implements SelectSensorsToCheck {
       return chosen;
     }
 
-    const reader = new ManifestReaderService(this.ports);
     const installed = new InstalledSensors(
       new InstalledSensors().withRegistered(
         new RegisteredSensors(chosen).read((words) =>
-          reader.readCommand(words),
+          this.ports.manifests.readCommand(words),
         ),
       ),
     );

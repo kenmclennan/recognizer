@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   InvalidRequest,
   LocatedDescriber,
-  ManifestReaderService,
   NONE_REGISTERED,
   type PluginPorts,
   ReadDescriberUseCase,
@@ -63,7 +62,7 @@ function locatedIn(ports: PluginPorts): LocatedDescriber {
     registered?.command ?? null,
     registered === null
       ? null
-      : new ManifestReaderService(ports).readCommand(registered.manifest),
+      : ports.manifests.readCommand(registered.manifest),
   );
 }
 

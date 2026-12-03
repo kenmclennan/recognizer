@@ -2,8 +2,8 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  InstalledSensorsService,
   ReadSensorRowsUseCase,
+  RegisteredPluginSet,
   RepositoryRoot,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
@@ -47,7 +47,10 @@ describe("the committed sensor manifests", () => {
     registerShim(join(VENV_BIN, `recognizer-sense-${sensor}`));
   }
 
-  const read = new InstalledSensorsService(manifestPorts(io)).read();
+  const ports = manifestPorts(io);
+  const read = new RegisteredPluginSet(
+    ports.registrations.entries().plugins,
+  ).installedSensors((words) => ports.manifests.readCommand(words));
   const by = (name: string) => read.sensors.find((one) => one.name === name);
   const published = (sensor: string, metric: string) =>
     by(sensor)?.metrics.find((one) => one.name === metric)?.published?.value;

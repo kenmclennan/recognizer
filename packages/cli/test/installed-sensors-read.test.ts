@@ -1,7 +1,7 @@
 import {
-  InstalledSensorsService,
   type ManifestCommandReader,
   type ManifestRead,
+  RegisteredPluginSet,
   type RegisteredSensorInput,
   RegisteredSensors,
   SensorCommand,
@@ -23,7 +23,10 @@ const readInstalledSensors = (
   ports: ReturnType<typeof examplePorts>,
   names: readonly string[],
   read: ManifestCommandReader,
-) => new InstalledSensorsService(ports).read(names, read);
+) =>
+  new RegisteredPluginSet(
+    ports.registrations.entries().plugins,
+  ).installedSensors(read, names);
 
 const readRegisteredSensors = (
   registered: readonly RegisteredSensorInput[],

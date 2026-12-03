@@ -7,11 +7,10 @@ import type {
   SensorReport,
 } from "../../../domain/plugins/sensor-check.value-object.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
-import { ManifestReaderService } from "../../services/manifest-reader.service.js";
 
 export type SensorChecksPorts = Pick<
   PluginPorts,
-  "programs" | "commands" | "validators"
+  "commands" | "manifests" | "validators"
 >;
 
 export class SensorChecksService {
@@ -23,7 +22,7 @@ export class SensorChecksService {
     options: CheckOptions,
   ): SensorReport[] {
     return this.check(root, sensors, options, (words) =>
-      new ManifestReaderService(this.ports).readCommand(words),
+      this.ports.manifests.readCommand(words),
     );
   }
 

@@ -25,6 +25,7 @@ import type { ResponsibilitiesRepository } from "../domain/describing/responsibi
 import type { BaselineRepository } from "../domain/history/baseline.repository.js";
 import type { LanguageRule } from "../domain/language-rule.js";
 import type { PluginPorts } from "../domain/plugins/plugin-ports.port.js";
+import { RegisteredPluginSet } from "../domain/plugins/registered-plugin-set.value-object.js";
 import { Repository } from "../domain/repository.js";
 import type {
   PlanRequest,
@@ -140,7 +141,6 @@ import { ReplaySensorsUseCase } from "./sensing/replay-sensors/replay-sensors.us
 import { RunSensorsUseCase } from "./sensing/run-sensors/run-sensors.use-case.js";
 import { SelectSensorsUseCase } from "./sensing/select-sensors/select-sensors.use-case.js";
 import { SensorRunService } from "./sensing/services/sensor-run.service.js";
-import { InstalledSensorsService } from "./services/installed-sensors.service.js";
 import { AddToViewUseCase } from "./visualisation/add-to-view/add-to-view.use-case.js";
 import { AskCallersUseCase } from "./visualisation/ask-callers/ask-callers.use-case.js";
 import { AskPathUseCase } from "./visualisation/ask-path/ask-path.use-case.js";
@@ -689,6 +689,7 @@ export interface SetupReadsSources {
     PluginPorts,
     | "programs"
     | "commands"
+    | "manifests"
     | "located"
     | "validators"
     | "repository"
@@ -723,14 +724,16 @@ export function setupReadsOver({
         : null;
     },
     sensors: () =>
-      new InstalledSensorsService(plugins).read().sensors.map((sensor) => ({
-        name: sensor.name,
-        display: sensor.display,
-        ...(sensor.description === undefined
-          ? {}
-          : { description: sensor.description }),
-        runs_tests: sensor.runs_tests,
-      })),
+      new RegisteredPluginSet(plugins.registrations.entries().plugins)
+        .installedSensors((words) => plugins.manifests.readCommand(words))
+        .sensors.map((sensor) => ({
+          name: sensor.name,
+          display: sensor.display,
+          ...(sensor.description === undefined
+            ? {}
+            : { description: sensor.description }),
+          runs_tests: sensor.runs_tests,
+        })),
     describers: () =>
       new DiscoverPluginsUseCase(plugins)
         .discover(["describer"])

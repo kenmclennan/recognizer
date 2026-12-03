@@ -3,7 +3,7 @@ import { parseArgs } from "node:util";
 import {
   CheckSensorsUseCase,
   type InstalledSensorEntry,
-  InstalledSensorsService,
+  RegisteredPluginSet,
   RepositoryRoot,
   SelectSensorsToCheckUseCase,
 } from "@recognizer/core";
@@ -102,7 +102,10 @@ export function runSensors(argv: string[], io: Io): number {
     return reports.every((report) => report.ready) ? 0 : 1;
   }
 
-  const installed = new InstalledSensorsService(manifestPorts(io)).read();
+  const ports = manifestPorts(io);
+  const installed = new RegisteredPluginSet(
+    ports.registrations.entries().plugins,
+  ).installedSensors((words) => ports.manifests.readCommand(words));
   const unreadable = installed.unreadable;
   const sensors: InstalledSensorEntry[] = installed.sensors;
 
