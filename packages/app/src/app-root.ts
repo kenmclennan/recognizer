@@ -291,11 +291,12 @@ export function composeApp(
       );
   }
 
-  const awakeClock = new TimerAwakeClock<number>({
+  const awakeClock = new TimerAwakeClock<
+    ReturnType<typeof globalThis.setTimeout>
+  >({
     read: () => performance.now(),
-    setTimer: (fn, ms) => globalThis.setTimeout(fn, ms) as unknown as number,
-    setBeatTimer: (fn, ms) =>
-      globalThis.setTimeout(fn, ms) as unknown as number,
+    setTimer: (fn, ms) => globalThis.setTimeout(fn, ms),
+    setBeatTimer: (fn, ms) => globalThis.setTimeout(fn, ms),
     clearTimer: (timer) => globalThis.clearTimeout(timer),
   });
 

@@ -18,8 +18,8 @@ export interface Responsibilities {
 }
 
 export function validateResponsibilities(value: unknown): Responsibilities {
-  if (validate(value)) {
-    return value as unknown as Responsibilities;
+  if (validate<Responsibilities>(value)) {
+    return value;
   }
 
   const messages = (validate.errors ?? []).map(

@@ -7,6 +7,7 @@ import {
   type DescribeSession,
   type DescribingSource,
   LocatedDescriber,
+  type PluginProgress,
   type ProbeResult,
   type RepositoryRoot,
   type RunningCall,
@@ -124,7 +125,7 @@ class Session implements DescribeSession {
 
   start(
     command: readonly string[],
-    onEvent: (name: string, event: Record<string, unknown>) => void,
+    onEvent: (name: string, event: PluginProgress) => void,
   ): RunningCall {
     const [program, ...rest] = command as [string, ...string[]];
     const plugin = prepareCall(

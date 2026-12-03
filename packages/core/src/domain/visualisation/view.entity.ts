@@ -327,18 +327,15 @@ export class View implements ViewFields {
   }
 
   with(changes: Partial<ViewFields>): View {
-    const merged = { ...this, ...changes } as unknown as Record<
-      string,
-      unknown
-    >;
+    const merged: ViewFields = { ...this, ...changes };
 
     for (const key of Object.keys(merged)) {
-      if (merged[key] === undefined) {
-        delete merged[key];
+      if (Reflect.get(merged, key) === undefined) {
+        Reflect.deleteProperty(merged, key);
       }
     }
 
-    return new View(merged as unknown as ViewFields);
+    return new View(merged);
   }
 
   noteList(): ViewNote[] {

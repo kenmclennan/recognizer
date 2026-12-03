@@ -156,7 +156,7 @@ describe("progress translator extract lines", () => {
   });
 
   it("an_extract_entry_that_fails_carries_reason_and_diagnosis", () => {
-    const diagnosis = { code: "missing", text: "no parser", fix: "install it" };
+    const diagnosis = { code: "missing", line: "no parser", fix: "install it" };
 
     expect(
       report({

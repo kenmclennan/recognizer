@@ -20,11 +20,11 @@ export function parseAnswer(
     );
   }
 
-  if (!validate(value)) {
+  if (!validate<DescribeAnswer>(value)) {
     throw new Error(
       `${source} does not match the describe answer schema; remove it`,
     );
   }
 
-  return value as unknown as DescribeAnswer;
+  return value;
 }

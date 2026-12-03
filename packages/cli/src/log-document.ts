@@ -2,7 +2,7 @@ import validate from "./generated/log-validator.js";
 import type { RunRecord } from "./run-log.js";
 
 export function validateRunRecord(value: unknown): RunRecord {
-  if (!validate(value)) {
+  if (!validate<RunRecord>(value)) {
     const first = validate.errors?.[0];
 
     throw new Error(
@@ -12,5 +12,5 @@ export function validateRunRecord(value: unknown): RunRecord {
     );
   }
 
-  return value as unknown as RunRecord;
+  return value;
 }

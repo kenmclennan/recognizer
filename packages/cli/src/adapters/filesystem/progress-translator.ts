@@ -1,8 +1,8 @@
-import type {
-  Diagnosis,
-  MarkerFacts,
-  PluginFailure,
-  RunReport,
+import {
+  DiagnosisReading,
+  type MarkerFacts,
+  type PluginFailure,
+  type RunReport,
 } from "@recognizer/core";
 import type { ScanRunRecord } from "../../scan-marker.js";
 import { runLogRelativePath } from "./run-log-files.js";
@@ -113,7 +113,7 @@ function failureOf(value: Record<string, unknown>): PluginFailure {
 
   return {
     reason: typeof reason === "string" && reason !== "" ? reason : NO_REASON,
-    diagnosis: isRecord(diagnosis) ? (diagnosis as unknown as Diagnosis) : null,
+    diagnosis: new DiagnosisReading(diagnosis).diagnosis(),
   };
 }
 

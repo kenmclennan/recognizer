@@ -7,8 +7,8 @@ export type ParsedViewText =
   | { ok: false; reason: string };
 
 export function validateView(value: unknown): View {
-  if (validate(value)) {
-    return View.of(value as unknown as ViewFields);
+  if (validate<ViewFields>(value)) {
+    return View.of(value);
   }
 
   const messages = (validate.errors ?? []).map(

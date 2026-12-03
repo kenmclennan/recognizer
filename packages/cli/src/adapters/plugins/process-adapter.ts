@@ -17,12 +17,7 @@ export class ProcessAdapter implements ProcessControl {
   limits(repository: RepositoryRoot): PluginLimits {
     const root = repository.value;
 
-    return createPluginLimits(
-      this.io,
-      root,
-      undefined,
-      this.plugins(),
-    ) as unknown as PluginLimits;
+    return createPluginLimits(this.io, root, undefined, this.plugins());
   }
 
   stopAll(): Promise<void> {

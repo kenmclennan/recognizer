@@ -134,8 +134,9 @@ export class TemplateSet {
     }
 
     const facts = parsed as Record<string, unknown>;
+    const { order, launch, build } = facts;
 
-    if (!Number.isInteger(facts.order)) {
+    if (typeof order !== "number" || !Number.isInteger(order)) {
       throw new Error(`${key} lacks an integer order`);
     }
 
@@ -145,13 +146,19 @@ export class TemplateSet {
       }
     }
 
-    for (const member of ["launch", "build"]) {
-      if (member in facts && typeof facts[member] !== "string") {
-        throw new Error(`${key} member ${member} is not a string`);
-      }
+    if (launch !== undefined && typeof launch !== "string") {
+      throw new Error(`${key} member launch is not a string`);
     }
 
-    return facts as unknown as LanguageFacts;
+    if (build !== undefined && typeof build !== "string") {
+      throw new Error(`${key} member build is not a string`);
+    }
+
+    return {
+      order,
+      ...(launch === undefined ? {} : { launch }),
+      ...(build === undefined ? {} : { build }),
+    };
   }
 
   render(

@@ -13,6 +13,7 @@ import {
 import { createFakes } from "./fakes/container.js";
 import { FakeFindingsRepository } from "./fakes/fake-findings-repository.js";
 import { FakeGit } from "./fakes/fake-git.js";
+import { FakePluginLimits } from "./fakes/fake-process.js";
 import { cachePath } from "./fakes/fake-structure-repository.js";
 import { repositoryOf } from "./fakes/repository-of.js";
 
@@ -267,7 +268,7 @@ describe("fakes", () => {
       scanner,
       commit: "c",
       modified: false,
-      limits: { pluginLimits: true },
+      limits: new FakePluginLimits(),
       onEvent: () => {},
       say: () => {},
     });
@@ -286,7 +287,7 @@ describe("fakes", () => {
       scanner,
       commit: "c",
       modified: false,
-      limits: { pluginLimits: true },
+      limits: new FakePluginLimits(),
       onEvent: () => {},
       say: () => {},
     });

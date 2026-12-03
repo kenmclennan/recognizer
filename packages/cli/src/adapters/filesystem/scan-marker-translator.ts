@@ -27,11 +27,11 @@ export function parseMarker(
     return null;
   }
 
-  if (!validate(value)) {
+  if (!validate<ScanRunRecord>(value)) {
     throw new Error(
       `${source} does not match the scan marker schema; remove it, then scan again`,
     );
   }
 
-  return value as unknown as ScanRunRecord;
+  return value;
 }

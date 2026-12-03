@@ -11,7 +11,7 @@ export function validateOverlay(
   value: unknown,
   expected: ExpectedOverlay,
 ): Overlay {
-  if (!validate(value)) {
+  if (!validate<Overlay>(value)) {
     const first = validate.errors?.[0];
 
     throw new Error(
@@ -21,5 +21,5 @@ export function validateOverlay(
     );
   }
 
-  return new OverlayRules(expected).admit(value as unknown as Overlay);
+  return new OverlayRules(expected).admit(value);
 }

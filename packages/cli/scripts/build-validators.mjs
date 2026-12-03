@@ -60,7 +60,7 @@ for (const name of [
     `import type { ErrorObject } from "ajv";
 
 declare const validate: {
-  (value: unknown): boolean;
+  <Validated = unknown>(value: unknown): value is Validated;
   errors?: ErrorObject[] | null;
 };
 
