@@ -1,11 +1,11 @@
 import {
   type ActiveRunRead,
   type ActiveRunRepository,
-  isActive,
-  isHeldBy,
   type MarkerFacts,
   type ReadCursor,
+  type RepositoryRoot,
   type RunReport,
+  ScanRunRecords,
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import { errorText } from "../../errors.js";
@@ -24,7 +24,9 @@ import { markerPath } from "./scan-run-paths.js";
 export class ActiveRunAdapter implements ActiveRunRepository {
   constructor(private readonly io: Io) {}
 
-  read(root: string, from: ReadCursor | null): ActiveRunRead {
+  read(repository: RepositoryRoot, from: ReadCursor | null): ActiveRunRead {
+    const root = repository.value;
+
     const path = markerPath(root);
 
     if (!this.io.exists(path)) {
@@ -60,10 +62,12 @@ export class ActiveRunAdapter implements ActiveRunRepository {
       }
     }
 
-    const active = isActive(record);
+    const active = ScanRunRecords.of(record).isActive();
     const killed =
       active &&
-      !isHeldBy(record, new ProcessStartsAdapter(this.io).startOf(record.pid));
+      !ScanRunRecords.of(record).isHeldBy(
+        new ProcessStartsAdapter(this.io).startOf(record.pid),
+      );
     const kind = killed ? "killed" : active ? "live" : "ended";
     const endedAt = killed
       ? endedAtFor(this.io, root, record)
@@ -85,7 +89,9 @@ export class ActiveRunAdapter implements ActiveRunRepository {
     return appendedLines(this.io, root, offset);
   }
 
-  settleKilled(root: string, record: MarkerFacts): void {
+  settleKilled(repository: RepositoryRoot, record: MarkerFacts): void {
+    const root = repository.value;
+
     settleKilledMarker(this.io, root, record.runId);
   }
 }

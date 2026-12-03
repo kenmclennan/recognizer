@@ -1,14 +1,13 @@
 import {
   type Diagnosis,
   type IdlePhase,
-  idlePhases,
-  nothingRanText,
+  IdlePhases,
   type PluginEvent,
 } from "@recognizer/core";
 import { InputError } from "./errors.js";
 import type { PhaseName } from "./run-log.js";
 
-export { type IdlePhase, idlePhases, nothingRanText };
+export { type IdlePhase, IdlePhases };
 
 export const SCAN_USAGE =
   "recognizer scan [REPOSITORY] [--extract] [--describe[=all]] [--sense <all|name[,name...]>] [--modules <file>] [--suites <file>] [--confirm-above <usd>] [--by <name>] [--ignore-retired-config] [--json]";

@@ -1,6 +1,7 @@
 export * from "../../../core/test/fakes/fake-clock.js";
 export * from "../../../core/test/fakes/fake-git.js";
 export * from "../../../core/test/fakes/fake-process.js";
+export * from "../../../core/test/fakes/fake-process-starts.js";
 export * from "../../../core/test/fakes/fake-repository-files.js";
 export * from "../../../core/test/fakes/fake-scan-cache.js";
 export * from "../../../core/test/fakes/fake-scope-staging.js";

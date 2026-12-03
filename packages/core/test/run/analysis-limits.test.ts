@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_STRUCTURE_SETTINGS,
-  limitsFromSettings,
+  PublishedLimitRules,
+  type PublishedLimits,
   type StructureSettings,
 } from "../../src/index.js";
 
@@ -15,12 +16,12 @@ const settings = (
   warnings: { ...DEFAULT_STRUCTURE_SETTINGS.warnings, ...over.warnings },
 });
 
-const complexity = (limits: ReturnType<typeof limitsFromSettings>) =>
+const complexity = (limits: PublishedLimits) =>
   limits.cells.find((cell) => cell.metric === "complexity");
 
 describe("the published analysis limits", () => {
   it("is 20 for a long function and 10 for complexity under the structure sensor's defaults", () => {
-    const limits = limitsFromSettings(settings());
+    const limits = PublishedLimitRules.of(settings()).limits();
 
     expect(limits.longFunction).toBe(20);
     expect(complexity(limits)).toEqual({
@@ -34,36 +35,39 @@ describe("the published analysis limits", () => {
 
   it("carries a configured complexity limit of 15", () => {
     expect(
-      complexity(limitsFromSettings(settings({ complexity_limit: 15 })))?.value,
+      complexity(
+        PublishedLimitRules.of(settings({ complexity_limit: 15 })).limits(),
+      )?.value,
     ).toBe(15);
   });
 
   it("carries a configured long-function limit of 30", () => {
     expect(
-      limitsFromSettings(settings({ long_function_limit: 30 })).longFunction,
+      PublishedLimitRules.of(settings({ long_function_limit: 30 })).limits()
+        .longFunction,
     ).toBe(30);
   });
 
   it("has no complexity limit when the complexity warning is off", () => {
-    const limits = limitsFromSettings(
+    const limits = PublishedLimitRules.of(
       settings({ warnings: { complexity: false }, complexity_limit: 15 }),
-    );
+    ).limits();
 
     expect(complexity(limits)?.value).toBeNull();
     expect(limits.longFunction).toBe(20);
   });
 
   it("states 20 for a long function when its warning is off", () => {
-    const limits = limitsFromSettings(
+    const limits = PublishedLimitRules.of(
       settings({ warnings: { long_function: false }, long_function_limit: 30 }),
-    );
+    ).limits();
 
     expect(limits.longFunction).toBe(20);
     expect(complexity(limits)?.value).toBe(10);
   });
 
   it("states 20 and no complexity limit when the structure sensor is off", () => {
-    const limits = limitsFromSettings("off");
+    const limits = PublishedLimitRules.of("off").limits();
 
     expect(limits.longFunction).toBe(20);
     expect(complexity(limits)?.value).toBeNull();

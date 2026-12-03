@@ -97,6 +97,7 @@ describe("a sensor whose manifest command fails", () => {
     const entries: RunEntry[] = [];
     const recorder = {
       start: () => ({ duration_ms: 0 }),
+      timed: () => {},
       entry: (_phase: unknown, entry: RunEntry) => {
         entries.push(entry);
       },

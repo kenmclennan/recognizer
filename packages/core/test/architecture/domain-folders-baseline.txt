@@ -38,17 +38,8 @@ packages/core/src/domain/reported-overlay.ts: at the domain root
 packages/core/src/domain/repository-text.ts: at the domain root
 packages/core/src/domain/repository.ts: at the domain root
 packages/core/src/domain/request-refused.ts: at the domain root
-packages/core/src/domain/run-log-names.ts: at the domain root
-packages/core/src/domain/run-log-read.ts: at the domain root
-packages/core/src/domain/run-log-record.ts: at the domain root
-packages/core/src/domain/run-log-repository.ts: at the domain root
-packages/core/src/domain/run-log-settle.ts: at the domain root
-packages/core/src/domain/run-record.ts: at the domain root
-packages/core/src/domain/run-scope.ts: at the domain root
-packages/core/src/domain/run/scan-plan.ts: basename scan-plan.ts also used elsewhere in domain/
 packages/core/src/domain/scan-event.ts: at the domain root
 packages/core/src/domain/scan-plan.ts: at the domain root
-packages/core/src/domain/scan-plan.ts: basename scan-plan.ts also used elsewhere in domain/
 packages/core/src/domain/scan-sink.ts: at the domain root
 packages/core/src/domain/scan-status.ts: at the domain root
 packages/core/src/domain/scan-ticks.ts: at the domain root

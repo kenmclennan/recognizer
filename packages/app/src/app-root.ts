@@ -1,5 +1,5 @@
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { createAwakeClock } from "recognizer";
+import { TimerAwakeClock } from "recognizer";
 import { createBusyGate } from "./busy-gate";
 import { editorSource } from "./editor-source";
 import type { Carried, Explorer, ScanHost } from "./explorer";
@@ -267,7 +267,7 @@ export function composeApp(
       );
   }
 
-  const awakeClock = createAwakeClock<number>({
+  const awakeClock = new TimerAwakeClock<number>({
     read: () => performance.now(),
     setTimer: (fn, ms) => globalThis.setTimeout(fn, ms) as unknown as number,
     clearTimer: (timer) => globalThis.clearTimeout(timer),

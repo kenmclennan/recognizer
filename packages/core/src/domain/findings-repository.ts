@@ -2,9 +2,9 @@ import type { AccumulatedDocument } from "./accumulated-document.js";
 import type { Finding } from "./finding.js";
 import type { AccumulatedOverlay, Overlay } from "./reported-overlay.js";
 import type { Repository } from "./repository.js";
-import type { RunScope } from "./run-scope.js";
 import type { Measured } from "./scan-plan.js";
 import type { SensorFindings } from "./sensor-findings.js";
+import type { RunScope } from "./shared/run-scope.value-object.js";
 import type { UnitCache } from "./unit-cache.js";
 
 export type StoredFindings =

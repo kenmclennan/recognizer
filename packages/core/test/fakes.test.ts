@@ -24,8 +24,10 @@ describe("fakes", () => {
           : [],
       )
       .filter((name) => name.endsWith(".ts"))
-      .filter((name) => !["run/ports/scan.ts"].includes(name))
-      .map((name) => (name.split("/").pop() as string).replace(/\.ts$/, ""))
+      .filter((name) => !["run/ports/scan.port.ts"].includes(name))
+      .map((name) =>
+        (name.split("/").pop() as string).replace(/(\.port)?\.ts$/, ""),
+      )
       .concat(
         readdirSync(resolve(here, "../src/domain"), { withFileTypes: true })
           .filter((entry) => entry.isDirectory())
@@ -75,6 +77,7 @@ describe("fakes", () => {
       "plugin-registrations",
       "plugin-templates",
       "process",
+      "process-starts",
       "programs",
       "published-languages",
       "repository-checks",
@@ -130,6 +133,7 @@ describe("fakes", () => {
         "pluginTemplates",
         "policy",
         "process",
+        "processStarts",
         "programs",
         "recentFolders",
         "recentViews",

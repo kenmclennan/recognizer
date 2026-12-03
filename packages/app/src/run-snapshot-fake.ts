@@ -1,15 +1,15 @@
 import {
   type EarlierFailure,
-  earlierFailureOf,
+  EarlierFailures,
   InvalidEntity,
-  outcomesAfter,
   type PendingStart,
   type PluginOutcome,
+  PluginOutcomes,
   Run,
   type RunningWork,
+  RunningWorkRules,
   type RunReport,
   type RunView,
-  workOf,
 } from "@recognizer/core";
 import type { RunSnapshotPort } from "./rescanner";
 import type { ScanPlan } from "./scan-panel-model";
@@ -55,8 +55,8 @@ export function fakeRunSnapshot(
   const handlers = new Set<(run: RunView | null) => void>();
 
   const publish = (next: RunView | null) => {
-    earlier = earlierFailureOf(earlier, held, next);
-    outcomes = outcomesAfter(outcomes, held, next, Date.now());
+    earlier = EarlierFailures.of(earlier).after(held, next);
+    outcomes = PluginOutcomes.of(outcomes).after(held, next, Date.now());
     held = next;
 
     for (const handler of handlers) {
@@ -159,7 +159,7 @@ export function fakeRunSnapshot(
     run: () => held,
     outcomes: () => outcomes,
     earlierFailure: () => earlier,
-    work: (): RunningWork => workOf(held, pending),
+    work: (): RunningWork => RunningWorkRules.of(held, pending).work(),
     onRun(handler) {
       handlers.add(handler);
 

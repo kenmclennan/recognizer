@@ -36,6 +36,7 @@ import { FakePluginRegistrations } from "./fake-plugin-registrations.js";
 import { FakePluginTemplates } from "./fake-plugin-templates.js";
 import { FakePolicyRepository } from "./fake-policy-repository.js";
 import { FakeProcess } from "./fake-process.js";
+import { FakeProcessStarts } from "./fake-process-starts.js";
 import { FakePrograms } from "./fake-programs.js";
 import { FakePublishedLanguages } from "./fake-published-languages.js";
 import { FakeRecentFolders } from "./fake-recent-folders.js";
@@ -95,6 +96,7 @@ export interface Fakes {
   confirm: FakeConfirm;
   clock: FakeClock;
   process: FakeProcess;
+  processStarts: FakeProcessStarts;
   source: FakeSourceFiles;
   digest: FakeDigest;
   parsing: FakeParsing;
@@ -168,6 +170,7 @@ export function createFakes(commit: string | null = "c0ffee"): Fakes {
     confirm: new FakeConfirm(true),
     clock: new FakeClock(),
     process,
+    processStarts: new FakeProcessStarts(),
     source: new FakeSourceFiles(),
     digest: new FakeDigest(),
     parsing: new FakeParsing(),
@@ -221,6 +224,7 @@ export function portsOf(fakes: Fakes): ScanPorts {
     configKeys,
     keyedText,
     keyOwners,
+    processStarts,
     ...scan
   } = fakes;
 

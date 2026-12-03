@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ResultFreshness,
   ResultSet,
-  workOutFreshness,
+  WorkOutFreshnessService,
 } from "../../src/index.js";
 import { reportedResult, structureOf } from "./support.js";
 
@@ -19,20 +19,18 @@ describe("result freshness", () => {
     const structure = structureOf({ "a.py": "h1", "b.py": "h2" });
 
     expect(
-      workOutFreshness(
-        entriesFor({ "a.py": "h1", "b.py": "h2" }),
-        structure,
-        false,
-      ).view(),
+      new WorkOutFreshnessService(entriesFor({ "a.py": "h1", "b.py": "h2" }))
+        .freshness(structure, false)
+        .view(),
     ).toEqual({ state: "current", outOfDate: [] });
     expect(
-      workOutFreshness(
-        entriesFor({ "a.py": "h1", "b.py": "old" }),
-        structure,
-        false,
-      ).view(),
+      new WorkOutFreshnessService(entriesFor({ "a.py": "h1", "b.py": "old" }))
+        .freshness(structure, false)
+        .view(),
     ).toEqual({ state: "stale", outOfDate: ["b.py"] });
-    expect(workOutFreshness([], structure, false).view()).toEqual({
+    expect(
+      new WorkOutFreshnessService([]).freshness(structure, false).view(),
+    ).toEqual({
       state: "stale",
       outOfDate: ["a.py", "b.py"],
     });
@@ -41,13 +39,13 @@ describe("result freshness", () => {
 
   it("an_unreadable_structure_never_reads_as_current", () => {
     expect(
-      workOutFreshness(
-        entriesFor({ "a.py": "h1", "b.py": "h2" }),
-        null,
-        false,
-      ).view(),
+      new WorkOutFreshnessService(entriesFor({ "a.py": "h1", "b.py": "h2" }))
+        .freshness(null, false)
+        .view(),
     ).toEqual({ state: "stale", outOfDate: ["a.py", "b.py"] });
-    expect(workOutFreshness([], null, false).view()).toEqual({
+    expect(
+      new WorkOutFreshnessService([]).freshness(null, false).view(),
+    ).toEqual({
       state: "never-run",
       outOfDate: [],
     });
@@ -63,7 +61,11 @@ describe("result freshness", () => {
       )
       .of("tally");
 
-    expect(workOutFreshness(entries, structure, false, "t1").view()).toEqual({
+    expect(
+      new WorkOutFreshnessService(entries)
+        .freshness(structure, false, "t1")
+        .view(),
+    ).toEqual({
       state: "current",
       outOfDate: [],
     });
@@ -82,7 +84,11 @@ describe("result freshness", () => {
       )
       .of("tally");
 
-    expect(workOutFreshness(entries, structure, false, "t2").view()).toEqual({
+    expect(
+      new WorkOutFreshnessService(entries)
+        .freshness(structure, false, "t2")
+        .view(),
+    ).toEqual({
       state: "stale",
       outOfDate: ["a.py", "b.py"],
     });
@@ -93,25 +99,34 @@ describe("result freshness", () => {
     const entries = entriesFor({ "a.py": "h1" });
 
     expect(
-      workOutFreshness(entries, structure, false, "t1", [], []).view().state,
+      new WorkOutFreshnessService(entries)
+        .freshness(structure, false, "t1", [], [])
+        .view().state,
     ).toBe("current");
 
-    const stale = workOutFreshness(
-      entries,
-      structure,
-      false,
-      "t1",
-      [],
-      ["c.py"],
-    ).view();
+    const stale = new WorkOutFreshnessService(entries)
+      .freshness(structure, false, "t1", [], ["c.py"])
+      .view();
 
     expect(stale.state).toBe("stale");
     expect(stale.outOfDate).toContain("c.py");
     expect(
-      workOutFreshness([], null, false, null, [], ["c.py"]).view(),
-    ).toEqual(workOutFreshness([], null, false, null, [], []).view());
+      new WorkOutFreshnessService([])
+        .freshness(null, false, null, [], ["c.py"])
+        .view(),
+    ).toEqual(
+      new WorkOutFreshnessService([])
+        .freshness(null, false, null, [], [])
+        .view(),
+    );
     expect(
-      workOutFreshness(entries, null, false, null, [], ["c.py"]).view(),
-    ).toEqual(workOutFreshness(entries, null, false, null, [], []).view());
+      new WorkOutFreshnessService(entries)
+        .freshness(null, false, null, [], ["c.py"])
+        .view(),
+    ).toEqual(
+      new WorkOutFreshnessService(entries)
+        .freshness(null, false, null, [], [])
+        .view(),
+    );
   });
 });

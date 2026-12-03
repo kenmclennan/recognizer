@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clearSensorResults } from "../../src/index.js";
+import { ClearSensorResultsService } from "../../src/index.js";
 import { FakeFindingsRepository } from "../fakes/fake-findings-repository.js";
 
 describe("clearSensorResults", () => {
@@ -8,7 +8,7 @@ describe("clearSensorResults", () => {
     (name) => {
       const findings = new FakeFindingsRepository();
 
-      clearSensorResults(findings, "/repo", name);
+      new ClearSensorResultsService(findings).clear("/repo", name);
 
       expect(findings.removed).toEqual([name]);
     },
@@ -19,9 +19,9 @@ describe("clearSensorResults", () => {
     (name) => {
       const findings = new FakeFindingsRepository();
 
-      expect(() => clearSensorResults(findings, "/repo", name)).toThrow(
-        `${name} is not a plugin name`,
-      );
+      expect(() =>
+        new ClearSensorResultsService(findings).clear("/repo", name),
+      ).toThrow(`${name} is not a plugin name`);
       expect(findings.removed).toEqual([]);
     },
   );

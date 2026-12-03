@@ -1,15 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
-  outcomesAfter,
   type PluginEnd,
+  PluginLifecycle,
   type PluginOutcome,
+  PluginOutcomes,
   type PluginPhase,
   type PluginRunState,
   type PluginRunView,
-  pluginBegan,
-  pluginEnded,
-  pluginEndOf,
-  pluginFailureReason,
   Run,
   type RunReport,
   type RunView,
@@ -34,7 +31,7 @@ function view(run: Run): RunView {
 }
 
 function ended(run: RunView): PluginEnd {
-  return pluginEndOf(run.plugins[0] as PluginRunView, run);
+  return PluginLifecycle.of(run.plugins[0] as PluginRunView).endIn(run);
 }
 
 const STARTED: RunReport = {
@@ -84,7 +81,7 @@ describe("plugin outcome", () => {
         failure: { reason: "it broke", diagnosis: null },
       }),
     );
-    const next = outcomesAfter(held, before, after, 42);
+    const next = PluginOutcomes.of(held).after(before, after, 42);
 
     expect(next.crap).toEqual({
       failure: { reason: "it broke", diagnosis: null },
@@ -107,7 +104,7 @@ describe("plugin outcome", () => {
     );
     const withExtract = view(run);
 
-    expect(outcomesAfter({}, null, withExtract, 1)).toEqual({});
+    expect(PluginOutcomes.of({}).after(null, withExtract, 1)).toEqual({});
 
     const ended = view(
       apply(begun("run-2"), STARTED, {
@@ -118,9 +115,9 @@ describe("plugin outcome", () => {
       }),
     );
 
-    expect(Object.keys(outcomesAfter({}, withExtract, ended, 1))).toEqual([
-      "crap",
-    ]);
+    expect(
+      Object.keys(PluginOutcomes.of({}).after(withExtract, ended, 1)),
+    ).toEqual(["crap"]);
   });
 });
 
@@ -154,32 +151,34 @@ const FIRST_FAILURE = {
 
 describe("plugin lifecycle", () => {
   it("pluginBegan: running, finished and failed have begun and queued has not", () => {
-    expect(pluginBegan(plugin("running"))).toBe(true);
-    expect(pluginBegan(plugin("finished"))).toBe(true);
-    expect(pluginBegan(plugin("failed"))).toBe(true);
-    expect(pluginBegan(plugin("queued"))).toBe(false);
+    expect(PluginLifecycle.of(plugin("running")).began()).toBe(true);
+    expect(PluginLifecycle.of(plugin("finished")).began()).toBe(true);
+    expect(PluginLifecycle.of(plugin("failed")).began()).toBe(true);
+    expect(PluginLifecycle.of(plugin("queued")).began()).toBe(false);
   });
 
   it("pluginBegan: a stopped plugin has begun only with progress or a stage", () => {
     expect(
-      pluginBegan(
+      PluginLifecycle.of(
         plugin("stopped", { progress: { done: 1, total: 2, unit: "files" } }),
-      ),
+      ).began(),
     ).toBe(true);
-    expect(pluginBegan(plugin("stopped", { stage: STAGE }))).toBe(true);
-    expect(pluginBegan(plugin("stopped"))).toBe(false);
+    expect(
+      PluginLifecycle.of(plugin("stopped", { stage: STAGE })).began(),
+    ).toBe(true);
+    expect(PluginLifecycle.of(plugin("stopped")).began()).toBe(false);
   });
 
   it("pluginEnded: finished, failed and stopped have ended and running has not", () => {
-    expect(pluginEnded(plugin("finished"))).toBe(true);
-    expect(pluginEnded(plugin("failed"))).toBe(true);
-    expect(pluginEnded(plugin("stopped"))).toBe(true);
-    expect(pluginEnded(plugin("running"))).toBe(false);
+    expect(PluginLifecycle.of(plugin("finished")).ended()).toBe(true);
+    expect(PluginLifecycle.of(plugin("failed")).ended()).toBe(true);
+    expect(PluginLifecycle.of(plugin("stopped")).ended()).toBe(true);
+    expect(PluginLifecycle.of(plugin("running")).ended()).toBe(false);
   });
 
   it("pluginFailureReason: a describe plugin falls back to its first failed file, then failed", () => {
     expect(
-      pluginFailureReason(
+      PluginLifecycle.of(
         plugin(
           "failed",
           {
@@ -188,21 +187,23 @@ describe("plugin lifecycle", () => {
           },
           "describe",
         ),
-      ),
+      ).failureReason(),
     ).toBe("no model");
     expect(
-      pluginFailureReason(
+      PluginLifecycle.of(
         plugin("stopped", { tally: FIRST_FAILURE }, "describe"),
-      ),
+      ).failureReason(),
     ).toBe("timed out");
-    expect(pluginFailureReason(plugin("failed", {}, "describe"))).toBe(
-      "failed",
-    );
+    expect(
+      PluginLifecycle.of(plugin("failed", {}, "describe")).failureReason(),
+    ).toBe("failed");
   });
 
   it("pluginFailureReason: a sense plugin ignores its tally", () => {
     expect(
-      pluginFailureReason(plugin("failed", { tally: FIRST_FAILURE }, "sense")),
+      PluginLifecycle.of(
+        plugin("failed", { tally: FIRST_FAILURE }, "sense"),
+      ).failureReason(),
     ).toBe("failed");
   });
 });

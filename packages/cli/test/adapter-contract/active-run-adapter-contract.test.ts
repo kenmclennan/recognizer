@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { Run } from "@recognizer/core";
+import { RepositoryRoot, Run } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
 import { ActiveRunAdapter } from "../../src/adapters/filesystem/active-run-adapter.js";
@@ -174,7 +174,10 @@ describe("active run adapter", () => {
       ].join(""),
     );
 
-    const read = new ActiveRunAdapter(nodeIo()).read(root, null);
+    const read = new ActiveRunAdapter(nodeIo()).read(
+      RepositoryRoot.of(root),
+      null,
+    );
 
     if (read.kind !== "live") {
       throw new Error(`expected a live read, got ${read.kind}`);
@@ -239,7 +242,10 @@ describe("active run adapter", () => {
       ].join(""),
     );
 
-    const read = new ActiveRunAdapter(nodeIo()).read(root, null);
+    const read = new ActiveRunAdapter(nodeIo()).read(
+      RepositoryRoot.of(root),
+      null,
+    );
 
     expect(read.kind).toBe("live");
 
@@ -267,7 +273,7 @@ describe("active run adapter", () => {
       },
     ]);
 
-    const again = new ActiveRunAdapter(nodeIo()).read(root, {
+    const again = new ActiveRunAdapter(nodeIo()).read(RepositoryRoot.of(root), {
       runId: RUN_ID,
       offset: read.offset,
     });
@@ -280,7 +286,9 @@ describe("active run adapter", () => {
 
     marker(root, { pid: deadPid() });
 
-    expect(new ActiveRunAdapter(nodeIo()).read(root, null).kind).toBe("killed");
+    expect(
+      new ActiveRunAdapter(nodeIo()).read(RepositoryRoot.of(root), null).kind,
+    ).toBe("killed");
 
     marker(root, {
       pid: deadPid(),
@@ -290,31 +298,36 @@ describe("active run adapter", () => {
       ran: [],
     });
 
-    expect(new ActiveRunAdapter(nodeIo()).read(root, null).kind).toBe("ended");
+    expect(
+      new ActiveRunAdapter(nodeIo()).read(RepositoryRoot.of(root), null).kind,
+    ).toBe("ended");
   });
 
   it("settle_killed_rewrites_the_marker_as_stopped_for_the_same_run_id_only", () => {
     const root = makeTempDir("active-run-settle-");
     const adapter = new ActiveRunAdapter(nodeIo());
     const path = marker(root, { pid: deadPid() });
-    const read = adapter.read(root, null);
+    const read = adapter.read(RepositoryRoot.of(root), null);
 
     if (read.kind !== "killed") {
       throw new Error(`expected killed, read ${read.kind}`);
     }
 
-    adapter.settleKilled(root, { ...read.record, runId: "another-run" });
+    adapter.settleKilled(RepositoryRoot.of(root), {
+      ...read.record,
+      runId: "another-run",
+    });
 
     expect(parseMarker(readFileSync(path, "utf8"))?.phase).toBe("running");
 
-    adapter.settleKilled(root, read.record);
+    adapter.settleKilled(RepositoryRoot.of(root), read.record);
 
     const settled = parseMarker(readFileSync(path, "utf8"));
 
     expect(settled).toMatchObject({ phase: "stopped", run_id: RUN_ID });
     expect(settled?.ended_at).not.toBeNull();
     expect(existsSync(`${path}.settle.tmp`)).toBe(false);
-    expect(adapter.read(root, null).kind).toBe("ended");
+    expect(adapter.read(RepositoryRoot.of(root), null).kind).toBe("ended");
   });
 
   it("settle_killed_finishes_the_open_log_record_and_the_record_validates", () => {
@@ -339,7 +352,7 @@ describe("active run adapter", () => {
       },
     ]);
 
-    new RunLogAdapter(io).settleKilled(root, {
+    new RunLogAdapter(io).settleKilled(RepositoryRoot.of(root), {
       runId: RUN_ID,
       startedAt: new Date(started).toISOString(),
       startedBy: "cli",
@@ -369,11 +382,11 @@ describe("active run adapter", () => {
     marker(root, { pid: deadPid(), started_at: startedAt });
     openPhasedRunLog(io, root, Date.parse(startedAt), "tester", ["scan"]);
 
-    const read = new ActiveRunAdapter(io).read(root, null);
+    const read = new ActiveRunAdapter(io).read(RepositoryRoot.of(root), null);
 
     expect(read.kind).toBe("killed");
 
-    new RunLogAdapter(io).settleKilled(root, {
+    new RunLogAdapter(io).settleKilled(RepositoryRoot.of(root), {
       runId: RUN_ID,
       startedAt,
       startedBy: "cli",
@@ -394,7 +407,7 @@ describe("active run adapter", () => {
 
     openPhasedRunLog(io, root, start, "tester", ["scan"], RUN_ID);
 
-    new RunLogAdapter(io).settleKilled(root, {
+    new RunLogAdapter(io).settleKilled(RepositoryRoot.of(root), {
       runId: RUN_ID,
       startedAt: new Date(start + 60_000).toISOString(),
       startedBy: "cli",
@@ -415,7 +428,7 @@ describe("active run adapter", () => {
 
     openPhasedRunLog(io, root, start, "tester", ["scan"], "another-run");
 
-    new RunLogAdapter(io).settleKilled(root, {
+    new RunLogAdapter(io).settleKilled(RepositoryRoot.of(root), {
       runId: RUN_ID,
       startedAt: new Date(start).toISOString(),
       startedBy: "cli",
@@ -437,7 +450,7 @@ describe("active run adapter", () => {
 
     legacyRecord(root);
 
-    new RunLogAdapter(nodeIo()).settleKilled(root, {
+    new RunLogAdapter(nodeIo()).settleKilled(RepositoryRoot.of(root), {
       runId: RUN_ID,
       startedAt: "2026-11-02T09:00:00.000Z",
       startedBy: "cli",
@@ -457,7 +470,7 @@ describe("active run adapter", () => {
 
     legacyRecord(root);
 
-    new RunLogAdapter(nodeIo()).settleKilled(root, {
+    new RunLogAdapter(nodeIo()).settleKilled(RepositoryRoot.of(root), {
       runId: RUN_ID,
       startedAt: "2026-11-02T09:01:00.000Z",
       startedBy: "cli",
@@ -470,7 +483,7 @@ describe("active run adapter", () => {
   it("the_record_written_when_none_is_open_carries_the_run_id", () => {
     const root = makeTempDir("active-run-log-none-id-");
 
-    new RunLogAdapter(nodeIo()).settleKilled(root, {
+    new RunLogAdapter(nodeIo()).settleKilled(RepositoryRoot.of(root), {
       runId: RUN_ID,
       startedAt: new Date().toISOString(),
       startedBy: "app",
@@ -486,7 +499,7 @@ describe("active run adapter", () => {
   it("settle_killed_writes_a_record_when_none_is_open", () => {
     const root = makeTempDir("active-run-log-none-");
 
-    new RunLogAdapter(nodeIo()).settleKilled(root, {
+    new RunLogAdapter(nodeIo()).settleKilled(RepositoryRoot.of(root), {
       runId: RUN_ID,
       startedAt: new Date().toISOString(),
       startedBy: "app",
@@ -516,9 +529,9 @@ describe("active run adapter", () => {
     };
     const adapter = new RunLogAdapter(nodeIo());
 
-    adapter.settleKilled(root, killed);
-    adapter.settleKilled(root, killed);
-    new RunLogAdapter(nodeIo()).settleKilled(root, killed);
+    adapter.settleKilled(RepositoryRoot.of(root), killed);
+    adapter.settleKilled(RepositoryRoot.of(root), killed);
+    new RunLogAdapter(nodeIo()).settleKilled(RepositoryRoot.of(root), killed);
 
     expect(logRecords(root)).toHaveLength(1);
   });
@@ -535,7 +548,7 @@ describe("active run adapter", () => {
     mkdirSync(directory, { recursive: true });
     writeFileSync(old, text);
 
-    new RunLogAdapter(nodeIo()).settleKilled(root, {
+    new RunLogAdapter(nodeIo()).settleKilled(RepositoryRoot.of(root), {
       runId: RUN_ID,
       startedAt: new Date().toISOString(),
       startedBy: "cli",
@@ -559,11 +572,11 @@ describe("active run adapter", () => {
     writeFileSync(path, "{ not json");
 
     const adapter = new ActiveRunAdapter(nodeIo());
-    const read = adapter.read(root, null);
+    const read = adapter.read(RepositoryRoot.of(root), null);
 
     expect(read.kind).toBe("unreadable");
     expect(() =>
-      adapter.settleKilled(root, {
+      adapter.settleKilled(RepositoryRoot.of(root), {
         runId: RUN_ID,
         startedBy: "cli",
         startedAt: new Date().toISOString(),
@@ -601,7 +614,10 @@ describe("active run adapter", () => {
       ].join(""),
     );
 
-    const read = new ActiveRunAdapter(nodeIo()).read(root, null);
+    const read = new ActiveRunAdapter(nodeIo()).read(
+      RepositoryRoot.of(root),
+      null,
+    );
 
     if (read.kind !== "live") {
       throw new Error(`expected live, read ${read.kind}`);
@@ -619,7 +635,10 @@ describe("active run adapter", () => {
 
     marker(root, {}, progress.join(""));
 
-    const read = new ActiveRunAdapter(nodeIo()).read(root, null);
+    const read = new ActiveRunAdapter(nodeIo()).read(
+      RepositoryRoot.of(root),
+      null,
+    );
 
     if (read.kind !== "live") {
       throw new Error(`expected live, read ${read.kind}`);
@@ -727,7 +746,10 @@ describe("active run adapter", () => {
       ran: ["sense"],
     });
 
-    const read = new ActiveRunAdapter(nodeIo()).read(root, null);
+    const read = new ActiveRunAdapter(nodeIo()).read(
+      RepositoryRoot.of(root),
+      null,
+    );
 
     if (read.kind !== "ended") {
       throw new Error(`expected ended, read ${read.kind}`);

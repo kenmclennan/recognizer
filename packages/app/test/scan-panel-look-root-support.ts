@@ -1,4 +1,4 @@
-import { scanHistory } from "@recognizer/core";
+import { Estimate } from "@recognizer/core";
 import REASONS from "../../../fixtures/sensor-reasons/states.json";
 import { readRunRecordFiles } from "../../cli/src/serve/refusals";
 import { type Program, sensorProgram } from "../../cli/test/support/index";
@@ -1050,9 +1050,9 @@ const estimateScenario = (): LookScenario => {
             repository: root.repository,
             sensor: "mutation",
           });
-          answers["scan.history"] = scanHistory(
+          answers["scan.history"] = Estimate.fromRecords(
             readRunRecordFiles(root.io, root.repository),
-          );
+          ).history;
         },
       },
     ],

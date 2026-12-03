@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  RepositoryRoot,
   RUN_LOG_KEEP,
   type RunEntry,
   type RunKind,
@@ -54,15 +55,15 @@ function record(
 }
 
 function writeRunLog(io: Io, root: string, written: RunRecord): string | null {
-  return new RunLogAdapter(io).record(root, written);
+  return new RunLogAdapter(io).record(RepositoryRoot.of(root), written);
 }
 
 function listRuns(io: Io, root: string, kind?: RunKind) {
-  return new RunLogAdapter(io).list(root, kind);
+  return new RunLogAdapter(io).list(RepositoryRoot.of(root), kind);
 }
 
 function readRun(io: Io, root: string, id: string): RunRead {
-  return new RunLogAdapter(io).read(root, id);
+  return new RunLogAdapter(io).read(RepositoryRoot.of(root), id);
 }
 
 function foundRecord(read: RunRead | null): RunRecord | undefined {
@@ -70,7 +71,7 @@ function foundRecord(read: RunRead | null): RunRecord | undefined {
 }
 
 function latestRun(io: Io, root: string, kind?: RunKind): RunRecord | null {
-  const read = new RunLogAdapter(io).latest(root, kind);
+  const read = new RunLogAdapter(io).latest(RepositoryRoot.of(root), kind);
 
   return read === null ? null : (foundRecord(read) ?? null);
 }

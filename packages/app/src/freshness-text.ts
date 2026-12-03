@@ -2,11 +2,12 @@ import {
   Age,
   DESCRIBE_KEY,
   File,
+  ResultRowRules,
   type ResultState,
-  resultRows,
-  rowTicked,
+  ResultStates,
   SCAN_KEY,
-  structureChanged,
+  StructureChanges,
+  TickedRows,
   uncheckedKindsOf,
 } from "@recognizer/core";
 import type { IconName } from "./icons";
@@ -15,7 +16,13 @@ import type { PanelInput, RowSensor } from "./scan-panel-model";
 import { isActive } from "./scan-run-model";
 import { scansCommit } from "./scans-commit";
 
-export { DESCRIBE_KEY, type ResultState, SCAN_KEY, structureChanged };
+export {
+  DESCRIBE_KEY,
+  type ResultState,
+  ResultStates,
+  SCAN_KEY,
+  StructureChanges,
+};
 
 export type ResultRow = {
   key: string;
@@ -609,14 +616,14 @@ export function wordFreshness(
     finishedInRun: finishedInThisRun(input),
     descriptions: { lines: input.descriptions, scope: scopedIds(input) },
   };
-  const answer = resultRows({
+  const answer = ResultRowRules.of({
     ...facts,
     ticks: input.ticks,
     describerRegistered: input.describerRegistered,
     rowSensors: sensors,
     modules,
     added,
-  });
+  }).rows();
   const names = [
     "Structure",
     ...(input.describerRegistered ? ["Descriptions"] : []),
@@ -629,7 +636,8 @@ export function wordFreshness(
     tickable: row.tickable,
     scoped: row.scoped,
   }));
-  const ticked = (key: string) => rowTicked(input.ticks, sensors, key);
+  const ticked = (key: string) =>
+    TickedRows.of(input.ticks, sensors).ticked(key);
   const { changed, update, gaps } = answer;
   const changedSet = new Set(changed);
   const sensorKind = new Map(rows.map(({ key, state }) => [key, state.kind]));

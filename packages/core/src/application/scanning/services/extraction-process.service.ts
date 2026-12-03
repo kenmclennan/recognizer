@@ -4,7 +4,7 @@ import {
   ScannerClaims,
 } from "../../../domain/plugins/scanner-claims.value-object.js";
 import { Repository } from "../../../domain/repository.js";
-import { entryFrom } from "../../../domain/run-log-record.js";
+import { TimedEntry } from "../../../domain/run/run-record.value-object.js";
 import type {
   ExtractOutcome,
   ExtractScansInput,
@@ -205,13 +205,13 @@ export class ExtractionProcessService {
     language: string,
     { reason, message }: { reason: string; message: string },
   ): ExtractResult {
-    const entry = entryFrom(language, {
+    const entry = TimedEntry.of(language, {
       command: [],
       status: null,
       stderr: "",
       duration_ms: 0,
       reason: `${reason} - ${message}`,
-    });
+    }).entry();
 
     return { ok: false, entry, reason, message };
   }

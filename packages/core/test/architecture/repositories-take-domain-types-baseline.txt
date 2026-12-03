@@ -30,20 +30,10 @@ packages/core/src/domain/findings-repository.ts: FindingsRepository.settle takes
 packages/core/src/domain/findings-repository.ts: FindingsRepository.stage takes root: string
 packages/core/src/domain/findings-repository.ts: FindingsRepository.writeUnitCache returns string or null
 packages/core/src/domain/findings-repository.ts: FindingsRepository.writeUnitCache takes root: string
-packages/core/src/domain/run-log-repository.ts: RunLogRepository.latest takes root: string
-packages/core/src/domain/run-log-repository.ts: RunLogRepository.list takes root: string
-packages/core/src/domain/run-log-repository.ts: RunLogRepository.open takes invocation: string[]
-packages/core/src/domain/run-log-repository.ts: RunLogRepository.open takes root: string
-packages/core/src/domain/run-log-repository.ts: RunLogRepository.openDescribe takes invocation: string[]
-packages/core/src/domain/run-log-repository.ts: RunLogRepository.openDescribe takes root: string
-packages/core/src/domain/run-log-repository.ts: RunLogRepository.read takes id: string
-packages/core/src/domain/run-log-repository.ts: RunLogRepository.read takes root: string
-packages/core/src/domain/run-log-repository.ts: RunLogRepository.recent takes root: string
-packages/core/src/domain/run-log-repository.ts: RunLogRepository.record returns string or null
-packages/core/src/domain/run-log-repository.ts: RunLogRepository.record takes root: string
-packages/core/src/domain/run-log-repository.ts: RunLogRepository.settleKilled takes root: string
-packages/core/src/domain/run/active-run-repository.ts: ActiveRunRepository.read takes root: string
-packages/core/src/domain/run/active-run-repository.ts: ActiveRunRepository.settleKilled takes root: string
+packages/core/src/domain/run/run-log.repository.ts: RunLogRepository.open takes invocation: string[]
+packages/core/src/domain/run/run-log.repository.ts: RunLogRepository.openDescribe takes invocation: string[]
+packages/core/src/domain/run/run-log.repository.ts: RunLogRepository.read takes id: string
+packages/core/src/domain/run/run-log.repository.ts: RunLogRepository.record returns string or null
 packages/core/src/domain/structure-repository.ts: StructureRepository.discard takes language: string
 packages/core/src/domain/structure-repository.ts: StructureRepository.discard takes root: string
 packages/core/src/domain/structure-repository.ts: StructureRepository.exists takes root: string

@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
+  RepositoryRoot,
   type RunKind,
   type RunListing,
   type RunRead,
@@ -138,11 +139,17 @@ export function runLog(argv: string[], io: Io): number {
   };
 
   if (positionals[0] !== undefined) {
-    return print(log.read(root, positionals[0]), positionals[0]);
+    return print(
+      log.read(RepositoryRoot.of(root), positionals[0]),
+      positionals[0],
+    );
   }
 
   if (values.last === true) {
-    const latest = log.latest(root, kind as RunKind | undefined);
+    const latest = log.latest(
+      RepositoryRoot.of(root),
+      kind as RunKind | undefined,
+    );
 
     if (latest === null) {
       throw new InputError(["no runs recorded"]);
@@ -151,7 +158,10 @@ export function runLog(argv: string[], io: Io): number {
     return print(latest, "");
   }
 
-  const { runs, skipped } = log.list(root, kind as RunKind | undefined);
+  const { runs, skipped } = log.list(
+    RepositoryRoot.of(root),
+    kind as RunKind | undefined,
+  );
 
   for (const one of skipped) {
     io.stderr(`skipped ${one.id}: ${one.message}\n`);

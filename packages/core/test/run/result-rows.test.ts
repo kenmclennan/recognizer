@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  ResultRowRules,
   type ResultRowSensor,
   type ResultRowsInput,
-  resultRows,
-  rowTicked,
-  structureChanged,
+  StructureChanges,
+  TickedRows,
 } from "../../src/index.js";
 
 function input(over: Partial<ResultRowsInput> = {}): ResultRowsInput {
@@ -40,9 +40,9 @@ function changes(...paths: string[]) {
 describe("result rows", () => {
   it("lists Structure, then Descriptions when a describer is registered, then each sensor in order", () => {
     const rowSensors = [sensor("x", true), sensor("y")];
-    const registered = resultRows(
+    const registered = ResultRowRules.of(
       input({ describerRegistered: true, rowSensors, modules: ["a"] }),
-    );
+    ).rows();
 
     expect(registered.rows.map(({ key }) => key)).toEqual([
       "scan",
@@ -60,15 +60,15 @@ describe("result rows", () => {
       false,
     ]);
 
-    const unregistered = resultRows(
+    const unregistered = ResultRowRules.of(
       input({ describerRegistered: false, rowSensors, modules: ["a"] }),
-    );
+    ).rows();
 
     expect(unregistered.rows.map(({ key }) => key)).toEqual(["scan", "x", "y"]);
   });
 
   it("reads Structure from the scan and never from the plan", () => {
-    const answer = resultRows(
+    const answer = ResultRowRules.of(
       input({
         scan: changes("a"),
         rowSensors: [sensor("x")],
@@ -76,7 +76,7 @@ describe("result rows", () => {
         freshness: {},
         plan: undefined,
       }),
-    );
+    ).rows();
 
     expect(answer.rows[0]?.state).toEqual({
       kind: "out-of-date",
@@ -86,7 +86,7 @@ describe("result rows", () => {
   });
 
   it("changes only Structure's files and updates them with every ticked row's files", () => {
-    const answer = resultRows(
+    const answer = ResultRowRules.of(
       input({
         scan: changes("b.py", "new.py"),
         added: ["new.py"],
@@ -99,21 +99,21 @@ describe("result rows", () => {
           settled: true,
         },
       }),
-    );
+    ).rows();
 
     expect(answer.changed).toEqual(["b.py", "new.py"]);
     expect(answer.update).toEqual(["b.py", "c.py", "new.py"]);
   });
 
   it("updates nothing and changes nothing when every row is current", () => {
-    const answer = resultRows(
+    const answer = ResultRowRules.of(
       input({
         modules: ["a", "b"],
         rowSensors: [sensor("x")],
         freshness: {},
         plan: { view: { gaps: {}, never: [] }, settled: true },
       }),
-    );
+    ).rows();
 
     expect(answer.changed).toEqual([]);
     expect(answer.update).toEqual([]);
@@ -127,7 +127,7 @@ describe("result rows", () => {
       scanning: true,
       extracting: true,
     });
-    const answer = resultRows(given);
+    const answer = ResultRowRules.of(given).rows();
 
     expect(answer.rows[0]?.state).toEqual({
       kind: "running",
@@ -135,7 +135,7 @@ describe("result rows", () => {
       total: null,
     });
     expect(answer.changed).toEqual([]);
-    expect(structureChanged(given, ["a"])).toEqual(["a"]);
+    expect(StructureChanges.of(given).within(["a"])).toEqual(["a"]);
   });
 
   const nudgeRows = [
@@ -160,18 +160,20 @@ describe("result rows", () => {
     });
 
   it("nudges for the first scoped ticked row that never ran", () => {
-    expect(resultRows(nudge()).neverRun).toBe("w");
+    expect(ResultRowRules.of(nudge()).rows().neverRun).toBe("w");
   });
 
   it("does not nudge when a file changed", () => {
-    const answer = resultRows(nudge({ scan: changes("a") }));
+    const answer = ResultRowRules.of(nudge({ scan: changes("a") })).rows();
 
     expect(answer.neverRun).toBeNull();
     expect(answer.changed).toEqual(["a"]);
   });
 
   it("does not nudge when no scoped row is both ticked and never run", () => {
-    const answer = resultRows(nudge({ rowSensors: nudgeRows.slice(0, 2) }));
+    const answer = ResultRowRules.of(
+      nudge({ rowSensors: nudgeRows.slice(0, 2) }),
+    ).rows();
 
     expect(answer.neverRun).toBeNull();
   });
@@ -191,21 +193,26 @@ describe("result rows", () => {
     const suites = { t: { ticked: ["s1"], known: ["s1", "s2"] } };
     const ticks = { describe: false, ticked: null, armed: ["t"], suites };
 
-    expect(rowTicked(ticks, rowSensors, "t")).toBe(true);
+    expect(TickedRows.of(ticks, rowSensors).ticked("t")).toBe(true);
     expect(
-      rowTicked(
+      TickedRows.of(
         {
           ...ticks,
           suites: { t: { ticked: [], known: ["s1", "s2"] } },
         },
         rowSensors,
-        "t",
-      ),
+      ).ticked("t"),
     ).toBe(false);
-    expect(rowTicked(ticks, rowSensors, "p")).toBe(true);
-    expect(rowTicked({ ...ticks, ticked: [] }, rowSensors, "p")).toBe(false);
-    expect(rowTicked({ ...ticks, ticked: [] }, rowSensors, "scan")).toBe(true);
-    expect(rowTicked(ticks, [], "describe")).toBe(false);
-    expect(rowTicked({ ...ticks, describe: true }, [], "describe")).toBe(true);
+    expect(TickedRows.of(ticks, rowSensors).ticked("p")).toBe(true);
+    expect(
+      TickedRows.of({ ...ticks, ticked: [] }, rowSensors).ticked("p"),
+    ).toBe(false);
+    expect(
+      TickedRows.of({ ...ticks, ticked: [] }, rowSensors).ticked("scan"),
+    ).toBe(true);
+    expect(TickedRows.of(ticks, []).ticked("describe")).toBe(false);
+    expect(
+      TickedRows.of({ ...ticks, describe: true }, []).ticked("describe"),
+    ).toBe(true);
   });
 });

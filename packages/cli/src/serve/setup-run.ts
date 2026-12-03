@@ -1,18 +1,18 @@
 import { resolve } from "node:path";
 import {
   createScan,
-  entryFrom,
-  finishedRecord,
   type PlannedChange,
   PluginEnvironment,
   Rehearsal,
   RepositoryRoot,
+  RunRecords,
   SetupChanges,
   type SetupChoices,
   type SetupEntry,
   type SetupScan,
   type SetupStop,
   type Survey,
+  TimedEntry,
 } from "@recognizer/core";
 import { RunLogAdapter } from "../adapters/filesystem/run-log-adapter.js";
 import type { Io } from "../cli.js";
@@ -147,13 +147,13 @@ function scanOver(io: Io): SetupScan {
 }
 
 function runEntry(entry: SetupEntry) {
-  return entryFrom(entry.name, {
+  return TimedEntry.of(entry.name, {
     command: entry.command,
     status: entry.status,
     duration_ms: entry.durationMs,
     stderr: entry.output,
     ...(entry.reason === undefined ? {} : { reason: entry.reason }),
-  });
+  }).entry();
 }
 
 function choicesOf(args: Record<string, unknown>): SetupChoices {
@@ -250,15 +250,15 @@ export async function runSetupAction(
       }
 
       const problem = new RunLogAdapter(io).record(
-        root,
-        finishedRecord({
+        RepositoryRoot.of(root),
+        RunRecords.finished({
           kind: "setup",
           startedAt,
           finishedAt: io.now(),
           by: askedBy(io, undefined),
           arguments: [],
           entries,
-        }),
+        }).record,
       );
 
       if (problem !== null) {

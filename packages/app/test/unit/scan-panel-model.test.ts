@@ -1,11 +1,10 @@
 import { type Diagnosis, type RunView, SuiteStandings } from "@recognizer/core";
 import type { ScanRunRecord } from "recognizer";
 import {
-  estimateFrom,
+  Estimate,
   type NamedRunRecord,
   type ScanHistory,
   ScanIntent,
-  scanHistory,
 } from "recognizer";
 import { describe, expect, it } from "vitest";
 import type { ScanState } from "../../src/footer-scan";
@@ -2374,12 +2373,12 @@ describe("scanPanel estimate line", () => {
       }),
     },
   ];
-  const history = scanHistory(
+  const history = Estimate.fromRecords(
     files.map(({ name, text }) => ({
       name,
       record: JSON.parse(text) as NamedRunRecord["record"],
     })),
-  );
+  ).history;
   type Given = Partial<PanelInput> & { history?: ScanHistory | undefined };
   const inputOf = (
     over: Given = {},
@@ -2400,7 +2399,7 @@ describe("scanPanel estimate line", () => {
       ...(known === undefined || asked === null
         ? {}
         : {
-            estimate: estimateFrom(known, asked),
+            estimate: Estimate.of(known).answer(asked),
           }),
     });
   };

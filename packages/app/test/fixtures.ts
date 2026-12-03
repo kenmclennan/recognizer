@@ -8,9 +8,9 @@ import {
   Finding,
   FindSensorGapsUseCase,
   findingGroupKey,
-  limitsFromSettings,
   type ManifestFacts,
   MissedModulesSearch,
+  PublishedLimitRules,
   type PublishedLimits,
   Repository,
   RepositoryRoot,
@@ -24,12 +24,13 @@ import {
   measuredInputs,
   type PaneDescriber,
   type PaneSensor,
-  PlanRequest,
+  type PlanRequest,
   type PlanRow,
+  PlanScanService,
   parseConfig,
   parseKeySchema,
-  planScan,
   resolveStructureSettings,
+  ScanPlans,
   type ScanPlanView,
 } from "recognizer";
 import { manifest as structureManifest } from "../../sensor-structure/src/manifest";
@@ -210,67 +211,62 @@ export function planSync(
   const scans = facts.scans;
   const all = scans.files.map(({ path }) => path);
 
-  return planScan(
-    {
-      readSensorRows: () => facts.sensors,
-      readModules: () => all,
-      findSensorGaps: (root, rows, modules, edited, added) =>
-        new FindSensorGapsUseCase({
-          structure: { read: () => scans },
-          findings: {
-            measuredOf: (_root, name) => facts.measured[name] ?? null,
-          },
-          tests: { current: () => facts.tests },
-        }).find(RepositoryRoot.of(root), rows, modules, edited, added),
-      findDescribeGap: (_root, modules) =>
-        facts.describerRegistered
-          ? DescribeGap.of((id) => facts.lineKinds(id), modules).stale
-          : null,
-      findMissedModules: (_root, rows, found) => {
-        const { extractions } = scans;
-        const registered = new Set(
-          rows.filter(({ registered }) => registered).map(({ name }) => name),
-        );
+  return new PlanScanService({
+    readSensorRows: () => facts.sensors,
+    readModules: () => all,
+    findSensorGaps: (root, rows, modules, edited, added) =>
+      new FindSensorGapsUseCase({
+        structure: { read: () => scans },
+        findings: {
+          measuredOf: (_root, name) => facts.measured[name] ?? null,
+        },
+        tests: { current: () => facts.tests },
+      }).find(RepositoryRoot.of(root), rows, modules, edited, added),
+    findDescribeGap: (_root, modules) =>
+      facts.describerRegistered
+        ? DescribeGap.of((id) => facts.lineKinds(id), modules).stale
+        : null,
+    findMissedModules: (_root, rows, found) => {
+      const { extractions } = scans;
+      const registered = new Set(
+        rows.filter(({ registered }) => registered).map(({ name }) => name),
+      );
 
-        return new MissedModulesSearch({
-          scope: found.scope,
-          scanned: new Set(scans.scannedHashes().keys()),
-          gaps: found.gaps,
-          never: found.never,
-          changed: found.changed,
-          structure: {
-            document:
-              facts.structure === null
-                ? null
-                : {
-                    commit: (extractions[0]?.commit ?? null) as string,
-                    modified: extractions.some(
-                      (extraction) => extraction.modified !== false,
-                    ),
-                    ...(facts.structure.unknownFiles === undefined
-                      ? {}
-                      : { unknownFiles: facts.structure.unknownFiles }),
-                  },
-            commit: extractions[0]?.commit ?? null,
-            modified: extractions.some(
-              (extraction) => extraction.modified !== false,
-            ),
-            languageOf: new Map(
-              scans.files.map(({ path, language }) => [path, language]),
-            ),
-          },
-          sensors: rows
-            .filter(({ name }) => registered.has(name))
-            .flatMap(({ name }) =>
-              name in facts.documents
-                ? [{ name, ...facts.documents[name] }]
-                : [],
-            ),
-        }).found();
-      },
+      return new MissedModulesSearch({
+        scope: found.scope,
+        scanned: new Set(scans.scannedHashes().keys()),
+        gaps: found.gaps,
+        never: found.never,
+        changed: found.changed,
+        structure: {
+          document:
+            facts.structure === null
+              ? null
+              : {
+                  commit: (extractions[0]?.commit ?? null) as string,
+                  modified: extractions.some(
+                    (extraction) => extraction.modified !== false,
+                  ),
+                  ...(facts.structure.unknownFiles === undefined
+                    ? {}
+                    : { unknownFiles: facts.structure.unknownFiles }),
+                },
+          commit: extractions[0]?.commit ?? null,
+          modified: extractions.some(
+            (extraction) => extraction.modified !== false,
+          ),
+          languageOf: new Map(
+            scans.files.map(({ path, language }) => [path, language]),
+          ),
+        },
+        sensors: rows
+          .filter(({ name }) => registered.has(name))
+          .flatMap(({ name }) =>
+            name in facts.documents ? [{ name, ...facts.documents[name] }] : [],
+          ),
+      }).found();
     },
-    request,
-  );
+  }).plan(request);
 }
 
 export function withPlan(
@@ -329,8 +325,7 @@ export function plannedRun(
   scope: string[] | null,
   all: string[],
 ): PlannedRun {
-  const view = PlanRequest.planFor(
-    { mode, ticks, scope, changed: model.update, added: [] },
+  const view = ScanPlans.of(
     rows,
     {
       gaps: model.gaps,
@@ -341,7 +336,7 @@ export function plannedRun(
       ),
     },
     all,
-  );
+  ).planFor({ mode, ticks, scope, changed: model.update, added: [] });
 
   return plannedFromView(model, mode, view, rows);
 }
@@ -559,7 +554,7 @@ export function descriptionsOf(
 }
 
 export function publishedLimitsOf(config: Config | null): PublishedLimits {
-  return limitsFromSettings(resolveStructureSettings(config));
+  return PublishedLimitRules.of(resolveStructureSettings(config)).limits();
 }
 
 const STRUCTURAL_ANALYSIS_FACTS: ManifestFacts = {
@@ -623,7 +618,7 @@ export function publishedAnalysisSensor(): InstalledSensor {
     earlierFailure: null,
     inputsDigest: "d",
     planInputsDigest: "p",
-    limits: limitsFromSettings(DEFAULT_STRUCTURE_SETTINGS),
+    limits: PublishedLimitRules.of(DEFAULT_STRUCTURE_SETTINGS).limits(),
     rows: {},
     unreadable: {},
     outcomes: {},

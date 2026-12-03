@@ -1,10 +1,10 @@
 import type { PhaseRecorder } from "../phase-recorder.js";
 import type { Repository } from "../repository.js";
-import type { RunEntry } from "../run-record.js";
 import type { DescribeProjection, PluginProgress } from "../scan-event.js";
 import type { ScanSink } from "../scan-sink.js";
 import type { Say } from "../shared/process.port.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
+import type { RunEntry } from "../shared/run-entry.value-object.js";
 import type { HeldLock } from "../shared/scan-lock.port.js";
 import type { Prices } from "./describe-prices.value-object.js";
 import type { DescriberRef } from "./describer-ref.value-object.js";

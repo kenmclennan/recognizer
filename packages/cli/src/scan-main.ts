@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import {
-  exitOf as coreExitOf,
   type ScanOutcome,
+  ScanOutcomes,
   type ScanRequest,
   scanSync,
 } from "@recognizer/core";
@@ -61,7 +61,7 @@ export function requestFrom(
 }
 
 export function exitOf(outcome: ScanOutcome): number {
-  const exit = coreExitOf(outcome);
+  const exit = ScanOutcomes.of(outcome).exit();
 
   if ("code" in exit) {
     return exit.code;

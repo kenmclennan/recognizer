@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { requestFaults, type ScanRequest } from "../src/index.js";
+import { type ScanRequest, ScanRequests } from "../src/index.js";
 
 function request(overrides: Partial<ScanRequest> = {}): ScanRequest {
   return {
@@ -42,18 +42,18 @@ describe("request checks", () => {
     ];
 
     for (const [overrides, message] of cases) {
-      expect(requestFaults(request(overrides))).toEqual([message]);
+      expect(ScanRequests.of(request(overrides)).faults()).toEqual([message]);
     }
   });
 
   it("refuses a request with a valid sensor and a NUL suite with the one message", () => {
     expect(
-      requestFaults(
+      ScanRequests.of(
         request({
           modules: scope(["a"]),
           sensors: [{ name: "tally", suites: ["a\0b"] }],
         }),
-      ),
+      ).faults(),
     ).toEqual(["a suite name is empty, over 200 characters or holds a NUL"]);
   });
 
@@ -62,18 +62,22 @@ describe("request checks", () => {
       { name: "tally", suites: ["x".repeat(length)] },
     ];
 
-    expect(requestFaults(request({ sensors: sensors(200) }))).toEqual([]);
-    expect(requestFaults(request({ sensors: sensors(201) }))).toHaveLength(1);
+    expect(
+      ScanRequests.of(request({ sensors: sensors(200) })).faults(),
+    ).toEqual([]);
+    expect(
+      ScanRequests.of(request({ sensors: sensors(201) })).faults(),
+    ).toHaveLength(1);
   });
 
   it("accepts a well-formed request", () => {
     expect(
-      requestFaults(
+      ScanRequests.of(
         request({
           modules: scope(["a.py"]),
           sensors: [{ name: "crap", suites: ["unit"] }],
         }),
-      ),
+      ).faults(),
     ).toEqual([]);
   });
 });

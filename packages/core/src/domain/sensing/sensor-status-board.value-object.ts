@@ -1,5 +1,5 @@
 import type { Diagnosis } from "../diagnosis.js";
-import type { SensorRefusal } from "../run/run-history.js";
+import type { SensorRefusal } from "../run/run-history.entity.js";
 import type { SensorFindingsHeader } from "../sensor-findings.js";
 import type { SensorRowState } from "./sensor-row-state.value-object.js";
 import type { SuiteStanding } from "./suite-standing.value-object.js";

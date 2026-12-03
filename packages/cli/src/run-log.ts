@@ -1,8 +1,8 @@
 import {
-  askerOf,
   type EntrySuite,
   type EntryWork,
   type PhaseName,
+  RunAsker,
   type RunKind,
   type SkippedPhase,
 } from "@recognizer/core";
@@ -60,7 +60,7 @@ export function entriesOf(record: RunRecord): RunEntry[] {
 }
 
 export function askedBy(io: Io, by: string | undefined): string {
-  return askerOf(by, io.env("USER"), io.env("LOGNAME"));
+  return RunAsker.of(by, io.env("USER"), io.env("LOGNAME")).name();
 }
 
 export function requireBy(by: string | undefined): void {

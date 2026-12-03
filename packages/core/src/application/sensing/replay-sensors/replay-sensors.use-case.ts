@@ -2,8 +2,7 @@ import type { ConfigRepository } from "../../../domain/configuration/config.repo
 import { InvalidRequest } from "../../../domain/invalid-request.js";
 import type { PhaseRecorder } from "../../../domain/phase-recorder.js";
 import type { Repository } from "../../../domain/repository.js";
-import { EntryOutcome } from "../../../domain/run/entry-outcome.js";
-import type { RunEntry } from "../../../domain/run-record.js";
+import { EntryOutcome } from "../../../domain/run/entry-outcome.value-object.js";
 import type { ScanSink } from "../../../domain/scan-sink.js";
 import type { ScanStaging } from "../../../domain/sensing/scan-staging.port.js";
 import type { SensorCatalog } from "../../../domain/sensing/sensor-catalog.port.js";
@@ -13,6 +12,7 @@ import type {
   Say,
 } from "../../../domain/shared/process.port.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
+import type { RunEntry } from "../../../domain/shared/run-entry.value-object.js";
 import type { SensorPlanningService } from "../services/sensor-planning.service.js";
 import type { SensorResultsService } from "../services/sensor-results.service.js";
 import type { SensorRunService } from "../services/sensor-run.service.js";
@@ -35,6 +35,8 @@ class Collected implements PhaseRecorder {
   entry(_phase: unknown, entry: RunEntry): void {
     this.entries.push(entry);
   }
+
+  timed(): void {}
 
   skip(): void {}
 

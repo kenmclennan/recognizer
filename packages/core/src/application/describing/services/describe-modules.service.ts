@@ -14,7 +14,7 @@ import type {
 import type { ResponsibilitiesRepository } from "../../../domain/describing/responsibilities.repository.js";
 import { InvalidRequest } from "../../../domain/invalid-request.js";
 import { Neighbours } from "../../../domain/neighbours.js";
-import { entryFrom } from "../../../domain/run-log-record.js";
+import { TimedEntry } from "../../../domain/run/run-record.value-object.js";
 import type { DescribeResult } from "../../../domain/scan-event.js";
 import type { Clock } from "../../../domain/shared/clock.port.js";
 
@@ -151,13 +151,13 @@ export class DescribeModulesService {
         }
 
         request.onEntry?.(
-          entryFrom(subject.id, {
+          TimedEntry.of(subject.id, {
             command: filled,
             status: result.started ? result.status : null,
             stderr: result.stderr,
             duration_ms: clock.awake() - began,
             ...(reason === null ? {} : { reason }),
-          }),
+          }).entry(),
         );
       };
 
@@ -202,13 +202,13 @@ export class DescribeModulesService {
             if (subject.hash === null) {
               fail(subject.id, "source could not be read");
               request.onEntry?.(
-                entryFrom(subject.id, {
+                TimedEntry.of(subject.id, {
                   command: [],
                   status: null,
                   stderr: "",
                   duration_ms: 0,
                   reason: "source could not be read",
-                }),
+                }).entry(),
               );
 
               continue;

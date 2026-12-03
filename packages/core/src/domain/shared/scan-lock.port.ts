@@ -1,8 +1,8 @@
 import type { GapRecord } from "../gap.js";
-import type { RunFailure, RunSummary } from "../run-record.js";
 import type { ScanEvent } from "../scan-event.js";
 import type { ScanStatus } from "../scan-status.js";
 import type { RepositoryRoot } from "./repository-root.value-object.js";
+import type { RunFailure, RunSummary } from "./run-entry.value-object.js";
 
 export interface HeldLock {
   readonly startedAt: number;

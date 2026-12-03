@@ -5,8 +5,7 @@ import type {
 } from "../../../domain/findings-repository.js";
 import type { PluginEvent } from "../../../domain/plugin-event.js";
 import type { DeclaredMetric } from "../../../domain/reported-overlay.js";
-import { entryFrom } from "../../../domain/run-log-record.js";
-import type { EntryWork, RunEntry } from "../../../domain/run-record.js";
+import { TimedEntry } from "../../../domain/run/run-record.value-object.js";
 import { MeasuredFiles } from "../../../domain/sensing/measured-files.value-object.js";
 import { RecordedRun } from "../../../domain/sensing/recorded-run.value-object.js";
 import {
@@ -21,6 +20,10 @@ import type {
 import type { Sensors } from "../../../domain/sensing/sensors.port.js";
 import type { SensorFindings } from "../../../domain/sensor-findings.js";
 import type { Clock } from "../../../domain/shared/clock.port.js";
+import type {
+  EntryWork,
+  RunEntry,
+} from "../../../domain/shared/run-entry.value-object.js";
 
 const REPORTING_ENV = { RECOGNIZER_PROTOCOL: "4" };
 
@@ -111,7 +114,7 @@ export class SensorRunService {
       return;
     }
 
-    phase.duration_ms = clock.awake() - senseFrom;
+    recorder.timed(phase, clock.awake() - senseFrom);
   }
 
   private async senseOne(
@@ -263,7 +266,7 @@ export class SensorRunService {
 
     const finished = clock.awake();
     const fixedFrom = run.firstWorked ?? (runsTests === true ? finished : null);
-    const entry = entryFrom(name, {
+    const entry = TimedEntry.of(name, {
       command: run.command,
       status: run.status,
       stderr: run.stderr,
@@ -276,7 +279,7 @@ export class SensorRunService {
       ...(reason === null ? {} : { reason }),
       ...(run.stopped === true ? { stopped: true } : {}),
       ...(diagnosis === undefined ? {} : { diagnosis }),
-    });
+    }).entry();
 
     if (run.stopped === true) {
       sink.say("stderr", `stopped ${name}\n`);

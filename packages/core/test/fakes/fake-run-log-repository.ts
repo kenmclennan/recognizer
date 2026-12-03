@@ -1,28 +1,25 @@
+import type { RepositoryRoot } from "../../src/domain/shared/repository-root.value-object.js";
 import {
   type DescribeLog,
   type FiledRun,
-  isHistoryFileName,
   KILLED_REASON,
   type KilledRun,
-  killedRecord,
-  openScanOf,
-  placedFileName,
+  KilledRunSettlement,
   RUN_LOG_KEEP,
   type RunEntry,
+  RunFileName,
+  RunFileNames,
   RunId,
   type RunKind,
   type RunListing,
+  RunListings,
   type RunLog,
   type RunLogRepository,
   type RunPhase,
   type RunRead,
   type RunRecord,
-  runIdsOf,
-  runListingOf,
   type SkippedPhase,
   type SkippedRun,
-  settledBefore,
-  settledRecord,
 } from "../../src/index.js";
 
 interface Stored {
@@ -87,14 +84,14 @@ export class FakeRunLogRepository implements RunLogRepository {
     this.add(this.openScan(runId, 0));
   }
 
-  record(_root: string, record: RunRecord): string | null {
+  record(_root: RepositoryRoot, record: RunRecord): string | null {
     this.add(record);
 
     return null;
   }
 
   list(
-    _root: string,
+    _root: RepositoryRoot,
     kind?: RunKind,
   ): { runs: RunListing[]; skipped: SkippedRun[] } {
     const runs: RunListing[] = [];
@@ -104,21 +101,21 @@ export class FakeRunLogRepository implements RunLogRepository {
       ...this.invalid.keys(),
     ];
 
-    for (const id of runIdsOf(names, kind)) {
+    for (const id of RunFileNames.of(names).runIds(kind)) {
       const message = this.invalid.get(`${id}.json`);
       const found = this.stored.find((one) => one.name === `${id}.json`);
 
       if (message !== undefined) {
         skipped.push({ id, message });
       } else if (found !== undefined) {
-        runs.push(runListingOf(id, found.record));
+        runs.push(RunListings.of(id, found.record).listing());
       }
     }
 
     return { runs, skipped };
   }
 
-  read(_root: string, id: string): RunRead {
+  read(_root: RepositoryRoot, id: string): RunRead {
     if (!RunId.isValid(id)) {
       return { status: "not-an-id" };
     }
@@ -136,21 +133,21 @@ export class FakeRunLogRepository implements RunLogRepository {
       : { status: "found", run: { id, record: found.record } };
   }
 
-  latest(root: string, kind?: RunKind): RunRead | null {
+  latest(root: RepositoryRoot, kind?: RunKind): RunRead | null {
     const newest = this.list(root, kind).runs[0];
 
     return newest === undefined ? null : this.read(root, newest.id);
   }
 
-  recent(_root: string): { name: string; record: RunRecord }[] {
+  recent(_root: RepositoryRoot): { name: string; record: RunRecord }[] {
     return this.stored
-      .filter((one) => isHistoryFileName(one.name))
+      .filter((one) => RunFileName.of(one.name).isHistory())
       .sort((left, right) => right.name.localeCompare(left.name))
       .slice(0, RUN_LOG_KEEP)
       .map(({ name, record }) => ({ name, record }));
   }
 
-  settleKilled(_root: string, killed: KilledRun): void {
+  settleKilled(_root: RepositoryRoot, killed: KilledRun): void {
     if (this.failSettles > 0) {
       this.failSettles -= 1;
 
@@ -163,16 +160,16 @@ export class FakeRunLogRepository implements RunLogRepository {
       .filter((one) => one.name.endsWith("-scan.json"))
       .sort((left, right) => right.name.localeCompare(left.name))
       .map((one) => ({ file: one.name, record: one.record }));
-    const open = openScanOf(scans, killed);
+    const open = KilledRunSettlement.of(killed).openScanIn(scans);
 
-    if (open === null && settledBefore(scans, killed)) {
+    if (open === null && KilledRunSettlement.of(killed).settledBefore(scans)) {
       return;
     }
 
     const finished = new Date(0).toISOString();
 
     if (open === null) {
-      this.add(killedRecord(killed, finished));
+      this.add(KilledRunSettlement.of(killed).killedRecord(finished));
 
       return;
     }
@@ -180,16 +177,18 @@ export class FakeRunLogRepository implements RunLogRepository {
     const stored = this.stored.find((one) => one.name === open.file);
 
     if (stored !== undefined) {
-      stored.record = settledRecord(open.record, killed, finished);
+      stored.record = KilledRunSettlement.of(killed).settledRecord(
+        open.record,
+        finished,
+      );
     }
   }
 
   private add(record: RunRecord): Stored {
-    const name = placedFileName(
-      new Set(this.stored.map((one) => one.name)),
+    const name = RunFileNames.of(this.stored.map((one) => one.name)).placed(
       Date.parse(record.started),
       record.kind,
-    );
+    ).text;
     const stored = { name, record };
 
     this.stored.push(stored);
@@ -213,7 +212,7 @@ export class FakeRunLogRepository implements RunLogRepository {
   }
 
   openDescribe(
-    _root: string,
+    _root: RepositoryRoot,
     startedAt: number,
     by: string | undefined,
     invocation: string[],
@@ -254,7 +253,7 @@ export class FakeRunLogRepository implements RunLogRepository {
   }
 
   open(
-    _root?: string,
+    _root?: RepositoryRoot,
     startedAt?: number,
     _by?: string,
     _invocation?: string[],

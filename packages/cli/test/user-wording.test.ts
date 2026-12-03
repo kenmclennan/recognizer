@@ -307,7 +307,7 @@ describe("user wording", () => {
 
   it("the source walk reaches core's source", () => {
     expect(sourceFiles()).toContain(
-      join(REPO, "packages/core/src/domain/run/scan-request.ts"),
+      join(REPO, "packages/core/src/domain/run/scan-request.value-object.ts"),
     );
   });
 

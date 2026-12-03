@@ -1,10 +1,4 @@
-import {
-  backstopStep,
-  decideStop,
-  leadsOwnGroup,
-  type StopFacts,
-  type StopOwner,
-} from "@recognizer/core";
+import { StopDecision, type StopFacts, type StopOwner } from "@recognizer/core";
 import { ActiveRunAdapter } from "../adapters/filesystem/active-run-adapter.js";
 import type { Io } from "../cli.js";
 import type { ScanRunRecord } from "../scan-marker.js";
@@ -55,7 +49,7 @@ export function stopMarkerProcess(
     return;
   }
 
-  const action = decideStop(run, factsOf(io, run), owner);
+  const action = StopDecision.of(factsOf(io, run)).decide(run, owner);
 
   if (action === "none") {
     return;
@@ -84,12 +78,11 @@ function holdBackstop(
 
   const check = () => {
     const now = new ActiveRunAdapter(io).current(repository);
-    const step = backstopStep(
+    const step = StopDecision.of(factsOf(io, run)).backstopStep(
       run,
       now,
       waited,
       backstopMs,
-      leadsOwnGroup(run, factsOf(io, run)),
     );
 
     if (step !== "wait") {

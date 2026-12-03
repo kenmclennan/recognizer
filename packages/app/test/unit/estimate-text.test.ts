@@ -2,10 +2,10 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  estimateParts,
+  Estimate,
   type NamedRunRecord,
   type PartSpec,
-  scanHistory,
+  type ScanHistory,
 } from "recognizer";
 import { describe, expect, it } from "vitest";
 import {
@@ -40,13 +40,14 @@ function named(files: { name: string; text: string }[]): NamedRunRecord[] {
 }
 
 const historyOf = (files: { name: string; text: string }[]) =>
-  scanHistory(named(files));
+  Estimate.fromRecords(named(files)).history;
 const partsOf = (
-  history: ReturnType<typeof scanHistory>,
+  history: ScanHistory,
   run: PlannedRun,
   rows: PartSpec[],
-  work?: Parameters<typeof estimateParts>[3],
-) => estimateParts(history, { intent: run.plan, work: run.work }, rows, work);
+  work?: Parameters<Estimate["parts"]>[2],
+) =>
+  Estimate.of(history).parts({ intent: run.plan, work: run.work }, rows, work);
 
 function entry(one: {
   name: string;

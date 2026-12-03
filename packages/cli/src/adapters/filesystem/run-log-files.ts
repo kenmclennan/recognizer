@@ -3,14 +3,11 @@ import {
   type RunEntry as CoreRunEntry,
   type RunPhase as CoreRunPhase,
   type RunRecord as CoreRunRecord,
-  expiredFileNames,
-  finishedRecord,
-  phasedRecord,
-  placedFileName,
   RepositoryRoot,
+  RunFileNames,
   RunId,
   type RunKind,
-  runningRecord,
+  RunRecords,
   type SkippedPhase,
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
@@ -38,16 +35,15 @@ export function placeRunLog(io: Io, root: string, record: RunRecord): string {
     existing = [];
   }
 
-  const name = placedFileName(
-    new Set(existing),
+  const name = RunFileNames.of(existing).placed(
     Date.parse(record.started),
     record.kind,
-  );
+  ).text;
   const file = join(directory, name);
 
   writeAtomic(io, file, record);
 
-  for (const expired of expiredFileNames([...existing, name])) {
+  for (const expired of RunFileNames.of([...existing, name]).expired()) {
     io.remove(join(directory, expired));
   }
 
@@ -146,7 +142,7 @@ export function openPhasedRunLog(
     finishedAt: number | null,
     rest: { refused?: boolean; stopped?: boolean } = {},
   ) =>
-    phasedRecord({
+    RunRecords.phased({
       startedAt,
       finishedAt,
       by: asker,
@@ -155,7 +151,7 @@ export function openPhasedRunLog(
       skipped,
       ...rest,
       ...(runId === undefined ? {} : { runId }),
-    });
+    }).record;
 
   write(record([], null));
 
@@ -183,12 +179,18 @@ export function openRunLog(
   const { write } = openWriter(io, root);
   const asker = askedBy(io, by);
   const running = (entries: CoreRunEntry[]) =>
-    runningRecord({ kind, startedAt, by: asker, arguments: argv, entries });
+    RunRecords.running({
+      kind,
+      startedAt,
+      by: asker,
+      arguments: argv,
+      entries,
+    }).record;
   const finished = (
     entries: CoreRunEntry[],
     rest: { crashed?: boolean; stopped?: boolean },
   ) =>
-    finishedRecord({
+    RunRecords.finished({
       kind,
       startedAt,
       finishedAt: io.now(),
@@ -196,7 +198,7 @@ export function openRunLog(
       arguments: argv,
       entries,
       ...rest,
-    });
+    }).record;
 
   write(running([]));
 

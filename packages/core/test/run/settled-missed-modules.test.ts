@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   type LiveRowFacts,
   type MissedModules,
-  settledMissedModules,
+  SettledMissedModules,
 } from "../../src/index.js";
 
 const MISSED: MissedModules[] = [
@@ -20,7 +20,9 @@ function factsOf(over: Partial<LiveRowFacts> | { run: unknown }): LiveRowFacts {
 
 describe("a row's missed modules", () => {
   it("keeps every entry when no row is running or failed", () => {
-    expect(settledMissedModules(MISSED, factsOf({}))).toEqual(MISSED);
+    expect(SettledMissedModules.of(factsOf({})).settled(MISSED)).toEqual(
+      MISSED,
+    );
   });
 
   it("drops an entry whose row failed in the last run", () => {
@@ -33,12 +35,14 @@ describe("a row's missed modules", () => {
       },
     });
 
-    expect(settledMissedModules(MISSED, facts)).toEqual([MISSED[1]]);
+    expect(SettledMissedModules.of(facts).settled(MISSED)).toEqual([MISSED[1]]);
   });
 
   it("drops an entry whose stored report failed", () => {
     expect(
-      settledMissedModules(MISSED, factsOf({ rows: { mutation: "failed" } })),
+      SettledMissedModules.of(
+        factsOf({ rows: { mutation: "failed" } }),
+      ).settled(MISSED),
     ).toEqual([MISSED[1]]);
   });
 
@@ -47,7 +51,7 @@ describe("a row's missed modules", () => {
       run: { plugins: [plugin("structure", "running")] },
     });
 
-    expect(settledMissedModules(MISSED, facts)).toEqual([MISSED[0]]);
+    expect(SettledMissedModules.of(facts).settled(MISSED)).toEqual([MISSED[0]]);
   });
 
   it("drops an entry whose row is queued", () => {
@@ -55,7 +59,7 @@ describe("a row's missed modules", () => {
       run: { plugins: [plugin("mutation", "queued")] },
     });
 
-    expect(settledMissedModules(MISSED, facts)).toEqual([MISSED[1]]);
+    expect(SettledMissedModules.of(facts).settled(MISSED)).toEqual([MISSED[1]]);
   });
 
   it("drops an entry whose row failed in the current run", () => {
@@ -63,7 +67,7 @@ describe("a row's missed modules", () => {
       run: { plugins: [plugin("mutation", "failed")] },
     });
 
-    expect(settledMissedModules(MISSED, facts)).toEqual([MISSED[1]]);
+    expect(SettledMissedModules.of(facts).settled(MISSED)).toEqual([MISSED[1]]);
   });
 
   it("keeps an entry whose row finished in the current run", () => {
@@ -71,6 +75,6 @@ describe("a row's missed modules", () => {
       run: { plugins: [plugin("mutation", "finished")] },
     });
 
-    expect(settledMissedModules(MISSED, facts)).toEqual(MISSED);
+    expect(SettledMissedModules.of(facts).settled(MISSED)).toEqual(MISSED);
   });
 });
