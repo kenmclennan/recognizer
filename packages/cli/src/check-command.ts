@@ -13,12 +13,12 @@ import {
   type ReportedViolation,
   type ReportedWarning,
   RepositoryRoot,
-  ruleText,
   ScanLocation,
   SensingServices,
   SensorResultsWiring,
   type SensorStatus,
   UncheckedKinds,
+  ViolatedRuleText,
   type Violation,
 } from "@recognizer/core";
 import { BaselineAdapter } from "./adapters/filesystem/baseline-adapter.js";
@@ -147,7 +147,7 @@ function ruleLine({ violation, grown }: GrownViolation): string {
     .join("; ");
   const grew = grown ? " (grew an existing violation)" : "";
 
-  return `${violation.file}: ${ruleText(violation.rule)} - ${imports}${grew}`;
+  return `${violation.file}: ${new ViolatedRuleText(violation.rule).text()} - ${imports}${grew}`;
 }
 
 const TEST_FILE_LINES_SHOWN = 10;

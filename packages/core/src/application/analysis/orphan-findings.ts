@@ -1,14 +1,15 @@
 import { isEntryPoint } from "../../domain/analysis/entry-points.js";
 import type { LanguageBehaviour } from "../../domain/analysis/language-behaviour.value-object.js";
+import { PolicyCheck } from "../../domain/analysis/policy-check.value-object.js";
+import { PolicyRule } from "../../domain/analysis/policy-rule.value-object.js";
 import {
   libraryApiHint,
   testImportersOf,
   testOnlySummary,
 } from "../../domain/analysis/test-importers.js";
+import { Warning } from "../../domain/analysis/warning.entity.js";
 import { Library } from "../../domain/dependency.js";
-import { PolicyRule } from "../../domain/policy-rule.js";
 import type { Repository } from "../../domain/repository.js";
-import { Warning } from "../../domain/warning.js";
 
 function compare(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
@@ -72,7 +73,10 @@ export function orphanWarnings(
   entryAnnotations: string[],
   behaviour: LanguageBehaviour,
 ): Warning[] {
-  const { ids, edges, declarations } = repository.graphKeeping(policy);
+  const { ids, edges, declarations } = new PolicyCheck(
+    repository,
+    policy,
+  ).keptGraph();
   const linked = new Set(
     repository.files
       .filter((file) => behaviour.linksSupertypes(file.language))

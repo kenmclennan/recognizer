@@ -11,10 +11,9 @@ import {
   type DescribeAsk,
   type DescribeHalt,
   type DescriptionLines,
-  findingsHeader,
-  groupsOf,
+  FindingGrouping,
+  FindingsTally,
   Neighbours,
-  ownerOf,
   Repository,
   RepositoryRoot,
   View,
@@ -22,7 +21,6 @@ import {
   type ViewFields,
   ViewName,
   ViewRange,
-  withEmptyGroups,
 } from "@recognizer/core";
 import type {
   Config,
@@ -811,7 +809,9 @@ export function showExplorer(
       },
       walkFindings(delta) {
         const next = walkFindings(
-          groupsOf(allFindings, catalog).flatMap((group) => group.rows),
+          new FindingGrouping(catalog)
+            .groupsOf(allFindings)
+            .flatMap((group) => group.rows),
           orientedFinding,
           delta,
         );
@@ -2894,9 +2894,9 @@ export function showExplorer(
       return;
     }
 
-    const group = groupsOf(allFindings, catalog).find((one) =>
-      one.rows.some((inner) => inner.id === id),
-    );
+    const group = new FindingGrouping(catalog)
+      .groupsOf(allFindings)
+      .find((one) => one.rows.some((inner) => inner.id === id));
 
     if (group !== undefined) {
       openGroups.add(group.key);
@@ -4863,7 +4863,7 @@ export function showExplorer(
     const shownFindings = scoped
       ? scopedRows(allFindings, scopeOf(modules.opened()))
       : allFindings;
-    const groups = groupsOf(shownFindings, catalog);
+    const groups = new FindingGrouping(catalog).groupsOf(shownFindings);
 
     const findingsFresh = scanModel(scoped).freshness;
     const everyChanged =
@@ -4874,7 +4874,9 @@ export function showExplorer(
       findingsFresh.group(sensor) === "none-yet";
     const shownGroups = everyChanged
       ? []
-      : withEmptyGroups(groups, noneYet, catalog);
+      : new FindingGrouping(catalog).withEmptyGroups(groups, (group) =>
+          noneYet(group.sensor),
+        );
     const hiddenIn = scoped
       ? scopedRows(hiddenRows, scopeOf(modules.opened()))
       : hiddenRows;
@@ -4925,7 +4927,7 @@ export function showExplorer(
         caption: scopeCaption(savedView(), modules.count()),
         on: findingsOnlyView,
       },
-      header: findingsHeader(shownFindings),
+      header: new FindingsTally(shownFindings).header(),
       freshness:
         findingsLine === null
           ? null
@@ -4946,7 +4948,7 @@ export function showExplorer(
           ? group.rows.map((row) => cardOf(row, catalog))
           : [],
         none:
-          group.rows.length === 0 || noneYet(ownerOf(catalog, group.key) ?? ""),
+          group.rows.length === 0 || noneYet(catalog.sensorOf(group.key) ?? ""),
       })),
       active: orientedFinding,
       absent: (module) => !boxPresent(module),
@@ -5235,7 +5237,7 @@ export function showExplorer(
         none: findings.shownGroups.map(
           (group) =>
             group.rows.length === 0 ||
-            findings.noneYet(ownerOf(catalog, group.key) ?? ""),
+            findings.noneYet(catalog.sensorOf(group.key) ?? ""),
         ),
         everyChanged: findings.everyChanged,
         empty: findingsEmpty(findings),
@@ -5367,7 +5369,9 @@ export function showExplorer(
         );
       },
       noteKept: (focus) => keepsNoteFocus(selection, focus),
-      groupKeys: new Set(groupsOf(allFindings, catalog).map((g) => g.key)),
+      groupKeys: new Set(
+        new FindingGrouping(catalog).groupsOf(allFindings).map((g) => g.key),
+      ),
       capacity: trailCapacity(),
     });
 

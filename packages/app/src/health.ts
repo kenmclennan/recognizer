@@ -7,8 +7,7 @@ import {
   type FindingNote,
   type PolicyProblem,
   PolicyProblems,
-  ruleText,
-  violationText,
+  ViolatedRuleText,
 } from "recognizer";
 import type { Loaded } from "./scan-loading";
 import type { FolderNode, TreeNode } from "./tree-model";
@@ -23,7 +22,7 @@ export type Health = {
   disc: (id: string) => Disc;
   folderDisc: (path: string) => Disc;
   lines: (id: string) => string[];
-  findings: (id: string) => FindingNote[];
+  findings: (id: string) => readonly FindingNote[];
   selections: SelectionStandings;
   notices: string[];
   policyProblems: PolicyProblem[];
@@ -34,7 +33,7 @@ export type NodeHealth = { disc: Disc; hover: string };
 const MAX_HOVER_LINES = 10;
 
 export function violationLine(violation: Violation): string {
-  return `violation: ${violationText(violation)} (${ruleText(violation.rule)})`;
+  return `violation: ${violation.text()} (${new ViolatedRuleText(violation.rule).text()})`;
 }
 
 export function computeHealth(

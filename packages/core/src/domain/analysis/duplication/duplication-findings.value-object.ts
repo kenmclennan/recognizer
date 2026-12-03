@@ -1,5 +1,5 @@
 import type { DuplicationSettings } from "../../duplication-settings.js";
-import { Warning } from "../../warning.js";
+import { Warning } from "../warning.entity.js";
 import { CodePointText } from "./code-point-text.value-object.js";
 import {
   DuplicationFamily,

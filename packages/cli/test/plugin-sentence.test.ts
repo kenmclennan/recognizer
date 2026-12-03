@@ -1,7 +1,7 @@
 import {
   type FindingEntry,
   FindingSentence,
-  matchKind,
+  KindPattern,
   type Sentence,
   type SentenceRecord,
 } from "@recognizer/core";
@@ -35,14 +35,18 @@ function record(kind: string, evidence: Record<string, unknown>) {
   return { kind, summary: "the summary", evidence };
 }
 
-describe("matchKind", () => {
+describe("KindPattern.match", () => {
   it("binds a placeholder segment and rejects a different shape", () => {
-    expect(matchKind("thresholds.<metric>", "thresholds.churn")).toEqual({
+    expect(
+      new KindPattern("thresholds.<metric>").match("thresholds.churn"),
+    ).toEqual({
       metric: "churn",
     });
-    expect(matchKind("crap", "crap")).toEqual({});
-    expect(matchKind("crap", "mutation")).toBeNull();
-    expect(matchKind("thresholds.<metric>", "thresholds")).toBeNull();
+    expect(new KindPattern("crap").match("crap")).toEqual({});
+    expect(new KindPattern("crap").match("mutation")).toBeNull();
+    expect(
+      new KindPattern("thresholds.<metric>").match("thresholds"),
+    ).toBeNull();
   });
 });
 

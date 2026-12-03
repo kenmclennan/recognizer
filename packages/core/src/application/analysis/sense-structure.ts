@@ -1,9 +1,13 @@
+import { Finding } from "../../domain/analysis/finding.entity.js";
 import type { LanguageBehaviour } from "../../domain/analysis/language-behaviour.value-object.js";
+import { PolicyCheck } from "../../domain/analysis/policy-check.value-object.js";
+import type {
+  PolicyRule,
+  ViolatedRule,
+} from "../../domain/analysis/policy-rule.value-object.js";
 import { UnknownLanguageFiles } from "../../domain/analysis/unknown-language-files.value-object.js";
-import { Finding } from "../../domain/finding.js";
-import { violationText } from "../../domain/finding-text.js";
+import type { Warning } from "../../domain/analysis/warning.entity.js";
 import { ViolationId } from "../../domain/history/violation-id.value-object.js";
-import type { PolicyRule, ViolatedRule } from "../../domain/policy-rule.js";
 import { principleOf } from "../../domain/principles.js";
 import type { Repository } from "../../domain/repository.js";
 import { MeasuredFiles } from "../../domain/sensing/measured-files.value-object.js";
@@ -12,7 +16,6 @@ import {
   STRUCTURE_SENSOR_VERSION,
   type StructureSettings,
 } from "../../domain/structure-settings.js";
-import type { Warning } from "../../domain/warning.js";
 import { longFunctionWarnings } from "./long-function-findings.js";
 import { type FolderMetrics, measureFolders } from "./measure-folders.js";
 import { type ModuleMetrics, measureModules } from "./measure-modules.js";
@@ -42,7 +45,7 @@ export function measuredModules(
   repository: Repository,
   policy: readonly PolicyRule[] | null,
 ): Set<string> {
-  return new Set(repository.graphKeeping(policy).ids);
+  return new Set(new PolicyCheck(repository, policy).keptGraph().ids);
 }
 
 export function violationPrinciple(rules: readonly ViolatedRule[]): string {
@@ -83,14 +86,14 @@ export function senseStructure(
   };
 
   if (policy !== null) {
-    for (const violation of repository.violations(policy)) {
+    for (const violation of new PolicyCheck(repository, policy).violations()) {
       addFinding(
         Finding.stored({
           id: ViolationId.ofViolation(violation).value,
           kind: "rule-violation",
           severity: "violation",
           ...principleOf(violationPrinciple([violation.rule])),
-          summary: violationText(violation),
+          summary: violation.text(),
           files: [violation.file],
           dependencies: violation.dependencies.map((one) => ({
             from: violation.file,
@@ -109,7 +112,10 @@ export function senseStructure(
   metrics.push(...analysis.metrics);
 
   if (settings.warnings.cycle) {
-    for (const warning of repository.cycleWarnings(policy ?? [])) {
+    for (const warning of new PolicyCheck(
+      repository,
+      policy ?? [],
+    ).cycleWarnings()) {
       addWarning(warning);
     }
   }

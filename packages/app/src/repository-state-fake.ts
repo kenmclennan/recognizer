@@ -1,10 +1,10 @@
 import {
-  emptySelectionStandings,
   type HealthDisc,
   type ModuleStanding,
   type PluginResults,
   type RepositoryState,
   type SelectionStandings,
+  SelectionTally,
 } from "@recognizer/core";
 import type {
   RepositoryStateItem,
@@ -43,7 +43,7 @@ export function fakeRepositoryState(
   const cleared: string[] = [];
   let standings: Record<string, ModuleStanding> = {};
   let folders: Record<string, HealthDisc> = {};
-  let selections: SelectionStandings = emptySelectionStandings();
+  let selections: SelectionStandings = new SelectionTally().standings();
   let latest = initial;
 
   return {

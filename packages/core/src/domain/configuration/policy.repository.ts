@@ -1,4 +1,4 @@
-import type { PolicyRule } from "../policy-rule.js";
+import type { PolicyRule } from "../analysis/policy-rule.value-object.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
 import type { PolicyFile } from "./policy-file.entity.js";
 import type { PolicyPath } from "./policy-path.value-object.js";

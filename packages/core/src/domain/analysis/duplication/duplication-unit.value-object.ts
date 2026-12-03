@@ -1,4 +1,4 @@
-import type { FindingMember } from "../../finding.js";
+import type { FindingMember } from "../finding.entity.js";
 import type { CachedUnit } from "../unit-cache.value-object.js";
 import { FunctionIdentities } from "./function-identities.value-object.js";
 

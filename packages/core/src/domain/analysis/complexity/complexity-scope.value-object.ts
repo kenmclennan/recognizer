@@ -1,8 +1,6 @@
-import type { PolicyRule } from "../../policy-rule.js";
 import type { Repository } from "../../repository.js";
 import type { Say } from "../../shared/process.port.js";
 import type { RepositoryRoot } from "../../shared/repository-root.value-object.js";
-import type { Warning } from "../../warning.js";
 import { GrammarCatalogue } from "../duplication/grammar-catalogue.value-object.js";
 import type {
   Grammar,
@@ -11,7 +9,10 @@ import type {
 import { SourceFileName } from "../duplication/source-file-name.value-object.js";
 import type { SyntaxParser } from "../duplication/syntax.port.js";
 import type { LanguageBehaviour } from "../language-behaviour.value-object.js";
+import { PolicyCheck } from "../policy-check.value-object.js";
+import type { PolicyRule } from "../policy-rule.value-object.js";
 import type { SourceFiles } from "../source-files.port.js";
+import type { Warning } from "../warning.entity.js";
 import type { ComplexityLimit } from "./complexity-limit.value-object.js";
 import { ComplexityMeasure } from "./complexity-measure.value-object.js";
 import { ModuleSource } from "./module-source.value-object.js";
@@ -56,7 +57,7 @@ export class ComplexityScope {
     root: RepositoryRoot,
     say: Say,
   ): Generator<ModuleSource> {
-    const { ids } = this.repository.graphKeeping(this.policy);
+    const { ids } = new PolicyCheck(this.repository, this.policy).keptGraph();
     const catalogue = new GrammarCatalogue(this.rules);
 
     for (const module of this.repository.files) {

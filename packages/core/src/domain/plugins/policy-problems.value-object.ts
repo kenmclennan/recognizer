@@ -1,5 +1,5 @@
+import { PolicyRule } from "../analysis/policy-rule.value-object.js";
 import { compileGlob } from "../glob.js";
-import { PolicyRule } from "../policy-rule.js";
 import type { Repository } from "../repository.js";
 
 export interface PolicyProblem {

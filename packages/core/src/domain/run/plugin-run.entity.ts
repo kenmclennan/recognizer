@@ -1,4 +1,4 @@
-import type { Diagnosis } from "../diagnosis.js";
+import type { Diagnosis } from "../analysis/diagnosis.value-object.js";
 import { InvalidEntity } from "../invalid-entity.js";
 
 export type PluginRunState =

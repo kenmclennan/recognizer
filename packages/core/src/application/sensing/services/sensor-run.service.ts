@@ -1,10 +1,10 @@
+import type { Diagnosis } from "../../../domain/analysis/diagnosis.value-object.js";
 import type {
   FindingsRepository,
   SettleEnding,
 } from "../../../domain/analysis/findings.repository.js";
-import type { Diagnosis } from "../../../domain/diagnosis.js";
+import type { DeclaredMetric } from "../../../domain/analysis/reported-overlay.value-object.js";
 import type { PluginEvent } from "../../../domain/plugins/plugin-event.event.js";
-import type { DeclaredMetric } from "../../../domain/reported-overlay.js";
 import { TimedEntry } from "../../../domain/run/run-record.value-object.js";
 import { MeasuredFiles } from "../../../domain/sensing/measured-files.value-object.js";
 import { RecordedRun } from "../../../domain/sensing/recorded-run.value-object.js";

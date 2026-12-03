@@ -90,14 +90,9 @@ packages/core/src/domain/analysis/entry-points.ts: no domain role suffix
 packages/core/src/domain/analysis/stored-structure.ts: no domain role suffix
 packages/core/src/domain/analysis/test-importers.ts: no domain role suffix
 packages/core/src/domain/dependency.ts: no domain role suffix
-packages/core/src/domain/diagnosis.ts: no domain role suffix
 packages/core/src/domain/duplication-settings.ts: no domain role suffix
 packages/core/src/domain/extraction.ts: no domain role suffix
 packages/core/src/domain/file.ts: no domain role suffix
-packages/core/src/domain/finding-groups.ts: no domain role suffix
-packages/core/src/domain/finding-order.ts: no domain role suffix
-packages/core/src/domain/finding-text.ts: no domain role suffix
-packages/core/src/domain/finding.ts: no domain role suffix
 packages/core/src/domain/folder.ts: no domain role suffix
 packages/core/src/domain/function-length.ts: no domain role suffix
 packages/core/src/domain/glob.ts: no domain role suffix
@@ -107,13 +102,9 @@ packages/core/src/domain/language-detection.ts: no domain role suffix
 packages/core/src/domain/language-rule.ts: no domain role suffix
 packages/core/src/domain/language.ts: no domain role suffix
 packages/core/src/domain/member.ts: no domain role suffix
-packages/core/src/domain/module-standing.ts: no domain role suffix
 packages/core/src/domain/neighbours.ts: no domain role suffix
-packages/core/src/domain/overlay-rules.ts: no domain role suffix
 packages/core/src/domain/path.ts: no domain role suffix
-packages/core/src/domain/policy-rule.ts: no domain role suffix
 packages/core/src/domain/principles.ts: no domain role suffix
-packages/core/src/domain/reported-overlay.ts: no domain role suffix
 packages/core/src/domain/repository-text.ts: no domain role suffix
 packages/core/src/domain/repository.ts: no domain role suffix
 packages/core/src/domain/request-refused.ts: no domain role suffix
@@ -121,5 +112,3 @@ packages/core/src/domain/sealed-hierarchy.ts: no domain role suffix
 packages/core/src/domain/strong-components.ts: no domain role suffix
 packages/core/src/domain/structure-repository.ts: no domain role suffix
 packages/core/src/domain/structure-settings.ts: no domain role suffix
-packages/core/src/domain/violation.ts: no domain role suffix
-packages/core/src/domain/warning.ts: no domain role suffix

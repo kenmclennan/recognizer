@@ -37,7 +37,7 @@ describe("library load without code generation", () => {
     expect(result.stdout).not.toContain("resolveView");
     expect(result.stdout).toContain("validateResponsibilities");
     expect(result.stdout).toContain("DescriberRef");
-    expect(result.stdout).toContain("findingsByModuleFrom");
+    expect(result.stdout).toContain("FindingNotes");
     expect(result.stdout).not.toContain("freshScans");
   });
 
@@ -83,8 +83,8 @@ describe("library load without code generation", () => {
       const translator = await import(${JSON.stringify(join(DIST, "adapters/filesystem/scan-translator.js"))});
       const scan = translator.readRepository([{ language: "python", document: JSON.parse(readFileSync(${JSON.stringify(join(FIXTURE, "scan.json"))}, "utf8")) }]);
       const parsed = policy.parsePolicy(readFileSync(${JSON.stringify(join(FIXTURE, ".recognizer/policy.yaml"))}, "utf8"));
-      const violations = scan.violations(parsed);
-      const warnings = scan.cycleWarnings(parsed);
+      const violations = new core.PolicyCheck(scan, parsed).violations();
+      const warnings = new core.PolicyCheck(scan, parsed).cycleWarnings();
       console.log(JSON.stringify({ violations: violations.length, warnings: warnings.length }));
     `;
     const result = noEval(script);

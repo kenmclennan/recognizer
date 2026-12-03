@@ -1,4 +1,4 @@
-import type { Warning } from "../../warning.js";
+import type { Warning } from "../warning.entity.js";
 import { CodePointText } from "./code-point-text.value-object.js";
 
 export class RankedFindings {

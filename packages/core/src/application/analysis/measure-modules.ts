@@ -1,5 +1,6 @@
+import { PolicyCheck } from "../../domain/analysis/policy-check.value-object.js";
+import type { PolicyRule } from "../../domain/analysis/policy-rule.value-object.js";
 import { Library } from "../../domain/dependency.js";
-import type { PolicyRule } from "../../domain/policy-rule.js";
 import type { Repository } from "../../domain/repository.js";
 
 export interface ModuleMetrics {
@@ -23,7 +24,7 @@ export function measureModules(
   repository: Repository,
   policy: readonly PolicyRule[] | null = null,
 ): ModuleAnalysis {
-  const { edges, ids } = repository.graphKeeping(policy);
+  const { edges, ids } = new PolicyCheck(repository, policy).keptGraph();
   const kinds = new Map<string, ModuleMetrics["kind"]>();
 
   for (const file of repository.files) {

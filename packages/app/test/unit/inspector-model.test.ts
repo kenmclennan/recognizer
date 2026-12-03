@@ -4,10 +4,10 @@ import { fileURLToPath } from "node:url";
 import {
   Dependency,
   type DependencyFields,
-  emptySelectionStandings,
   Finding,
   Folder,
   type Repository,
+  SelectionTally,
 } from "@recognizer/core";
 import { parseConfig } from "recognizer";
 import { describe, expect, it } from "vitest";
@@ -890,7 +890,7 @@ describe("findings", () => {
       group: { severity: "violation" },
     });
     expect(
-      (rows[0] as { group: { rows: FindingRow[] } }).group.rows.map(
+      (rows[0] as { group: { rows: readonly FindingRow[] } }).group.rows.map(
         (row) => row.summary,
       ),
     ).toEqual(["v", "w"]);
@@ -911,7 +911,7 @@ describe("findings", () => {
     const loaded = fixtureScan("check", "scan.json", CURRENT);
     const modules = loaded.repository.files.map((one) => one.path);
     const health = computeHealth({
-      selections: emptySelectionStandings(),
+      selections: new SelectionTally().standings(),
       repository: loaded.repository,
       policy: null,
       findings: [secondSensorDocument("shop/main.py")],
@@ -997,9 +997,9 @@ describe("findings", () => {
       open: false,
     });
     expect(
-      (content.rows[0] as { group: { rows: FindingRow[] } }).group.rows.map(
-        (row) => row.module,
-      ),
+      (
+        content.rows[0] as { group: { rows: readonly FindingRow[] } }
+      ).group.rows.map((row) => row.module),
     ).toEqual(["d/a.py", "d/sub/b.py"]);
     expect(content.tabs?.[2]?.label).toBe("Findings 2");
   });
@@ -1012,7 +1012,7 @@ describe("findings", () => {
         findingRows: (id) => (id.startsWith("d/") ? [violationRow] : []),
       }),
     );
-    const group = content.rows[0] as { group: { rows: FindingRow[] } };
+    const group = content.rows[0] as { group: { rows: readonly FindingRow[] } };
 
     expect(group.group.rows).toHaveLength(1);
   });

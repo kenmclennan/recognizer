@@ -1,5 +1,5 @@
-import type { TestImporter } from "../finding.js";
 import type { Repository } from "../repository.js";
+import type { TestImporter } from "./finding.entity.js";
 
 export const SUMMARY_TEST_FILES = 3;
 

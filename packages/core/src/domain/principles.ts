@@ -1,4 +1,9 @@
-import type { Citation } from "./finding.js";
+export interface Citation {
+  readonly author: string;
+  readonly work: string;
+  readonly year: number;
+  readonly locator?: string;
+}
 
 export interface Principle {
   id: string;

@@ -1,7 +1,7 @@
 import {
   Finding,
-  findingsHeader,
-  groupsOf,
+  FindingGrouping,
+  FindingsTally,
   type SensorFindings,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
@@ -79,16 +79,15 @@ describe("counts over the shown findings only", () => {
   const shown = scopedRows(rows, view);
 
   it("counts the header over the shown findings", () => {
-    expect(findingsHeader(rows)).toBe("1 violation, 3 warnings");
-    expect(findingsHeader(shown)).toBe("1 violation, 1 warning");
+    expect(new FindingsTally(rows).header()).toBe("1 violation, 3 warnings");
+    expect(new FindingsTally(shown).header()).toBe("1 violation, 1 warning");
   });
 
   it("counts each group over the shown findings and hides an emptied group", () => {
     expect(
-      groupsOf(shown, structureCatalog()).map((group) => [
-        group.name,
-        group.rows.length,
-      ]),
+      new FindingGrouping(structureCatalog())
+        .groupsOf(shown)
+        .map((group) => [group.name, group.rows.length]),
     ).toEqual([
       ["Breaks the policy", 1],
       ["Orphan", 1],

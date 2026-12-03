@@ -4,8 +4,8 @@ import {
   DiscoverPluginsUseCase,
   type FileKind,
   type FindingNote,
+  FindingNotes,
   FindMatchesUseCase,
-  findingsByModuleFrom,
   ListModulesUseCase,
   MemberTokens,
   MODULE_SORTS,
@@ -79,13 +79,13 @@ function resultsOf(loaded: Loaded, io: Io): SensorResults {
 }
 
 function findingsOf(loaded: Loaded, io: Io): Map<string, FindingNote[]> {
-  return findingsByModuleFrom(
+  return new FindingNotes(
     resultsOf(loaded, io).documents,
     PublishedPrinciples.of(
       new DiscoverPluginsUseCase(manifestPorts(io)).discover(["sensor"])
         .plugins,
     ).merged(),
-  );
+  ).byModule();
 }
 
 function measuredFields(results: SensorResults) {

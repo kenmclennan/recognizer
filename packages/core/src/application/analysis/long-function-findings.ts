@@ -1,9 +1,10 @@
 import type { LanguageBehaviour } from "../../domain/analysis/language-behaviour.value-object.js";
+import { PolicyCheck } from "../../domain/analysis/policy-check.value-object.js";
+import type { PolicyRule } from "../../domain/analysis/policy-rule.value-object.js";
+import { Warning } from "../../domain/analysis/warning.entity.js";
 import { LONG_FUNCTION, measuredLength } from "../../domain/function-length.js";
 import type { Member } from "../../domain/member.js";
-import type { PolicyRule } from "../../domain/policy-rule.js";
 import type { Repository } from "../../domain/repository.js";
-import { Warning } from "../../domain/warning.js";
 
 function compare(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
@@ -50,7 +51,7 @@ export function functionLengths(
   behaviour: LanguageBehaviour,
 ): Record<string, number> {
   const lengths: Record<string, number> = {};
-  const { ids } = repository.graphKeeping(policy);
+  const { ids } = new PolicyCheck(repository, policy).keptGraph();
 
   for (const file of repository.files) {
     if (!ids.has(file.path) || behaviour.isTestFile(file.path)) {
@@ -79,7 +80,7 @@ export function longFunctionWarnings(
   behaviour: LanguageBehaviour,
   limit: number = LONG_FUNCTION,
 ): Warning[] {
-  const { ids } = repository.graphKeeping(policy);
+  const { ids } = new PolicyCheck(repository, policy).keptGraph();
   const findings: Warning[] = [];
 
   for (const module of repository.files) {

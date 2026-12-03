@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PolicyRule } from "../../src/index.js";
+import { PolicyCheck, PolicyRule } from "../../src/index.js";
 import { edge, repositoryWith } from "../fakes/dependency-of.js";
 
 const forbid = (pattern: string, from: string, to: string): PolicyRule =>
@@ -21,9 +21,9 @@ describe("Repository.violations", () => {
       ],
     );
 
-    const found = repository.violations([
+    const found = new PolicyCheck(repository, [
       forbid("a/** -> b/**", "a/**", "b/**"),
-    ]);
+    ]).violations();
 
     expect(found).toEqual([
       {
@@ -48,14 +48,18 @@ describe("Repository.violations", () => {
     ];
 
     expect(repository.dependencies).toHaveLength(1);
-    expect(repository.violations(rules)).toEqual([]);
+    expect(new PolicyCheck(repository, rules).violations()).toEqual([]);
   });
 
   it("never flags a self-edge", () => {
     const repository = repositoryWith(["a/x.py"], [edge("a/x.py", "a/x.py")]);
 
     expect(repository.dependencies).toHaveLength(1);
-    expect(repository.violations([forbid("** -> **", "**", "**")])).toEqual([]);
+    expect(
+      new PolicyCheck(repository, [
+        forbid("** -> **", "**", "**"),
+      ]).violations(),
+    ).toEqual([]);
   });
 
   it("of three rules one matches, so one violation is returned and the other two rules name nothing", () => {
@@ -64,11 +68,11 @@ describe("Repository.violations", () => {
       [edge("a/x.py", "b/y.py")],
     );
 
-    const found = repository.violations([
+    const found = new PolicyCheck(repository, [
       forbid("b/** -> a/**", "b/**", "a/**"),
       forbid("a/** -> b/**", "a/**", "b/**"),
       forbid("c/** -> a/**", "c/**", "a/**"),
-    ]);
+    ]).violations();
 
     expect(found).toHaveLength(1);
     expect(found[0]?.rule).toEqual({ type: "forbid", pattern: "a/** -> b/**" });

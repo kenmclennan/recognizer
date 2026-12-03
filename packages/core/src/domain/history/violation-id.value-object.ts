@@ -1,5 +1,5 @@
-import { ruleText } from "../finding-text.js";
-import type { Violation } from "../violation.js";
+import { ViolatedRuleText } from "../analysis/finding-text.value-object.js";
+import type { Violation } from "../analysis/violation.entity.js";
 import type { Identity } from "./baseline-entry.value-object.js";
 
 export class ViolationId {
@@ -18,7 +18,7 @@ export class ViolationId {
 
   static ofViolation(violation: Pick<Violation, "file" | "rule">): ViolationId {
     return new ViolationId(
-      `${ViolationId.PREFIX}${ruleText(violation.rule)}:${violation.file}`,
+      `${ViolationId.PREFIX}${new ViolatedRuleText(violation.rule).text()}:${violation.file}`,
     );
   }
 

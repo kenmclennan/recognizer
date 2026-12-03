@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  compareFindings,
-  Finding,
-  findingsHeader,
-  findingsSeverity,
-  findingsStanding,
-} from "../../src/index.js";
+import { Finding, FindingOrder, FindingsTally } from "../../src/index.js";
 
 function record(
   id: string,
@@ -26,9 +20,11 @@ function record(
 }
 
 const idsOf = (list: Finding[]) =>
-  [...list].sort(compareFindings).map((f) => f.id);
+  FindingOrder.of(list)
+    .sorted()
+    .map((f) => f.id);
 
-describe("compareFindings", () => {
+describe("FindingOrder", () => {
   it("orders violations before warnings, then kind, first file and id", () => {
     const list = [
       record("l1", "orphan", "warning", ["z.py"]),
@@ -75,27 +71,30 @@ describe("compareFindings", () => {
   it("breaks a tie on equal id by input order", () => {
     const first = record("same", "orphan", "warning", ["a.py"]);
     const second = first.with({ summary: "second" });
-    const sorted = [first, second].sort(compareFindings);
+    const sorted = FindingOrder.of([first, second]).sorted();
 
     expect(sorted[0]).toBe(first);
     expect(sorted[1]).toBe(second);
   });
 });
 
-describe("findingsStanding", () => {
+describe("FindingsTally.standing", () => {
   it("reads an empty list as none", () => {
-    expect(findingsStanding([])).toEqual({ violations: 0, level: "none" });
+    expect(new FindingsTally([]).standing()).toEqual({
+      violations: 0,
+      level: "none",
+    });
   });
 
   it("reads a single warning as warning", () => {
-    expect(findingsStanding([{ severity: "warning" }])).toEqual({
+    expect(new FindingsTally([{ severity: "warning" }]).standing()).toEqual({
       violations: 0,
       level: "warning",
     });
   });
 
   it("reads a single violation as violation", () => {
-    expect(findingsStanding([{ severity: "violation" }])).toEqual({
+    expect(new FindingsTally([{ severity: "violation" }]).standing()).toEqual({
       violations: 1,
       level: "violation",
     });
@@ -103,32 +102,32 @@ describe("findingsStanding", () => {
 
   it("counts violations when warnings are present too", () => {
     expect(
-      findingsStanding([
+      new FindingsTally([
         { severity: "violation" },
         { severity: "warning" },
         { severity: "violation" },
-      ]),
+      ]).standing(),
     ).toEqual({ violations: 2, level: "violation" });
   });
 });
 
-describe("findingsSeverity", () => {
+describe("FindingsTally.severity", () => {
   const of = (...severities: ("violation" | "warning")[]) =>
     severities.map((severity) => ({ severity }));
 
   it("is a warning for an empty list and for warnings alone", () => {
-    expect(findingsSeverity([])).toBe("warning");
-    expect(findingsSeverity(of("warning"))).toBe("warning");
+    expect(new FindingsTally([]).severity()).toBe("warning");
+    expect(new FindingsTally(of("warning")).severity()).toBe("warning");
   });
 
   it("is a violation when one finding is a violation", () => {
-    expect(findingsSeverity(of("warning", "violation", "warning"))).toBe(
-      "violation",
-    );
+    expect(
+      new FindingsTally(of("warning", "violation", "warning")).severity(),
+    ).toBe("violation");
   });
 });
 
-describe("findingsHeader", () => {
+describe("FindingsTally.header", () => {
   const counts = (violations: number, warnings: number) => [
     ...Array.from({ length: violations }, () => ({
       severity: "violation" as const,
@@ -139,14 +138,18 @@ describe("findingsHeader", () => {
   ];
 
   it("omits a zero part and uses the singular for one", () => {
-    expect(findingsHeader(counts(2, 104))).toBe("2 violations, 104 warnings");
-    expect(findingsHeader(counts(0, 106))).toBe("106 warnings");
-    expect(findingsHeader(counts(1, 0))).toBe("1 violation");
-    expect(findingsHeader(counts(0, 1))).toBe("1 warning");
-    expect(findingsHeader([])).toBeNull();
+    expect(new FindingsTally(counts(2, 104)).header()).toBe(
+      "2 violations, 104 warnings",
+    );
+    expect(new FindingsTally(counts(0, 106)).header()).toBe("106 warnings");
+    expect(new FindingsTally(counts(1, 0)).header()).toBe("1 violation");
+    expect(new FindingsTally(counts(0, 1)).header()).toBe("1 warning");
+    expect(new FindingsTally([]).header()).toBeNull();
   });
 
   it("joins one violation and several warnings", () => {
-    expect(findingsHeader(counts(1, 3))).toBe("1 violation, 3 warnings");
+    expect(new FindingsTally(counts(1, 3)).header()).toBe(
+      "1 violation, 3 warnings",
+    );
   });
 });

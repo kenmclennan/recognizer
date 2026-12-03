@@ -1,10 +1,10 @@
-import { InvalidEntity } from "../invalid-entity.js";
-import { OverlayRules } from "../overlay-rules.js";
-import type { PluginEvent } from "../plugins/plugin-event.event.js";
+import { MetricRule } from "../analysis/overlay-rules.specification.js";
 import type {
   AccumulatedOverlay,
   DeclaredMetric,
-} from "../reported-overlay.js";
+} from "../analysis/reported-overlay.value-object.js";
+import { InvalidEntity } from "../invalid-entity.js";
+import type { PluginEvent } from "../plugins/plugin-event.event.js";
 import type {
   AccumulatedDocument,
   ReportedFinding,
@@ -166,7 +166,7 @@ export class ResultAccumulator {
       }
 
       for (const [id, value] of Object.entries(byId)) {
-        const idProblem = OverlayRules.idProblem(declared.granularity, id);
+        const idProblem = new MetricRule(declared).idProblem(id);
 
         if (idProblem !== null) {
           this.refuse(
@@ -178,7 +178,7 @@ export class ResultAccumulator {
           );
         }
 
-        const problem = OverlayRules.valueProblem(declared.type, value);
+        const problem = new MetricRule(declared).valueProblem(value);
 
         if (problem !== null) {
           this.refuse(

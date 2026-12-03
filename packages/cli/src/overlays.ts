@@ -21,5 +21,5 @@ export function validateOverlay(
     );
   }
 
-  return OverlayRules.admit(value as unknown as Overlay, expected);
+  return new OverlayRules(expected).admit(value as unknown as Overlay);
 }

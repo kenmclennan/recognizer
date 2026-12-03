@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { measureModules as analyse } from "@recognizer/core";
+import { measureModules as analyse, PolicyCheck } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { run } from "../src/cli.js";
@@ -113,7 +113,7 @@ describe("inferred edges", () => {
     const without = analyse(validateScan(scanOf([])));
 
     expect(withInferred).toEqual(without);
-    expect(inferred.cycleWarnings([])).toEqual([]);
+    expect(new PolicyCheck(inferred, []).cycleWarnings()).toEqual([]);
   });
 
   it("do not add a module to the node set", () => {
@@ -129,7 +129,9 @@ describe("inferred edges", () => {
     );
 
     expect(
-      repository.cycleWarnings([]).map((warning) => warning.kind),
+      new PolicyCheck(repository, [])
+        .cycleWarnings()
+        .map((warning) => warning.kind),
     ).toContain("cycle");
   });
 });

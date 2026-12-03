@@ -1,5 +1,5 @@
-import type { Finding } from "../finding.js";
-import type { Violation } from "../violation.js";
+import type { Finding } from "../analysis/finding.entity.js";
+import type { Violation } from "../analysis/violation.entity.js";
 import type { BaselineEntry } from "./baseline-entry.value-object.js";
 
 export interface GrownViolation {

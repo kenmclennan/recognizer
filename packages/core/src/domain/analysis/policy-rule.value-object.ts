@@ -1,5 +1,5 @@
-import { compileGlob, type Matcher } from "./glob.js";
-import { InvalidEntity } from "./invalid-entity.js";
+import { compileGlob, type Matcher } from "../glob.js";
+import { InvalidEntity } from "../invalid-entity.js";
 
 export class ForbidRule {
   readonly type = "forbid" as const;

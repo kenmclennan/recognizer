@@ -13,12 +13,12 @@ import {
   type CacheEntry,
   UnitCache,
 } from "../../../domain/analysis/unit-cache.value-object.js";
+import type { Warning } from "../../../domain/analysis/warning.entity.js";
 import type { DuplicationSettings } from "../../../domain/duplication-settings.js";
 import type { File } from "../../../domain/file.js";
 import type { Repository } from "../../../domain/repository.js";
 import type { Say } from "../../../domain/shared/process.port.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
-import type { Warning } from "../../../domain/warning.js";
 import type { Parsers } from "../ports/parsing.js";
 
 export interface MeasurePorts {

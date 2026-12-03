@@ -1,3 +1,4 @@
+import { KindPattern } from "../../../domain/analysis/finding-groups.value-object.js";
 import type {
   CommitResults,
   FindingsRepository,
@@ -8,7 +9,6 @@ import { Freshness } from "../../../domain/analysis/freshness.value-object.js";
 import type { ConfigRepository } from "../../../domain/configuration/config.repository.js";
 import type { PolicyRepository } from "../../../domain/configuration/policy.repository.js";
 import type { ResponsibilitiesRepository } from "../../../domain/describing/responsibilities.repository.js";
-import { findingGroupKey } from "../../../domain/finding-groups.js";
 import type { BaselineRepository } from "../../../domain/history/baseline.repository.js";
 import { InvalidEntity } from "../../../domain/invalid-entity.js";
 import type { InstalledRead } from "../../../domain/plugins/installed-sensors.value-object.js";
@@ -1028,7 +1028,7 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
         metrics: sensor.metrics,
         findings: sensor.findings.map((entry) => ({
           ...entry,
-          groupKey: findingGroupKey(entry.kind),
+          groupKey: new KindPattern(entry.kind).groupKey(),
         })),
         settings: sensor.settings,
         ...(sensor.principles === undefined

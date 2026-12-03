@@ -1,6 +1,6 @@
 import { compileGlob } from "../glob.js";
-import type { EntryRule } from "../policy-rule.js";
 import type { LanguageBehaviour } from "./language-behaviour.value-object.js";
+import type { EntryRule } from "./policy-rule.value-object.js";
 
 export function isEntryPoint(
   id: string,

@@ -1,10 +1,11 @@
+import type { FindingMember } from "../../domain/analysis/finding.entity.js";
 import type { LanguageBehaviour } from "../../domain/analysis/language-behaviour.value-object.js";
+import { PolicyCheck } from "../../domain/analysis/policy-check.value-object.js";
+import type { PolicyRule } from "../../domain/analysis/policy-rule.value-object.js";
+import { Warning } from "../../domain/analysis/warning.entity.js";
 import { Library } from "../../domain/dependency.js";
-import type { FindingMember } from "../../domain/finding.js";
 import type { Member } from "../../domain/member.js";
-import type { PolicyRule } from "../../domain/policy-rule.js";
 import type { Repository } from "../../domain/repository.js";
-import { Warning } from "../../domain/warning.js";
 
 function compare(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
@@ -15,7 +16,7 @@ export function privateImportsWarnings(
   policy: readonly PolicyRule[] | null,
   behaviour: LanguageBehaviour,
 ): Warning[] {
-  const { edges } = repository.graphKeeping(policy);
+  const { edges } = new PolicyCheck(repository, policy).keptGraph();
   const modules = new Map(repository.files.map((file) => [file.path, file]));
   const byImporter = new Map<
     string,

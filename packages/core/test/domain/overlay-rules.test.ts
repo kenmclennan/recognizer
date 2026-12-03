@@ -3,6 +3,7 @@ import {
   type ExpectedOverlay,
   InvalidOverlay,
   type MetricDeclaration,
+  MetricRule,
   type Overlay,
   OverlayRules,
 } from "../../src/index.js";
@@ -39,37 +40,77 @@ function expected(patch: Partial<ExpectedOverlay> = {}): ExpectedOverlay {
   return { commit: COMMIT, modified: false, metrics: [METRIC], ...patch };
 }
 
-describe("OverlayRules.valueProblem", () => {
+describe("MetricRule.valueProblem", () => {
   it("accepts_booleans_and_refuses_other_values_for_a_boolean_metric", () => {
-    expect(OverlayRules.valueProblem("boolean", true)).toBeNull();
-    expect(OverlayRules.valueProblem("boolean", false)).toBeNull();
-    expect(OverlayRules.valueProblem("boolean", 1)).toBe("is not a boolean");
-    expect(OverlayRules.valueProblem("boolean", "1")).toBe("is not a boolean");
+    expect(
+      new MetricRule({ type: "boolean", granularity: "module" }).valueProblem(
+        true,
+      ),
+    ).toBeNull();
+    expect(
+      new MetricRule({ type: "boolean", granularity: "module" }).valueProblem(
+        false,
+      ),
+    ).toBeNull();
+    expect(
+      new MetricRule({ type: "boolean", granularity: "module" }).valueProblem(
+        1,
+      ),
+    ).toBe("is not a boolean");
+    expect(
+      new MetricRule({ type: "boolean", granularity: "module" }).valueProblem(
+        "1",
+      ),
+    ).toBe("is not a boolean");
   });
 
   it("accepts_the_ratio_boundaries_and_refuses_values_outside_them", () => {
-    expect(OverlayRules.valueProblem("ratio", 0)).toBeNull();
-    expect(OverlayRules.valueProblem("ratio", 1)).toBeNull();
-    expect(OverlayRules.valueProblem("ratio", 1.5)).toBe("is outside 0 to 1");
-    expect(OverlayRules.valueProblem("ratio", -0.1)).toBe("is outside 0 to 1");
-    expect(OverlayRules.valueProblem("ratio", 1.0000001)).toBe(
-      "is outside 0 to 1",
-    );
+    expect(
+      new MetricRule({ type: "ratio", granularity: "module" }).valueProblem(0),
+    ).toBeNull();
+    expect(
+      new MetricRule({ type: "ratio", granularity: "module" }).valueProblem(1),
+    ).toBeNull();
+    expect(
+      new MetricRule({ type: "ratio", granularity: "module" }).valueProblem(
+        1.5,
+      ),
+    ).toBe("is outside 0 to 1");
+    expect(
+      new MetricRule({ type: "ratio", granularity: "module" }).valueProblem(
+        -0.1,
+      ),
+    ).toBe("is outside 0 to 1");
+    expect(
+      new MetricRule({ type: "ratio", granularity: "module" }).valueProblem(
+        1.0000001,
+      ),
+    ).toBe("is outside 0 to 1");
   });
 
   it("accepts_non_negative_integers_for_a_count_metric_and_refuses_others", () => {
-    expect(OverlayRules.valueProblem("count", 0)).toBeNull();
-    expect(OverlayRules.valueProblem("count", 3)).toBeNull();
-    expect(OverlayRules.valueProblem("count", 1.5)).toBe(
-      "is not a non-negative integer",
-    );
-    expect(OverlayRules.valueProblem("count", -1)).toBe(
-      "is not a non-negative integer",
-    );
+    expect(
+      new MetricRule({ type: "count", granularity: "module" }).valueProblem(0),
+    ).toBeNull();
+    expect(
+      new MetricRule({ type: "count", granularity: "module" }).valueProblem(3),
+    ).toBeNull();
+    expect(
+      new MetricRule({ type: "count", granularity: "module" }).valueProblem(
+        1.5,
+      ),
+    ).toBe("is not a non-negative integer");
+    expect(
+      new MetricRule({ type: "count", granularity: "module" }).valueProblem(-1),
+    ).toBe("is not a non-negative integer");
   });
 
   it("accepts_any_finite_number_for_a_number_metric", () => {
-    expect(OverlayRules.valueProblem("number", -2.5)).toBeNull();
+    expect(
+      new MetricRule({ type: "number", granularity: "module" }).valueProblem(
+        -2.5,
+      ),
+    ).toBeNull();
   });
 
   it.each(["number", "ratio", "count"] as const)(
@@ -80,9 +121,11 @@ describe("OverlayRules.valueProblem", () => {
         Number.POSITIVE_INFINITY,
         "1",
       ] as unknown[]) {
-        expect(OverlayRules.valueProblem(type, value)).toBe(
-          "is not a finite number",
-        );
+        expect(
+          new MetricRule({ type: type, granularity: "module" }).valueProblem(
+            value,
+          ),
+        ).toBe("is not a finite number");
       }
     },
   );
@@ -100,18 +143,34 @@ describe("OverlayRules folder granularity", () => {
       metrics: [folder],
       values: { f: { src: 1, ".": 2, "src/a.ts::f": 3 } },
     });
-    const problem = OverlayRules.problem(held, expected({ metrics: [folder] }));
+    const problem = new OverlayRules(expected({ metrics: [folder] })).problem(
+      held,
+    );
 
     expect(problem).toBe("overlay values f src/a.ts::f is not a folder id");
-    expect(OverlayRules.idProblem("folder", "src")).toBeNull();
-    expect(OverlayRules.idProblem("folder", ".")).toBeNull();
-    expect(OverlayRules.idProblem("member", "src/a.ts::f")).toBeNull();
+    expect(
+      new MetricRule({ type: "number", granularity: "folder" }).idProblem(
+        "src",
+      ),
+    ).toBeNull();
+    expect(
+      new MetricRule({ type: "number", granularity: "folder" }).idProblem("."),
+    ).toBeNull();
+    expect(
+      new MetricRule({ type: "number", granularity: "member" }).idProblem(
+        "src/a.ts::f",
+      ),
+    ).toBeNull();
   });
 });
 
-describe("OverlayRules.sameDeclaration", () => {
-  it("is_true_when_all_four_fields_match", () => {
-    expect(OverlayRules.sameDeclaration(METRIC, { ...METRIC })).toBe(true);
+describe("OverlayRules declaration match", () => {
+  it("accepts_a_declaration_whose_four_fields_match", () => {
+    expect(
+      new OverlayRules(expected({ metrics: [{ ...METRIC }] })).problem(
+        overlay(),
+      ),
+    ).toBeNull();
   });
 
   it.each([
@@ -119,10 +178,12 @@ describe("OverlayRules.sameDeclaration", () => {
     ["type", { type: "count" }],
     ["granularity", { granularity: "member" }],
     ["bad", { bad: "high" }],
-  ] as const)("is_false_when_%s_differs", (_field, patch) => {
-    expect(OverlayRules.sameDeclaration(METRIC, { ...METRIC, ...patch })).toBe(
-      false,
-    );
+  ] as const)("refuses_a_declaration_whose_%s_differs", (_field, patch) => {
+    expect(
+      new OverlayRules(
+        expected({ metrics: [{ ...METRIC, ...patch }] }),
+      ).problem(overlay()),
+    ).toBe("overlay metrics differ from the registered declarations");
   });
 });
 
@@ -131,62 +192,63 @@ describe("OverlayRules.problem", () => {
     const conforming = overlay();
 
     expect(Object.keys(conforming.values.m ?? {}).length).toBeGreaterThan(0);
-    expect(OverlayRules.problem(conforming, expected())).toBeNull();
+    expect(new OverlayRules(expected()).problem(conforming)).toBeNull();
   });
 
   it("names_a_wrong_commit", () => {
-    expect(OverlayRules.problem(overlay({ commit: "b" }), expected())).toBe(
+    expect(new OverlayRules(expected()).problem(overlay({ commit: "b" }))).toBe(
       `overlay commit b is not the repository's ${COMMIT}`,
     );
   });
 
   it("names_a_wrong_modified_flag", () => {
-    expect(OverlayRules.problem(overlay({ modified: true }), expected())).toBe(
-      "overlay modified true is not the repository's false",
-    );
+    expect(
+      new OverlayRules(expected()).problem(overlay({ modified: true })),
+    ).toBe("overlay modified true is not the repository's false");
   });
 
   it("refuses_an_extra_declaration", () => {
     expect(
-      OverlayRules.problem(overlay({ metrics: [METRIC, OTHER] }), expected()),
+      new OverlayRules(expected()).problem(
+        overlay({ metrics: [METRIC, OTHER] }),
+      ),
     ).toBe("overlay metrics differ from the registered declarations");
   });
 
   it("refuses_a_missing_declaration", () => {
     expect(
-      OverlayRules.problem(overlay(), expected({ metrics: [METRIC, OTHER] })),
+      new OverlayRules(expected({ metrics: [METRIC, OTHER] })).problem(
+        overlay(),
+      ),
     ).toBe("overlay metrics differ from the registered declarations");
   });
 
   it("refuses_a_changed_declaration_type", () => {
     expect(
-      OverlayRules.problem(
+      new OverlayRules(expected()).problem(
         overlay({ metrics: [{ ...METRIC, type: "number" }] }),
-        expected(),
       ),
     ).toBe("overlay metrics differ from the registered declarations");
   });
 
   it("accepts_declarations_in_any_order", () => {
     expect(
-      OverlayRules.problem(
+      new OverlayRules(expected({ metrics: [METRIC, OTHER] })).problem(
         overlay({ metrics: [OTHER, METRIC] }),
-        expected({ metrics: [METRIC, OTHER] }),
       ),
     ).toBeNull();
   });
 
   it("accepts_a_declared_metric_with_no_values", () => {
     expect(
-      OverlayRules.problem(overlay({ values: {} }), expected()),
+      new OverlayRules(expected()).problem(overlay({ values: {} })),
     ).toBeNull();
   });
 
   it("refuses_values_for_an_undeclared_metric", () => {
     expect(
-      OverlayRules.problem(
+      new OverlayRules(expected()).problem(
         overlay({ values: { z: { "a.py": 1 } } }),
-        expected(),
       ),
     ).toBe("overlay values has undeclared metric z");
   });
@@ -196,13 +258,12 @@ describe("OverlayRules.problem", () => {
       values: { m: { "a.py": 0.5, "b.py": 1.5, "c.py": 2 } },
     });
 
-    expect(OverlayRules.problem(bad, expected())).toBe(
+    expect(new OverlayRules(expected()).problem(bad)).toBe(
       "overlay values m b.py is outside 0 to 1",
     );
     expect(
-      OverlayRules.problem(
+      new OverlayRules(expected()).problem(
         overlay({ values: { m: { "a.py": 0.5 } } }),
-        expected(),
       ),
     ).toBeNull();
   });
@@ -210,7 +271,7 @@ describe("OverlayRules.problem", () => {
   it("reports_the_commit_before_a_bad_value", () => {
     const both = overlay({ commit: "b", values: { m: { "a.py": 1.5 } } });
 
-    expect(OverlayRules.problem(both, expected())).toBe(
+    expect(new OverlayRules(expected()).problem(both)).toBe(
       `overlay commit b is not the repository's ${COMMIT}`,
     );
   });
@@ -220,7 +281,7 @@ describe("OverlayRules.admit", () => {
   it("returns the same candidate when there is no problem", () => {
     const candidate = overlay();
 
-    expect(OverlayRules.admit(candidate, expected())).toBe(candidate);
+    expect(new OverlayRules(expected()).admit(candidate)).toBe(candidate);
   });
 
   it.each([
@@ -238,14 +299,14 @@ describe("OverlayRules.admit", () => {
   ])(
     "throws InvalidOverlay with the problem text for %s",
     (_, candidate, expectation) => {
-      const problem = OverlayRules.problem(candidate, expectation);
+      const problem = new OverlayRules(expectation).problem(candidate);
 
       expect(problem).toBeTruthy();
 
       let thrown: unknown;
 
       try {
-        OverlayRules.admit(candidate, expectation);
+        new OverlayRules(expectation).admit(candidate);
       } catch (error) {
         thrown = error;
       }

@@ -1,8 +1,8 @@
+import type { Finding } from "../analysis/finding.entity.js";
+import { ImportText } from "../analysis/finding-text.value-object.js";
 import type { FindingAcceptance } from "../analysis/sensor-result.value-object.js";
-import type { Finding } from "../finding.js";
-import { importText } from "../finding-text.js";
+import type { Violation } from "../analysis/violation.entity.js";
 import { InvalidRequest } from "../invalid-request.js";
-import type { Violation } from "../violation.js";
 import type {
   BaselineEntry,
   IdEntry,
@@ -210,11 +210,11 @@ export class Baseline {
     return record.with({
       summary: kept
         .map((edge) =>
-          importText({
+          new ImportText({
             to: edge.to,
             kind: edge.kind as string,
             lines: [...(edge.lines ?? [])],
-          }),
+          }).text(),
         )
         .join("; "),
       dependencies: kept,

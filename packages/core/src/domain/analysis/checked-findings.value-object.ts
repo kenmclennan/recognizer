@@ -1,12 +1,12 @@
-import type { Finding } from "../finding.js";
-import { orderDuplication } from "../finding-text.js";
 import { Baseline } from "../history/baseline.entity.js";
 import type { Identity } from "../history/baseline-entry.value-object.js";
 import { Candidate } from "../history/candidate.value-object.js";
 import type { SensorFindings } from "../sensing/sensor-findings.value-object.js";
 import { PluginName } from "../shared/plugin-name.value-object.js";
-import { Violation } from "../violation.js";
-import { Warning } from "../warning.js";
+import type { Finding } from "./finding.entity.js";
+import { DuplicationRanking } from "./finding-text.value-object.js";
+import { Violation } from "./violation.entity.js";
+import { Warning } from "./warning.entity.js";
 
 export type ReportedWarning =
   | { type: "warning"; value: Warning }
@@ -106,7 +106,8 @@ export class CheckedFindings {
 
   warnings(): ReportedWarning[] {
     return this.documents.flatMap((document) =>
-      orderDuplication(document.findings)
+      new DuplicationRanking(document.findings)
+        .ranked()
         .filter((record) => record.severity === "warning")
         .map((record) =>
           new CheckedFinding(

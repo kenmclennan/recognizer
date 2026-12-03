@@ -1,12 +1,12 @@
 import type { ReportedWarning } from "../../../domain/analysis/checked-findings.value-object.js";
 import type { CouplingRow } from "../../../domain/analysis/coupling-metrics.value-object.js";
+import type { PolicyRule } from "../../../domain/analysis/policy-rule.value-object.js";
 import type {
   BaselineFlags,
   BaselineReport,
 } from "../../../domain/history/baseline-report.value-object.js";
 import type { Ranked } from "../../../domain/history/ranked.value-object.js";
 import type { PartlyChecked } from "../../../domain/plugins/partly-checked.value-object.js";
-import type { PolicyRule } from "../../../domain/policy-rule.js";
 import type { Repository } from "../../../domain/repository.js";
 import type { UnknownFiles } from "../../../domain/sensing/sensor-findings.value-object.js";
 import type {

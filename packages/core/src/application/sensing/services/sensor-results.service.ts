@@ -1,11 +1,11 @@
 import { CouplingMetrics } from "../../../domain/analysis/coupling-metrics.value-object.js";
+import type { Finding } from "../../../domain/analysis/finding.entity.js";
 import type {
   FindingsRepository,
   StoredOverlay,
 } from "../../../domain/analysis/findings.repository.js";
 import { Freshness } from "../../../domain/analysis/freshness.value-object.js";
-import type { Finding } from "../../../domain/finding.js";
-import type { Overlay } from "../../../domain/reported-overlay.js";
+import type { Overlay } from "../../../domain/analysis/reported-overlay.value-object.js";
 import type { Repository } from "../../../domain/repository.js";
 import type { SensorCatalog } from "../../../domain/sensing/sensor-catalog.port.js";
 import type { SensorFindings } from "../../../domain/sensing/sensor-findings.value-object.js";

@@ -1,4 +1,7 @@
-import { type Diagnosis, readDiagnosis } from "../diagnosis.js";
+import {
+  type Diagnosis,
+  DiagnosisReading,
+} from "../analysis/diagnosis.value-object.js";
 import { EntryOutcome } from "./entry-outcome.value-object.js";
 import type { RunRecord } from "./run-record.value-object.js";
 
@@ -32,7 +35,7 @@ export class RunHistory {
         return null;
       }
 
-      const diagnosis = readDiagnosis(entry.diagnosis);
+      const diagnosis = new DiagnosisReading(entry.diagnosis).diagnosis();
 
       return {
         reason: outcome.reason("failed"),

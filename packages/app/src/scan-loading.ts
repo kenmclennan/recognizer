@@ -1,6 +1,5 @@
 import {
   type DocumentFreshness,
-  emptySelectionStandings,
   type Finding,
   type HealthDisc,
   type ModuleStanding,
@@ -8,6 +7,7 @@ import {
   Repository,
   RepositoryWire,
   type SelectionStandings,
+  SelectionTally,
   type SensorFindingsHeader,
 } from "@recognizer/core";
 import type { OverlayFileInput } from "./overlay-model";
@@ -80,7 +80,7 @@ export function loadScans(report: ScanReport): Loaded {
     split: {},
     standing: {},
     folders: {},
-    selections: emptySelectionStandings(),
+    selections: new SelectionTally().standings(),
     measured: {},
     sensors: [],
   };

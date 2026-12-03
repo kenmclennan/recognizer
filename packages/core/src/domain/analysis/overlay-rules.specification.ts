@@ -1,9 +1,12 @@
-import type { MetricDeclaration, Overlay } from "./reported-overlay.js";
+import type {
+  MetricDeclaration,
+  Overlay,
+} from "./reported-overlay.value-object.js";
 
 export interface ExpectedOverlay {
-  commit: string;
-  modified: boolean;
-  metrics: readonly MetricDeclaration[];
+  readonly commit: string;
+  readonly modified: boolean;
+  readonly metrics: readonly MetricDeclaration[];
 }
 
 export class InvalidOverlay extends Error {
@@ -13,21 +16,17 @@ export class InvalidOverlay extends Error {
   }
 }
 
-export class OverlayRules {
-  static admit(candidate: Overlay, expected: ExpectedOverlay): Overlay {
-    const problem = OverlayRules.problem(candidate, expected);
+export class MetricRule {
+  constructor(
+    private readonly declaration: {
+      readonly type: MetricDeclaration["type"];
+      readonly granularity: string;
+    },
+  ) {}
 
-    if (problem !== null) {
-      throw new InvalidOverlay(problem);
-    }
+  valueProblem(value: unknown): string | null {
+    const type = this.declaration.type;
 
-    return candidate;
-  }
-
-  static valueProblem(
-    type: MetricDeclaration["type"],
-    value: unknown,
-  ): string | null {
     if (type === "boolean") {
       return typeof value === "boolean" ? null : "is not a boolean";
     }
@@ -47,22 +46,29 @@ export class OverlayRules {
     return null;
   }
 
-  static idProblem(granularity: string, id: string): string | null {
-    return granularity === "folder" && id.includes("::")
+  idProblem(id: string): string | null {
+    return this.declaration.granularity === "folder" && id.includes("::")
       ? `${id} is not a folder id`
       : null;
   }
+}
 
-  static sameDeclaration(a: MetricDeclaration, b: MetricDeclaration): boolean {
-    return (
-      a.name === b.name &&
-      a.type === b.type &&
-      a.granularity === b.granularity &&
-      a.bad === b.bad
-    );
+export class OverlayRules {
+  constructor(private readonly expected: ExpectedOverlay) {}
+
+  admit(candidate: Overlay): Overlay {
+    const problem = this.problem(candidate);
+
+    if (problem !== null) {
+      throw new InvalidOverlay(problem);
+    }
+
+    return candidate;
   }
 
-  static problem(overlay: Overlay, expected: ExpectedOverlay): string | null {
+  problem(overlay: Overlay): string | null {
+    const expected = this.expected;
+
     if (overlay.commit !== expected.commit) {
       return `overlay commit ${overlay.commit} is not the repository's ${expected.commit}`;
     }
@@ -75,9 +81,7 @@ export class OverlayRules {
     const matches =
       declared.length === expected.metrics.length &&
       expected.metrics.every((metric) =>
-        declared.some((candidate) =>
-          OverlayRules.sameDeclaration(candidate, metric),
-        ),
+        declared.some((candidate) => this.sameDeclaration(candidate, metric)),
       );
 
     if (!matches) {
@@ -91,14 +95,16 @@ export class OverlayRules {
         return `overlay values has undeclared metric ${name}`;
       }
 
+      const rule = new MetricRule(metric);
+
       for (const [id, entry] of Object.entries(byId)) {
-        const idProblem = OverlayRules.idProblem(metric.granularity, id);
+        const idProblem = rule.idProblem(id);
 
         if (idProblem !== null) {
           return `overlay values ${name} ${idProblem}`;
         }
 
-        const problem = OverlayRules.valueProblem(metric.type, entry);
+        const problem = rule.valueProblem(entry);
 
         if (problem !== null) {
           return `overlay values ${name} ${id} ${problem}`;
@@ -107,5 +113,14 @@ export class OverlayRules {
     }
 
     return null;
+  }
+
+  private sameDeclaration(a: MetricDeclaration, b: MetricDeclaration): boolean {
+    return (
+      a.name === b.name &&
+      a.type === b.type &&
+      a.granularity === b.granularity &&
+      a.bad === b.bad
+    );
   }
 }

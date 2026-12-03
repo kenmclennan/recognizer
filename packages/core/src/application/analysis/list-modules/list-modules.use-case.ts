@@ -1,5 +1,5 @@
+import type { FindingNote } from "../../../domain/analysis/finding-text.value-object.js";
 import type { Dependency } from "../../../domain/dependency.js";
-import type { FindingNote } from "../../../domain/finding-text.js";
 import { Neighbours } from "../../../domain/neighbours.js";
 import type { Repository } from "../../../domain/repository.js";
 import type {

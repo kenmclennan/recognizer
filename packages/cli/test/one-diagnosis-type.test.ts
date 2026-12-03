@@ -33,7 +33,7 @@ describe("one Diagnosis type", () => {
       );
 
     expect(definitions).toStrictEqual([
-      "packages/core/src/domain/diagnosis.ts",
+      "packages/core/src/domain/analysis/diagnosis.value-object.ts",
     ]);
   });
 });

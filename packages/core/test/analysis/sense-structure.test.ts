@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_STRUCTURE_SETTINGS,
   Dependency,
@@ -6,6 +6,7 @@ import {
   LanguageBehaviour,
   type LanguageRule,
   Member,
+  PolicyCheck,
   Repository,
   senseStructure,
   Warning,
@@ -14,31 +15,28 @@ import { BEHAVIOUR, FIXTURE_LANGUAGES } from "../fakes/fixture-languages.js";
 import { repositoryOf } from "../fakes/repository-of.js";
 import { breaching, FORBID } from "./analysis-world.js";
 
-function spied(repository: Repository) {
-  const calls = { violations: 0, cycleWarnings: 0 };
-  const violations = repository.violations.bind(repository);
-  const cycleWarnings = repository.cycleWarnings.bind(repository);
+function spied() {
+  const violations = vi.spyOn(PolicyCheck.prototype, "violations");
+  const cycleWarnings = vi.spyOn(PolicyCheck.prototype, "cycleWarnings");
 
-  repository.violations = (rules) => {
-    calls.violations += 1;
-
-    return violations(rules);
+  return {
+    counts: () => ({
+      violations: violations.mock.calls.length,
+      cycleWarnings: cycleWarnings.mock.calls.length,
+    }),
   };
-  repository.cycleWarnings = (rules) => {
-    calls.cycleWarnings += 1;
-
-    return cycleWarnings(rules);
-  };
-
-  return calls;
 }
 
 const CONTEXT = { commit: "", modified: false };
 
 describe("senseStructure", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("calls the entity methods", () => {
     const repository = breaching();
-    const calls = spied(repository);
+    const calls = spied();
 
     senseStructure(
       repository,
@@ -48,12 +46,12 @@ describe("senseStructure", () => {
       BEHAVIOUR,
     );
 
-    expect(calls).toEqual({ violations: 1, cycleWarnings: 1 });
+    expect(calls.counts()).toEqual({ violations: 1, cycleWarnings: 1 });
   });
 
   it("asks for no cycle warnings when the setting is off", () => {
     const repository = breaching();
-    const calls = spied(repository);
+    const calls = spied();
 
     senseStructure(
       repository,
@@ -66,7 +64,7 @@ describe("senseStructure", () => {
       BEHAVIOUR,
     );
 
-    expect(calls).toEqual({ violations: 1, cycleWarnings: 0 });
+    expect(calls.counts()).toEqual({ violations: 1, cycleWarnings: 0 });
   });
 
   it("writes each warning kind as the finding it wrote before", () => {
@@ -161,7 +159,10 @@ describe("senseStructure", () => {
         files: ["a.py"],
       });
 
-    repository.cycleWarnings = () => [warning("first"), warning("second")];
+    vi.spyOn(PolicyCheck.prototype, "cycleWarnings").mockReturnValue([
+      warning("first"),
+      warning("second"),
+    ]);
 
     const { document } = senseStructure(
       repository,

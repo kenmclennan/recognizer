@@ -193,7 +193,7 @@ describe("Repository", () => {
       Finding.about(repository, {
         ...fields,
         members: [{ file: "a.py", name: "f" }],
-      }).touches("a.py"),
+      }).files.includes("a.py"),
     ).toBe(true);
   });
 
