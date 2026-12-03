@@ -289,14 +289,22 @@ describe("scan ticks", () => {
     });
   });
 
-  it("one invalid entry makes both folders read as empty and a valid file reads both remembered", () => {
+  it("one invalid entry fails the read of both folders and the write, and a valid file reads both remembered", () => {
     const broken = FakeScanTicks.holding({
       "/a": { describe: true, ticked: [] },
       "/b": { ticked: [] },
     });
 
-    expect(new HeldScanTicksService(broken).readScanTicks("/a")).toEqual(NONE);
-    expect(new HeldScanTicksService(broken).readScanTicks("/b")).toEqual(NONE);
+    for (const folder of ["/a", "/b"]) {
+      expect(() =>
+        new HeldScanTicksService(broken).readScanTicks(folder),
+      ).toThrow("in the wrong form");
+    }
+
+    expect(() =>
+      new HeldScanTicksService(broken).writeScanTicks("/a", write()),
+    ).toThrow("in the wrong form");
+    expect(broken.stores).toBe(0);
 
     const valid = FakeScanTicks.holding({
       "/a": { describe: true, ticked: [] },

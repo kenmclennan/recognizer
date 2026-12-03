@@ -1,4 +1,6 @@
+import type { RecentViews } from "./recent-views.value-object.js";
+
 export interface RecentViewsRepository {
-  load(): unknown;
-  store(all: Record<string, string[]>): void;
+  load(): RecentViews;
+  store(views: RecentViews): void;
 }

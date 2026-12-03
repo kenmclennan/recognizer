@@ -1,9 +1,2 @@
-packages/core/src/domain/configuration/app-settings.repository.ts: AppSettingsRepository.load returns Record<string, unknown> or null
-packages/core/src/domain/configuration/app-settings.repository.ts: AppSettingsRepository.store takes object: Record<string, unknown>
 packages/core/src/domain/configuration/policy.repository.ts: PolicyRepository.document returns Record<string, unknown>
 packages/core/src/domain/configuration/policy.repository.ts: PolicyRepository.parseDocument takes document: Record<string, unknown>
-packages/core/src/domain/configuration/recent-folders.repository.ts: RecentFoldersRepository.load returns unknown
-packages/core/src/domain/configuration/recent-views.repository.ts: RecentViewsRepository.load returns unknown
-packages/core/src/domain/configuration/recent-views.repository.ts: RecentViewsRepository.store takes all: Record<string, string[]>
-packages/core/src/domain/configuration/scan-ticks.repository.ts: ScanTicksRepository.load returns unknown
-packages/core/src/domain/configuration/scan-ticks.repository.ts: ScanTicksRepository.store takes all: Record<string, StoredTicks>

@@ -79,12 +79,16 @@ describe("recent views", () => {
     expect(fake.stores).toBe(0);
   });
 
-  it("one bad folder entry reads the whole file as empty", () => {
-    expect(
-      new RecentViewsService(
-        FakeRecentViews.holding({ "/one": ["a"], "/two": "x" }),
-      ).readRecentViews("/one"),
-    ).toEqual([]);
+  it("one bad folder entry fails the read and is not replaced on record", () => {
+    const bad = FakeRecentViews.holding({ "/one": ["a"], "/two": "x" });
+
+    expect(() => new RecentViewsService(bad).readRecentViews("/one")).toThrow(
+      "in the wrong form",
+    );
+    expect(() =>
+      new RecentViewsService(bad).recordRecentView("/one", "b"),
+    ).toThrow("in the wrong form");
+    expect(bad.stores).toBe(0);
     expect(
       new RecentViewsService(
         FakeRecentViews.holding({ "/one": ["a"], "/two": ["b"] }),

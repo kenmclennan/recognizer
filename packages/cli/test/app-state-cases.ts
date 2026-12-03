@@ -6,15 +6,21 @@ interface Stores<Value> {
   store(value: Value): void;
 }
 
+export interface AppStateValues<Value> {
+  first: Value;
+  second: Value;
+  empty: unknown;
+  malformed: unknown;
+}
+
 export function appStateCases<Value>(
   title: string,
   make: () => AppStateSubject<Stores<Value>>,
-  first: Value,
-  second: Value,
+  { first, second, empty, malformed }: AppStateValues<Value>,
 ): void {
   describe(title, () => {
-    it("an absent file loads as null", () => {
-      expect(make().repository.load()).toBeNull();
+    it("an absent file loads as empty", () => {
+      expect(make().repository.load()).toEqual(empty);
     });
 
     it("store keeps what it is given", () => {
@@ -22,7 +28,7 @@ export function appStateCases<Value>(
 
       repository.store(first);
 
-      expect(repository.load()).not.toBeNull();
+      expect(repository.load()).not.toEqual(empty);
       expect(repository.load()).toEqual(first);
     });
 
@@ -63,6 +69,16 @@ export function appStateCases<Value>(
       subject.repository.store(first);
 
       expect(subject.repository.load()).toEqual(first);
+    });
+
+    it("a file with one malformed entry fails to load and keeps its bytes", () => {
+      const subject = make();
+      const text = JSON.stringify(malformed);
+
+      subject.place(text);
+
+      expect(() => subject.repository.load()).toThrow("in the wrong form");
+      expect(subject.text()).toBe(text);
     });
   });
 }

@@ -1,5 +1,9 @@
 import { join } from "node:path";
-import { type AppSettingsRepository, InvalidRequest } from "@recognizer/core";
+import {
+  type AppSettingsRepository,
+  InvalidRequest,
+  StoredAppSettings,
+} from "@recognizer/core";
 import { appConfigDir } from "../../app-settings.js";
 import type { Io } from "../../cli.js";
 import { saveRepositoryText } from "./save-repository-text.js";
@@ -7,11 +11,11 @@ import { saveRepositoryText } from "./save-repository-text.js";
 export class AppSettingsAdapter implements AppSettingsRepository {
   constructor(private readonly io: Io) {}
 
-  load(): Record<string, unknown> | null {
+  load(): StoredAppSettings {
     const file = this.file();
 
     if (!this.io.exists(file)) {
-      return null;
+      return StoredAppSettings.of(null);
     }
 
     let value: unknown;
@@ -28,14 +32,14 @@ export class AppSettingsAdapter implements AppSettingsRepository {
       throw new InvalidRequest(["config.json must be a JSON object"]);
     }
 
-    return value as Record<string, unknown>;
+    return StoredAppSettings.of(value as Record<string, unknown>);
   }
 
-  store(object: Record<string, unknown>): void {
+  store(settings: StoredAppSettings): void {
     saveRepositoryText(
       this.io,
       this.file(),
-      `${JSON.stringify(object, null, 2)}\n`,
+      `${JSON.stringify(settings.json() ?? {}, null, 2)}\n`,
     );
   }
 

@@ -1,10 +1,13 @@
-import { RecentFolders, type RecentFoldersRepository } from "@recognizer/core";
 import { appStateCases } from "./app-state-cases.js";
 import type { AppStateSubject } from "./app-state-subject.js";
 
-export function recentFoldersCases(
+export function recentFoldersCases<Folders extends { list(): string[] }>(
   title: string,
-  make: () => AppStateSubject<RecentFoldersRepository>,
+  make: () => AppStateSubject<{
+    load(): Folders;
+    store(folders: Folders): void;
+  }>,
+  of: (folders: string[]) => Folders,
 ): void {
   appStateCases(
     title,
@@ -14,13 +17,11 @@ export function recentFoldersCases(
       return {
         ...subject,
         repository: {
-          load: () => subject.repository.load(),
-          store: (folders: string[]) =>
-            subject.repository.store(RecentFolders.of(folders)),
+          load: () => subject.repository.load().list(),
+          store: (folders: string[]) => subject.repository.store(of(folders)),
         },
       };
     },
-    ["/a"],
-    ["/b", "/c"],
+    { first: ["/a"], second: ["/b", "/c"], empty: [], malformed: ["/a", 3] },
   );
 }

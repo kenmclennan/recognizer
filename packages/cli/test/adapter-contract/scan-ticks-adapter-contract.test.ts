@@ -1,27 +1,44 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { HeldScanTicksService } from "@recognizer/core";
+import {
+  HeldScanTicksService,
+  RememberedScanTicks,
+  type StoredTicks,
+} from "@recognizer/core";
 import { describe, expect, it } from "vitest";
+import { RememberedScanTicks as CoreRememberedScanTicks } from "../../../core/src/index.js";
 import { FakeScanTicks } from "../../../core/test/fakes/fake-scan-ticks.js";
 import { ScanTicksAdapter } from "../../src/adapters/filesystem/scan-ticks-adapter.js";
 import { ioOver } from "../app-settings-subject.js";
 import { realAppStateSubject } from "../app-state-subject.js";
 import { scanTicksCases, TICKS } from "../scan-ticks-cases.js";
 
-scanTicksCases("ScanTicks contract (fake)", () => {
-  const fake = new FakeScanTicks();
+const ticks = (byFolder: Record<string, StoredTicks>) =>
+  RememberedScanTicks.fromJson(byFolder) ?? RememberedScanTicks.empty();
 
-  return {
-    repository: fake,
-    place: (text) => fake.place(text),
-    text: () =>
-      fake.text ?? (fake.value === null ? null : JSON.stringify(fake.value)),
-    leftovers: () => [],
-  };
-});
+scanTicksCases(
+  "ScanTicks contract (fake)",
+  () => {
+    const fake = new FakeScanTicks();
 
-scanTicksCases("ScanTicks contract (real adapter)", () =>
-  realAppStateSubject("scan-ticks.json", (io) => new ScanTicksAdapter(io)),
+    return {
+      repository: fake,
+      place: (text) => fake.place(text),
+      text: () =>
+        fake.text ?? (fake.value === null ? null : JSON.stringify(fake.value)),
+      leftovers: () => [],
+    };
+  },
+  (byFolder) =>
+    CoreRememberedScanTicks.fromJson(byFolder) ??
+    CoreRememberedScanTicks.empty(),
+);
+
+scanTicksCases(
+  "ScanTicks contract (real adapter)",
+  () =>
+    realAppStateSubject("scan-ticks.json", (io) => new ScanTicksAdapter(io)),
+  (byFolder) => ticks(byFolder),
 );
 
 describe("ScanTicks contract (real adapter) legacy analysis key", () => {
@@ -91,7 +108,7 @@ describe("ScanTicks contract (real adapter) legacy analysis key", () => {
     }
   });
 
-  it("a non-boolean analysis reads every folder as empty", () => {
+  it("a non-boolean analysis fails the read of every folder", () => {
     const valid = { describe: false, only_view: false, ticked: ["crap"] };
     const alone = subjectHolding({ "/a": valid });
     const spoiled = subjectHolding({
@@ -102,10 +119,9 @@ describe("ScanTicks contract (real adapter) legacy analysis key", () => {
     expect(
       new HeldScanTicksService(alone.repository).readScanTicks("/a").remembered,
     ).toBe(true);
-    expect(
-      new HeldScanTicksService(spoiled.repository).readScanTicks("/a")
-        .remembered,
-    ).toBe(false);
+    expect(() =>
+      new HeldScanTicksService(spoiled.repository).readScanTicks("/a"),
+    ).toThrow("in the wrong form");
   });
 
   it("a stored analysis applies to its own folder only and a write elsewhere drops the key", () => {
@@ -151,7 +167,7 @@ describe("ScanTicks contract (real adapter) file", () => {
 
     expect(existsSync(subject.folder)).toBe(false);
 
-    subject.repository.store({ "/repo": TICKS });
+    subject.repository.store(ticks({ "/repo": TICKS }));
 
     expect(
       JSON.parse(readFileSync(join(subject.folder, "scan-ticks.json"), "utf8")),
@@ -164,7 +180,7 @@ describe("ScanTicks contract (real adapter) file", () => {
       (io) => new ScanTicksAdapter(io),
     );
 
-    subject.repository.store({ "/repo": TICKS });
+    subject.repository.store(ticks({ "/repo": TICKS }));
 
     expect(readFileSync(join(subject.folder, "scan-ticks.json"), "utf8")).toBe(
       `${JSON.stringify({ "/repo": TICKS }, null, 2)}\n`,
@@ -185,7 +201,7 @@ describe("ScanTicks contract (real adapter) file", () => {
       pid: () => 1,
     };
 
-    new ScanTicksAdapter(io).store({});
+    new ScanTicksAdapter(io).store(RememberedScanTicks.empty());
 
     expect(written.at(-1)).toBe(
       "/home/someone/Library/Application Support/com.kenmclennan.recognizer/scan-ticks.json",

@@ -1,3 +1,4 @@
+import type { StoredAppSettings } from "../configuration/stored-app-settings.value-object.js";
 import type { PluginProgress } from "../run/scan-event.event.js";
 import type { Say } from "../shared/process.port.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
@@ -34,7 +35,7 @@ export interface DescribeSession {
 }
 
 export interface DescribingSource {
-  readonly config: Record<string, unknown> | null;
+  readonly config: StoredAppSettings;
   readonly published: readonly unknown[];
   readonly prices: Prices | undefined;
 }

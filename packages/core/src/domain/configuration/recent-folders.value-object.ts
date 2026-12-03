@@ -9,11 +9,11 @@ export class RecentFolders {
     );
   }
 
-  static loaded(value: unknown): RecentFolders {
+  static fromJson(value: unknown): RecentFolders | null {
     return Array.isArray(value) &&
       value.every((entry) => typeof entry === "string")
       ? RecentFolders.of(value)
-      : RecentFolders.of([]);
+      : null;
   }
 
   recorded(folder: string): RecentFolders {

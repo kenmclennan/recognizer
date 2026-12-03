@@ -1,11 +1,7 @@
-import { InvalidRequest, type RecentViewsRepository } from "../../src/index.js";
+import { RecentViews, type RecentViewsRepository } from "../../src/index.js";
+import { HeldJson } from "./held-json.js";
 
-export class FakeRecentViews implements RecentViewsRepository {
-  value: unknown = null;
-  text: string | null = null;
-  unreadable = false;
-  stores = 0;
-
+export class FakeRecentViews extends HeldJson implements RecentViewsRepository {
   static holding(value: unknown): FakeRecentViews {
     const fake = new FakeRecentViews();
 
@@ -14,30 +10,14 @@ export class FakeRecentViews implements RecentViewsRepository {
     return fake;
   }
 
-  place(text: string): void {
-    this.text = text;
-
-    try {
-      this.value = JSON.parse(text);
-      this.unreadable = false;
-    } catch {
-      this.value = null;
-      this.unreadable = true;
-    }
+  load(): RecentViews {
+    return this.loadAs(
+      (json) => RecentViews.fromJson(json),
+      RecentViews.empty(),
+    );
   }
 
-  load(): unknown {
-    if (this.unreadable) {
-      throw new InvalidRequest(["the stored file is not valid JSON"]);
-    }
-
-    return structuredClone(this.value);
-  }
-
-  store(value: Record<string, string[]>): void {
-    this.value = structuredClone(value);
-    this.text = null;
-    this.unreadable = false;
-    this.stores += 1;
+  store(views: RecentViews): void {
+    this.stored(views.json());
   }
 }

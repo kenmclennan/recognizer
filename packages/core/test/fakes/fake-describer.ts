@@ -9,6 +9,7 @@ import {
   type Prices,
   type RunningCall,
   type SourceText,
+  StoredAppSettings,
 } from "../../src/index.js";
 
 export class FakeDescriber implements Describer {
@@ -57,7 +58,7 @@ export class FakeDescriber implements Describer {
 
   describingSource(): DescribingSource {
     return {
-      config: { describing: this.stored },
+      config: StoredAppSettings.of({ describing: this.stored }),
       published: this.publishedSettings,
       prices: this.prices,
     };

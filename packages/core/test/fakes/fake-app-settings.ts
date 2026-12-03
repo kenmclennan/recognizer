@@ -1,4 +1,8 @@
-import { type AppSettingsRepository, InvalidRequest } from "../../src/index.js";
+import {
+  type AppSettingsRepository,
+  InvalidRequest,
+  StoredAppSettings,
+} from "../../src/index.js";
 
 export class FakeAppSettings implements AppSettingsRepository {
   object: Record<string, unknown> | null = null;
@@ -13,16 +17,18 @@ export class FakeAppSettings implements AppSettingsRepository {
     return fake;
   }
 
-  load(): Record<string, unknown> | null {
+  load(): StoredAppSettings {
     if (this.failLoad !== null) {
       throw new InvalidRequest([this.failLoad]);
     }
 
-    return this.object === null ? null : structuredClone(this.object);
+    return StoredAppSettings.of(
+      this.object === null ? null : structuredClone(this.object),
+    );
   }
 
-  store(object: Record<string, unknown>): void {
-    this.object = structuredClone(object);
+  store(settings: StoredAppSettings): void {
+    this.object = settings.json() ?? {};
     this.stores += 1;
   }
 }

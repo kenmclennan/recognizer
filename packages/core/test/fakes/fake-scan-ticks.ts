@@ -1,15 +1,10 @@
 import {
-  InvalidRequest,
+  RememberedScanTicks,
   type ScanTicksRepository,
-  type StoredTicks,
 } from "../../src/index.js";
+import { HeldJson } from "./held-json.js";
 
-export class FakeScanTicks implements ScanTicksRepository {
-  value: unknown = null;
-  text: string | null = null;
-  unreadable = false;
-  stores = 0;
-
+export class FakeScanTicks extends HeldJson implements ScanTicksRepository {
   static holding(value: unknown): FakeScanTicks {
     const fake = new FakeScanTicks();
 
@@ -18,30 +13,14 @@ export class FakeScanTicks implements ScanTicksRepository {
     return fake;
   }
 
-  place(text: string): void {
-    this.text = text;
-
-    try {
-      this.value = JSON.parse(text);
-      this.unreadable = false;
-    } catch {
-      this.value = null;
-      this.unreadable = true;
-    }
+  load(): RememberedScanTicks {
+    return this.loadAs(
+      (json) => RememberedScanTicks.fromJson(json),
+      RememberedScanTicks.empty(),
+    );
   }
 
-  load(): unknown {
-    if (this.unreadable) {
-      throw new InvalidRequest(["the stored file is not valid JSON"]);
-    }
-
-    return structuredClone(this.value);
-  }
-
-  store(value: Record<string, StoredTicks>): void {
-    this.value = structuredClone(value);
-    this.text = null;
-    this.unreadable = false;
-    this.stores += 1;
+  store(ticks: RememberedScanTicks): void {
+    this.stored(ticks.json());
   }
 }

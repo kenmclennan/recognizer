@@ -1,8 +1,4 @@
-import {
-  type AppSettings,
-  DiscoverPluginsUseCase,
-  StoredAppSettings,
-} from "@recognizer/core";
+import { type AppSettings, DiscoverPluginsUseCase } from "@recognizer/core";
 import { AppSettingsAdapter } from "../adapters/filesystem/app-settings-adapter.js";
 import type { Io } from "../cli.js";
 import { manifestPorts } from "../manifest-ports.js";
@@ -67,10 +63,9 @@ export function settingsReadReply(
   io: Io,
   args: Record<string, unknown>,
 ): { problem: string | null; settings: WireSettings | null } {
-  const read = StoredAppSettings.loadedFrom(new AppSettingsAdapter(io)).read(
-    published(io),
-    args.with_defaults === true,
-  );
+  const read = new AppSettingsAdapter(io)
+    .load()
+    .read(published(io), args.with_defaults === true);
 
   return {
     problem: read.problem,
@@ -83,13 +78,12 @@ export function settingsWriteReply(
   args: Record<string, unknown>,
 ): { problem: string | null } {
   const repository = new AppSettingsAdapter(io);
-  const saved = StoredAppSettings.loadedFrom(repository).saved(
-    fromWire(args.settings as WireSettings),
-    published(io),
-  );
+  const saved = repository
+    .load()
+    .saved(fromWire(args.settings as WireSettings), published(io));
 
-  if (saved.object !== null) {
-    repository.store(saved.object);
+  if (saved.settings !== null) {
+    repository.store(saved.settings);
   }
 
   return { problem: saved.problem };
