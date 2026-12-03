@@ -400,8 +400,6 @@ packages/app/src/window-drive.ts: planDrive
 packages/app/src/window-fake.ts: fakeWindow
 packages/app/src/window-state.ts: latestWins
 packages/app/src/window-state.ts: windowStateOf
-packages/cli/src/adapters/filesystem/app-state-file.ts: loadAppStateFile
-packages/cli/src/adapters/filesystem/app-state-file.ts: storeAppStateFile
 packages/cli/src/adapters/filesystem/baseline-adapter.ts: baselineFile
 packages/cli/src/adapters/filesystem/cache-ignore.ts: cacheFolderOf
 packages/cli/src/adapters/filesystem/cache-ignore.ts: ensureCacheIgnore

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { RepositoryRoot } from "@recognizer/core";
+import { InvalidRequest, RepositoryRoot } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { policyFile } from "../../src/adapters/filesystem/config-files.js";
 import { PolicyAdapter } from "../../src/adapters/filesystem/policy-adapter.js";
@@ -54,5 +54,43 @@ describe("PolicyAdapter.rules", () => {
     expect(rules).toEqual(parsePolicy(text));
     expect(rules).toHaveLength(8);
     expect(rules.filter((rule) => rule.type === "forbid")).toHaveLength(6);
+  });
+});
+
+describe("PolicyAdapter.document", () => {
+  const documentOf = (text: string | null) => {
+    const io = new FakeIo();
+
+    if (text !== null) {
+      io.writeFile(policyFile(ROOT), text);
+    }
+
+    return () => new PolicyAdapter(io).document(RepositoryRoot.of(ROOT));
+  };
+
+  it("is empty when there is no policy file", () => {
+    expect(documentOf(null)()).toEqual({});
+  });
+
+  it("is empty for an empty or comment-only policy file", () => {
+    expect(documentOf("")()).toEqual({});
+    expect(documentOf("# nothing yet\n")()).toEqual({});
+  });
+
+  it("is the parsed mapping of a present policy file", () => {
+    expect(documentOf(VALID)()).toEqual({ forbid: ["a/** -> b/**"] });
+  });
+
+  it("refuses a policy file that is not valid YAML, naming the file", () => {
+    const read = documentOf("forbid: [a\n");
+
+    expect(read).toThrow(InvalidRequest);
+    expect(read).toThrow(`${policyFile(ROOT)} is not valid YAML`);
+  });
+
+  it("refuses a policy file that does not hold a mapping", () => {
+    expect(documentOf("- a\n- b\n")).toThrow(
+      `${policyFile(ROOT)} does not hold a policy mapping`,
+    );
   });
 });

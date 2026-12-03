@@ -1,16 +1,20 @@
 import type { ScanTicksRepository, StoredTicks } from "@recognizer/core";
 import type { Io } from "../../cli.js";
-import { loadAppStateFile, storeAppStateFile } from "./app-state-file.js";
+import { AppStateFile } from "./app-state-file.js";
 import { ticksDomainOf } from "./scan-ticks-translator.js";
 
 export class ScanTicksAdapter implements ScanTicksRepository {
-  constructor(private readonly io: Io) {}
+  private readonly file: AppStateFile;
+
+  constructor(io: Io) {
+    this.file = new AppStateFile(io, "scan-ticks.json");
+  }
 
   load(): unknown {
-    return ticksDomainOf(loadAppStateFile(this.io, "scan-ticks.json"));
+    return ticksDomainOf(this.file.load());
   }
 
   store(value: Record<string, StoredTicks>): void {
-    storeAppStateFile(this.io, "scan-ticks.json", value);
+    this.file.store(value);
   }
 }

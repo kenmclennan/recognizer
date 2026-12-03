@@ -77,12 +77,19 @@ describe("recent folders", () => {
     ).toEqual([]);
   });
 
-  it("an unreadable list reads as empty", () => {
+  it("an unreadable list fails to read and is not replaced on record", () => {
     const fake = new FakeRecentFolders();
 
     fake.place("not json");
 
-    expect(new RecentFoldersService(fake).recentFolders()).toEqual([]);
+    expect(() => new RecentFoldersService(fake).recentFolders()).toThrow(
+      "not valid JSON",
+    );
+    expect(() =>
+      new RecentFoldersService(fake).recordRecentFolder("/a"),
+    ).toThrow("not valid JSON");
+    expect(fake.text).toBe("not json");
+    expect(fake.stores).toBe(0);
   });
 
   it("one bad element empties the list while a clean list with repeats reads deduped", () => {

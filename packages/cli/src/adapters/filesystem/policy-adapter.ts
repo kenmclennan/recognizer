@@ -55,22 +55,28 @@ export class PolicyAdapter implements PolicyRepository {
       return {};
     }
 
-    try {
-      const text = this.io.readFile(file);
+    const value = this.parsedDocument(file);
 
-      if (text.trim() === "") {
-        return {};
-      }
-
-      const value: unknown = parse(text);
-
-      return typeof value === "object" &&
-        value !== null &&
-        !Array.isArray(value)
-        ? (value as Record<string, unknown>)
-        : {};
-    } catch {
+    if (value === null || value === undefined) {
       return {};
+    }
+
+    if (typeof value !== "object" || Array.isArray(value)) {
+      throw new InvalidRequest([`${file} does not hold a policy mapping`]);
+    }
+
+    return value as Record<string, unknown>;
+  }
+
+  private parsedDocument(file: string): unknown {
+    const text = this.io.readFile(file);
+
+    try {
+      return parse(text);
+    } catch (error) {
+      throw new InvalidRequest([
+        `${file} is not valid YAML: ${error instanceof Error ? error.message : String(error)}`,
+      ]);
     }
   }
 

@@ -44,20 +44,20 @@ export function appStateCases<Value>(
       expect(subject.leftovers()).toEqual([]);
     });
 
-    it("an unreadable file loads as null", () => {
+    it("an unreadable file fails to load as not valid JSON", () => {
       const subject = make();
 
       subject.place("not json");
 
-      expect(subject.repository.load()).toBeNull();
+      expect(() => subject.repository.load()).toThrow("not valid JSON");
     });
 
     it("an unreadable file's bytes are unchanged until a store", () => {
       const subject = make();
 
       subject.place("not json");
-      subject.repository.load();
 
+      expect(() => subject.repository.load()).toThrow();
       expect(subject.text()).toBe("not json");
 
       subject.repository.store(first);
