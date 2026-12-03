@@ -4,19 +4,19 @@ import {
   DiscoverPluginsUseCase,
   type FileKind,
   type FindingNote,
+  FindMatchesUseCase,
   findingsByModuleFrom,
-  findMatches,
-  folderOf,
-  listModules,
+  ListModulesUseCase,
   MemberTokens,
   MODULE_SORTS,
+  ModuleFolder,
   type ModuleSort,
   PublishedPrinciples,
   type Repository,
   RepositoryRoot,
   type SensorResults,
+  ShowModuleUseCase,
   type ShownMemberFacts,
-  showModule,
 } from "@recognizer/core";
 import { documentKind } from "./adapters/filesystem/scan-translator.js";
 import type { Io } from "./cli.js";
@@ -121,7 +121,7 @@ const FIND_USAGE = "recognizer find <text> [--repository <dir>] [--json]";
 export function runFind(argv: string[], io: Io): number {
   const loaded = load(argv, io, [], FIND_USAGE, 1, {});
   const text = loaded.positionals[0] as string;
-  const found = findMatches(loaded.repository, text);
+  const found = new FindMatchesUseCase().find(loaded.repository, text);
   const modules = found.files.map(({ path, kind }) => ({
     id: path,
     kind: documentKind(kind),
@@ -215,7 +215,7 @@ function showFolder(loaded: Loaded, io: Io, id: string): number {
 
   if (rows === null) {
     const files = loaded.repository.files.filter(
-      (file) => folderOf(file.path) === folder,
+      (file) => ModuleFolder.of(file.path).id === folder,
     );
 
     if (files.length === 0) {
@@ -244,7 +244,7 @@ function showFolder(loaded: Loaded, io: Io, id: string): number {
   }
 
   const count = loaded.repository.files.filter(
-    (file) => folderOf(file.path) === folder,
+    (file) => ModuleFolder.of(file.path).id === folder,
   ).length;
   const lines = [
     `${found.id}  folder  ${plural(count, "file")}`,
@@ -273,7 +273,7 @@ export function runShow(argv: string[], io: Io): number {
   });
   const id = loaded.positionals[0] as string;
 
-  const shownModule = showModule(
+  const shownModule = new ShowModuleUseCase().show(
     loaded.repository,
     id,
     loaded.values.private === true,
@@ -396,7 +396,7 @@ export function runModules(argv: string[], io: Io): number {
   }
 
   const findings = findingsOf(loaded, io);
-  const listing = listModules(loaded.repository, findings, {
+  const listing = new ListModulesUseCase().list(loaded.repository, findings, {
     folder: values.folder as string | undefined,
     withFindings: values.findings === true,
     minUses,

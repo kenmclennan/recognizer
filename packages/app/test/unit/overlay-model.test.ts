@@ -1,4 +1,4 @@
-import { buildFreshness, type Overlay, validateOverlay } from "recognizer";
+import { Freshness, type Overlay, validateOverlay } from "recognizer";
 import { describe, expect, it } from "vitest";
 import { NO_CHANGES } from "../../src/footer-scan";
 import {
@@ -944,7 +944,7 @@ describe("freshnessNote against the Scan panel model", () => {
   });
 
   describe("applyFreshness", () => {
-    const FILE_FRESH = buildFreshness(repositoryFrom([fileScan]), TESTS);
+    const FILE_FRESH = new Freshness(repositoryFrom([fileScan]), TESTS);
     const values = { coverage: { "a.py::f": 1, "b.py::f": 2 } };
     const file = (name: string, inputs: Record<string, string>) => ({
       name,

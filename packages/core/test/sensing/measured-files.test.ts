@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   Dependency,
-  documentFreshness,
+  Freshness,
   IgnoreRule,
   MeasuredFiles,
   measuredModules,
@@ -29,11 +29,9 @@ describe("MeasuredFiles.of", () => {
   const scan = repositoryOf(HASHES, FILES);
 
   it("returns an unnarrowed sensor's current list exactly, in order", () => {
-    const freshness = documentFreshness(
-      scan,
-      { inputs: { "c.py": "hc", "a.py": "ha", "b.py": "old" } },
-      null,
-    );
+    const freshness = new Freshness(scan, null).of({
+      inputs: { "c.py": "hc", "a.py": "ha", "b.py": "old" },
+    });
 
     expect(freshness.current).toEqual(["a.py", "c.py"]);
     expect(new MeasuredFiles(scan, IGNORE_B).of(freshness, false)).toEqual([
@@ -43,7 +41,7 @@ describe("MeasuredFiles.of", () => {
   });
 
   it("narrows a sensor narrowed by policy to the modules the policy keeps", () => {
-    const freshness = documentFreshness(scan, ALL, null);
+    const freshness = new Freshness(scan, null).of(ALL);
     const covered = measuredModules(scan, IGNORE_B);
 
     expect(covered.size).toBeGreaterThan(0);
@@ -55,13 +53,13 @@ describe("MeasuredFiles.of", () => {
   });
 
   it("returns all current files for a sensor narrowed by policy when there is no policy", () => {
-    const freshness = documentFreshness(scan, ALL, null);
+    const freshness = new Freshness(scan, null).of(ALL);
 
     expect(new MeasuredFiles(scan, null).of(freshness, true)).toEqual(FILES);
   });
 
   it("returns nothing for a document with no inputs", () => {
-    const freshness = documentFreshness(scan, {}, null);
+    const freshness = new Freshness(scan, null).of({});
 
     expect(freshness.valid).toBe(false);
     expect(new MeasuredFiles(scan, null).of(freshness, true)).toEqual([]);
@@ -69,11 +67,9 @@ describe("MeasuredFiles.of", () => {
   });
 
   it("returns only the current file of a mixed document", () => {
-    const freshness = documentFreshness(
-      scan,
-      { inputs: { "a.py": "ha", "b.py": "old", "gone.py": "hg" } },
-      null,
-    );
+    const freshness = new Freshness(scan, null).of({
+      inputs: { "a.py": "ha", "b.py": "old", "gone.py": "hg" },
+    });
 
     expect(new MeasuredFiles(scan, null).of(freshness, false)).toEqual([
       "a.py",
@@ -87,7 +83,7 @@ describe("MeasuredFiles.of", () => {
       files: base.files,
       dependencies: [edge("a.py", "ghost.py")],
     });
-    const freshness = documentFreshness(base, ALL, null);
+    const freshness = new Freshness(base, null).of(ALL);
 
     expect(measuredModules(linked, null).has("ghost.py")).toBe(true);
     expect(new MeasuredFiles(linked, null).of(freshness, true)).toEqual(FILES);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildFreshness, FreshnessScope } from "../../src/index.js";
+import { Freshness, FreshnessScope } from "../../src/index.js";
 import { repositoryOf } from "../fakes/repository-of.js";
 
 function scopeOver(
@@ -13,7 +13,7 @@ function scopeOver(
   return FreshnessScope.of(
     Object.keys(hashes),
     repository,
-    buildFreshness(repository, null),
+    new Freshness(repository, null),
     edited,
     added,
   );

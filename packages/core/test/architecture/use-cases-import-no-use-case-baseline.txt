@@ -1,10 +1,4 @@
-packages/core/src/application/analysis/check-repository.ts: imports packages/core/src/application/analysis/check-findings.ts
-packages/core/src/application/analysis/gather-findings-files.ts: imports packages/core/src/application/analysis/read-findings-files.ts
-packages/core/src/application/analysis/gather-findings-files.ts: imports packages/core/src/application/analysis/tests-hash.ts
 packages/core/src/application/analysis/measure-complexity.ts: imports packages/core/src/application/analysis/measure-duplication.ts
-packages/core/src/application/analysis/read-findings-files.ts: imports packages/core/src/application/analysis/tests-hash.ts
-packages/core/src/application/analysis/report-findings.ts: imports packages/core/src/application/analysis/sense-structure.ts
-packages/core/src/application/analysis/report-findings.ts: imports packages/core/src/application/analysis/sensors-in-effect.ts
 packages/core/src/application/analysis/run-structure-analysis.ts: imports packages/core/src/application/analysis/long-function-findings.ts
 packages/core/src/application/analysis/run-structure-analysis.ts: imports packages/core/src/application/analysis/measure-complexity.ts
 packages/core/src/application/analysis/run-structure-analysis.ts: imports packages/core/src/application/analysis/measure-duplication.ts

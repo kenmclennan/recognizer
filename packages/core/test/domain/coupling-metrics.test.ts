@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  couplingRowsOf,
+  CouplingMetrics,
   measuredInputs,
   type Overlay,
   type Repository,
@@ -46,7 +46,9 @@ const fresh = (overlay: Overlay): boolean =>
   );
 
 function rowsFrom(stored: StoredOverlay[], said: string[] = []) {
-  return couplingRowsOf(stored, repository(), fresh, (line) => said.push(line));
+  return new CouplingMetrics(stored, repository(), fresh, (line) =>
+    said.push(line),
+  ).coupling();
 }
 
 describe("couplingRowsOf", () => {

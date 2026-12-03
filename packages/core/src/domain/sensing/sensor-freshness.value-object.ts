@@ -1,4 +1,4 @@
-import type { Freshness } from "../freshness.js";
+import type { Freshness } from "../analysis/freshness.value-object.js";
 import type { Repository } from "../repository.js";
 import type { Measured } from "../scan-plan.js";
 

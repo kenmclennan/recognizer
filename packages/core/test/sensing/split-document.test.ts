@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildFreshness,
-  documentFreshness,
   Finding,
+  Freshness,
   type SensorFindings,
   SensorResult,
 } from "../../src/index.js";
@@ -41,7 +40,7 @@ describe("SensorResult.split", () => {
     const two = findingOn("two", ["b.py"]);
     const document = documentOf([one, two], { "a.py": "ha", "b.py": "hb" });
 
-    const split = SensorResult.of(document).split(buildFreshness(SCAN, null));
+    const split = SensorResult.of(document).split(new Freshness(SCAN, null));
 
     expect(split.shown.map((f) => f.id)).toEqual(["one", "two"]);
     expect(split.hidden).toEqual([]);
@@ -52,7 +51,7 @@ describe("SensorResult.split", () => {
     const two = findingOn("two", ["b.py"]);
     const document = documentOf([one, two], { "a.py": "old", "b.py": "old" });
 
-    const split = SensorResult.of(document).split(buildFreshness(SCAN, null));
+    const split = SensorResult.of(document).split(new Freshness(SCAN, null));
 
     expect(split.shown).toEqual([]);
     expect(split.hidden.map((f) => f.id)).toEqual(["one", "two"]);
@@ -67,7 +66,7 @@ describe("SensorResult.split", () => {
       "b.py": "old",
     });
 
-    const split = SensorResult.of(document).split(buildFreshness(SCAN, null));
+    const split = SensorResult.of(document).split(new Freshness(SCAN, null));
 
     expect(split.shown.map((f) => f.id)).toEqual(["current", "unnamed"]);
     expect(split.hidden.map((f) => f.id)).toEqual(["out-of-date"]);
@@ -77,7 +76,7 @@ describe("SensorResult.split", () => {
     const unnamed = findingOn("unnamed", []);
     const document = documentOf([unnamed], undefined);
 
-    const split = SensorResult.of(document).split(buildFreshness(SCAN, null));
+    const split = SensorResult.of(document).split(new Freshness(SCAN, null));
 
     expect(split.shown).toEqual([]);
     expect(split.hidden.map((f) => f.id)).toEqual(["unnamed"]);
@@ -85,7 +84,7 @@ describe("SensorResult.split", () => {
 });
 
 describe("SensorResult.freshness", () => {
-  it("equals documentFreshness over the document for a matching, a different and no tests digest", () => {
+  it("equals Freshness.of over the document for a matching, a different and no tests digest", () => {
     const document: SensorFindings = {
       ...documentOf([findingOn("one", ["a.py"])], {
         "a.py": "ha",
@@ -100,11 +99,10 @@ describe("SensorResult.freshness", () => {
 
     for (const tests of ["t", "x", null]) {
       expect(result.freshness(SCAN, tests)).toEqual(
-        documentFreshness(
-          SCAN,
-          { inputs: document.inputs, tests: document.tests },
-          tests,
-        ),
+        new Freshness(SCAN, tests).of({
+          inputs: document.inputs,
+          tests: document.tests,
+        }),
       );
     }
   });

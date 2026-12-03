@@ -1,6 +1,5 @@
 export {
-  buildFreshness,
-  type Freshness,
+  Freshness,
   type Measured,
-  moduleOf,
+  MeasureKey,
 } from "@recognizer/core";

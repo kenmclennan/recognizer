@@ -3,6 +3,7 @@ import { Given, Then, When } from "@cucumber/cucumber";
 import {
   type HoldRepositoryState,
   HoldRepositoryStateUseCase,
+  RepositoryRoot,
   type RepositoryState,
 } from "../../src/index.js";
 import { repositoryStateDependenciesOf } from "../fakes/container.js";
@@ -43,7 +44,10 @@ function begin(world: ScanWorld, scope: "working-tree" | "commit"): void {
     world.addSensor(name, false);
   }
 
-  world.fakes.findings.save(REPOSITORY, findingsOf("first", { "a.py": "h1" }));
+  world.fakes.findings.save(
+    RepositoryRoot.of(REPOSITORY),
+    findingsOf("first", { "a.py": "h1" }),
+  );
   world.fakes.active.start({
     sensors: SENSORS,
     phase: "running",
@@ -312,7 +316,10 @@ Given(
   function (this: ScanWorld) {
     this.addSensor("first", false);
     this.fakes.active.start({ sensors: ["first"], phase: "finished" });
-    this.fakes.findings.save(REPOSITORY, findingsOf("first", { "a.py": "h1" }));
+    this.fakes.findings.save(
+      RepositoryRoot.of(REPOSITORY),
+      findingsOf("first", { "a.py": "h1" }),
+    );
     this.fakes.findings.holdCommit("d".repeat(40), {
       name: "first",
       status: "read",

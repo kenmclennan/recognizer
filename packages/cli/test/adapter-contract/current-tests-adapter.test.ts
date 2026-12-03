@@ -1,6 +1,10 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { currentTestsDigest, type LanguageRule } from "@recognizer/core";
+import {
+  type LanguageRule,
+  RepositoryRoot,
+  TestsDigest,
+} from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
 import { RepositoryFilesAdapter } from "../../src/adapters/filesystem/repository-files-adapter.js";
@@ -56,16 +60,28 @@ function portsOver(rules: LanguageRule[], content: string) {
 
 describe("the current tests digest the service compares results against", () => {
   it("a_scanner_that_publishes_test_rules_gives_a_digest_that_follows_the_test_files", () => {
-    const first = currentTestsDigest(portsOver([rule(true)], "h1"), "/r");
-    const second = currentTestsDigest(portsOver([rule(true)], "h2"), "/r");
+    const first = new TestsDigest(portsOver([rule(true)], "h1")).currentDigest(
+      RepositoryRoot.of("/r"),
+    );
+    const second = new TestsDigest(portsOver([rule(true)], "h2")).currentDigest(
+      RepositoryRoot.of("/r"),
+    );
 
     expect(first).not.toBeNull();
     expect(second).not.toBe(first);
   });
 
   it("no_scanner_publishing_test_rules_leaves_the_digest_unknown_so_a_result_is_not_called_out_of_date", () => {
-    expect(currentTestsDigest(portsOver([rule(false)], "h1"), "/r")).toBeNull();
-    expect(currentTestsDigest(portsOver([], "h1"), "/r")).toBeNull();
+    expect(
+      new TestsDigest(portsOver([rule(false)], "h1")).currentDigest(
+        RepositoryRoot.of("/r"),
+      ),
+    ).toBeNull();
+    expect(
+      new TestsDigest(portsOver([], "h1")).currentDigest(
+        RepositoryRoot.of("/r"),
+      ),
+    ).toBeNull();
   });
 });
 
@@ -82,19 +98,16 @@ describe("the tests digest in a folder that is not a git repository", () => {
   }
 
   function digestOf(root: string): string | null {
-    return currentTestsDigest(
-      {
-        source: new SourceFilesAdapter(nodeIo()),
-        repositoryFiles: new RepositoryFilesAdapter(nodeIo()),
-        digest: {
-          sha1Prefix: (text: string) => text,
-          sha256: (text: string) => `sha:${text}`,
-        },
-        testReports: { entries: () => new Map<string, string>() },
-        languages: { rules: () => [rule(true)] },
+    return new TestsDigest({
+      source: new SourceFilesAdapter(nodeIo()),
+      repositoryFiles: new RepositoryFilesAdapter(nodeIo()),
+      digest: {
+        sha1Prefix: (text: string) => text,
+        sha256: (text: string) => `sha:${text}`,
       },
-      root,
-    );
+      testReports: { entries: () => new Map<string, string>() },
+      languages: { rules: () => [rule(true)] },
+    }).currentDigest(RepositoryRoot.of(root));
   }
 
   it("a_test_edit_changes_the_digest_without_git", () => {

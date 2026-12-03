@@ -1,5 +1,5 @@
-import type { LanguageBehaviour } from "../../domain/analysis/language-behaviour.js";
-import { unknownFilesOf } from "../../domain/analysis/unknown-files.js";
+import type { LanguageBehaviour } from "../../domain/analysis/language-behaviour.value-object.js";
+import { UnknownLanguageFiles } from "../../domain/analysis/unknown-language-files.value-object.js";
 import { Finding } from "../../domain/finding.js";
 import { violationText } from "../../domain/finding-text.js";
 import { ViolationId } from "../../domain/history/violation-id.value-object.js";
@@ -19,6 +19,8 @@ import { type ModuleMetrics, measureModules } from "./measure-modules.js";
 import { orphanWarnings } from "./orphan-findings.js";
 import { privateImportsWarnings } from "./private-imports-findings.js";
 import { unusedExportsWarnings } from "./unused-exports-findings.js";
+
+export const STRUCTURE_SENSOR_NAME = "structure";
 
 export interface MeasuredWarnings {
   duplication: Warning[] | null;
@@ -148,11 +150,14 @@ export function senseStructure(
   }
 
   const folders = measureFolders(repository, policy);
-  const unknownFiles = unknownFilesOf(repository, behaviour);
+  const unknownFiles = UnknownLanguageFiles.in(repository, behaviour).files();
 
   return {
     document: {
-      sensor: { name: "structure", version: STRUCTURE_SENSOR_VERSION },
+      sensor: {
+        name: STRUCTURE_SENSOR_NAME,
+        version: STRUCTURE_SENSOR_VERSION,
+      },
       commit: context.commit,
       modified: context.modified,
       settings: {

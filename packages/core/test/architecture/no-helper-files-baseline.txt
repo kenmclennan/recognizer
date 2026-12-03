@@ -97,7 +97,6 @@ packages/cli/src/serve/settings-panes.ts: declares no class, interface or type
 packages/cli/src/serve/ticks-ops.ts: declares no class, interface or type
 packages/cli/src/setup-command.ts: declares no class, interface or type
 packages/cli/src/structure-sensor.ts: declares no class, interface or type
-packages/core/src/application/analysis/check-violations.ts: declares no class, interface or type
 packages/core/src/application/analysis/orphan-findings.ts: declares no class, interface or type
 packages/core/src/application/analysis/private-imports-findings.ts: declares no class, interface or type
 packages/core/src/application/analysis/unused-exports-findings.ts: declares no class, interface or type

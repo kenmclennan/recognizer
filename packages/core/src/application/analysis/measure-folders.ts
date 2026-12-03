@@ -1,4 +1,4 @@
-import { folderOf } from "../../domain/analysis/folder-of.js";
+import { ModuleFolder } from "../../domain/analysis/module-folder.value-object.js";
 import { Library } from "../../domain/dependency.js";
 import type { Member } from "../../domain/member.js";
 import type { PolicyRule } from "../../domain/policy-rule.js";
@@ -77,7 +77,7 @@ export function measureFolders(
   const byFolder = new Map<string, string[]>();
 
   for (const id of ids) {
-    const folder = folderOf(id);
+    const folder = ModuleFolder.of(id).id;
 
     byFolder.set(folder, [...(byFolder.get(folder) ?? []), id]);
   }
@@ -93,13 +93,13 @@ export function measureFolders(
   };
 
   for (const edge of edges) {
-    const source = folderOf(edge.from);
+    const source = ModuleFolder.of(edge.from).id;
 
     if (Library.owns(edge.to)) {
       continue;
     }
 
-    const target = folderOf(edge.to);
+    const target = ModuleFolder.of(edge.to).id;
 
     if (source === target) {
       continue;

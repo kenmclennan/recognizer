@@ -1,8 +1,7 @@
 import {
-  checkViolations,
   type Identity,
   type PolicyRule,
-  type ViolationRanking,
+  ViolationRanking,
 } from "@recognizer/core";
 import { readScanFile } from "./adapters/filesystem/scan-translator.js";
 
@@ -11,5 +10,8 @@ export function check(
   policy: readonly PolicyRule[],
   baseline: Identity[] | null,
 ): ViolationRanking {
-  return checkViolations(readScanFile(scan), policy, baseline);
+  return ViolationRanking.against(
+    readScanFile(scan).violations(policy),
+    baseline,
+  );
 }

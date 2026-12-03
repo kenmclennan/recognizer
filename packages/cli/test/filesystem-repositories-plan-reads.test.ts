@@ -1,5 +1,6 @@
 import {
   FindDescribeGapUseCase,
+  PluginName,
   ReadDescriptionLinesUseCase,
   RepositoryRoot,
 } from "@recognizer/core";
@@ -99,11 +100,15 @@ describe("the filesystem repositories plan reads", () => {
       ),
     ).toEqual([["B.kt"], ["m0.py", "m1.py"]]);
     expect(structure.read("/nowhere").files).toEqual([]);
-    expect(findings.measuredOf(ROOT, "crap")).toEqual({
+    expect(
+      findings.measuredOf(RepositoryRoot.of(ROOT), PluginName.of("crap")),
+    ).toEqual({
       inputs: { "m0.py": H1 },
       tests: D,
     });
-    expect(findings.measuredOf(ROOT, "mutation")).toBeNull();
+    expect(
+      findings.measuredOf(RepositoryRoot.of(ROOT), PluginName.of("mutation")),
+    ).toBeNull();
 
     const lines = new ResponsibilitiesAdapter(io).read(RepositoryRoot.of(ROOT));
 

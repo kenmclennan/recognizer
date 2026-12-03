@@ -2,10 +2,14 @@ import { join } from "node:path";
 import {
   type AccumulatedDocument,
   type AccumulatedOverlay,
+  type CommitId,
   type CommitResults,
   type CompletedRun,
+  type DocumentCommit,
+  FindingsFile,
   type FindingsRepository,
   type Measured,
+  type PluginName,
   type ReportedFindings,
   RepositoryRoot,
   type RunScope,
@@ -16,6 +20,7 @@ import {
   type StructureOverlayInput,
   type UnitCache,
   type UnitCacheRead,
+  type UnitCacheWrite,
   unitCacheDocument,
   unitCacheOf,
 } from "@recognizer/core";
@@ -62,19 +67,25 @@ function structureOverlayFile(root: string): string {
 export class FindingsAdapter implements FindingsRepository {
   constructor(private readonly io: Io) {}
 
-  findingsPath(root: string, sensor: string, scope?: RunScope): string {
-    return findingsFile(root, sensor, scope ?? { kind: "working-tree" });
-  }
-
-  readDocument(root: string, sensor: string): SensorFindings {
-    return readSensorFindings(
-      JSON.parse(this.io.readFile(findingsFile(root, sensor))),
-      { name: sensor },
+  findingsPath(
+    root: RepositoryRoot,
+    sensor: PluginName,
+    scope?: RunScope,
+  ): FindingsFile {
+    return FindingsFile.of(
+      findingsFile(root.value, sensor.value, scope ?? { kind: "working-tree" }),
     );
   }
 
-  measuredOf(root: string, sensor: string): Measured | null {
-    const file = findingsFile(root, sensor);
+  readDocument(root: RepositoryRoot, sensor: PluginName): SensorFindings {
+    return readSensorFindings(
+      JSON.parse(this.io.readFile(findingsFile(root.value, sensor.value))),
+      { name: sensor.value },
+    );
+  }
+
+  measuredOf(root: RepositoryRoot, sensor: PluginName): Measured | null {
+    const file = findingsFile(root.value, sensor.value);
 
     if (!this.io.exists(file)) {
       return null;
@@ -82,7 +93,7 @@ export class FindingsAdapter implements FindingsRepository {
 
     try {
       const document = readSensorFindings(JSON.parse(this.io.readFile(file)), {
-        name: sensor,
+        name: sensor.value,
       });
 
       return {
@@ -94,27 +105,27 @@ export class FindingsAdapter implements FindingsRepository {
     }
   }
 
-  discardAnalysis(root: string, off: boolean): void {
-    this.io.remove(findingsFile(root, "duplication"));
+  discardAnalysis(root: RepositoryRoot, off: boolean): void {
+    this.io.remove(findingsFile(root.value, "duplication"));
 
     if (off) {
-      this.io.remove(findingsFile(root, "structure"));
-      this.io.remove(structureOverlayFile(root));
+      this.io.remove(findingsFile(root.value, "structure"));
+      this.io.remove(structureOverlayFile(root.value));
     }
   }
 
-  readAll(root: string): StoredFindings[] {
-    return readStoredFindings(this.io, root);
+  readAll(root: RepositoryRoot): StoredFindings[] {
+    return readStoredFindings(this.io, root.value);
   }
 
-  readOverlays(root: string): StoredOverlay[] {
-    return readStoredOverlays(this.io, root);
+  readOverlays(root: RepositoryRoot): StoredOverlay[] {
+    return readStoredOverlays(this.io, root.value);
   }
 
-  readStructure(root: string): SensorFindings | null {
+  readStructure(root: RepositoryRoot): SensorFindings | null {
     try {
       return readSensorFindings(
-        JSON.parse(this.io.readFile(findingsFile(root, "structure"))),
+        JSON.parse(this.io.readFile(findingsFile(root.value, "structure"))),
         { name: "structure" },
       );
     } catch {
@@ -122,25 +133,25 @@ export class FindingsAdapter implements FindingsRepository {
     }
   }
 
-  modifiedMs(root: string, sensor: string): number | null {
-    const modified = this.io.modified?.(findingsFile(root, sensor));
+  modifiedMs(root: RepositoryRoot, sensor: PluginName): number | null {
+    const modified = this.io.modified?.(findingsFile(root.value, sensor.value));
 
     return modified === undefined || modified === null
       ? null
       : Math.floor(modified);
   }
 
-  save(root: string, document: SensorFindings): void {
-    writeFindings(this.io, root, document);
+  save(root: RepositoryRoot, document: SensorFindings): void {
+    writeFindings(this.io, root.value, document);
   }
 
-  remove(root: string, sensor: string): void {
-    this.io.remove(findingsFile(root, sensor));
-    this.io.remove(overlayFile(root, sensor));
+  remove(root: RepositoryRoot, sensor: PluginName): void {
+    this.io.remove(findingsFile(root.value, sensor.value));
+    this.io.remove(overlayFile(root.value, sensor.value));
   }
 
-  readUnitCache(root: string): UnitCacheRead {
-    const path = unitCachePath(root);
+  readUnitCache(root: RepositoryRoot): UnitCacheRead {
+    const path = unitCachePath(root.value);
 
     if (!this.io.exists(path)) {
       return { cache: {}, problem: null };
@@ -159,8 +170,8 @@ export class FindingsAdapter implements FindingsRepository {
     }
   }
 
-  writeUnitCache(root: string, cache: UnitCache): string | null {
-    const target = unitCachePath(root);
+  writeUnitCache(root: RepositoryRoot, cache: UnitCache): UnitCacheWrite {
+    const target = unitCachePath(root.value);
     const temp = `${target}.tmp`;
 
     ensureCacheIgnore(this.io, temp);
@@ -169,17 +180,22 @@ export class FindingsAdapter implements FindingsRepository {
       this.io.writeFile(temp, `${JSON.stringify(unitCacheDocument(cache))}\n`);
       this.io.rename(temp, target);
 
-      return null;
+      return { problem: null };
     } catch (error) {
       this.io.remove(temp);
 
-      return `duplication: could not write the unit cache: ${(error as Error).message}\n`;
+      return {
+        problem: `duplication: could not write the unit cache: ${(error as Error).message}\n`,
+      };
     }
   }
 
-  saveStructureOverlay(root: string, input: StructureOverlayInput): void {
+  saveStructureOverlay(
+    root: RepositoryRoot,
+    input: StructureOverlayInput,
+  ): void {
     this.writeStructureOverlay(
-      root,
+      root.value,
       buildStructureOverlay({ ...input, version: packageVersion() }),
     );
   }
@@ -214,50 +230,53 @@ export class FindingsAdapter implements FindingsRepository {
   }
 
   documentOfReport(report: ReportedFindings): SensorFindings {
-    return sensorFindingsOfReport(report);
+    return sensorFindingsOfReport({
+      ...report,
+      reportedAt: new Date(report.reportedAt).toISOString(),
+    });
   }
 
   stage(
-    root: string,
+    root: RepositoryRoot,
     scope: RunScope,
     document: SensorFindings,
     overlay: AccumulatedOverlay | null,
   ): void {
-    stagePair(this.io, root, scope, document, overlay);
+    stagePair(this.io, root.value, scope, document, overlay);
   }
 
   settle(
-    root: string,
+    root: RepositoryRoot,
     scope: RunScope,
-    name: string,
+    name: PluginName,
     ending: SettleEnding,
   ): "replaced" | "kept" {
-    return settlePair(this.io, root, scope, name, ending);
+    return settlePair(this.io, root.value, scope, name.value, ending);
   }
 
   promote(
-    root: string,
+    root: RepositoryRoot,
     scope: RunScope,
-    name: string,
-    commit: string,
+    name: PluginName,
+    commit: DocumentCommit,
   ): "promoted" | "discarded" | "absent" {
-    return promotePair(this.io, root, scope, name, commit);
+    return promotePair(this.io, root.value, scope, name.value, commit.value);
   }
 
   conclude(
-    root: string,
+    root: RepositoryRoot,
     scope: RunScope,
-    name: string,
-    commit: string,
+    name: PluginName,
+    commit: DocumentCommit,
   ): CompletedRun {
-    return concludePair(this.io, root, scope, name, commit);
+    return concludePair(this.io, root.value, scope, name.value, commit.value);
   }
 
-  readCommits(root: string): CommitResults[] {
-    return readCommits(this.io, root);
+  readCommits(root: RepositoryRoot): CommitResults[] {
+    return readCommits(this.io, root.value);
   }
 
-  removeCommit(root: string, commit: string): void {
-    removeCommit(this.io, root, commit);
+  removeCommit(root: RepositoryRoot, commit: CommitId): void {
+    removeCommit(this.io, root.value, commit.value);
   }
 }

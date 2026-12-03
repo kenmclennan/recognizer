@@ -1,4 +1,4 @@
-import type { Coupling } from "../coupling-metrics.js";
+import type { Coupling } from "../analysis/coupling-metrics.value-object.js";
 import type { SensorFindings } from "../sensor-findings.js";
 
 export interface SensorStatus {

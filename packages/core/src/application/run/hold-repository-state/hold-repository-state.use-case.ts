@@ -1,14 +1,14 @@
-import type { ConfigRepository } from "../../../domain/configuration/config.repository.js";
-import type { PolicyRepository } from "../../../domain/configuration/policy.repository.js";
-import type { ResponsibilitiesRepository } from "../../../domain/describing/responsibilities.repository.js";
-import { findingGroupKey } from "../../../domain/finding-groups.js";
 import type {
   CommitResults,
   FindingsRepository,
   StoredFindings,
   StoredOverlay,
-} from "../../../domain/findings-repository.js";
-import { buildFreshness } from "../../../domain/freshness.js";
+} from "../../../domain/analysis/findings.repository.js";
+import { Freshness } from "../../../domain/analysis/freshness.value-object.js";
+import type { ConfigRepository } from "../../../domain/configuration/config.repository.js";
+import type { PolicyRepository } from "../../../domain/configuration/policy.repository.js";
+import type { ResponsibilitiesRepository } from "../../../domain/describing/responsibilities.repository.js";
+import { findingGroupKey } from "../../../domain/finding-groups.js";
 import type { BaselineRepository } from "../../../domain/history/baseline.repository.js";
 import { InvalidEntity } from "../../../domain/invalid-entity.js";
 import type { InstalledRead } from "../../../domain/plugins/installed-sensors.value-object.js";
@@ -478,7 +478,7 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
     let stored: StoredFindings[];
 
     try {
-      stored = this.deps.findings.readAll(this.root);
+      stored = this.deps.findings.readAll(RepositoryRoot.of(this.root));
     } catch {
       return;
     }
@@ -565,7 +565,7 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
     let commits: CommitResults[];
 
     try {
-      commits = this.deps.findings.readCommits(this.root);
+      commits = this.deps.findings.readCommits(RepositoryRoot.of(this.root));
     } catch {
       return;
     }
@@ -639,7 +639,7 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
     let stored: StoredOverlay[];
 
     try {
-      stored = this.deps.findings.readOverlays(this.root);
+      stored = this.deps.findings.readOverlays(RepositoryRoot.of(this.root));
     } catch {
       return [];
     }
@@ -916,7 +916,7 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
     const scope = FreshnessScope.of(
       [...structure.scannedHashes().keys()],
       structure,
-      buildFreshness(structure, currentTests),
+      new Freshness(structure, currentTests),
       edited,
       added,
     );

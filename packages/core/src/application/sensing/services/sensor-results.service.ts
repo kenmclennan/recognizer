@@ -1,10 +1,10 @@
-import { couplingRowsOf } from "../../../domain/coupling-metrics.js";
-import type { Finding } from "../../../domain/finding.js";
+import { CouplingMetrics } from "../../../domain/analysis/coupling-metrics.value-object.js";
 import type {
   FindingsRepository,
   StoredOverlay,
-} from "../../../domain/findings-repository.js";
-import { documentFreshness } from "../../../domain/freshness.js";
+} from "../../../domain/analysis/findings.repository.js";
+import { Freshness } from "../../../domain/analysis/freshness.value-object.js";
+import type { Finding } from "../../../domain/finding.js";
 import type { Overlay } from "../../../domain/reported-overlay.js";
 import type { Repository } from "../../../domain/repository.js";
 import type { SensorCatalog } from "../../../domain/sensing/sensor-catalog.port.js";
@@ -16,6 +16,7 @@ import type {
 } from "../../../domain/sensing/sensor-results.value-object.js";
 import type { SensorFindings } from "../../../domain/sensor-findings.js";
 import type { Say } from "../../../domain/shared/process.port.js";
+import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 
 export type GatheredFindings =
   | {
@@ -141,12 +142,12 @@ export class SensorResultsService {
       measured: sensors.some(
         (one) => registered.includes(one.name) && one.status === "ran",
       ),
-      coupling: couplingRowsOf(
+      coupling: new CouplingMetrics(
         this.overlaysIn(root, registered),
         repository,
         this.freshness(root, repository),
         (line) => say("stderr", line),
-      ),
+      ).coupling(),
       hiddenKeys,
     };
   }
@@ -158,7 +159,7 @@ export class SensorResultsService {
       return at === -1 ? registered.length : at;
     };
 
-    return [...this.ports.findings.readOverlays(root)].sort(
+    return [...this.ports.findings.readOverlays(RepositoryRoot.of(root))].sort(
       (a, b) => order(a.name) - order(b.name),
     );
   }
@@ -174,7 +175,7 @@ export class SensorResultsService {
         tests = this.ports.files.testsHash(root, repository);
       }
 
-      const judged = documentFreshness(repository, overlay, tests ?? null);
+      const judged = new Freshness(repository, tests ?? null).of(overlay);
 
       return judged.valid && judged.outOfDate === 0;
     };

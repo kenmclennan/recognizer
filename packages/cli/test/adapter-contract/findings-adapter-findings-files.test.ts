@@ -8,9 +8,13 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import {
+  DocumentCommit,
+  FindingsFileReading,
+  PluginName,
+  RepositoryRoot,
   type RunScope,
-  readFindingsFiles,
   type SensorFindings,
+  STRUCTURE_SENSOR_NAME,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
@@ -24,7 +28,7 @@ import {
 } from "../../src/adapters/filesystem/findings-files.js";
 import { readOverlayDocument } from "../../src/adapters/filesystem/findings-translator.js";
 import { type Io, nodeIo } from "../../src/cli.js";
-import { buildFreshness } from "../../src/result-freshness.js";
+import { Freshness } from "../../src/result-freshness.js";
 import { REPO } from "../helpers.js";
 import { repositoryFrom } from "../repository-from.js";
 
@@ -90,15 +94,17 @@ function read(
   allowed: string[] | null = null,
   tests: string | null = null,
 ) {
-  return readFindingsFiles(
-    readStoredFindings(ioHolding(value), ROOT),
-    () => buildFreshness(SCAN, tests),
-    [],
-    allowed,
-  )[0];
+  return new FindingsFileReading(
+    PluginName.of(STRUCTURE_SENSOR_NAME),
+    () => new Freshness(SCAN, tests),
+    {
+      skip: [],
+      allowed,
+    },
+  ).outcomes(readStoredFindings(ioHolding(value), ROOT))[0];
 }
 
-describe("readFindingsFiles judges per module", () => {
+describe("FindingsFileReading judges per module", () => {
   const mixed = document({
     inputs: { "pkg/a.py": H1, "pkg/b.py": H0 },
     findings: [finding("on-a", ["pkg/a.py"]), finding("on-b", ["pkg/b.py"])],
@@ -194,7 +200,7 @@ describe("readFindingsFiles judges per module", () => {
   });
 });
 
-describe("readFindingsFiles carries unmeasured_parts", () => {
+describe("FindingsFileReading carries unmeasured_parts", () => {
   const parts = [
     { part: "duplication", reason: "switched off by the duplication setting" },
     {
@@ -233,7 +239,7 @@ describe("readFindingsFiles carries unmeasured_parts", () => {
   });
 });
 
-describe("readFindingsFiles tolerates a stored thresholds.complexity record", () => {
+describe("FindingsFileReading tolerates a stored thresholds.complexity record", () => {
   const record = (kind: string) => ({
     ...finding(`thresholds:${kind}:pkg/a.py::f`, ["pkg/a.py"]),
     kind: `thresholds.${kind}`,
@@ -246,7 +252,14 @@ describe("readFindingsFiles tolerates a stored thresholds.complexity record", ()
   ) {
     const file = findingsFile(ROOT, name);
 
-    return readFindingsFiles(
+    return new FindingsFileReading(
+      PluginName.of(STRUCTURE_SENSOR_NAME),
+      () => new Freshness(SCAN, null),
+      {
+        skip: [],
+        allowed,
+      },
+    ).outcomes(
       readStoredFindings(
         {
           readDir: () => [{ name: `${name}.json`, kind: "file" }],
@@ -260,9 +273,6 @@ describe("readFindingsFiles tolerates a stored thresholds.complexity record", ()
         } as unknown as Io,
         ROOT,
       ),
-      () => buildFreshness(SCAN, null),
-      [],
-      allowed,
     )[0];
   }
 
@@ -341,19 +351,24 @@ describe("a commit's results on disk", () => {
   ): void {
     const scope = { kind: "commit", commit } as const;
 
-    repository.stage(root, scope, stored(commit), null);
-    repository.settle(root, scope, "tally", "complete");
+    repository.stage(RepositoryRoot.of(root), scope, stored(commit), null);
+    repository.settle(
+      RepositoryRoot.of(root),
+      scope,
+      PluginName.of("tally"),
+      "complete",
+    );
   }
 
   it("a_commit_save_writes_beside_not_over_the_working_trees", () => {
     const { root, repository } = setup();
     const commit = sha("a");
 
-    repository.save(root, stored("w".repeat(7)));
+    repository.save(RepositoryRoot.of(root), stored("w".repeat(7)));
     save(repository, root, commit);
 
-    const working = repository.readAll(root);
-    const commits = repository.readCommits(root);
+    const working = repository.readAll(RepositoryRoot.of(root));
+    const commits = repository.readCommits(RepositoryRoot.of(root));
 
     expect(working).toHaveLength(1);
     expect(working[0]).toMatchObject({
@@ -410,7 +425,7 @@ describe("a commit's results on disk", () => {
     const { root, repository } = setup();
     const commits = join(root, ".recognizer", "cache", "commits");
 
-    repository.save(root, stored("w".repeat(7)));
+    repository.save(RepositoryRoot.of(root), stored("w".repeat(7)));
     mkdirSync(join(commits, "keep-me"), { recursive: true });
     writeFileSync(join(commits, "keep-me", "note.txt"), "x");
 
@@ -419,7 +434,7 @@ describe("a commit's results on disk", () => {
     }
 
     expect(existsSync(join(commits, "keep-me", "note.txt"))).toBe(true);
-    expect(repository.readAll(root)).toHaveLength(1);
+    expect(repository.readAll(RepositoryRoot.of(root))).toHaveLength(1);
     expect(
       commitFolders(root).filter((name) => /^[0-9a-f]{40}$/.test(name)),
     ).toHaveLength(20);
@@ -443,7 +458,7 @@ describe("a commit's results on disk", () => {
 
     writeFileSync(file, "{not json");
 
-    const [held] = repository.readCommits(root);
+    const [held] = repository.readCommits(RepositoryRoot.of(root));
 
     expect(held?.stored[0]).toMatchObject({ name: "tally", status: "invalid" });
     expect(existsSync(file)).toBe(true);
@@ -462,11 +477,15 @@ describe("the adapter's findings paths and document reader", () => {
   it("names the findings path per scope kind and the overlay beside it", () => {
     const { root, adapter } = adapterAt();
 
-    expect(adapter.findingsPath(root, "tally")).toBe(
-      join(root, ".recognizer", "cache", "findings", "tally.json"),
-    );
     expect(
-      adapter.findingsPath(root, "tally", { kind: "commit", commit: sha }),
+      adapter.findingsPath(RepositoryRoot.of(root), PluginName.of("tally"))
+        .value,
+    ).toBe(join(root, ".recognizer", "cache", "findings", "tally.json"));
+    expect(
+      adapter.findingsPath(RepositoryRoot.of(root), PluginName.of("tally"), {
+        kind: "commit",
+        commit: sha,
+      }).value,
     ).toBe(
       join(
         root,
@@ -481,8 +500,12 @@ describe("the adapter's findings paths and document reader", () => {
     expect(overlayFile(root, "tally", { kind: "working-tree" })).toBe(
       join(root, ".recognizer", "cache", "overlays", "tally.json"),
     );
-    expect(() =>
-      adapter.findingsPath(root, "tally", { kind: "commit", commit: "abc" }),
+    expect(
+      () =>
+        adapter.findingsPath(RepositoryRoot.of(root), PluginName.of("tally"), {
+          kind: "commit",
+          commit: "abc",
+        }).value,
     ).toThrow();
   });
 
@@ -496,18 +519,28 @@ describe("the adapter's findings paths and document reader", () => {
       findings: [],
     };
 
-    expect(() => adapter.readDocument(root, "tally")).toThrow();
+    expect(() =>
+      adapter.readDocument(RepositoryRoot.of(root), PluginName.of("tally")),
+    ).toThrow();
 
-    adapter.save(root, document);
+    adapter.save(RepositoryRoot.of(root), document);
 
-    expect(adapter.readDocument(root, "tally")).toMatchObject({
+    expect(
+      adapter.readDocument(RepositoryRoot.of(root), PluginName.of("tally")),
+    ).toMatchObject({
       sensor: { name: "tally" },
       commit: "c0ffee1",
     });
 
-    writeFileSync(adapter.findingsPath(root, "tally"), '{"not":"findings"}');
+    writeFileSync(
+      adapter.findingsPath(RepositoryRoot.of(root), PluginName.of("tally"))
+        .value,
+      '{"not":"findings"}',
+    );
 
-    expect(() => adapter.readDocument(root, "tally")).toThrow();
+    expect(() =>
+      adapter.readDocument(RepositoryRoot.of(root), PluginName.of("tally")),
+    ).toThrow();
   });
 
   it("agrees with the fake repository on the path strings", () => {
@@ -515,11 +548,21 @@ describe("the adapter's findings paths and document reader", () => {
     const fake = new FakeFindingsRepository();
     const commit = { kind: "commit", commit: sha } as const;
 
-    expect(fake.findingsPath("/r", "tally")).toBe(
-      adapter.findingsPath("/r", "tally"),
+    expect(
+      fake.findingsPath(RepositoryRoot.of("/r"), PluginName.of("tally")).value,
+    ).toBe(
+      adapter.findingsPath(RepositoryRoot.of("/r"), PluginName.of("tally"))
+        .value,
     );
-    expect(fake.findingsPath("/r", "tally", commit)).toBe(
-      adapter.findingsPath("/r", "tally", commit),
+    expect(
+      fake.findingsPath(RepositoryRoot.of("/r"), PluginName.of("tally"), commit)
+        .value,
+    ).toBe(
+      adapter.findingsPath(
+        RepositoryRoot.of("/r"),
+        PluginName.of("tally"),
+        commit,
+      ).value,
     );
   });
 });
@@ -656,7 +699,11 @@ describe("promote", () => {
     it(`${row.title} (real adapter)`, () => {
       const root = makeTempDir("findings-promote-");
       const adapter = new FindingsAdapter(nodeIo());
-      const path = adapter.findingsPath(root, "duplication", scope);
+      const path = adapter.findingsPath(
+        RepositoryRoot.of(root),
+        PluginName.of("duplication"),
+        scope,
+      ).value;
       const overlay = overlayFile(root, "duplication", scope);
 
       mkdirSync(join(path, ".."), { recursive: true });
@@ -691,9 +738,14 @@ describe("promote", () => {
         writeFileSync(`${overlay}.tmp`, "staged overlay");
       }
 
-      expect(adapter.promote(root, scope, "duplication", sha)).toBe(
-        row.outcome,
-      );
+      expect(
+        adapter.promote(
+          RepositoryRoot.of(root),
+          scope,
+          PluginName.of("duplication"),
+          DocumentCommit.of(sha),
+        ),
+      ).toBe(row.outcome);
       expect(existsSync(`${path}.tmp`)).toBe(false);
       expect(existsSync(`${overlay}.tmp`)).toBe(false);
 
@@ -741,7 +793,7 @@ describe("promote", () => {
 
       if (row.staged !== null) {
         fake.stage(
-          ROOT,
+          RepositoryRoot.of(ROOT),
           scope,
           fakeDocument(row.staged, stagedCommit),
           row.stagedOverlay === true ? ({ findings: [] } as never) : null,
@@ -758,7 +810,14 @@ describe("promote", () => {
       };
       const before = held();
 
-      expect(fake.promote(ROOT, scope, "duplication", sha)).toBe(row.outcome);
+      expect(
+        fake.promote(
+          RepositoryRoot.of(ROOT),
+          scope,
+          PluginName.of("duplication"),
+          DocumentCommit.of(sha),
+        ),
+      ).toBe(row.outcome);
       expect(fake.staged.size).toBe(0);
 
       if (row.keepsStored) {
@@ -865,7 +924,11 @@ describe("settle agrees with promote", () => {
       const run = (verb: "settle" | "promote") => {
         const root = makeTempDir(`findings-${verb}-`);
         const adapter = new FindingsAdapter(nodeIo());
-        const path = adapter.findingsPath(root, "duplication", scope);
+        const path = adapter.findingsPath(
+          RepositoryRoot.of(root),
+          PluginName.of("duplication"),
+          scope,
+        ).value;
 
         mkdirSync(join(path, ".."), { recursive: true });
 
@@ -887,8 +950,18 @@ describe("settle agrees with promote", () => {
 
         const outcome =
           verb === "settle"
-            ? adapter.settle(root, scope, "duplication", "checkpoint")
-            : adapter.promote(root, scope, "duplication", sha);
+            ? adapter.settle(
+                RepositoryRoot.of(root),
+                scope,
+                PluginName.of("duplication"),
+                "checkpoint",
+              )
+            : adapter.promote(
+                RepositoryRoot.of(root),
+                scope,
+                PluginName.of("duplication"),
+                DocumentCommit.of(sha),
+              );
 
         expect(existsSync(`${path}.tmp`)).toBe(false);
 
@@ -920,11 +993,21 @@ describe("settle agrees with promote", () => {
           });
         }
 
-        fake.stage(ROOT, scope, fakeDocument(row.staged), null);
-
-        expect(fake.settle(ROOT, scope, "duplication", "checkpoint")).toBe(
-          row.replaced ? "replaced" : "kept",
+        fake.stage(
+          RepositoryRoot.of(ROOT),
+          scope,
+          fakeDocument(row.staged),
+          null,
         );
+
+        expect(
+          fake.settle(
+            RepositoryRoot.of(ROOT),
+            scope,
+            PluginName.of("duplication"),
+            "checkpoint",
+          ),
+        ).toBe(row.replaced ? "replaced" : "kept");
 
         const entry = fake.stored.get("duplication");
         const held = entry?.status === "read" ? entry.document : null;
@@ -941,7 +1024,11 @@ describe("settle agrees with promote", () => {
   it("a complete ending replaces a stored complete output that measured more", () => {
     const root = makeTempDir("findings-settle-complete-");
     const adapter = new FindingsAdapter(nodeIo());
-    const path = adapter.findingsPath(root, "duplication", scope);
+    const path = adapter.findingsPath(
+      RepositoryRoot.of(root),
+      PluginName.of("duplication"),
+      scope,
+    ).value;
 
     mkdirSync(join(path, ".."), { recursive: true });
     writeFileSync(path, JSON.stringify(raw(complete(10))));
@@ -950,9 +1037,14 @@ describe("settle agrees with promote", () => {
 
     writeFileSync(`${path}.tmp`, stagedBytes);
 
-    expect(adapter.settle(root, scope, "duplication", "complete")).toBe(
-      "replaced",
-    );
+    expect(
+      adapter.settle(
+        RepositoryRoot.of(root),
+        scope,
+        PluginName.of("duplication"),
+        "complete",
+      ),
+    ).toBe("replaced");
     expect(readFileSync(path, "utf8")).toBe(stagedBytes);
   });
 });
@@ -971,7 +1063,11 @@ describe("settle validates its staged file", () => {
   function seed(scope: RunScope, stored: string, staged: string) {
     const root = makeTempDir("findings-settle-lenient-");
     const adapter = new FindingsAdapter(nodeIo());
-    const path = adapter.findingsPath(root, "duplication", scope);
+    const path = adapter.findingsPath(
+      RepositoryRoot.of(root),
+      PluginName.of("duplication"),
+      scope,
+    ).value;
 
     mkdirSync(join(path, ".."), { recursive: true });
     writeFileSync(path, stored);
@@ -987,7 +1083,14 @@ describe("settle validates its staged file", () => {
       const stored = raw(complete(10));
       const { root, adapter, path } = seed(tree, stored, "not json");
 
-      expect(adapter.settle(root, tree, "duplication", ending)).toBe("kept");
+      expect(
+        adapter.settle(
+          RepositoryRoot.of(root),
+          tree,
+          PluginName.of("duplication"),
+          ending,
+        ),
+      ).toBe("kept");
       expect(readFileSync(path, "utf8")).toBe(stored);
       expect(existsSync(`${path}.tmp`)).toBe(false);
     });
@@ -996,7 +1099,14 @@ describe("settle validates its staged file", () => {
       const stored = raw(complete(10));
       const { root, adapter, path } = seed(tree, stored, '{"not":"findings"}');
 
-      expect(adapter.settle(root, tree, "duplication", ending)).toBe("kept");
+      expect(
+        adapter.settle(
+          RepositoryRoot.of(root),
+          tree,
+          PluginName.of("duplication"),
+          ending,
+        ),
+      ).toBe("kept");
       expect(readFileSync(path, "utf8")).toBe(stored);
       expect(existsSync(`${path}.tmp`)).toBe(false);
     });
@@ -1006,9 +1116,14 @@ describe("settle validates its staged file", () => {
     const staged = raw(complete(3));
     const { root, adapter, path } = seed(tree, raw(partial(5)), staged);
 
-    expect(adapter.settle(root, tree, "duplication", "checkpoint")).toBe(
-      "replaced",
-    );
+    expect(
+      adapter.settle(
+        RepositoryRoot.of(root),
+        tree,
+        PluginName.of("duplication"),
+        "checkpoint",
+      ),
+    ).toBe("replaced");
     expect(readFileSync(path, "utf8")).toBe(staged);
   });
 
@@ -1024,7 +1139,12 @@ describe("settle validates its staged file", () => {
     writeFileSync(overlay, "old");
     writeFileSync(`${overlay}.tmp`, "new");
 
-    adapter.settle(root, tree, "duplication", "checkpoint");
+    adapter.settle(
+      RepositoryRoot.of(root),
+      tree,
+      PluginName.of("duplication"),
+      "checkpoint",
+    );
 
     expect(readFileSync(overlay, "utf8")).toBe("new");
     expect(existsSync(`${overlay}.tmp`)).toBe(false);
@@ -1056,18 +1176,28 @@ describe("settle validates its staged file", () => {
     });
 
     expect(readdirSync(commits)).toHaveLength(21);
-    expect(adapter.settle(root, scope, "duplication", "checkpoint")).toBe(
-      "kept",
-    );
+    expect(
+      adapter.settle(
+        RepositoryRoot.of(root),
+        scope,
+        PluginName.of("duplication"),
+        "checkpoint",
+      ),
+    ).toBe("kept");
     expect(existsSync(`${overlay}.tmp`)).toBe(false);
     expect(existsSync(path)).toBe(true);
     expect(readdirSync(commits)).toHaveLength(21);
 
     writeFileSync(`${path}.tmp`, raw(partial(12)));
 
-    expect(adapter.settle(root, scope, "duplication", "checkpoint")).toBe(
-      "replaced",
-    );
+    expect(
+      adapter.settle(
+        RepositoryRoot.of(root),
+        scope,
+        PluginName.of("duplication"),
+        "checkpoint",
+      ),
+    ).toBe("replaced");
     expect(readdirSync(commits)).toHaveLength(20);
   });
 });
@@ -1084,14 +1214,29 @@ it("modifiedMs agrees between the adapter and the fake", () => {
 
   fake.stamp("structure", 1234.9);
 
-  expect(adapter.modifiedMs(ROOT, "structure")).toBe(1234);
-  expect(fake.modifiedMs(ROOT, "structure")).toBe(1234);
+  expect(
+    adapter.modifiedMs(RepositoryRoot.of(ROOT), PluginName.of("structure")),
+  ).toBe(1234);
+  expect(
+    fake.modifiedMs(RepositoryRoot.of(ROOT), PluginName.of("structure")),
+  ).toBe(1234);
 
-  expect(adapter.modifiedMs(ROOT, "absent")).toBeNull();
-  expect(fake.modifiedMs(ROOT, "absent")).toBeNull();
+  expect(
+    adapter.modifiedMs(RepositoryRoot.of(ROOT), PluginName.of("absent")),
+  ).toBeNull();
+  expect(
+    fake.modifiedMs(RepositoryRoot.of(ROOT), PluginName.of("absent")),
+  ).toBeNull();
 
-  expect(bare.modifiedMs(ROOT, "structure")).toBeNull();
-  expect(new FakeFindingsRepository().modifiedMs(ROOT, "structure")).toBeNull();
+  expect(
+    bare.modifiedMs(RepositoryRoot.of(ROOT), PluginName.of("structure")),
+  ).toBeNull();
+  expect(
+    new FakeFindingsRepository().modifiedMs(
+      RepositoryRoot.of(ROOT),
+      PluginName.of("structure"),
+    ),
+  ).toBeNull();
 });
 
 describe("stored overlays on disk", () => {
@@ -1112,7 +1257,9 @@ describe("stored overlays on disk", () => {
 
     write(root, "crap", crap());
 
-    const [one, ...rest] = new FindingsAdapter(nodeIo()).readOverlays(root);
+    const [one, ...rest] = new FindingsAdapter(nodeIo()).readOverlays(
+      RepositoryRoot.of(root),
+    );
 
     expect(rest).toEqual([]);
     expect(one?.status).toBe("read");
@@ -1124,7 +1271,9 @@ describe("stored overlays on disk", () => {
 
     write(root, "bad", "not json");
 
-    const [one] = new FindingsAdapter(nodeIo()).readOverlays(root);
+    const [one] = new FindingsAdapter(nodeIo()).readOverlays(
+      RepositoryRoot.of(root),
+    );
 
     expect(one?.status).toBe("refused");
     expect(one?.status === "refused" && one.reason).toMatch(/JSON/);
@@ -1135,7 +1284,9 @@ describe("stored overlays on disk", () => {
 
     write(root, "bad", '{"overlay":1}');
 
-    const [one] = new FindingsAdapter(nodeIo()).readOverlays(root);
+    const [one] = new FindingsAdapter(nodeIo()).readOverlays(
+      RepositoryRoot.of(root),
+    );
 
     expect(one?.status).toBe("refused");
     expect(one?.status === "refused" && one.reason).toMatch(/^overlay/);
@@ -1159,7 +1310,7 @@ describe("stored overlays on disk", () => {
         return nodeIo().readFile(path);
       },
     };
-    const found = new FindingsAdapter(io).readOverlays(root);
+    const found = new FindingsAdapter(io).readOverlays(RepositoryRoot.of(root));
 
     expect(found.map((one) => [one.name, one.status])).toEqual([
       ["a-good", "read"],
@@ -1195,7 +1346,9 @@ describe("stored overlays on disk", () => {
       );
     }
 
-    const found = new FindingsAdapter(nodeIo()).readOverlays(root);
+    const found = new FindingsAdapter(nodeIo()).readOverlays(
+      RepositoryRoot.of(root),
+    );
 
     expect(found).toHaveLength(9);
     expect(found.filter((one) => one.status === "read")).toEqual([]);

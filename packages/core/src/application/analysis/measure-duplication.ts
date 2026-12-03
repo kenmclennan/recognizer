@@ -1,3 +1,4 @@
+import type { Digest } from "../../domain/analysis/digest.port.js";
 import {
   type DuplicationSettings,
   findingsForUnits,
@@ -18,19 +19,19 @@ import {
 import { isTrivialShape } from "../../domain/analysis/duplication/shapes.js";
 import { comparedSpan } from "../../domain/analysis/duplication/span.js";
 import { vocabularyOf } from "../../domain/analysis/duplication/vocabulary.js";
+import type { FindingsRepository } from "../../domain/analysis/findings.repository.js";
+import type { SourceFiles } from "../../domain/analysis/source-files.port.js";
 import type { File } from "../../domain/file.js";
-import type { FindingsRepository } from "../../domain/findings-repository.js";
 import type { Repository } from "../../domain/repository.js";
 import type { Say } from "../../domain/shared/process.port.js";
+import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
 import {
   type CachedUnit,
   reusable,
   type UnitCache,
 } from "../../domain/unit-cache.js";
 import type { Warning } from "../../domain/warning.js";
-import type { Digest } from "./ports/digest.js";
 import type { Parsers } from "./ports/parsing.js";
-import type { SourceFiles } from "./ports/source-files.js";
 
 const DECODER = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
@@ -203,7 +204,7 @@ function collectUnits(
     let bytes: Uint8Array;
 
     try {
-      bytes = ports.source.readBytes(root, module.path);
+      bytes = ports.source.readBytes(RepositoryRoot.of(root), module.path);
     } catch {
       continue;
     }
@@ -255,7 +256,7 @@ export function measureDuplication(
   let cache: UnitCache | null = null;
 
   if (reuse) {
-    const read = ports.findings.readUnitCache(root);
+    const read = ports.findings.readUnitCache(RepositoryRoot.of(root));
 
     cache = read.cache;
 
@@ -287,7 +288,10 @@ export function measureDuplication(
   );
 
   if (cache !== null) {
-    const problem = ports.findings.writeUnitCache(root, next);
+    const { problem } = ports.findings.writeUnitCache(
+      RepositoryRoot.of(root),
+      next,
+    );
 
     if (problem !== null) {
       say("stderr", problem);

@@ -2,9 +2,8 @@ import { describe, expect, it } from "vitest";
 import { RepositoryRoot } from "../../src/domain/shared/repository-root.value-object.js";
 import {
   Baseline,
-  buildFreshness,
-  documentFreshness,
   Finding,
+  Freshness,
   measuredInputs,
   type Overlay,
   type ReadResultsAnswerPorts,
@@ -152,7 +151,7 @@ describe("readResultsAnswer", () => {
     const held = new ReadResultsAnswerUseCase(ports).answer(request()).plugins
       .lint;
     const split = SensorResult.of(document).split(
-      buildFreshness(STRUCTURE, null),
+      new Freshness(STRUCTURE, null),
     );
 
     expect(split.shown.length).toBeGreaterThan(0);
@@ -160,13 +159,13 @@ describe("readResultsAnswer", () => {
     expect(Object.hasOwn(held?.findings ?? {}, "findings")).toBe(false);
     expect(Object.hasOwn(held?.findings ?? {}, "suites")).toBe(false);
     expect(held?.freshness).toEqual(
-      documentFreshness(STRUCTURE, { inputs: measuredInputs(STRUCTURE) }, null),
+      new Freshness(STRUCTURE, null).of({ inputs: measuredInputs(STRUCTURE) }),
     );
     expect(held?.shown).toEqual(split.shown);
     expect(held?.hidden).toEqual(split.hidden);
     expect(held?.visible).toEqual(
       SensorResult.of(document).visible(
-        buildFreshness(STRUCTURE, null),
+        new Freshness(STRUCTURE, null),
         Baseline.absent(BASELINE).acceptance(),
       ),
     );

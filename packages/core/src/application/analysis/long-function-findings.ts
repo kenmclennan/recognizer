@@ -1,4 +1,4 @@
-import type { LanguageBehaviour } from "../../domain/analysis/language-behaviour.js";
+import type { LanguageBehaviour } from "../../domain/analysis/language-behaviour.value-object.js";
 import { LONG_FUNCTION, measuredLength } from "../../domain/function-length.js";
 import type { Member } from "../../domain/member.js";
 import type { PolicyRule } from "../../domain/policy-rule.js";

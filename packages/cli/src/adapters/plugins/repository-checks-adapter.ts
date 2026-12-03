@@ -75,7 +75,7 @@ export class RepositoryChecksAdapter implements RepositoryChecks {
       {
         readCached: (at, language) =>
           readCachedRepository(this.io, at.value, language),
-        currentHash: (at, file) => files.hashOf(at.value, file),
+        currentHash: (at, file) => files.hashOf(at, file),
       },
       git,
     ).stateOf(root, languages);

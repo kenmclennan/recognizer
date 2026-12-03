@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   LanguageBehaviour,
   type LanguageRule,
-  unknownFilesOf,
+  UnknownLanguageFiles,
 } from "../../src/index.js";
 import { repositoryInLanguages } from "../fakes/files-in-languages.js";
 
@@ -28,11 +28,16 @@ const MIXED = repositoryInLanguages({
   "s/a.swift": "swift",
 });
 
-describe("unknownFilesOf", () => {
+describe("UnknownLanguageFiles", () => {
   it("returns the files of unpublished languages, sorted", () => {
     expect(MIXED.files.length).toBeGreaterThan(0);
 
-    expect(unknownFilesOf(MIXED, new LanguageBehaviour([toy("toy")]))).toEqual({
+    expect(
+      UnknownLanguageFiles.in(
+        MIXED,
+        new LanguageBehaviour([toy("toy")]),
+      ).files(),
+    ).toEqual({
       languages: ["swift", "zig"],
       files: ["s/a.swift", "s/b.swift", "z/b.zig"],
     });
@@ -42,15 +47,17 @@ describe("unknownFilesOf", () => {
     expect(MIXED.files.length).toBeGreaterThan(0);
 
     expect(
-      unknownFilesOf(
+      UnknownLanguageFiles.in(
         MIXED,
         new LanguageBehaviour([toy("toy"), toy("swift"), toy("zig")]),
-      ),
+      ).files(),
     ).toBeNull();
   });
 
   it("returns every file when none is published", () => {
-    expect(unknownFilesOf(MIXED, new LanguageBehaviour([]))).toEqual({
+    expect(
+      UnknownLanguageFiles.in(MIXED, new LanguageBehaviour([])).files(),
+    ).toEqual({
       languages: ["swift", "toy", "zig"],
       files: ["a/one.toy", "s/a.swift", "s/b.swift", "z/b.zig"],
     });
@@ -58,10 +65,10 @@ describe("unknownFilesOf", () => {
 
   it("returns null for an empty scan", () => {
     expect(
-      unknownFilesOf(
+      UnknownLanguageFiles.in(
         repositoryInLanguages({}),
         new LanguageBehaviour([toy("toy")]),
-      ),
+      ).files(),
     ).toBeNull();
   });
 });

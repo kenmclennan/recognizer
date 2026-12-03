@@ -218,7 +218,7 @@ export function planSync(
       new FindSensorGapsUseCase({
         structure: { read: () => scans },
         findings: {
-          measuredOf: (_root, name) => facts.measured[name] ?? null,
+          measuredOf: (_root, name) => facts.measured[name.value] ?? null,
         },
         tests: { current: () => facts.tests },
       }).find(RepositoryRoot.of(root), rows, modules, edited, added),

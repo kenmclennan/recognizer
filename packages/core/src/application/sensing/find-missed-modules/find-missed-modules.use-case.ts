@@ -1,4 +1,4 @@
-import type { FindingsRepository } from "../../../domain/findings-repository.js";
+import type { FindingsRepository } from "../../../domain/analysis/findings.repository.js";
 import type { MissedModules } from "../../../domain/missed-modules.js";
 import type { SensorRow } from "../../../domain/scan-plan.js";
 import {
@@ -24,8 +24,8 @@ export class FindMissedModulesUseCase implements FindMissedModules {
     found: SensorGapsFound,
   ): MissedModules[] {
     const repository = this.ports.structure.read(root.value);
-    const stored = this.ports.findings.readAll(root.value);
-    const document = this.ports.findings.readStructure(root.value);
+    const stored = this.ports.findings.readAll(root);
+    const document = this.ports.findings.readStructure(root);
     const sensors: MissedSensor[] = [];
 
     for (const row of rows.filter(({ registered }) => registered)) {

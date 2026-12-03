@@ -1,4 +1,9 @@
-import { measuredInputs, Repository } from "@recognizer/core";
+import {
+  measuredInputs,
+  PluginName,
+  Repository,
+  RepositoryRoot,
+} from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { stopEverything } from "../../src/cli.js";
 import { repositoryFrom } from "../repository-from.js";
@@ -490,7 +495,12 @@ describe("runSensors recording inputs", () => {
   it("records the measured inputs into a document the plugin wrote itself", async () => {
     const { root, io } = await run(writing);
     const document = JSON.parse(
-      io.readFile(stagingOnly(io).findingsPath(root, "quick")),
+      io.readFile(
+        stagingOnly(io).findingsPath(
+          RepositoryRoot.of(root),
+          PluginName.of("quick"),
+        ).value,
+      ),
     );
 
     expect(document.inputs).toEqual(measuredInputs(Repository.empty));

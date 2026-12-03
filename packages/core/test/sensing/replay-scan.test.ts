@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   type CheckReport,
+  CheckRepositoryUseCase,
   InvalidRequest,
   measuredInputs,
-  reportOver,
+  PluginName,
   type Say,
   SensingServices,
   SensorResultsWiring,
+  STRUCTURE_SENSOR_NAME,
 } from "../../src/index.js";
 import { breaching } from "../analysis/analysis-world.js";
 import { createFakes } from "../fakes/container.js";
@@ -32,8 +34,14 @@ async function replayScan(
     )
     .replay(say, scan);
 
-  return reportOver(
-    { baselines: fakes.baseline, languages: fakes.languages },
+  return new CheckRepositoryUseCase({
+    analysis: fakes.analysis,
+    policy: { rulesAt: () => [] },
+    languages: fakes.languages,
+    results: { read: () => replayed.results },
+    baselines: fakes.baseline,
+    builtInSensor: PluginName.of(STRUCTURE_SENSOR_NAME),
+  }).report(
     {
       policy: null,
       baselineRoot: null,

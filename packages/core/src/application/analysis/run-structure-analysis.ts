@@ -1,12 +1,16 @@
+import type { Digest } from "../../domain/analysis/digest.port.js";
 import { carryMeasured } from "../../domain/analysis/duplication/carry.js";
 import type { DuplicationSettings } from "../../domain/analysis/duplication/findings.js";
 import type { GrammarRule } from "../../domain/analysis/duplication/grammars.js";
-import { LanguageBehaviour } from "../../domain/analysis/language-behaviour.js";
-import { scansCommit } from "../../domain/analysis/scans-commit.js";
-import type { FindingsRepository } from "../../domain/findings-repository.js";
+import type { FindingsRepository } from "../../domain/analysis/findings.repository.js";
+import { LanguageBehaviour } from "../../domain/analysis/language-behaviour.value-object.js";
+import type { PublishedLanguages } from "../../domain/analysis/published-languages.port.js";
+import { ScannedCommit } from "../../domain/analysis/scanned-commit.value-object.js";
+import type { SourceFiles } from "../../domain/analysis/source-files.port.js";
 import type { PolicyRule } from "../../domain/policy-rule.js";
 import type { Repository } from "../../domain/repository.js";
 import type { Say } from "../../domain/shared/process.port.js";
+import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
 import type { StructureSettings } from "../../domain/structure-settings.js";
 import type { Warning } from "../../domain/warning.js";
 import { functionLengths } from "./long-function-findings.js";
@@ -15,10 +19,7 @@ import {
   type MeasurePorts,
   measureDuplication,
 } from "./measure-duplication.js";
-import type { Digest } from "./ports/digest.js";
 import type { Parsers } from "./ports/parsing.js";
-import type { PublishedLanguages } from "./ports/published-languages.js";
-import type { SourceFiles } from "./ports/source-files.js";
 import { type StructureResult, senseStructure } from "./sense-structure.js";
 
 export interface StructureAnalysisPorts {
@@ -62,7 +63,7 @@ export function measureStructure(
   const { say, root, repository, policy, settings, parsers, rules } = input;
   const measuring: MeasurePorts = ports;
   const behaviour = new LanguageBehaviour(ports.languages.rules());
-  const { commit, modified } = scansCommit(repository);
+  const { commit, modified } = new ScannedCommit(repository);
   const context = { commit: commit ?? "", modified };
   const errors: string[] = [];
   let complexityValues: Record<string, number> | null = null;
@@ -148,7 +149,7 @@ export function runStructureAnalysis(
 ): StructureRun {
   const { root, repository, policy, settings, parsers } = input;
   const behaviour = new LanguageBehaviour(ports.languages.rules());
-  const { commit, modified } = scansCommit(repository);
+  const { commit, modified } = new ScannedCommit(repository);
   const context = { commit: commit ?? "", modified };
   let sensed: StructureResult;
   let complexityValues: Record<string, number> | null = null;
@@ -174,7 +175,7 @@ export function runStructureAnalysis(
     sensed = {
       ...plain,
       document: carryMeasured(
-        ports.findings.readStructure(root),
+        ports.findings.readStructure(RepositoryRoot.of(root)),
         plain.document,
         settings,
       ),
@@ -186,10 +187,10 @@ export function runStructureAnalysis(
   }
 
   try {
-    ports.findings.save(root, sensed.document);
+    ports.findings.save(RepositoryRoot.of(root), sensed.document);
 
     if (parsers !== null) {
-      ports.findings.saveStructureOverlay(root, {
+      ports.findings.saveStructureOverlay(RepositoryRoot.of(root), {
         commit,
         modified,
         repository,

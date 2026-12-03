@@ -1,8 +1,8 @@
-import type { Diagnosis } from "../../../domain/diagnosis.js";
 import type {
   FindingsRepository,
   SettleEnding,
-} from "../../../domain/findings-repository.js";
+} from "../../../domain/analysis/findings.repository.js";
+import type { Diagnosis } from "../../../domain/diagnosis.js";
 import type { PluginEvent } from "../../../domain/plugin-event.js";
 import type { DeclaredMetric } from "../../../domain/reported-overlay.js";
 import { TimedEntry } from "../../../domain/run/run-record.value-object.js";
@@ -20,6 +20,7 @@ import type {
 import type { Sensors } from "../../../domain/sensing/sensors.port.js";
 import type { SensorFindings } from "../../../domain/sensor-findings.js";
 import type { Clock } from "../../../domain/shared/clock.port.js";
+import { PluginName } from "../../../domain/shared/plugin-name.value-object.js";
 import type {
   EntryWork,
   RunEntry,
@@ -124,8 +125,9 @@ export class SensorRunService {
     const { sensors, findings, clock } = this.ports;
     const { root, commit, runScope: scope, sink, repository } = input;
     const { name, command, runsTests, modules } = sensor;
+    const plugin = PluginName.of(name);
     const manifestCommand = sensor.manifest;
-    const output = findings.findingsPath(root.value, name, scope);
+    const output = findings.findingsPath(root, plugin, scope).value;
     const began = clock.awake();
     const read =
       manifestCommand === undefined
@@ -153,7 +155,7 @@ export class SensorRunService {
     const stage = (accumulated: Accumulated): SensorFindings => {
       const document = documentOf(accumulated);
 
-      findings.stage(root.value, scope, document, accumulated.overlay);
+      findings.stage(root, scope, document, accumulated.overlay);
 
       return document;
     };
@@ -240,16 +242,16 @@ export class SensorRunService {
             : accumulator.demoted(fallback),
         );
 
-        findings.settle(root.value, scope, name, ending);
+        findings.settle(root, scope, plugin, ending);
         noted(RecordedRun.of(document), true);
       } catch (error) {
         reason ??= `could not record inputs: ${(error as Error).message}`;
       }
     } else if (reason === null) {
       try {
-        const document = findings.readDocument(root.value, name);
+        const document = findings.readDocument(root, plugin);
 
-        findings.save(root.value, {
+        findings.save(root, {
           ...document,
           inputs:
             document.inputs ?? new MeasuredFiles(repository, null).inputs(),

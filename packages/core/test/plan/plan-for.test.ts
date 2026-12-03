@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { testsHashOf } from "../../src/index.js";
+import { RepositoryRoot, TestsDigest } from "../../src/index.js";
 import {
   PLAN_REPOSITORY,
   PlanWorld,
@@ -15,7 +15,10 @@ function seedTests(planned: PlanWorld, hash: string): string {
   planned.fakes.repositoryFiles.listed = [...MODULES, TEST_FILE];
   planned.fakes.source.hashes.set(`${PLAN_REPOSITORY}/${TEST_FILE}`, hash);
 
-  return testsHashOf(planned.fakes, PLAN_REPOSITORY, new Map()) as string;
+  return new TestsDigest(planned.fakes).hashOf(
+    RepositoryRoot.of(PLAN_REPOSITORY),
+    new Map(),
+  ) as string;
 }
 
 const T1 = seedTests(new PlanWorld(), "v1");

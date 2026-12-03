@@ -1,24 +1,13 @@
-import type { Finding } from "./finding.js";
-import {
-  type DocumentFreshness,
-  documentFreshness,
-  type Freshness,
-} from "./freshness.js";
-import type { Repository } from "./repository.js";
-import type { SensorFindings } from "./sensor-findings.js";
+import type { Finding } from "../finding.js";
+import type { Repository } from "../repository.js";
+import type { SensorFindings } from "../sensor-findings.js";
+import { type DocumentFreshness, Freshness } from "./freshness.value-object.js";
 
 export interface FindingAcceptance {
   narrow(finding: Finding): Finding | null;
 }
 
 type Judge = Pick<Freshness, "valid" | "current">;
-
-function namedModules(record: Finding): string[] {
-  return [
-    ...record.files,
-    ...(record.members ?? []).map((member) => member.file),
-  ];
-}
 
 export class SensorResult {
   readonly document: SensorFindings;
@@ -32,7 +21,7 @@ export class SensorResult {
   }
 
   freshness(repository: Repository, tests: string | null): DocumentFreshness {
-    return documentFreshness(repository, this.document, tests);
+    return new Freshness(repository, tests).of(this.document);
   }
 
   split(judge: Judge): { shown: Finding[]; hidden: Finding[] } {
@@ -40,7 +29,7 @@ export class SensorResult {
     const hidden: Finding[] = [];
 
     for (const record of this.document.findings) {
-      const named = namedModules(record);
+      const named = this.namedModules(record);
       const counts =
         named.length === 0
           ? judge.valid(this.document)
@@ -50,6 +39,13 @@ export class SensorResult {
     }
 
     return { shown, hidden };
+  }
+
+  private namedModules(record: Finding): string[] {
+    return [
+      ...record.files,
+      ...(record.members ?? []).map((member) => member.file),
+    ];
   }
 
   visible(judge: Judge, acceptance: FindingAcceptance): Finding[] {

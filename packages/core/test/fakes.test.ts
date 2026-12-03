@@ -2,7 +2,12 @@ import { existsSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { CommitId, Repository, RepositoryRoot } from "../src/index.js";
+import {
+  CommitId,
+  PluginName,
+  Repository,
+  RepositoryRoot,
+} from "../src/index.js";
 import { createFakes } from "./fakes/container.js";
 import { FakeFindingsRepository } from "./fakes/fake-findings-repository.js";
 import { FakeGit } from "./fakes/fake-git.js";
@@ -90,6 +95,7 @@ describe("fakes", () => {
       "selection-files",
       "sensor-catalog",
       "sensors",
+      "sensors-in-effect",
       "setup-files",
       "setup-programs",
       "setup-scan",
@@ -284,18 +290,27 @@ describe("the fake repositories read", () => {
     });
     expect(structure.read("/repo")).toEqual(Repository.join([kotlin, python]));
     expect(structure.read("/other")).toEqual(Repository.join([]));
-    expect(findings.measuredOf("/repo", "crap")).toEqual({
+    expect(
+      findings.measuredOf(RepositoryRoot.of("/repo"), PluginName.of("crap")),
+    ).toEqual({
       inputs: { "a.py": "ha" },
       tests: "t",
     });
-    expect(findings.measuredOf("/repo", "mutation")).toBeNull();
+    expect(
+      findings.measuredOf(
+        RepositoryRoot.of("/repo"),
+        PluginName.of("mutation"),
+      ),
+    ).toBeNull();
   });
 
   it("the fake repositories agree with the adapters on absent data", () => {
     const { structure, findings } = createFakes();
 
     expect(structure.read("/nowhere")).toEqual(Repository.empty);
-    expect(findings.measuredOf("/nowhere", "crap")).toBeNull();
+    expect(
+      findings.measuredOf(RepositoryRoot.of("/nowhere"), PluginName.of("crap")),
+    ).toBeNull();
     expect(structure.discard("/repo", "python")).toBe(false);
 
     structure.save("/repo", "python", repositoryOf({ "a.py": "h" }, []));
@@ -329,11 +344,14 @@ describe("the fake findings repository paths and document", () => {
   it("names the findings paths the adapter does", () => {
     const fake = new FakeFindingsRepository();
 
-    expect(fake.findingsPath("/r", "tally")).toBe(
-      "/r/.recognizer/cache/findings/tally.json",
-    );
     expect(
-      fake.findingsPath("/r", "tally", { kind: "commit", commit: sha }),
+      fake.findingsPath(RepositoryRoot.of("/r"), PluginName.of("tally")).value,
+    ).toBe("/r/.recognizer/cache/findings/tally.json");
+    expect(
+      fake.findingsPath(RepositoryRoot.of("/r"), PluginName.of("tally"), {
+        kind: "commit",
+        commit: sha,
+      }).value,
     ).toBe(`/r/.recognizer/cache/commits/${sha}/findings/tally.json`);
   });
 
@@ -347,11 +365,17 @@ describe("the fake findings repository paths and document", () => {
       findings: [],
     };
 
-    fake.save("/r", document);
+    fake.save(RepositoryRoot.of("/r"), document);
     fake.invalidate("broken");
 
-    expect(fake.readDocument("/r", "tally")).toBe(document);
-    expect(() => fake.readDocument("/r", "broken")).toThrow();
-    expect(() => fake.readDocument("/r", "absent")).toThrow();
+    expect(
+      fake.readDocument(RepositoryRoot.of("/r"), PluginName.of("tally")),
+    ).toBe(document);
+    expect(() =>
+      fake.readDocument(RepositoryRoot.of("/r"), PluginName.of("broken")),
+    ).toThrow();
+    expect(() =>
+      fake.readDocument(RepositoryRoot.of("/r"), PluginName.of("absent")),
+    ).toThrow();
   });
 });

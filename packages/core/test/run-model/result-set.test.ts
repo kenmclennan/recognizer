@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { InvalidEntity, ResultSet, Run } from "../../src/index.js";
+import {
+  InvalidEntity,
+  RepositoryRoot,
+  ResultSet,
+  Run,
+} from "../../src/index.js";
 import {
   fakesWith,
   findingsOf,
@@ -90,8 +95,14 @@ describe("result set", () => {
   it("an_invalid_document_keeps_the_previous_entry", () => {
     const fakes = fakesWith("tally", "margin");
 
-    fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
-    fakes.findings.save(ROOT, findingsOf("margin", { "a.py": "h1" }));
+    fakes.findings.save(
+      RepositoryRoot.of(ROOT),
+      findingsOf("tally", { "a.py": "h1" }),
+    );
+    fakes.findings.save(
+      RepositoryRoot.of(ROOT),
+      findingsOf("margin", { "a.py": "h1" }),
+    );
 
     const holder = holderOver(fakes);
 
@@ -99,7 +110,7 @@ describe("result set", () => {
 
     fakes.findings.invalidate("tally");
     fakes.findings.save(
-      ROOT,
+      RepositoryRoot.of(ROOT),
       findingsOf(
         "margin",
         { "a.py": "h2" },

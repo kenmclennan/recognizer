@@ -1,3 +1,16 @@
+import type { Analysis } from "../domain/analysis/analysis.port.js";
+import { CheckFlags } from "../domain/analysis/check-flags.value-object.js";
+import { CheckedFinding } from "../domain/analysis/checked-findings.value-object.js";
+import type { Digest } from "../domain/analysis/digest.port.js";
+import type { FindingsRepository } from "../domain/analysis/findings.repository.js";
+import { FindingsFileReading } from "../domain/analysis/findings-file-reading.value-object.js";
+import type { PublishedLanguages } from "../domain/analysis/published-languages.port.js";
+import type { SourceFiles } from "../domain/analysis/source-files.port.js";
+import type { TestReports } from "../domain/analysis/test-reports.port.js";
+import {
+  TestsDigest,
+  type TestsDigestPorts,
+} from "../domain/analysis/tests-digest.value-object.js";
 import type { ConfigRepository } from "../domain/configuration/config.repository.js";
 import type {
   ConfigurationPorts,
@@ -7,7 +20,6 @@ import type { PolicyRepository } from "../domain/configuration/policy.repository
 import type { Confirm } from "../domain/describing/confirm.port.js";
 import type { Describer } from "../domain/describing/describer.port.js";
 import type { ResponsibilitiesRepository } from "../domain/describing/responsibilities.repository.js";
-import type { FindingsRepository } from "../domain/findings-repository.js";
 import type { BaselineRepository } from "../domain/history/baseline.repository.js";
 import type { LanguageRule } from "../domain/language-rule.js";
 import type { PluginPorts } from "../domain/plugins/plugin-ports.port.js";
@@ -34,6 +46,7 @@ import type { SensorCatalog } from "../domain/sensing/sensor-catalog.port.js";
 import type { Sensors } from "../domain/sensing/sensors.port.js";
 import type { Clock } from "../domain/shared/clock.port.js";
 import type { Git } from "../domain/shared/git.port.js";
+import { PluginName } from "../domain/shared/plugin-name.value-object.js";
 import type { ProcessControl, Say } from "../domain/shared/process.port.js";
 import type { RepositoryFiles } from "../domain/shared/repository-files.port.js";
 import { RepositoryRoot } from "../domain/shared/repository-root.value-object.js";
@@ -43,30 +56,19 @@ import type { Changes } from "../domain/visualisation/changes.port.js";
 import type { HistoricalScanRepository } from "../domain/visualisation/historical-scan.repository.js";
 import type { ViewRepository } from "../domain/visualisation/view.repository.js";
 import type { Windows } from "../domain/visualisation/windows.port.js";
-import { violationOf } from "./analysis/check-findings.js";
-import {
-  type CheckReport,
-  type CheckRequest,
-  checkRepository,
-  refuseBadCheckRequest,
-} from "./analysis/check-repository.js";
-import { gatherFindingsFiles } from "./analysis/gather-findings-files.js";
-import type { Analysis } from "./analysis/ports/analysis.js";
-import type { Digest } from "./analysis/ports/digest.js";
+import type {
+  CheckReport,
+  CheckRequest,
+} from "./analysis/check-repository/check-repository.port.js";
+import { CheckRepositoryUseCase } from "./analysis/check-repository/check-repository.use-case.js";
 import type { GrammarRules } from "./analysis/ports/grammar-rules.js";
 import type { Parsing } from "./analysis/ports/parsing.js";
-import type { PublishedLanguages } from "./analysis/ports/published-languages.js";
-import type { SourceFiles } from "./analysis/ports/source-files.js";
-import type { TestReports } from "./analysis/ports/test-reports.js";
-import {
-  type ReportOutcome,
-  reportFindings,
-} from "./analysis/report-findings.js";
-import {
-  currentTestsHash,
-  type TestsHashPorts,
-  testsHashOf,
-} from "./analysis/tests-hash.js";
+import type {
+  ParsedFindings,
+  ReportOutcome,
+} from "./analysis/report-findings/report-findings.port.js";
+import { ReportFindingsUseCase } from "./analysis/report-findings/report-findings.use-case.js";
+import { STRUCTURE_SENSOR_NAME } from "./analysis/sense-structure.js";
 import type { AddForbidRequest } from "./configuration/add-forbid/add-forbid.port.js";
 import { AddForbidUseCase } from "./configuration/add-forbid/add-forbid.use-case.js";
 import type { ApplySetupInput } from "./configuration/apply-setup/apply-setup.port.js";
@@ -256,7 +258,7 @@ export class SensingServices {
   }
 }
 
-export interface SensorResultsWiringPorts extends TestsHashPorts {
+export interface SensorResultsWiringPorts extends TestsDigestPorts {
   catalog: Pick<SensorCatalog, "sensorsInEffect">;
   findings: Pick<FindingsRepository, "readAll" | "readOverlays">;
 }
@@ -280,14 +282,33 @@ export class SensorResultsWiring {
     const ports = this.ports;
 
     return {
-      gather: (say, root, repository, allowed) =>
-        gatherFindingsFiles(ports, say, root, repository, {
-          skip: [],
-          allowed,
-        }),
-      violationKeys: (sensor, record) => violationOf(sensor, record).keys,
+      gather: (say, root, repository, allowed) => {
+        const at = RepositoryRoot.of(root);
+        const reading = new FindingsFileReading(
+          PluginName.of(STRUCTURE_SENSOR_NAME),
+          new TestsDigest(ports).freshnessFor(at, repository),
+          { skip: [], allowed },
+        );
+        const outcomes = reading.outcomes(ports.findings.readAll(at));
+
+        for (const outcome of outcomes) {
+          const notice = reading.notice(outcome);
+
+          if (notice !== null) {
+            say("stderr", notice);
+          }
+        }
+
+        return outcomes;
+      },
+      violationKeys: (sensor, record) =>
+        new CheckedFinding(
+          PluginName.of(STRUCTURE_SENSOR_NAME),
+          PluginName.parse(sensor),
+          record,
+        ).candidate().keys,
       testsHash: (root, repository) =>
-        currentTestsHash(ports, root, repository),
+        new TestsDigest(ports).current(RepositoryRoot.of(root), repository),
     };
   }
 }
@@ -369,7 +390,8 @@ function planningOver(
     responsibilities: ports.responsibilities,
     findings: ports.findings,
     tests: {
-      current: (root) => testsHashOf(ports, root, new Map()),
+      current: (root) =>
+        new TestsDigest(ports).hashOf(RepositoryRoot.of(root), new Map()),
     },
     sensors: {
       registered: (root) =>
@@ -544,7 +566,7 @@ function freshSources(ports: FreshPorts, request: FreshRequest): FreshSources {
       const state = new ReadCachedScansUseCase(
         {
           readCached: (at, language) => ports.scanners.readCached(at, language),
-          currentHash: (at, file) => ports.source.hashOf(at.value, file),
+          currentHash: (at, file) => ports.source.hashOf(at, file),
         },
         ports.git,
       ).stateOf(RepositoryRoot.of(root), languages);
@@ -570,18 +592,22 @@ export function checkRepositoryFresh(
   say: Say,
   request: CheckRequest & FreshRequest,
 ): CheckReport {
-  refuseBadCheckRequest(request);
+  new CheckFlags(request.flags, request.policyFile !== null).refuseBadFor(
+    request.named,
+  );
 
   const { repository } = new ReadFreshStructureUseCase(
     freshSources(ports, request),
   ).fresh(request.root);
 
-  return checkRepository(
-    { ...ports, results: new SensorResultsWiring(ports).reader() },
-    say,
-    request,
-    repository,
-  );
+  return new CheckRepositoryUseCase({
+    analysis: ports.analysis,
+    policy: ports.policy,
+    languages: ports.languages,
+    results: new SensorResultsWiring(ports).reader(),
+    baselines: ports.baselines,
+    builtInSensor: PluginName.of(STRUCTURE_SENSOR_NAME),
+  }).check(say, request, repository);
 }
 
 export function reportFindingsFresh(
@@ -589,13 +615,16 @@ export function reportFindingsFresh(
   request: FreshRequest & {
     root: string;
     as: string | undefined;
-    findingsText: () => string;
+    findingsDocument: () => ParsedFindings;
   },
 ): ReportOutcome {
-  return reportFindings(ports, {
+  return new ReportFindingsUseCase({
+    ...ports,
+    builtInSensor: PluginName.of(STRUCTURE_SENSOR_NAME),
+  }).report({
     root: request.root,
     as: request.as,
-    findingsText: request.findingsText,
+    findingsDocument: request.findingsDocument,
     repository: () =>
       new ReadFreshStructureUseCase(freshSources(ports, request)).fresh(
         request.root,
