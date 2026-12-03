@@ -36,6 +36,14 @@ export const RUST_INPUTS = [
   ".github/workflows/app.yml",
 ];
 
+export const HOSTED_RUNNER = "ubuntu-latest";
+
+export const MACOS_RUNNER = ["self-hosted", "macOS", "ARM64"];
+
+export function runnerFor(entry) {
+  return entry.runtime === "node" ? HOSTED_RUNNER : MACOS_RUNNER;
+}
+
 function touches(files, prefixes) {
   return files.some((file) =>
     prefixes.some((prefix) =>
@@ -44,10 +52,21 @@ function touches(files, prefixes) {
   );
 }
 
+function split(entries) {
+  return {
+    node_units: entries
+      .filter((entry) => runnerFor(entry) === HOSTED_RUNNER)
+      .map((entry) => entry.unit),
+    macos_units: entries
+      .filter((entry) => runnerFor(entry) !== HOSTED_RUNNER)
+      .map((entry) => entry.unit),
+  };
+}
+
 export function decide(event, files, units) {
   if (event !== "pull_request") {
     return {
-      units: units.map((entry) => entry.unit),
+      ...split(units),
       toolchain: true,
       rust: true,
     };
@@ -56,8 +75,8 @@ export function decide(event, files, units) {
   const everything = touches(files, PLUGIN_SHARED);
 
   return {
-    units: units
-      .filter(
+    ...split(
+      units.filter(
         (entry) =>
           everything ||
           touches(
@@ -66,15 +85,19 @@ export function decide(event, files, units) {
               (folder) => `${folder}/`,
             ),
           ),
-      )
-      .map((entry) => entry.unit),
+      ),
+    ),
     toolchain: touches(files, TOOLCHAIN_INPUTS),
     rust: touches(files, RUST_INPUTS),
   };
 }
 
-export function render({ units, toolchain, rust }) {
-  return `units=${JSON.stringify(units)}\ntoolchain=${toolchain}\nrust=${rust}\n`;
+export function render({ node_units, macos_units, toolchain, rust }) {
+  return `node_units=${JSON.stringify(node_units)}\nmacos_units=${JSON.stringify(macos_units)}\ntoolchain=${toolchain}\nrust=${rust}\n`;
+}
+
+export function renderRunner(entry) {
+  return `runs-on=${JSON.stringify(runnerFor(entry))}\n`;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -82,6 +105,18 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const units = JSON.parse(
     readFileSync(`${ROOT}tools/packaging/units.json`, "utf8"),
   ).units;
+
+  if (event === "runner") {
+    const entry = units.find((one) => one.unit === base);
+
+    if (entry === undefined) {
+      throw new Error(`no unit named ${base} in tools/packaging/units.json`);
+    }
+
+    process.stdout.write(renderRunner(entry));
+    process.exit(0);
+  }
+
   let files = [];
 
   if (event === "pull_request") {

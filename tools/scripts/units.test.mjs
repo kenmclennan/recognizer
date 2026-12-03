@@ -99,16 +99,22 @@ describe("tools/packaging/units.json", () => {
     expect(step).toContain(`DECLARED="$${assigned}"`);
   });
 
-  it("matches the plugins matrix of check.yml", () => {
+  it("matches the plugins matrices of check.yml", () => {
     const check = workflows().find(({ name }) => name === "check.yml").text;
-    const matrix =
-      /^ {2}plugins:[\s\S]*?unit:\s*\$\{\{\s*fromJSON\(needs\.changes\.outputs\.units\)\s*\}\}/m.exec(
+    const macos =
+      /^ {2}plugins:[\s\S]*?unit:\s*\$\{\{\s*fromJSON\(needs\.changes\.outputs\.macos_units\)\s*\}\}/m.exec(
         check,
       );
+    const node =
+      /^ {2}node-plugins:[\s\S]*?unit:\s*\$\{\{\s*fromJSON\(needs\.changes\.outputs\.node_units\)\s*\}\}/m.exec(
+        check,
+      );
+    const decided = decide("push", [], UNITS);
 
-    expect(matrix).not.toBeNull();
-    expect(decide("push", [], UNITS).units).toEqual(
-      UNITS.map(({ unit }) => unit),
+    expect(macos).not.toBeNull();
+    expect(node).not.toBeNull();
+    expect([...decided.node_units, ...decided.macos_units].sort()).toEqual(
+      UNITS.map(({ unit }) => unit).sort(),
     );
   });
 
