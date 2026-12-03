@@ -116,8 +116,6 @@ export * from "./application/history/read-working-tree/read-working-tree.port.js
 export * from "./application/history/read-working-tree/read-working-tree.use-case.js";
 export * from "./application/history/seed-scan-baseline/seed-scan-baseline.port.js";
 export * from "./application/history/seed-scan-baseline/seed-scan-baseline.use-case.js";
-export * from "./application/history/services/scan-facts.service.js";
-export * from "./application/history/services/scan-origin.service.js";
 export * from "./application/history/services/scan-seeding.service.js";
 export * from "./application/history/services/scan-windows.service.js";
 export * from "./application/history/take-scan-origin/take-scan-origin.port.js";
