@@ -1,5 +1,5 @@
-import { unsupportedMessage } from "../plugins/installed-plugin.js";
-import { judgeProtocol } from "../plugins/manifest.js";
+import { PluginProgram } from "../plugins/plugin-program.value-object.js";
+import { PluginProtocol } from "../plugins/plugin-protocol.value-object.js";
 
 export type ScannerProtocolOutcome =
   | { readonly run: true; readonly note: string | null }
@@ -27,7 +27,8 @@ export class ScannerProtocol {
 
   outcome(): ScannerProtocolOutcome {
     const { name, command, manifest } = this.scanner;
-    const judgement = judgeProtocol(manifest, this.current);
+    const protocol = new PluginProtocol(this.current);
+    const judgement = protocol.judge(manifest.protocol);
 
     if (judgement === "current") {
       return { run: true, note: null };
@@ -43,9 +44,10 @@ export class ScannerProtocol {
     return {
       run: false,
       reason: "unsupported-protocol",
-      message: unsupportedMessage(
-        { kind: "scanner", name, manifest },
-        this.current,
+      message: protocol.unsupportedMessage(
+        new PluginProgram("scanner", name).text(),
+        manifest.protocol,
+        manifest.install,
       ),
     };
   }

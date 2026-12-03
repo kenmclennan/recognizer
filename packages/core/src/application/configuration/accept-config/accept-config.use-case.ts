@@ -6,8 +6,10 @@ import {
 } from "../../../domain/configuration/config-read.value-object.js";
 import type { ConfigSchema } from "../../../domain/configuration/config-schema.port.js";
 import { SensorsSection } from "../../../domain/configuration/sensors-section.value-object.js";
-import { SensorShortForms } from "../../../domain/plugins/sensor-short-forms.value-object.js";
-import { ShortFormConfig } from "../../../domain/plugins/short-form-config.value-object.js";
+import {
+  ExpandedConfig,
+  SensorShortForms,
+} from "../../../domain/plugins/sensor-short-forms.value-object.js";
 import type {
   AcceptConfig,
   ConfigAcceptance,
@@ -68,7 +70,7 @@ export class AcceptConfigUseCase implements AcceptConfig {
       ...document,
       sensors: {
         ...document.sensors,
-        ...SensorShortForms.of(open).expanded(),
+        ...new SensorShortForms(open).expanded(),
       },
     };
   }
@@ -131,7 +133,7 @@ export class AcceptConfigUseCase implements AcceptConfig {
 
     return {
       status: "accepted",
-      config: ShortFormConfig.of(current).expanded() as Config,
+      config: new ExpandedConfig(current).value() as Config,
     };
   }
 }

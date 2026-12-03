@@ -1,15 +1,14 @@
 import {
   type InstalledRead,
-  installedSensorNames,
+  InstalledSensorsService,
+  ManifestReaderService,
   type PluginLimits,
   type RegisteredRead,
   type RegisteredSensorInput,
-  readInstalledSensors,
-  readManifestCommand,
-  readRegisteredSensors,
+  RegisteredSensors,
   type SensorCatalog,
   type SensorInEffect,
-  sensorsInEffect,
+  SensorRegistrations,
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import { manifestPorts } from "../../manifest-ports.js";
@@ -21,11 +20,13 @@ export class SensorCatalogAdapter implements SensorCatalog {
   constructor(private readonly io: Io) {}
 
   installedNames(): string[] {
-    return installedSensorNames(manifestPorts(this.io));
+    return SensorRegistrations.of(manifestPorts(this.io).registrations).names();
   }
 
   sensorsInEffect(): SensorInEffect[] {
-    return sensorsInEffect(manifestPorts(this.io));
+    return SensorRegistrations.of(
+      manifestPorts(this.io).registrations,
+    ).inEffect();
   }
 
   unreadableFolders(): string[] {
@@ -36,8 +37,7 @@ export class SensorCatalogAdapter implements SensorCatalog {
     names?: readonly string[],
     limits?: PluginLimits,
   ): InstalledRead {
-    return readInstalledSensors(
-      manifestPorts(this.io),
+    return new InstalledSensorsService(manifestPorts(this.io)).read(
       names,
       limits === undefined
         ? undefined
@@ -49,10 +49,10 @@ export class SensorCatalogAdapter implements SensorCatalog {
     sensors: readonly RegisteredSensorInput[],
     limits?: PluginLimits,
   ): RegisteredRead {
-    return readRegisteredSensors(
-      sensors,
+    return new RegisteredSensors(sensors).read(
       limits === undefined
-        ? (words) => readManifestCommand(manifestPorts(this.io), words)
+        ? (words) =>
+            new ManifestReaderService(manifestPorts(this.io)).readCommand(words)
         : (limits as unknown as Limits).readCommandOf,
     );
   }

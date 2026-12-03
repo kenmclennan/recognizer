@@ -1,11 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  checkGrammars,
-  checkLimits,
-  checkPlaceholders,
-  type Manifest,
-} from "@recognizer/core";
+import { type Manifest, ManifestChecks } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { REPO } from "./helpers.js";
 
@@ -86,17 +81,17 @@ const thresholds = () =>
     ],
   }) as Manifest;
 
-describe("checkGrammars", () => {
+describe("ManifestChecks.grammars", () => {
   const grammarsOf = (manifest: Manifest) =>
-    checkGrammars({
+    new ManifestChecks({
       command: "x",
       current: 1,
       run: { started: true, status: 0, stdout: "", stderr: "" },
       leftovers: [],
-      document: manifest,
       parsed: true,
+      manifestProblem: null,
       manifest,
-    } as never);
+    }).grammars();
   const scanner = () =>
     JSON.parse(
       readFileSync(
@@ -104,13 +99,10 @@ describe("checkGrammars", () => {
         "utf8",
       ),
     ) as Manifest;
-  const withGrammar = (grammar: Record<string, unknown>) => {
-    const manifest = scanner();
-
-    manifest.languages = [{ name: "acme", grammars: [grammar] }];
-
-    return manifest;
-  };
+  const withGrammar = (grammar: Record<string, unknown>): Manifest => ({
+    ...scanner(),
+    languages: [{ name: "acme", grammars: [grammar] }],
+  });
 
   it("fails a grammar with no vocabulary, naming the grammar", () => {
     const outcome = grammarsOf(withGrammar({ name: "acme-grammar" }));
@@ -156,25 +148,23 @@ describe("checkGrammars", () => {
   });
 
   it("passes a manifest that publishes no grammars", () => {
-    const manifest = scanner();
-
-    manifest.languages = [{ name: "acme" }];
+    const manifest: Manifest = { ...scanner(), languages: [{ name: "acme" }] };
 
     expect(grammarsOf(manifest)).toEqual({ name: "grammars", status: "ok" });
   });
 });
 
-describe("checkLimits", () => {
+describe("ManifestChecks.limits", () => {
   const limitsOf = (manifest: Manifest) =>
-    checkLimits({
+    new ManifestChecks({
       command: "x",
       current: 1,
       run: { started: true, status: 0, stdout: "", stderr: "" },
       leftovers: [],
-      document: manifest,
       parsed: true,
+      manifestProblem: null,
       manifest,
-    } as never);
+    }).limits();
   const edited = (change: (manifest: Manifest) => void) => {
     const manifest = thresholds();
 
@@ -194,22 +184,23 @@ describe("checkLimits", () => {
   });
 
   it("fails a limit on a non-sensor", () => {
-    const manifest = JSON.parse(
-      readFileSync(
-        join(REPO, "schema/manifest-examples/valid/scanner.json"),
-        "utf8",
-      ),
-    ) as Manifest;
-
-    manifest.settings = [
-      {
-        key: "k",
-        type: "number",
-        description: "d",
-        example: "e",
-        limit: { metric: "x", direction: "above" },
-      },
-    ];
+    const manifest: Manifest = {
+      ...(JSON.parse(
+        readFileSync(
+          join(REPO, "schema/manifest-examples/valid/scanner.json"),
+          "utf8",
+        ),
+      ) as Manifest),
+      settings: [
+        {
+          key: "k",
+          type: "number",
+          description: "d",
+          example: "e",
+          limit: { metric: "x", direction: "above" },
+        },
+      ],
+    };
 
     expect(limitsOf(manifest).reason).toContain("only a sensor");
   });
@@ -256,17 +247,17 @@ describe("checkLimits", () => {
   });
 });
 
-describe("checkPlaceholders", () => {
+describe("ManifestChecks.placeholders", () => {
   const placeholdersOf = (manifest: Manifest) =>
-    checkPlaceholders({
+    new ManifestChecks({
       command: "x",
       current: 1,
       run: { started: true, status: 0, stdout: "", stderr: "" },
       leftovers: [],
-      document: manifest,
       parsed: true,
+      manifestProblem: null,
       manifest,
-    } as never);
+    }).placeholders();
   const declared = (manifest: Manifest) =>
     manifest.placeholders as Record<
       string,
@@ -392,7 +383,7 @@ describe("checkPlaceholders", () => {
   });
 });
 
-describe("checkPlaceholders choices_by", () => {
+describe("ManifestChecks.placeholders choices_by", () => {
   const withChoicesBy = (choicesBy: Record<string, unknown>) => {
     const manifest = thresholds();
     const suite = manifest.suite_keys as { keys: Record<string, unknown>[] };
@@ -424,15 +415,15 @@ describe("checkPlaceholders choices_by", () => {
     return manifest;
   };
   const placeholdersOf = (manifest: Manifest) =>
-    checkPlaceholders({
+    new ManifestChecks({
       command: "x",
       current: 1,
       run: { started: true, status: 0, stdout: "", stderr: "" },
       leftovers: [],
-      document: manifest,
       parsed: true,
+      manifestProblem: null,
       manifest,
-    } as never);
+    }).placeholders();
 
   it("passes a choices_by on a key of the manifest with options among the values", () => {
     expect(

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  Registration,
+  RegistrationFileName,
   type RunningScan,
-  registrationFileName,
   type ScanEvent,
   type ScanRequest,
-  serializeRegistration,
 } from "../../src/index.js";
 import { createFakes, scanOver } from "../fakes/container.js";
 
@@ -32,13 +32,13 @@ function register(fakes: ReturnType<typeof createFakes>, name: string) {
   });
   fakes.pluginRegistrations.place(
     "user",
-    registrationFileName("sensor", name),
-    serializeRegistration({
+    new RegistrationFileName("sensor", name).text(),
+    new Registration({
       kind: "sensor",
       name,
       command,
       manifest: [...command, "manifest"],
-    }),
+    }).serialized(),
     1,
   );
 }

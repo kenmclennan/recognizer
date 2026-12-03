@@ -1,13 +1,28 @@
 import { describe, expect, it } from "vitest";
 import {
-  readConfigArea,
-  registrationFileName,
-  serializeRegistration,
+  ConfigAreaService,
+  type PluginRegistrations,
+  Registration,
+  RegistrationFileName,
+  type RepositoryChecks,
+  RepositoryRoot,
 } from "../../src/index.js";
 import { FakePluginRegistrations } from "../fakes/fake-plugin-registrations.js";
 import { FakeRepositoryChecks } from "../fakes/fake-repository-checks.js";
 
 const ROOT = "/repo";
+
+function readConfigArea(
+  repository: RepositoryChecks,
+  registrations: PluginRegistrations,
+  root: string,
+  named: boolean,
+) {
+  return new ConfigAreaService({ repository, registrations }).read(
+    RepositoryRoot.of(root),
+    named,
+  );
+}
 const CONFIG_FILE = ".recognizer/config.yaml";
 const SENSE = ["recognizer", "sense", ""].join("-");
 const DESCRIBE = ["recognizer", "describe", ""].join("-");
@@ -33,7 +48,7 @@ function area(
   };
 }
 
-describe("readConfigArea", () => {
+describe("ConfigAreaService.read", () => {
   it("reports nothing and the empty registration for an absent config", () => {
     const repository = new FakeRepositoryChecks();
     const reading = readConfigArea(
@@ -270,13 +285,13 @@ describe("readConfigArea", () => {
     };
     registrations.place(
       "user",
-      registrationFileName("sensor", "structure"),
-      serializeRegistration({
+      new RegistrationFileName("sensor", "structure").text(),
+      new Registration({
         kind: "sensor",
         name: "structure",
         command: [`${SENSE}structure`],
         manifest: [`${SENSE}structure`, "manifest"],
-      }),
+      }).serialized(),
       1,
     );
 
@@ -313,26 +328,26 @@ describe("readConfigArea", () => {
     for (const name of ["a", "b"]) {
       registrations.place(
         "user",
-        registrationFileName("sensor", name),
-        serializeRegistration({
+        new RegistrationFileName("sensor", name).text(),
+        new Registration({
           kind: "sensor",
           name,
           command: [`${SENSE}${name}`],
           manifest: [`${SENSE}${name}`, "manifest"],
-        }),
+        }).serialized(),
         1,
       );
     }
 
     registrations.place(
       "user",
-      registrationFileName("describer", "x"),
-      serializeRegistration({
+      new RegistrationFileName("describer", "x").text(),
+      new Registration({
         kind: "describer",
         name: "x",
         command: [`${DESCRIBE}x`],
         manifest: [`${DESCRIBE}x`, "manifest"],
-      }),
+      }).serialized(),
       1,
     );
 
@@ -407,13 +422,13 @@ describe("readConfigArea", () => {
     repository.configDocumentValue = { kind: "parsed", document: {} };
     registrations.place(
       "user",
-      registrationFileName("sensor", "solo"),
-      serializeRegistration({
+      new RegistrationFileName("sensor", "solo").text(),
+      new Registration({
         kind: "sensor",
         name: "solo",
         command: [`${SENSE}solo`],
         manifest: [`${SENSE}solo`, "manifest"],
-      }),
+      }).serialized(),
       1,
     );
 

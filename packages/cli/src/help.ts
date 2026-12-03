@@ -1,5 +1,9 @@
 import { resolve } from "node:path";
-import { guideSensor, sensorsToCheck } from "@recognizer/core";
+import {
+  GuideSensorUseCase,
+  RepositoryRoot,
+  SelectSensorsToCheckUseCase,
+} from "@recognizer/core";
 import { agentGuide } from "./agent-guide.js";
 import type { Io } from "./cli.js";
 import { COMMANDS, type Command } from "./commands.js";
@@ -75,12 +79,12 @@ export function commandHelp(command: Command, io: Io): string {
 }
 
 function runSensorGuide(sensor: string, io: Io): number {
-  const root = resolve(".");
+  const root = RepositoryRoot.of(resolve("."));
   const ports = pluginPorts(io);
   const [selected] = asInputError(() =>
-    sensorsToCheck(ports, root, sensor, false),
+    new SelectSensorsToCheckUseCase(ports).select(root, sensor, false),
   ) as [{ name: string; command: string[] }];
-  const guide = guideSensor(ports, root, selected);
+  const guide = new GuideSensorUseCase(ports).guide(root, selected);
 
   if ("failure" in guide) {
     io.stderr(`${guide.failure}\n`);

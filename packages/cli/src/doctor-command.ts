@@ -1,6 +1,10 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { type DoctorReport, diagnose } from "@recognizer/core";
+import {
+  DiagnoseSetupUseCase,
+  type DoctorReport,
+  RepositoryRoot,
+} from "@recognizer/core";
 import type { Io } from "./cli.js";
 import { reportJson, reportText } from "./doctor.js";
 import { asInputError, InputError } from "./errors.js";
@@ -13,7 +17,12 @@ export function doctorReport(
   root: string,
   named: boolean,
 ): DoctorReport {
-  return asInputError(() => diagnose(pluginPorts(io), root, named));
+  return asInputError(() =>
+    new DiagnoseSetupUseCase(pluginPorts(io)).diagnose(
+      RepositoryRoot.of(root),
+      named,
+    ),
+  );
 }
 
 export function runDoctor(argv: string[], io: Io): number {

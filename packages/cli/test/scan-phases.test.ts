@@ -1,7 +1,7 @@
 import {
   InvalidRequest,
   parseSuiteSelection,
-  selectSensors,
+  RequestedSensors,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { InputError } from "../src/errors.js";
@@ -95,29 +95,31 @@ describe("parseScanArgs", () => {
   });
 });
 
-describe("selectSensors", () => {
+describe("RequestedSensors.from", () => {
   const registered = [
     { name: "a", command: ["run-a"] },
     { name: "b", command: ["run-b"] },
   ];
 
   it("selects the named sensors in registered order", () => {
-    expect(selectSensors(registered, ["b", "a"])).toEqual(registered);
-    expect(selectSensors(registered, "all")).toEqual(registered);
+    expect(new RequestedSensors(["b", "a"]).from(registered)).toEqual(
+      registered,
+    );
+    expect(new RequestedSensors("all").from(registered)).toEqual(registered);
   });
 
   it("names the unknown sensor and the registered ones, selecting none", () => {
-    expect(() => selectSensors(registered, ["a", "nope", "b"])).toThrow(
-      /no such sensor: nope[\s\S]*registered sensors: a, b/,
-    );
+    expect(() =>
+      new RequestedSensors(["a", "nope", "b"]).from(registered),
+    ).toThrow(/no such sensor: nope[\s\S]*registered sensors: a, b/);
   });
 
   it("makes all mean the registered sensors only", () => {
-    expect(selectSensors(registered, "all")).toEqual(registered);
+    expect(new RequestedSensors("all").from(registered)).toEqual(registered);
   });
 
   it("refuses all when no sensor is registered", () => {
-    expect(() => selectSensors([], "all")).toThrow(
+    expect(() => new RequestedSensors("all").from([])).toThrow(
       "no sensors are registered: register one with recognizer plugin register <program|path>",
     );
   });

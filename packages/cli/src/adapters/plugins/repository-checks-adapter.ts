@@ -64,7 +64,10 @@ export class RepositoryChecksAdapter implements RepositoryChecks {
 
   constructor(private readonly io: Io) {}
 
-  scansState(root: string, languages: readonly string[]): CachedScansState {
+  scansState(
+    root: RepositoryRoot,
+    languages: readonly string[],
+  ): CachedScansState {
     const git = new GitAdapter(this.io);
     const files = new SourceFilesAdapter(this.io);
 
@@ -75,12 +78,12 @@ export class RepositoryChecksAdapter implements RepositoryChecks {
         currentHash: (at, file) => files.hashOf(at.value, file),
       },
       git,
-    ).stateOf(RepositoryRoot.of(root), languages);
+    ).stateOf(root, languages);
   }
 
-  isDirectory(root: string): boolean {
+  isDirectory(root: RepositoryRoot): boolean {
     try {
-      this.io.readDir(root);
+      this.io.readDir(root.value);
 
       return true;
     } catch {
@@ -88,12 +91,15 @@ export class RepositoryChecksAdapter implements RepositoryChecks {
     }
   }
 
-  languages(root: string, scanners: readonly InstalledPlugin[]): string[] {
-    return detectLanguages(this.io, root, languageRulesOf(scanners));
+  languages(
+    root: RepositoryRoot,
+    scanners: readonly InstalledPlugin[],
+  ): string[] {
+    return detectLanguages(this.io, root.value, languageRulesOf(scanners));
   }
 
-  configDocument(root: string): ConfigDocumentRead {
-    const text = readIfPresent(this.io, configFile(root));
+  configDocument(root: RepositoryRoot): ConfigDocumentRead {
+    const text = readIfPresent(this.io, configFile(root.value));
 
     if (text === null) {
       return { kind: "absent" };
@@ -110,13 +116,12 @@ export class RepositoryChecksAdapter implements RepositoryChecks {
     return schemaMessages(document);
   }
 
-  publishedKeys(root: string): PublishedKeyValues {
-    return new KeyOwnersAdapter(this.io).schemas(RepositoryRoot.of(root)).schema
-      .keys;
+  publishedKeys(root: RepositoryRoot): PublishedKeyValues {
+    return new KeyOwnersAdapter(this.io).schemas(root).schema.keys;
   }
 
-  policyFacts(root: string): PolicyFacts {
-    const text = readIfPresent(this.io, policyFile(root));
+  policyFacts(root: RepositoryRoot): PolicyFacts {
+    const text = readIfPresent(this.io, policyFile(root.value));
 
     if (text === null) {
       return { kind: "absent" };
@@ -129,17 +134,17 @@ export class RepositoryChecksAdapter implements RepositoryChecks {
     };
   }
 
-  sensorSettings(root: string, name: string): Record<string, unknown> {
+  sensorSettings(root: RepositoryRoot, name: string): Record<string, unknown> {
     return SensorSettings.of(
-      readConfig(this.io, root, ["sensors"]),
+      readConfig(this.io, root.value, ["sensors"]),
       name,
       JSON,
     ).values();
   }
 
-  suites(root: string): readonly unknown[] | undefined {
+  suites(root: RepositoryRoot): readonly unknown[] | undefined {
     try {
-      return readConfig(this.io, root, ["tests"])?.tests;
+      return readConfig(this.io, root.value, ["tests"])?.tests;
     } catch {
       return undefined;
     }

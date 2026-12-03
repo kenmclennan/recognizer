@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type FindingEntry, renderSentence } from "@recognizer/core";
+import { type FindingEntry, FindingSentence } from "@recognizer/core";
 import { beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../tools/scripts/pool-scale.mjs";
 import { manifest } from "../src/manifest.js";
@@ -14,7 +14,7 @@ function entry(kind: string): FindingEntry {
 }
 
 function render(kind: string, evidence: Record<string, unknown>) {
-  return renderSentence(entry(kind), {
+  return new FindingSentence(entry(kind)).render({
     kind,
     summary: "the summary",
     evidence,
@@ -38,7 +38,9 @@ function wire(over: Literal) {
 function pinned(over: Literal) {
   const record = wire(over);
 
-  return renderSentence(entry(record.kind as string), record as never);
+  return new FindingSentence(entry(record.kind as string)).render(
+    record as never,
+  );
 }
 
 const HINT_TAIL =
@@ -802,7 +804,7 @@ describe.skipIf(!HAS_UV)("the structural sensor's summaries", () => {
 
       for (const finding of plugin.document?.findings ?? []) {
         expect(
-          renderSentence(entry(finding.kind), finding as never),
+          new FindingSentence(entry(finding.kind)).render(finding as never),
           finding.id,
         ).toBe((finding as unknown as { summary: string }).summary);
       }

@@ -1,8 +1,10 @@
 import {
-  commandKey,
+  InstalledSensorsService,
+  type ManifestCommandReader,
   type ManifestRead,
-  readInstalledSensors,
-  readRegisteredSensors,
+  type RegisteredSensorInput,
+  RegisteredSensors,
+  SensorCommand,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { run } from "../src/cli.js";
@@ -13,6 +15,20 @@ import {
 } from "./installed-read.js";
 import { registeredPlugins } from "./registered-plugins.js";
 import { fakeIo, ROOT } from "./scan-helpers.js";
+
+const commandKey = (command: readonly string[]) =>
+  new SensorCommand(command).key();
+
+const readInstalledSensors = (
+  ports: ReturnType<typeof examplePorts>,
+  names: readonly string[],
+  read: ManifestCommandReader,
+) => new InstalledSensorsService(ports).read(names, read);
+
+const readRegisteredSensors = (
+  registered: readonly RegisteredSensorInput[],
+  read: ManifestCommandReader,
+) => new RegisteredSensors(registered).read(read);
 
 describe("readInstalledSensors", () => {
   it("returns three entries in names order, listed for those with a metric", () => {

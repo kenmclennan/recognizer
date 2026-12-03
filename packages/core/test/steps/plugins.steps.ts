@@ -2,24 +2,26 @@ import assert from "node:assert/strict";
 import { Given, Then, When } from "@cucumber/cucumber";
 import {
   type CheckableSensor,
-  checkSensors,
+  CheckPluginUseCase,
+  CheckSensorsUseCase,
+  ChooseScannersUseCase,
+  DiagnoseSetupUseCase,
+  DiscoverPluginsUseCase,
   type Discovery,
-  diagnose,
-  discoverPlugins,
-  guideSensor,
-  type InstalledPlugin,
+  type DoctorReport,
+  GuideSensorUseCase,
+  InstalledPlugin,
   InvalidRequest,
   type PlannedWork,
   type PluginCheckReport,
   type PluginKind,
   type ProgramRun,
   plannedWork,
-  pluginCheck,
-  registrationFileName,
+  Registration,
+  RegistrationFileName,
+  RepositoryRoot,
+  SelectSensorsToCheckUseCase,
   type SensorReport,
-  scannerChoices,
-  sensorsToCheck,
-  serializeRegistration,
   type WorkScope,
 } from "../../src/index.js";
 import { pluginPortsOf } from "../fakes/container.js";
@@ -34,7 +36,7 @@ const VERBS: Record<PluginKind, string> = {
 interface PluginState {
   discovery: Discovery | null;
   refusal: string | null;
-  report: ReturnType<typeof diagnose> | null;
+  report: DoctorReport | null;
   check: PluginCheckReport | null;
   reports: SensorReport[];
   answers: Map<string, Partial<ProgramRun>>;
@@ -110,13 +112,13 @@ Given(
   function (this: ScanWorld, kind: string, name: string, command: string) {
     this.fakes.pluginRegistrations.place(
       "user",
-      registrationFileName(kind as PluginKind, name),
-      serializeRegistration({
+      new RegistrationFileName(kind as PluginKind, name).text(),
+      new Registration({
         kind: kind as PluginKind,
         name,
         command: [command],
         manifest: [command, "manifest"],
-      }),
+      }).serialized(),
       1,
     );
   },
@@ -196,18 +198,20 @@ Given(
 );
 
 When("plugins are discovered", function (this: ScanWorld) {
-  state(this).discovery = discoverPlugins(ports(this));
+  state(this).discovery = new DiscoverPluginsUseCase(ports(this)).discover();
 });
 
 When("the doctor runs", function (this: ScanWorld) {
-  state(this).report = diagnose(ports(this), "/repo", false);
+  state(this).report = new DiagnoseSetupUseCase(ports(this)).diagnose(
+    RepositoryRoot.of("/repo"),
+    false,
+  );
 });
 
 When(
   "the plugin check runs on {string}",
   async function (this: ScanWorld, program: string) {
-    state(this).check = await pluginCheck(
-      ports(this),
+    state(this).check = await new CheckPluginUseCase(ports(this)).check(
       `/bin/${program}`,
       undefined,
       {},
@@ -372,13 +376,13 @@ function registerMachineWide(
 
   world.fakes.pluginRegistrations.place(
     "user",
-    registrationFileName("sensor", name),
-    serializeRegistration({
+    new RegistrationFileName("sensor", name).text(),
+    new Registration({
       kind: "sensor",
       name,
       command,
       manifest: [...command, "manifest"],
-    }),
+    }).serialized(),
     1,
   );
 }
@@ -444,9 +448,8 @@ Given("the repository registers no sensor", function (this: ScanWorld) {});
 When(
   "the sensors {string} are checked",
   function (this: ScanWorld, names: string) {
-    state(this).reports = checkSensors(
-      ports(this),
-      "/repo",
+    state(this).reports = new CheckSensorsUseCase(ports(this)).check(
+      RepositoryRoot.of("/repo"),
       names.split(",").map((name) => ({
         name,
         command: sensorCommand(name),
@@ -460,9 +463,8 @@ When(
 When(
   "the sensors {string} are checked with --run",
   function (this: ScanWorld, names: string) {
-    state(this).reports = checkSensors(
-      ports(this),
-      "/repo",
+    state(this).reports = new CheckSensorsUseCase(ports(this)).check(
+      RepositoryRoot.of("/repo"),
       names.split(",").map((name) => ({
         name,
         command: sensorCommand(name),
@@ -476,9 +478,8 @@ When(
 When(
   "the command {string} is checked as {string}",
   function (this: ScanWorld, command: string, name: string) {
-    state(this).reports = checkSensors(
-      ports(this),
-      "/repo",
+    state(this).reports = new CheckSensorsUseCase(ports(this)).check(
+      RepositoryRoot.of("/repo"),
       [{ name, command: command.split(" ") }],
       {},
     );
@@ -489,11 +490,9 @@ When(
   "the sensors to check are chosen with name {string}",
   function (this: ScanWorld, name: string) {
     try {
-      state(this).selection = sensorsToCheck(
+      state(this).selection = new SelectSensorsToCheckUseCase(
         ports(this),
-        "/repo",
-        name === "" ? undefined : name,
-      );
+      ).select(RepositoryRoot.of("/repo"), name === "" ? undefined : name);
     } catch (error) {
       assert.ok(error instanceof InvalidRequest);
       state(this).refusal = error.messages.join("\n");
@@ -504,9 +503,8 @@ When(
 When(
   "the sensors to check are chosen without suites",
   function (this: ScanWorld) {
-    state(this).selection = sensorsToCheck(
-      ports(this),
-      "/repo",
+    state(this).selection = new SelectSensorsToCheckUseCase(ports(this)).select(
+      RepositoryRoot.of("/repo"),
       undefined,
       false,
     );
@@ -516,21 +514,27 @@ When(
 When(
   "the setup guide of the command {string} is read",
   function (this: ScanWorld, command: string) {
-    state(this).guide = guideSensor(ports(this), "/repo", {
-      name: "alpha",
-      command: command.split(" "),
-    });
+    state(this).guide = new GuideSensorUseCase(ports(this)).guide(
+      RepositoryRoot.of("/repo"),
+      {
+        name: "alpha",
+        command: command.split(" "),
+      },
+    );
   },
 );
 
 When(
   "the setup guide of the command {string} with the manifest {string} is read",
   function (this: ScanWorld, command: string, manifest: string) {
-    state(this).guide = guideSensor(ports(this), "/repo", {
-      name: "alpha",
-      command: command.split(" "),
-      manifest: manifest.split(" "),
-    });
+    state(this).guide = new GuideSensorUseCase(ports(this)).guide(
+      RepositoryRoot.of("/repo"),
+      {
+        name: "alpha",
+        command: command.split(" "),
+        manifest: manifest.split(" "),
+      },
+    );
   },
 );
 
@@ -691,7 +695,7 @@ Given(
 );
 
 function scanner(name: string, languages: string): InstalledPlugin {
-  return {
+  return new InstalledPlugin({
     kind: "scanner",
     name,
     command: name,
@@ -701,7 +705,7 @@ function scanner(name: string, languages: string): InstalledPlugin {
     } as unknown as InstalledPlugin["manifest"],
     judgement: "current",
     schema: "current",
-  };
+  });
 }
 
 function useScanners(world: ScanWorld, pairs: [string, string][]): void {
@@ -789,11 +793,10 @@ Given(
 );
 
 When("the scanner choices are read", function (this: ScanWorld) {
-  state(this).choices = scannerChoices(
-    { config: this.fakes.config, repository: this.fakes.repositoryChecks },
-    "/repo",
-    state(this).scanners,
-  );
+  state(this).choices = new ChooseScannersUseCase({
+    config: this.fakes.config,
+    repository: this.fakes.repositoryChecks,
+  }).choose(RepositoryRoot.of("/repo"), state(this).scanners);
 });
 
 When(

@@ -1,11 +1,11 @@
 import { isAbsolute, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
+  CheckPluginUseCase,
   type PluginKind,
-  pluginCheck,
-  registerWithRegistry,
-  scaffoldPlugin,
-  unregisterFromRegistry,
+  RegisterPluginUseCase,
+  ScaffoldPluginUseCase,
+  UnregisterPluginUseCase,
 } from "@recognizer/core";
 import type { Io } from "./cli.js";
 import { asInputError, InputError } from "./errors.js";
@@ -60,14 +60,18 @@ async function runCheck(argv: string[], io: Io): Promise<number> {
     throw new InputError([`${command} was not found on PATH`]);
   }
 
-  const report = await pluginCheck(pluginPorts(io), path, undefined, {
-    ...(values.repository === undefined
-      ? {}
-      : { repository: resolve(values.repository) }),
-    ...(values.request === undefined
-      ? {}
-      : { request: resolve(values.request) }),
-  });
+  const report = await new CheckPluginUseCase(pluginPorts(io)).check(
+    path,
+    undefined,
+    {
+      ...(values.repository === undefined
+        ? {}
+        : { repository: resolve(values.repository) }),
+      ...(values.request === undefined
+        ? {}
+        : { request: resolve(values.request) }),
+    },
+  );
 
   if (values.json === true) {
     io.stdout(
@@ -100,7 +104,7 @@ function runRegister(argv: string[], io: Io): number {
   }
 
   const result = asInputError(() =>
-    registerWithRegistry(pluginPorts(io), { program: located }),
+    new RegisterPluginUseCase(pluginPorts(io)).register({ program: located }),
   );
 
   if (result.status === "failed") {
@@ -142,7 +146,7 @@ function runUnregister(argv: string[], io: Io): number {
     throw new InputError(UNREGISTER_USAGE);
   }
 
-  const result = unregisterFromRegistry(pluginPorts(io), {
+  const result = new UnregisterPluginUseCase(pluginPorts(io)).unregister({
     name,
     kind: values.kind as PluginKind | undefined,
   });
@@ -179,7 +183,7 @@ function runInit(argv: string[], io: Io): number {
   }
 
   const result = asInputError(() =>
-    scaffoldPlugin(pluginPorts(io), {
+    new ScaffoldPluginUseCase(pluginPorts(io)).scaffold({
       kind: values.kind,
       language: values.language,
       name: values.name,

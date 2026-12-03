@@ -1,4 +1,4 @@
-import { registrationFileName, serializeRegistration } from "@recognizer/core";
+import { Registration, RegistrationFileName } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { run } from "../src/cli.js";
 import { exampleManifest } from "./installed-read.js";
@@ -237,13 +237,13 @@ describe("recognizer scan --suites with a sensor registered by full path", () =>
       files: {
         [`${ROOT}/a.py`]: "",
         [CONFIG]: CONFIG_TEXT.split("\n").slice(0, 6).join("\n"),
-        [`${REGISTRY_FOLDER}/${registrationFileName("sensor", "crap")}`]:
-          serializeRegistration({
+        [`${REGISTRY_FOLDER}/${new RegistrationFileName("sensor", "crap").text()}`]:
+          new Registration({
             kind: "sensor",
             name: "crap",
             command: [path],
             manifest: [path, "manifest"],
-          }),
+          }).serialized(),
         [FILE]: JSON.stringify({ crap: ["unit"] }),
       },
       scanners: { [PYTHON]: { output: scanJson(1, 0) } },

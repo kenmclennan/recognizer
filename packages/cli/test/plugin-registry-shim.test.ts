@@ -1,4 +1,4 @@
-import { discoverPlugins } from "@recognizer/core";
+import { DiscoverPluginsUseCase } from "@recognizer/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { nodeIo } from "../src/cli.js";
@@ -31,7 +31,9 @@ describe("useRegisteredShims", () => {
     process.env.RECOGNIZER_PLUGIN_DIRS = "before";
 
     const release = useRegisteredShims(directory);
-    const found = discoverPlugins(manifestPorts(nodeIo()), ["sensor"]);
+    const found = new DiscoverPluginsUseCase(manifestPorts(nodeIo())).discover([
+      "sensor",
+    ]);
 
     release();
 

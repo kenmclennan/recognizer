@@ -5,9 +5,9 @@ import { readSensorRows } from "../../src/application/sensing/read-sensor-rows.j
 import { selectSensors } from "../../src/application/sensing/select-sensors.js";
 import {
   InvalidRequest,
+  PluginProgram,
+  SensorCommand,
   type SensorRequest,
-  SensorRunCommand,
-  sensorProgram,
 } from "../../src/index.js";
 import type { ScanWorld } from "../fakes/world.js";
 
@@ -263,8 +263,8 @@ Then(
 
     assert.deepEqual(
       one?.command.slice(0, 1),
-      SensorRunCommand.of([sensorProgram(name)], {})
-        .words()
+      SensorCommand.running([new PluginProgram("sensor", name).text()], {})
+        .list()
         .slice(0, 1),
     );
     assert.ok(one?.command.includes("--repository"));

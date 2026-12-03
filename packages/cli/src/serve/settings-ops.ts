@@ -1,6 +1,6 @@
 import {
   type AppSettings,
-  discoverPlugins,
+  DiscoverPluginsUseCase,
   StoredAppSettings,
 } from "@recognizer/core";
 import { AppSettingsAdapter } from "../adapters/filesystem/app-settings-adapter.js";
@@ -18,8 +18,9 @@ export interface WireSettings {
 }
 
 function describerSettings(io: Io): readonly unknown[] {
-  for (const plugin of discoverPlugins(manifestPorts(io), ["describer"])
-    .plugins) {
+  for (const plugin of new DiscoverPluginsUseCase(manifestPorts(io)).discover([
+    "describer",
+  ]).plugins) {
     const { settings } = plugin.manifest;
 
     if (

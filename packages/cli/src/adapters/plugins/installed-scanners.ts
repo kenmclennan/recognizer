@@ -1,5 +1,5 @@
 import { isAbsolute } from "node:path";
-import { type Discovery, discoverPlugins } from "@recognizer/core";
+import { DiscoverPluginsUseCase, type Discovery } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import { manifestPorts } from "../../manifest-ports.js";
 
@@ -32,7 +32,7 @@ export function installedScanners(io: Io): Discovery {
     return current.discovery;
   }
 
-  const discovery = discoverPlugins(ports, ["scanner"]);
+  const discovery = new DiscoverPluginsUseCase(ports).discover(["scanner"]);
   const cacheable =
     registered.length > 0 &&
     discovery.unreadable.length === 0 &&

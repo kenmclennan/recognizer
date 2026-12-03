@@ -1,5 +1,5 @@
 import { InvalidRequest } from "../../domain/invalid-request.js";
-import { noneRegistered } from "../plugins/installed-sensors.js";
+import { NO_DESCRIBER_REGISTERED } from "../../domain/plugins/requested-sensors.value-object.js";
 import type { DescribingPorts } from "./internal/describing-ports.js";
 import type { LocatedDescriber } from "./ports/describer.js";
 
@@ -16,7 +16,7 @@ export function locateDescriber(
   }
 
   if (located.describer === null) {
-    throw new InvalidRequest([noneRegistered()]);
+    throw new InvalidRequest([NO_DESCRIBER_REGISTERED]);
   }
 
   return located;

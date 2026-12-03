@@ -1,7 +1,7 @@
 import {
   type RegisteredPlugin,
-  registrationFileName,
-  serializeRegistration,
+  Registration,
+  RegistrationFileName,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { FakePluginRegistrations } from "../../../core/test/fakes/fake-plugin-registrations.js";
@@ -38,8 +38,8 @@ describe("the sensor catalog's sensors in effect", () => {
   named.forEach((entry, index) => {
     registrations.place(
       "user",
-      registrationFileName(entry.kind, entry.name),
-      serializeRegistration(entry),
+      new RegistrationFileName(entry.kind, entry.name).text(),
+      new Registration(entry).serialized(),
       index + 1,
     );
   });

@@ -1,13 +1,14 @@
 import { relative } from "node:path";
 import {
   type Analysis,
+  CheckSensorsUseCase,
   type ConfigDocument,
-  checkSensors,
   type FindingsRepository,
   type ManifestRead,
   type PluginLimits,
   type PolicyRule,
   type Repository,
+  RepositoryRoot,
   type Say,
   type SensorReport,
   type Sensors,
@@ -47,9 +48,8 @@ export class SensorsAdapter implements Sensors, Analysis {
     sensors: { name: string; command: string[]; manifest?: string[] }[],
     limits: PluginLimits,
   ): SensorReport[] {
-    return checkSensors(
-      manifestPorts(this.io),
-      root,
+    return new CheckSensorsUseCase(manifestPorts(this.io)).check(
+      RepositoryRoot.of(root),
       sensors,
       {},
       (limits as unknown as Limits).readCommandOf,

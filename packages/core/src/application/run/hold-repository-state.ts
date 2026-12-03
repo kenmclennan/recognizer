@@ -10,6 +10,10 @@ import type {
 import { buildFreshness } from "../../domain/freshness.js";
 import type { BaselineRepository } from "../../domain/history/baseline.repository.js";
 import { InvalidEntity } from "../../domain/invalid-entity.js";
+import type {
+  InstalledRead,
+  SensorInEffect,
+} from "../../domain/plugins/installed-sensors.value-object.js";
 import { Repository } from "../../domain/repository.js";
 import type {
   ActiveRunRead,
@@ -71,10 +75,6 @@ import type {
   ResponsibilitiesRepository,
   ResponsibilityStatePorts,
 } from "../describing/read-responsibility-states.js";
-import type {
-  InstalledRead,
-  SensorInEffect,
-} from "../plugins/installed-sensors.js";
 import { freshnessScope, sensorStale } from "../sensing/sensor-freshness.js";
 import type { CurrentTests } from "./ports/current-tests.js";
 import { workOutFreshness } from "./work-out-freshness.js";

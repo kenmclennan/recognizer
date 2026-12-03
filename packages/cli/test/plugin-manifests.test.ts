@@ -7,7 +7,7 @@ import {
   KeySchemas,
   type Manifest,
   type PaneSensor,
-  placeholderPattern,
+  PlaceholderSet,
   type SettingsPane,
   SettingsPanes,
   StoredSection,
@@ -175,9 +175,10 @@ function realPanes(): SettingsPane[] {
   const keys: KeyEntry[] = [];
 
   for (const one of sensors) {
-    for (const [name, declaration] of Object.entries(one.placeholders ?? {})) {
-      placeholders[name] = placeholderPattern(declaration);
-    }
+    Object.assign(
+      placeholders,
+      new PlaceholderSet(one.placeholders ?? {}).patterns(),
+    );
 
     for (const entry of one.settings) {
       keys.push({

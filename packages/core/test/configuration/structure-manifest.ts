@@ -6,7 +6,7 @@ import {
   type KeySchema,
   type PaneSensor,
   type PlaceholderDeclaration,
-  placeholderPattern,
+  PlaceholderSet,
 } from "../../src/index.js";
 
 const MANIFEST = join(
@@ -57,12 +57,7 @@ export const STRUCTURE_SENSOR: PaneSensor = {
 export const STRUCTURE_KEYS: KeySchema = {
   keys_version: 1,
   owner: "sensors",
-  placeholders: Object.fromEntries(
-    Object.entries(manifest.placeholders).map(([name, declaration]) => [
-      name,
-      placeholderPattern(declaration),
-    ]),
-  ),
+  placeholders: new PlaceholderSet(manifest.placeholders).patterns(),
   sections: [],
   keys: manifest.settings.map(
     (entry) =>

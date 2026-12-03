@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { registrationFileName, type ScanChangesPoll } from "@recognizer/core";
+import { RegistrationFileName, type ScanChangesPoll } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import type { RunResult } from "../src/cli.js";
@@ -108,7 +108,7 @@ function startPlanned(
 
 function unregister(root: ServeRoot, name: string) {
   root.io.files.remove(
-    `${FAKE_REGISTRY}/${registrationFileName("sensor", name)}`,
+    `${FAKE_REGISTRY}/${new RegistrationFileName("sensor", name).text()}`,
   );
 }
 

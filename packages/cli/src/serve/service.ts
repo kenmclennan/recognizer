@@ -5,7 +5,7 @@ import {
   clearSensorResults,
   createScan,
   currentTestsDigest,
-  discoverPlugins,
+  DiscoverPluginsUseCase,
   type FindingsRepository,
   type Git,
   type HistoricalPorts,
@@ -16,8 +16,8 @@ import {
   type PendingStart,
   type PlanRequest,
   type PublishedLanguages,
+  PublishedPrinciples,
   plannedWork,
-  publishedPrinciplesOf,
   ReadChangeRangeUseCase,
   ReadRangeMembersUseCase,
   type ReadResultsAnswerPorts,
@@ -445,9 +445,11 @@ export class Service {
             structure: this.structureOf(repository),
             tests: optionalText(args, "tests"),
             policy: readPolicy(this.shared, repository),
-            published: publishedPrinciplesOf(
-              discoverPlugins(manifestPorts(this.shared), ["sensor"]).plugins,
-            ),
+            published: PublishedPrinciples.of(
+              new DiscoverPluginsUseCase(manifestPorts(this.shared)).discover([
+                "sensor",
+              ]).plugins,
+            ).merged(),
           }),
         );
 

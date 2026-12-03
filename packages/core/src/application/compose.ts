@@ -7,6 +7,7 @@ import type { PolicyRepository } from "../domain/configuration/policy.repository
 import type { FindingsRepository } from "../domain/findings-repository.js";
 import type { BaselineRepository } from "../domain/history/baseline.repository.js";
 import type { LanguageRule } from "../domain/language-rule.js";
+import type { PluginPorts } from "../domain/plugins/plugin-ports.port.js";
 import { Repository } from "../domain/repository.js";
 import type { ScanOutcome } from "../domain/run/scan-outcome.js";
 import type { PlanRequest, ScanPlanView } from "../domain/run/scan-plan.js";
@@ -83,10 +84,8 @@ import type { Confirm } from "./describing/ports/confirm.js";
 import type { Describer } from "./describing/ports/describer.js";
 import { readDescriber } from "./describing/read-describer.js";
 import { readResponsibility } from "./describing/read-responsibility.js";
-import { diagnose } from "./plugins/diagnose.js";
-import { discoverPlugins } from "./plugins/discover-plugins.js";
-import { readInstalledSensors } from "./plugins/installed-sensors.js";
-import type { PluginPorts } from "./plugins/internal/plugin-ports.js";
+import { DiagnoseSetupUseCase } from "./plugins/diagnose-setup/diagnose-setup.use-case.js";
+import { DiscoverPluginsUseCase } from "./plugins/discover-plugins/discover-plugins.use-case.js";
 import { type FreshSources, freshStructure } from "./run/fresh-structure.js";
 import { drive } from "./run/internal/async-driver.js";
 import { EventQueue } from "./run/internal/event-queue.js";
@@ -119,6 +118,7 @@ import { readRunConfig } from "./sensing/read-run-config.js";
 import { readSensorRows } from "./sensing/read-sensor-rows.js";
 import { runSensors } from "./sensing/run-sensors.js";
 import { selectSensors } from "./sensing/select-sensors.js";
+import { InstalledSensorsService } from "./services/installed-sensors.service.js";
 import { AddToViewUseCase } from "./visualisation/add-to-view/add-to-view.use-case.js";
 import { AskCallersUseCase } from "./visualisation/ask-callers/ask-callers.use-case.js";
 import { AskPathUseCase } from "./visualisation/ask-path/ask-path.use-case.js";
@@ -584,7 +584,7 @@ export function setupReadsOver({
         : null;
     },
     sensors: () =>
-      readInstalledSensors(plugins).sensors.map((sensor) => ({
+      new InstalledSensorsService(plugins).read().sensors.map((sensor) => ({
         name: sensor.name,
         display: sensor.display,
         ...(sensor.description === undefined
@@ -593,15 +593,17 @@ export function setupReadsOver({
         runs_tests: sensor.runs_tests,
       })),
     describers: () =>
-      discoverPlugins(plugins, ["describer"]).plugins.map((describer) => ({
-        name: describer.name,
-        display: describer.manifest.display,
-        ...(describer.manifest.description === undefined
-          ? {}
-          : { description: describer.manifest.description }),
-        runs_tests: false,
-      })),
-    diagnose: (root) => diagnose(plugins, root.value, false),
+      new DiscoverPluginsUseCase(plugins)
+        .discover(["describer"])
+        .plugins.map((describer) => ({
+          name: describer.name,
+          display: describer.manifest.display,
+          ...(describer.manifest.description === undefined
+            ? {}
+            : { description: describer.manifest.description }),
+          runs_tests: false,
+        })),
+    diagnose: (root) => new DiagnoseSetupUseCase(plugins).diagnose(root, false),
   };
 }
 

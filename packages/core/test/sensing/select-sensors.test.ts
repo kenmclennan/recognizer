@@ -3,10 +3,10 @@ import { selectSensors } from "../../src/application/sensing/select-sensors.js";
 import {
   InvalidRequest,
   type PluginLimits,
-  registrationFileName,
+  Registration,
+  RegistrationFileName,
   type SensorRequest,
   type SensorSelection,
-  serializeRegistration,
 } from "../../src/index.js";
 import { createFakes } from "../fakes/container.js";
 
@@ -21,13 +21,13 @@ function world(...registered: string[]) {
 
     fakes.pluginRegistrations.place(
       "user",
-      registrationFileName("sensor", name),
-      serializeRegistration({
+      new RegistrationFileName("sensor", name).text(),
+      new Registration({
         kind: "sensor",
         name,
         command,
         manifest: [...command, "manifest"],
-      }),
+      }).serialized(),
       1,
     );
   }

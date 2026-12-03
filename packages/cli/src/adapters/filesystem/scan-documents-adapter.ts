@@ -4,10 +4,10 @@ import {
   type ReadScanFile,
   type Repository,
   RepositoryWire,
-  refusesScanVersion,
   type ScanDocumentRepository,
   type ScanFileText,
   type ScanLocation,
+  ScanSchemaVersion,
   type StructureRead,
   type StructureScan,
 } from "@recognizer/core";
@@ -190,7 +190,9 @@ export class ScanDocumentsAdapter implements ScanDocumentRepository {
     const refused =
       typeof version !== "number" ||
       !Number.isInteger(version) ||
-      refusesScanVersion(version, this.schemaVersion, this.breakingVersions);
+      new ScanSchemaVersion(this.schemaVersion, this.breakingVersions).refuses(
+        version,
+      );
 
     if (refused) {
       return `${file} has schema_version ${String(version)}; this viewer reads ${this.schemaVersion}`;

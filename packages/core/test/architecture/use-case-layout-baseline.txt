@@ -38,23 +38,6 @@ packages/core/src/application/describing/read-describer.ts: not inside a use-cas
 packages/core/src/application/describing/read-description-lines.ts: not inside a use-case folder
 packages/core/src/application/describing/read-responsibility-states.ts: not inside a use-case folder
 packages/core/src/application/describing/read-responsibility.ts: not inside a use-case folder
-packages/core/src/application/plugins/check-plugin.ts: not inside a use-case folder
-packages/core/src/application/plugins/check-sensor.ts: not inside a use-case folder
-packages/core/src/application/plugins/diagnose.ts: not inside a use-case folder
-packages/core/src/application/plugins/discover-plugins.ts: not inside a use-case folder
-packages/core/src/application/plugins/installed-sensors.ts: not inside a use-case folder
-packages/core/src/application/plugins/internal: folder holds no internal.use-case.ts
-packages/core/src/application/plugins/ports: folder holds no ports.use-case.ts
-packages/core/src/application/plugins/probe-describer-check.ts: not inside a use-case folder
-packages/core/src/application/plugins/read-config-area.ts: not inside a use-case folder
-packages/core/src/application/plugins/read-manifest.ts: not inside a use-case folder
-packages/core/src/application/plugins/read-policy-area.ts: not inside a use-case folder
-packages/core/src/application/plugins/register-with-registry.ts: not inside a use-case folder
-packages/core/src/application/plugins/resolve-plugin-environment.ts: not inside a use-case folder
-packages/core/src/application/plugins/scaffold-plugin.ts: not inside a use-case folder
-packages/core/src/application/plugins/scanner-choices.ts: not inside a use-case folder
-packages/core/src/application/plugins/select-sensors.ts: not inside a use-case folder
-packages/core/src/application/plugins/sensors-to-check.ts: not inside a use-case folder
 packages/core/src/application/run/clear-sensor-results.ts: not inside a use-case folder
 packages/core/src/application/run/fresh-structure.ts: not inside a use-case folder
 packages/core/src/application/run/hold-repository-state.ts: not inside a use-case folder

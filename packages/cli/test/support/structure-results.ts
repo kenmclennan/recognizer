@@ -2,11 +2,11 @@ import {
   DEFAULT_STRUCTURE_SETTINGS,
   LanguageBehaviour,
   measuredInputs,
+  Registration,
+  RegistrationFileName,
   type Repository,
   RepositoryRoot,
-  registrationFileName,
   type StructureSettings,
-  serializeRegistration,
 } from "@recognizer/core";
 import { manifestText } from "../../../sensor-structure/src/manifest.js";
 import { FindingsAdapter } from "../../src/adapters/filesystem/findings-adapter.js";
@@ -33,13 +33,13 @@ export function registerStructure(io: Placing): void {
   const command = ["/registered/recognizer-sense-structure"];
 
   io.files.writeFile(
-    `${REGISTRY_FOLDER}/${registrationFileName("sensor", "structure")}`,
-    serializeRegistration({
+    `${REGISTRY_FOLDER}/${new RegistrationFileName("sensor", "structure").text()}`,
+    new Registration({
       kind: "sensor",
       name: "structure",
       command,
       manifest: [...command, "manifest"],
-    }),
+    }).serialized(),
   );
 }
 

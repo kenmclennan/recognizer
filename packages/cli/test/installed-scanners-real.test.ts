@@ -1,6 +1,6 @@
 import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { registrationFileName, serializeRegistration } from "@recognizer/core";
+import { Registration, RegistrationFileName } from "@recognizer/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { installedScanners } from "../src/adapters/plugins/installed-scanners.js";
@@ -30,13 +30,13 @@ describe("installed scanners cache over the real typescript scanner", () => {
     );
     chmodSync(launcher, 0o755);
     writeFileSync(
-      join(directory, registrationFileName("scanner", "typescript")),
-      serializeRegistration({
+      join(directory, new RegistrationFileName("scanner", "typescript").text()),
+      new Registration({
         kind: "scanner",
         name: "typescript",
         command: [launcher],
         manifest: [launcher, "manifest"],
-      }),
+      }).serialized(),
     );
     process.env.RECOGNIZER_PLUGIN_DIRS = directory;
 

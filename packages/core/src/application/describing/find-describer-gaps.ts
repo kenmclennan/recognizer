@@ -1,9 +1,8 @@
 import { type Gap, installFix, outside } from "../../domain/gap.js";
-import { noneRegistered } from "../plugins/installed-sensors.js";
-import {
-  NO_RUN_LINE,
-  probeDescriberCheck,
-} from "../plugins/probe-describer-check.js";
+import { NO_DESCRIBER_REGISTERED } from "../../domain/plugins/requested-sensors.value-object.js";
+import { NO_RUN_LINE } from "../../domain/plugins/sensor-command.value-object.js";
+import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
+import { ProbeDescriberCheckUseCase } from "../plugins/probe-describer-check/probe-describer-check.use-case.js";
 import type { DescribingPorts } from "./internal/describing-ports.js";
 import type { LocatedDescriber } from "./ports/describer.js";
 import type { DescriberRef } from "./ports/describer-ref.js";
@@ -20,11 +19,9 @@ function argumentsGap(
   input: FindDescriberGapsInput,
   describer: DescriberRef,
 ): Gap | null {
-  const check = probeDescriberCheck(
-    (program, args, cwd) => ports.describer.probe(program, args, cwd),
-    input.root,
-    describer.command,
-  );
+  const check = new ProbeDescriberCheckUseCase((program, args, cwd) =>
+    ports.describer.probe(program, args, cwd),
+  ).probe(RepositoryRoot.of(input.root), describer.command);
 
   if (check.kind === "passed") {
     return null;
@@ -77,7 +74,7 @@ export function findDescriberGaps(
         id: "describe:missing",
         line: "no describer is registered",
         needs: ["describe"],
-        fix: outside(noneRegistered()),
+        fix: outside(NO_DESCRIBER_REGISTERED),
       },
     ];
   }

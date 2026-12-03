@@ -1,8 +1,8 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
+  DiscoverPluginsUseCase,
   describerInEffect,
-  discoverPlugins,
   type FileKind,
   type FindingNote,
   findingsByModuleFrom,
@@ -12,7 +12,7 @@ import {
   MemberTokens,
   MODULE_SORTS,
   type ModuleSort,
-  publishedPrinciplesOf,
+  PublishedPrinciples,
   type Repository,
   type SensorResults,
   type ShownMemberFacts,
@@ -81,9 +81,10 @@ function resultsOf(loaded: Loaded, io: Io): SensorResults {
 function findingsOf(loaded: Loaded, io: Io): Map<string, FindingNote[]> {
   return findingsByModuleFrom(
     resultsOf(loaded, io).documents,
-    publishedPrinciplesOf(
-      discoverPlugins(manifestPorts(io), ["sensor"]).plugins,
-    ),
+    PublishedPrinciples.of(
+      new DiscoverPluginsUseCase(manifestPorts(io)).discover(["sensor"])
+        .plugins,
+    ).merged(),
   );
 }
 

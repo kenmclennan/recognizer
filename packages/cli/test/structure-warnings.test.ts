@@ -22,7 +22,7 @@ import {
   parsePolicy,
   validateScan as validateDocument,
 } from "../src/index.js";
-import { policyProblems } from "../src/policy-problems.js";
+import { PolicyProblems } from "../src/policy-problems.js";
 import { resolveStructureSettings } from "../src/structure-sensor.js";
 import {
   scanOf as foldersOf,
@@ -694,7 +694,7 @@ describe("the removed policy_drift warning", () => {
     );
     const warnings = (document.settings as { warnings: object }).warnings;
 
-    expect(policyProblems(scan, policy).length).toBeGreaterThan(0);
+    expect(new PolicyProblems(scan, policy).found().length).toBeGreaterThan(0);
     expect(
       document.findings.filter(
         (finding) =>

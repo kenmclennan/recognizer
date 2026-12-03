@@ -1,4 +1,4 @@
-import { type RunRecord, sensorsInEffect } from "@recognizer/core";
+import { type RunRecord, SensorRegistrations } from "@recognizer/core";
 import { RunLogAdapter } from "../adapters/filesystem/run-log-adapter.js";
 import type { Io } from "../cli.js";
 import { manifestPorts } from "../manifest-ports.js";
@@ -11,7 +11,9 @@ export function readRunRecordFiles(io: Io, root: string): NamedRunFile[] {
 
 export function registeredNames(io: Io, _root: string): string[] {
   try {
-    return sensorsInEffect(manifestPorts(io)).map(({ name }) => name);
+    return SensorRegistrations.of(manifestPorts(io).registrations)
+      .inEffect()
+      .map(({ name }) => name);
   } catch {
     return [];
   }

@@ -103,9 +103,6 @@ packages/core/src/application/describing/internal/valid-config.ts: under interna
 packages/core/src/application/describing/is-describer-registered.ts: declares no class, interface or type
 packages/core/src/application/describing/locate-describer.ts: declares no class, interface or type
 packages/core/src/application/describing/read-description-lines.ts: declares no class, interface or type
-packages/core/src/application/plugins/discover-plugins.ts: declares no class, interface or type
-packages/core/src/application/plugins/internal/plugin-ports.ts: under internal/
-packages/core/src/application/plugins/resolve-plugin-environment.ts: declares no class, interface or type
 packages/core/src/application/run/clear-sensor-results.ts: declares no class, interface or type
 packages/core/src/application/run/internal/async-driver.ts: under internal/
 packages/core/src/application/run/internal/event-queue.ts: under internal/

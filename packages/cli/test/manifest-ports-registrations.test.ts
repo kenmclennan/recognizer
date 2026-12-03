@@ -1,4 +1,4 @@
-import { serializeRegistration } from "@recognizer/core";
+import { Registration } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { cliScenario } from "./support/cli-scenario.js";
 import { scannerManifestText } from "./support/manifest-text.js";
@@ -26,12 +26,12 @@ function registerOffPath(
   io.files.writeFile(command[0] as string, "", 0o755);
   io.files.writeFile(
     `/plugins/user/${kind}-${name}.json`,
-    serializeRegistration({
+    new Registration({
       kind,
       name,
       command,
       manifest: [...command, "manifest"],
-    }),
+    }).serialized(),
   );
 }
 

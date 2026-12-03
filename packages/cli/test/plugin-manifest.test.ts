@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { judgeProtocol as judge, readManifest as read } from "@recognizer/core";
+import { ManifestReaderService, PluginProtocol } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import type { Io } from "../src/cli.js";
 import { manifestPorts } from "../src/manifest-ports.js";
@@ -13,12 +13,12 @@ const CURRENT_PROTOCOL = documentValidators.facts.protocol;
 const validateManifest = (value: unknown) => documentValidators.manifest(value);
 
 const readManifest = (io: Io, command: string) =>
-  read(manifestPorts(io), command);
+  new ManifestReaderService(manifestPorts(io)).read(command);
 
 const judgeProtocol = (
   manifest: { protocol: number },
   current: number = CURRENT_PROTOCOL,
-) => judge(manifest, current);
+) => new PluginProtocol(current).judge(manifest.protocol);
 
 const VALID = readFileSync(
   join(REPO, "schema/manifest-examples/valid/scanner.json"),
@@ -177,7 +177,7 @@ describe("the description, expansion and title keys", () => {
   });
 });
 
-describe("judgeProtocol", () => {
+describe("PluginProtocol.judge", () => {
   it.each([
     [2, "current"],
     [1, "previous"],

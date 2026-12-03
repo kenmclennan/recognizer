@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkProtocol, type Manifest } from "../../src/index.js";
+import { type Manifest, ManifestChecks } from "../../src/index.js";
 
 const manifest = (protocol: number, granularity: string): Manifest =>
   ({
@@ -11,9 +11,9 @@ const manifest = (protocol: number, granularity: string): Manifest =>
   }) as unknown as Manifest;
 
 const check = (value: Manifest) =>
-  checkProtocol({ manifest: value, current: 6 } as never);
+  new ManifestChecks({ manifest: value, current: 6 } as never).protocol();
 
-describe("checkProtocol with folder granularity", () => {
+describe("ManifestChecks.protocol with folder granularity", () => {
   it("fails protocol 5 with a folder metric", () => {
     expect(check(manifest(5, "folder"))).toEqual({
       name: "protocol",

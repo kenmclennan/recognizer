@@ -1,4 +1,4 @@
-import { registrationFileName, serializeRegistration } from "@recognizer/core";
+import { Registration, RegistrationFileName } from "@recognizer/core";
 import type { Io, Running, RunOptions } from "../../src/cli.js";
 import { StopScope } from "../../src/stop-scope.js";
 import { FakeFiles } from "./io/files.js";
@@ -66,13 +66,13 @@ export class FakeIo implements Io {
       const command = [`${FAKE_BIN}/${name}`];
 
       this.files.writeFile(
-        `${FAKE_REGISTRY}/${registrationFileName(kind, match[2] ?? "")}`,
-        serializeRegistration({
+        `${FAKE_REGISTRY}/${new RegistrationFileName(kind, match[2] ?? "").text()}`,
+        new Registration({
           kind,
           name: match[2] ?? "",
           command,
           manifest: [...command, "manifest"],
-        }),
+        }).serialized(),
       );
     }
   }

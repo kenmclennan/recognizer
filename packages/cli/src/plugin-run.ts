@@ -5,11 +5,10 @@ import {
   type EventReader,
   type Manifest,
   type ManifestRead,
+  ManifestReaderService,
   type PluginEvent,
-  readManifestCommand,
-  readManifestOf,
+  SensorCommand,
   type SuiteDuration,
-  splitAtRun,
 } from "@recognizer/core";
 import type { Io, RunOptions } from "./cli.js";
 import { documentValidators, manifestPorts } from "./manifest-ports.js";
@@ -58,7 +57,7 @@ export function createPluginLimits(
       return known;
     }
 
-    const read = readManifestOf(manifestPorts(io), filled);
+    const read = new ManifestReaderService(manifestPorts(io)).readOf(filled);
 
     reads.set(key, read);
 
@@ -76,7 +75,9 @@ export function createPluginLimits(
       return known;
     }
 
-    const read = readManifestCommand(manifestPorts(io), filled);
+    const read = new ManifestReaderService(manifestPorts(io)).readCommand(
+      filled,
+    );
 
     commandReads.set(key, read);
 
@@ -146,7 +147,9 @@ export function prepareCall(
   manifest?: string[] | null,
 ): PluginCall {
   const prefix =
-    manifest === undefined ? (splitAtRun(command)?.prefix ?? null) : null;
+    manifest === undefined
+      ? (new SensorCommand(command).splitAtRun()?.prefix ?? null)
+      : null;
   const name = limits.nameOf(prefix, fallbackName, manifest);
   const limit = limits.limitMs(prefix, manifest);
   const reader = createEventReader(

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
-  discoverPlugins,
-  installedSensorNames,
+  DiscoverPluginsUseCase,
+  InstalledSensorsService,
   type PluginKind,
-  programName,
-  readInstalledSensors,
-  serializeRegistration,
+  PluginProgram,
+  Registration,
+  SensorRegistrations,
 } from "../../src/index.js";
 import { createFakes, pluginPortsOf } from "../fakes/container.js";
 
@@ -24,10 +24,13 @@ function setup() {
   }
 
   function onPath(kind: PluginKind, name: string): void {
-    fakes.programs.install("/bin", programName(kind, name), (args) =>
-      args[0] === "manifest"
-        ? { stdout: JSON.stringify(manifestOf(kind, name)) }
-        : {},
+    fakes.programs.install(
+      "/bin",
+      new PluginProgram(kind, name).text(),
+      (args) =>
+        args[0] === "manifest"
+          ? { stdout: JSON.stringify(manifestOf(kind, name)) }
+          : {},
     );
   }
 
@@ -46,12 +49,12 @@ function setup() {
     fakes.pluginRegistrations.place(
       "user",
       `${kind}-${name}.json`,
-      serializeRegistration({
+      new Registration({
         kind,
         name,
         command,
         manifest: [...command, "manifest"],
-      }),
+      }).serialized(),
       modified,
     );
   }
@@ -62,14 +65,14 @@ function setup() {
 const names = (found: { plugins: { name: string }[] }) =>
   found.plugins.map((plugin) => plugin.name).sort();
 
-describe("discoverPlugins with registrations", () => {
+describe("DiscoverPluginsUseCase.discover with registrations", () => {
   it("finds nothing on PATH when nothing is registered", () => {
     const { onPath, ports } = setup();
 
     onPath("scanner", "alpha");
     onPath("sensor", "beta");
 
-    expect(names(discoverPlugins(ports()))).toEqual([]);
+    expect(names(new DiscoverPluginsUseCase(ports()).discover())).toEqual([]);
   });
 
   it("uses only registered scanners when any is registered", () => {
@@ -78,7 +81,7 @@ describe("discoverPlugins with registrations", () => {
     onPath("scanner", "on-path");
     register("scanner", "alpha");
 
-    const found = discoverPlugins(ports(), ["scanner"]);
+    const found = new DiscoverPluginsUseCase(ports()).discover(["scanner"]);
 
     expect(names(found)).toEqual(["alpha"]);
     expect(found.plugins[0]?.command).toBe("/registered/alpha");
@@ -90,9 +93,12 @@ describe("discoverPlugins with registrations", () => {
     register("sensor", "alpha");
     register("sensor", "structure");
 
-    expect(installedSensorNames(ports())).toEqual(["alpha", "structure"]);
+    expect(SensorRegistrations.of(ports().registrations).names()).toEqual([
+      "alpha",
+      "structure",
+    ]);
 
-    const found = discoverPlugins(ports(), ["sensor"]);
+    const found = new DiscoverPluginsUseCase(ports()).discover(["sensor"]);
     const entry = found.plugins.find((plugin) => plugin.name === "structure");
 
     expect(entry?.command).toBe("/registered/structure");
@@ -105,10 +111,9 @@ describe("discoverPlugins with registrations", () => {
     register("scanner", "alpha");
     register("scanner", "beta");
 
-    expect(names(discoverPlugins(ports(), ["scanner"]))).toEqual([
-      "alpha",
-      "beta",
-    ]);
+    expect(
+      names(new DiscoverPluginsUseCase(ports()).discover(["scanner"])),
+    ).toEqual(["alpha", "beta"]);
   });
 
   it("finds no PATH plugin of a kind with no registration while another kind is registered", () => {
@@ -117,7 +122,9 @@ describe("discoverPlugins with registrations", () => {
     register("scanner", "alpha");
     onPath("describer", "on-path");
 
-    expect(names(discoverPlugins(ports()))).toEqual(["alpha"]);
+    expect(names(new DiscoverPluginsUseCase(ports()).discover())).toEqual([
+      "alpha",
+    ]);
   });
 
   it("puts the newest registered describer in effect", () => {
@@ -126,7 +133,9 @@ describe("discoverPlugins with registrations", () => {
     register("describer", "older", 1);
     register("describer", "newer", 2);
 
-    expect(names(discoverPlugins(ports(), ["describer"]))).toEqual(["newer"]);
+    expect(
+      names(new DiscoverPluginsUseCase(ports()).discover(["describer"])),
+    ).toEqual(["newer"]);
   });
 
   it("reports a registered plugin whose manifest names another plugin as unreadable", () => {
@@ -148,7 +157,7 @@ describe("discoverPlugins with registrations", () => {
         : {},
     );
 
-    const found = discoverPlugins(ports(), ["scanner"]);
+    const found = new DiscoverPluginsUseCase(ports()).discover(["scanner"]);
 
     expect(found.plugins).toEqual([]);
     expect(found.unreadable).toHaveLength(1);
@@ -161,7 +170,7 @@ describe("installed sensors with registrations", () => {
 
     onPath("sensor", "alpha");
 
-    expect(installedSensorNames(ports())).toEqual([]);
+    expect(SensorRegistrations.of(ports().registrations).names()).toEqual([]);
   });
 
   it("lists every registered sensor and no PATH sensor once one is registered", () => {
@@ -171,7 +180,10 @@ describe("installed sensors with registrations", () => {
     register("sensor", "alpha");
     register("sensor", "beta");
 
-    expect(installedSensorNames(ports())).toEqual(["alpha", "beta"]);
+    expect(SensorRegistrations.of(ports().registrations).names()).toEqual([
+      "alpha",
+      "beta",
+    ]);
   });
 
   it("reads each registered sensor through its registered manifest command", () => {
@@ -180,7 +192,7 @@ describe("installed sensors with registrations", () => {
     register("sensor", "alpha");
     register("sensor", "beta");
 
-    const read = readInstalledSensors(ports());
+    const read = new InstalledSensorsService(ports()).read();
 
     expect(read.sensors.map((sensor) => sensor.name)).toEqual([
       "alpha",

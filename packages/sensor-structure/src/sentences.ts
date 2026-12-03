@@ -1,6 +1,6 @@
 import {
   type FindingEntry,
-  renderSentence,
+  FindingSentence,
   type SentenceRecord,
 } from "@recognizer/core";
 
@@ -307,5 +307,7 @@ export function declaredSentenceOf(record: SentenceRecord): string {
     (candidate) => candidate.kind === record.kind,
   );
 
-  return entry === undefined ? record.summary : renderSentence(entry, record);
+  return entry === undefined
+    ? record.summary
+    : new FindingSentence(entry).render(record);
 }

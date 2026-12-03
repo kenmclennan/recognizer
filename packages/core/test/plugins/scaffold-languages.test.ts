@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   InvalidRequest,
-  scaffoldPlugin,
-  templateLanguages,
+  ScaffoldPluginUseCase,
+  TemplateSet,
 } from "../../src/index.js";
 import { createFakes } from "../fakes/container.js";
 
@@ -37,12 +37,20 @@ function ports(fakes: ReturnType<typeof createFakes>) {
 }
 
 function scaffold(language: string) {
-  return scaffoldPlugin(ports(world()), {
+  return new ScaffoldPluginUseCase(ports(world())).scaffold({
     kind: "scanner",
     language,
     name: "demo",
     folder: "/out",
   });
+}
+
+function templateLanguages(templates: Record<string, string>): string[] {
+  const { documentValidators } = createFakes();
+
+  return new TemplateSet(templates, (text) =>
+    documentValidators.parse(text),
+  ).languages();
 }
 
 describe("template languages", () => {

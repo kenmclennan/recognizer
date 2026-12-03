@@ -1,11 +1,11 @@
 import {
   type PolicyProblem,
+  PolicyProblems,
   type PolicyRule,
-  policyProblems,
   type Repository,
 } from "@recognizer/core";
 
-export { type PolicyProblem, policyProblems };
+export { type PolicyProblem, PolicyProblems };
 
 export function warnPolicyProblems(
   stderr: (text: string) => void,
@@ -13,7 +13,7 @@ export function warnPolicyProblems(
   repository: Repository,
   policy: readonly PolicyRule[] | null,
 ): void {
-  for (const problem of policyProblems(repository, policy)) {
+  for (const problem of new PolicyProblems(repository, policy).found()) {
     stderr(`warning: ${policyFile}: ${problem.text}\n`);
   }
 }
