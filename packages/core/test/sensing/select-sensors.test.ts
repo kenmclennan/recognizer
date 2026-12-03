@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { selectSensors } from "../../src/application/sensing/select-sensors.js";
+import { SelectSensorsUseCase } from "../../src/application/sensing/select-sensors/select-sensors.use-case.js";
+import { SensorSelectionService } from "../../src/application/sensing/services/sensor-selection.service.js";
 import {
   InvalidRequest,
   type PluginLimits,
   Registration,
   RegistrationFileName,
+  RepositoryRoot,
   type SensorRequest,
   type SensorSelection,
 } from "../../src/index.js";
@@ -32,17 +34,10 @@ function world(...registered: string[]) {
     );
   }
 
-  const ports = {
-    sensors: fakes.sensors,
-    config: fakes.config,
-    clock: fakes.clock,
-    catalog: fakes.catalog,
-    files: fakes.files,
-    findings: fakes.findings,
-  };
+  const selection = new SensorSelectionService(fakes.catalog);
   const select = (sense: null | "all" | SensorRequest[]): SensorSelection =>
-    selectSensors(ports, {
-      root: "/work/repository",
+    new SelectSensorsUseCase(selection).select({
+      root: RepositoryRoot.of("/work/repository"),
       config: fakes.config.run(),
       limits: {} as PluginLimits,
       sense,

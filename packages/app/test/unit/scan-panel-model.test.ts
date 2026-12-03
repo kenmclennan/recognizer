@@ -1,4 +1,4 @@
-import { type Diagnosis, type RunView, suiteStandings } from "@recognizer/core";
+import { type Diagnosis, type RunView, SuiteStandings } from "@recognizer/core";
 import type { ScanRunRecord } from "recognizer";
 import {
   estimateFrom,
@@ -1487,7 +1487,9 @@ describe("scanPanel freshness", () => {
       sensors: [
         {
           ...crap({ "a.py": "ha", "b.py": "old" }),
-          suites: suiteStandings([{ name: "unit", status: "ok", ranAt }]) ?? [],
+          suites:
+            new SuiteStandings([{ name: "unit", status: "ok", ranAt }]).all() ??
+            [],
         },
         ...others,
       ],
@@ -1521,7 +1523,9 @@ describe("scanPanel freshness", () => {
       sensors: [
         {
           ...crap({ "a.py": "ha", "b.py": "hb" }),
-          suites: suiteStandings([{ name: "unit", status: "ok", ranAt }]) ?? [],
+          suites:
+            new SuiteStandings([{ name: "unit", status: "ok", ranAt }]).all() ??
+            [],
         },
         ...others,
       ],

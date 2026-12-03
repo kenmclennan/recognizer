@@ -102,14 +102,6 @@ packages/core/src/application/run/internal/flow-context.ts: under internal/
 packages/core/src/application/run/internal/run-recorder.ts: under internal/
 packages/core/src/application/run/internal/sync-driver.ts: under internal/
 packages/core/src/application/run/work-out-freshness.ts: declares no class, interface or type
-packages/core/src/application/sensing/find-missed-modules.ts: declares no class, interface or type
-packages/core/src/application/sensing/install-lines.ts: declares no class, interface or type
-packages/core/src/application/sensing/internal/sensing-ports.ts: under internal/
-packages/core/src/application/sensing/measured-files.ts: declares no class, interface or type
-packages/core/src/application/sensing/plan-sensors.ts: declares no class, interface or type
-packages/core/src/application/sensing/read-run-config.ts: declares no class, interface or type
-packages/core/src/application/sensing/read-sensor-rows.ts: declares no class, interface or type
-packages/core/src/application/sensing/select-sensors.ts: declares no class, interface or type
 # Permanent exclusions
 # violation prefix|reason
 packages/app/src/layout.worker.ts:|the ELK layout web worker's entry point

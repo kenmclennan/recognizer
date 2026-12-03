@@ -7,7 +7,6 @@ import {
 import type { PolicyRepository } from "../../domain/configuration/policy.repository.js";
 import { PolicyPath } from "../../domain/configuration/policy-path.value-object.js";
 import type { CouplingRow } from "../../domain/coupling-metrics.js";
-import type { FindingsRepository } from "../../domain/findings-repository.js";
 import type { BaselineRepository } from "../../domain/history/baseline.repository.js";
 import type {
   BaselineFlags,
@@ -21,43 +20,33 @@ import {
 } from "../../domain/partly-checked.js";
 import type { PolicyRule } from "../../domain/policy-rule.js";
 import type { Repository } from "../../domain/repository.js";
+import type {
+  NotMeasured,
+  SensorResults,
+  SensorStatus,
+  UnmeasuredPartNote,
+} from "../../domain/sensing/sensor-results.value-object.js";
 import type { Say } from "../../domain/shared/process.port.js";
-import type { RepositoryFiles } from "../../domain/shared/repository-files.port.js";
 import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
 import type { UnknownFiles } from "../../domain/unknown-files.js";
 import {
-  type NotMeasured,
-  readSensorResults,
-  type SensorResults,
-  type SensorStatus,
-  type UnmeasuredPartNote,
-} from "../sensing/read-sensor-results.js";
-import {
   candidatesOf,
   type ReportedWarning,
-  violationOf,
   warningsOf,
 } from "./check-findings.js";
 import type { Analysis } from "./ports/analysis.js";
-import type { Digest } from "./ports/digest.js";
 import type { PublishedLanguages } from "./ports/published-languages.js";
-import type { SourceFiles } from "./ports/source-files.js";
-import type { TestReports } from "./ports/test-reports.js";
-import type { SensorsInEffect } from "./sensors-in-effect.js";
 
 export type CheckAnalysis = Analysis;
 
 export interface CheckPorts {
   analysis: Analysis;
-  catalog: SensorsInEffect;
-  findings: FindingsRepository;
   policy: PolicyRepository;
   baselines: BaselineRepository;
-  source: SourceFiles;
-  repositoryFiles: RepositoryFiles;
-  digest: Digest;
-  testReports: TestReports;
   languages: PublishedLanguages;
+  results: {
+    read(say: Say, root: string, repository: Repository): SensorResults;
+  };
 }
 
 export interface CheckRequest {
@@ -268,7 +257,7 @@ export function checkRepository(
     );
   }
 
-  const results = readSensorResults(ports, say, root, repository);
+  const results = ports.results.read(say, root, repository);
 
   if (flags.init) {
     refuseInitWithHiddenFindings(results.sensors);

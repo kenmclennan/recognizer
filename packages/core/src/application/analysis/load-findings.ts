@@ -1,13 +1,13 @@
 import type { Repository } from "../../domain/repository.js";
+import type { SensorResults } from "../../domain/sensing/sensor-results.value-object.js";
 import type { SensorFindings } from "../../domain/sensor-findings.js";
 import type { Say } from "../../domain/shared/process.port.js";
-import {
-  type ReadSensorResultsPorts,
-  readSensorResults,
-  type SensorResults,
-} from "../sensing/read-sensor-results.js";
 
-export type LoadFindingsPorts = ReadSensorResultsPorts;
+export interface LoadFindingsPorts {
+  results: {
+    read(say: Say, root: string, repository: Repository): SensorResults;
+  };
+}
 
 export function loadResults(
   ports: LoadFindingsPorts,
@@ -15,7 +15,7 @@ export function loadResults(
   root: string,
   repository: Repository,
 ): SensorResults {
-  return readSensorResults(ports, say, root, repository);
+  return ports.results.read(say, root, repository);
 }
 
 export function loadFindings(

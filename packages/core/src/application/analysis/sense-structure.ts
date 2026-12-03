@@ -6,6 +6,7 @@ import { ViolationId } from "../../domain/history/violation-id.value-object.js";
 import type { PolicyRule, ViolatedRule } from "../../domain/policy-rule.js";
 import { principleOf } from "../../domain/principles.js";
 import type { Repository } from "../../domain/repository.js";
+import { MeasuredFiles } from "../../domain/sensing/measured-files.value-object.js";
 import type { SensorFindings } from "../../domain/sensor-findings.js";
 import {
   STRUCTURE_SENSOR_VERSION,
@@ -49,20 +50,7 @@ export function violationPrinciple(rules: readonly ViolatedRule[]): string {
 }
 
 export function measuredInputs(repository: Repository): Record<string, string> {
-  const inputs: Record<string, string> = {};
-  const hashes = repository.scannedHashes();
-
-  for (const file of repository.files) {
-    const hash = hashes.get(file.path);
-
-    if (hash !== undefined) {
-      inputs[file.path] = hash;
-    }
-  }
-
-  return Object.fromEntries(
-    Object.entries(inputs).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
-  );
+  return new MeasuredFiles(repository, null).inputs();
 }
 
 export function senseStructure(

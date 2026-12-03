@@ -3,14 +3,14 @@ import {
   Baseline,
   buildFreshness,
   documentFreshness,
-  measuredFiles,
+  MeasuredFiles,
   moduleStandings,
   Repository,
   type SensorFindings,
   type SensorFindingsHeader,
   SensorResult,
+  SuiteStandings,
   selectionStandings,
-  suiteStandings,
   worstDisc,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
@@ -155,12 +155,10 @@ describe("results.read answers the files each document measured", () => {
 
     const held = (await root.call("results.read", { repository })).ok.plugins
       .structure;
-    const expected = measuredFiles(
+    const expected = new MeasuredFiles(
       structure,
       readPolicy(root.io, repository),
-      "structure",
-      held.freshness,
-    );
+    ).of("structure", held.freshness);
 
     expect(held.measured).toEqual(expected);
     expect(held.measured).not.toContain(ignored);
@@ -216,7 +214,7 @@ describe("results.read answers each plugin's suite standings", () => {
     );
   };
 
-  it("gives suites equal to suiteStandings over the stored document, and null for a document without suites", async () => {
+  it("gives suites equal to the SuiteStandings of the stored document, and null for a document without suites", async () => {
     const { root, repository } = typescriptScenario({
       sensors: ["crap", "mutation"],
     });
@@ -241,7 +239,9 @@ describe("results.read answers each plugin's suite standings", () => {
     const stored = readFindingsText(crapText, "crap");
 
     expect(stored.suites?.length).toBeGreaterThan(0);
-    expect(plugins.crap.suites).toEqual(suiteStandings(stored.suites));
+    expect(plugins.crap.suites).toEqual(
+      new SuiteStandings(stored.suites).all(),
+    );
     expect(Object.hasOwn(header, "suites")).toBe(false);
     expect(header.sensor).toEqual(stored.sensor);
     expect(header.commit).toBe(stored.commit);

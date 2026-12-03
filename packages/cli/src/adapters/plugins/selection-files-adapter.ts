@@ -5,11 +5,19 @@ import type { Io } from "../../cli.js";
 export class SelectionFilesAdapter implements SelectionFiles {
   constructor(private readonly io: Io) {}
 
-  read(file: string): SelectionFileRead {
+  readJson(file: string): SelectionFileRead {
+    let text: string;
+
     try {
-      return { ok: true, text: this.io.readFile(resolve(file)) };
+      text = this.io.readFile(resolve(file));
     } catch (error) {
-      return { ok: false, reason: (error as Error).message };
+      return { kind: "unreadable", reason: (error as Error).message };
+    }
+
+    try {
+      return { kind: "read", value: JSON.parse(text) };
+    } catch (error) {
+      return { kind: "invalid", reason: (error as Error).message };
     }
   }
 

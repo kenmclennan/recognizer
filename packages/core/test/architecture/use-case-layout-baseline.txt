@@ -33,24 +33,3 @@ packages/core/src/application/run/ports: folder holds no ports.use-case.ts
 packages/core/src/application/run/read-results-answer.ts: not inside a use-case folder
 packages/core/src/application/run/scan-flow.ts: not inside a use-case folder
 packages/core/src/application/run/work-out-freshness.ts: not inside a use-case folder
-packages/core/src/application/sensing/find-commit-gaps.ts: not inside a use-case folder
-packages/core/src/application/sensing/find-missed-modules.ts: not inside a use-case folder
-packages/core/src/application/sensing/find-program-gaps.ts: not inside a use-case folder
-packages/core/src/application/sensing/find-readiness-gaps.ts: not inside a use-case folder
-packages/core/src/application/sensing/find-sensor-gaps.ts: not inside a use-case folder
-packages/core/src/application/sensing/install-lines.ts: not inside a use-case folder
-packages/core/src/application/sensing/internal: folder holds no internal.use-case.ts
-packages/core/src/application/sensing/measured-files.ts: not inside a use-case folder
-packages/core/src/application/sensing/missed-modules.ts: not inside a use-case folder
-packages/core/src/application/sensing/plan-sensors.ts: not inside a use-case folder
-packages/core/src/application/sensing/ports: folder holds no ports.use-case.ts
-packages/core/src/application/sensing/read-run-config.ts: not inside a use-case folder
-packages/core/src/application/sensing/read-sensor-results.ts: not inside a use-case folder
-packages/core/src/application/sensing/read-sensor-rows.ts: not inside a use-case folder
-packages/core/src/application/sensing/replay-scan.ts: not inside a use-case folder
-packages/core/src/application/sensing/run-sensors.ts: not inside a use-case folder
-packages/core/src/application/sensing/select-sensors.ts: not inside a use-case folder
-packages/core/src/application/sensing/sense-one.ts: not inside a use-case folder
-packages/core/src/application/sensing/sensor-freshness.ts: not inside a use-case folder
-packages/core/src/application/sensing/suite-fold.ts: not inside a use-case folder
-packages/core/src/application/sensing/suite-state.ts: not inside a use-case folder

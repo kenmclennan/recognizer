@@ -9,4 +9,3 @@ packages/core/src/domain/run-log-record.ts: new Date
 packages/core/src/domain/run-log-record.ts: new Date
 packages/core/src/domain/run-log-record.ts: new Date
 packages/core/src/domain/run-log-record.ts: new Date
-packages/core/src/domain/sensing/suite-selection.ts: JSON.parse

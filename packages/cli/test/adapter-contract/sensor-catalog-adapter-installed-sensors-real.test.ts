@@ -1,7 +1,11 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { InstalledSensorsService, readSensorRows } from "@recognizer/core";
+import {
+  InstalledSensorsService,
+  ReadSensorRowsUseCase,
+  RepositoryRoot,
+} from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { ConfigAdapter } from "../../src/adapters/filesystem/config-adapter.js";
 import { SensorCatalogAdapter } from "../../src/adapters/plugins/sensor-catalog-adapter.js";
@@ -57,13 +61,10 @@ describe("the committed sensor manifests", () => {
     const committed = JSON.parse(
       readFileSync(join(REPO, "fixtures/sensors/shipped.json"), "utf8"),
     ) as string[];
-    const rows = readSensorRows(
-      {
-        config: new ConfigAdapter(io, "all"),
-        catalog: new SensorCatalogAdapter(io),
-      },
-      REPO,
-    );
+    const rows = new ReadSensorRowsUseCase(
+      new ConfigAdapter(io, "all"),
+      new SensorCatalogAdapter(io),
+    ).read(RepositoryRoot.of(REPO));
 
     expect(rows.map((row) => row.name).sort()).toEqual([...committed].sort());
     expect(rows.map((row) => row.display)).toEqual(

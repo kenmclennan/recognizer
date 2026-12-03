@@ -5,6 +5,7 @@ import {
   loadFindings,
   measuredInputs,
   type SensorFindings,
+  SensorResultsWiring,
 } from "../../src/index.js";
 import { createFakes } from "../fakes/container.js";
 import { breaching, ROOT } from "./analysis-world.js";
@@ -13,13 +14,7 @@ function world() {
   const fakes = createFakes();
   const said: string[] = [];
   const ports: LoadFindingsPorts = {
-    catalog: fakes.catalog,
-    findings: fakes.findings,
-    source: fakes.source,
-    repositoryFiles: fakes.repositoryFiles,
-    digest: fakes.digest,
-    testReports: fakes.testReports,
-    languages: fakes.languages,
+    results: new SensorResultsWiring(fakes).reader(),
   };
   const load = (commit: string | null) =>
     loadFindings(

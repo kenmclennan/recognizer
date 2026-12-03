@@ -1,4 +1,4 @@
-import { ageText, type RunView as Run, type RunState } from "@recognizer/core";
+import { Age, type RunView as Run, type RunState } from "@recognizer/core";
 import { roundedTime } from "./estimate-text";
 import type { IconName } from "./icons";
 import type { RunProgress } from "./scan-progress";
@@ -460,10 +460,7 @@ export function runModel(
         ? null
         : {
             sensor: kept.sensor,
-            text: `${kept.done} of ${kept.total}, ${ageText(
-              Number.isNaN(endedAt) ? now : endedAt,
-              now,
-            )}`,
+            text: `${kept.done} of ${kept.total}, ${new Age(Number.isNaN(endedAt) ? now : endedAt, now).text()}`,
           },
   };
 }

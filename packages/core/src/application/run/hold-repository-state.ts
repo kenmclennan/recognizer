@@ -64,6 +64,7 @@ import {
 import { unreadableFindingsOf } from "../../domain/run/unreadable-findings.js";
 import type { RunLogRepository } from "../../domain/run-log-repository.js";
 import type { Measured } from "../../domain/scan-plan.js";
+import { FreshnessScope } from "../../domain/sensing/sensor-freshness.value-object.js";
 import type { Clock } from "../../domain/shared/clock.port.js";
 import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
 import type { StructureRepository } from "../../domain/structure-repository.js";
@@ -71,7 +72,6 @@ import {
   DEFAULT_STRUCTURE_SETTINGS,
   type StructureSettings,
 } from "../../domain/structure-settings.js";
-import { freshnessScope, sensorStale } from "../sensing/sensor-freshness.js";
 import type { CurrentTests } from "./ports/current-tests.js";
 import { workOutFreshness } from "./work-out-freshness.js";
 
@@ -956,7 +956,7 @@ export class RepositoryStateHolder {
     added: readonly string[],
   ): Record<string, SensorRowState> {
     const rows: Record<string, SensorRowState> = {};
-    const scope = freshnessScope(
+    const scope = FreshnessScope.of(
       [...structure.scannedHashes().keys()],
       structure,
       buildFreshness(structure, currentTests),
@@ -989,7 +989,7 @@ export class RepositoryStateHolder {
         registered: registered.has(name),
         unreadable: stored?.unreadable === true || broken.has(name),
         read: stored !== undefined && !stored.unreadable && !broken.has(name),
-        stale: measured !== null && sensorStale(scope, measured, scoped),
+        stale: measured !== null && scope.isStale(measured, scoped),
       });
     }
 

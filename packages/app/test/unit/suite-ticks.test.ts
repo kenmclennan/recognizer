@@ -1,4 +1,4 @@
-import { ScanTicks, type SuiteResult, suiteStandings } from "@recognizer/core";
+import { ScanTicks, type SuiteResult, SuiteStandings } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { NO_CHANGES } from "../../src/footer-scan";
 import { NO_RUN, type PanelInput } from "../../src/scan-panel-model";
@@ -178,7 +178,7 @@ describe("closed fold look in the panel", () => {
           status: "ran",
           findings: 0,
           modifiedMs: NOW,
-          suites: suiteStandings(suites) ?? [],
+          suites: new SuiteStandings(suites).all() ?? [],
         },
       ],
     });
@@ -211,7 +211,9 @@ describe("result rows from the findings suites array", () => {
     status: "ran",
     findings: 0,
     modifiedMs: NOW,
-    ...(suites === undefined ? {} : { suites: suiteStandings(suites) ?? [] }),
+    ...(suites === undefined
+      ? {}
+      : { suites: new SuiteStandings(suites).all() ?? [] }),
   });
   const armed = ticks({
     armed: ["crap"],

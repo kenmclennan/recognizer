@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
-  foldSummary,
+  SuiteFold,
   type SuiteResult,
   type SuiteRunning,
-  suiteFold,
-  suiteRows,
-  suiteStanding,
-  suitesBehind,
-  tickedResults,
+  type SuiteStanding,
+  SuiteStandings,
+  SuiteSummary,
+  SuitesBehind,
 } from "../../src/index.js";
 
 const MINUTE = 60000;
@@ -21,6 +20,24 @@ const ok = (name: string, ms: number): SuiteResult => ({
   status: "ok",
   ranAt: ago(ms),
 });
+const standingOf = (result: SuiteResult) =>
+  (new SuiteStandings([result]).all() ?? [])[0] as SuiteStanding;
+const behindOf = ({
+  suites,
+  ...rest
+}: {
+  suites: readonly { name: string; directory: string }[];
+} & Parameters<SuitesBehind["counts"]>[0]) =>
+  new SuitesBehind(suites).counts(rest);
+const rowsOf = ({
+  suites,
+  results,
+  running,
+  now,
+  ...rest
+}: ConstructorParameters<typeof SuiteFold>[0] &
+  Parameters<SuiteFold["rows"]>[0]) =>
+  new SuiteFold({ suites, results, running, now }).rows(rest);
 
 describe("closed fold summary", () => {
   const summarize = (
@@ -28,14 +45,14 @@ describe("closed fold summary", () => {
     all = results.length,
     running: SuiteRunning | null = null,
   ) =>
-    foldSummary({
+    new SuiteSummary({
       all,
       results: results.map((one) =>
-        one === undefined ? undefined : suiteStanding(one),
+        one === undefined ? undefined : standingOf(one),
       ),
       running,
       now: NOW,
-    });
+    }).value();
 
   it("reads none when no suite is ticked", () => {
     expect(summarize([], 3)).toEqual({ kind: "never", text: "none" });
@@ -127,12 +144,12 @@ describe("suite rows", () => {
     { name: "web", language: "rs" },
   ];
   const results = [
-    suiteStanding(ok("unit", HOUR)),
-    suiteStanding(ok("web", 2 * HOUR)),
+    standingOf(ok("unit", HOUR)),
+    standingOf(ok("web", 2 * HOUR)),
   ];
 
   it("lists the suites in config order, one never-run row for a suite with no result", () => {
-    const rows = suiteRows({
+    const rows = rowsOf({
       sensor: "crap",
       suites,
       ticked: ["unit", "web"],
@@ -153,7 +170,7 @@ describe("suite rows", () => {
   });
 
   it("disables every row while locked", () => {
-    const rows = suiteRows({
+    const rows = rowsOf({
       sensor: "crap",
       suites,
       ticked: [],
@@ -170,7 +187,7 @@ describe("suite rows", () => {
   });
 
   it("reads only the suite named by running as running", () => {
-    const rows = suiteRows({
+    const rows = rowsOf({
       sensor: "crap",
       suites,
       ticked: ["unit"],
@@ -193,22 +210,25 @@ describe("ticked results", () => {
     { name: "web", language: "rs" },
   ];
   const results = [
-    suiteStanding(ok("web", HOUR)),
-    suiteStanding(ok("unit", 2 * HOUR)),
+    standingOf(ok("web", HOUR)),
+    standingOf(ok("unit", 2 * HOUR)),
   ];
 
   it("returns standings for ticked suites in config order, undefined where there is none", () => {
-    const ticked = tickedResults(
+    const ticked = new SuiteFold({
       suites,
-      ["web", "integration", "unit"],
       results,
-    );
+      running: null,
+      now: NOW,
+    }).ticked(["web", "integration", "unit"]);
 
     expect(ticked).toEqual([results[1], undefined, results[0]]);
   });
 
   it("returns nothing when no suite is ticked", () => {
-    expect(tickedResults(suites, [], results)).toEqual([]);
+    expect(
+      new SuiteFold({ suites, results, running: null, now: NOW }).ticked([]),
+    ).toEqual([]);
   });
 });
 
@@ -220,7 +240,7 @@ describe("suites behind", () => {
   const files = ["a.ts", "packages/app/b.ts"];
 
   it("gives a file to the suite whose directory is the longest that contains it", () => {
-    const behind = suitesBehind({
+    const behind = behindOf({
       suites: configured,
       files,
       recorded: files,
@@ -235,12 +255,15 @@ describe("suites behind", () => {
     const dot = [{ name: "all", directory: "." }];
 
     expect(
-      suitesBehind({ suites: dot, files, recorded: files, current: [] }).get(
-        "all",
-      ),
+      behindOf({
+        suites: dot,
+        files,
+        recorded: files,
+        current: [],
+      }).get("all"),
     ).toBe(2);
     expect(
-      suitesBehind({
+      behindOf({
         suites: [configured[0] as never],
         files,
         recorded: files,
@@ -255,7 +278,7 @@ describe("suites behind", () => {
       "packages/app/c.ts",
       "packages/app/d.ts",
     ];
-    const behind = suitesBehind({
+    const behind = behindOf({
       suites: configured,
       files: many,
       recorded: many,
@@ -267,7 +290,7 @@ describe("suites behind", () => {
   });
 
   it("never counts a covered file the sensor did not record", () => {
-    const behind = suitesBehind({
+    const behind = behindOf({
       suites: configured,
       files: ["a.ts", "packages/app/__init__.py", "packages/app/b.ts"],
       recorded: ["a.ts", "packages/app/b.ts"],
@@ -279,7 +302,7 @@ describe("suites behind", () => {
   });
 
   it("counts a recorded file that changed since", () => {
-    const behind = suitesBehind({
+    const behind = behindOf({
       suites: configured,
       files: ["a.ts", "packages/app/__init__.py", "packages/app/b.ts"],
       recorded: ["a.ts", "packages/app/b.ts"],
@@ -291,7 +314,7 @@ describe("suites behind", () => {
   });
 
   it("returns 0 for a suite covering nothing", () => {
-    const behind = suitesBehind({
+    const behind = behindOf({
       suites: [{ name: "web", directory: "web" }],
       files,
       recorded: files,
@@ -302,7 +325,7 @@ describe("suites behind", () => {
   });
 
   it("covers a file whose path equals the directory, and ignores a trailing slash and a name that only shares a prefix", () => {
-    const behind = suitesBehind({
+    const behind = behindOf({
       suites: [
         { name: "exact", directory: "packages/app/b.ts" },
         { name: "slashed", directory: "packages/app/" },
@@ -319,17 +342,14 @@ describe("suites behind", () => {
   });
 
   it("carries stale on exactly the rows whose suite has covered files behind", () => {
-    const rows = suiteRows({
+    const rows = rowsOf({
       sensor: "crap",
       suites: [
         { name: "root", language: "ts" },
         { name: "app", language: "ts" },
       ],
       ticked: [],
-      results: [
-        suiteStanding(ok("root", HOUR)),
-        suiteStanding(ok("app", HOUR)),
-      ],
+      results: [standingOf(ok("root", HOUR)), standingOf(ok("app", HOUR))],
       running: null,
       locked: false,
       now: NOW,
@@ -346,13 +366,14 @@ describe("suite fold", () => {
     { name: "a", language: "python" },
     { name: "b", language: "python" },
   ];
-  const fold = (over: Partial<Parameters<typeof suiteFold>[0]> = {}) =>
-    suiteFold({
+  const fold = (over: Partial<Parameters<SuiteFold["fold"]>[0]> = {}) =>
+    new SuiteFold({
       suites,
-      ticked: ["a"],
-      results: [suiteStanding(ok("a", HOUR))],
+      results: [standingOf(ok("a", HOUR))],
       running: null,
       now: NOW,
+    }).fold({
+      ticked: ["a"],
       tests: [{ name: "a", directory: "src" }],
       files: ["src/x.py"],
       measured: true,
@@ -364,12 +385,12 @@ describe("suite fold", () => {
     const { summary } = fold();
 
     expect(summary).toEqual(
-      foldSummary({
+      new SuiteSummary({
         all: 2,
-        results: [suiteStanding(ok("a", HOUR))],
+        results: [standingOf(ok("a", HOUR))],
         running: null,
         now: NOW,
-      }),
+      }).value(),
     );
     expect(summary.text.startsWith("1/2")).toBe(true);
   });

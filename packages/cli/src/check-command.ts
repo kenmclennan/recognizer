@@ -12,9 +12,11 @@ import {
   type ReportedWarning,
   RepositoryRoot,
   refuseBadBaselineFlags,
-  replayScan,
+  reportOver,
   ruleText,
   ScanLocation,
+  SensingServices,
+  SensorResultsWiring,
   type SensorStatus,
   uncheckedKindsOf,
   type Violation,
@@ -324,25 +326,47 @@ async function executeScanReplay(
   const say = (stream: "stdout" | "stderr", text: string) =>
     stream === "stderr" ? io.stderr(text) : io.stdout(text);
   const documents = new ScanDocumentsAdapter(io);
-  const report = await replayScan(
-    {
-      ...new FreshPortsWiring(io).ports(["sensors"], baselinePath),
-      staging: new ScanStagingAdapter(io, new ScratchAdapter()),
-    },
-    say,
-    {
+  const ports = new FreshPortsWiring(io).ports(["sensors"], baselinePath);
+  const scan = {
+    repository,
+    scanText: asInputError(
+      () => documents.text(ScanLocation.of(values.scan)).text,
+    ),
+    policyText: values.policy ? readInput(io, values.policy, "policy") : null,
+  };
+  const replaying = new SensingServices(ports).replay(
+    ports.process,
+    new ScanStagingAdapter(io, new ScratchAdapter()),
+    new SensorResultsWiring(ports).service(),
+  );
+  const report = await (async () => {
+    if (rules !== null && values.policy) {
+      ports.analysis.reportPolicyProblems(
+        "",
+        repository,
+        rules,
+        say,
+        values.policy,
+      );
+    }
+
+    const replayed = await replaying.replay(say, scan);
+
+    return reportOver(
+      ports,
+      {
+        policy: rules,
+        baselineRoot:
+          baselinePath === null ? null : RepositoryRoot.of(resolve(".")),
+        flags,
+        named: [],
+        rankWithoutPolicy: false,
+      },
       repository,
-      scanText: asInputError(
-        () => documents.text(ScanLocation.of(values.scan)).text,
-      ),
-      rules,
-      policyFile: values.policy ?? null,
-      policyText: values.policy ? readInput(io, values.policy, "policy") : null,
-      baselineRoot:
-        baselinePath === null ? null : RepositoryRoot.of(resolve(".")),
-      flags,
-    },
-  ).catch((error: unknown) => {
+      replayed.results,
+      { failed: replayed.failed },
+    );
+  })().catch((error: unknown) => {
     if (error instanceof InvalidRequest) {
       throw new InputError(error.messages);
     }

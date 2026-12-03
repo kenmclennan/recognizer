@@ -8,8 +8,9 @@ import {
   type PluginLimits,
   type PolicyRule,
   type Repository,
-  RepositoryRoot,
+  type RepositoryRoot,
   type Say,
+  type SensorProgram,
   type SensorReport,
   type Sensors,
   type SpawnCall,
@@ -44,13 +45,13 @@ export class SensorsAdapter implements Sensors, Analysis {
   }
 
   readinessReports(
-    root: string,
-    sensors: { name: string; command: string[]; manifest?: string[] }[],
+    root: RepositoryRoot,
+    sensors: readonly SensorProgram[],
     limits: PluginLimits,
   ): SensorReport[] {
     return new CheckSensorsUseCase(manifestPorts(this.io)).check(
-      RepositoryRoot.of(root),
-      sensors,
+      root,
+      [...sensors],
       {},
       (limits as unknown as Limits).readCommandOf,
     );
@@ -85,18 +86,18 @@ export class SensorsAdapter implements Sensors, Analysis {
     return runPlugin(
       this.io,
       call.limits as unknown as Limits,
-      call.root,
+      call.root.value,
       call.command,
       commit,
       call.output,
-      () => this.findings.conclude(call.root, call.scope, name, commit),
+      () => this.findings.conclude(call.root.value, call.scope, name, commit),
       name,
       call.onEvent,
       call.env,
       call.reporting,
       call.manifest,
       () => {
-        this.findings.promote(call.root, call.scope, name, commit);
+        this.findings.promote(call.root.value, call.scope, name, commit);
       },
     );
   }

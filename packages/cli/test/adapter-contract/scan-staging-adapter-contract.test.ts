@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import type { ScanStaging } from "@recognizer/core";
+import type { RepositoryRoot, ScanStaging } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
 import { FakeScanStaging } from "../../../core/test/fakes/fake-scan-staging.js";
@@ -37,7 +37,7 @@ function suite(title: string, make: (nothing?: boolean) => Subject): void {
           { language: "kotlin", text: "  {}\n" },
         ],
         policyText: null,
-      }) as string;
+      })?.value as string;
 
       expect([...files(folder).entries()].sort()).toEqual([
         [join(".recognizer", "cache", "scan.kotlin.json"), "  {}\n"],
@@ -47,7 +47,7 @@ function suite(title: string, make: (nothing?: boolean) => Subject): void {
       const withPolicy = staging.stage({
         scans: [{ language: "python", text: "{}" }],
         policyText: "rules: []\n",
-      }) as string;
+      })?.value as string;
 
       expect(files(withPolicy).get(join(".recognizer", "policy.yaml"))).toBe(
         "rules: []\n",
@@ -56,11 +56,12 @@ function suite(title: string, make: (nothing?: boolean) => Subject): void {
 
     it("discard removes the folder", () => {
       const { staging, present } = make();
-      const folder = staging.stage({ scans: [], policyText: null }) as string;
+      const staged = staging.stage({ scans: [], policyText: null });
+      const folder = staged?.value as string;
 
       expect(present(folder)).toBe(true);
 
-      staging.discard(folder);
+      staging.discard(staged as RepositoryRoot);
 
       expect(present(folder)).toBe(false);
     });

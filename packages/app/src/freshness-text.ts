@@ -1,5 +1,5 @@
 import {
-  ageText,
+  Age,
   DESCRIBE_KEY,
   File,
   type ResultState,
@@ -113,7 +113,9 @@ export function stateText(state: ResultState, now: number): StateText {
       return {
         icon: "circle-check",
         text:
-          state.at === null ? "current" : `current, ${ageText(state.at, now)}`,
+          state.at === null
+            ? "current"
+            : `current, ${new Age(state.at, now).text()}`,
       };
     case "out-of-date":
       return {
@@ -130,7 +132,9 @@ export function stateText(state: ResultState, now: number): StateText {
       return {
         icon: "circle-x",
         text:
-          state.at === null ? "failed" : `failed, ${ageText(state.at, now)}`,
+          state.at === null
+            ? "failed"
+            : `failed, ${new Age(state.at, now).text()}`,
       };
     case "running":
       return {

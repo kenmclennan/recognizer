@@ -14,7 +14,7 @@ import {
   readResultsAnswer,
   type SensorFindings,
   SensorResult,
-  suiteStandings,
+  SuiteStandings,
 } from "../../src/index.js";
 import { breaching } from "../analysis/analysis-world.js";
 import { FakeBaselineRepository } from "../fakes/fake-baseline-repository.js";
@@ -167,7 +167,7 @@ describe("readResultsAnswer", () => {
         Baseline.absent(BASELINE).acceptance(),
       ),
     );
-    expect(held?.suites).toEqual(suiteStandings(document.suites));
+    expect(held?.suites).toEqual(new SuiteStandings(document.suites).all());
   });
 
   it("omits a baselined violation from visible and keeps it in shown", () => {

@@ -770,23 +770,6 @@ packages/core/src/domain/scan-ticks.ts: suiteIsTicked(sensor: string)
 packages/core/src/domain/scan-ticks.ts: tickedSuites(sensor: string)
 packages/core/src/domain/scan-ticks.ts: visibleSuiteTicks(sensor: string)
 packages/core/src/domain/scan-ticks.ts: withSuites(sensor: string)
-packages/core/src/domain/sensing/recorded-run.ts: RecordedRun.diagnosis is not readonly
-packages/core/src/domain/sensing/recorded-run.ts: RecordedRun.incomplete is not readonly
-packages/core/src/domain/sensing/recorded-run.ts: RecordedRun.work is not readonly
-packages/core/src/domain/sensing/result-accumulator.ts: Accumulated.document is not readonly
-packages/core/src/domain/sensing/result-accumulator.ts: Accumulated.overlay is not readonly
-packages/core/src/domain/sensing/result-accumulator.ts: ResultAccumulator.facts is not readonly
-packages/core/src/domain/sensing/result-accumulator.ts: ResultAccumulator.firstRefusal is not readonly
-packages/core/src/domain/sensing/result-accumulator.ts: ResultAccumulator.progress is not readonly
-packages/core/src/domain/sensing/result-accumulator.ts: ResultAccumulator.refusals is not readonly
-packages/core/src/domain/sensing/result-accumulator.ts: ResultAccumulator.startTotal is not readonly
-packages/core/src/domain/sensing/result-accumulator.ts: ResultAccumulator.tail is not readonly
-packages/core/src/domain/sensing/result-accumulator.ts: ResultAccumulatorInput.commit is not readonly
-packages/core/src/domain/sensing/result-accumulator.ts: ResultAccumulatorInput.metrics is not readonly
-packages/core/src/domain/sensing/result-accumulator.ts: ResultAccumulatorInput.name is not readonly
-packages/core/src/domain/sensing/result-accumulator.ts: ResultAccumulatorInput.scope is not readonly
-packages/core/src/domain/sensing/result-accumulator.ts: ResultAccumulatorInput.version is not readonly
-packages/core/src/domain/sensing/result-accumulator.ts: TailFallback.modified is not readonly
 packages/core/src/domain/sensor-request.ts: ScopeFile.file is not readonly
 packages/core/src/domain/sensor-request.ts: ScopeFile.names is not readonly
 packages/core/src/domain/sensor-request.ts: SensorRequest.name is not readonly

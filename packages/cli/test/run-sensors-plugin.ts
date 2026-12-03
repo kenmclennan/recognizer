@@ -5,10 +5,13 @@ import {
   type PhaseRecorder,
   type PluginEvent,
   type Repository,
+  RepositoryRoot,
   type RunEntry,
   type RunScope,
-  runSensors,
+  RunSensorsUseCase,
   type ScanSink,
+  type SensorRunPorts,
+  SensorRunService,
 } from "@recognizer/core";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { FindingsAdapter } from "../src/adapters/filesystem/findings-adapter.js";
@@ -149,14 +152,14 @@ export async function senseWith(input: SenseInput): Promise<RunEntry[]> {
     },
   } as unknown as PhaseRecorder;
   const sized = input.selected.find((one) => one.modules !== undefined);
-  const ports: Parameters<typeof runSensors>[0] = {
+  const ports = {
     sensors: new SensorsAdapter(io, input.findings),
     findings: input.findings,
     clock: new ClockAdapter(io),
-  } as unknown as Parameters<typeof runSensors>[0];
+  } as unknown as SensorRunPorts;
 
-  await runSensors(ports, {
-    root,
+  await new RunSensorsUseCase(new SensorRunService(ports)).run({
+    root: RepositoryRoot.of(root),
     selected: input.selected.map((one) => ({
       name: one.name,
       command: one.command,

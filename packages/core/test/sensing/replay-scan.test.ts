@@ -1,43 +1,50 @@
 import { describe, expect, it } from "vitest";
 import {
+  type CheckReport,
   InvalidRequest,
   measuredInputs,
-  type ReplayPorts,
-  replayScan,
+  reportOver,
+  type Say,
+  SensingServices,
+  SensorResultsWiring,
 } from "../../src/index.js";
 import { breaching } from "../analysis/analysis-world.js";
 import { createFakes } from "../fakes/container.js";
-
-function portsOf(fakes: ReturnType<typeof createFakes>): ReplayPorts {
-  return {
-    sensors: fakes.sensors,
-    config: fakes.config,
-    clock: fakes.clock,
-    catalog: fakes.catalog,
-    files: fakes.files,
-    findings: fakes.findings,
-    source: fakes.source,
-    repositoryFiles: fakes.repositoryFiles,
-    digest: fakes.digest,
-    testReports: fakes.testReports,
-    languages: fakes.languages,
-    analysis: fakes.analysis,
-    baselines: fakes.baseline,
-    process: fakes.process,
-    staging: fakes.scanStaging,
-  };
-}
 
 function input() {
   return {
     repository: breaching("c0ffee"),
     scanText: "{}",
-    rules: null,
-    policyFile: null,
     policyText: null,
-    baselineRoot: null,
-    flags: { baseline: undefined, update: false, init: false },
   };
+}
+
+async function replayScan(
+  fakes: ReturnType<typeof createFakes>,
+  say: Say,
+  scan: ReturnType<typeof input>,
+): Promise<CheckReport> {
+  const replayed = await new SensingServices(fakes)
+    .replay(
+      fakes.process,
+      fakes.scanStaging,
+      new SensorResultsWiring(fakes).service(),
+    )
+    .replay(say, scan);
+
+  return reportOver(
+    { baselines: fakes.baseline, languages: fakes.languages },
+    {
+      policy: null,
+      baselineRoot: null,
+      flags: { baseline: undefined, update: false, init: false },
+      named: [],
+      rankWithoutPolicy: false,
+    },
+    scan.repository,
+    replayed.results,
+    { failed: replayed.failed },
+  );
 }
 
 function say(said: string[]) {
@@ -61,7 +68,7 @@ describe("replayScan", () => {
       held: false,
     });
 
-    const report = await replayScan(portsOf(fakes), say([]), input());
+    const report = await replayScan(fakes, say([]), input());
     const staged = fakes.scanStaging.staged[0];
 
     expect(fakes.sensors.calls.map((call) => call.name)).toEqual(["plain"]);
@@ -87,7 +94,7 @@ describe("replayScan", () => {
       spawned: { reason: "it broke", status: 1 },
     });
 
-    const report = await replayScan(portsOf(fakes), say(said), input());
+    const report = await replayScan(fakes, say(said), input());
 
     expect(said.join("")).toContain("failed plain: it broke");
     expect(report.exit).toBe(1);
@@ -117,7 +124,7 @@ describe("replayScan", () => {
       spawned: { reason: "it broke", status: 1 },
     });
 
-    const report = await replayScan(portsOf(fakes), say(said), given);
+    const report = await replayScan(fakes, say(said), given);
 
     expect(report.sensors).toContainEqual({
       name: "plain",
@@ -129,7 +136,7 @@ describe("replayScan", () => {
 
   it("no registered sensor runs nothing and reports not measured", async () => {
     const fakes = createFakes();
-    const report = await replayScan(portsOf(fakes), say([]), input());
+    const report = await replayScan(fakes, say([]), input());
 
     expect(fakes.sensors.calls).toEqual([]);
     expect(report.measured).toBe(false);
@@ -141,7 +148,7 @@ describe("replayScan", () => {
 
     fakes.scratch.create = () => null;
 
-    await expect(replayScan(portsOf(fakes), say([]), input())).rejects.toEqual(
+    await expect(replayScan(fakes, say([]), input())).rejects.toEqual(
       new InvalidRequest(["cannot stage the scan: no scratch folder"]),
     );
   });

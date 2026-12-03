@@ -26,6 +26,11 @@ import {
 } from "../../domain/run/run-history.js";
 import { reportedMs } from "../../domain/run/working-result.js";
 import type { RunLogRepository } from "../../domain/run-log-repository.js";
+import { MeasuredFiles } from "../../domain/sensing/measured-files.value-object.js";
+import {
+  type SuiteStanding,
+  SuiteStandings,
+} from "../../domain/sensing/suite-standing.value-object.js";
 import type { SensorFindingsHeader } from "../../domain/sensor-findings.js";
 import {
   type FindingAcceptance,
@@ -33,8 +38,6 @@ import {
 } from "../../domain/sensor-result.js";
 import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
 import type { SensorsInEffect } from "../analysis/sensors-in-effect.js";
-import { measuredFiles } from "../sensing/measured-files.js";
-import { type SuiteStanding, suiteStandings } from "../sensing/suite-state.js";
 
 export interface PluginResults {
   findings: SensorFindingsHeader | null;
@@ -131,9 +134,7 @@ export function readResultsAnswer(
 
       held.freshness = result.freshness(structure, tests);
 
-      held.measured = measuredFiles(
-        structure,
-        policy,
+      held.measured = new MeasuredFiles(structure, policy).of(
         one.name,
         held.freshness,
       );
@@ -144,7 +145,7 @@ export function readResultsAnswer(
       held.shown = split.shown;
       held.hidden = split.hidden;
       held.visible = result.visible(judge, accepted);
-      held.suites = suiteStandings(one.document.suites);
+      held.suites = new SuiteStandings(one.document.suites).all();
     }
   }
 

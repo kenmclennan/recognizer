@@ -5,7 +5,7 @@ import type {
   TickChange,
 } from "@recognizer/core";
 import {
-  ageText,
+  Age,
   type ChangeFacts,
   type ChangeKind,
   type DescribeAsk,
@@ -2302,7 +2302,7 @@ export function showExplorer(
             : [`removed files could not be marked: ${info.baseUnreadable}`]),
         ];
 
-        return ` · diffed against ${info.range} ${ageText(info.at, Date.now())}${
+        return ` · diffed against ${info.range} ${new Age(info.at, Date.now()).text()}${
           extra.length === 0 ? "" : ` (${extra.join(", ")})`
         }`;
       }

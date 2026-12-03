@@ -13,7 +13,7 @@ export class ScanStagingAdapter implements ScanStaging {
   stage(input: {
     scans: StagedScan[];
     policyText: string | null;
-  }): string | null {
+  }): RepositoryRoot | null {
     const folder = this.scratch.create();
 
     if (folder === null) {
@@ -31,10 +31,10 @@ export class ScanStagingAdapter implements ScanStaging {
       );
     }
 
-    return folder;
+    return RepositoryRoot.of(folder);
   }
 
-  discard(root: string): void {
-    this.scratch.remove(root);
+  discard(root: RepositoryRoot): void {
+    this.scratch.remove(root.value);
   }
 }

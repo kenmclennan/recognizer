@@ -3,24 +3,15 @@ import {
   Finding,
   measuredInputs,
   type Repository,
-  readSensorResults,
   type SensorFindings,
+  SensorResultsWiring,
 } from "../../src/index.js";
 import { breaching, ROOT } from "../analysis/analysis-world.js";
 import { createFakes, type Fakes } from "../fakes/container.js";
 
 function read(fakes: Fakes, repository: Repository) {
   const said: string[] = [];
-  const results = readSensorResults(
-    {
-      catalog: fakes.catalog,
-      findings: fakes.findings,
-      source: fakes.source,
-      repositoryFiles: fakes.repositoryFiles,
-      digest: fakes.digest,
-      testReports: fakes.testReports,
-      languages: fakes.languages,
-    },
+  const results = new SensorResultsWiring(fakes).reader().read(
     (_stream, text) => {
       said.push(text);
     },

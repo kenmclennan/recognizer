@@ -6,13 +6,14 @@ import {
   DEFAULT_STRUCTURE_SETTINGS,
   type DescriptionLines,
   Finding,
+  FindSensorGapsUseCase,
   findingGroupKey,
-  findSensorGaps,
   limitsFromSettings,
   type ManifestFacts,
-  missedModules,
+  MissedModulesSearch,
   type PublishedLimits,
   Repository,
+  RepositoryRoot,
   type SensorFindings,
 } from "@recognizer/core";
 import {
@@ -214,20 +215,13 @@ export function planSync(
       readSensorRows: () => facts.sensors,
       readModules: () => all,
       findSensorGaps: (root, rows, modules, edited, added) =>
-        findSensorGaps(
-          {
-            structure: { read: () => scans },
-            findings: {
-              measuredOf: (_root, name) => facts.measured[name] ?? null,
-            },
-            tests: { current: () => facts.tests },
+        new FindSensorGapsUseCase({
+          structure: { read: () => scans },
+          findings: {
+            measuredOf: (_root, name) => facts.measured[name] ?? null,
           },
-          root,
-          rows,
-          modules,
-          edited,
-          added,
-        ),
+          tests: { current: () => facts.tests },
+        }).find(RepositoryRoot.of(root), rows, modules, edited, added),
       findDescribeGap: (_root, modules) =>
         facts.describerRegistered
           ? DescribeGap.of((id) => facts.lineKinds(id), modules).stale
@@ -238,7 +232,7 @@ export function planSync(
           rows.filter(({ registered }) => registered).map(({ name }) => name),
         );
 
-        return missedModules({
+        return new MissedModulesSearch({
           scope: found.scope,
           scanned: new Set(scans.scannedHashes().keys()),
           gaps: found.gaps,
@@ -272,7 +266,7 @@ export function planSync(
                 ? [{ name, ...facts.documents[name] }]
                 : [],
             ),
-        });
+        }).found();
       },
     },
     request,
