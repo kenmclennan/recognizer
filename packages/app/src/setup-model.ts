@@ -91,6 +91,7 @@ export type ApplyRun = {
 
 export type WizardState = {
   kind: "wizard";
+  run: string;
   survey: Survey;
   doctor: DoctorRead;
   at: number;
@@ -351,9 +352,10 @@ export type SetupDeps = {
 
 const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
-function initial(survey: Survey, doctor: DoctorRead): WizardState {
+function initial(run: string, survey: Survey, doctor: DoctorRead): WizardState {
   return {
     kind: "wizard",
+    run,
     survey,
     doctor,
     at: 0,
@@ -545,7 +547,7 @@ export function createSetupController(deps: SetupDeps): SetupController {
       }
 
       deps.onDoctor(read.doctor);
-      set(initial(read.survey, read.doctor));
+      set(initial(read.run, read.survey, read.doctor));
       refresh();
     },
     next() {
@@ -637,7 +639,7 @@ export function createSetupController(deps: SetupDeps): SetupController {
       }));
 
       try {
-        const result = await deps.port.recommend(state.survey, (line) =>
+        const result = await deps.port.recommend(state.run, (line) =>
           edit((wizard) =>
             wizard.policy.kind === "running"
               ? {

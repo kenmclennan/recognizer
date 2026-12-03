@@ -22,6 +22,7 @@ import { RunLogAdapter } from "./adapters/filesystem/run-log-adapter.js";
 import { ScanDocumentsAdapter } from "./adapters/filesystem/scan-documents-adapter.js";
 import { installedScanners } from "./adapters/plugins/installed-scanners.js";
 import { type Io, onStop } from "./cli.js";
+import { CompositionRoot } from "./composition-root.js";
 import {
   ConfigurationComposition,
   UnavailableSetupScan,
@@ -177,6 +178,7 @@ export async function runApply(
   try {
     const outcome = await new ConfigurationComposition(io, {
       scan: new UnavailableSetupScan(),
+      surveys: new CompositionRoot().setupSurveys(),
     })
       .useCases()
       .applySetup({
@@ -224,6 +226,7 @@ export async function runTry(
   try {
     const outcome = await new ConfigurationComposition(io, {
       scan: new UnavailableSetupScan(),
+      surveys: new CompositionRoot().setupSurveys(),
     })
       .useCases()
       .trySetup({
@@ -264,6 +267,7 @@ export async function runSetup(argv: string[], io: Io): Promise<number> {
   const root = resolve(given ?? ".");
   const configuration = new ConfigurationComposition(io, {
     scan: new UnavailableSetupScan(),
+    surveys: new CompositionRoot().setupSurveys(),
   }).useCases();
   const surveyed = async (file: string | undefined) => {
     const read = await configuration.readSetup({

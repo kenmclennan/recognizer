@@ -225,6 +225,15 @@ export const FAKE_CONTRACTS: FakeContract[] = [
     ],
   },
   {
+    fake: "packages/core/test/fakes/fake-setup-surveys.ts",
+    fakeName: "FakeSetupSurveys",
+    adapter: "packages/cli/src/adapters/memory/memory-setup-surveys-adapter.ts",
+    adapterName: "MemorySetupSurveysAdapter",
+    proofs: [
+      "packages/cli/test/adapter-contract/memory-setup-surveys-adapter-contract.test.ts",
+    ],
+  },
+  {
     fake: "packages/cli/test/support/fake-structure-sensor.ts",
     fakeName: "FakeStructureSensor",
     adapter: "packages/sensor-structure/src/bin.ts",

@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { KeySchemas, POLICY_KEYS, RepositoryRoot } from "@recognizer/core";
 import type { Io } from "./cli.js";
+import { CompositionRoot } from "./composition-root.js";
 import {
   ConfigurationComposition,
   UnavailableSetupScan,
@@ -34,6 +35,7 @@ function rootOf(repository: string | undefined): string {
 function runMigrate(values: { repository?: string }, io: Io): number {
   const outcome = new ConfigurationComposition(io, {
     scan: new UnavailableSetupScan(),
+    surveys: new CompositionRoot().setupSurveys(),
   })
     .useCases()
     .migratePolicy({
@@ -77,7 +79,10 @@ function runAddForbid(
   }
 
   const outcome = asInputError(() =>
-    new ConfigurationComposition(io, { scan: new UnavailableSetupScan() })
+    new ConfigurationComposition(io, {
+      scan: new UnavailableSetupScan(),
+      surveys: new CompositionRoot().setupSurveys(),
+    })
       .useCases()
       .addForbid({
         root: RepositoryRoot.of(rootOf(values.repository)),

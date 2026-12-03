@@ -9,8 +9,10 @@ import {
   SetupChanges,
   type SetupChoices,
   type SetupEntry,
+  SetupRunId,
   type SetupScan,
   type SetupStop,
+  type SetupSurveyRepository,
   type Survey,
   TimedEntry,
 } from "@recognizer/core";
@@ -32,6 +34,11 @@ export interface SetupRequest {
   action: SetupAction;
   environment: Record<string, string>;
   args: Record<string, unknown>;
+}
+
+export interface HeldSetupRun {
+  run: SetupRunId;
+  surveys: SetupSurveyRepository;
 }
 
 export interface SetupStopControl {
@@ -188,6 +195,7 @@ export async function runSetupAction(
   io: Io,
   request: SetupRequest,
   control: SetupStopControl,
+  held: HeldSetupRun,
   emit: (line: string) => void,
 ): Promise<unknown> {
   const { repository: root, action, args } = request;
@@ -198,6 +206,7 @@ export async function runSetupAction(
   const configuration = new ConfigurationComposition(io, {
     environment,
     scan: scanOver(io),
+    surveys: held.surveys,
   }).useCases();
 
   try {
@@ -206,16 +215,17 @@ export async function runSetupAction(
         root: RepositoryRoot.of(root),
         extract: args.extract === true,
         onLine: emit,
+        run: held.run,
       });
 
-      return read;
+      return read.status === "ok" ? { ...read, run: held.run.value } : read;
     }
 
     if (action === "recommend") {
       return await configuration.recommendPolicy({
         root: RepositoryRoot.of(root),
         model: typeof args.model === "string" ? args.model : "",
-        survey: args.survey as Survey,
+        run: SetupRunId.of(text(args, "run")),
         onLine: emit,
         environment,
         stop: control.stop,

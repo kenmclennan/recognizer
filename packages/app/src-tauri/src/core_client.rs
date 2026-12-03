@@ -615,7 +615,7 @@ impl CoreClient {
             "survey" => json!({ "extract": field("extract") }),
             "recommend" => json!({
                 "model": model,
-                "survey": field("survey"),
+                "run": field("run"),
             }),
             "apply" | "try" => json!({ "choices": field("choices") }),
             other => return Err(format!("unknown setup action {other}")),
@@ -2351,7 +2351,7 @@ done
     }
 
     #[test]
-    fn a_recommend_through_the_relay_takes_its_model_from_the_caller_and_adds_the_environment() {
+    fn a_recommend_relays_the_run_without_a_survey_with_the_callers_model_and_environment() {
         let dir = TempDir::new().unwrap();
         let (client, _, log, _) = client(
             dir.path(),
@@ -2363,7 +2363,7 @@ done
             .call_setup(
                 "w-1",
                 Some(dir.path()),
-                json!({ "action": "recommend", "survey": { "version": 1 }, "model": "evil" }),
+                json!({ "action": "recommend", "run": "u7", "survey": { "version": 1 }, "model": "evil" }),
                 json!({ "PATH": "/bin" }),
                 "sonnet",
             )
@@ -2373,7 +2373,8 @@ done
 
         assert_eq!(args["action"], "recommend");
         assert_eq!(args["model"], "sonnet");
-        assert_eq!(args["survey"]["version"], 1);
+        assert_eq!(args["run"], "u7");
+        assert!(args.get("survey").is_none());
         assert_eq!(args["environment"]["PATH"], "/bin");
     }
 

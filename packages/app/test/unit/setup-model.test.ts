@@ -44,6 +44,9 @@ import {
   RECOMMENDATION,
   setupDeps,
 } from "../setup-fake";
+import { SetupRunFactory } from "../setup-run-factory";
+
+const runs = new SetupRunFactory();
 
 function counting(fake: FakeSetup) {
   const seen = { sensors: 0, doctors: 0, scans: 0 };
@@ -140,7 +143,7 @@ describe("the setup wizard model", () => {
     };
     const { controller } = await opened(
       fakeSetup({
-        surveyRead: { status: "ok", survey: withEnv, doctor: CLEAN_DOCTOR },
+        surveyRead: runs.read(withEnv, CLEAN_DOCTOR),
       }),
     );
     const name = withEnv.runners[0]?.name as string;
@@ -178,7 +181,7 @@ describe("the setup wizard model", () => {
     };
     const second = await opened(
       fakeSetup({
-        surveyRead: { status: "ok", survey: plain, doctor: CLEAN_DOCTOR },
+        surveyRead: runs.read(plain, CLEAN_DOCTOR),
       }),
     );
 
@@ -208,6 +211,18 @@ describe("the setup wizard model", () => {
 
     controller.next();
     expect(currentKey(wizard(controller))).toBe("review");
+  });
+
+  it("asks for a recommendation by naming the survey's setup run, never by sending the survey", async () => {
+    const read = runs.read(LOOM_SURVEY, CLEAN_DOCTOR);
+    const { controller, fake } = await opened(fakeSetup({ surveyRead: read }));
+
+    controller.setPolicyMode("ask");
+    await controller.askAssistant();
+
+    expect(fake.recommendedRuns).toEqual([
+      read.status === "ok" ? read.run : null,
+    ]);
   });
 
   it("an accepted card contributes exactly its commands and a rejected or undecided one none", async () => {
@@ -254,7 +269,7 @@ describe("the setup wizard model", () => {
     );
     const survey: Survey = { ...LOOM_SURVEY, configured: true, fixes };
     const { controller, fake } = await opened(
-      fakeSetup({ surveyRead: { status: "ok", survey, doctor: CLEAN_DOCTOR } }),
+      fakeSetup({ surveyRead: runs.read(survey, CLEAN_DOCTOR) }),
     );
     const state = wizard(controller);
 
@@ -288,7 +303,7 @@ describe("the setup wizard model", () => {
       ],
     };
     const { controller } = await opened(
-      fakeSetup({ surveyRead: { status: "ok", survey, doctor: CLEAN_DOCTOR } }),
+      fakeSetup({ surveyRead: runs.read(survey, CLEAN_DOCTOR) }),
     );
 
     expect(wizard(controller).fixes).toEqual([true]);
@@ -317,7 +332,7 @@ describe("the setup wizard model", () => {
       ],
     };
     const { controller } = await opened(
-      fakeSetup({ surveyRead: { status: "ok", survey, doctor: CLEAN_DOCTOR } }),
+      fakeSetup({ surveyRead: runs.read(survey, CLEAN_DOCTOR) }),
     );
     const state = wizard(controller);
 
@@ -837,7 +852,7 @@ describe("the setup wizard model", () => {
     };
     const finished = async (applyDoctor: DoctorReport) => {
       const fake = fakeSetup({
-        surveyRead: { status: "ok", survey, doctor: CLEAN_DOCTOR },
+        surveyRead: runs.read(survey, CLEAN_DOCTOR),
         applyDoctor,
       });
       const made = await opened(fake);
@@ -1070,11 +1085,7 @@ describe("a rerun of Setup on a configured repository", () => {
     expect(offered?.enabled).toBe(true);
 
     const fake = fakeSetup({
-      surveyRead: {
-        status: "ok",
-        survey,
-        doctor: { status: "ok", report: doctor },
-      },
+      surveyRead: runs.read(survey, { status: "ok", report: doctor }),
     });
     const { controller } = await opened(fake);
 

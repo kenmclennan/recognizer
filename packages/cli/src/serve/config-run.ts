@@ -5,6 +5,7 @@ import {
   RepositoryRoot,
 } from "@recognizer/core";
 import type { Io } from "../cli.js";
+import { CompositionRoot } from "../composition-root.js";
 import {
   ConfigurationComposition,
   UnavailableSetupScan,
@@ -42,6 +43,7 @@ function editsOf(args: Record<string, unknown>): ConfigEdit[] {
 export function configKeys(io: Io): unknown {
   const read = new ConfigurationComposition(io, {
     scan: new UnavailableSetupScan(),
+    surveys: new CompositionRoot().setupSurveys(),
   })
     .useCases()
     .readKeySchema();
@@ -67,6 +69,7 @@ export function configWrite(io: Io, args: Record<string, unknown>): unknown {
   try {
     return new ConfigurationComposition(io, {
       scan: new UnavailableSetupScan(),
+      surveys: new CompositionRoot().setupSurveys(),
     })
       .useCases()
       .writeConfigEdits({

@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import loom from "../../../../schema/setup-survey-examples/valid/loom.json";
 import type { SetupPort, SetupPreview } from "../../src/setup-port";
@@ -36,5 +37,18 @@ describe("setupSource", () => {
     vi.mocked(invoke).mockResolvedValueOnce({ error: "boom" });
 
     await expect(setupSource.preview(survey, choices)).rejects.toThrow("boom");
+  });
+
+  it("recommend names the setup run and sends no survey", async () => {
+    vi.mocked(listen).mockResolvedValueOnce(() => {});
+    vi.mocked(invoke).mockResolvedValueOnce({ ok: { status: "cancelled" } });
+
+    const read = await setupSource.recommend("u3", () => {});
+
+    expect(invoke).toHaveBeenCalledWith("core_call", {
+      op: "setup.start",
+      args: { action: "recommend", run: "u3" },
+    });
+    expect(read).toEqual({ status: "cancelled" });
   });
 });

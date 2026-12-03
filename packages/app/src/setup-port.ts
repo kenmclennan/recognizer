@@ -15,7 +15,7 @@ export type DoctorRead =
   | { status: "unavailable"; reason: string };
 
 export type SetupSurveyRead =
-  | { status: "ok"; survey: Survey; doctor: DoctorRead }
+  | { status: "ok"; run: string; survey: Survey; doctor: DoctorRead }
   | { status: "unavailable"; reason: string };
 
 export type RecommendRead =
@@ -53,7 +53,7 @@ export type SetupPort = {
     onLine: (line: SetupLine) => void,
   ): Promise<SetupSurveyRead>;
   recommend(
-    survey: Survey,
+    run: string,
     onLine: (line: string) => void,
   ): Promise<RecommendRead>;
   apply(

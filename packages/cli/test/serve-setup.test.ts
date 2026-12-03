@@ -10,16 +10,6 @@ import { writeStubSurveyPlugin } from "./stub-survey-plugin.js";
 
 const TIMEOUT = scaledTimeout(60_000);
 
-const LOOM = JSON.parse(
-  readFileSync(
-    new URL(
-      "../../../schema/setup-survey-examples/valid/loom.json",
-      import.meta.url,
-    ),
-    "utf8",
-  ),
-);
-
 const RESULT =
   '{"type":"result","subtype":"success","is_error":false,"duration_ms":5,"total_cost_usd":0.1,"structured_output":{"entries":[]}}';
 
@@ -63,6 +53,21 @@ function streamOf(serve: Serve, id: string) {
   return serve.lines.filter((line) => line.stream === id);
 }
 
+async function surveyed(serve: Serve, directory: string) {
+  const reply = await serve.call("setup.start", {
+    repository: directory,
+    action: "survey",
+    extract: false,
+    environment: {},
+  });
+  const id = reply.ok as string;
+  const done = await serve.until(() =>
+    serve.lines.find((line) => line.stream === id && line.outcome),
+  );
+
+  return { run: done.outcome.run as string, survey: done.outcome.survey };
+}
+
 describe("serve setup", () => {
   it(
     "a survey replies with the setup id, streams the step lines in order, then one outcome",
@@ -97,6 +102,7 @@ describe("serve setup", () => {
         ]);
         expect(outcome.outcome.status).toBe("ok");
         expect(outcome.outcome.survey.survey_version).toBe(1);
+        expect(outcome.outcome.run).toBe(id);
         expect(streamOf(serve, id).filter((line) => line.outcome)).toHaveLength(
           1,
         );
@@ -178,7 +184,7 @@ describe("serve setup", () => {
   );
 
   it(
-    "a recommend runs the claude the request's environment names, in the service's process group, with a prompt built from the survey",
+    "a recommend runs the claude the request's environment names, in the service's process group, with a prompt built from the survey its setup run holds",
     async () => {
       const scratch = makeTempDir("serve-setup-group-");
       const group = join(scratch, "group");
@@ -189,11 +195,13 @@ describe("serve setup", () => {
       const serve = new Serve(pluginDirectory());
 
       try {
+        const directory = repository();
+        const held = await surveyed(serve, directory);
         const reply = await serve.call("setup.start", {
-          repository: repository(),
+          repository: directory,
           action: "recommend",
           model: "sonnet",
-          survey: LOOM,
+          run: held.run,
           environment: pathWith(claude),
         });
         const id = reply.ok as string;
@@ -214,7 +222,7 @@ describe("serve setup", () => {
 
         expect(readFileSync(group, "utf8").trim()).toBe(servicePgid);
         expect(readFileSync(prompt, "utf8")).toContain(
-          JSON.stringify(LOOM, null, 2),
+          JSON.stringify(held.survey, null, 2),
         );
       } finally {
         await serve.close();
@@ -232,11 +240,13 @@ describe("serve setup", () => {
       });
 
       try {
+        const directory = repository();
+        const held = await surveyed(serve, directory);
         const reply = await serve.call("setup.start", {
-          repository: repository(),
+          repository: directory,
           action: "recommend",
           model: "sonnet",
-          survey: LOOM,
+          run: held.run,
           environment: pathWith(),
         });
         const id = reply.ok as string;
@@ -245,6 +255,42 @@ describe("serve setup", () => {
         );
 
         expect(outcome.outcome).toMatchObject({ status: "proposal" });
+      } finally {
+        await serve.close();
+      }
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "a recommend naming a run that holds no survey is refused and starts no claude",
+    async () => {
+      const scratch = makeTempDir("serve-setup-unheld-");
+      const started = join(scratch, "started");
+      const claude = claudeDirectory(
+        `touch '${started}'\ncat > /dev/null\necho '${RESULT}'`,
+      );
+      const serve = new Serve(pluginDirectory());
+
+      try {
+        const reply = await serve.call("setup.start", {
+          repository: repository(),
+          action: "recommend",
+          model: "sonnet",
+          run: "u999",
+          environment: pathWith(claude),
+        });
+        const id = reply.ok as string;
+        const outcome = await serve.until(() =>
+          serve.lines.find((line) => line.stream === id && line.outcome),
+        );
+
+        expect(outcome.outcome).toEqual({
+          status: "refused",
+          reason:
+            "no survey of this repository is held for setup run u999; open setup again to survey it",
+        });
+        expect(readFileSyncOrUndefined(started)).toBeUndefined();
       } finally {
         await serve.close();
       }
@@ -263,11 +309,13 @@ describe("serve setup", () => {
       const serve = new Serve(pluginDirectory());
 
       try {
+        const directory = repository();
+        const held = await surveyed(serve, directory);
         const reply = await serve.call("setup.start", {
-          repository: repository(),
+          repository: directory,
           action: "recommend",
           model: "sonnet",
-          survey: LOOM,
+          run: held.run,
           environment: pathWith(claude),
         });
         const id = reply.ok as string;

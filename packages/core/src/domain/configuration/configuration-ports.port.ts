@@ -15,6 +15,7 @@ import type { PolicyRepository } from "./policy.repository.js";
 import type { SetupFiles } from "./setup-files.port.js";
 import type { SetupPrograms } from "./setup-programs.port.js";
 import type { SetupScan } from "./setup-scan.port.js";
+import type { SetupSurveyRepository } from "./setup-survey.repository.js";
 import type { SurveyPlugins } from "./survey-plugins.port.js";
 
 export type SetupDoctorReport = DoctorReport;
@@ -52,6 +53,7 @@ export interface ConfigurationPorts {
   readonly plugins: SurveyPlugins;
   readonly assistant: Assistant;
   readonly scan: SetupScan;
+  readonly surveys: SetupSurveyRepository;
   readonly keys: ConfigKeys;
   readonly keyedText: KeyedText;
   readonly keyOwners: KeyOwners;
