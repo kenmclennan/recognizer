@@ -1,10 +1,9 @@
 import type { SensorFindings } from "@recognizer/core";
 import {
-  carryMeasured as carryDuplication,
-  carryMeasured,
   DEFAULT_DUPLICATION_SETTINGS,
   DEFAULT_STRUCTURE_SETTINGS,
   Finding,
+  FindingsCarry,
   MeasuredMetrics,
   type StructureSettings,
 } from "@recognizer/core";
@@ -43,9 +42,9 @@ function stored(overrides: Partial<SensorFindings> = {}): SensorFindings {
   });
 }
 
-describe("carryDuplication", () => {
+describe("FindingsCarry duplication", () => {
   it("copies the stored duplication when commit, settings and inputs are equal", () => {
-    const carried = carryDuplication(stored(), document(), SETTINGS);
+    const carried = new FindingsCarry(SETTINGS).carried(stored(), document());
 
     expect(carried.findings.map((one) => one.id)).toEqual([
       "duplication:a",
@@ -56,10 +55,9 @@ describe("carryDuplication", () => {
   });
 
   it("copies nothing and records nothing when one module hash differs", () => {
-    const carried = carryDuplication(
+    const carried = new FindingsCarry(SETTINGS).carried(
       stored({ inputs: { "a.py": "1", "b.py": "changed" } }),
       document(),
-      SETTINGS,
     );
 
     expect(carried.findings).toEqual([]);
@@ -67,7 +65,7 @@ describe("carryDuplication", () => {
   });
 
   it("copies nothing when the settings differ", () => {
-    const carried = carryDuplication(
+    const carried = new FindingsCarry(SETTINGS).carried(
       stored({
         settings: {
           entry_points: [],
@@ -76,7 +74,6 @@ describe("carryDuplication", () => {
         },
       }),
       document(),
-      SETTINGS,
     );
 
     expect(carried.findings).toEqual([]);
@@ -84,27 +81,26 @@ describe("carryDuplication", () => {
   });
 
   it("copies nothing when the commit differs", () => {
-    const carried = carryDuplication(
+    const carried = new FindingsCarry(SETTINGS).carried(
       stored({ commit: "c0" }),
       document(),
-      SETTINGS,
     );
 
     expect(carried.findings).toEqual([]);
   });
 
   it("copies nothing when there is no stored document", () => {
-    const carried = carryDuplication(null, document(), SETTINGS);
+    const carried = new FindingsCarry(SETTINGS).carried(null, document());
 
     expect(carried.findings).toEqual([]);
     expect(carried.settings.duplication).toBeUndefined();
   });
 
   it("copies nothing while duplication is switched off", () => {
-    const carried = carryDuplication(stored(), document(), {
+    const carried = new FindingsCarry({
       ...SETTINGS,
       duplication: false,
-    });
+    }).carried(stored(), document());
 
     expect(carried.findings).toEqual([]);
   });
@@ -135,9 +131,12 @@ function storedBoth(limit: number | null = 10): SensorFindings {
   });
 }
 
-describe("carryMeasured complexity", () => {
+describe("FindingsCarry complexity", () => {
   it("carries stored complexity when commit, inputs and limit match", () => {
-    const carried = carryMeasured(storedBoth(), document(), SETTINGS);
+    const carried = new FindingsCarry(SETTINGS).carried(
+      storedBoth(),
+      document(),
+    );
 
     expect(carried.findings.map((one) => one.id)).toEqual([
       "duplication:a",
@@ -150,7 +149,10 @@ describe("carryMeasured complexity", () => {
   });
 
   it("does not carry complexity judged against another limit", () => {
-    const carried = carryMeasured(storedBoth(15), document(), SETTINGS);
+    const carried = new FindingsCarry(SETTINGS).carried(
+      storedBoth(15),
+      document(),
+    );
 
     expect(carried.findings.map((one) => one.id)).toEqual(["duplication:a"]);
     expect(new MeasuredMetrics(carried).complexityUnmeasured(SETTINGS)).toBe(
@@ -159,7 +161,10 @@ describe("carryMeasured complexity", () => {
   });
 
   it("does not carry complexity when the stored document records no limit", () => {
-    const carried = carryMeasured(storedBoth(null), document(), SETTINGS);
+    const carried = new FindingsCarry(SETTINGS).carried(
+      storedBoth(null),
+      document(),
+    );
 
     expect(carried.findings.map((one) => one.id)).toEqual(["duplication:a"]);
     expect(new MeasuredMetrics(carried).complexityUnmeasured(SETTINGS)).toBe(
@@ -169,23 +174,24 @@ describe("carryMeasured complexity", () => {
 
   it("does not carry complexity when the commit or inputs differ", () => {
     expect(
-      carryMeasured(storedBoth(), document({ commit: "c2" }), SETTINGS)
-        .findings,
+      new FindingsCarry(SETTINGS).carried(
+        storedBoth(),
+        document({ commit: "c2" }),
+      ).findings,
     ).toEqual([]);
     expect(
-      carryMeasured(
+      new FindingsCarry(SETTINGS).carried(
         storedBoth(),
         document({ inputs: { "a.py": "9" } }),
-        SETTINGS,
       ).findings,
     ).toEqual([]);
   });
 
   it("carries complexity while duplication is not carried", () => {
-    const carried = carryMeasured(storedBoth(), document(), {
+    const carried = new FindingsCarry({
       ...SETTINGS,
       duplication: { ...DEFAULT_DUPLICATION_SETTINGS, threshold: 0.5 },
-    });
+    }).carried(storedBoth(), document());
 
     expect(carried.findings.map((one) => one.id)).toEqual([
       "complexity:a.py::f",
@@ -197,7 +203,10 @@ describe("carryMeasured complexity", () => {
   });
 
   it("carries duplication while complexity is not carried", () => {
-    const carried = carryMeasured(storedBoth(15), document(), SETTINGS);
+    const carried = new FindingsCarry(SETTINGS).carried(
+      storedBoth(15),
+      document(),
+    );
 
     expect(carried.settings.duplication).toBeDefined();
     expect(new MeasuredMetrics(carried).complexityUnmeasured(SETTINGS)).toBe(
@@ -215,17 +224,17 @@ describe("carryMeasured complexity", () => {
       false,
     );
     expect(
-      carryMeasured(storedBoth(), document(), off).findings.map(
-        (one) => one.id,
-      ),
+      new FindingsCarry(off)
+        .carried(storedBoth(), document())
+        .findings.map((one) => one.id),
     ).toEqual(["duplication:a"]);
   });
 });
 
-describe("carryMeasured across sensor versions", () => {
+describe("FindingsCarry across sensor versions", () => {
   it("does not carry across sensor versions", () => {
     const fresh = document({ sensor: { name: "structure", version: "19" } });
-    const carried = carryMeasured(stored(), fresh, SETTINGS);
+    const carried = new FindingsCarry(SETTINGS).carried(stored(), fresh);
 
     expect(carried).toBe(fresh);
     expect(carried.findings).toEqual([]);
@@ -233,7 +242,7 @@ describe("carryMeasured across sensor versions", () => {
   });
 
   it("still carries when the versions are equal", () => {
-    const carried = carryMeasured(stored(), document(), SETTINGS);
+    const carried = new FindingsCarry(SETTINGS).carried(stored(), document());
 
     expect(carried.findings.length).toBe(2);
   });

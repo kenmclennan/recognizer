@@ -1,9 +1,10 @@
 import {
   DEFAULT_DUPLICATION_SETTINGS,
-  findFunctions,
+  DuplicationMeasuringService,
+  FunctionSearch,
   MODULE_MATCH_SHARE,
   MODULE_MIN_FUNCTIONS,
-  measureDuplication,
+  RepositoryRoot,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { analysisPortsOf, sayOf } from "../analysis-ports.js";
@@ -20,15 +21,12 @@ async function measure(directory: string) {
     `fixtures/duplication/extractable/${directory}`,
   );
   const parsers = await allParsers();
-  const findings = measureDuplication(
+  const findings = new DuplicationMeasuringService(
     analysisPortsOf(fake.io),
     sayOf(fake.io),
-    ROOT,
-    scans,
-    DEFAULT_DUPLICATION_SETTINGS,
     parsers,
     GRAMMAR_RULES,
-  );
+  ).measure(RepositoryRoot.of(ROOT), scans, DEFAULT_DUPLICATION_SETTINGS);
 
   return { findings, fake, parsers };
 }
@@ -39,9 +37,9 @@ function functionsIn(
 ): string[] {
   const tree = parsers.get("kotlin")?.parse(source);
 
-  return findFunctions(tree?.rootNode as never, ruleNamed("kotlin")).map(
-    (one) => one.qualified,
-  );
+  return new FunctionSearch(ruleNamed("kotlin"))
+    .in(tree?.rootNode as never)
+    .map((one) => one.qualified);
 }
 
 const ids = (findings: { id: string }[]) => findings.map((f) => f.id);

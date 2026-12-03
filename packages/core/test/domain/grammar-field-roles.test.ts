@@ -1,15 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
-  bodyOf,
   type FieldRoles,
   FunctionBody,
-  findFunctions,
+  FunctionSearch,
   type GrammarRule,
-  isTrivialShape,
-  normalise,
+  NormalisedShape,
   type SyntaxNode,
+  TrivialShape,
+  Vocabulary,
   type VocabularyRule,
-  vocabularyOf,
 } from "../../src/index.js";
 
 interface Spec {
@@ -148,9 +147,9 @@ const store = (value: Spec, fields: Record<string, number>): Spec => ({
 });
 
 function names(spec: Spec, rule: GrammarRule): string[] {
-  return findFunctions(build({ type: "file", children: [spec] }), rule).map(
-    (one) => one.qualified,
-  );
+  return new FunctionSearch(rule)
+    .in(build({ type: "file", children: [spec] }))
+    .map((one) => one.qualified);
 }
 
 interface RoleCase {
@@ -199,22 +198,20 @@ const CASES: [Role, RoleCase][] = [
     "body",
     {
       published: () =>
-        bodyOf(
+        Vocabulary.of(ruleWith(TOY_FIELDS)).bodyOf(
           build({
             type: "fn",
             fields: { inner: 0 },
             children: [{ type: "xx" }],
           }),
-          vocabularyOf(ruleWith(TOY_FIELDS)),
         )?.type ?? null,
       absent: () =>
-        bodyOf(
+        Vocabulary.of(ruleWith(without("body"))).bodyOf(
           build({
             type: "fn",
             fields: { inner: 0 },
             children: [{ type: "xx" }],
           }),
-          vocabularyOf(ruleWith(without("body"))),
         )?.type ?? null,
       expected: ["xx", null],
     },
@@ -223,22 +220,20 @@ const CASES: [Role, RoleCase][] = [
     "expression_body",
     {
       published: () =>
-        bodyOf(
+        Vocabulary.of(ruleWith(TOY_FIELDS)).bodyOf(
           build({
             type: "prop_fn",
             fields: { expr: 0 },
             children: [{ type: "arrow" }],
           }),
-          vocabularyOf(ruleWith(TOY_FIELDS)),
         )?.type ?? null,
       absent: () =>
-        bodyOf(
+        Vocabulary.of(ruleWith(without("expression_body"))).bodyOf(
           build({
             type: "prop_fn",
             fields: { expr: 0 },
             children: [{ type: "arrow" }],
           }),
-          vocabularyOf(ruleWith(without("expression_body"))),
         )?.type ?? null,
       expected: ["arrow", null],
     },
@@ -246,16 +241,15 @@ const CASES: [Role, RoleCase][] = [
   shapeCase(
     "parameters",
     (roles) =>
-      isTrivialShape(
+      new TrivialShape(Vocabulary.of(ruleWith(roles))).isSatisfiedBy(
         fnWith([store(ident("a"), { rhs: 1 })], [ident("a")]),
-        vocabularyOf(ruleWith(roles)),
       ),
     [true, false],
   ),
   shapeCase(
     "parameter_pattern",
     (roles) =>
-      isTrivialShape(
+      new TrivialShape(Vocabulary.of(ruleWith(roles))).isSatisfiedBy(
         fnWith(
           [store(ident("a"), { rhs: 1 })],
           [
@@ -266,14 +260,13 @@ const CASES: [Role, RoleCase][] = [
             },
           ],
         ),
-        vocabularyOf(ruleWith(roles)),
       ),
     [true, false],
   ),
   shapeCase(
     "arguments",
     (roles) =>
-      isTrivialShape(
+      new TrivialShape(Vocabulary.of(ruleWith(roles))).isSatisfiedBy(
         fnWith([
           {
             type: "give",
@@ -289,14 +282,13 @@ const CASES: [Role, RoleCase][] = [
             ],
           },
         ]),
-        vocabularyOf(ruleWith(roles)),
       ),
     [false, true],
   ),
   shapeCase(
     "callee",
     (roles) =>
-      isTrivialShape(
+      new TrivialShape(Vocabulary.of(ruleWith(roles))).isSatisfiedBy(
         fnWith([
           {
             type: "give",
@@ -309,7 +301,6 @@ const CASES: [Role, RoleCase][] = [
             ],
           },
         ]),
-        vocabularyOf(ruleWith(roles)),
       ),
     [true, false],
   ),
@@ -352,9 +343,8 @@ const CASES: [Role, RoleCase][] = [
   shapeCase(
     "assigned_value",
     (roles) =>
-      isTrivialShape(
+      new TrivialShape(Vocabulary.of(ruleWith(roles))).isSatisfiedBy(
         fnWith([store(ident("a"), { rhs: 1 })], [ident("a")]),
-        vocabularyOf(ruleWith(roles)),
       ),
     [true, false],
   ),
@@ -369,7 +359,7 @@ const CASES: [Role, RoleCase][] = [
   shapeCase(
     "initialiser_list",
     (roles) =>
-      isTrivialShape(
+      new TrivialShape(Vocabulary.of(ruleWith(roles))).isSatisfiedBy(
         fnWith(
           [
             {
@@ -382,14 +372,13 @@ const CASES: [Role, RoleCase][] = [
           ],
           [ident("a")],
         ),
-        vocabularyOf(ruleWith(roles)),
       ),
     [true, false],
   ),
   shapeCase(
     "initialiser_value",
     (roles) =>
-      isTrivialShape(
+      new TrivialShape(Vocabulary.of(ruleWith(roles))).isSatisfiedBy(
         fnWith(
           [
             {
@@ -411,7 +400,6 @@ const CASES: [Role, RoleCase][] = [
           ],
           [ident("a")],
         ),
-        vocabularyOf(ruleWith(roles)),
       ),
     [true, false],
   ),
@@ -438,7 +426,8 @@ describe("field roles", () => {
     };
     const text = (roles: FieldRoles) =>
       JSON.stringify(
-        normalise(build(call), new Set(), vocabularyOf(ruleWith(roles))),
+        NormalisedShape.of(build(call), Vocabulary.of(ruleWith(roles)))?.tree ??
+          null,
       );
 
     expect(text(TOY_FIELDS)).toContain("second");
@@ -454,7 +443,7 @@ describe("field roles", () => {
     };
 
     expect(
-      findFunctions(build(both), rule).map((one) => one.qualified),
+      new FunctionSearch(rule).in(build(both)).map((one) => one.qualified),
     ).toEqual(["run"]);
   });
 });
@@ -466,15 +455,14 @@ describe("assignment operators", () => {
     children: [ident("lhs"), { type: "op", text: operator }, ident("a")],
   });
   const stores = (statement: Spec, operators: string[]) =>
-    isTrivialShape(
-      fnWith([statement], [ident("a")]),
-      vocabularyOf(
+    new TrivialShape(
+      Vocabulary.of(
         ruleWith(TOY_FIELDS, {
           assignment_operators: operators,
           positional_assignment_types: ["set"],
         }),
       ),
-    );
+    ).isSatisfiedBy(fnWith([statement], [ident("a")]));
 
   it("an assignment operator in the list is a store", () => {
     expect(stores(assign("=", { oper: 1, rhs: 2 }), ["="])).toBe(true);
@@ -493,9 +481,9 @@ describe("assignment operators", () => {
   });
 });
 
-describe("vocabularyOf", () => {
+describe("Vocabulary.of", () => {
   it("compiles absent roles to null and operators to an empty set", () => {
-    const empty = vocabularyOf({ ...TOY, vocabulary: {} });
+    const empty = Vocabulary.of({ ...TOY, vocabulary: {} });
 
     expect(Object.keys(empty.fields).sort()).toEqual([...ROLES].sort());
     expect(Object.values(empty.fields).every((value) => value === null)).toBe(
@@ -505,7 +493,7 @@ describe("vocabularyOf", () => {
   });
 
   it("carries the published roles and operators", () => {
-    const compiled = vocabularyOf(ruleWith(TOY_FIELDS));
+    const compiled = Vocabulary.of(ruleWith(TOY_FIELDS));
 
     expect(compiled.fields).toEqual(TOY_FIELDS);
     expect([...compiled.assignmentOperators]).toEqual(["="]);

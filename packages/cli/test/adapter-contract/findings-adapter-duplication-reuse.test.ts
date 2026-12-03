@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import {
   DEFAULT_DUPLICATION_SETTINGS,
+  DuplicationMeasuringService,
   type DuplicationSettings,
   type GrammarRule,
-  measureDuplication,
   Repository,
   RepositoryRoot,
 } from "@recognizer/core";
@@ -37,14 +37,15 @@ async function measure(
   settings: DuplicationSettings = DEFAULT_DUPLICATION_SETTINGS,
   rules: GrammarRule[] = GRAMMAR_RULES,
 ) {
-  return measureDuplication(
+  return new DuplicationMeasuringService(
     analysisPortsOf(setup.fake.io),
     sayOf(setup.fake.io),
-    ROOT,
-    hashed(setup.scans, setup.fake),
-    settings,
     await allParsers(),
     rules,
+  ).measure(
+    RepositoryRoot.of(ROOT),
+    hashed(setup.scans, setup.fake),
+    settings,
     true,
   );
 }

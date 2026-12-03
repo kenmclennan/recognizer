@@ -2,12 +2,13 @@ import { beforeAll, describe, expect, it } from "vitest";
 import {
   DEFAULT_STRUCTURE_SETTINGS,
   type Finding,
+  GrammarCatalogue,
   type GrammarRule,
-  grammarFor,
   Member,
   ModuleSource,
   type Parsers,
   runStructureAnalysis,
+  SourceFileName,
   type StructureSettings,
 } from "../../src/index.js";
 import {
@@ -187,7 +188,9 @@ describe("the structural analysis overlay", () => {
     const path = "app/pricing.py";
     const source = readFixture(`fixtures/duplication/sample/${path}`);
     const { overlay } = sense({ [path]: source });
-    const rule = grammarFor(path, GRAMMAR_RULES) as GrammarRule;
+    const rule = new GrammarCatalogue(GRAMMAR_RULES).ruleFor(
+      new SourceFileName(path),
+    ) as GrammarRule;
     const functions = new ModuleSource(path, source, rule).functions(parsers);
 
     expect(functions.length).toBeGreaterThan(0);

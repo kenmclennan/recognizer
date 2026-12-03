@@ -1,9 +1,10 @@
 import {
   functionLengths,
-  grammarFor,
+  GrammarCatalogue,
   LanguageBehaviour,
   measureStructure,
   type SensorFindings,
+  SourceFileName,
   UnitCache,
   type UnmeasuredPart,
 } from "@recognizer/core";
@@ -39,10 +40,11 @@ export async function measure(
 ): Promise<Measured> {
   const { repository, policy } = loadStructureInputs(root);
   const rules = new GrammarRulesAdapter(installedScannerPlugins).rules();
+  const catalogue = new GrammarCatalogue(rules);
   const wanted = [
     ...new Set(
       repository.files.flatMap((file) => {
-        const rule = grammarFor(file.path, rules);
+        const rule = catalogue.ruleFor(new SourceFileName(file.path));
 
         return rule === null ? [] : [rule.name];
       }),

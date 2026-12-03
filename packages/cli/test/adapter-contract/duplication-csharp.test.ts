@@ -1,6 +1,7 @@
 import {
   DEFAULT_DUPLICATION_SETTINGS,
-  measureDuplication,
+  DuplicationMeasuringService,
+  RepositoryRoot,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { analysisPortsOf, sayOf } from "../analysis-ports.js";
@@ -21,15 +22,12 @@ describe("duplication", () => {
       const { fake, scans } = measuredFixture(
         "fixtures/duplication/corpus/csharp",
       );
-      const findings = measureDuplication(
+      const findings = new DuplicationMeasuringService(
         analysisPortsOf(fake.io),
         sayOf(fake.io),
-        ROOT,
-        scans,
-        DEFAULT_DUPLICATION_SETTINGS,
         await allParsers(),
         GRAMMAR_RULES,
-      );
+      ).measure(RepositoryRoot.of(ROOT), scans, DEFAULT_DUPLICATION_SETTINGS);
 
       expect(findings).toHaveLength(7);
     } finally {

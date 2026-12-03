@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
-  bodyOf,
-  findFunctions,
+  FunctionSearch,
   type GrammarRule,
-  isTrivialShape,
-  normalise,
+  NormalisedShape,
   type SyntaxNode,
+  TrivialShape,
+  Vocabulary,
   type VocabularyRule,
-  vocabularyOf,
 } from "../../src/index.js";
 
 interface Spec {
@@ -121,7 +120,7 @@ const TOY: GrammarRule = {
 };
 
 function vocabulary(extra: VocabularyRule = {}) {
-  return vocabularyOf({
+  return Vocabulary.of({
     ...TOY,
     vocabulary: { ...TOY_VOCABULARY, ...extra },
   });
@@ -130,24 +129,24 @@ function vocabulary(extra: VocabularyRule = {}) {
 const ident = (text: string): Spec => ({ type: "ident", text });
 
 function normalised(spec: Spec, extra: VocabularyRule = {}) {
-  return normalise(build(spec), new Set(), vocabulary(extra));
+  return NormalisedShape.of(build(spec), vocabulary(extra))?.tree ?? null;
 }
 
 function qualified(scope: Spec, rule: GrammarRule = TOY): string[] {
-  return findFunctions(build({ type: "file", children: [scope] }), rule).map(
-    (one) => one.qualified,
-  );
+  return new FunctionSearch(rule)
+    .in(build({ type: "file", children: [scope] }))
+    .map((one) => one.qualified);
 }
 
-describe("vocabularyOf", () => {
+describe("Vocabulary.of", () => {
   it("memoises on the rule object", () => {
     const rule = { ...TOY };
 
-    expect(vocabularyOf(rule)).toBe(vocabularyOf(rule));
+    expect(Vocabulary.of(rule)).toBe(Vocabulary.of(rule));
   });
 
   it("compiles absent roles to empty sets", () => {
-    const empty = vocabularyOf({ ...TOY, vocabulary: null });
+    const empty = Vocabulary.of({ ...TOY, vocabulary: null });
 
     expect(empty.literalTypes.size).toBe(0);
     expect(empty.commentMarkers).toEqual([]);
@@ -155,7 +154,7 @@ describe("vocabularyOf", () => {
   });
 });
 
-describe("normalise reads the vocabulary", () => {
+describe("NormalisedShape reads the vocabulary", () => {
   it("a marker drops a comment", () => {
     expect(
       normalised({
@@ -252,11 +251,10 @@ describe("normalise reads the vocabulary", () => {
     };
 
     expect(
-      normalise(
+      NormalisedShape.of(
         build(spec),
-        new Set(),
-        vocabularyOf({ ...TOY, vocabulary: null }),
-      ),
+        Vocabulary.of({ ...TOY, vocabulary: null }),
+      )?.tree ?? null,
     ).toEqual([
       "fn",
       [
@@ -386,9 +384,8 @@ const selfDot = (field: string): Spec => ({
 describe("shapes read the vocabulary", () => {
   it("an accessor goes through member types, subscript types and calls with atom arguments", () => {
     const shape = (expression: Spec) =>
-      isTrivialShape(
+      new TrivialShape(vocabulary()).isSatisfiedBy(
         fnWith([{ type: "give", children: [expression] }]),
-        vocabulary(),
       );
 
     expect(shape(selfDot("a"))).toBe(true);
@@ -420,18 +417,16 @@ describe("shapes read the vocabulary", () => {
 
   it("a return keyword makes a jump an accessor", () => {
     expect(
-      isTrivialShape(
+      new TrivialShape(vocabulary()).isSatisfiedBy(
         fnWith([{ type: "jmp", text: "give it", children: [selfDot("a")] }]),
-        vocabulary(),
       ),
     ).toBe(true);
   });
 
   it("a jump that is not a return is not an accessor", () => {
     expect(
-      isTrivialShape(
+      new TrivialShape(vocabulary()).isSatisfiedBy(
         fnWith([{ type: "jmp", text: "stop it", children: [selfDot("a")] }]),
-        vocabulary(),
       ),
     ).toBe(false);
   });
@@ -443,7 +438,7 @@ describe("shapes read the vocabulary", () => {
       fields: type === "set" ? { right: 2 } : {},
     });
     const shape = (statement: Spec) =>
-      isTrivialShape(fnWith([statement], ["a"]), vocabulary());
+      new TrivialShape(vocabulary()).isSatisfiedBy(fnWith([statement], ["a"]));
 
     expect(shape(assign("set", "=", ident("a")))).toBe(true);
     expect(shape(assign("set", "=", ident("other")))).toBe(false);
@@ -457,11 +452,15 @@ describe("shapes read the vocabulary", () => {
       children: [ident("lhs"), { type: "op", text: operator }, ident("a")],
     });
 
-    expect(isTrivialShape(fnWith([positional("=")], ["a"]), vocabulary())).toBe(
-      true,
-    );
     expect(
-      isTrivialShape(fnWith([positional("+=")], ["a"]), vocabulary()),
+      new TrivialShape(vocabulary()).isSatisfiedBy(
+        fnWith([positional("=")], ["a"]),
+      ),
+    ).toBe(true);
+    expect(
+      new TrivialShape(vocabulary()).isSatisfiedBy(
+        fnWith([positional("+=")], ["a"]),
+      ),
     ).toBe(false);
   });
 
@@ -473,21 +472,18 @@ describe("shapes read the vocabulary", () => {
     });
 
     expect(
-      isTrivialShape(
+      new TrivialShape(vocabulary()).isSatisfiedBy(
         fnWith([literal([{ type: "short", text: "a" }])], ["a"]),
-        vocabulary(),
       ),
     ).toBe(true);
     expect(
-      isTrivialShape(
+      new TrivialShape(vocabulary()).isSatisfiedBy(
         fnWith([literal([{ type: "short", text: "b" }])], ["a"]),
-        vocabulary(),
       ),
     ).toBe(false);
     expect(
-      isTrivialShape(
+      new TrivialShape(vocabulary()).isSatisfiedBy(
         fnWith([literal([{ type: "other", text: "a" }])], ["a"]),
-        vocabulary(),
       ),
     ).toBe(false);
   });
@@ -501,10 +497,14 @@ describe("shapes read the vocabulary", () => {
     };
 
     expect(
-      isTrivialShape(fnWith([docstring, store], ["a"]), vocabulary()),
+      new TrivialShape(vocabulary()).isSatisfiedBy(
+        fnWith([docstring, store], ["a"]),
+      ),
     ).toBe(true);
     expect(
-      isTrivialShape(fnWith([docstring, store], ["a"], "plain"), vocabulary()),
+      new TrivialShape(vocabulary()).isSatisfiedBy(
+        fnWith([docstring, store], ["a"], "plain"),
+      ),
     ).toBe(false);
   });
 
@@ -515,23 +515,20 @@ describe("shapes read the vocabulary", () => {
       children: [{ type: "arrow", children: [selfDot("a")] }],
     });
 
-    expect(bodyOf(member, vocabulary())?.type).toBe("arrow");
-    expect(isTrivialShape(member, vocabulary())).toBe(true);
-    expect(
-      bodyOf(member, vocabulary({ expression_body_types: [] })),
-    ).toBeNull();
+    expect(vocabulary().bodyOf(member)?.type).toBe("arrow");
+    expect(new TrivialShape(vocabulary()).isSatisfiedBy(member)).toBe(true);
+    expect(vocabulary({ expression_body_types: [] }).bodyOf(member)).toBeNull();
   });
 
   it("a non-leaf self type ends a lookup chain", () => {
     const shape = (head: Spec) =>
-      isTrivialShape(
+      new TrivialShape(vocabulary()).isSatisfiedBy(
         fnWith([
           {
             type: "give",
             children: [{ type: "dot", children: [head, ident("a")] }],
           },
         ]),
-        vocabulary(),
       );
 
     expect(shape({ type: "me", children: [{ type: "k" }] })).toBe(true);
@@ -540,7 +537,7 @@ describe("shapes read the vocabulary", () => {
 
   it("a self reference by text is an atom", () => {
     expect(
-      isTrivialShape(
+      new TrivialShape(vocabulary()).isSatisfiedBy(
         fnWith([
           {
             type: "give",
@@ -552,7 +549,6 @@ describe("shapes read the vocabulary", () => {
             ],
           },
         ]),
-        vocabulary(),
       ),
     ).toBe(true);
   });

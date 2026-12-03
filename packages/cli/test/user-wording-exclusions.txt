@@ -82,7 +82,7 @@ packages/core/src/domain/analysis/coupling-metrics.value-object.ts|module|kind v
 packages/core/src/domain/plugins/installed-sensors.value-object.ts|module|kind value or code-level key of a scan, selection or record: a contract, not wording
 packages/cli/src/adapters/git/git-historical-scan-adapter.ts|the scan found no modules at |failure reason moved unchanged from the app, which shows it as written: the app's behaviour is not reworded
 packages/core/src/domain/visualisation/view.entity.ts|module|kind value or code-level key of a scan, selection or record: a contract, not wording
-packages/core/src/domain/analysis/duplication/findings.ts|duplication:modules:|finding id prefix the README documents: a contract, not wording
+packages/core/src/domain/analysis/duplication/duplication-findings.value-object.ts|duplication:modules:|finding id prefix the README documents: a contract, not wording
 packages/core/src/domain/principles.ts|On the Criteria To Be Used in Decomposing Systems into Modules|quoted work title
 docs/principles.md|| `unused_exports` | Information hiding | David Parnas, "On the Criteria To Be Used in Decomposing Systems into Modules", 1972 | the exported members no other file imports | nothing ||quoted work title
 docs/principles.md|| `private_imports` | Information hiding, with PEP 8's definition of private (a leading underscore) | David Parnas, "On the Criteria To Be Used in Decomposing Systems into Modules", 1972 | the private names a Python file imports from other files | nothing ||quoted work title

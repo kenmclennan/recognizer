@@ -1,5 +1,4 @@
 packages/core/src/application/analysis/long-function-findings.ts: not inside a use-case folder
-packages/core/src/application/analysis/measure-duplication.ts: not inside a use-case folder
 packages/core/src/application/analysis/measure-folders.ts: not inside a use-case folder
 packages/core/src/application/analysis/measure-modules.ts: not inside a use-case folder
 packages/core/src/application/analysis/orphan-findings.ts: not inside a use-case folder

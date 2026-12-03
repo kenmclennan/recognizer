@@ -1,15 +1,14 @@
 import {
-  bodyOf,
-  countNodes,
   DEFAULT_DUPLICATION_SETTINGS,
+  DuplicationMeasuringService,
   type DuplicationSettings,
-  findFunctions,
-  fingerprints,
+  FunctionSearch,
   type Grammar,
-  measureDuplication,
-  normalise,
+  NormalisedShape,
   type Repository,
-  vocabularyOf,
+  RepositoryRoot,
+  Subtree,
+  Vocabulary,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { DigestAdapter } from "../../src/adapters/system/digest-adapter.js";
@@ -59,15 +58,15 @@ async function find(
   scans?: Repository,
 ) {
   const { fake, scans: listed } = measuredSources(files);
-  const findings = measureDuplication(
+  const findings = new DuplicationMeasuringService(
     analysisPortsOf(fake.io),
     sayOf(fake.io),
-    ROOT,
-    scans ?? listed,
-    { ...DEFAULT_DUPLICATION_SETTINGS, ...overrides },
     await allParsers(),
     GRAMMAR_RULES,
-  );
+  ).measure(RepositoryRoot.of(ROOT), scans ?? listed, {
+    ...DEFAULT_DUPLICATION_SETTINGS,
+    ...overrides,
+  });
 
   return { findings, err: fake.err() };
 }
@@ -140,10 +139,12 @@ describe("the size gates", () => {
   it("gives a finding at exactly the node count of the function body and none one above", async () => {
     const parsers = await allParsers();
     const tree = parsers.get("python")?.parse(BODY("f"));
-    const [first] = findFunctions(tree?.rootNode as never, ruleNamed("python"));
-    const nodes = countNodes(
-      bodyOf(first!.node, vocabularyOf(ruleNamed("python"))) as never,
+    const [first] = new FunctionSearch(ruleNamed("python")).in(
+      tree?.rootNode as never,
     );
+    const nodes = new Subtree(
+      Vocabulary.of(ruleNamed("python")).bodyOf(first!.node) as never,
+    ).size();
     const files = { "a.py": BODY("f"), "b.py": BODY("g") };
 
     expect((await find(files, { min_nodes: nodes })).findings).toHaveLength(1);
@@ -358,21 +359,25 @@ const CASES: [Grammar, string, string][] = [
 async function prints(grammar: Grammar, source: string): Promise<string> {
   const parsers = await allParsers();
   const tree = parsers.get(grammar)?.parse(source);
-  const found = findFunctions(tree?.rootNode as never, ruleNamed(grammar));
+  const found = new FunctionSearch(ruleNamed(grammar)).in(
+    tree?.rootNode as never,
+  );
   const first = found[0]!;
 
   expect(first).toBeDefined();
   expect((first.node as { hasError: boolean }).hasError).toBe(false);
 
-  const normalised = normalise(
-    first.node,
-    new Set(),
-    vocabularyOf(ruleNamed(grammar)),
-  );
+  const normalised =
+    NormalisedShape.of(first.node, Vocabulary.of(ruleNamed(grammar)))?.tree ??
+    null;
 
   expect(normalised).not.toBeNull();
 
-  return [...fingerprints(normalised as never, new DigestAdapter().sha1Prefix)]
+  return [
+    ...new NormalisedShape(normalised as never).fingerprints(
+      new DigestAdapter().sha1Prefix,
+    ),
+  ]
     .sort()
     .join("|");
 }

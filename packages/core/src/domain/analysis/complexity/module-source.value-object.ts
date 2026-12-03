@@ -1,7 +1,10 @@
-import { findFunctions } from "../duplication/functions.js";
-import type { Grammar, GrammarRule } from "../duplication/grammars.js";
-import { assignIdentities } from "../duplication/identity.js";
-import type { SyntaxParser } from "../duplication/syntax.js";
+import { FunctionSearch } from "../duplication/found-function.value-object.js";
+import { FunctionIdentities } from "../duplication/function-identities.value-object.js";
+import type {
+  Grammar,
+  GrammarRule,
+} from "../duplication/grammar-rule.value-object.js";
+import type { SyntaxParser } from "../duplication/syntax.port.js";
 import { FunctionBody } from "./function-body.value-object.js";
 import { MeasuredFunction } from "./measured-function.value-object.js";
 
@@ -28,11 +31,11 @@ export class ModuleSource {
     }
 
     try {
-      const found = findFunctions(tree.rootNode, this.rule).filter(
-        (one) => !one.node.hasError,
-      );
+      const found = new FunctionSearch(this.rule)
+        .in(tree.rootNode)
+        .filter((one) => !one.node.hasError);
       const ids = new Set(found.map((one) => one.node.id));
-      const identities = assignIdentities(
+      const identities = new FunctionIdentities(
         found.map(
           (one) =>
             [
@@ -41,7 +44,7 @@ export class ModuleSource {
               one.node.startPosition.row + 1,
             ] as const,
         ),
-      );
+      ).all();
 
       return found.map((one, index) => {
         const excluded = new Set(ids);

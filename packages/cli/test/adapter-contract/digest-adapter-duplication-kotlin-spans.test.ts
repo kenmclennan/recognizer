@@ -1,10 +1,10 @@
 import {
-  comparedSpan,
+  ComparedSpan,
   DEFAULT_DUPLICATION_SETTINGS,
-  findFunctions,
-  findingsForUnits,
-  unitsInSource,
-  withIdentities,
+  DuplicationFindings,
+  DuplicationUnit,
+  FunctionSearch,
+  FunctionUnits,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { DigestAdapter } from "../../src/adapters/system/digest-adapter.js";
@@ -15,30 +15,37 @@ const SETTINGS = DEFAULT_DUPLICATION_SETTINGS;
 async function unitsOf(source: string, settings = SETTINGS) {
   const parsers = await allParsers();
 
-  return withIdentities(
-    unitsInSource(
-      "m",
-      "m.kt",
-      source,
-      ruleNamed("kotlin"),
-      parsers,
-      settings,
-      new DigestAdapter().sha1Prefix,
-    ),
-  );
+  const rule = ruleNamed("kotlin");
+  const tree = parsers.get(rule.name)?.parse(source);
+
+  if (tree === undefined || tree === null) {
+    throw new Error("the kotlin parser is not loaded");
+  }
+
+  try {
+    return DuplicationUnit.identified(
+      new FunctionUnits(rule, settings, new DigestAdapter().sha1Prefix).in(
+        "m",
+        tree.rootNode,
+      ),
+    );
+  } finally {
+    tree.delete();
+  }
 }
 
 async function summaries(source: string) {
-  return findingsForUnits(await unitsOf(source), SETTINGS).map(
-    (finding) => finding.summary,
-  );
+  return new DuplicationFindings(await unitsOf(source), SETTINGS)
+    .all()
+    .map((finding) => finding.summary);
 }
 
 async function functionCount(source: string) {
   const parsers = await allParsers();
   const tree = parsers.get("kotlin")?.parse(source);
 
-  return findFunctions(tree?.rootNode as never, ruleNamed("kotlin")).length;
+  return new FunctionSearch(ruleNamed("kotlin")).in(tree?.rootNode as never)
+    .length;
 }
 
 function endpoint(name: string, role: string, annotation: string) {
@@ -104,11 +111,14 @@ function wrap(statements: string) {
 async function spanOf(source: string) {
   const parsers = await allParsers();
   const tree = parsers.get("kotlin")?.parse(source);
-  const found = findFunctions(tree?.rootNode as never, ruleNamed("kotlin"))[0];
+  const found = new FunctionSearch(ruleNamed("kotlin")).in(
+    tree?.rootNode as never,
+  )[0];
 
-  return comparedSpan(found?.node as never, ruleNamed("kotlin")) as NonNullable<
-    ReturnType<typeof comparedSpan>
-  >;
+  return ComparedSpan.of(
+    found?.node as never,
+    ruleNamed("kotlin"),
+  ) as ComparedSpan;
 }
 
 function copied(lock: string) {
@@ -223,7 +233,10 @@ ${Array.from({ length: inner }, (_, i) => `        val v${i} = compute(a, ${i}, 
     }
 `;
     const source = `class D {\n${copied("lockA").replace("flockA", "a")}\n${plain.replace("fplain", "b")}}\n`;
-    const findings = findingsForUnits(await unitsOf(source), SETTINGS);
+    const findings = new DuplicationFindings(
+      await unitsOf(source),
+      SETTINGS,
+    ).all();
 
     expect(findings.length).toBe(1);
 

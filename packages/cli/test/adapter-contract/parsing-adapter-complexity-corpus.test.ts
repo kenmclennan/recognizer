@@ -4,10 +4,11 @@ import {
   ComplexityLimit,
   ComplexityScope,
   DEFAULT_STRUCTURE_SETTINGS,
-  grammarFor,
+  GrammarCatalogue,
   ModuleSource,
   type Parsers,
   RepositoryRoot,
+  SourceFileName,
 } from "@recognizer/core";
 import { beforeAll, describe, expect, it } from "vitest";
 import { analysisPortsOf, sayOf } from "../analysis-ports.js";
@@ -44,7 +45,10 @@ function sourcesUnder(base: string): Record<string, string> {
   const texts: Record<string, string> = {};
 
   for (const file of filesUnder(base)) {
-    if (grammarFor(file, GRAMMAR_RULES) !== null) {
+    if (
+      new GrammarCatalogue(GRAMMAR_RULES).ruleFor(new SourceFileName(file)) !==
+      null
+    ) {
       texts[relative(base, file).split("\\").join("/")] = readFileSync(
         file,
         "utf8",
@@ -71,7 +75,9 @@ describe("the count against the C.R.A.P. corpus", () => {
     const counted = new Map<string, number>();
 
     for (const [module, text] of Object.entries(texts)) {
-      const rule = grammarFor(module, GRAMMAR_RULES);
+      const rule = new GrammarCatalogue(GRAMMAR_RULES).ruleFor(
+        new SourceFileName(module),
+      );
 
       if (rule === null) {
         continue;

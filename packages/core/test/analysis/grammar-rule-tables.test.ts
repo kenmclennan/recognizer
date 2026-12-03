@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  comparedSpan,
+  ComparedSpan,
   FunctionBody,
-  findFunctions,
+  FunctionSearch,
   type GrammarRule,
   type SpanRule,
   type SyntaxNode,
@@ -123,9 +123,9 @@ describe("function finding driven by a rule", () => {
       ],
     });
 
-    expect(findFunctions(root, TOY).map((one) => one.qualified)).toEqual([
-      "Box.open",
-    ]);
+    expect(
+      new FunctionSearch(TOY).in(root).map((one) => one.qualified),
+    ).toEqual(["Box.open"]);
   });
 
   it("never looks up a bound name when the rule lists no bound function types", () => {
@@ -135,13 +135,15 @@ describe("function finding driven by a rule", () => {
     };
 
     expect(
-      findFunctions(build(bound), TOY).map((one) => one.qualified),
+      new FunctionSearch(TOY).in(build(bound)).map((one) => one.qualified),
     ).toEqual(["named"]);
     expect(
-      findFunctions(build(bound), {
+      new FunctionSearch({
         ...TOY,
         bound_function_types: ["arrow_function"],
-      }).map((one) => one.qualified),
+      })
+        .in(build(bound))
+        .map((one) => one.qualified),
     ).toEqual(["named"]);
   });
 });
@@ -181,10 +183,12 @@ describe("complexity driven by a rule", () => {
 
 describe("function naming rules", () => {
   const named = (rule: GrammarRule["function_names"][number], spec: Spec) =>
-    findFunctions(build({ type: "toy_file", children: [spec] }), {
+    new FunctionSearch({
       ...TOY,
       function_names: [rule],
-    }).map((one) => one.qualified);
+    })
+      .in(build({ type: "toy_file", children: [spec] }))
+      .map((one) => one.qualified);
 
   it("a function type with no naming rule keeps the shared name", () => {
     expect(
@@ -304,7 +308,7 @@ function withBody(body: Spec): SyntaxNode {
 describe("span rules", () => {
   it("a grammar with no span compares its body", () => {
     const fn = withBody(statements({ type: "a" }));
-    const span = comparedSpan(fn, TOY);
+    const span = ComparedSpan.of(fn, TOY);
 
     expect(span?.node).toBe(fn.childForFieldName("body"));
   });
@@ -312,7 +316,7 @@ describe("span rules", () => {
   it("a span rule unwraps a sole scope call once and stops", () => {
     const inner = statements({ type: "a" }, { type: "b" });
     const fn = withBody(statements(wrapped(inner)));
-    const span = comparedSpan(fn, { ...TOY, span: TOY_SPAN });
+    const span = ComparedSpan.of(fn, { ...TOY, span: TOY_SPAN });
 
     expect(span?.node.type).toBe("stmts");
     expect(span?.node.children.map((one) => one?.type)).toEqual(["a", "b"]);
@@ -321,7 +325,7 @@ describe("span rules", () => {
   it("nested scope calls unwrap to the inner statements", () => {
     const inner = statements({ type: "a" });
     const fn = withBody(statements(wrapped(statements(wrapped(inner)))));
-    const span = comparedSpan(fn, { ...TOY, span: TOY_SPAN });
+    const span = ComparedSpan.of(fn, { ...TOY, span: TOY_SPAN });
 
     expect(span?.node.children.map((one) => one?.type)).toEqual(["a"]);
   });
