@@ -6,7 +6,6 @@ packages/cli/test/app-no-scan-stream.test.ts
 packages/cli/test/app-reads-no-findings-file.test.ts
 packages/cli/test/cache-ignore.test.ts
 packages/cli/test/ceiling-run.test.ts
-packages/cli/test/cli.test.ts
 packages/cli/test/scan-translator-committed-scans.test.ts
 packages/cli/test/describe-command.test.ts
 packages/cli/test/describe-concurrent.test.ts
