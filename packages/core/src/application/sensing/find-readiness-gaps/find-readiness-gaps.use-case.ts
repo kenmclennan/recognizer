@@ -17,7 +17,7 @@ export class FindReadinessGapsUseCase implements FindReadinessGaps {
     >,
   ) {}
 
-  find({ root, commit, sensors, limits }: ReadinessInput): Gap[] {
+  find({ root, commit, sensors, limits, languages }: ReadinessInput): Gap[] {
     if (commit === null) {
       return [];
     }
@@ -26,7 +26,7 @@ export class FindReadinessGapsUseCase implements FindReadinessGaps {
       .map((fields) =>
         new Sensor(fields).report(
           root,
-          {},
+          { languages },
           (command) => this.sensors.readManifest(limits, command),
           (words, options) => this.sensors.runCheck(words, options),
           (text) => this.sensors.parseCheck(text),

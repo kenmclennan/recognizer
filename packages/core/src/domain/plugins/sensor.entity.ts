@@ -1,3 +1,4 @@
+import { DetectedLanguages } from "../scanning/detected-languages.value-object.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
 import type { DocumentParser } from "./document-validators.port.js";
 import type { ManifestCommandReader } from "./installed-sensors.value-object.js";
@@ -44,6 +45,11 @@ export class Sensor {
     return {
       cwd: root.value,
       ...(options.run === true ? {} : { timeoutMs: CHECK_TIMEOUT_MS }),
+      ...(options.languages === undefined
+        ? {}
+        : {
+            env: DetectedLanguages.of(options.languages).checkEnvironment(),
+          }),
     };
   }
 

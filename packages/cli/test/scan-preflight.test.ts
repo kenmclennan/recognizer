@@ -312,6 +312,21 @@ describe("scan preflight: the project stage", () => {
     }
   });
 
+  it("tells each ticked sensor's check the detected languages in RECOGNIZER_LANGUAGES", async () => {
+    const { code, fake } = await scan(setup(""), "--sense", "mutation,crap");
+    const checks = fake.calls.filter(
+      (call) =>
+        call.command.startsWith("recognizer-sense-") &&
+        call.args[0] === "check",
+    );
+
+    expect(code).toBe(0);
+    expect(checks.map((call) => call.env)).toEqual([
+      { RECOGNIZER_LANGUAGES: "python" },
+      { RECOGNIZER_LANGUAGES: "python" },
+    ]);
+  });
+
   it("ignores a note a check prints, so it never blocks the scan", async () => {
     const note = {
       code: "coverage-partial",

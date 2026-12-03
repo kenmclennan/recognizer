@@ -9,6 +9,7 @@ import {
   validateFindings,
 } from "recognizer/sensor-library";
 import { CompositionRoot } from "./composition-root.js";
+import { JudgedScanners } from "./domain/judged-scanners.value-object.js";
 import { ScannerGrammars } from "./domain/scanner-grammars.value-object.js";
 import {
   manifestText,
@@ -222,8 +223,11 @@ async function main(args: string[]): Promise<number> {
   }
 
   if (verb === "check") {
-    const gaps = [...installedScannerPlugins()]
-      .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+    const gaps = JudgedScanners.of(
+      process.env.RECOGNIZER_LANGUAGES,
+      installedScannerPlugins(),
+    )
+      .scanners()
       .flatMap((scanner) => new ScannerGrammars(scanner).gaps());
 
     process.stdout.write(`${JSON.stringify({ gaps, notes: [] })}\n`);

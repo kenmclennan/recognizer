@@ -100,61 +100,95 @@ describe("ScannerGrammars", () => {
   });
 });
 
+const checkAgainstAcme = (languages?: string) => {
+  const directory = makeTempDir("structure-check-");
+  const registry = join(directory, "registry");
+  const scanner = join(directory, "recognizer-scan-acme");
+  const manifest = JSON.stringify(
+    withGrammars([
+      {
+        name: "acme-grammar",
+        extensions: [".acme"],
+        function_types: [],
+        scope_types: [],
+        branch_types: [],
+        boolean_operators: [],
+        bound_function_types: [],
+      },
+    ]),
+  );
+  const { RECOGNIZER_LANGUAGES: _inherited, ...inherited } = process.env;
+
+  mkdirSync(registry);
+  writeFileSync(
+    scanner,
+    `#!/bin/sh\ncat <<'RECOGNIZER_EOF'\n${manifest}\nRECOGNIZER_EOF\n`,
+  );
+  chmodSync(scanner, 0o755);
+  writeFileSync(
+    join(registry, "scanner-acme.json"),
+    `${JSON.stringify({
+      registration_version: 1,
+      kind: "scanner",
+      name: "acme",
+      command: [scanner],
+      manifest: [scanner, "manifest"],
+      source: "user",
+    })}\n`,
+  );
+
+  const checked = spawnSync(
+    process.execPath,
+    [BIN, "check", "--repository", directory],
+    {
+      encoding: "utf8",
+      env: {
+        ...inherited,
+        RECOGNIZER_PLUGIN_DIRS: `:${registry}`,
+        ...(languages === undefined ? {} : { RECOGNIZER_LANGUAGES: languages }),
+      },
+    },
+  );
+
+  return {
+    status: checked.status,
+    gaps: (
+      JSON.parse(checked.stdout) as {
+        gaps: { code: string; line: string }[];
+      }
+    ).gaps,
+  };
+};
+
 describe("the check verb", () => {
   it("reports an installed scanner's grammar with no vocabulary as a gap", () => {
-    const directory = makeTempDir("structure-check-");
-    const registry = join(directory, "registry");
-    const scanner = join(directory, "recognizer-scan-acme");
-    const manifest = JSON.stringify(
-      withGrammars([
-        {
-          name: "acme-grammar",
-          extensions: [".acme"],
-          function_types: [],
-          scope_types: [],
-          branch_types: [],
-          boolean_operators: [],
-          bound_function_types: [],
-        },
-      ]),
-    );
+    const answer = checkAgainstAcme();
 
-    mkdirSync(registry);
-    writeFileSync(
-      scanner,
-      `#!/bin/sh\ncat <<'RECOGNIZER_EOF'\n${manifest}\nRECOGNIZER_EOF\n`,
-    );
-    chmodSync(scanner, 0o755);
-    writeFileSync(
-      join(registry, "scanner-acme.json"),
-      `${JSON.stringify({
-        registration_version: 1,
-        kind: "scanner",
-        name: "acme",
-        command: [scanner],
-        manifest: [scanner, "manifest"],
-        source: "user",
-      })}\n`,
-    );
-
-    const checked = spawnSync(
-      process.execPath,
-      [BIN, "check", "--repository", directory],
-      {
-        encoding: "utf8",
-        env: { ...process.env, RECOGNIZER_PLUGIN_DIRS: `:${registry}` },
-      },
-    );
-    const answer = JSON.parse(checked.stdout) as {
-      gaps: { code: string; line: string }[];
-    };
-
-    expect(checked.status).toBe(0);
+    expect(answer.status).toBe(0);
     expect(answer.gaps.map((gap) => gap.code)).toContain("grammar-vocabulary");
     expect(
       answer.gaps.find((gap) => gap.code === "grammar-vocabulary")?.line,
     ).toContain(
       "recognizer-scan-acme publishes no vocabulary for the acme-grammar grammar",
     );
+  });
+
+  it("judges every installed scanner when RECOGNIZER_LANGUAGES is empty", () => {
+    expect(checkAgainstAcme("").gaps.map((gap) => gap.code)).toContain(
+      "grammar-vocabulary",
+    );
+  });
+
+  it("judges a scanner that claims a language in RECOGNIZER_LANGUAGES", () => {
+    expect(
+      checkAgainstAcme("rust,python").gaps.map((gap) => gap.code),
+    ).toContain("grammar-vocabulary");
+  });
+
+  it("ignores a scanner that claims none of the languages in RECOGNIZER_LANGUAGES", () => {
+    const answer = checkAgainstAcme("rust");
+
+    expect(answer.status).toBe(0);
+    expect(answer.gaps).toEqual([]);
   });
 });

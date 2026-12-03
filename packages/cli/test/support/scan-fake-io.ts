@@ -87,6 +87,7 @@ export interface Fake {
     args: string[];
     cwd?: string;
     timeoutMs?: number;
+    env?: Record<string, string>;
   }[];
   launches: { command: string; args: string[] }[];
   removed: string[];
@@ -285,7 +286,11 @@ export function fakeIo(options: FakeOptions = {}): Fake {
   function runNow(
     given: string,
     args: string[],
-    runOptions?: { cwd?: string; timeoutMs?: number },
+    runOptions?: {
+      cwd?: string;
+      timeoutMs?: number;
+      env?: Record<string, string>;
+    },
   ): RunResult {
     const command = given.startsWith(`${BIN}/`)
       ? given.slice(BIN.length + 1)
@@ -384,6 +389,7 @@ export function fakeIo(options: FakeOptions = {}): Fake {
       ...(runOptions?.timeoutMs === undefined
         ? {}
         : { timeoutMs: runOptions.timeoutMs }),
+      ...(runOptions?.env === undefined ? {} : { env: runOptions.env }),
     });
 
     if (

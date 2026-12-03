@@ -267,6 +267,7 @@ export class RunScanUseCase implements RunScan {
           commit,
           sensors: ticked,
           limits,
+          languages: detected,
         }),
       ];
 

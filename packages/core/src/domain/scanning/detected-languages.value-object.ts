@@ -15,6 +15,10 @@ export class DetectedLanguages {
     return new DetectedLanguages([...languages]);
   }
 
+  checkEnvironment(): Record<string, string> {
+    return { RECOGNIZER_LANGUAGES: this.languages.join(",") };
+  }
+
   isEmpty(): boolean {
     return this.languages.length === 0;
   }

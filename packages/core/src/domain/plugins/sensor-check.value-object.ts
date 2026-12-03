@@ -30,6 +30,7 @@ export interface CheckOptions {
   readonly work?: boolean;
   readonly modules?: string;
   readonly suites?: string;
+  readonly languages?: readonly string[];
 }
 
 export interface CheckableSensor {

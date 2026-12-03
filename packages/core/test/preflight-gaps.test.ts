@@ -247,6 +247,7 @@ describe("readiness gaps", () => {
         commit: "c0ffee",
         sensors: [sensor("ruler")],
         limits,
+        languages: [],
       }),
     ).toEqual([
       {
@@ -270,6 +271,7 @@ describe("readiness gaps", () => {
       root: "/work",
       sensors: [sensor("ruler")],
       limits,
+      languages: [],
     };
 
     fakes.sensors.answers.push(answer([]));

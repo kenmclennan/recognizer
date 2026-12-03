@@ -12,6 +12,8 @@ Change the manifest's `metrics` and `findings`, and the place that measures the 
 
 Run `recognizer plugin check {{program}}`. Run it again after every change; a plugin that passes it conforms to the contract.
 
+Before a scan, Recognizer runs the `check` verb with `RECOGNIZER_LANGUAGES` in its environment: the languages detected in the repository, comma-separated. The readiness check may use it to report only what those languages need, or ignore it; when it is missing or empty, judge everything.
+
 ## Install
 
 Put this folder on `PATH`, or link `{{program}}` into a directory that is on `PATH`, for example `ln -s "$PWD/{{program}}" ~/.local/bin/{{program}}`. The launcher follows the link back to this folder.
