@@ -196,6 +196,15 @@ export const FAKE_CONTRACTS: FakeContract[] = [
       "packages/cli/test/adapter-contract/programs-adapter-sample-repositories-contract.test.ts",
     ],
   },
+  {
+    fake: "packages/cli/test/support/fake-structure-sensor.ts",
+    fakeName: "FakeStructureSensor",
+    adapter: "packages/sensor-structure/src/bin.ts",
+    adapterName: "sensor-structure/dist/bin.js",
+    proofs: [
+      "packages/cli/test/adapter-contract/structure-sensor-contract.test.ts",
+    ],
+  },
 ];
 
 export const FAKE_DIRECTORIES = [
