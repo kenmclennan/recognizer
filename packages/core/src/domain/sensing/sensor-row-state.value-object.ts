@@ -1,5 +1,5 @@
 import type { Measured } from "../run/scan-plan.value-object.js";
-import type { FreshnessScope } from "./sensor-freshness.value-object.js";
+import type { Staleness } from "./staleness.value-object.js";
 
 export type SensorRowState = "ran" | "failed" | "off" | "stale" | "not run";
 
@@ -8,22 +8,21 @@ export class SensorRowFacts {
     readonly registered: boolean,
     readonly unreadable: boolean,
     readonly measured: Measured | null,
-    readonly scoped: boolean,
   ) {}
 
-  stateWithin(scope: FreshnessScope): SensorRowState {
+  stateWithin(staleness: Staleness, scanned: boolean): SensorRowState {
     if (this.unreadable) {
       return "failed";
     }
 
     if (this.measured !== null) {
-      return scope.isStale(this.measured, this.scoped) ? "stale" : "ran";
+      return staleness.stale(this.measured) ? "stale" : "ran";
     }
 
     if (!this.registered) {
       return "off";
     }
 
-    return scope.scanned ? "stale" : "not run";
+    return scanned ? "stale" : "not run";
   }
 }

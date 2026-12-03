@@ -3,7 +3,6 @@ import { RepositoryRoot } from "../../src/domain/shared/repository-root.value-ob
 import {
   Baseline,
   Finding,
-  Freshness,
   MeasuredFiles,
   type Overlay,
   type ReadResultsAnswerPorts,
@@ -14,6 +13,7 @@ import {
   type RunRecord,
   type SensorFindings,
   SensorResult,
+  Staleness,
   SuiteStandings,
 } from "../../src/index.js";
 import { breaching } from "../analysis/analysis-world.js";
@@ -151,7 +151,7 @@ describe("readResultsAnswer", () => {
     const held = new ReadResultsAnswerUseCase(ports).answer(request()).plugins
       .lint;
     const split = SensorResult.of(document).split(
-      new Freshness(STRUCTURE, null),
+      new Staleness(STRUCTURE, null),
     );
 
     expect(split.shown.length).toBeGreaterThan(0);
@@ -159,7 +159,7 @@ describe("readResultsAnswer", () => {
     expect(Object.hasOwn(held?.findings ?? {}, "findings")).toBe(false);
     expect(Object.hasOwn(held?.findings ?? {}, "suites")).toBe(false);
     expect(held?.freshness).toEqual(
-      new Freshness(STRUCTURE, null).of({
+      new Staleness(STRUCTURE, null).of({
         inputs: new MeasuredFiles(STRUCTURE, null).inputs(),
       }),
     );
@@ -167,7 +167,7 @@ describe("readResultsAnswer", () => {
     expect(held?.hidden).toEqual(split.hidden);
     expect(held?.visible).toEqual(
       SensorResult.of(document).visible(
-        new Freshness(STRUCTURE, null),
+        new Staleness(STRUCTURE, null),
         Baseline.absent(BASELINE).acceptance(),
       ),
     );

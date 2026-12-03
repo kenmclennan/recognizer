@@ -1,7 +1,7 @@
-import type { DocumentFreshness } from "../analysis/freshness.value-object.js";
 import { PolicyCheck } from "../analysis/policy-check.value-object.js";
 import type { PolicyRule } from "../analysis/policy-rule.value-object.js";
 import type { Repository } from "../repository.js";
+import type { DocumentFreshness } from "./staleness.value-object.js";
 
 export class MeasuredFiles {
   constructor(

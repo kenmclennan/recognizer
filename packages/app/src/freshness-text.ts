@@ -543,12 +543,7 @@ function staleBySensor(
     const facts = input.freshness[one.name];
 
     if (measured !== undefined && facts !== undefined) {
-      stale.set(
-        one.name,
-        new Set(
-          input.lines.modules.filter((id) => !facts.current.includes(id)),
-        ),
-      );
+      stale.set(one.name, new Set(facts.outOfDate));
     }
   }
 

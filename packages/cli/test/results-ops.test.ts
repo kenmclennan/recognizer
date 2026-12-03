@@ -1,7 +1,6 @@
 import { join } from "node:path";
 import {
   Baseline,
-  Freshness,
   HealthDiscs,
   MeasuredFiles,
   ModuleStandings,
@@ -10,6 +9,7 @@ import {
   type SensorFindings,
   type SensorFindingsHeader,
   SensorResult,
+  Staleness,
   SuiteStandings,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
@@ -56,15 +56,15 @@ describe("results.read answers each document's freshness and split", () => {
       ...(document.inputs === undefined ? {} : { inputs: document.inputs }),
       ...(document.tests === undefined ? {} : { tests: document.tests }),
     };
-    const freshness = new Freshness(Repository.empty, TESTS).of(measured);
+    const freshness = new Staleness(Repository.empty, TESTS).of(measured);
     const split = SensorResult.of(document).split(
-      new Freshness(Repository.empty, TESTS),
+      new Staleness(Repository.empty, TESTS),
     );
 
     expect(document.findings.length).toBeGreaterThan(0);
     expect(held.freshness).toEqual(freshness);
     expect(held.freshness.stale).toBe(
-      !freshness.valid || freshness.outOfDate > 0,
+      !freshness.valid || freshness.outOfDate.length > 0,
     );
     expect(ids(held.shown)).toEqual(ids(split.shown));
     expect(ids(held.hidden)).toEqual(ids(split.hidden));

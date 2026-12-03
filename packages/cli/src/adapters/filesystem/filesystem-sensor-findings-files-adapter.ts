@@ -3,7 +3,6 @@ import {
   type Digest,
   FindingsFileReading,
   type FindingsRepository,
-  Freshness,
   type GatheredFindings,
   type Measured,
   PluginName,
@@ -12,6 +11,7 @@ import {
   type Say,
   type SensorFindingsFiles,
   SensorResultsTally,
+  Staleness,
   type StoredSensorResults,
   type TestHashes,
   TestsDigest,
@@ -46,8 +46,8 @@ export class SensorFindingsFilesAdapter implements SensorFindingsFiles {
     };
     const gathered = this.findings(say, root, allowed, (measured) =>
       measured.tests === undefined
-        ? new Freshness(repository)
-        : new Freshness(repository, testsDigest().value()),
+        ? new Staleness(repository, null)
+        : new Staleness(repository, testsDigest().value()),
     );
     const overlays = this.ports.findings.readOverlays(root);
 
@@ -65,7 +65,7 @@ export class SensorFindingsFilesAdapter implements SensorFindingsFiles {
     say: Say,
     root: RepositoryRoot,
     allowed: string[],
-    freshnessOf: (measured: Measured) => Freshness,
+    freshnessOf: (measured: Measured) => Staleness,
   ): GatheredFindings[] {
     const reading = new FindingsFileReading(
       this.ports.findings.builtInSensor(),

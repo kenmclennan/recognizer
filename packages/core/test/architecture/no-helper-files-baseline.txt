@@ -65,7 +65,6 @@ packages/cli/src/policy-command.ts: declares no class, interface or type
 packages/cli/src/policy-problems.ts: declares no class, interface or type
 packages/cli/src/published-languages.ts: declares no class, interface or type
 packages/cli/src/report-command.ts: declares no class, interface or type
-packages/cli/src/result-freshness.ts: declares no class, interface or type
 packages/cli/src/scan-command.ts: declares no class, interface or type
 packages/cli/src/scan-container.ts: declares no class, interface or type
 packages/cli/src/scan-main.ts: declares no class, interface or type

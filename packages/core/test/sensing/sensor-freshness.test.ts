@@ -1,133 +1,139 @@
 import { describe, expect, it } from "vitest";
-import { Freshness, FreshnessScope } from "../../src/index.js";
+import { SensorCoverage, Staleness } from "../../src/index.js";
 import { repositoryOf } from "../fakes/repository-of.js";
 
-function scopeOver(
+function stalenessOver(hashes: Record<string, string>, edited: string[] = []) {
+  return new Staleness(repositoryOf(hashes, []), null, edited);
+}
+
+function coverageOver(
   hashes: Record<string, string>,
-  edited: string[] = [],
   withFunctions: string[] = [],
   added: string[] = [],
 ) {
-  const repository = repositoryOf(hashes, withFunctions);
-
-  return FreshnessScope.of(
+  return new SensorCoverage(
+    repositoryOf(hashes, withFunctions),
     Object.keys(hashes),
-    repository,
-    new Freshness(repository, null),
-    edited,
     added,
   );
 }
 
-describe("FreshnessScope.freshnessOf over edited files", () => {
+describe("Staleness over edited files", () => {
   it("an_edited_measured_file_is_out_of_date", () => {
-    const scope = scopeOver({ a: "ha", b: "hb" }, ["a"]);
-    const result = scope.freshnessOf({ inputs: { a: "ha", b: "hb" } }, false);
+    const staleness = stalenessOver({ a: "ha", b: "hb" }, ["a"]);
 
-    expect(result.kind).toBe("known");
-    expect(result).toEqual({ kind: "known", outOfDate: ["a"], missing: [] });
+    expect(staleness.outOfDate({ inputs: { a: "ha", b: "hb" } })).toEqual([
+      "a",
+    ]);
   });
 
   it("an_edited_file_the_sensor_did_not_measure_is_ignored", () => {
-    const scope = scopeOver({ a: "ha", b: "hb", c: "hc" }, ["c"]);
+    const staleness = stalenessOver({ a: "ha", b: "hb", c: "hc" }, ["c"]);
 
-    expect(scope.freshnessOf({ inputs: { a: "ha", b: "hb" } }, false)).toEqual({
-      kind: "known",
+    expect(staleness.stale({ inputs: { a: "ha", b: "hb" } })).toBe(false);
+  });
+
+  it("a_scanned_repository_with_no_result_is_never_run", () => {
+    expect(stalenessOver({ a: "ha", b: "hb" }).view(null)).toEqual({
+      state: "never-run",
       outOfDate: [],
-      missing: [],
     });
   });
 
-  it("a_scanned_repository_with_no_result_is_stale_over_every_scanned_file", () => {
-    const scope = scopeOver({ a: "ha", b: "hb" });
+  it("an_unmeasured_file_does_not_make_a_result_stale", () => {
+    const staleness = stalenessOver({ a: "ha", b: "hb" }, ["a"]);
 
-    expect(scope.freshnessOf(null, false)).toEqual({
-      kind: "known",
-      outOfDate: ["a", "b"],
-      missing: [],
-    });
-  });
-
-  it("an_unscanned_repository_with_no_result_is_never_run", () => {
-    expect(scopeOver({}).freshnessOf(null, false)).toEqual({
-      kind: "never-run",
-    });
-  });
-
-  it("one_edited_and_one_unmeasured_file_are_both_listed", () => {
-    const scope = scopeOver({ a: "ha", b: "hb" }, ["a"], ["a", "b"]);
-
-    expect(scope.freshnessOf({ inputs: { a: "ha" } }, true)).toEqual({
-      kind: "known",
+    expect(staleness.view({ inputs: { a: "ha" } })).toEqual({
+      state: "stale",
       outOfDate: ["a"],
-      missing: ["b"],
     });
+    expect(
+      stalenessOver({ a: "ha", b: "hb" }).stale({ inputs: { a: "ha" } }),
+    ).toBe(false);
   });
 
   it("a_path_that_shares_a_prefix_does_not_match", () => {
-    const scope = scopeOver({ "a.ts": "h", "a.tsx": "h2" }, ["a.tsx"]);
+    const staleness = stalenessOver({ "a.ts": "h", "a.tsx": "h2" }, ["a.tsx"]);
 
-    expect(scope.freshnessOf({ inputs: { "a.ts": "h" } }, false)).toEqual({
-      kind: "known",
-      outOfDate: [],
-      missing: [],
-    });
+    expect(staleness.stale({ inputs: { "a.ts": "h" } })).toBe(false);
   });
 });
 
-describe("FreshnessScope.freshnessOf over added files", () => {
-  it("an_added_file_is_missing_for_a_sensor_with_a_result", () => {
-    const scope = scopeOver({ a: "ha" }, [], [], ["n"]);
-    const result = scope.freshnessOf({ inputs: { a: "ha" } }, false);
+describe("SensorCoverage.gap", () => {
+  it("a_scanned_repository_with_no_result_needs_every_scanned_file", () => {
+    const coverage = coverageOver({ a: "ha", b: "hb" });
 
-    expect(result).toEqual({ kind: "known", outOfDate: [], missing: ["n"] });
-    expect(result.kind === "known" && result.missing.length).toBeGreaterThan(0);
+    expect(
+      coverage.gap(null, stalenessOver({ a: "ha", b: "hb" }), false),
+    ).toEqual(["a", "b"]);
+    expect(coverage.neverRun(null)).toBe(false);
   });
 
-  it("an_added_file_is_out_of_date_for_a_sensor_with_no_result", () => {
-    const scope = scopeOver({ a: "ha" }, [], [], ["n"]);
+  it("an_unscanned_repository_with_no_result_is_never_run", () => {
+    expect(coverageOver({}).neverRun(null)).toBe(true);
+  });
 
-    expect(scope.freshnessOf(null, false)).toEqual({
-      kind: "known",
-      outOfDate: ["a", "n"],
-      missing: [],
-    });
+  it("one_edited_and_one_unmeasured_file_are_both_listed", () => {
+    const coverage = coverageOver({ a: "ha", b: "hb" }, ["a", "b"]);
+    const staleness = stalenessOver({ a: "ha", b: "hb" }, ["a"]);
+
+    expect(coverage.gap({ inputs: { a: "ha" } }, staleness, true)).toEqual([
+      "a",
+      "b",
+    ]);
+  });
+
+  it("an_added_file_is_in_the_gap_of_a_sensor_with_a_result", () => {
+    const coverage = coverageOver({ a: "ha" }, [], ["n"]);
+
+    expect(
+      coverage.gap({ inputs: { a: "ha" } }, stalenessOver({ a: "ha" }), false),
+    ).toEqual(["n"]);
+  });
+
+  it("an_added_file_is_in_the_gap_of_a_sensor_with_no_result", () => {
+    const coverage = coverageOver({ a: "ha" }, [], ["n"]);
+
+    expect(coverage.gap(null, stalenessOver({ a: "ha" }), false)).toEqual([
+      "a",
+      "n",
+    ]);
   });
 
   it("an_added_file_does_not_turn_an_unscanned_repository_off_never_run", () => {
-    const scope = scopeOver({}, [], [], ["n"]);
-
-    expect(scope.freshnessOf(null, false)).toEqual({ kind: "never-run" });
+    expect(coverageOver({}, [], ["n"]).neverRun(null)).toBe(true);
   });
 
   it("one_added_one_edited_and_one_current_file_are_each_listed_once", () => {
-    const scope = scopeOver({ a: "ha", b: "hb" }, ["a"], [], ["n"]);
+    const coverage = coverageOver({ a: "ha", b: "hb" }, [], ["n"]);
+    const staleness = stalenessOver({ a: "ha", b: "hb" }, ["a"]);
 
-    expect(scope.freshnessOf({ inputs: { a: "ha", b: "hb" } }, false)).toEqual({
-      kind: "known",
-      outOfDate: ["a"],
-      missing: ["n"],
-    });
+    expect(
+      coverage.gap({ inputs: { a: "ha", b: "hb" } }, staleness, false),
+    ).toEqual(["a", "n"]);
   });
 
-  it("an_added_file_the_sensor_already_measured_is_not_missing", () => {
-    const scope = scopeOver({ a: "ha" }, [], [], ["n"]);
+  it("an_added_file_the_sensor_already_measured_is_not_in_the_gap", () => {
+    const coverage = coverageOver({ a: "ha" }, [], ["n"]);
 
-    expect(scope.freshnessOf({ inputs: { a: "ha", n: "hn" } }, false)).toEqual({
-      kind: "known",
-      outOfDate: [],
-      missing: [],
-    });
+    expect(
+      coverage.gap(
+        { inputs: { a: "ha", n: "hn" } },
+        stalenessOver({ a: "ha" }),
+        false,
+      ),
+    ).toEqual([]);
   });
 
   it("a_path_that_shares_a_prefix_with_an_added_file_does_not_match", () => {
-    const scope = scopeOver({ "a.ts": "h" }, [], [], ["a.tsx"]);
-    const result = scope.freshnessOf({ inputs: { "a.ts": "h" } }, false);
+    const coverage = coverageOver({ "a.ts": "h" }, [], ["a.tsx"]);
 
-    expect(result).toEqual({
-      kind: "known",
-      outOfDate: [],
-      missing: ["a.tsx"],
-    });
+    expect(
+      coverage.gap(
+        { inputs: { "a.ts": "h" } },
+        stalenessOver({ "a.ts": "h" }),
+        false,
+      ),
+    ).toEqual(["a.tsx"]);
   });
 });
