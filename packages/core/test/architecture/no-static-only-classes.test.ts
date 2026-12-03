@@ -5,6 +5,7 @@ import {
   writeTree,
 } from "./fixture-tree.js";
 import { noStaticOnlyClasses } from "./no-static-only-classes.js";
+import { SENSOR_STRUCTURE } from "./source-tree.js";
 
 describe("no exported class whose members are all static", () => {
   it("reports nothing in the worked example, whose classes are empty or have instance methods", () => {
@@ -102,6 +103,14 @@ describe("no exported class whose members are all static", () => {
   it("the real tree matches its baseline", () => {
     expect(
       realTreeComparison("no-static-only-classes", noStaticOnlyClasses),
+    ).toEqual({ unlisted: [], stale: [] });
+  });
+
+  it("the structure sensor's tree matches its baseline", () => {
+    expect(
+      realTreeComparison("no-static-only-classes-sensor-structure", (root) =>
+        noStaticOnlyClasses(root, [SENSOR_STRUCTURE]),
+      ),
     ).toEqual({ unlisted: [], stale: [] });
   });
 });

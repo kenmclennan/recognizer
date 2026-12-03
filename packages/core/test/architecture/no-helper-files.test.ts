@@ -7,6 +7,7 @@ import {
   writeTree,
 } from "./fixture-tree.js";
 import { noHelperFiles } from "./no-helper-files.js";
+import { SENSOR_STRUCTURE } from "./source-tree.js";
 
 describe("no helper files in the application or adapter layer", () => {
   it("reports the worked example's function-only modules and internal/ files", () => {
@@ -39,5 +40,13 @@ describe("no helper files in the application or adapter layer", () => {
       unlisted: [],
       stale: [],
     });
+  });
+
+  it("the structure sensor's tree matches its baseline", () => {
+    expect(
+      realTreeComparison("no-helper-files-sensor-structure", (root) =>
+        noHelperFiles(root, [SENSOR_STRUCTURE]),
+      ),
+    ).toEqual({ unlisted: [], stale: [] });
   });
 });

@@ -1,12 +1,15 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { compareWithBaseline } from "./baseline.js";
 import {
+  baselineOf,
   realTreeComparison,
   WORKED_EXAMPLE,
   writeTree,
 } from "./fixture-tree.js";
 import { noModuleFunctions } from "./no-module-functions.js";
+import { SENSOR_STRUCTURE } from "./source-tree.js";
 
 describe("no module-level functions, exported or not", () => {
   it("reports the worked example's module-level functions", () => {
@@ -71,6 +74,32 @@ describe("no module-level functions, exported or not", () => {
   it("the real tree matches its baseline", () => {
     expect(
       realTreeComparison("no-module-functions", noModuleFunctions),
+    ).toEqual({ unlisted: [], stale: [] });
+  });
+
+  it("a new top-level function in the structure sensor fails against its baseline, and its bin entry point is excluded", () => {
+    const root = writeTree({
+      "packages/sensor-structure/src/bin.ts": "function main() {}\n",
+      "packages/sensor-structure/src/measure.ts": [
+        "export function measure() {}",
+        "const added = () => 1;",
+        "",
+      ].join("\n"),
+    });
+
+    expect(
+      compareWithBaseline(
+        noModuleFunctions(root, [SENSOR_STRUCTURE]),
+        baselineOf("no-module-functions-sensor-structure"),
+      ).unlisted,
+    ).toEqual(["packages/sensor-structure/src/measure.ts: added"]);
+  });
+
+  it("the structure sensor's tree matches its baseline", () => {
+    expect(
+      realTreeComparison("no-module-functions-sensor-structure", (root) =>
+        noModuleFunctions(root, [SENSOR_STRUCTURE]),
+      ),
     ).toEqual({ unlisted: [], stale: [] });
   });
 });

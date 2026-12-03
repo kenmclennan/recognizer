@@ -1,7 +1,10 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { fileRoleSuffixes } from "./file-role-suffixes.js";
+import {
+  fileRoleSuffixes,
+  SENSOR_STRUCTURE_ROOTS,
+} from "./file-role-suffixes.js";
 import {
   realTreeComparison,
   WORKED_EXAMPLE,
@@ -53,5 +56,27 @@ describe("every domain, application and driven-adapter file names its role", () 
       unlisted: [],
       stale: [],
     });
+  });
+
+  it("reports a structure sensor adapter not named after its technology", () => {
+    const root = writeTree({
+      "packages/sensor-structure/src/adapters/git/git-adapter.ts":
+        "export {};\n",
+      "packages/sensor-structure/src/adapters/git/history-adapter.ts":
+        "export {};\n",
+      "packages/sensor-structure/src/measure.ts": "export {};\n",
+    });
+
+    expect(fileRoleSuffixes(root, SENSOR_STRUCTURE_ROOTS)).toEqual([
+      "packages/sensor-structure/src/adapters/git/history-adapter.ts: not named after its technology (git)",
+    ]);
+  });
+
+  it("the structure sensor's tree matches its baseline", () => {
+    expect(
+      realTreeComparison("file-role-suffixes-sensor-structure", (root) =>
+        fileRoleSuffixes(root, SENSOR_STRUCTURE_ROOTS),
+      ),
+    ).toEqual({ unlisted: [], stale: [] });
   });
 });

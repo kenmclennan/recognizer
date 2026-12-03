@@ -7,6 +7,7 @@ import {
   writeTree,
 } from "./fixture-tree.js";
 import { noExportedFunctions } from "./no-exported-functions.js";
+import { SENSOR_STRUCTURE } from "./source-tree.js";
 
 describe("no exported top-level functions", () => {
   it("reports the worked example's exported functions", () => {
@@ -68,6 +69,14 @@ describe("no exported top-level functions", () => {
   it("the real tree matches its baseline", () => {
     expect(
       realTreeComparison("no-exported-functions", noExportedFunctions),
+    ).toEqual({ unlisted: [], stale: [] });
+  });
+
+  it("the structure sensor's tree matches its baseline", () => {
+    expect(
+      realTreeComparison("no-exported-functions-sensor-structure", (root) =>
+        noExportedFunctions(root, [SENSOR_STRUCTURE]),
+      ),
     ).toEqual({ unlisted: [], stale: [] });
   });
 });

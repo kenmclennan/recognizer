@@ -28,9 +28,12 @@ function declaresAType(tree: ts.SourceFile): boolean {
   );
 }
 
-export function noHelperFiles(repositoryRoot: string): string[] {
+export function noHelperFiles(
+  repositoryRoot: string,
+  roots: string[] = [APPLICATION, CLI, APP],
+): string[] {
   return sorted(
-    sourceFiles(repositoryRoot, [APPLICATION, CLI, APP]).flatMap((file) => {
+    sourceFiles(repositoryRoot, roots).flatMap((file) => {
       if (isUnderInternal(file.path)) {
         return [`${file.path}: under internal/`];
       }

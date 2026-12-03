@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { compareWithBaseline, parseBaseline } from "./baseline.js";
 import { REPOSITORY } from "./fixture-tree.js";
-import { SCANNED_ROOTS } from "./source-tree.js";
+import { SCANNED_ROOTS, SENSOR_STRUCTURE } from "./source-tree.js";
 
 const A = "packages/core/src/domain/a.ts: JSON.parse";
 const B = "packages/core/src/domain/b.ts: Date.now";
@@ -79,7 +79,7 @@ describe("an architecture baseline", () => {
   it("the scanned source roots all exist in the real tree", () => {
     expect(SCANNED_ROOTS).toHaveLength(4);
 
-    for (const root of SCANNED_ROOTS) {
+    for (const root of [...SCANNED_ROOTS, SENSOR_STRUCTURE]) {
       expect(statSync(join(REPOSITORY, root)).isDirectory()).toBe(true);
     }
   });

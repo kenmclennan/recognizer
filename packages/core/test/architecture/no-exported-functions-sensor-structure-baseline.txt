@@ -1,0 +1,12 @@
+packages/sensor-structure/src/manifest.ts: manifest
+packages/sensor-structure/src/manifest.ts: manifestText
+packages/sensor-structure/src/manifest.ts: overlayMetrics
+packages/sensor-structure/src/manifest.ts: packageVersion
+packages/sensor-structure/src/measure.ts: measure
+packages/sensor-structure/src/overlay.ts: overlayDocument
+packages/sensor-structure/src/overlay.ts: overlayInputs
+packages/sensor-structure/src/overlay.ts: overlayValues
+packages/sensor-structure/src/sentences.ts: declaredSentenceOf
+packages/sensor-structure/src/sentences.ts: findingEntries
+packages/sensor-structure/src/settings.ts: parseSettings
+packages/sensor-structure/src/unmeasured.ts: unmeasuredPartsOf

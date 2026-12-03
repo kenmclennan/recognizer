@@ -1,0 +1,38 @@
+packages/sensor-structure/src/manifest.ts: manifest
+packages/sensor-structure/src/manifest.ts: manifestText
+packages/sensor-structure/src/manifest.ts: overlayMetrics
+packages/sensor-structure/src/manifest.ts: packageVersion
+packages/sensor-structure/src/manifest.ts: scope
+packages/sensor-structure/src/measure.ts: measure
+packages/sensor-structure/src/overlay.ts: moduleOfKey
+packages/sensor-structure/src/overlay.ts: overlayDocument
+packages/sensor-structure/src/overlay.ts: overlayInputs
+packages/sensor-structure/src/overlay.ts: overlayValues
+packages/sensor-structure/src/overlay.ts: put
+packages/sensor-structure/src/sentences.ts: complexity
+packages/sensor-structure/src/sentences.ts: cycle
+packages/sensor-structure/src/sentences.ts: declaredSentenceOf
+packages/sensor-structure/src/sentences.ts: duplication
+packages/sensor-structure/src/sentences.ts: findingEntries
+packages/sensor-structure/src/sentences.ts: has
+packages/sensor-structure/src/sentences.ts: located
+packages/sensor-structure/src/sentences.ts: longFunction
+packages/sensor-structure/src/sentences.ts: orphan
+packages/sensor-structure/src/sentences.ts: privateImports
+packages/sensor-structure/src/sentences.ts: same
+packages/sensor-structure/src/sentences.ts: unusedExports
+packages/sensor-structure/src/sentences.ts: variant
+packages/sensor-structure/src/sentences.ts: violation
+packages/sensor-structure/src/settings.ts: checkDuplication
+packages/sensor-structure/src/settings.ts: checkOrphan
+packages/sensor-structure/src/settings.ts: checkWarnings
+packages/sensor-structure/src/settings.ts: integer
+packages/sensor-structure/src/settings.ts: isObject
+packages/sensor-structure/src/settings.ts: parseSettings
+packages/sensor-structure/src/settings.ts: strings
+packages/sensor-structure/src/settings.ts: switchOrLimit
+packages/sensor-structure/src/settings.ts: unknownKeys
+packages/sensor-structure/src/unmeasured.ts: unmeasuredPartsOf
+# Permanent exclusions
+# violation prefix|reason
+packages/sensor-structure/src/bin.ts:|the structure sensor's bin entry point

@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
 import {
+  type Baseline,
   type Comparison,
   compareWithBaseline,
   readBaseline,
@@ -27,15 +28,12 @@ export function realTreeComparison(
   slug: string,
   rule: (repositoryRoot: string) => string[],
 ): Comparison {
-  return compareWithBaseline(
-    rule(REPOSITORY),
-    readBaseline(
-      join(
-        REPOSITORY,
-        "packages/core/test/architecture",
-        `${slug}-baseline.txt`,
-      ),
-    ),
+  return compareWithBaseline(rule(REPOSITORY), baselineOf(slug));
+}
+
+export function baselineOf(slug: string): Baseline {
+  return readBaseline(
+    join(REPOSITORY, "packages/core/test/architecture", `${slug}-baseline.txt`),
   );
 }
 
