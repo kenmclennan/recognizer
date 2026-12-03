@@ -1,4 +1,5 @@
-import type { FolderMetrics, ModuleMetrics } from "@recognizer/core";
+import type { FolderMetrics } from "../../../sensor-structure/src/domain/measurement/structure/folder-measures.value-object.js";
+import type { ModuleMetrics } from "../../../sensor-structure/src/domain/measurement/structure/module-measures.value-object.js";
 
 export class StructureMeasureFactory {
   private built = 0;

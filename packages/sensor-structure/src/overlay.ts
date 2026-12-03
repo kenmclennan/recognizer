@@ -1,8 +1,6 @@
-import type {
-  FolderMetrics,
-  ModuleMetrics,
-  Repository,
-} from "@recognizer/core";
+import type { Repository } from "@recognizer/core";
+import type { FolderMetrics } from "./domain/measurement/structure/folder-measures.value-object.js";
+import type { ModuleMetrics } from "./domain/measurement/structure/module-measures.value-object.js";
 import { overlayMetrics } from "./manifest.js";
 
 export type OverlayValues = Record<string, Record<string, number>>;

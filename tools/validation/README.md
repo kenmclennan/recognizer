@@ -1,6 +1,6 @@
 # Sensor validation
 
-One folder per sensor with its `report.md` (verdict, method, comparisons, disagreements, defects to file) and the scripts that produced the comparisons. The labelled corpora the reports rest on are in `fixtures/<sensor>/corpus/`; they are checked in CI by `packages/sensors/tests/test_corpus.py` and `packages/cli/test/structure-corpus.test.ts`. The reference tools are not CI dependencies, which is why nothing here is in a workflow path filter.
+One folder per sensor with its `report.md` (verdict, method, comparisons, disagreements, defects to file) and the scripts that produced the comparisons. The labelled corpora the reports rest on are in `fixtures/<sensor>/corpus/`; they are checked in CI by `packages/sensors/tests/test_corpus.py` and `packages/sensor-structure/test/structure-corpus.test.ts`. The reference tools are not CI dependencies, which is why nothing here is in a workflow path filter.
 
 Every script takes `--repository` or tool paths so the lightcycle runs can be repeated without editing anything. Run the Python ones from `packages/sensors/` so the sensors package is importable.
 

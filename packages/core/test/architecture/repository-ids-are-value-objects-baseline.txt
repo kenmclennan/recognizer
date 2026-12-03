@@ -2,8 +2,6 @@ packages/core/src/application/analysis/check-repository/check-repository.port.ts
 packages/core/src/application/analysis/check-repository/check-repository.port.ts: SensorResultsReading.read root: string
 packages/core/src/application/analysis/report-findings/report-findings.port.ts: ReportOutcome commit: string
 packages/core/src/application/analysis/report-findings/report-findings.port.ts: ReportRequest root: string
-packages/core/src/application/analysis/run-structure-analysis/run-structure-analysis.port.ts: StructureRun commit: string | null
-packages/core/src/application/analysis/services/structure-measuring.service.ts: StructureMeasurement commit: string | null
 packages/core/src/application/compose.ts: PlanningPorts.tests.current root: string
 packages/core/src/application/compose.ts: reportFindingsFresh.request root: string
 packages/core/src/application/plugins/check-plugin/check-plugin.use-case.ts: PluginWorkspace commit: string
@@ -22,9 +20,6 @@ packages/core/src/domain/analysis/findings.repository.ts: ReportedFindings commi
 packages/core/src/domain/analysis/findings.repository.ts: StructureOverlayInput commit: string
 packages/core/src/domain/analysis/overlay-rules.specification.ts: ExpectedOverlay commit: string
 packages/core/src/domain/analysis/reported-overlay.value-object.ts: Overlay commit: string
-packages/core/src/domain/analysis/scanned-commit.value-object.ts: ScannedCommit commit: string | null
-packages/core/src/domain/analysis/structure/stored-structure.value-object.ts: StoredStructureContext commit: string
-packages/core/src/domain/analysis/structure/structure-sensing.value-object.ts: StructureContext commit: string
 packages/core/src/domain/configuration/assistant.port.ts: AssistantRequest root: string
 packages/core/src/domain/configuration/setup-survey.value-object.ts: Survey repository: string
 packages/core/src/domain/configuration/survey-answer.value-object.ts: SurveyRequest root: string

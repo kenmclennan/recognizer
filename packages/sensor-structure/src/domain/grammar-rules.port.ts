@@ -1,4 +1,4 @@
-import type { GrammarRule } from "@recognizer/core";
+import type { GrammarRule } from "./measurement/duplication/grammar-rule.port.js";
 
 export interface GrammarRules {
   rules(): GrammarRule[];

@@ -2,8 +2,8 @@ import {
   Registration,
   RegistrationFileName,
   RepositoryRoot,
-  type StructureResult,
 } from "@recognizer/core";
+import type { StructureResult } from "../../../sensor-structure/src/domain/measurement/structure/structure-sensing.value-object.js";
 import {
   manifestText,
   packageVersion,

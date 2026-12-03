@@ -9,9 +9,10 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { RegistrationFileName, type StructureResult } from "@recognizer/core";
+import { RegistrationFileName } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
+import type { StructureResult } from "../../sensor-structure/src/domain/measurement/structure/structure-sensing.value-object.js";
 import { run, stopEverything } from "../src/cli.js";
 import { validateFindings } from "../src/findings-document.js";
 import { capture, REPO } from "./helpers.js";

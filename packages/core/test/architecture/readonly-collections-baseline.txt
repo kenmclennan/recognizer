@@ -1,10 +1,6 @@
 packages/core/src/domain/analysis/coupling-metrics.value-object.ts: Coupling.folders is a readonly field holding a mutable Array
 packages/core/src/domain/analysis/coupling-metrics.value-object.ts: Coupling.modules is a readonly field holding a mutable Array
 packages/core/src/domain/analysis/coupling-metrics.value-object.ts: Declared.values is a readonly field holding a mutable Record
-packages/core/src/domain/analysis/duplication/duplication-findings.value-object.ts: ModuleGrouping.absorbed is a readonly field holding a mutable Set
-packages/core/src/domain/analysis/duplication/duplication-findings.value-object.ts: ModuleGrouping.findings is a readonly field holding a mutable Array
-packages/core/src/domain/analysis/duplication/duplication-findings.value-object.ts: ModulePair.edges is a readonly field holding a mutable Array
-packages/core/src/domain/analysis/duplication/normalised-shape.value-object.ts: Frame.done is a readonly field holding a mutable Array
 packages/core/src/domain/analysis/findings.repository.ts: CommitResults.overlays is a readonly field holding a mutable Array
 packages/core/src/domain/analysis/findings.repository.ts: CommitResults.stored is a readonly field holding a mutable Array
 packages/core/src/domain/analysis/findings.repository.ts: ReportedFindings.inputs is a readonly field holding a mutable Record
@@ -21,14 +17,6 @@ packages/core/src/domain/analysis/policy-check.value-object.ts: PolicyCheck.depe
 packages/core/src/domain/analysis/reported-overlay.value-object.ts: AccumulatedOverlay.values is a readonly field holding a mutable Record
 packages/core/src/domain/analysis/reported-overlay.value-object.ts: Overlay.inputs is a readonly field holding a mutable Record
 packages/core/src/domain/analysis/reported-overlay.value-object.ts: Overlay.values is a readonly field holding a mutable Record
-packages/core/src/domain/analysis/structure/private-import-findings.value-object.ts: PrivateUse.lines is a readonly field holding a mutable Set
-packages/core/src/domain/analysis/structure/private-import-findings.value-object.ts: PrivateUse.names is a readonly field holding a mutable Map
-packages/core/src/domain/analysis/structure/structure-sensing.value-object.ts: MeasuredWarnings.complexity is a readonly field holding a mutable Array
-packages/core/src/domain/analysis/structure/structure-sensing.value-object.ts: MeasuredWarnings.duplication is a readonly field holding a mutable Array
-packages/core/src/domain/analysis/structure/structure-sensing.value-object.ts: StructureResult.folder_metrics is a readonly field holding a mutable Array
-packages/core/src/domain/analysis/structure/structure-sensing.value-object.ts: StructureResult.metrics is a readonly field holding a mutable Array
-packages/core/src/domain/analysis/structure/unused-export-findings.value-object.ts: UsedNames.named is a readonly field holding a mutable Map
-packages/core/src/domain/analysis/structure/unused-export-findings.value-object.ts: UsedNames.whole is a readonly field holding a mutable Set
 packages/core/src/domain/analysis/test-reports.port.ts: TestReportsRead.entries is a readonly field holding a mutable Map
 packages/core/src/domain/analysis/unit-cache.value-object.ts: CacheDocumentShape.entries is a readonly field holding a mutable Record
 packages/core/src/domain/analysis/unit-cache.value-object.ts: UnitCache.entries is a readonly field holding a mutable Record

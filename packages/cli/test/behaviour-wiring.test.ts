@@ -27,12 +27,6 @@ const EXCEPTIONS: Exception[] = [
       "its subject is the run-log adapter and its file code, so it constructs them by design",
   },
   {
-    path: "packages/cli/test/duplication-shapes.test.ts",
-    category: "adapter-contract",
-    reason:
-      "its subject is what the Parsing adapter and its vendored grammars make of a source string, so it loads them by design",
-  },
-  {
     path: "packages/cli/test/filesystem-repositories-plan-reads.test.ts",
     category: "adapter-contract",
     reason:

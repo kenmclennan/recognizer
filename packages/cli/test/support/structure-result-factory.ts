@@ -1,11 +1,11 @@
 import {
   type Finding,
-  type FolderMetrics,
-  type ModuleMetrics,
   STRUCTURE_SENSOR_VERSION,
-  type StructureResult,
   type Warning,
 } from "@recognizer/core";
+import type { FolderMetrics } from "../../../sensor-structure/src/domain/measurement/structure/folder-measures.value-object.js";
+import type { ModuleMetrics } from "../../../sensor-structure/src/domain/measurement/structure/module-measures.value-object.js";
+import type { StructureResult } from "../../../sensor-structure/src/domain/measurement/structure/structure-sensing.value-object.js";
 
 export interface StructureResultParts {
   readonly findings?: readonly Finding[];
