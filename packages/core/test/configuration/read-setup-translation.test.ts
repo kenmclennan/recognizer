@@ -13,6 +13,7 @@ async function translated(lines: string[]): Promise<unknown[]> {
 
   await new ReadSetupUseCase(world.ports).execute({
     root: RepositoryRoot.of(ROOT),
+    parts: "survey-and-doctor",
     extract: true,
     onLine: (line) => received.push(line),
   });

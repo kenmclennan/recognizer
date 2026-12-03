@@ -1070,12 +1070,13 @@ describe("a rerun of Setup on a configured repository", () => {
   it("lists the installed describer enabled with no mark and plans no change for it", async () => {
     const read = await new ReadSetupUseCase(ports).execute({
       root: RepositoryRoot.of("/repo"),
+      parts: "survey",
       extract: false,
       onLine: () => {},
     });
 
     if (read.status !== "ok") {
-      throw new Error(read.reason);
+      throw new Error(read.failure.reason());
     }
 
     const survey = read.survey;
@@ -1175,6 +1176,7 @@ describe("Setup's opening screen on the survey events the service emits", () => 
       survey: async (extract, onLine) => {
         const read = await new ReadSetupUseCase(ports).execute({
           root: RepositoryRoot.of("/repo"),
+          parts: "survey-and-doctor",
           extract,
           onLine: (text) => onLine(JSON.parse(text) as SetupLine),
         });

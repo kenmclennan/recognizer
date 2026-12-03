@@ -379,6 +379,7 @@ export * from "./domain/configuration/setup-files.port.js";
 export * from "./domain/configuration/setup-path.value-object.js";
 export * from "./domain/configuration/setup-programs.port.js";
 export * from "./domain/configuration/setup-progress.value-object.js";
+export * from "./domain/configuration/setup-read-failure.value-object.js";
 export * from "./domain/configuration/setup-run-id.value-object.js";
 export * from "./domain/configuration/setup-scan.port.js";
 export * from "./domain/configuration/setup-step.value-object.js";

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { RepositoryRoot } from "../../src/domain/shared/repository-root.value-object.js";
-import { ReadSetupUseCase, SetupRunId } from "../../src/index.js";
+import {
+  InvalidRequest,
+  ReadSetupUseCase,
+  SetupRunId,
+} from "../../src/index.js";
 import { ROOT, scanOfFiles, worldOf } from "./world.js";
 
 const step = (name: string, state: string) =>
@@ -37,6 +41,7 @@ describe("readSetup", () => {
 
     const read = await new ReadSetupUseCase(world.ports).execute({
       root: RepositoryRoot.of(ROOT),
+      parts: "survey-and-doctor",
       extract: true,
       onLine: (line) => lines.push(line),
     });
@@ -65,6 +70,7 @@ describe("readSetup", () => {
 
     await new ReadSetupUseCase(world.ports).execute({
       root: RepositoryRoot.of(ROOT),
+      parts: "survey-and-doctor",
       extract: false,
       onLine: () => {},
     });
@@ -73,6 +79,7 @@ describe("readSetup", () => {
 
     const read = await new ReadSetupUseCase(world.ports).execute({
       root: RepositoryRoot.of(ROOT),
+      parts: "survey-and-doctor",
       extract: false,
       onLine: () => {},
       run,
@@ -94,6 +101,7 @@ describe("readSetup", () => {
 
     const read = await new ReadSetupUseCase(world.ports).execute({
       root: RepositoryRoot.of(ROOT),
+      parts: "survey-and-doctor",
       extract: true,
       onLine: (line) => lines.push(line),
     });
@@ -124,6 +132,7 @@ describe("readSetup", () => {
 
     const read = await new ReadSetupUseCase(world.ports).execute({
       root: RepositoryRoot.of(ROOT),
+      parts: "survey-and-doctor",
       extract: true,
       scan: scanOfFiles(["a.ts"]),
       onLine: (line) => lines.push(line),
@@ -145,6 +154,7 @@ describe("readSetup", () => {
 
     await new ReadSetupUseCase(world.ports).execute({
       root: RepositoryRoot.of(ROOT),
+      parts: "survey-and-doctor",
       extract: false,
       onLine: () => {},
     });
@@ -157,28 +167,95 @@ describe("readSetup", () => {
 
     world.fakes.setupScan.outcome = { ok: false, reason: "scan broke" };
 
-    expect(
-      await new ReadSetupUseCase(world.ports).execute({
-        root: RepositoryRoot.of(ROOT),
-        extract: true,
-        onLine: () => {},
-      }),
-    ).toEqual({ status: "unavailable", reason: "scan broke" });
+    const read = await new ReadSetupUseCase(world.ports).execute({
+      root: RepositoryRoot.of(ROOT),
+      parts: "survey-and-doctor",
+      extract: true,
+      onLine: () => {},
+    });
+
+    expect(read.status === "unavailable" && read.failure.messages).toEqual([
+      "scan broke",
+    ]);
+    expect(read.status === "unavailable" && read.failure.cause).toBeNull();
   });
 
-  it("is unavailable when the survey cannot read the folder", async () => {
+  it("is unavailable with the invalid request as its cause when the survey cannot read the folder", async () => {
     const world = worldOf();
 
-    expect(
-      await new ReadSetupUseCase(world.ports).execute({
-        root: RepositoryRoot.of("/work/missing"),
-        extract: false,
-        onLine: () => {},
-      }),
-    ).toEqual({
-      status: "unavailable",
-      reason: "repository is not a directory: /work/missing",
+    const read = await new ReadSetupUseCase(world.ports).execute({
+      root: RepositoryRoot.of("/work/missing"),
+      parts: "survey-and-doctor",
+      extract: false,
+      onLine: () => {},
     });
+
+    expect(read.status === "unavailable" && read.failure.messages).toEqual([
+      "repository is not a directory: /work/missing",
+    ]);
+    expect(
+      read.status === "unavailable" && InvalidRequest.is(read.failure.cause),
+    ).toBe(true);
+  });
+
+  it("keeps each message of a survey failure apart, and the error that carried them", async () => {
+    const world = worldOf();
+    const refusal = new InvalidRequest(["first problem", "second problem"]);
+
+    world.ports.reads = {
+      ...world.ports.reads,
+      languageRules: () => {
+        throw refusal;
+      },
+    };
+
+    const read = await new ReadSetupUseCase(world.ports).execute({
+      root: RepositoryRoot.of(ROOT),
+      parts: "survey",
+      extract: false,
+      onLine: () => {},
+    });
+
+    expect(read.status === "unavailable" && read.failure.messages).toEqual([
+      "first problem",
+      "second problem",
+    ]);
+    expect(read.status === "unavailable" && read.failure.cause).toBe(refusal);
+  });
+
+  it("runs no doctor read when only the survey is asked for", async () => {
+    const world = worldOf();
+    const diagnose = world.ports.reads.diagnose;
+    let calls = 0;
+
+    world.ports.reads.diagnose = (root) => {
+      calls += 1;
+
+      return diagnose(root);
+    };
+
+    const read = await new ReadSetupUseCase(world.ports).execute({
+      root: RepositoryRoot.of(ROOT),
+      parts: "survey",
+      extract: false,
+      onLine: () => {},
+    });
+
+    expect(read).toMatchObject({ status: "ok", doctor: null });
+    expect(calls).toBe(1);
+  });
+
+  it("reads the doctor report when the survey and doctor are asked for", async () => {
+    const world = worldOf();
+
+    const read = await new ReadSetupUseCase(world.ports).execute({
+      root: RepositoryRoot.of(ROOT),
+      parts: "survey-and-doctor",
+      extract: false,
+      onLine: () => {},
+    });
+
+    expect(read).toMatchObject({ status: "ok", doctor: { status: "ok" } });
   });
 
   it("reads the doctor report as unavailable when the doctor cannot run", async () => {
@@ -199,6 +276,7 @@ describe("readSetup", () => {
 
     const read = await new ReadSetupUseCase(world.ports).execute({
       root: RepositoryRoot.of(ROOT),
+      parts: "survey-and-doctor",
       extract: false,
       onLine: () => {},
     });

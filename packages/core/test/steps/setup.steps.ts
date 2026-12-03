@@ -104,6 +104,7 @@ When("the repository is surveyed", async function (this: ScanWorld) {
 
   const read = await new ReadSetupUseCase(surveyWorld(held).ports).execute({
     root: RepositoryRoot.of(ROOT),
+    parts: "survey",
     extract: false,
     onLine: () => {},
   });

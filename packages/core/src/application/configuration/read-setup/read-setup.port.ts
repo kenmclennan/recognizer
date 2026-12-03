@@ -1,4 +1,5 @@
 import type { SetupDoctorReport } from "../../../domain/configuration/configuration-ports.port.js";
+import type { SetupReadFailure } from "../../../domain/configuration/setup-read-failure.value-object.js";
 import type { SetupRunId } from "../../../domain/configuration/setup-run-id.value-object.js";
 import type { Survey } from "../../../domain/configuration/setup-survey.value-object.js";
 import type { Repository } from "../../../domain/repository.js";
@@ -9,11 +10,14 @@ export type DoctorRead =
   | { status: "unavailable"; reason: string };
 
 export type SetupRead =
-  | { status: "ok"; survey: Survey; doctor: DoctorRead }
-  | { status: "unavailable"; reason: string };
+  | { status: "ok"; survey: Survey; doctor: DoctorRead | null }
+  | { status: "unavailable"; failure: SetupReadFailure };
+
+export type SetupParts = "survey" | "survey-and-doctor";
 
 export interface ReadSetupInput {
   root: RepositoryRoot;
+  parts: SetupParts;
   extract: boolean;
   onLine: (line: string) => void;
   scan?: Repository;

@@ -5,6 +5,7 @@ import { PolicyCoverage } from "../../../domain/configuration/policy-coverage.va
 import { ScannedLanguages } from "../../../domain/configuration/scanned-languages.value-object.js";
 import { SetupPath } from "../../../domain/configuration/setup-path.value-object.js";
 import { SetupProgress } from "../../../domain/configuration/setup-progress.value-object.js";
+import { SetupReadFailure } from "../../../domain/configuration/setup-read-failure.value-object.js";
 import { SetupStep } from "../../../domain/configuration/setup-step.value-object.js";
 import {
   SURVEY_VERSION,
@@ -43,13 +44,6 @@ export class ReadSetupUseCase implements ReadSetup {
     }
 
     return SetupProgress.of(value).line();
-  }
-
-  private static reasonOf(error: unknown): string {
-    return (
-      (error as { messages?: string[] }).messages?.join("; ") ??
-      (error as Error).message
-    );
   }
 
   private policyRules(root: RepositoryRoot): readonly PolicyRule[] | null {
@@ -160,8 +154,20 @@ export class ReadSetupUseCase implements ReadSetup {
     };
   }
 
+  private doctor(root: RepositoryRoot): DoctorRead {
+    try {
+      return { status: "ok", report: this.ports.reads.diagnose(root) };
+    } catch (error) {
+      return {
+        status: "unavailable",
+        reason: SetupReadFailure.thrown(error).reason(),
+      };
+    }
+  }
+
   async execute({
     root,
+    parts,
     extract,
     onLine,
     scan,
@@ -176,10 +182,7 @@ export class ReadSetupUseCase implements ReadSetup {
     try {
       read = await this.survey(root, scan);
     } catch (error) {
-      return {
-        status: "unavailable",
-        reason: ReadSetupUseCase.reasonOf(error),
-      };
+      return { status: "unavailable", failure: SetupReadFailure.thrown(error) };
     }
 
     onLine(SetupStep.of("survey", "done").line());
@@ -204,7 +207,10 @@ export class ReadSetupUseCase implements ReadSetup {
       });
 
       if (!outcome.ok) {
-        return { status: "unavailable", reason: outcome.reason };
+        return {
+          status: "unavailable",
+          failure: SetupReadFailure.reported(outcome.reason),
+        };
       }
 
       onLine(SetupStep.of("scan", "done").line());
@@ -218,21 +224,12 @@ export class ReadSetupUseCase implements ReadSetup {
       } catch (error) {
         return {
           status: "unavailable",
-          reason: ReadSetupUseCase.reasonOf(error),
+          failure: SetupReadFailure.thrown(error),
         };
       }
     }
 
-    let doctor: DoctorRead;
-
-    try {
-      doctor = { status: "ok", report: ports.reads.diagnose(root) };
-    } catch (error) {
-      doctor = {
-        status: "unavailable",
-        reason: ReadSetupUseCase.reasonOf(error),
-      };
-    }
+    const doctor = parts === "survey-and-doctor" ? this.doctor(root) : null;
 
     onLine(SetupStep.of("reading", "done").line());
 
