@@ -1,19 +1,19 @@
 import { relative } from "node:path";
 import {
   type Analysis,
-  CheckSensorsUseCase,
   type ConfigDocument,
   DocumentCommit,
   type FindingsRepository,
   type ManifestRead,
+  type ParsedDocument,
   type PluginLimits,
   PluginName,
   type PolicyRule,
+  type ProgramRun,
+  type ProgramRunOptions,
   type Repository,
   type RepositoryRoot,
   type Say,
-  type SensorProgram,
-  type SensorReport,
   type Sensors,
   type SpawnCall,
   type Spawned,
@@ -21,7 +21,7 @@ import {
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import type { Config } from "../../config-parse.js";
-import { manifestPorts } from "../../manifest-ports.js";
+import { documentValidators, manifestPorts } from "../../manifest-ports.js";
 import { type createPluginLimits, runPlugin } from "../../plugin-run.js";
 import { warnPolicyProblems } from "../../policy-problems.js";
 import { resolveStructureSettings } from "../../structure-sensor.js";
@@ -46,22 +46,12 @@ export class SensorsAdapter implements Sensors, Analysis {
     return { started, status };
   }
 
-  readinessReports(
-    root: RepositoryRoot,
-    sensors: readonly SensorProgram[],
-    limits: PluginLimits,
-  ): SensorReport[] {
-    const ports = manifestPorts(this.io);
+  runCheck(words: readonly string[], options: ProgramRunOptions): ProgramRun {
+    return manifestPorts(this.io).programs.check(words, options);
+  }
 
-    return new CheckSensorsUseCase({
-      ...ports,
-      commands: ports.programs,
-    }).check(
-      root,
-      [...sensors],
-      {},
-      (limits as unknown as Limits).readCommandOf,
-    );
+  parseCheck(text: string): ParsedDocument {
+    return documentValidators.parse(text);
   }
 
   analysisPlan(config: ConfigDocument | null): StructureSettings | "off" {

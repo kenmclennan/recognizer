@@ -20,24 +20,10 @@ export class ReadCachedScansUseCase implements ReadCachedScans {
     root: RepositoryRoot,
     languages: readonly string[],
   ): CachedScansState {
-    const scans = CachedScans.of(
-      languages.map((language) => this.scanners.readCached(root, language)),
+    return CachedScans.read(root, languages, this.scanners).stateAt(
+      root,
+      this.git,
+      this.scanners,
     );
-
-    if (scans.repository() === null) {
-      return scans.stateIn({
-        head: null,
-        dirtyPaths: null,
-        hashOf: () => null,
-      });
-    }
-
-    const head = this.git.commit(root);
-
-    return scans.stateIn({
-      head,
-      dirtyPaths: head === null ? null : this.git.dirtyPaths(root),
-      hashOf: (file) => this.scanners.currentHash(root, file),
-    });
   }
 }

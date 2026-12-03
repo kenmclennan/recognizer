@@ -1,11 +1,10 @@
 import {
-  type CachedScansState,
   type ConfigDocumentRead,
   type InstalledPlugin,
   PolicyDocument,
   type PolicyFacts,
   type PublishedKeyValues,
-  ReadCachedScansUseCase,
+  type Repository,
   type RepositoryChecks,
   RepositoryRoot,
   type SuitesRead,
@@ -39,23 +38,28 @@ export class RepositoryChecksAdapter implements RepositoryChecks {
   readonly configDisplayName = `${RepositoryRoot.FOLDER}/config.yaml`;
   readonly policyDisplayName = `${RepositoryRoot.FOLDER}/policy.yaml`;
 
-  constructor(private readonly io: Io) {}
+  private readonly git: GitAdapter;
+  private readonly files: SourceFilesAdapter;
 
-  scansState(
-    root: RepositoryRoot,
-    languages: readonly string[],
-  ): CachedScansState {
-    const git = new GitAdapter(this.io);
-    const files = new SourceFilesAdapter(this.io);
+  constructor(private readonly io: Io) {
+    this.git = new GitAdapter(io);
+    this.files = new SourceFilesAdapter(io);
+  }
 
-    return new ReadCachedScansUseCase(
-      {
-        readCached: (at, language) =>
-          readCachedRepository(this.io, at.value, language),
-        currentHash: (at, file) => files.hashOf(at, file),
-      },
-      git,
-    ).stateOf(root, languages);
+  readCached(root: RepositoryRoot, language: string): Repository | null {
+    return readCachedRepository(this.io, root.value, language);
+  }
+
+  currentHash(root: RepositoryRoot, file: string): string | null {
+    return this.files.hashOf(root, file);
+  }
+
+  commit(root: RepositoryRoot): string | null {
+    return this.git.commit(root);
+  }
+
+  dirtyPaths(root: RepositoryRoot): readonly string[] | null {
+    return this.git.dirtyPaths(root);
   }
 
   isDirectory(root: RepositoryRoot): boolean {

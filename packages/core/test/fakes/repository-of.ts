@@ -29,6 +29,21 @@ export function repositoryOf(
   });
 }
 
+export function committedScanOf(
+  paths: string[],
+  commit: string,
+  language = "typescript",
+): Repository {
+  const files = paths.map((path) => ({ path, hash: "h" }));
+
+  return Repository.of({
+    files: files.map(({ path, hash }) => fileOf(path, language, hash, [])),
+    extractions: [
+      { ...extractionOf(language, files), commit, modified: false },
+    ],
+  });
+}
+
 export function repositoryFromFacts(
   document: {
     modules: { id: string; members?: Member[] }[];

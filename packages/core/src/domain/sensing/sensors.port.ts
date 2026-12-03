@@ -1,10 +1,14 @@
 import type { Diagnosis } from "../analysis/diagnosis.value-object.js";
+import type { ParsedDocument } from "../plugins/document-validators.port.js";
 import type {
   PluginEvent,
   SuiteDuration,
 } from "../plugins/plugin-event.event.js";
 import type { ManifestRead } from "../plugins/plugin-manifest.value-object.js";
-import type { SensorReport } from "../plugins/sensor-check.value-object.js";
+import type {
+  ProgramRun,
+  ProgramRunOptions,
+} from "../plugins/programs.port.js";
 import type { PluginLimits } from "../shared/process.port.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
 import type { RunScope } from "../shared/run-scope.value-object.js";
@@ -45,11 +49,8 @@ export interface Sensors {
     program: string,
     args: string[],
   ): { started: boolean; status: number | null };
-  readinessReports(
-    root: RepositoryRoot,
-    sensors: readonly SensorProgram[],
-    limits: PluginLimits,
-  ): SensorReport[];
+  runCheck(words: readonly string[], options: ProgramRunOptions): ProgramRun;
+  parseCheck(text: string): ParsedDocument;
   readManifest(limits: PluginLimits, command: string[]): ManifestRead;
   spawn(call: SpawnCall): Promise<Spawned>;
 }

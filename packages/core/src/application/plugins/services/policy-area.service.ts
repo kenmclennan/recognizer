@@ -13,6 +13,7 @@ import {
   type SetupFix,
 } from "../../../domain/plugins/setup-problem.value-object.js";
 import { ShellWord } from "../../../domain/plugins/shell-word.value-object.js";
+import { CachedScans } from "../../../domain/scanning/cached-scans.value-object.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 
 export class PolicyAreaService {
@@ -67,7 +68,11 @@ export class PolicyAreaService {
       return [];
     }
 
-    const state = this.repository.scansState(root, languages);
+    const state = CachedScans.read(root, languages, this.repository).stateAt(
+      root,
+      this.repository,
+      this.repository,
+    );
     const where = languages.join(", ");
     const scan = `recognizer scan${named ? ` ${new ShellWord(root.value).quoted()}` : ""}`;
 

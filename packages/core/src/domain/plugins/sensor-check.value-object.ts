@@ -1,4 +1,5 @@
 import type { DocumentParser } from "./document-validators.port.js";
+import type { ProgramRun, ProgramRunOptions } from "./programs.port.js";
 
 export interface SensorGap {
   readonly code: string;
@@ -36,6 +37,11 @@ export interface CheckableSensor {
   readonly command: string[];
   readonly manifest?: string[];
 }
+
+export type CheckRunner = (
+  words: readonly string[],
+  options: ProgramRunOptions,
+) => ProgramRun;
 
 export const CHECK_TIMEOUT_MS = 600_000;
 

@@ -25,31 +25,13 @@ export class SensorChecksService {
       new ManifestReaderService(this.ports).readCommand(words),
   ): SensorReport[] {
     return sensors.map((fields) =>
-      this.checkOne(root, new Sensor(fields), options, read),
+      new Sensor(fields).report(
+        root,
+        options,
+        read,
+        (words, runOptions) => this.ports.commands.check(words, runOptions),
+        (text) => this.ports.validators.parse(text),
+      ),
     );
-  }
-
-  private checkOne(
-    root: RepositoryRoot,
-    sensor: Sensor,
-    options: CheckOptions,
-    read: ManifestCommandReader,
-  ): SensorReport {
-    if (!sensor.checkable()) {
-      return sensor.unchecked();
-    }
-
-    const declared = read(sensor.manifestCommand(root));
-
-    if (declared.ok && !declared.manifest.check) {
-      return sensor.undemanded();
-    }
-
-    const result = this.ports.commands.check(
-      sensor.checkArguments(root, options),
-      sensor.checkRunOptions(root, options),
-    );
-
-    return sensor.checked(result, (text) => this.ports.validators.parse(text));
   }
 }

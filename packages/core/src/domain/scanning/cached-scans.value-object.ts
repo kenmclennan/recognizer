@@ -1,4 +1,7 @@
 import { Repository } from "../repository.js";
+import type { Git } from "../shared/git.port.js";
+import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
+import type { ScannerQueries } from "./scanners.port.js";
 
 export type CachedScansState =
   | { readonly state: "current"; readonly repository: Repository }
@@ -24,6 +27,16 @@ export class CachedScans {
 
     return new CachedScans(
       present.length === parts.length ? Repository.join(present) : null,
+    );
+  }
+
+  static read(
+    root: RepositoryRoot,
+    languages: readonly string[],
+    scanners: Pick<ScannerQueries, "readCached">,
+  ): CachedScans {
+    return CachedScans.of(
+      languages.map((language) => scanners.readCached(root, language)),
     );
   }
 
@@ -65,5 +78,23 @@ export class CachedScans {
       this.isReusableAt(tree.head, (file) => tree.hashOf(file))
       ? { state: "current", repository: this.joined }
       : { state: "stale", reason: "scan" };
+  }
+
+  stateAt(
+    root: RepositoryRoot,
+    git: Pick<Git, "commit" | "dirtyPaths">,
+    scanners: Pick<ScannerQueries, "currentHash">,
+  ): CachedScansState {
+    if (this.joined === null) {
+      return this.stateIn({ head: null, dirtyPaths: null, hashOf: () => null });
+    }
+
+    const head = git.commit(root);
+
+    return this.stateIn({
+      head,
+      dirtyPaths: head === null ? null : git.dirtyPaths(root),
+      hashOf: (file) => scanners.currentHash(root, file),
+    });
   }
 }
