@@ -1076,7 +1076,6 @@ packages/cli/src/serve/refusals.ts: describerRegistered
 packages/cli/src/serve/refusals.ts: readRunRecordFiles
 packages/cli/src/serve/refusals.ts: registeredNames
 packages/cli/src/serve/responsibilities-ops.ts: readResponsibilitiesOp
-packages/cli/src/serve/service.ts: testsHashPortsOf
 packages/cli/src/serve/settings-ops.ts: describerSettings
 packages/cli/src/serve/settings-ops.ts: fromWire
 packages/cli/src/serve/settings-ops.ts: published

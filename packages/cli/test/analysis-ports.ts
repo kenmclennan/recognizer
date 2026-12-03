@@ -1,4 +1,5 @@
 import type { Say } from "@recognizer/core";
+import { TestHashesAdapter } from "../src/adapters/filesystem/filesystem-test-hashes-adapter.js";
 import { FindingsAdapter } from "../src/adapters/filesystem/findings-adapter.js";
 import { RepositoryFilesAdapter } from "../src/adapters/filesystem/repository-files-adapter.js";
 import { SourceFilesAdapter } from "../src/adapters/filesystem/source-files-adapter.js";
@@ -17,14 +18,13 @@ export function analysisPortsOf(io: Io) {
   };
 }
 
-export function testsHashPortsOf(io: Io) {
-  return {
+export function testHashesOf(io: Io): TestHashesAdapter {
+  return new TestHashesAdapter({
     source: new SourceFilesAdapter(io),
     repositoryFiles: new RepositoryFilesAdapter(io),
-    digest: new DigestAdapter(),
     testReports: new TestReportsAdapter(io),
     languages: { rules: () => FIXTURE_LANGUAGES },
-  };
+  });
 }
 
 export function sayOf(io: Io): Say {

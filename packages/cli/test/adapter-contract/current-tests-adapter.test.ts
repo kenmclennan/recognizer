@@ -7,6 +7,7 @@ import {
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
+import { TestHashesAdapter } from "../../src/adapters/filesystem/filesystem-test-hashes-adapter.js";
 import { RepositoryFilesAdapter } from "../../src/adapters/filesystem/repository-files-adapter.js";
 import { SourceFilesAdapter } from "../../src/adapters/filesystem/source-files-adapter.js";
 import { nodeIo } from "../../src/cli.js";
@@ -39,20 +40,17 @@ function rule(published: boolean): LanguageRule {
   };
 }
 
-function portsOver(rules: LanguageRule[], content: string) {
-  return {
+const DIGEST = {
+  sha1Prefix: (text: string) => text,
+  sha256: (text: string) => `sha:${text}`,
+};
+
+function hashesOver(rules: LanguageRule[], content: string): TestHashesAdapter {
+  return new TestHashesAdapter({
     repositoryFiles: {
       list: () => ({ from: "git" as const, paths: ["tests/a.py"] }),
     },
-    source: {
-      readBytes: () => new Uint8Array(),
-      hashOf: () => content,
-      readText: () => null,
-    },
-    digest: {
-      sha1Prefix: (text: string) => text,
-      sha256: (text: string) => `sha:${text}`,
-    },
+    source: { hashOf: () => content },
     testReports: {
       entries: () => ({
         kind: "reported" as const,
@@ -60,33 +58,30 @@ function portsOver(rules: LanguageRule[], content: string) {
       }),
     },
     languages: { rules: () => rules },
-  };
+  });
+}
+
+function currentOf(hashes: TestHashesAdapter): string | null {
+  return TestsDigest.over(
+    hashes.read(RepositoryRoot.of("/r"), new Map()),
+    DIGEST,
+  ).value();
 }
 
 describe("the current tests digest the service compares results against", () => {
   it("a_scanner_that_publishes_test_rules_gives_a_digest_that_follows_the_test_files", () => {
-    const first = new TestsDigest(portsOver([rule(true)], "h1")).currentDigest(
-      RepositoryRoot.of("/r"),
-    );
-    const second = new TestsDigest(portsOver([rule(true)], "h2")).currentDigest(
-      RepositoryRoot.of("/r"),
-    );
+    const published = hashesOver([rule(true)], "h1");
+    const first = currentOf(published);
+    const second = currentOf(hashesOver([rule(true)], "h2"));
 
+    expect(published.published()).toBe(true);
     expect(first).not.toBeNull();
     expect(second).not.toBe(first);
   });
 
   it("no_scanner_publishing_test_rules_leaves_the_digest_unknown_so_a_result_is_not_called_out_of_date", () => {
-    expect(
-      new TestsDigest(portsOver([rule(false)], "h1")).currentDigest(
-        RepositoryRoot.of("/r"),
-      ),
-    ).toBeNull();
-    expect(
-      new TestsDigest(portsOver([], "h1")).currentDigest(
-        RepositoryRoot.of("/r"),
-      ),
-    ).toBeNull();
+    expect(hashesOver([rule(false)], "h1").published()).toBe(false);
+    expect(hashesOver([], "h1").published()).toBe(false);
   });
 });
 
@@ -103,21 +98,20 @@ describe("the tests digest in a folder that is not a git repository", () => {
   }
 
   function digestOf(root: string): string | null {
-    return new TestsDigest({
-      source: new SourceFilesAdapter(nodeIo()),
-      repositoryFiles: new RepositoryFilesAdapter(nodeIo()),
-      digest: {
-        sha1Prefix: (text: string) => text,
-        sha256: (text: string) => `sha:${text}`,
-      },
-      testReports: {
-        entries: () => ({
-          kind: "reported" as const,
-          entries: new Map<string, string>(),
-        }),
-      },
-      languages: { rules: () => [rule(true)] },
-    }).currentDigest(RepositoryRoot.of(root));
+    return TestsDigest.over(
+      new TestHashesAdapter({
+        source: new SourceFilesAdapter(nodeIo()),
+        repositoryFiles: new RepositoryFilesAdapter(nodeIo()),
+        testReports: {
+          entries: () => ({
+            kind: "reported" as const,
+            entries: new Map<string, string>(),
+          }),
+        },
+        languages: { rules: () => [rule(true)] },
+      }).read(RepositoryRoot.of(root), new Map()),
+      DIGEST,
+    ).value();
   }
 
   it("a_test_edit_changes_the_digest_without_git", () => {

@@ -70,10 +70,13 @@ describe("a plan over committed content", () => {
     const inputs = Object.fromEntries(
       scan.files.map(({ path, hash }) => [path, hash ?? ""]),
     );
-    const digest = new TestsDigest(planned.fakes).hashOf(
-      RepositoryRoot.of(PLAN_REPOSITORY),
-      new Map(),
-    );
+    const digest = TestsDigest.over(
+      planned.fakes.testHashes.read(
+        RepositoryRoot.of(PLAN_REPOSITORY),
+        new Map(),
+      ),
+      planned.fakes.digest,
+    ).value();
     const ticks = ticksOf({ ticked: ["crap"], armed: [] });
 
     planned.measure("crap", { inputs, tests: digest as string });

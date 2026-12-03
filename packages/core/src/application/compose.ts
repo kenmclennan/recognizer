@@ -4,7 +4,7 @@ import type { Digest } from "../domain/analysis/digest.port.js";
 import type { FindingsRepository } from "../domain/analysis/findings.repository.js";
 import type { PublishedLanguages } from "../domain/analysis/published-languages.port.js";
 import type { SourceFiles } from "../domain/analysis/source-files.port.js";
-import type { TestReports } from "../domain/analysis/test-reports.port.js";
+import type { TestHashes } from "../domain/analysis/test-hashes.port.js";
 import { TestsDigest } from "../domain/analysis/tests-digest.value-object.js";
 import type { ConfigRepository } from "../domain/configuration/config.repository.js";
 import type {
@@ -180,7 +180,7 @@ interface CommonPorts {
   repositoryFiles: RepositoryFiles;
   digest: Digest;
   languages: PublishedLanguages;
-  testReports: TestReports;
+  testHashes: TestHashes;
 }
 
 export interface ScanPorts extends CommonPorts {
@@ -294,7 +294,7 @@ export interface PlanningPorts {
     FindingsRepository,
     "measuredOf" | "readAll" | "readStructure"
   >;
-  tests: { current(root: string): string | null };
+  tests: { current(root: string): TestsDigest };
   sensors: { registered(root: RepositoryRoot): SensorRow[] };
   liveRows: LiveRows;
 }
@@ -307,7 +307,10 @@ function planningOver(ports: CommonPorts, liveRows: LiveRows): PlanningPorts {
     findings: ports.findings,
     tests: {
       current: (root) =>
-        new TestsDigest(ports).hashOf(RepositoryRoot.of(root), new Map()),
+        TestsDigest.over(
+          ports.testHashes.read(RepositoryRoot.of(root), new Map()),
+          ports.digest,
+        ),
     },
     sensors: {
       registered: (root) =>

@@ -6,6 +6,7 @@ import {
   type PolicyDocuments,
   type PreviewSetup,
   PreviewSetupUseCase,
+  type PublishedLanguages,
   type ReadSensorResults,
   ReadSensorResultsUseCase,
   type RepositoryRoot,
@@ -25,6 +26,7 @@ import {
   type SensorCatalog,
   type SensorFindingsFiles,
   type SetupSurveyRepository,
+  type TestHashes,
   type WindowId,
   type WorkTree,
 } from "@recognizer/core";
@@ -33,14 +35,18 @@ import {
   SensorFindingsFilesAdapter,
   type SensorFindingsFilesPorts,
 } from "./adapters/filesystem/filesystem-sensor-findings-files-adapter.js";
+import { TestHashesAdapter } from "./adapters/filesystem/filesystem-test-hashes-adapter.js";
+import { RepositoryFilesAdapter } from "./adapters/filesystem/repository-files-adapter.js";
 import { ScanCacheAdapter } from "./adapters/filesystem/scan-cache-adapter.js";
 import { ScanDocumentsAdapter } from "./adapters/filesystem/scan-documents-adapter.js";
+import { SourceFilesAdapter } from "./adapters/filesystem/source-files-adapter.js";
 import { WorkTreeAdapter } from "./adapters/filesystem/work-tree-adapter.js";
 import { GitAdapter } from "./adapters/git/git-adapter.js";
 import { GitHistoricalScanAdapter } from "./adapters/git/git-historical-scan-adapter.js";
 import { MemoryScanWindowsAdapter } from "./adapters/memory/memory-scan-windows-adapter.js";
 import { MemorySetupSurveysAdapter } from "./adapters/memory/memory-setup-surveys-adapter.js";
 import { ScopeStagingAdapter } from "./adapters/plugins/scope-staging-adapter.js";
+import { TestReportsAdapter } from "./adapters/plugins/test-reports-adapter.js";
 import { ScratchAdapter } from "./adapters/system/scratch-adapter.js";
 import type { Io } from "./cli.js";
 import type { ServiceAdapters } from "./serve/service.js";
@@ -103,6 +109,15 @@ export class CompositionRoot implements RunScans, RunRecorders {
       staging: new ScopeStagingAdapter(io),
       surveys: this.setupSurveys(),
     };
+  }
+
+  testHashes(io: Io, languages: PublishedLanguages): TestHashes {
+    return new TestHashesAdapter({
+      source: new SourceFilesAdapter(io),
+      repositoryFiles: new RepositoryFilesAdapter(io),
+      testReports: new TestReportsAdapter(io),
+      languages,
+    });
   }
 
   sensorFindings(ports: SensorFindingsFilesPorts): SensorFindingsFiles {

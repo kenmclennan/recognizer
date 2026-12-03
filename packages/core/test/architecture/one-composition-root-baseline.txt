@@ -37,10 +37,7 @@ packages/cli/src/fresh-ports.ts: new BaselineAdapter
 packages/cli/src/key-text.ts: new YamlKeyedTextAdapter
 packages/cli/src/load-findings.ts: new DigestAdapter
 packages/cli/src/load-findings.ts: new FindingsAdapter
-packages/cli/src/load-findings.ts: new RepositoryFilesAdapter
 packages/cli/src/load-findings.ts: new SensorCatalogAdapter
-packages/cli/src/load-findings.ts: new SourceFilesAdapter
-packages/cli/src/load-findings.ts: new TestReportsAdapter
 packages/cli/src/log-command.ts: new RunLogAdapter
 packages/cli/src/manifest-ports.ts: new DocumentValidatorsAdapter
 packages/cli/src/manifest-ports.ts: new PluginRegistrationsAdapter
@@ -74,7 +71,6 @@ packages/cli/src/scan-container.ts: new SensorsAdapter
 packages/cli/src/scan-container.ts: new SourceFilesAdapter
 packages/cli/src/scan-container.ts: new StructureAdapter
 packages/cli/src/scan-container.ts: new SyncScannersAdapter
-packages/cli/src/scan-container.ts: new TestReportsAdapter
 packages/cli/src/sensor-library.ts: new PolicyAdapter
 packages/cli/src/sensor-library.ts: new StructureAdapter
 packages/cli/src/serve/app-state-ops.ts: new RecentFoldersAdapter
@@ -103,12 +99,9 @@ packages/cli/src/serve/service.ts: new BaselineAdapter
 packages/cli/src/serve/service.ts: new ClockAdapter
 packages/cli/src/serve/service.ts: new ClockAdapter
 packages/cli/src/serve/service.ts: new DigestAdapter
-packages/cli/src/serve/service.ts: new RepositoryFilesAdapter
 packages/cli/src/serve/service.ts: new ResponsibilitiesAdapter
 packages/cli/src/serve/service.ts: new ScanLockAdapter
 packages/cli/src/serve/service.ts: new ScanLockAdapter
-packages/cli/src/serve/service.ts: new SourceFilesAdapter
-packages/cli/src/serve/service.ts: new TestReportsAdapter
 packages/cli/src/serve/settings-ops.ts: new AppSettingsAdapter
 packages/cli/src/serve/settings-ops.ts: new AppSettingsAdapter
 packages/cli/src/serve/settings-panes.ts: new KeyOwnersAdapter

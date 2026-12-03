@@ -1,6 +1,7 @@
 import { NoLiveRows, type ScanOutcome } from "@recognizer/core";
 import { describe, expect, it, vi } from "vitest";
 import { ConfigAdapter } from "../src/adapters/filesystem/config-adapter.js";
+import { TestHashesAdapter } from "../src/adapters/filesystem/filesystem-test-hashes-adapter.js";
 import { FindingsAdapter } from "../src/adapters/filesystem/findings-adapter.js";
 import { PolicyAdapter } from "../src/adapters/filesystem/policy-adapter.js";
 import { RunLogAdapter } from "../src/adapters/filesystem/run-log-adapter.js";
@@ -14,7 +15,6 @@ import {
   SyncScannersAdapter,
 } from "../src/adapters/plugins/scanners-adapter.js";
 import { SensorsAdapter } from "../src/adapters/plugins/sensors-adapter.js";
-import { TestReportsAdapter } from "../src/adapters/plugins/test-reports-adapter.js";
 import { ClockAdapter } from "../src/adapters/system/clock-adapter.js";
 import { ConfirmAdapter } from "../src/adapters/terminal/confirm-adapter.js";
 import { CompositionRoot } from "../src/composition-root.js";
@@ -48,7 +48,7 @@ describe("scan container", () => {
     expect(ports.confirm).toBeInstanceOf(ConfirmAdapter);
     expect(ports.clock).toBeInstanceOf(ClockAdapter);
     expect(ports.process).toBeInstanceOf(ProcessAdapter);
-    expect(ports.testReports).toBeInstanceOf(TestReportsAdapter);
+    expect(ports.testHashes).toBeInstanceOf(TestHashesAdapter);
     expect(ports.runScans).toBeInstanceOf(CompositionRoot);
     expect(ports.liveRows).toBeInstanceOf(NoLiveRows);
     expect(Object.keys(ports).sort()).toEqual([
@@ -75,7 +75,7 @@ describe("scan container", () => {
       "sensors",
       "source",
       "structure",
-      "testReports",
+      "testHashes",
     ]);
     expect(syncScanPorts(io, "all").scanners).toBeInstanceOf(
       SyncScannersAdapter,

@@ -1,5 +1,6 @@
 import type { Finding } from "../analysis/finding.entity.js";
 import type { StoredOverlay } from "../analysis/findings.repository.js";
+import type { TestsDigest } from "../analysis/tests-digest.value-object.js";
 import type { Repository } from "../repository.js";
 import type { Say } from "../shared/process.port.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
@@ -21,7 +22,7 @@ export interface StoredSensorResults {
   readonly gathered: readonly GatheredFindings[];
   readonly hiddenKeys: ReadonlySet<string>;
   readonly overlays: readonly StoredOverlay[];
-  readonly tests: string | null;
+  readonly tests: TestsDigest;
 }
 
 export interface SensorFindingsFiles {

@@ -24,7 +24,6 @@ import {
 import { SelectionFilesAdapter } from "./adapters/plugins/selection-files-adapter.js";
 import { SensorCatalogAdapter } from "./adapters/plugins/sensor-catalog-adapter.js";
 import { SensorsAdapter } from "./adapters/plugins/sensors-adapter.js";
-import { TestReportsAdapter } from "./adapters/plugins/test-reports-adapter.js";
 import { ClockAdapter } from "./adapters/system/clock-adapter.js";
 import { DigestAdapter } from "./adapters/system/digest-adapter.js";
 import { ConfirmAdapter } from "./adapters/terminal/confirm-adapter.js";
@@ -37,6 +36,7 @@ export function scanPorts(io: Io, read: ConfigRead): ScanPorts {
   const scanners = new ScannersAdapter(io);
   const findings = new FindingsAdapter(io);
   const sensors = new SensorsAdapter(io, findings);
+  const languages = installedLanguages(io);
 
   return {
     runScans: new CompositionRoot(),
@@ -60,8 +60,8 @@ export function scanPorts(io: Io, read: ConfigRead): ScanPorts {
     source: new SourceFilesAdapter(io),
     repositoryFiles: new RepositoryFilesAdapter(io),
     digest: new DigestAdapter(),
-    languages: installedLanguages(io),
-    testReports: new TestReportsAdapter(io),
+    languages,
+    testHashes: new CompositionRoot().testHashes(io, languages),
     liveRows: new NoLiveRows(),
   };
 }

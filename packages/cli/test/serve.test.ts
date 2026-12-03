@@ -1112,7 +1112,7 @@ describe("recognizer serve: tests hash", () => {
     await root.close();
   });
 
-  it("tests.hash gives a non-git folder a digest from the filesystem listing and is null when a scanner's answer fails", async () => {
+  it("tests.hash gives a non-git folder a digest from the filesystem listing and answers an error naming the reason when a scanner's answer fails", async () => {
     const plain = hashing(languagePrograms());
     const failing = hashing(languagePrograms({ entries: {}, status: 1 }));
 
@@ -1129,8 +1129,8 @@ describe("recognizer serve: tests hash", () => {
     });
 
     expect(typeof notGit.ok).toBe("string");
-    expect(failed.ok).toBeNull();
-    expect("ok" in failed).toBe(true);
+    expect(failed).not.toHaveProperty("ok");
+    expect(failed.error).toMatch(/^test reports could not be read: /);
 
     await plain.close();
     await failing.close();

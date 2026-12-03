@@ -6,6 +6,7 @@ import type {
   StoredOverlay,
 } from "../../../domain/analysis/findings.repository.js";
 import { Freshness } from "../../../domain/analysis/freshness.value-object.js";
+import type { TestsDigest } from "../../../domain/analysis/tests-digest.value-object.js";
 import type { ConfigRepository } from "../../../domain/configuration/config.repository.js";
 import type { PolicyRepository } from "../../../domain/configuration/policy.repository.js";
 import type { ResponsibilitiesRepository } from "../../../domain/describing/responsibilities.repository.js";
@@ -742,13 +743,19 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
       return this.testsDigest;
     }
 
-    let digest: string | null;
+    let read: TestsDigest;
 
     try {
-      digest = this.deps.currentTests.digest(this.root);
+      read = this.deps.currentTests.digest(this.root);
     } catch {
       return this.lastGoodTestsDigest;
     }
+
+    if (read.isUnreadable()) {
+      return this.lastGoodTestsDigest;
+    }
+
+    const digest = read.value();
 
     if (digest === null && this.unknownDigestReads < UNKNOWN_DIGEST_READS) {
       this.unknownDigestReads += 1;

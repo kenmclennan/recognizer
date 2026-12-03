@@ -16,6 +16,7 @@ import {
   type PublishedLimits,
   Repository,
   type SensorFindings,
+  TestsDigest,
 } from "@recognizer/core";
 import {
   type Config,
@@ -220,7 +221,12 @@ export function planSync(
         findings: {
           measuredOf: (_root, name) => facts.measured[name.value] ?? null,
         },
-        tests: { current: () => facts.tests },
+        tests: {
+          current: () =>
+            facts.tests === null
+              ? TestsDigest.NONE
+              : TestsDigest.of(facts.tests),
+        },
       }).find(root, rows, modules, edited, added),
     findDescribeGap: (_root, modules) =>
       facts.describerRegistered

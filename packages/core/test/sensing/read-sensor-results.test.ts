@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   Finding,
   MeasuredFiles,
+  type Overlay,
   ReadSensorResultsUseCase,
   type Repository,
+  RepositoryRoot,
   type SensorFindings,
+  TestsDigest,
 } from "../../src/index.js";
 import { breaching, ROOT } from "../analysis/analysis-world.js";
 import { createFakes, type Fakes } from "../fakes/container.js";
@@ -62,6 +65,45 @@ function hold(
       ...(parts.length > 0 ? { unmeasuredParts: parts } : {}),
     },
   });
+}
+
+function testsOverlay(repository: Repository, tests: string): Overlay {
+  return {
+    overlay_version: 2,
+    commit: "c0ffee",
+    modified: false,
+    producer: { name: "coverage", version: "1" },
+    metrics: [
+      {
+        name: "covered",
+        type: "count" as const,
+        granularity: "module" as const,
+        bad: "low" as const,
+      },
+    ],
+    values: { covered: { "a/x.py": 3 } },
+    inputs: new MeasuredFiles(repository, null).inputs(),
+    tests,
+  };
+}
+
+function holdTestsOverlay(
+  fakes: Fakes,
+  repository: Repository,
+  tests: string,
+): void {
+  fakes.findings.storedOverlays.set("coverage", {
+    name: "coverage",
+    status: "read",
+    overlay: testsOverlay(repository, tests),
+  });
+}
+
+function currentTests(fakes: Fakes, repository: Repository): string {
+  return TestsDigest.over(
+    fakes.testHashes.read(RepositoryRoot.of(ROOT), repository.scannedHashes()),
+    fakes.digest,
+  ).value() as string;
 }
 
 describe("readSensorResults", () => {
@@ -199,5 +241,39 @@ describe("readSensorResults", () => {
       "structure",
     ]);
     expect(results.sensors).toEqual([{ name: "structure", status: "ran" }]);
+  });
+
+  it("an_overlay_whose_test_reports_cannot_be_read_is_not_measured_with_the_reason_never_stale", () => {
+    const fakes = createFakes();
+    const repository = breaching("c0ffee");
+
+    fakes.repositoryFiles.listed = ["tests/a.py"];
+    fakes.source.hashes.set(`${ROOT}/tests/a.py`, "disk-a");
+    holdTestsOverlay(fakes, repository, currentTests(fakes, repository));
+    fakes.testReports.reported = null;
+
+    const { results, said } = read(fakes, repository);
+
+    expect(said).toContain(
+      "not measured: coverage overlay: test reports could not be read: the test report failed\n",
+    );
+    expect(said.filter((line) => line.includes("stale"))).toEqual([]);
+    expect(results.coupling.modules).toBeNull();
+  });
+
+  it("an_overlay_whose_test_reports_read_and_match_is_measured", () => {
+    const fakes = createFakes();
+    const repository = breaching("c0ffee");
+
+    fakes.repositoryFiles.listed = ["tests/a.py"];
+    fakes.source.hashes.set(`${ROOT}/tests/a.py`, "disk-a");
+    holdTestsOverlay(fakes, repository, currentTests(fakes, repository));
+
+    const { results, said } = read(fakes, repository);
+
+    expect(said.filter((line) => line.startsWith("not measured"))).toEqual([]);
+    expect(results.coupling.modules).toEqual([
+      { id: "a/x.py", kind: "module", covered: 3 },
+    ]);
   });
 });

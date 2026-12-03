@@ -246,6 +246,7 @@ export * from "./domain/analysis/reported-overlay.value-object.js";
 export * from "./domain/analysis/sensor-result.value-object.js";
 export * from "./domain/analysis/sensors-in-effect.port.js";
 export * from "./domain/analysis/source-files.port.js";
+export * from "./domain/analysis/test-hashes.port.js";
 export * from "./domain/analysis/test-reports.port.js";
 export * from "./domain/analysis/tests-digest.value-object.js";
 export * from "./domain/analysis/unit-cache.value-object.js";
