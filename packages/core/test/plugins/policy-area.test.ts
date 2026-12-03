@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  EntryRule,
+  ForbidRule,
+  IgnoreRule,
   PolicyAreaService,
   type PolicyFacts,
-  PolicyRule,
+  type PolicyRule,
   RepositoryRoot,
 } from "../../src/index.js";
 import { scanOfFiles } from "../configuration/world.js";
@@ -12,7 +15,7 @@ const ROOT = "/repo";
 const POLICY_FILE = ".recognizer/policy.yaml";
 
 function entry(glob: string): PolicyRule {
-  return PolicyRule.of({ type: "entry", glob });
+  return new EntryRule({ glob });
 }
 
 function rules(...list: PolicyRule[]): PolicyFacts {
@@ -107,9 +110,7 @@ describe("PolicyAreaService.read", () => {
   });
 
   it("reports nothing for an empty policy and reads no scan", () => {
-    const { repository, read } = area(
-      rules(PolicyRule.of({ type: "ignore", glob: "x/**" })),
-    );
+    const { repository, read } = area(rules(new IgnoreRule({ glob: "x/**" })));
 
     expect(read()).toEqual([]);
     expect(repository.scansReads).toBe(0);
@@ -235,8 +236,7 @@ describe("PolicyAreaService.read", () => {
     it("reports a forbid glob matching no file with a text fix", () => {
       const found = current(
         [
-          PolicyRule.of({
-            type: "forbid",
+          new ForbidRule({
             pattern: "no-lib",
             from: ["src/**"],
             to: ["lib/**"],

@@ -1,6 +1,7 @@
 import {
   type ConfigurationPorts,
-  PolicyRule,
+  IgnoreRule,
+  type PolicyRule,
   type Repository,
 } from "../../src/index.js";
 import {
@@ -44,5 +45,5 @@ export function scanOfFiles(
 }
 
 export function ignoring(glob: string): PolicyRule[] {
-  return [PolicyRule.of({ type: "ignore", glob })];
+  return [new IgnoreRule({ glob })];
 }

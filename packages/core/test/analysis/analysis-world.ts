@@ -3,10 +3,10 @@ import {
   type CheckRepositoryPorts,
   CheckRepositoryUseCase,
   type CheckRequest,
+  ForbidRule,
   PluginName,
   type PolicyRule,
   Repository,
-  PolicyRule as Rule,
   type Say,
   SensorResultsWiring,
 } from "../../src/index.js";
@@ -17,8 +17,7 @@ export const ROOT = "/r";
 export const POLICY = "/r/.recognizer/policy.yaml";
 export const BASELINE = ROOT;
 
-export const FORBID: PolicyRule = Rule.of({
-  type: "forbid",
+export const FORBID: PolicyRule = new ForbidRule({
   pattern: "a/** -> b/**",
   from: ["a/**"],
   to: ["b/**"],

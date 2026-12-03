@@ -32,10 +32,15 @@ export type Timers = {
   clear: (handle: unknown) => void;
 };
 
-const realTimers: Timers = {
-  set: (callback, ms) => setTimeout(callback, ms),
-  clear: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
-};
+export class RealTimers implements Timers {
+  set(callback: () => void, ms: number): unknown {
+    return setTimeout(callback, ms);
+  }
+
+  clear(handle: unknown): void {
+    clearTimeout(handle as ReturnType<typeof setTimeout>);
+  }
+}
 
 export type MainThreadLayout = (graph: ElkNode) => Promise<ElkNode>;
 
@@ -53,7 +58,7 @@ export function createLayoutSource(
   onLayout: (layout: ElkNode) => void,
   onError: (message: string) => void,
   timeoutMs = LAYOUT_TIMEOUT_MS,
-  timers: Timers = realTimers,
+  timers: Timers = new RealTimers(),
 ): LayoutSource {
   let latest = 0;
   let pending: unknown = null;

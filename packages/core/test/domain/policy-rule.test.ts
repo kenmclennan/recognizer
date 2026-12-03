@@ -4,25 +4,20 @@ import {
   ForbidRule,
   IgnoreRule,
   InvalidEntity,
-  PolicyRule,
+  PolicyRules,
 } from "../../src/index.js";
 
 describe("PolicyRule", () => {
   it("builds each form from its fields", () => {
-    expect(
-      PolicyRule.of({
-        type: "forbid",
-        pattern: "p",
-        from: ["a/**"],
-        to: ["b/**"],
-      }),
-    ).toBeInstanceOf(ForbidRule);
-    expect(PolicyRule.of({ type: "ignore", glob: "x" })).toBeInstanceOf(
-      IgnoreRule,
-    );
-    expect(PolicyRule.of({ type: "entry", glob: "x" })).toBeInstanceOf(
-      EntryRule,
-    );
+    const [forbid, ignore, entry] = PolicyRules.fromFields([
+      { type: "forbid", pattern: "p", from: ["a/**"], to: ["b/**"] },
+      { type: "ignore", glob: "x" },
+      { type: "entry", glob: "x" },
+    ]).rules;
+
+    expect(forbid).toBeInstanceOf(ForbidRule);
+    expect(ignore).toBeInstanceOf(IgnoreRule);
+    expect(entry).toBeInstanceOf(EntryRule);
   });
 
   it("a forbid rule forbids a from and to that both match", () => {
@@ -49,15 +44,17 @@ describe("PolicyRule", () => {
 
   it("sorts a list of rules by form", () => {
     const rules = [
-      PolicyRule.of({ type: "ignore", glob: "i" }),
-      PolicyRule.of({ type: "entry", glob: "e" }),
-      PolicyRule.of({ type: "forbid", pattern: "p", from: ["a"], to: ["b"] }),
+      new IgnoreRule({ glob: "i" }),
+      new EntryRule({ glob: "e" }),
+      new ForbidRule({ pattern: "p", from: ["a"], to: ["b"] }),
     ];
 
-    expect(PolicyRule.ignores(rules)).toHaveLength(1);
-    expect(PolicyRule.entries(rules)).toHaveLength(1);
-    expect(PolicyRule.forbids(rules)).toHaveLength(1);
-    expect(PolicyRule.forbids(null)).toEqual([]);
+    const sorted = new PolicyRules(rules);
+
+    expect(sorted.ignores()).toHaveLength(1);
+    expect(sorted.entries()).toHaveLength(1);
+    expect(sorted.forbids()).toHaveLength(1);
+    expect(new PolicyRules(null).forbids()).toEqual([]);
   });
 
   it("refuses a forbid rule with an empty pattern", () => {

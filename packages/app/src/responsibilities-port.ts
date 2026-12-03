@@ -5,7 +5,12 @@ export type ResponsibilitiesPort = {
   onChanged(run: () => void): () => void;
 };
 
-export const inertResponsibilities: ResponsibilitiesPort = {
-  read: async () => NO_STATES,
-  onChanged: () => () => {},
-};
+export class InertResponsibilities implements ResponsibilitiesPort {
+  async read(): Promise<ResponsibilityRead> {
+    return NO_STATES;
+  }
+
+  onChanged(): () => void {
+    return () => {};
+  }
+}

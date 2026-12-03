@@ -2,7 +2,7 @@ import type { ConfigurationPorts } from "../../../domain/configuration/configura
 import type { PlannedChange } from "../../../domain/configuration/setup-changes.value-object.js";
 import type { SetupRunOutcome } from "../../../domain/configuration/setup-event.event.js";
 import type { RunningSetupProgram } from "../../../domain/configuration/setup-programs.port.js";
-import { NO_STOP } from "../../../domain/configuration/setup-stop.port.js";
+import { NoStop } from "../../../domain/configuration/setup-stop.port.js";
 import { ScanInProgress } from "../../../domain/run/scan-status.value-object.js";
 import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import { SetupRunService } from "../services/setup-run.service.js";
@@ -40,7 +40,7 @@ export class TrySetupUseCase implements TrySetup {
     const ports = this.ports;
 
     const { root, changes, onEvent } = input;
-    const stop = input.stop ?? NO_STOP;
+    const stop = input.stop ?? new NoStop();
     const status = ports.lock.status(root);
 
     if (status.running) {

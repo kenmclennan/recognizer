@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { build, type Plugin } from "esbuild";
+import { build, type Plugin, type PluginBuild } from "esbuild";
 import { type Browser, webkit as playwright } from "playwright";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 
@@ -88,9 +88,10 @@ export const HIDE_SCROLLBARS =
 export const here = (name: string) =>
   fileURLToPath(new URL(name, import.meta.url));
 
-const fakeWorker: Plugin = {
-  name: "fake-layout-worker",
-  setup(build) {
+class FakeWorkerPlugin implements Plugin {
+  readonly name = "fake-layout-worker";
+
+  setup(build: PluginBuild): void {
     build.onLoad({ filter: /layout-source\.ts$/ }, (args) => ({
       contents: readFileSync(args.path, "utf8").replace(
         'new Worker(new URL("./layout.worker.ts", import.meta.url))',
@@ -98,8 +99,8 @@ const fakeWorker: Plugin = {
       ),
       loader: "ts",
     }));
-  },
-};
+  }
+}
 
 export const FAKE_WORKER = `
 window.__fakeWorker = () => {
@@ -147,7 +148,7 @@ export async function collectFacts<T>(
         write: false,
         format: "iife",
         platform: "browser",
-        plugins: [fakeWorker],
+        plugins: [new FakeWorkerPlugin()],
       })
     ).outputFiles[0].text;
     const css = readFileSync(here("style.css"), "utf8");

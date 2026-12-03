@@ -2,7 +2,7 @@ import { Library } from "../../dependency.js";
 import type { Repository } from "../../repository.js";
 import type { LanguageBehaviour } from "../language-behaviour.value-object.js";
 import { PolicyCheck } from "../policy-check.value-object.js";
-import { PolicyRule } from "../policy-rule.value-object.js";
+import { type PolicyRule, PolicyRules } from "../policy-rule.value-object.js";
 import { Warning } from "../warning.entity.js";
 import { EntryPointSpecification } from "./entry-point.specification.js";
 import {
@@ -59,7 +59,7 @@ export class OrphanFindings {
       ...declarations.map((edge) => edge.to),
     ]);
     const entry = new EntryPointSpecification(
-      PolicyRule.entries(policy),
+      new PolicyRules(policy).entries(),
       entryPoints,
       behaviour,
     );

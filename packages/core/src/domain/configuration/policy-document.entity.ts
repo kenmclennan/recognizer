@@ -1,4 +1,9 @@
-import { PolicyRule } from "../analysis/policy-rule.value-object.js";
+import {
+  EntryRule,
+  ForbidRule,
+  IgnoreRule,
+  type PolicyRule,
+} from "../analysis/policy-rule.value-object.js";
 import { PolicyGlobs } from "./policy-globs.value-object.js";
 import {
   RETIRED_POLICY_KEYS,
@@ -73,8 +78,7 @@ export class PolicyDocument {
       return null;
     }
 
-    return PolicyRule.of({
-      type: "forbid",
+    return new ForbidRule({
       pattern: entry,
       from: [from],
       to: [to],
@@ -121,8 +125,7 @@ export class PolicyDocument {
 
     const [from, to] = sides as [string[], string[]];
 
-    return PolicyRule.of({
-      type: "forbid",
+    return new ForbidRule({
       pattern: `${from.join(", ")} -> ${to.join(", ")}`,
       from,
       to,
@@ -200,12 +203,8 @@ export class PolicyDocument {
       ok: true,
       rules: [
         ...forbid,
-        ...ignore.map(
-          (glob): PolicyRule => PolicyRule.of({ type: "ignore", glob }),
-        ),
-        ...entry.map(
-          (glob): PolicyRule => PolicyRule.of({ type: "entry", glob }),
-        ),
+        ...ignore.map((glob): PolicyRule => new IgnoreRule({ glob })),
+        ...entry.map((glob): PolicyRule => new EntryRule({ glob })),
       ],
     };
   }

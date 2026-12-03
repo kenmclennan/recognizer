@@ -103,29 +103,39 @@ export type PolicyRuleFields =
   | { readonly type: "ignore"; readonly glob: string }
   | { readonly type: "entry"; readonly glob: string };
 
-export const PolicyRule = {
-  forbids(rules: readonly PolicyRule[] | null): ForbidRule[] {
-    return (rules ?? []).filter((rule) => rule instanceof ForbidRule);
-  },
+export class PolicyRules {
+  readonly rules: readonly PolicyRule[];
 
-  ignores(rules: readonly PolicyRule[] | null): IgnoreRule[] {
-    return (rules ?? []).filter((rule) => rule instanceof IgnoreRule);
-  },
+  constructor(rules: readonly PolicyRule[] | null) {
+    this.rules = rules ?? [];
+  }
 
-  entries(rules: readonly PolicyRule[] | null): EntryRule[] {
-    return (rules ?? []).filter((rule) => rule instanceof EntryRule);
-  },
+  static fromFields(fields: readonly PolicyRuleFields[]): PolicyRules {
+    return new PolicyRules(
+      fields.map((field): PolicyRule => {
+        if (field.type === "forbid") {
+          return new ForbidRule(field);
+        }
 
-  of(fields: PolicyRuleFields): PolicyRule {
-    if (fields.type === "forbid") {
-      return new ForbidRule(fields);
-    }
+        return field.type === "ignore"
+          ? new IgnoreRule(field)
+          : new EntryRule(field);
+      }),
+    );
+  }
 
-    return fields.type === "ignore"
-      ? new IgnoreRule(fields)
-      : new EntryRule(fields);
-  },
-};
+  forbids(): ForbidRule[] {
+    return this.rules.filter((rule) => rule instanceof ForbidRule);
+  }
+
+  ignores(): IgnoreRule[] {
+    return this.rules.filter((rule) => rule instanceof IgnoreRule);
+  }
+
+  entries(): EntryRule[] {
+    return this.rules.filter((rule) => rule instanceof EntryRule);
+  }
+}
 
 export type ViolatedRule =
   | { readonly type: "forbid"; readonly pattern: string }

@@ -6,7 +6,7 @@ import {
 import { describe, expect, it } from "vitest";
 import type { Loaded } from "../../src/scan-loading";
 import {
-  inertSensors,
+  InertSensors,
   SensorLoading,
   type SensorsPort,
 } from "../../src/sensor-run";
@@ -16,6 +16,9 @@ import {
   structureDocument,
 } from "../fixtures";
 import { documentText, readFindingsText } from "./sensor-findings-from";
+
+const inert = (overrides: Partial<SensorsPort>): SensorsPort =>
+  Object.assign(new InertSensors(), overrides);
 
 const withSensors = (loaded: Loaded, port: SensorsPort) =>
   new SensorLoading(port).load(loaded);
@@ -93,10 +96,12 @@ describe("the structure row's time and the unreadable published state", () => {
   };
 
   it("builds the structure status from its findings file through withSensors", async () => {
-    const loaded = await withSensors(empty, {
-      ...inertSensors,
-      ...withFile(7),
-    });
+    const loaded = await withSensors(
+      empty,
+      inert({
+        ...withFile(7),
+      }),
+    );
 
     expect(loaded.sensors.some(({ name }) => name === "structure")).toBe(true);
     expect(loaded.split.structure).toBeDefined();
@@ -104,17 +109,19 @@ describe("the structure row's time and the unreadable published state", () => {
 
   it("builds the failed structure row when its findings file is refused and rows say failed", async () => {
     const reader = withFile(7);
-    const loaded = await withSensors(empty, {
-      ...inertSensors,
-      readResults: async () => ({
-        ...(await reader.readResults()),
-        findings: {
-          files: [],
-          refused: [{ name: "structure", reason: "bad json" }],
-        },
+    const loaded = await withSensors(
+      empty,
+      inert({
+        readResults: async () => ({
+          ...(await reader.readResults()),
+          findings: {
+            files: [],
+            refused: [{ name: "structure", reason: "bad json" }],
+          },
+        }),
+        rows: async () => ({ structure: "failed" }),
       }),
-      rows: async () => ({ structure: "failed" }),
-    });
+    );
 
     expect(loaded.sensors.filter(({ name }) => name === "structure")).toEqual([
       { name: "structure", status: "failed", reason: "bad json" },
@@ -139,13 +146,15 @@ describe("withSensors tests hash without a listing", () => {
   };
 
   it("is null when the port has none and when it throws", async () => {
-    const none = await withSensors(empty, inertSensors);
-    const failed = await withSensors(empty, {
-      ...inertSensors,
-      readTestsHash: async () => {
-        throw new Error("no git");
-      },
-    });
+    const none = await withSensors(empty, new InertSensors());
+    const failed = await withSensors(
+      empty,
+      inert({
+        readTestsHash: async () => {
+          throw new Error("no git");
+        },
+      }),
+    );
 
     expect(none.tests).toBeNull();
     expect(failed.tests).toBeNull();
@@ -206,7 +215,7 @@ describe("withSensors over answered lists", () => {
         measured: {},
         sensors: [],
       },
-      { ...inertSensors, ...listed(["a"], ["b"]) },
+      inert({ ...listed(["a"], ["b"]) }),
     );
 
     expect(loaded.split.lint).toEqual({
@@ -234,11 +243,10 @@ describe("withSensors over answered lists", () => {
             measured: {},
             sensors: [],
           },
-          {
-            ...inertSensors,
+          inert({
             ...listed(shown, hidden),
             rows: async () => ({ lint: "ran" }),
-          },
+          }),
         )
       ).sensors.find((status) => status.name === "lint")?.findings;
 
@@ -279,20 +287,20 @@ describe("withSensors passes the documents in the order the answer gives", () =>
     sensors: [],
   };
 
-  const answering = (names: string[], documentOrder: string[]) => ({
-    ...inertSensors,
-    readResults: async () => ({
-      findings: { files: names.map(fileOf), refused: [] },
-      overlays: { files: [], refused: [] },
-      documentOrder,
-      standing: {},
-      folders: {},
-      selections: new SelectionTally().standings(),
-      refusals: {},
-      freshness: {},
-      lastRun: null,
-    }),
-  });
+  const answering = (names: string[], documentOrder: string[]) =>
+    inert({
+      readResults: async () => ({
+        findings: { files: names.map(fileOf), refused: [] },
+        overlays: { files: [], refused: [] },
+        documentOrder,
+        standing: {},
+        folders: {},
+        selections: new SelectionTally().standings(),
+        refusals: {},
+        freshness: {},
+        lastRun: null,
+      }),
+    });
 
   it("lists exactly the named documents in the named order", async () => {
     const loaded = await withSensors(

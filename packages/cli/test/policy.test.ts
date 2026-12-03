@@ -1,4 +1,4 @@
-import { PolicyRule } from "@recognizer/core";
+import { PolicyRules } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { type InputError, parsePolicy } from "../src/index.js";
 
@@ -18,7 +18,7 @@ describe("parsePolicy forbid entries", () => {
       "forbid:\n  - a/** -> b/**\n  - from: [c/**, d/**]\n    to: [e/**, f/**]\n",
     );
 
-    const forbid = PolicyRule.forbids(policy);
+    const forbid = new PolicyRules(policy).forbids();
 
     expect(forbid.map((rule) => rule.pattern)).toEqual([
       "a/** -> b/**",
@@ -58,7 +58,7 @@ describe("parsePolicy entry", () => {
   it("accepts a list of globs", () => {
     const policy = parsePolicy("entry: [src/main.ts, 'src/jobs/**']\n");
 
-    const entry = PolicyRule.entries(policy);
+    const entry = new PolicyRules(policy).entries();
 
     expect(entry.map((rule) => rule.glob)).toEqual([
       "src/main.ts",

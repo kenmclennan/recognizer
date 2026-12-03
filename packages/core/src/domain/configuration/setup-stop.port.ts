@@ -4,8 +4,12 @@ export interface SetupStop {
   settled(): void;
 }
 
-export const NO_STOP: SetupStop = {
-  requested: () => false,
-  onRequest: () => {},
-  settled: () => {},
-};
+export class NoStop implements SetupStop {
+  requested(): boolean {
+    return false;
+  }
+
+  onRequest(): void {}
+
+  settled(): void {}
+}

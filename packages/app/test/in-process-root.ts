@@ -15,6 +15,7 @@ import {
 import { findingEntries } from "../../sensor-structure/src/sentences";
 import type { StoredTicks } from "../src/scan-port";
 import {
+  appSources,
   bindBridge,
   bridge,
   cleanups,
@@ -572,9 +573,9 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
   vi.resetModules();
 
   const { composeApp } = await import("../src/app-root");
-  const { editorSource } = await import("../src/editor-source");
-  const view: RecordingView = recordingView(editorSource);
-  const app = composeApp(view, {
+  const sources = await appSources();
+  const view: RecordingView = recordingView(sources.editor);
+  const app = composeApp(view, sources, {
     wait: (ms) =>
       new Promise<void>((resolve) => {
         waitCalls.push({ ms, resolve, open: true });

@@ -75,25 +75,35 @@ export type CommitsPort = {
   onFocus(run: () => void): () => void;
 };
 
-export const inertCommits: CommitsPort = {
-  listHistory: async () => ({ branch: null, rows: [], skipped: 0 }),
-  listBranches: async () => ({
-    defaultRef: null,
-    total: 0,
-    rows: [],
-    skipped: 0,
-  }),
-  refFacts: async (refs) => refs.map(nullFacts),
-  listPullRequests: async () => ({
-    status: "ok",
-    detail: "",
-    rows: [],
-    skipped: 0,
-  }),
-  changeDetail: async () => NO_CHANGE_DETAIL,
-  watchGit: () => () => {},
-  onFocus: () => () => {},
-};
+export class InertCommits implements CommitsPort {
+  async listHistory(): Promise<HistoryReply> {
+    return { branch: null, rows: [], skipped: 0 };
+  }
+
+  async listBranches(): Promise<BranchesReply> {
+    return { defaultRef: null, total: 0, rows: [], skipped: 0 };
+  }
+
+  async refFacts(refs: string[]): Promise<RefFacts[]> {
+    return refs.map(nullFacts);
+  }
+
+  async listPullRequests(): Promise<PullRequestsReply> {
+    return { status: "ok", detail: "", rows: [], skipped: 0 };
+  }
+
+  async changeDetail(): Promise<ChangeDetailReply> {
+    return NO_CHANGE_DETAIL;
+  }
+
+  watchGit(): () => void {
+    return () => {};
+  }
+
+  onFocus(): () => void {
+    return () => {};
+  }
+}
 
 export function nullFacts(ref: string): RefFacts {
   return {

@@ -78,9 +78,9 @@ describe("what real plugin data puts on screen", () => {
 
       await openedHost(root);
 
-      const { setupSource } = await import("../../src/setup-source");
+      const { SetupSource } = await import("../../src/setup-source");
 
-      void setupSource.survey(false, () => {});
+      void new SetupSource().survey(false, () => {});
 
       const outcome = await untilHolds(
         root.service,

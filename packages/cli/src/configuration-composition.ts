@@ -2,6 +2,7 @@ import {
   type ConfigurationPorts,
   ConfigurationUseCases,
   type SetupScan,
+  type SetupScanOutcome,
   setupReadsOver,
 } from "@recognizer/core";
 import { ConfigAdapter } from "./adapters/filesystem/config-adapter.js";
@@ -26,12 +27,14 @@ export interface ConfigurationOptions {
   scan?: SetupScan;
 }
 
-export const NO_SETUP_SCAN: SetupScan = {
-  extract: async () => ({
-    ok: false,
-    reason: "the extract-only scan is not available here",
-  }),
-};
+class UnavailableSetupScan implements SetupScan {
+  async extract(): Promise<SetupScanOutcome> {
+    return {
+      ok: false,
+      reason: "the extract-only scan is not available here",
+    };
+  }
+}
 
 export class ConfigurationComposition {
   constructor(
@@ -50,7 +53,7 @@ export class ConfigurationComposition {
       listing: new RepositoryFilesAdapter(own),
       plugins: new SurveyPluginsAdapter(own),
       assistant: new AssistantAdapter(own),
-      scan: this.options.scan ?? NO_SETUP_SCAN,
+      scan: this.options.scan ?? new UnavailableSetupScan(),
       keys: new ConfigKeysAdapter(),
       keyedText: new YamlKeyedTextAdapter(),
       keyOwners: new KeyOwnersAdapter(own),

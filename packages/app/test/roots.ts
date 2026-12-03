@@ -21,6 +21,7 @@ import {
   registryFolderFor,
 } from "../../cli/test/plugin-registry-shim";
 import {
+  appSources,
   type Bridge,
   bindBridge,
   bridge,
@@ -638,9 +639,9 @@ export async function appRoot(options: AppRootOptions = {}) {
   vi.resetModules();
 
   const { composeApp } = await import("../src/app-root");
-  const { editorSource } = await import("../src/editor-source");
-  const view = recordingView(editorSource);
-  const app = composeApp(view);
+  const sources = await appSources();
+  const view = recordingView(sources.editor);
+  const app = composeApp(view, sources);
 
   const assignFolder = () => {
     folder.known = true;

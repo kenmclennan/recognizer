@@ -502,7 +502,6 @@ packages/app/src/settings-modal-model.ts: figureText
 packages/app/src/settings-modal-model.ts: sameFigure
 packages/app/src/settings-modal-model.ts: suiteNames
 packages/app/src/settings-modal-model.ts: templateMatch
-packages/app/src/settings-modal-source.ts: readStored
 packages/app/src/settings-modal-view.ts: input
 packages/app/src/settings-modal-view.ts: openSettingsModal
 packages/app/src/settings-modal-view.ts: row
@@ -557,10 +556,6 @@ packages/app/src/setup-progress.ts: startLoading
 packages/app/src/setup-progress.ts: stepOf
 packages/app/src/setup-progress.ts: timedText
 packages/app/src/setup-progress.ts: withLanguage
-packages/app/src/setup-source.ts: lines
-packages/app/src/setup-source.ts: setupLines
-packages/app/src/setup-source.ts: start
-packages/app/src/setup-source.ts: stream
 packages/app/src/show-private.ts: loadShowPrivate
 packages/app/src/show-private.ts: saveShowPrivate
 packages/app/src/single-flight.ts: singleFlight

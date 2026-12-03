@@ -20,7 +20,6 @@ packages/app/src/message-view.ts: declares no class, interface or type
 packages/app/src/responsibilities-source.ts: declares no class, interface or type
 packages/app/src/revision-refresh.ts: declares no class, interface or type
 packages/app/src/scans-commit.ts: declares no class, interface or type
-packages/app/src/settings-modal-source.ts: declares no class, interface or type
 packages/app/src/show-private.ts: declares no class, interface or type
 packages/app/src/single-flight.ts: declares no class, interface or type
 packages/app/src/spinner-view.ts: declares no class, interface or type

@@ -11,19 +11,35 @@ import type {
 } from "./settings-modal-port";
 import { applyEdits, type StoredSettings, toValues } from "./settings-values";
 
-const readStored = () => invoke<StoredSettings>("read_settings");
+export class SettingsModalSource implements SettingsModalPort {
+  async readSettings(): Promise<Settings> {
+    return toValues(await this.readStored());
+  }
 
-export const settingsModalSource: SettingsModalPort = {
-  readSettings: async (): Promise<Settings> => toValues(await readStored()),
-  writeSettings: async (edits: SettingEdit[]) =>
-    invoke<void>("write_settings", {
-      settings: applyEdits(await readStored(), edits),
-    }),
-  readPanes: async () =>
-    coreReply<PanesResult>(
+  async writeSettings(edits: SettingEdit[]): Promise<void> {
+    return invoke<void>("write_settings", {
+      settings: applyEdits(await this.readStored(), edits),
+    });
+  }
+
+  async readPanes(): Promise<PanesResult> {
+    return coreReply<PanesResult>(
       await invoke<unknown>("core_call", { op: "settings.panes", args: {} }),
-    ),
-  readConfigKeys: () => invoke<ConfigKeysResult>("read_config_keys"),
-  writeRepositoryConfig: (edits: RepositoryEdit[], baseHash: string) =>
-    invoke<WriteResult>("write_repository_config", { edits, baseHash }),
-};
+    );
+  }
+
+  readConfigKeys(): Promise<ConfigKeysResult> {
+    return invoke<ConfigKeysResult>("read_config_keys");
+  }
+
+  writeRepositoryConfig(
+    edits: RepositoryEdit[],
+    baseHash: string,
+  ): Promise<WriteResult> {
+    return invoke<WriteResult>("write_repository_config", { edits, baseHash });
+  }
+
+  private readStored(): Promise<StoredSettings> {
+    return invoke<StoredSettings>("read_settings");
+  }
+}

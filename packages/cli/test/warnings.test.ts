@@ -1,6 +1,6 @@
 import { readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ModuleMeasures, PolicyCheck, PolicyRule } from "@recognizer/core";
+import { IgnoreRule, ModuleMeasures, PolicyCheck } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { run } from "../src/cli.js";
@@ -178,14 +178,14 @@ describe("metrics", () => {
     );
     const result = {
       metrics: new ModuleMeasures(scan, [
-        PolicyRule.of({ type: "ignore", glob: "tests/**" }),
+        new IgnoreRule({ glob: "tests/**" }),
       ]).metrics(),
     };
 
     expect(result.metrics.map((metric) => metric.id)).toEqual(["a", "b"]);
     expect(
       new PolicyCheck(scan, [
-        PolicyRule.of({ type: "ignore", glob: "tests/**" }),
+        new IgnoreRule({ glob: "tests/**" }),
       ]).cycleWarnings(),
     ).toEqual([]);
   });
