@@ -5601,12 +5601,15 @@ describe("the failure messages and refusals only the real root reaches", () => {
       );
     });
 
-    it("blocks when the cache cannot be read after the first open is refused for the toolchain", async () => {
+    it("blocks and reports the failed read when the cache cannot be read after the first open is refused for the toolchain", async () => {
       const root = await refused(cached, ["structure.read"]);
 
       expect(root.view.explorers.length).toBe(0);
       expect(root.view.messages.map((one) => one.text)).toContain(
         "1 problem: recognizer is not installed",
+      );
+      expect(root.view.tray.posted.map((one) => one.input.text)).toContain(
+        "The last scan could not be read: Error: structure.read failed",
       );
     });
 

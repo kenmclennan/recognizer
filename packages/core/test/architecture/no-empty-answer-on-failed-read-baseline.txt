@@ -1,5 +1,3 @@
-packages/app/src/rescanner.ts: createRescanner.openFromCache
-packages/app/src/rescanner.ts: createRescanner.settleOnce
 packages/cli/src/adapters/filesystem/findings-adapter.ts: FindingsAdapter.measuredOf
 packages/cli/src/adapters/filesystem/findings-adapter.ts: FindingsAdapter.readStructure
 packages/cli/src/adapters/filesystem/findings-files.ts: readCommits
