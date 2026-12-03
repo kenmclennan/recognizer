@@ -1,6 +1,7 @@
 import {
   Registration,
   RegistrationFileName,
+  RepositoryRoot,
   type StructureResult,
 } from "@recognizer/core";
 import {
@@ -11,8 +12,9 @@ import {
   overlayDocument,
   overlayValues,
 } from "../../../sensor-structure/src/overlay.js";
+import { FindingsAdapter } from "../../src/adapters/filesystem/findings-adapter.js";
 import { sensorFindingsDocument } from "../../src/adapters/filesystem/findings-translator.js";
-import type { RunResult } from "../../src/cli.js";
+import type { Io, RunResult } from "../../src/cli.js";
 import { REGISTRY_FOLDER } from "../registered-plugins.js";
 import type { Program, ProgramCall } from "./io/processes.js";
 import { event } from "./sensor-program.js";
@@ -71,6 +73,28 @@ export class FakeStructureSensor {
           document.modified,
           this.overlay(),
           { ...document.inputs },
+        ),
+        null,
+        2,
+      )}\n`,
+    );
+  }
+
+  settle(io: Io & Registering, root: string): void {
+    const document = this.result.document;
+
+    this.register(io);
+    new FindingsAdapter(io).save(RepositoryRoot.of(root), document);
+    io.files.writeFile(
+      `${root}/.recognizer/cache/overlays/structure.json`,
+      `${JSON.stringify(
+        overlayDocument(
+          document.sensor.name,
+          document.sensor.version,
+          document.commit,
+          document.modified,
+          this.overlay(),
+          document.inputs ?? {},
         ),
         null,
         2,
