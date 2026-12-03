@@ -57,8 +57,8 @@ export function createLayoutSource(
   mainThreadLayout: MainThreadLayout,
   onLayout: (layout: ElkNode) => void,
   onError: (message: string) => void,
-  timeoutMs = LAYOUT_TIMEOUT_MS,
-  timers: Timers = new RealTimers(),
+  timeoutMs: number,
+  timers: Timers,
 ): LayoutSource {
   let latest = 0;
   let pending: unknown = null;

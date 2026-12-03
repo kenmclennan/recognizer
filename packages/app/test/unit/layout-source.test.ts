@@ -2,8 +2,10 @@ import type { ElkNode } from "elkjs/lib/elk-api";
 import { describe, expect, it } from "vitest";
 import {
   createLayoutSource,
+  LAYOUT_TIMEOUT_MS,
   type LayoutAnswer,
   type MainThreadLayout,
+  RealTimers,
   startLayoutWorker,
   type WorkerLike,
 } from "../../src/layout-source";
@@ -58,6 +60,8 @@ describe("layout source", () => {
       neverUsed,
       (l) => layouts.push(l),
       () => {},
+      LAYOUT_TIMEOUT_MS,
+      new RealTimers(),
     );
 
     source.request(graph);
@@ -78,6 +82,8 @@ describe("layout source", () => {
       neverUsed,
       (l) => layouts.push(l),
       (message) => errors.push(message),
+      LAYOUT_TIMEOUT_MS,
+      new RealTimers(),
     );
 
     source.request(graph);
@@ -95,6 +101,8 @@ describe("layout source", () => {
       neverUsed,
       () => {},
       (m) => errors.push(m),
+      LAYOUT_TIMEOUT_MS,
+      new RealTimers(),
     );
 
     source.request(graph);
@@ -161,6 +169,8 @@ describe("layout source", () => {
       },
       (l) => layouts.push(l),
       (m) => errors.push(m),
+      LAYOUT_TIMEOUT_MS,
+      new RealTimers(),
     );
 
     source.request(graph);
@@ -185,6 +195,8 @@ describe("layout source", () => {
       },
       () => {},
       (m) => errors.push(m),
+      LAYOUT_TIMEOUT_MS,
+      new RealTimers(),
     );
 
     source.request(graph);
@@ -203,6 +215,8 @@ describe("layout source", () => {
       () => Promise.reject(new Error("main failed")),
       () => {},
       (m) => errors.push(m),
+      LAYOUT_TIMEOUT_MS,
+      new RealTimers(),
     );
 
     source.request(graph);
@@ -222,6 +236,8 @@ describe("layout source", () => {
       () => first.promise,
       (l) => layouts.push(l),
       (m) => errors.push(m),
+      LAYOUT_TIMEOUT_MS,
+      new RealTimers(),
     );
 
     source.request(graph);

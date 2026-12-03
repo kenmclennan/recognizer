@@ -23,7 +23,7 @@ import {
   type ReadResultsAnswerPorts,
   ReadResultsAnswerUseCase,
   ReadViewAuthorUseCase,
-  Repository,
+  type Repository,
   RepositoryRoot,
   type RunningScan,
   type Scan,
@@ -47,8 +47,6 @@ import { ActiveRunAdapter } from "../adapters/filesystem/active-run-adapter.js";
 import { BaselineAdapter } from "../adapters/filesystem/baseline-adapter.js";
 import { RepositoryFilesAdapter } from "../adapters/filesystem/repository-files-adapter.js";
 import { ResponsibilitiesAdapter } from "../adapters/filesystem/responsibilities-adapter.js";
-import { ScanCacheAdapter } from "../adapters/filesystem/scan-cache-adapter.js";
-import { ScanDocumentsAdapter } from "../adapters/filesystem/scan-documents-adapter.js";
 import { ScanLockAdapter } from "../adapters/filesystem/scan-lock-adapter.js";
 import { SourceFilesAdapter } from "../adapters/filesystem/source-files-adapter.js";
 import {
@@ -56,12 +54,9 @@ import {
   serialiseView,
   validateView,
 } from "../adapters/filesystem/view-translator.js";
-import { GitAdapter } from "../adapters/git/git-adapter.js";
-import { ScopeStagingAdapter } from "../adapters/plugins/scope-staging-adapter.js";
 import { TestReportsAdapter } from "../adapters/plugins/test-reports-adapter.js";
 import { ClockAdapter } from "../adapters/system/clock-adapter.js";
 import { DigestAdapter } from "../adapters/system/digest-adapter.js";
-import { ScratchAdapter } from "../adapters/system/scratch-adapter.js";
 import type { Io } from "../cli.js";
 import { CompositionRoot } from "../composition-root.js";
 import { DescribingContainer } from "../describing-container.js";
@@ -138,13 +133,15 @@ export interface ServiceOptions {
   scoped: (scope: StopScope) => Io;
   polls?: Polls;
   history: HistoryCalls;
-  adapters?: {
-    git?: Git;
-    scratch?: Scratch;
-    cache?: ScanCacheRepository;
-    documents?: ScanDocumentRepository;
-    staging?: ScopeStaging;
-  };
+  adapters: (io: Io) => ServiceAdapters;
+}
+
+export interface ServiceAdapters {
+  git: Git;
+  scratch: Scratch;
+  cache: ScanCacheRepository;
+  documents: ScanDocumentRepository;
+  staging: ScopeStaging;
 }
 
 interface Started {
@@ -211,11 +208,11 @@ export class Service {
       baselines: new BaselineAdapter(this.shared),
       catalog: ports.catalog,
     };
-    const git = options.adapters?.git ?? new GitAdapter(this.shared);
-    this.cache = options.adapters?.cache ?? new ScanCacheAdapter();
-    this.documents = options.adapters?.documents ?? new ScanDocumentsAdapter();
-    this.staging =
-      options.adapters?.staging ?? new ScopeStagingAdapter(this.shared);
+    const adapters = options.adapters(this.shared);
+    const git = adapters.git;
+    this.cache = adapters.cache;
+    this.documents = adapters.documents;
+    this.staging = adapters.staging;
     const limiter = new LimiterService(
       Math.max(1, Math.min(MAX_HISTORICAL_SCANS, availableParallelism())),
     );
@@ -265,7 +262,7 @@ export class Service {
         this.history("changes.seed", { repository }) as Promise<boolean>,
     );
 
-    const scratch = options.adapters?.scratch ?? new ScratchAdapter();
+    const scratch = adapters.scratch;
     const clock = new ClockAdapter(this.shared);
 
     this.historical = {
@@ -279,9 +276,7 @@ export class Service {
       }),
       comparisons: new MemoisedComparisonsService(clock),
     };
-    if (options.adapters?.scratch === undefined) {
-      new ScratchAdapter().sweepStale(STALE_SCRATCH_MS);
-    }
+    scratch.sweepStale(STALE_SCRATCH_MS);
   }
 
   private scopedIo(scope: StopScope): Io {

@@ -7,6 +7,7 @@ import { NO_CHANGES, type ScanOrigin } from "./footer-scan";
 import type { FooterView } from "./footer-view";
 import { settledMessage } from "./holding-settled";
 import type { HoldingView } from "./holding-view";
+import { RealTimers } from "./layout-source";
 import type { RepositorySource } from "./repository-source";
 import { createRepositoryStateHolder } from "./repository-state-holder";
 import {
@@ -175,6 +176,7 @@ export function composeApp(
       onClose: () => {
         setupModal = null;
       },
+      now: () => timers.now(),
     });
   }
 
@@ -490,7 +492,11 @@ export function composeApp(
     openStartedAt = awakeClock.now();
     void rescanner.run(null, OPEN_RUN);
 
-    await createBusyGate(showOpenProgress, hideOpenProgress).run(firstSettled);
+    await createBusyGate(
+      showOpenProgress,
+      hideOpenProgress,
+      new RealTimers(),
+    ).run(firstSettled);
 
     if (explorer === null) {
       if (rescanner.progress().stopped) {

@@ -24,6 +24,7 @@ import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
 import { RecordedScansAdapter } from "../../src/adapters/filesystem/recorded-scans-adapter.js";
 import { RepositoryFilesAdapter } from "../../src/adapters/filesystem/repository-files-adapter.js";
+import { ScanCacheAdapter } from "../../src/adapters/filesystem/scan-cache-adapter.js";
 import type { DocumentSelection } from "../../src/adapters/filesystem/scan-document-types.js";
 import { selectionOf } from "../../src/adapters/filesystem/scan-translator.js";
 import { WorkTreeAdapter } from "../../src/adapters/filesystem/work-tree-adapter.js";
@@ -49,7 +50,7 @@ interface Parity {
 const ports = {
   git: new GitAdapter(nodeIo()),
   files: new RepositoryFilesAdapter(nodeIo()),
-  recordedScans: new RecordedScansAdapter(),
+  recordedScans: new RecordedScansAdapter(new ScanCacheAdapter()),
   workTree: new WorkTreeAdapter(),
   limiter: new LimiterService(4),
 };
@@ -446,7 +447,11 @@ describe("RecordedScansAdapter", () => {
 
     write(dir, ".recognizer/cache/scan.python.json", "{}");
 
-    expect(new RecordedScansAdapter().read(RepositoryRoot.of(dir))).toEqual([]);
+    expect(
+      new RecordedScansAdapter(new ScanCacheAdapter()).read(
+        RepositoryRoot.of(dir),
+      ),
+    ).toEqual([]);
   });
 
   it("holds the hashes and the selection a scan recorded", () => {
@@ -458,7 +463,9 @@ describe("RecordedScansAdapter", () => {
       JSON.stringify({ ...expectedScan("python"), files: [] }),
     );
 
-    const [scan] = new RecordedScansAdapter().read(RepositoryRoot.of(dir));
+    const [scan] = new RecordedScansAdapter(new ScanCacheAdapter()).read(
+      RepositoryRoot.of(dir),
+    );
 
     expect(scan?.selection.extensions).toContain(".py");
     expect(filesBelow(dir)).toEqual([".recognizer/cache/scan.python.json"]);
@@ -486,7 +493,7 @@ describe("RecordedScansAdapter", () => {
       JSON.stringify({ ...without, commit: 7 }),
     );
 
-    const commits = new RecordedScansAdapter()
+    const commits = new RecordedScansAdapter(new ScanCacheAdapter())
       .read(RepositoryRoot.of(dir))
       .map((scan) => scan.commit)
       .sort((left, right) => String(left).localeCompare(String(right)));
@@ -510,7 +517,9 @@ describe("RecordedScansAdapter", () => {
         JSON.stringify(expectedScan(language)),
       );
 
-      const [scan] = new RecordedScansAdapter().read(RepositoryRoot.of(dir));
+      const [scan] = new RecordedScansAdapter(new ScanCacheAdapter()).read(
+        RepositoryRoot.of(dir),
+      );
 
       expect(scan?.commit).toBe(expectedScan(language).commit ?? null);
     }

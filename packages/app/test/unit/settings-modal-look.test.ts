@@ -25,8 +25,10 @@ const PLUGINS = {
 
 const HARNESS = `
 window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
-import { openSettingsModal } from ${JSON.stringify(here("settings-modal-view.ts"))};
+import { openSettingsModal as openWith } from ${JSON.stringify(here("settings-modal-view.ts"))};
 import { fakeConfigHash, fakeSettingsModal } from ${JSON.stringify(here("settings-modal-fake.ts"))};
+
+const openSettingsModal = (deps) => openWith({ onClose: () => {}, ...deps });
 
 const CONFIG = "sensors:\\n  structure:\\n    warnings:\\n      long_function:\\n        limit: 30\\n    duplication:\\n      min_lines: 6\\ntests:\\n  - name: unit\\n    language: python\\n    directory: packages/core\\n";
 const plugins = ${JSON.stringify(PLUGINS)};

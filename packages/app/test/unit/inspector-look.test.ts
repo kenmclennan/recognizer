@@ -64,7 +64,7 @@ const inputs = {
 };
 const actions = { open() {}, close() {}, setTab() {}, toggleFold() {}, openFile() {}, hover() {}, putOnCanvas() {}, takeOff() {}, pickName() {}, setFilter() {}, openInEditor() {}, setShowPrivate() {} };
 const mount = (id, selection, open) => {
-  const view = buildInspectorView(actions);
+  const view = buildInspectorView(actions, () => actions);
   view.render(inspectorContent(selection, inputs), open);
   const host = document.getElementById(id);
   host.append(view.element);
@@ -75,7 +75,7 @@ mount("a-long", { kind: "module", id: "deep/folder/" + "n".repeat(120) + ".py" }
 mount("a-short", { kind: "module", id: "p/q.py" }, true);
 const counted = { ...inputs, counts: () => ({ uses: 1000, usedBy: 114 }), findings: () => Array.from({ length: 49 }, () => ({ severity: "warning" })), responsibility: () => ({ state: { kind: "out-of-date", line: "Does the thing.", reasons: ["describer"] }, failure: null }) };
 const mountCounted = (id, selection) => {
-  const view = buildInspectorView(actions);
+  const view = buildInspectorView(actions, () => actions);
   view.render(inspectorContent(selection, counted), true);
   document.getElementById(id).append(view.element);
 };

@@ -9,7 +9,7 @@ import { inspectorContent } from ${JSON.stringify(here("inspector-model.ts"))};
 import { repositoryFrom } from ${JSON.stringify(here("../test/unit/repository-from.ts"))};
 import { compactFolders } from ${JSON.stringify(here("folder-compaction.ts"))};
 import { filterTree } from ${JSON.stringify(here("tree-filter.ts"))};
-import { buildTree } from ${JSON.stringify(here("tree-model.ts"))};
+import { treeOf } from ${JSON.stringify(here("../test/tree-of.ts"))};
 import { buildTreeView } from ${JSON.stringify(here("tree-view.ts"))};
 
 const LONG = "pkg/" + "deeply/".repeat(8) + "described.py";
@@ -58,7 +58,7 @@ const facts = {};
 const host = document.createElement("div");
 host.style.cssText = "position:absolute;right:0;top:0;width:340px;height:700px;display:flex;flex-direction:column";
 document.body.append(host);
-const view = buildInspectorView(actions);
+const view = buildInspectorView(actions, () => actions);
 host.append(view.element);
 view.render(inspectorContent({ kind: "module", id: "pkg/a.py" }, inputs), true);
 const rowFor = (root, id) => [...root.querySelectorAll(".row")].find((r) => r.dataset.id === id || r.dataset.path === id);
@@ -76,7 +76,7 @@ document.body.append(tree.element);
 const filter = { text: "", onCanvas: false, needsAttention: false };
 const context = { isOpen: () => false, disc: () => "grey" };
 const expanded = new Set(["pkg", "pkg/deeply", ...Array.from({ length: 8 }, (_, i) => "pkg/" + "deeply/".repeat(i + 1).slice(0, -1))]);
-tree.render({ title: "shop", moduleCount: 3, filtered: filterTree(buildTree(ids), filter, context), described: new Map(), description: (id) => LINES[id] ?? null, expanded, selected: null, isOpen: context.isOpen, filter });
+tree.render({ title: "shop", moduleCount: 3, filtered: filterTree(treeOf(ids), filter, context), described: new Map(), description: (id) => LINES[id] ?? null, expanded, selected: null, isOpen: context.isOpen, filter });
 facts.tree = {
   described: read(rowFor(tree.element, LONG)),
   plain: read(rowFor(tree.element, "pkg/plain.py")),

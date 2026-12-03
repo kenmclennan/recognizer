@@ -10,7 +10,6 @@ export type NotesPanelProps = {
 export type NoteRowActions = {
   toggle: (path: string) => void;
   remove: (path: string) => void;
-  edit?: (path: string) => void;
 };
 
 export type NotesPanelActions = NoteRowActions & {
@@ -60,12 +59,6 @@ export function buildNoteRow(
     el("span", "note-text", row.text),
     el("span", "note-by", `by ${row.by}`),
   );
-
-  if (actions.edit !== undefined) {
-    const edit = actions.edit;
-
-    node.append(button("Edit", "note-edit", () => edit(row.path)));
-  }
 
   node.append(remove);
 

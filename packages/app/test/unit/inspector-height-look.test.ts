@@ -51,7 +51,7 @@ const tree = document.createElement("aside");
 tree.className = "tree";
 const canvas = document.createElement("main");
 canvas.className = "canvas";
-const view = buildInspectorView(actions);
+const view = buildInspectorView(actions, () => actions);
 grid.append(rail, tree, canvas, view.element);
 content.append(grid);
 win.append(content, footer);

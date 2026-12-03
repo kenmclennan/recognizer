@@ -10,7 +10,7 @@ const COLLABORATOR_SUFFIXES = ["Port", "Repository", "Service", "Adapter"];
 
 const BAG_SUFFIXES = ["Ports", "Input", "Request"];
 
-type Vocabulary = {
+export type Vocabulary = {
   collaborators: Set<string>;
   bags: Set<string>;
 };
@@ -23,7 +23,7 @@ function isPortFile(path: string): boolean {
   );
 }
 
-function unwrapped(type: ts.TypeNode): ts.TypeNode {
+export function unwrapped(type: ts.TypeNode): ts.TypeNode {
   return ts.isParenthesizedTypeNode(type) ? unwrapped(type.type) : type;
 }
 
@@ -35,13 +35,13 @@ function isAbsent(type: ts.TypeNode): boolean {
   );
 }
 
-function referenceName(type: ts.TypeReferenceNode): string {
+export function referenceName(type: ts.TypeReferenceNode): string {
   return ts.isIdentifier(type.typeName)
     ? type.typeName.text
     : type.typeName.right.text;
 }
 
-function isCollaborator(
+export function isCollaborator(
   type: ts.TypeNode | undefined,
   vocabulary: Vocabulary,
 ): boolean {
@@ -88,7 +88,7 @@ function allowsAbsent(type: ts.TypeNode | undefined): boolean {
   );
 }
 
-function absence(
+export function absence(
   node: ts.ParameterDeclaration | ts.PropertySignature,
 ): string | undefined {
   if (ts.isParameter(node) && node.initializer !== undefined) {
@@ -119,7 +119,7 @@ function violation(
   ];
 }
 
-function typeLiterals(type: ts.TypeNode): ts.TypeLiteralNode[] {
+export function typeLiterals(type: ts.TypeNode): ts.TypeLiteralNode[] {
   const bare = unwrapped(type);
 
   if (ts.isTypeLiteralNode(bare)) {
@@ -308,7 +308,7 @@ function bagNames(file: SourceFile): string[] {
   );
 }
 
-function vocabularyOf(files: SourceFile[]): Vocabulary {
+export function vocabularyOf(files: SourceFile[]): Vocabulary {
   return {
     collaborators: new Set(files.flatMap(collaboratorNames)),
     bags: new Set([

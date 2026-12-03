@@ -20,9 +20,15 @@ import {
   type WorkTree,
 } from "@recognizer/core";
 import { ScanCacheAdapter } from "./adapters/filesystem/scan-cache-adapter.js";
+import { ScanDocumentsAdapter } from "./adapters/filesystem/scan-documents-adapter.js";
 import { WorkTreeAdapter } from "./adapters/filesystem/work-tree-adapter.js";
+import { GitAdapter } from "./adapters/git/git-adapter.js";
 import { GitHistoricalScanAdapter } from "./adapters/git/git-historical-scan-adapter.js";
 import { MemoryScanWindowsAdapter } from "./adapters/memory/memory-scan-windows-adapter.js";
+import { ScopeStagingAdapter } from "./adapters/plugins/scope-staging-adapter.js";
+import { ScratchAdapter } from "./adapters/system/scratch-adapter.js";
+import type { Io } from "./cli.js";
+import type { ServiceAdapters } from "./serve/service.js";
 
 export interface ScanWindowAdapters {
   readonly windows: ScanWindowRepository<WindowId>;
@@ -63,6 +69,16 @@ export class CompositionRoot implements RunScans, RunRecorders {
     return {
       windows: new MemoryScanWindowsAdapter<WindowId>(),
       baselines: new MemoryScanWindowsAdapter<RepositoryRoot>(),
+    };
+  }
+
+  serviceAdapters(io: Io): ServiceAdapters {
+    return {
+      git: new GitAdapter(io),
+      scratch: new ScratchAdapter(),
+      cache: new ScanCacheAdapter(),
+      documents: new ScanDocumentsAdapter(),
+      staging: new ScopeStagingAdapter(io),
     };
   }
 

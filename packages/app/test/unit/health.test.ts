@@ -15,7 +15,6 @@ import {
   type Health,
   violationLine,
 } from "../../src/health";
-import { buildTree } from "../../src/tree-model";
 import {
   CURRENT,
   fixtureBaseline,
@@ -30,6 +29,7 @@ import {
   splitFor,
   standingFor,
 } from "../freshness-support";
+import { treeOf } from "../tree-of";
 import { type DocScan, repositoryFrom } from "./repository-from";
 
 function parsedOrNull<T>(
@@ -139,7 +139,7 @@ describe("computeHealth on fixtures/check", () => {
   });
 
   it("aggregates folders to the worst inside, grey above green", () => {
-    const described = describeTree(buildTree(ids), health);
+    const described = describeTree(treeOf(ids), health);
 
     expect(described.get("shop/domain")?.disc).toBe("red");
     expect(described.get("shop")?.disc).toBe("red");
@@ -148,7 +148,7 @@ describe("computeHealth on fixtures/check", () => {
   });
 
   it("a folder shows the published disc", () => {
-    const described = describeTree(buildTree(ids), health);
+    const described = describeTree(treeOf(ids), health);
 
     expect(described.get("shop/domain")?.disc).toBe("red");
     expect(described.get("shop")?.disc).toBe("red");
@@ -157,7 +157,7 @@ describe("computeHealth on fixtures/check", () => {
   });
 
   it("a folder with no published disc shows grey", () => {
-    const tree = buildTree(ids);
+    const tree = treeOf(ids);
     const bare = computeHealth({
       selections: new SelectionTally().standings(),
       repository: fixtureScan("check", "scan.json", CURRENT).repository,
@@ -186,7 +186,7 @@ describe("computeHealth on fixtures/check", () => {
   });
 
   it("hovers say why, one line per finding", () => {
-    const described = describeTree(buildTree(ids), health);
+    const described = describeTree(treeOf(ids), health);
 
     expect(described.get("shop/main.py")?.hover).toBe("no findings");
     expect(described.get("tests/test_order.py")?.hover).toBe("not measured");
@@ -196,7 +196,7 @@ describe("computeHealth on fixtures/check", () => {
   });
 
   it("prefixes a folder hover with each file's path relative to the folder", () => {
-    const described = describeTree(buildTree(ids), health);
+    const described = describeTree(treeOf(ids), health);
     const lines = described.get("shop/domain")?.hover.split("\n") ?? [];
 
     expect(lines.length).toBeGreaterThan(0);
@@ -566,7 +566,7 @@ describe("hover truncation", () => {
       notices: [],
       policyProblems: [],
     };
-    const hover = describeTree(buildTree(ids), health).get("d")?.hover ?? "";
+    const hover = describeTree(treeOf(ids), health).get("d")?.hover ?? "";
     const lines = hover.split("\n");
 
     expect(lines).toHaveLength(11);

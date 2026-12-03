@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Disc } from "../../src/health";
 import { type FilterState, filterTree, isVisible } from "../../src/tree-filter";
-import { buildTree, type FolderNode, filesOf } from "../../src/tree-model";
+import { type FolderNode, filesOf } from "../../src/tree-model";
+import { treeOf } from "../tree-of";
 
 const IDS = ["a/one.py", "a/two.py", "b/c/three.py", "b/four.py", "root.py"];
 const NONE: FilterState = { text: "", onCanvas: false, needsAttention: false };
@@ -24,7 +25,7 @@ function folders(root: FolderNode): string[] {
 }
 
 describe("filterTree", () => {
-  const root = buildTree(IDS);
+  const root = treeOf(IDS);
 
   it("leaves the tree alone when nothing is active", () => {
     const filtered = filterTree(root, NONE, context());

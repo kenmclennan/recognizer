@@ -12,9 +12,7 @@ type ParseReply =
   | { ok: true; view: ViewFields; warnings: string[] }
   | { ok: false; reason: string };
 
-export function createVisualisationSource(
-  call: Invoke = invoke as Invoke,
-): VisualisationPort {
+export function createVisualisationSource(call: Invoke): VisualisationPort {
   const ask = async <T>(op: string, args: Record<string, unknown>) =>
     coreReply<T>(await call("core_call", { op, args }));
 
@@ -28,3 +26,7 @@ export function createVisualisationSource(
     },
   };
 }
+
+export const visualisationSource: VisualisationPort = createVisualisationSource(
+  invoke as Invoke,
+);

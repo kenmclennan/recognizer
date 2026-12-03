@@ -21,10 +21,7 @@ type Listen = (
   handler: () => void,
 ) => Promise<() => void> | Promise<unknown>;
 
-export function createCommitsSource(
-  call: Invoke = invoke as Invoke,
-  on: Listen = listen as Listen,
-): CommitsPort {
+export function createCommitsSource(call: Invoke, on: Listen): CommitsPort {
   const ask = async <T>(op: string, args: Record<string, unknown> = {}) =>
     coreReply<T>(await call("core_call", { op, args }));
 
@@ -57,4 +54,7 @@ export function createCommitsSource(
   };
 }
 
-export const commitsSource: CommitsPort = createCommitsSource();
+export const commitsSource: CommitsPort = createCommitsSource(
+  invoke as Invoke,
+  listen as Listen,
+);

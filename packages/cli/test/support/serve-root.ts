@@ -6,6 +6,7 @@ import type {
 } from "@recognizer/core";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { FakeScratch } from "../../../core/test/fakes/fake-scratch.js";
+import { CompositionRoot } from "../../src/composition-root.js";
 import {
   type HistoryCalls,
   HistoryChannel,
@@ -113,11 +114,12 @@ export function serveRoot(options: ServeRootOptions = {}): ServeRoot {
         : new OverriddenHistory(options.history),
     signals: options.signals ?? inertSignals(SENT_SIGNALS),
     backstopMs: options.backstopMs,
-    adapters: {
+    adapters: (shared) => ({
+      ...new CompositionRoot().serviceAdapters(shared),
       scratch: new FakeScratch(),
       cache: new FilesScanCache(io.files),
       ...options.adapters,
-    },
+    }),
   });
   let nextId = 1;
 

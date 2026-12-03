@@ -1,5 +1,4 @@
 packages/cli/src/adapters/filesystem/active-run-adapter.ts: new ProcessStartsAdapter
-packages/cli/src/adapters/filesystem/recorded-scans-adapter.ts: new ScanCacheAdapter
 packages/cli/src/adapters/filesystem/scan-run-io.ts: new ProcessStartsAdapter
 packages/cli/src/adapters/plugins/describer-adapter.ts: new AppSettingsAdapter
 packages/cli/src/adapters/plugins/describer-adapter.ts: new ResponsibilitiesAdapter
@@ -109,16 +108,10 @@ packages/cli/src/serve/service.ts: new BaselineAdapter
 packages/cli/src/serve/service.ts: new ClockAdapter
 packages/cli/src/serve/service.ts: new ClockAdapter
 packages/cli/src/serve/service.ts: new DigestAdapter
-packages/cli/src/serve/service.ts: new GitAdapter (?? fallback)
 packages/cli/src/serve/service.ts: new RepositoryFilesAdapter
 packages/cli/src/serve/service.ts: new ResponsibilitiesAdapter
-packages/cli/src/serve/service.ts: new ScanCacheAdapter (?? fallback)
-packages/cli/src/serve/service.ts: new ScanDocumentsAdapter (?? fallback)
 packages/cli/src/serve/service.ts: new ScanLockAdapter
 packages/cli/src/serve/service.ts: new ScanLockAdapter
-packages/cli/src/serve/service.ts: new ScopeStagingAdapter (?? fallback)
-packages/cli/src/serve/service.ts: new ScratchAdapter
-packages/cli/src/serve/service.ts: new ScratchAdapter (?? fallback)
 packages/cli/src/serve/service.ts: new SourceFilesAdapter
 packages/cli/src/serve/service.ts: new TestReportsAdapter
 packages/cli/src/serve/settings-ops.ts: new AppSettingsAdapter

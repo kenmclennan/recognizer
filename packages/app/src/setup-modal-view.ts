@@ -27,6 +27,7 @@ import {
   reviewFoot,
   SETUP_STEPS,
   type SetupController,
+  type SetupDeps,
   type SetupState,
   sharedBy,
   testRunnerNames,
@@ -34,16 +35,10 @@ import {
   undecidedCards,
   type WizardState,
 } from "./setup-model";
-import type { DoctorRead, SetupPort } from "./setup-port";
 import { elapsedText, type LoadingState, type Timed } from "./setup-progress";
 
-export type SetupModalDeps = {
-  port: SetupPort;
-  reloadSensors?: () => Promise<void> | void;
-  scanAfterApply?: () => void;
-  onDoctor?: (read: DoctorRead) => void;
-  onClose?: () => void;
-  now?: () => number;
+export type SetupModalDeps = SetupDeps & {
+  onClose: () => void;
 };
 
 export type SetupModal = {
@@ -192,17 +187,7 @@ function cardHead(card: PolicyCard): string {
 }
 
 export function openSetupModal(deps: SetupModalDeps): SetupModal {
-  const controller = createSetupController({
-    port: deps.port,
-    ...(deps.reloadSensors === undefined
-      ? {}
-      : { reloadSensors: deps.reloadSensors }),
-    ...(deps.scanAfterApply === undefined
-      ? {}
-      : { scanAfterApply: deps.scanAfterApply }),
-    ...(deps.onDoctor === undefined ? {} : { onDoctor: deps.onDoctor }),
-    ...(deps.now === undefined ? {} : { now: deps.now }),
-  });
+  const controller = createSetupController(deps);
   const scrim = el("div", "settings-scrim");
   const modal = el("div", "settings-modal setup-modal");
   const head = el("div", "sw-head");
@@ -216,7 +201,7 @@ export function openSetupModal(deps: SetupModalDeps): SetupModal {
   const backButton = button("Back", "sw-btn", () => {});
   const nextButton = button("Next", "sw-btn sw-primary", () => {});
   const open = new Map<string, boolean>();
-  const now = deps.now ?? Date.now;
+  const now = deps.now;
   let closed = false;
   let adding: string | null = null;
   let elapsed: { node: HTMLElement; text: () => string } | null = null;
@@ -245,7 +230,7 @@ export function openSetupModal(deps: SetupModalDeps): SetupModal {
     off();
     document.removeEventListener("keydown", onKey, true);
     scrim.remove();
-    deps.onClose?.();
+    deps.onClose();
   }
 
   function onKey(event: KeyboardEvent): void {

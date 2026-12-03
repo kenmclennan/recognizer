@@ -43,6 +43,7 @@ export function buildViewsPanelView(
         : actions.saveDetails(editing, name, title, description),
     done: () => stopEditing(),
     cancel: () => stopEditing(),
+    draft: () => {},
   });
 
   function stopEditing() {

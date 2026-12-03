@@ -680,7 +680,7 @@ function crumbsNode(trail: TrailRender, actions: InspectorActions) {
 
 export function buildInspectorView(
   actions: InspectorActions,
-  forPanel: PanelActions = () => actions,
+  forPanel: PanelActions,
 ): InspectorView {
   const element = el("aside", "inspector");
   const rail = el("div", "inspector-rail");

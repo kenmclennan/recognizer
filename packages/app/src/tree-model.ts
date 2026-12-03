@@ -1,5 +1,5 @@
-import { File, Folder } from "@recognizer/core";
-import { type Compaction, compactFolders } from "./folder-compaction";
+import { File } from "@recognizer/core";
+import type { Compaction } from "./folder-compaction";
 
 export type FileNode = { kind: "file"; name: string; path: string };
 
@@ -32,7 +32,7 @@ function sorted(folder: FolderNode): void {
 
 export function buildTree(
   ids: readonly string[],
-  compaction: Compaction = compactFolders(Folder.derive(ids)),
+  compaction: Compaction,
 ): FolderNode {
   const root: FolderNode = { kind: "folder", name: "", path: "", children: [] };
   const folders = new Map<string, FolderNode>([["", root]]);

@@ -2732,7 +2732,6 @@ svg.i.chevron {
   font-size: 11px;
 }
 
-.note-row .note-edit,
 .note-row .note-remove {
   padding: 0 6px;
   border: 1px solid var(--line);

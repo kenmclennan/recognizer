@@ -11,8 +11,8 @@ export type PanelResizerHandlers = {
   read: () => number;
   write: (px: number) => void;
   commit: () => void;
-  count?: () => number;
-  clampAs?: () => PanelName;
+  count: () => number;
+  clampAs: () => PanelName;
 };
 
 export function buildPanelResizer(
@@ -30,14 +30,14 @@ export function buildPanelResizer(
     drag = {
       startWidth: handlers.read(),
       startX: event.clientX,
-      count: handlers.count?.() ?? 1,
+      count: handlers.count(),
     };
   });
   node.addEventListener("pointermove", (event) => {
     if (drag !== null) {
       handlers.write(
         dragWidth(
-          handlers.clampAs?.() ?? panel,
+          handlers.clampAs(),
           drag.startWidth,
           drag.startX,
           event.clientX,
@@ -66,17 +66,17 @@ export function buildPanelResizer(
 export type PanelResizerHooks = {
   shownPanels: () => number;
   committed: () => void;
-  leftWidth?: () => "tree" | "commits";
+  leftWidth: () => "tree" | "commits";
 };
 
 export function mountPanelResizers(
   body: HTMLElement,
   panels: Record<"tree" | "inspector", HTMLElement>,
   storage: Pick<Storage, "getItem" | "setItem">,
-  hooks: PanelResizerHooks = { shownPanels: () => 1, committed: () => {} },
+  hooks: PanelResizerHooks,
 ): PanelWidths {
   const widths = loadWidths(storage);
-  const leftKey = () => hooks.leftWidth?.() ?? "tree";
+  const leftKey = () => hooks.leftWidth();
   const apply = (panel: "tree" | "inspector") =>
     body.style.setProperty(
       panel === "tree" ? "--tree-w" : "--inspector-w",
@@ -92,12 +92,12 @@ export function mountPanelResizers(
           widths[panel === "tree" ? leftKey() : panel] = px;
           apply(panel);
         },
-        clampAs: panel === "tree" ? leftKey : undefined,
+        clampAs: () => (panel === "tree" ? leftKey() : panel),
         commit() {
           saveWidths(storage, widths);
           hooks.committed();
         },
-        count: panel === "inspector" ? hooks.shownPanels : undefined,
+        count: () => (panel === "inspector" ? hooks.shownPanels() : 1),
       }),
     );
   }

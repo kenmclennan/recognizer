@@ -67,7 +67,7 @@ function wireView(view: ViewFields): ViewFields {
   };
 }
 
-export function createViewsSource(call: Invoke = invoke as Invoke): ViewsPort {
+export function createViewsSource(call: Invoke): ViewsPort {
   const ask = async <T>(op: string, args: Record<string, unknown> = {}) =>
     coreReply<T>(await call("core_call", { op, args }));
 
@@ -151,4 +151,4 @@ export function createViewsSource(call: Invoke = invoke as Invoke): ViewsPort {
   };
 }
 
-export const viewsSource: ViewsPort = createViewsSource();
+export const viewsSource: ViewsPort = createViewsSource(invoke as Invoke);
