@@ -162,9 +162,19 @@ export class RunLogAdapter implements RunLogRepository {
     }
 
     return names.flatMap((name) => {
-      try {
-        const text = this.io.readFile(join(logDirectory(root), name));
+      let text: string;
 
+      try {
+        text = this.io.readFile(join(logDirectory(root), name));
+      } catch (error) {
+        if (!FilesystemFailure.of(error).isAbsentPath()) {
+          throw error;
+        }
+
+        return [];
+      }
+
+      try {
         return text.length > CAP
           ? []
           : [

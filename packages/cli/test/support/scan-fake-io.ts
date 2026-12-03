@@ -517,7 +517,7 @@ export function fakeIo(options: FakeOptions = {}): Fake {
       const content = files.get(path);
 
       if (content === undefined) {
-        throw new Error(`ENOENT: ${path}`);
+        throw Object.assign(new Error(`ENOENT: ${path}`), { code: "ENOENT" });
       }
 
       return content;

@@ -8,6 +8,7 @@ import type { Io } from "../../cli.js";
 import type { HeldMarker, ScanRunRecord } from "../../scan-marker.js";
 import { ProcessStartsAdapter } from "../plugins/process-starts-adapter.js";
 import { ensureCacheIgnore } from "./cache-ignore.js";
+import { FilesystemFailure } from "./filesystem-failure.js";
 import { parseAnswer } from "./scan-answer-translator.js";
 import { parseMarker } from "./scan-marker-translator.js";
 import { answerPath, markerPath, progressPath } from "./scan-run-paths.js";
@@ -23,7 +24,11 @@ function isHeld(io: Io, record: ScanRunRecord): boolean {
 function readMarker(io: Io, path: string): ScanRunRecord | null {
   try {
     return parseMarker(io.readFile(path));
-  } catch {
+  } catch (error) {
+    if (!FilesystemFailure.of(error).isAbsentPath()) {
+      throw error;
+    }
+
     return null;
   }
 }
@@ -190,7 +195,11 @@ function takeAnswer(io: Io, path: string, runId: string): boolean | null {
 
   try {
     text = io.readFile(path);
-  } catch {
+  } catch (error) {
+    if (!FilesystemFailure.of(error).isAbsentPath()) {
+      throw error;
+    }
+
     return null;
   }
 
