@@ -3,6 +3,7 @@ import {
   createScan,
   type PluginPorts,
   ReadDescriptionLinesUseCase,
+  type RepositoryRoot,
   type RepositoryStateDependencies,
   type Scan,
   type ScanPorts,
@@ -54,6 +55,7 @@ import { FakeScanCache } from "./fake-scan-cache.js";
 import { FakeScanLock } from "./fake-scan-lock.js";
 import { FakeScanStaging } from "./fake-scan-staging.js";
 import { FakeScanTicks } from "./fake-scan-ticks.js";
+import { FakeScanWindows } from "./fake-scan-windows.js";
 import { FakeScanners } from "./fake-scanners.js";
 import { FakeScopeStaging } from "./fake-scope-staging.js";
 import { FakeScratch } from "./fake-scratch.js";
@@ -123,6 +125,7 @@ export interface Fakes {
   scopeStaging: FakeScopeStaging;
   scanStaging: FakeScanStaging;
   scanCache: FakeScanCache;
+  scanWindows: FakeScanWindows<RepositoryRoot>;
   setupFiles: FakeSetupFiles;
   repositoryFiles: FakeRepositoryFiles;
   surveyPlugins: FakeSurveyPlugins;
@@ -201,6 +204,7 @@ export function createFakes(commit: string | null = "c0ffee"): Fakes {
     scanStaging: new FakeScanStaging(scratch),
     scopeStaging: new FakeScopeStaging(),
     scanCache: new FakeScanCache(),
+    scanWindows: new FakeScanWindows<RepositoryRoot>(),
     setupFiles,
     repositoryFiles: new FakeRepositoryFiles(setupFiles),
     surveyPlugins: new FakeSurveyPlugins(),
@@ -231,6 +235,7 @@ export function portsOf(fakes: Fakes): ScanPorts {
     scratch,
     scopeStaging,
     scanCache,
+    scanWindows,
     setupFiles,
     surveyPlugins,
     assistant,

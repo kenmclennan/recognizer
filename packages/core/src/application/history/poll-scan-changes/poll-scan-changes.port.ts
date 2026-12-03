@@ -6,5 +6,5 @@ export type ScanChangesPoll =
   | { readonly changed: true; readonly changes: ScanChanges };
 
 export interface PollScanChanges {
-  execute(key: string, root: RepositoryRoot): Promise<ScanChangesPoll>;
+  execute(root: RepositoryRoot): Promise<ScanChangesPoll>;
 }

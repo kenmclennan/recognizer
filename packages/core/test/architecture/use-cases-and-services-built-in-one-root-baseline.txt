@@ -49,8 +49,6 @@ packages/cli/src/serve/history-ops.ts: new PollScanChangesUseCase
 packages/cli/src/serve/history-ops.ts: new ReadChangeDetailUseCase
 packages/cli/src/serve/history-ops.ts: new ReadRefFactsUseCase
 packages/cli/src/serve/history-ops.ts: new ReadWorkingTreeUseCase
-packages/cli/src/serve/history-ops.ts: new ScanWindowsService
-packages/cli/src/serve/history-ops.ts: new ScanWindowsService
 packages/cli/src/serve/history-ops.ts: new SeedScanBaselineUseCase
 packages/cli/src/serve/history-ops.ts: new TakeScanOriginUseCase
 packages/cli/src/serve/marks-ops.ts: new ReadChangeRangeUseCase

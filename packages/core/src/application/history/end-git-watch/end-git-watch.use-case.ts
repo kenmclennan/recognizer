@@ -1,14 +1,15 @@
-import type { ScanWindowsService } from "../services/scan-windows.service.js";
+import type { ScanWindowRepository } from "../../../domain/history/scan-window.repository.js";
+import type { WindowId } from "../../../domain/history/window-id.value-object.js";
 import type { EndGitWatch } from "./end-git-watch.port.js";
 
 export class EndGitWatchUseCase implements EndGitWatch {
-  constructor(private readonly windows: ScanWindowsService) {}
+  constructor(private readonly windows: ScanWindowRepository<WindowId>) {}
 
-  execute(window: string): void {
-    const current = this.windows.find(window);
+  execute(window: WindowId): void {
+    const found = this.windows.find(window);
 
-    if (current !== undefined) {
-      this.windows.put(window, current.watching(null));
+    if (found.held) {
+      this.windows.put(window, found.window.watching(null));
     }
   }
 }

@@ -7,9 +7,10 @@ import {
   LimiterService,
   PollGitWatchUseCase,
   RepositoryRoot,
-  ScanWindowsService,
+  WindowId,
 } from "../../src/index.js";
 import { FakeGit } from "../fakes/fake-git.js";
+import { FakeScanWindows } from "../fakes/fake-scan-windows.js";
 
 interface WatchPorts {
   readonly git: Git;
@@ -18,26 +19,26 @@ interface WatchPorts {
 
 const beginGitWatch = (
   ports: WatchPorts,
-  windows: ScanWindowsService,
+  windows: FakeScanWindows<WindowId>,
   window: string,
   root: string,
 ) =>
   new BeginGitWatchUseCase(ports, windows).execute(
-    window,
+    WindowId.of(window),
     RepositoryRoot.of(root),
   );
 const pollGitWatch = (
   ports: WatchPorts,
-  windows: ScanWindowsService,
+  windows: FakeScanWindows<WindowId>,
   window: string,
   root: string,
 ) =>
   new PollGitWatchUseCase(ports, windows).execute(
-    window,
+    WindowId.of(window),
     RepositoryRoot.of(root),
   );
-const endGitWatch = (windows: ScanWindowsService, window: string) =>
-  new EndGitWatchUseCase(windows).execute(window);
+const endGitWatch = (windows: FakeScanWindows<WindowId>, window: string) =>
+  new EndGitWatchUseCase(windows).execute(WindowId.of(window));
 
 function polled(last: string, polls: string[]): boolean[] {
   let state = GitSettle.from(last);
@@ -58,7 +59,7 @@ function settle(last: string, polls: string[]): number | null {
 describe("GitSettle", () => {
   it("snapshot changed is false for equal snapshots and true otherwise", async () => {
     const git = new FakeGit(null);
-    const windows = new ScanWindowsService();
+    const windows = new FakeScanWindows<WindowId>();
     const ports = { git, limiter: new LimiterService(4) };
 
     await beginGitWatch(ports, windows, "w-1", "/r");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ScanBaseline } from "../../src/index.js";
+import { RepositoryRoot, ScanBaseline } from "../../src/index.js";
 import { sha256 } from "../fakes/fake-work-tree.js";
 import {
   adoptScanBaseline,
@@ -341,10 +341,10 @@ describe("ScanBaseline", () => {
   it("the baseline holds the hashes the scan recorded and the origin taken before", () => {
     const world = pythonRepository();
 
-    takeScanOrigin(world.ports, world.windows, ROOT, ROOT);
+    takeScanOrigin(world.ports, world.windows, ROOT);
     world.recordScan("python");
 
-    const adopted = adoptScanBaseline(world.ports, world.windows, ROOT, ROOT);
+    const adopted = adoptScanBaseline(world.ports, world.windows, ROOT);
     const baseline = world.baseline();
 
     expect([...baseline.hashes.keys()].sort()).toEqual([
@@ -359,8 +359,8 @@ describe("ScanBaseline", () => {
   it("a scan that cannot be read contributes nothing", () => {
     const world = pythonRepository();
 
-    takeScanOrigin(world.ports, world.windows, ROOT, ROOT);
-    adoptScanBaseline(world.ports, world.windows, ROOT, ROOT);
+    takeScanOrigin(world.ports, world.windows, ROOT);
+    adoptScanBaseline(world.ports, world.windows, ROOT);
 
     expect(world.baseline().hashes.size).toBe(0);
     expect(world.baseline().selections).toHaveLength(0);
@@ -386,17 +386,12 @@ describe("ScanBaseline", () => {
     world.write("app/a.py", "a = 2\n");
     world.refresh();
 
-    const first = await pollScanChanges(world.ports, world.windows, ROOT, ROOT);
+    const first = await pollScanChanges(world.ports, world.windows, ROOT);
 
     expect(first.changed).toBe(true);
     expect(first.changed && first.changes.files.length).toBeGreaterThan(0);
 
-    const second = await pollScanChanges(
-      world.ports,
-      world.windows,
-      ROOT,
-      ROOT,
-    );
+    const second = await pollScanChanges(world.ports, world.windows, ROOT);
 
     expect(second).toEqual({ changed: false });
   });
@@ -414,7 +409,7 @@ describe("ScanBaseline", () => {
       release = resolve;
     });
 
-    const overtaken = pollScanChanges(world.ports, world.windows, ROOT, ROOT);
+    const overtaken = pollScanChanges(world.ports, world.windows, ROOT);
 
     world.adopt();
     release();
@@ -422,7 +417,7 @@ describe("ScanBaseline", () => {
 
     expect(await overtaken).toEqual({ changed: false });
 
-    const next = await pollScanChanges(world.ports, world.windows, ROOT, ROOT);
+    const next = await pollScanChanges(world.ports, world.windows, ROOT);
 
     expect(next.changed).toBe(true);
     expect(
@@ -444,7 +439,7 @@ describe("ScanBaseline", () => {
       release = resolve;
     });
 
-    const parked = pollScanChanges(world.ports, world.windows, ROOT, ROOT);
+    const parked = pollScanChanges(world.ports, world.windows, ROOT);
 
     release();
     world.tree.gate = null;
@@ -462,9 +457,9 @@ describe("ScanBaseline", () => {
     world.refresh();
     clearScanOrigin(world.windows, ROOT, true);
 
-    expect(
-      await pollScanChanges(world.ports, world.windows, ROOT, ROOT),
-    ).toEqual({ changed: false });
+    expect(await pollScanChanges(world.ports, world.windows, ROOT)).toEqual({
+      changed: false,
+    });
   });
 
   it("two windows share one baseline", async () => {
@@ -474,13 +469,8 @@ describe("ScanBaseline", () => {
     world.write("app/a.py", "a = 2\n");
     world.refresh();
 
-    const first = await pollScanChanges(world.ports, world.windows, ROOT, ROOT);
-    const second = await pollScanChanges(
-      world.ports,
-      world.windows,
-      ROOT,
-      ROOT,
-    );
+    const first = await pollScanChanges(world.ports, world.windows, ROOT);
+    const second = await pollScanChanges(world.ports, world.windows, ROOT);
 
     expect(first.changed).toBe(true);
     expect(second).toEqual({ changed: false });
@@ -489,9 +479,9 @@ describe("ScanBaseline", () => {
   it("adopting with no pending origin is refused with the Rust message", () => {
     const world = pythonRepository();
 
-    expect(() =>
-      adoptScanBaseline(world.ports, world.windows, ROOT, ROOT),
-    ).toThrow("no scan is waiting to be adopted");
+    expect(() => adoptScanBaseline(world.ports, world.windows, ROOT)).toThrow(
+      "no scan is waiting to be adopted",
+    );
   });
 
   it("a moved head lists the changed file and the move", () => {
@@ -534,14 +524,9 @@ describe("ScanBaseline", () => {
     world.write("app/a.py", "a = 2\n");
     world.refresh();
 
-    expect(seedScanBaseline(world.ports, world.windows, ROOT, ROOT)).toBe(true);
+    expect(seedScanBaseline(world.ports, world.windows, ROOT)).toBe(true);
 
-    const answer = await pollScanChanges(
-      world.ports,
-      world.windows,
-      ROOT,
-      ROOT,
-    );
+    const answer = await pollScanChanges(world.ports, world.windows, ROOT);
 
     expect(answer.changed).toBe(true);
     expect(answer.changed && answer.changes.files).toEqual([
@@ -552,40 +537,38 @@ describe("ScanBaseline", () => {
   it("seeding changes nothing when there is nothing to seed", () => {
     const none = pythonRepository();
 
-    expect(seedScanBaseline(none.ports, none.windows, ROOT, ROOT)).toBe(false);
-    expect(none.windows.find(ROOT)).toBeUndefined();
+    expect(seedScanBaseline(none.ports, none.windows, ROOT)).toBe(false);
+    expect(none.windows.find(RepositoryRoot.of(ROOT)).held).toBe(false);
 
     const empty = pythonRepository();
 
     empty.recordScan("python", []);
 
-    expect(seedScanBaseline(empty.ports, empty.windows, ROOT, ROOT)).toBe(
-      false,
-    );
-    expect(empty.windows.find(ROOT)).toBeUndefined();
+    expect(seedScanBaseline(empty.ports, empty.windows, ROOT)).toBe(false);
+    expect(empty.windows.find(RepositoryRoot.of(ROOT)).held).toBe(false);
 
     const adopted = pythonRepository();
     const baseline = baselineOf(adopted, ["python"]);
-    const published = adopted.windows.find(ROOT)?.published;
+    const published = adopted.windows.get(RepositoryRoot.of(ROOT)).published;
 
-    expect(seedScanBaseline(adopted.ports, adopted.windows, ROOT, ROOT)).toBe(
-      false,
+    expect(seedScanBaseline(adopted.ports, adopted.windows, ROOT)).toBe(false);
+    expect(adopted.windows.get(RepositoryRoot.of(ROOT)).baseline).toBe(
+      baseline,
     );
-    expect(adopted.windows.find(ROOT)?.baseline).toBe(baseline);
-    expect(adopted.windows.find(ROOT)?.published).toBe(published);
+    expect(adopted.windows.get(RepositoryRoot.of(ROOT)).published).toBe(
+      published,
+    );
 
     const pending = pythonRepository();
 
     pending.recordScan("python");
-    takeScanOrigin(pending.ports, pending.windows, ROOT, ROOT);
+    takeScanOrigin(pending.ports, pending.windows, ROOT);
 
-    const origin = pending.windows.find(ROOT)?.origin;
+    const origin = pending.windows.get(RepositoryRoot.of(ROOT)).origin;
 
-    expect(seedScanBaseline(pending.ports, pending.windows, ROOT, ROOT)).toBe(
-      false,
-    );
-    expect(pending.windows.find(ROOT)?.origin).toBe(origin);
-    expect(pending.windows.find(ROOT)?.baseline).toBeNull();
+    expect(seedScanBaseline(pending.ports, pending.windows, ROOT)).toBe(false);
+    expect(pending.windows.get(RepositoryRoot.of(ROOT)).origin).toBe(origin);
+    expect(pending.windows.get(RepositoryRoot.of(ROOT)).baseline).toBeNull();
   });
 
   it("seeding takes the scanned commit as the origin, so a HEAD that moved before the service started is reported", async () => {
@@ -595,14 +578,9 @@ describe("ScanBaseline", () => {
     commitScans(world, [SCANNED]);
     world.refresh();
 
-    expect(seedScanBaseline(world.ports, world.windows, ROOT, ROOT)).toBe(true);
+    expect(seedScanBaseline(world.ports, world.windows, ROOT)).toBe(true);
 
-    const answer = await pollScanChanges(
-      world.ports,
-      world.windows,
-      ROOT,
-      ROOT,
-    );
+    const answer = await pollScanChanges(world.ports, world.windows, ROOT);
 
     expect(answer.changed).toBe(true);
     expect(answer.changed && answer.changes.files).toEqual([]);
@@ -619,10 +597,10 @@ describe("ScanBaseline", () => {
     commitScans(world, [HEAD]);
     world.refresh();
 
-    expect(seedScanBaseline(world.ports, world.windows, ROOT, ROOT)).toBe(true);
-    expect(
-      await pollScanChanges(world.ports, world.windows, ROOT, ROOT),
-    ).toEqual({ changed: false });
+    expect(seedScanBaseline(world.ports, world.windows, ROOT)).toBe(true);
+    expect(await pollScanChanges(world.ports, world.windows, ROOT)).toEqual({
+      changed: false,
+    });
   });
 
   it("seeding falls back to HEAD when a scan has no commit or the commits disagree", async () => {
@@ -644,16 +622,16 @@ describe("ScanBaseline", () => {
       commitScans(world, commits);
       world.refresh();
 
-      expect(seedScanBaseline(world.ports, world.windows, ROOT, ROOT)).toBe(
-        true,
-      );
-      expect(world.windows.find(ROOT)?.baseline?.origin).toEqual({
+      expect(seedScanBaseline(world.ports, world.windows, ROOT)).toBe(true);
+      expect(
+        world.windows.get(RepositoryRoot.of(ROOT)).baseline?.origin,
+      ).toEqual({
         branch: "main",
         commit: HEAD,
       });
-      expect(
-        await pollScanChanges(world.ports, world.windows, ROOT, ROOT),
-      ).toEqual({ changed: false });
+      expect(await pollScanChanges(world.ports, world.windows, ROOT)).toEqual({
+        changed: false,
+      });
     }
 
     const agreeing = pythonRepository();
@@ -662,12 +640,11 @@ describe("ScanBaseline", () => {
     agreeing.recordScan("typescript");
     commitScans(agreeing, [SCANNED, SCANNED]);
     agreeing.refresh();
-    seedScanBaseline(agreeing.ports, agreeing.windows, ROOT, ROOT);
+    seedScanBaseline(agreeing.ports, agreeing.windows, ROOT);
 
     const answer = await pollScanChanges(
       agreeing.ports,
       agreeing.windows,
-      ROOT,
       ROOT,
     );
 
@@ -685,13 +662,15 @@ describe("ScanBaseline", () => {
     commitScans(world, [SCANNED]);
     world.refresh();
 
-    expect(seedScanBaseline(world.ports, world.windows, ROOT, ROOT)).toBe(true);
-    expect(world.windows.find(ROOT)?.baseline?.origin).toEqual({
-      branch: null,
-      commit: null,
+    expect(seedScanBaseline(world.ports, world.windows, ROOT)).toBe(true);
+    expect(world.windows.get(RepositoryRoot.of(ROOT)).baseline?.origin).toEqual(
+      {
+        branch: null,
+        commit: null,
+      },
+    );
+    expect(await pollScanChanges(world.ports, world.windows, ROOT)).toEqual({
+      changed: false,
     });
-    expect(
-      await pollScanChanges(world.ports, world.windows, ROOT, ROOT),
-    ).toEqual({ changed: false });
   });
 });

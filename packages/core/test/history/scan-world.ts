@@ -17,7 +17,6 @@ import {
   type ScanChanges,
   ScanSelection,
   ScanWindow,
-  ScanWindowsService,
   SeedScanBaselineUseCase,
   TakeScanOriginUseCase,
   type WorkTree,
@@ -25,6 +24,7 @@ import {
 import { FakeGit } from "../fakes/fake-git.js";
 import { FakeRecordedScans } from "../fakes/fake-recorded-scans.js";
 import { FakeRepositoryFiles } from "../fakes/fake-repository-files.js";
+import { FakeScanWindows } from "../fakes/fake-scan-windows.js";
 import { FakeSetupFiles } from "../fakes/fake-setup-files.js";
 import { FakeWorkTree, sha256 } from "../fakes/fake-work-tree.js";
 
@@ -40,59 +40,48 @@ export interface ScanPorts {
 
 export const takeScanOrigin = (
   ports: ScanPorts,
-  windows: ScanWindowsService,
-  key: string,
+  windows: FakeScanWindows<RepositoryRoot>,
   root: string,
 ) =>
   new TakeScanOriginUseCase(ports.git, windows).execute(
-    key,
     RepositoryRoot.of(root),
   );
 export const adoptScanBaseline = (
   ports: ScanPorts,
-  windows: ScanWindowsService,
-  key: string,
+  windows: FakeScanWindows<RepositoryRoot>,
   root: string,
 ) =>
   new AdoptScanBaselineUseCase(ports.recordedScans, windows).execute(
-    key,
     RepositoryRoot.of(root),
   );
 export const seedScanBaseline = (
   ports: ScanPorts,
-  windows: ScanWindowsService,
-  key: string,
+  windows: FakeScanWindows<RepositoryRoot>,
   root: string,
 ) =>
-  new SeedScanBaselineUseCase(ports, windows).execute(
-    key,
-    RepositoryRoot.of(root),
-  );
+  new SeedScanBaselineUseCase(ports, windows).execute(RepositoryRoot.of(root));
 export const pollScanChanges = (
   ports: ScanPorts,
-  windows: ScanWindowsService,
-  key: string,
+  windows: FakeScanWindows<RepositoryRoot>,
   root: string,
 ) =>
-  new PollScanChangesUseCase(ports, windows).execute(
-    key,
-    RepositoryRoot.of(root),
-  );
+  new PollScanChangesUseCase(ports, windows).execute(RepositoryRoot.of(root));
 export const clearScanOrigin = (
-  windows: ScanWindowsService,
-  key: string,
+  windows: FakeScanWindows<RepositoryRoot>,
+  root: string,
   closed = false,
-) => new ClearScanOriginUseCase(windows).execute(key, closed);
+) =>
+  new ClearScanOriginUseCase(windows).execute(RepositoryRoot.of(root), closed);
 export const compareScanBaseline = (
   ports: ScanPorts,
   baseline: ScanBaseline,
   root: string,
 ) => {
-  const windows = new ScanWindowsService();
+  const windows = new FakeScanWindows<RepositoryRoot>();
 
-  windows.put(root, ScanWindow.empty().adopting(baseline));
+  windows.put(RepositoryRoot.of(root), ScanWindow.empty().adopting(baseline));
 
-  return pollScanChanges(ports, windows, root, root).then((poll) =>
+  return pollScanChanges(ports, windows, root).then((poll) =>
     poll.changed ? poll.changes : NO_CHANGES,
   );
 };
@@ -148,7 +137,7 @@ export class ScanWorld {
   readonly tree = new FakeWorkTree();
   readonly repositoryFiles = new FakeRepositoryFiles(new FakeSetupFiles());
   readonly scans = new FakeRecordedScans();
-  readonly windows = new ScanWindowsService();
+  readonly windows = new FakeScanWindows<RepositoryRoot>();
   readonly ports = {
     git: this.git,
     files: this.repositoryFiles,
@@ -211,14 +200,14 @@ export class ScanWorld {
   }
 
   adopt(): ScanBaseline {
-    takeScanOrigin(this.ports, this.windows, ROOT, ROOT);
-    adoptScanBaseline(this.ports, this.windows, ROOT, ROOT);
+    takeScanOrigin(this.ports, this.windows, ROOT);
+    adoptScanBaseline(this.ports, this.windows, ROOT);
 
     return this.baseline();
   }
 
   baseline(): ScanBaseline {
-    return this.windows.find(ROOT)?.baseline as ScanBaseline;
+    return this.windows.get(RepositoryRoot.of(ROOT)).baseline as ScanBaseline;
   }
 
   refresh(): void {
@@ -252,13 +241,13 @@ export function baselineOf(
   world: ScanWorld,
   languages: string[],
 ): ScanBaseline {
-  takeScanOrigin(world.ports, world.windows, ROOT, ROOT);
+  takeScanOrigin(world.ports, world.windows, ROOT);
 
   for (const language of languages) {
     world.recordScan(language);
   }
 
-  adoptScanBaseline(world.ports, world.windows, ROOT, ROOT);
+  adoptScanBaseline(world.ports, world.windows, ROOT);
 
   return world.baseline();
 }
@@ -274,9 +263,9 @@ export function pythonWith(world: ScanWorld, extra: Json): ScanBaseline {
     ...extra,
   });
 
-  takeScanOrigin(world.ports, world.windows, ROOT, ROOT);
+  takeScanOrigin(world.ports, world.windows, ROOT);
   world.scans.scans = [{ files: [], selection }];
-  adoptScanBaseline(world.ports, world.windows, ROOT, ROOT);
+  adoptScanBaseline(world.ports, world.windows, ROOT);
 
   return world.baseline();
 }

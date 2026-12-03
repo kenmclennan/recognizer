@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { vi } from "vitest";
+import { CompositionRoot } from "../../cli/src/composition-root";
 import { HistoryOps } from "../../cli/src/serve/history-ops";
 import {
   FilesScanCache,
@@ -220,6 +221,7 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
   const files = root.io.files;
 
   history = new HistoryOps(root.io, {
+    ...new CompositionRoot().scanWindows(),
     cache: new FilesScanCache(files),
     workTree: new FilesWorkTree(files),
   });

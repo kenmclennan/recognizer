@@ -64,6 +64,7 @@ const expected: Record<string, string[]> = {
     "git-adapter.ts",
     "git-historical-scan-adapter.ts",
   ],
+  memory: ["memory-scan-windows-adapter.ts"],
   plugins: [
     "check-sandbox-adapter.ts",
     "config-schema-adapter.ts",
