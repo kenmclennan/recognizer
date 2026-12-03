@@ -4,7 +4,7 @@ import {
   type ManifestCommandReader,
   SensorRegistrations,
 } from "../../domain/plugins/installed-sensors.value-object.js";
-import { PluginManifest } from "../../domain/plugins/plugin-manifest.value-object.js";
+import { Plugin } from "../../domain/plugins/plugin.entity.js";
 import { PluginProgram } from "../../domain/plugins/plugin-program.value-object.js";
 import type { PluginRegistrations } from "../../domain/plugins/plugin-registrations.port.js";
 import {
@@ -33,9 +33,7 @@ export class InstalledSensorsService {
       const manifest = readCommand(registrations.manifestOf(name));
 
       if (manifest.ok && manifest.manifest.kind === "sensor") {
-        result.sensors.push(
-          new PluginManifest(manifest.manifest).sensorEntry(),
-        );
+        result.sensors.push(new Plugin(manifest.manifest).sensorEntry());
       } else {
         result.unreadable.push({
           name,

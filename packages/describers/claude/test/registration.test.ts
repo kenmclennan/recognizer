@@ -5,7 +5,7 @@ import {
   DESCRIBER_RUN_WORDS,
   DescribePrices,
   type Manifest,
-  PluginManifest,
+  Plugin,
   StoredSection,
 } from "@recognizer/core";
 import { Ajv2020 } from "ajv/dist/2020.js";
@@ -123,7 +123,7 @@ describe("the committed registration", () => {
 
   it("real manifest through the generic check", () => {
     const real = manifest() as unknown as Manifest;
-    const entity = new PluginManifest(real);
+    const entity = new Plugin(real);
 
     expect(
       entity.runArguments(

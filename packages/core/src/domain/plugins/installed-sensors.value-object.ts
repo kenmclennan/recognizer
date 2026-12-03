@@ -2,8 +2,8 @@ import type { Principle } from "../principles.js";
 import type { DocumentParser } from "./document-validators.port.js";
 import type { FindingEntry } from "./finding-sentence.value-object.js";
 import type { PlaceholderDeclaration } from "./placeholder-set.value-object.js";
+import { Plugin } from "./plugin.entity.js";
 import type { ManifestRead } from "./plugin-manifest.value-object.js";
-import { PluginManifest } from "./plugin-manifest.value-object.js";
 import type { PluginRegistrations } from "./plugin-registrations.port.js";
 import type { RegisteredPlugin } from "./registration.value-object.js";
 import { SensorCommand } from "./sensor-command.value-object.js";
@@ -129,7 +129,7 @@ export class RegisteredSensors {
         const at = new SensorCommand(sensor.command).key();
 
         if (entries[at] === undefined) {
-          entries[at] = new PluginManifest(manifest.manifest).sensorEntry();
+          entries[at] = new Plugin(manifest.manifest).sensorEntry();
         }
       } else {
         unreadable.push({

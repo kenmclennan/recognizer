@@ -1,3 +1,4 @@
+import { Plugin } from "./plugin.entity.js";
 import {
   PluginCheck,
   type PluginCheckResult,
@@ -6,7 +7,6 @@ import {
   MANIFEST_TIMEOUT_MS,
   type Manifest,
   type ManifestRun,
-  PluginManifest,
 } from "./plugin-manifest.value-object.js";
 
 export interface ManifestCheckContext {
@@ -93,9 +93,7 @@ export class ManifestChecks {
       return check.needsManifest();
     }
 
-    const problem = new PluginManifest(manifest).namingProblem(
-      this.context.command,
-    );
+    const problem = new Plugin(manifest).namingProblem(this.context.command);
 
     return problem === null ? check.ok() : check.fail(problem);
   }
@@ -108,7 +106,7 @@ export class ManifestChecks {
       return check.needsManifest();
     }
 
-    const entity = new PluginManifest(manifest);
+    const entity = new Plugin(manifest);
     const problem = entity.protocolProblem(this.context.current);
 
     if (problem === null || problem.severity === "warn") {
@@ -158,13 +156,13 @@ export class ManifestChecks {
 
   private judged(
     name: string,
-    problemsOf: (entity: PluginManifest) => string[],
+    problemsOf: (entity: Plugin) => string[],
   ): PluginCheckResult {
     const check = new PluginCheck(name);
     const { manifest } = this.context;
 
     return manifest === null
       ? check.needsManifest()
-      : check.problems(problemsOf(new PluginManifest(manifest)));
+      : check.problems(problemsOf(new Plugin(manifest)));
   }
 }
