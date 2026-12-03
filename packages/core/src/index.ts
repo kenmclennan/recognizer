@@ -131,7 +131,6 @@ export * from "./application/plugins/select-sensors-to-check/select-sensors-to-c
 export * from "./application/plugins/services/config-area.service.js";
 export * from "./application/plugins/services/describer-check.service.js";
 export * from "./application/plugins/services/plugin-discovery.service.js";
-export * from "./application/plugins/services/plugin-verb-checks.service.js";
 export * from "./application/plugins/services/policy-area.service.js";
 export * from "./application/plugins/services/sensor-checks.service.js";
 export * from "./application/plugins/unregister-plugin/unregister-plugin.port.js";
@@ -501,6 +500,7 @@ export * from "./domain/plugins/plugin-programs.port.js";
 export * from "./domain/plugins/plugin-protocol.value-object.js";
 export * from "./domain/plugins/plugin-registrations.port.js";
 export * from "./domain/plugins/plugin-templates.port.js";
+export * from "./domain/plugins/plugin-verb-answers.value-object.js";
 export * from "./domain/plugins/policy-problems.value-object.js";
 export * from "./domain/plugins/problem-title.value-object.js";
 export * from "./domain/plugins/programs.port.js";

@@ -5,7 +5,6 @@ import {
   Plugin,
   type PluginCheckOptions,
   type PluginCheckResult,
-  PluginVerbChecksService,
   type PluginWorkspace,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
@@ -27,7 +26,7 @@ const stopResult = (
   workspace: PluginWorkspace,
   options: PluginCheckOptions,
 ) =>
-  new PluginVerbChecksService(pluginPorts(io)).stop(
+  new CheckPluginUseCase(pluginPorts(io)).stop(
     command,
     new Plugin(manifest),
     workspace,
