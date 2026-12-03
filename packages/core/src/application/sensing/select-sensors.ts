@@ -19,7 +19,7 @@ export function selectSensors(
     name: one.name,
     command: SensorRunCommand.of(
       one.command,
-      ports.config.sensorSettings(config, one.name),
+      config?.sensorSettings(one.name) ?? {},
     ).words(),
     manifest: one.manifest,
   }));
@@ -43,7 +43,7 @@ export function selectSensors(
     selected = selectFrom(
       registered,
       requested,
-      ports.config.tests(config),
+      config?.suites(),
       withRegistered(installed, read),
     );
     installed = withRegistered(installed, {

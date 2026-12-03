@@ -3,6 +3,7 @@ import {
   type KeySchema,
   KeySchemas,
   type PublishedKeys,
+  RepositoryRoot,
 } from "@recognizer/core";
 import { KeyOwnersAdapter } from "./adapters/plugins/key-owners-adapter.js";
 import type { Io } from "./cli.js";
@@ -53,6 +54,6 @@ export function parseKeySchema(
 export function loadKeys(io: Io, root: string): PublishedKeys {
   return new KeyPublicationService(new KeyOwnersAdapter(io)).publishedFor(
     "config",
-    root,
+    RepositoryRoot.of(root),
   );
 }

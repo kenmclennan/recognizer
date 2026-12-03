@@ -1,3 +1,5 @@
+import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
+
 export type MigratePolicyOutcome =
   | { status: "migrated"; changes: string[] }
   | { status: "unchanged" }
@@ -5,5 +7,5 @@ export type MigratePolicyOutcome =
   | { status: "refused"; messages: string[] };
 
 export interface MigratePolicy {
-  execute(request: { root: string }): MigratePolicyOutcome;
+  execute(request: { root: RepositoryRoot }): MigratePolicyOutcome;
 }

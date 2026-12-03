@@ -47,7 +47,7 @@ export class ApplySetupUseCase implements ApplySetup {
     const { root, changes, onEvent } = input;
     const stop = input.stop ?? NO_STOP;
     const onEntry = input.onEntry ?? (() => {});
-    const status = ports.lock.status(RepositoryRoot.of(root));
+    const status = ports.lock.status(root);
 
     if (status.running) {
       stop.settled();

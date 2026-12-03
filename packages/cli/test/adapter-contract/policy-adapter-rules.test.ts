@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { RepositoryRoot } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { policyFile } from "../../src/adapters/filesystem/config-files.js";
 import { PolicyAdapter } from "../../src/adapters/filesystem/policy-adapter.js";
@@ -14,7 +15,9 @@ const VALID = "forbid:\n  - a/** -> b/**\n";
 
 describe("PolicyAdapter.rules", () => {
   it("is null when there is no policy file", () => {
-    expect(new PolicyAdapter(new FakeIo()).rules(ROOT)).toBeNull();
+    expect(
+      new PolicyAdapter(new FakeIo()).rules(RepositoryRoot.of(ROOT)),
+    ).toBeNull();
   });
 
   it("parses a present policy file", () => {
@@ -22,7 +25,9 @@ describe("PolicyAdapter.rules", () => {
 
     io.writeFile(policyFile(ROOT), VALID);
 
-    expect(new PolicyAdapter(io).rules(ROOT)).toEqual(parsePolicy(VALID));
+    expect(new PolicyAdapter(io).rules(RepositoryRoot.of(ROOT))).toEqual(
+      parsePolicy(VALID),
+    );
   });
 
   it("throws the parse error for an invalid policy file", () => {
@@ -30,7 +35,9 @@ describe("PolicyAdapter.rules", () => {
 
     io.writeFile(policyFile(ROOT), "forbid: 3\n");
 
-    expect(() => new PolicyAdapter(io).rules(ROOT)).toThrow(InputError);
+    expect(() => new PolicyAdapter(io).rules(RepositoryRoot.of(ROOT))).toThrow(
+      InputError,
+    );
   });
 
   it("reads the committed fixture policy", () => {
@@ -42,7 +49,7 @@ describe("PolicyAdapter.rules", () => {
 
     io.writeFile(policyFile(ROOT), text);
 
-    const rules = new PolicyAdapter(io).rules(ROOT) ?? [];
+    const rules = new PolicyAdapter(io).rules(RepositoryRoot.of(ROOT)) ?? [];
 
     expect(rules).toEqual(parsePolicy(text));
     expect(rules).toHaveLength(8);

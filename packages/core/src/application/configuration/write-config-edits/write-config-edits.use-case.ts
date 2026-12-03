@@ -1,5 +1,4 @@
 import type { KeyEditPorts } from "../../../domain/configuration/configuration-ports.port.js";
-import { KeyEdits } from "../../../domain/configuration/key-edits.value-object.js";
 import { InvalidRequest } from "../../../domain/invalid-request.js";
 import { KeyPublicationService } from "../services/key-publication.service.js";
 import type {
@@ -60,9 +59,9 @@ export class WriteConfigEditsUseCase implements WriteConfigEdits {
       return invalid;
     }
 
-    const current = ports.config.text(root);
+    const current = ports.config.load(root);
 
-    if (current.hash !== baseHash) {
+    if (!current.matches(baseHash)) {
       return { status: "changed", reason: WriteConfigEditsUseCase.CHANGED };
     }
 
@@ -71,10 +70,10 @@ export class WriteConfigEditsUseCase implements WriteConfigEdits {
         "config",
         root,
       );
-      let text = current.text;
+      let file = current;
 
       for (const edit of edits) {
-        const keyEdits = KeyEdits.of(ports.keyedText, text, published);
+        const keyEdits = file.edits(ports.keyedText, published);
         const outcome = keyEdits.edit(
           edit.op === "add-section" ? "add-section" : edit.op,
           edit.key,
@@ -90,13 +89,13 @@ export class WriteConfigEditsUseCase implements WriteConfigEdits {
         }
 
         if (outcome.status === "ok") {
-          text = outcome.text;
+          file = file.withText(outcome.text);
         }
       }
 
-      ports.config.saveText(root, text);
+      ports.config.save(file);
 
-      return { status: "written", text };
+      return { status: "written", text: file.text };
     } catch (error) {
       if (error instanceof InvalidRequest) {
         return {

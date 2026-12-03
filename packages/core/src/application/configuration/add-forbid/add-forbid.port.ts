@@ -1,3 +1,5 @@
+import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
+
 export type AddForbidOutcome =
   | { status: "added" }
   | { status: "duplicate" }
@@ -5,7 +7,7 @@ export type AddForbidOutcome =
   | { status: "refused"; reason: string };
 
 export interface AddForbidRequest {
-  root: string;
+  root: RepositoryRoot;
   from: string[];
   to: string[];
 }

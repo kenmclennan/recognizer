@@ -3,6 +3,7 @@ import {
   type KeyEntry,
   type KeyOwners,
   placeholderPattern,
+  type RepositoryRoot,
   readInstalledSensors,
   type SectionEntry,
   UnansweredOwner,
@@ -68,7 +69,7 @@ function sameEntry(a: unknown, b: unknown): boolean {
 export class KeyOwnersAdapter implements KeyOwners {
   constructor(private readonly io: Io) {}
 
-  schemas(_root?: string) {
+  schemas(_root?: RepositoryRoot) {
     const path = readInstalledSensors(manifestPorts(this.io));
     const published: Published[] = path.sensors.map((sensor) => ({
       id: sensor.name,

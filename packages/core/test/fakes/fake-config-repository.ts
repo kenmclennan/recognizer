@@ -1,15 +1,14 @@
 import { createHash } from "node:crypto";
 import {
-  type ConfigDocument,
+  ConfigDocument,
+  ConfigFile,
   type ConfigRepository,
   DEFAULT_STRUCTURE_SETTINGS,
-  type RepositoryText,
+  type RepositoryRoot,
   type StructureSettings,
-  type SuiteEntry,
+  type TestSuite,
 } from "../../src/index.js";
 import type { FakeSensors } from "./fake-sensors.js";
-
-const DOCUMENT = {} as ConfigDocument;
 
 export class FakeConfigRepository implements ConfigRepository {
   present = true;
@@ -46,40 +45,27 @@ export class FakeConfigRepository implements ConfigRepository {
     return this.document();
   }
 
-  sensorSettings(
-    config: ConfigDocument | null,
-    name: string,
-  ): Record<string, unknown> {
-    return config === null ? {} : (this.sensorSettingsByName[name] ?? {});
-  }
-
-  tests(config: ConfigDocument | null): SuiteEntry[] | undefined {
-    return config === null || this.invented.suites.length === 0
-      ? undefined
-      : this.invented.suites.map((name) => ({ name, language: "python" }));
-  }
-
   held: string | null = null;
   saves: string[] = [];
   failText = false;
 
-  text(): RepositoryText {
+  load(root: RepositoryRoot): ConfigFile {
     if (this.failText) {
       throw new Error("the config cannot be read");
     }
 
     const text = this.held ?? "";
 
-    return {
+    return ConfigFile.stored(root, {
       present: this.held !== null,
       text,
       hash: createHash("sha256").update(text, "utf8").digest("hex"),
-    };
+    });
   }
 
-  saveText(_root: string, text: string): void {
-    this.held = text;
-    this.saves.push(text);
+  save(file: ConfigFile): void {
+    this.held = file.text;
+    this.saves.push(file.text);
   }
 
   invalid: string[] | null = null;
@@ -95,7 +81,24 @@ export class FakeConfigRepository implements ConfigRepository {
   }
 
   private document(): ConfigDocument | null {
-    return this.present ? DOCUMENT : null;
+    if (!this.present) {
+      return null;
+    }
+
+    const suites: TestSuite[] = this.invented.suites.map((name) => ({
+      name,
+      language: "python",
+      directory: ".",
+      command: "",
+    }));
+
+    return ConfigDocument.of(
+      {
+        sensors: this.sensorSettingsByName,
+        ...(suites.length === 0 ? {} : { tests: suites }),
+      },
+      JSON,
+    );
   }
 
   readsSensorConfig(): boolean {

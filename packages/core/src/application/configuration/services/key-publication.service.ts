@@ -5,11 +5,15 @@ import {
   CORE_KEYS,
   type PublishedKeys,
 } from "../../../domain/configuration/published-keys.value-object.js";
+import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 
 export class KeyPublicationService {
   constructor(private readonly owners: KeyOwners) {}
 
-  publishedFor(subject: "config" | "policy", root?: string): PublishedKeys {
+  publishedFor(
+    subject: "config" | "policy",
+    root?: RepositoryRoot,
+  ): PublishedKeys {
     if (subject === "policy") {
       return KeySchemas.of([POLICY_KEYS]).publish("policy");
     }

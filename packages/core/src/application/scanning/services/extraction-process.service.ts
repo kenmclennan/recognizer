@@ -1,4 +1,4 @@
-import type { ConfigRepository } from "../../../domain/config-repository.js";
+import type { ConfigRepository } from "../../../domain/configuration/config.repository.js";
 import {
   chooseScanner,
   type ScannerChoice,

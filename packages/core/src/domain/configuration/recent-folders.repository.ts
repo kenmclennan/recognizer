@@ -1,4 +1,6 @@
+import type { RecentFolders } from "./recent-folders.value-object.js";
+
 export interface RecentFoldersRepository {
   load(): unknown;
-  store(list: string[]): void;
+  store(folders: RecentFolders): void;
 }

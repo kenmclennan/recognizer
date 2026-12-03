@@ -211,8 +211,6 @@ packages/core/src/domain/analysis/test-importers.ts: no domain role suffix
 packages/core/src/domain/analysis/tests-hash/bytes.ts: no domain role suffix
 packages/core/src/domain/analysis/unknown-files.ts: no domain role suffix
 packages/core/src/domain/checkpoint-replaces.ts: no domain role suffix
-packages/core/src/domain/config-document.ts: no domain role suffix
-packages/core/src/domain/config-repository.ts: no domain role suffix
 packages/core/src/domain/coupling-metrics.ts: no domain role suffix
 packages/core/src/domain/dependency.ts: no domain role suffix
 packages/core/src/domain/describing/describe-projection.ts: no domain role suffix
@@ -269,7 +267,6 @@ packages/core/src/domain/plugins/registration.ts: no domain role suffix
 packages/core/src/domain/plugins/run-verdict.ts: no domain role suffix
 packages/core/src/domain/plugins/sensor-check.ts: no domain role suffix
 packages/core/src/domain/plugins/sentence.ts: no domain role suffix
-packages/core/src/domain/policy-repository.ts: no domain role suffix
 packages/core/src/domain/policy-rule.ts: no domain role suffix
 packages/core/src/domain/principles.ts: no domain role suffix
 packages/core/src/domain/reported-overlay.ts: no domain role suffix

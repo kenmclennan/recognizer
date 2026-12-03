@@ -1,4 +1,5 @@
-import type { ConfigRepository } from "../../domain/config-repository.js";
+import type { ConfigRepository } from "../../domain/configuration/config.repository.js";
+import type { PolicyRepository } from "../../domain/configuration/policy.repository.js";
 import { findingGroupKey } from "../../domain/finding-groups.js";
 import type {
   CommitResults,
@@ -9,7 +10,6 @@ import type {
 import { buildFreshness } from "../../domain/freshness.js";
 import type { BaselineRepository } from "../../domain/history/baseline.repository.js";
 import { InvalidEntity } from "../../domain/invalid-entity.js";
-import type { PolicyRepository } from "../../domain/policy-repository.js";
 import { Repository } from "../../domain/repository.js";
 import type {
   ActiveRunRead,
@@ -697,15 +697,16 @@ export class RepositoryStateHolder {
   }
 
   private readInputs(): void {
-    let configHash: string;
+    const root = RepositoryRoot.of(this.root);
+    let configHash: string | null;
 
     try {
-      configHash = this.deps.config.text(this.root).hash;
+      configHash = this.deps.config.load(root).hash;
 
       this.inputsDigest = [
-        this.deps.policy.text(this.root).hash,
+        this.deps.policy.load(root).hash,
         configHash,
-        this.deps.baseline.digest(RepositoryRoot.of(this.root)).value,
+        this.deps.baseline.digest(root).value,
       ].join(":");
     } catch {
       return;
@@ -716,7 +717,7 @@ export class RepositoryStateHolder {
     }
 
     try {
-      this.structureSettings = this.deps.config.structureSettings(this.root);
+      this.structureSettings = this.deps.config.structureSettings(root);
     } catch {
       this.structureSettings = DEFAULT_STRUCTURE_SETTINGS;
     }

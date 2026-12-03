@@ -34,7 +34,7 @@ export class RecommendPolicyUseCase implements RecommendPolicy {
     const ports = this.ports;
 
     const stop = input.stop ?? NO_STOP;
-    const status = ports.lock.status(RepositoryRoot.of(input.root));
+    const status = ports.lock.status(input.root);
 
     if (status.running) {
       return {
@@ -44,7 +44,7 @@ export class RecommendPolicyUseCase implements RecommendPolicy {
     }
 
     const running = ports.assistant.ask({
-      root: input.root,
+      root: input.root.value,
       model: input.model,
       prompt: input.prompt,
       schema: input.schema,
@@ -85,7 +85,7 @@ export class RecommendPolicyUseCase implements RecommendPolicy {
         ...outcome,
         output: PolicyRecommendations.against(
           ports.policy,
-          RepositoryRoot.of(input.root),
+          input.root,
           ports.reads.cachedScans(input.root) ?? Repository.empty,
         ).recommend(outcome.output),
       };

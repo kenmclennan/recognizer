@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { RepositoryRoot } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { KeyOwnersAdapter } from "../src/adapters/plugins/key-owners-adapter.js";
 import validateKeySchema from "../src/generated/config-keys-validator.js";
@@ -254,7 +255,7 @@ describe("KeyOwnersAdapter", () => {
       const { schema, notAnswering } = adapterFor({
         ...registered("mine"),
         programs: { "mine-sense": manifestProgram(mine) },
-      }).schemas(ROOT);
+      }).schemas(RepositoryRoot.of(ROOT));
 
       expect(notAnswering).toEqual([]);
       expect(keysOf(schema, "sensors.mine.")).toEqual([
@@ -267,7 +268,7 @@ describe("KeyOwnersAdapter", () => {
     it("lists a registered sensor whose manifest cannot be read as not answering", () => {
       const { schema, notAnswering } = adapterFor({
         ...registered("mine"),
-      }).schemas(ROOT);
+      }).schemas(RepositoryRoot.of(ROOT));
 
       expect(notAnswering).toHaveLength(1);
       expect(notAnswering[0]).toContain("sensors.mine");
@@ -278,7 +279,7 @@ describe("KeyOwnersAdapter", () => {
       const { schema } = adapterFor({
         sensorManifests: true,
         ...OFFICIAL_REGISTERED,
-      }).schemas(ROOT);
+      }).schemas(RepositoryRoot.of(ROOT));
 
       expect(
         keysOf(schema, "sensors.crap.").filter(
@@ -293,7 +294,7 @@ describe("KeyOwnersAdapter", () => {
         programs: {
           "good-sense": manifestProgram({ ...mine, name: "good" }),
         },
-      }).schemas(ROOT);
+      }).schemas(RepositoryRoot.of(ROOT));
 
       expect(keysOf(schema, "sensors.good.")).toContain(
         "sensors.good.threshold",
@@ -313,7 +314,7 @@ describe("KeyOwnersAdapter", () => {
       const { notAnswering } = adapterFor({
         ...registered("mine"),
         programs: { "mine-sense": manifestProgram(reserved) },
-      }).schemas(ROOT);
+      }).schemas(RepositoryRoot.of(ROOT));
 
       expect(notAnswering).toHaveLength(1);
       expect(notAnswering[0]).toContain("sensors.mine");

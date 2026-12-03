@@ -1,6 +1,7 @@
 import type { SetupDoctorReport } from "../../../domain/configuration/configuration-ports.port.js";
 import type { Survey } from "../../../domain/configuration/setup-survey.value-object.js";
 import type { Repository } from "../../../domain/repository.js";
+import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 
 export type DoctorRead =
   | { status: "ok"; report: SetupDoctorReport }
@@ -11,7 +12,7 @@ export type SetupRead =
   | { status: "unavailable"; reason: string };
 
 export interface ReadSetupInput {
-  root: string;
+  root: RepositoryRoot;
   extract: boolean;
   onLine: (line: string) => void;
   scan?: Repository;

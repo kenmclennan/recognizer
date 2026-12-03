@@ -138,26 +138,6 @@ packages/core/src/domain/analysis/stored-structure.ts: StoredStructureContext.se
 packages/core/src/domain/analysis/stored-structure.ts: StoredStructureContext.unknownFiles is not readonly
 packages/core/src/domain/analysis/test-importers.ts: TestOnlyName.name is not readonly
 packages/core/src/domain/analysis/test-importers.ts: TestOnlyName.testFiles is not readonly
-packages/core/src/domain/config-repository.ts: SuiteEntry.language is not readonly
-packages/core/src/domain/config-repository.ts: SuiteEntry.name is not readonly
-packages/core/src/domain/config-repository.ts: analysis(root: string)
-packages/core/src/domain/config-repository.ts: invalidReasons(root: string)
-packages/core/src/domain/config-repository.ts: run(root: string)
-packages/core/src/domain/config-repository.ts: saveText(root: string)
-packages/core/src/domain/config-repository.ts: scannerSetup(root: string)
-packages/core/src/domain/config-repository.ts: sensorConfig(root: string)
-packages/core/src/domain/config-repository.ts: setupDocument(root: string)
-packages/core/src/domain/config-repository.ts: structureSettings(root: string)
-packages/core/src/domain/config-repository.ts: text(root: string)
-packages/core/src/domain/configuration/configuration-ports.port.ts: cachedScans(root: string)
-packages/core/src/domain/configuration/configuration-ports.port.ts: diagnose(root: string)
-packages/core/src/domain/configuration/key-document.entity.ts: KeyDocument.opened is not readonly
-packages/core/src/domain/configuration/key-owners.port.ts: schemas(root: string)
-packages/core/src/domain/configuration/setup-files.port.ts: exists(path: string)
-packages/core/src/domain/configuration/setup-files.port.ts: remove(path: string)
-packages/core/src/domain/configuration/setup-files.port.ts: text(path: string)
-packages/core/src/domain/configuration/setup-files.port.ts: write(path: string)
-packages/core/src/domain/configuration/setup-scan.port.ts: extract(root: string)
 packages/core/src/domain/coupling-metrics.ts: Coupling.folders is not readonly
 packages/core/src/domain/coupling-metrics.ts: Coupling.modules is not readonly
 packages/core/src/domain/coupling-metrics.ts: CouplingRow.id is not readonly
@@ -484,13 +464,6 @@ packages/core/src/domain/plugins/sentence.ts: Variant.text is not readonly
 packages/core/src/domain/plugins/sentence.ts: Variant.when is not readonly
 packages/core/src/domain/plugins/sentence.ts: lookup(path: string)
 packages/core/src/domain/plugins/sentence.ts: newThing(path: string)
-packages/core/src/domain/policy-repository.ts: defaultFile(root: string)
-packages/core/src/domain/policy-repository.ts: document(root: string)
-packages/core/src/domain/policy-repository.ts: present(root: string)
-packages/core/src/domain/policy-repository.ts: rules(root: string)
-packages/core/src/domain/policy-repository.ts: rulesAt(path: string)
-packages/core/src/domain/policy-repository.ts: saveText(root: string)
-packages/core/src/domain/policy-repository.ts: text(root: string)
 packages/core/src/domain/principles.ts: Principle.citation is not readonly
 packages/core/src/domain/principles.ts: Principle.id is not readonly
 packages/core/src/domain/principles.ts: Principle.name is not readonly

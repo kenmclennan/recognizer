@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { RepositoryRoot } from "../../src/domain/shared/repository-root.value-object.js";
 import { ReadSetupUseCase } from "../../src/index.js";
 import { ROOT, scanOfFiles, worldOf } from "./world.js";
 
@@ -35,7 +36,7 @@ describe("readSetup", () => {
     };
 
     const read = await new ReadSetupUseCase(world.ports).execute({
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
       extract: true,
       onLine: (line) => lines.push(line),
     });
@@ -67,7 +68,7 @@ describe("readSetup", () => {
     ];
 
     const read = await new ReadSetupUseCase(world.ports).execute({
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
       extract: true,
       onLine: (line) => lines.push(line),
     });
@@ -97,7 +98,7 @@ describe("readSetup", () => {
     const lines: string[] = [];
 
     const read = await new ReadSetupUseCase(world.ports).execute({
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
       extract: true,
       scan: scanOfFiles(["a.ts"]),
       onLine: (line) => lines.push(line),
@@ -118,7 +119,7 @@ describe("readSetup", () => {
     const world = worldOf();
 
     await new ReadSetupUseCase(world.ports).execute({
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
       extract: false,
       onLine: () => {},
     });
@@ -133,7 +134,7 @@ describe("readSetup", () => {
 
     expect(
       await new ReadSetupUseCase(world.ports).execute({
-        root: ROOT,
+        root: RepositoryRoot.of(ROOT),
         extract: true,
         onLine: () => {},
       }),
@@ -145,7 +146,7 @@ describe("readSetup", () => {
 
     expect(
       await new ReadSetupUseCase(world.ports).execute({
-        root: "/work/missing",
+        root: RepositoryRoot.of("/work/missing"),
         extract: false,
         onLine: () => {},
       }),
@@ -172,7 +173,7 @@ describe("readSetup", () => {
     };
 
     const read = await new ReadSetupUseCase(world.ports).execute({
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
       extract: false,
       onLine: () => {},
     });

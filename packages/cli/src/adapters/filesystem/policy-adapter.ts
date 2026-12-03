@@ -1,8 +1,10 @@
 import {
   InvalidRequest,
+  PolicyFile,
+  PolicyPath,
   type PolicyRepository,
   type PolicyRule,
-  type RepositoryText,
+  type RepositoryRoot,
 } from "@recognizer/core";
 import { parse, stringify } from "yaml";
 import type { Io } from "../../cli.js";
@@ -14,12 +16,12 @@ import { readRepositoryText, saveRepositoryText } from "./repository-text.js";
 export class PolicyAdapter implements PolicyRepository {
   constructor(private readonly io: Io) {}
 
-  present(root: string): boolean {
-    return this.io.exists(policyFile(root));
+  present(root: RepositoryRoot): boolean {
+    return this.io.exists(policyFile(root.value));
   }
 
-  rules(root: string): readonly PolicyRule[] | null {
-    const file = policyFile(root);
+  rules(root: RepositoryRoot): readonly PolicyRule[] | null {
+    const file = policyFile(root.value);
 
     if (!this.io.exists(file)) {
       return null;
@@ -28,26 +30,26 @@ export class PolicyAdapter implements PolicyRepository {
     return parsePolicy(this.io.readFile(file));
   }
 
-  rulesAt(path: string): readonly PolicyRule[] {
+  rulesAt(file: PolicyPath): readonly PolicyRule[] {
     let text: string;
 
     try {
-      text = this.io.readFile(path);
+      text = this.io.readFile(file.value);
     } catch {
-      throw new InvalidRequest([`cannot read policy file: ${path}`]);
+      throw new InvalidRequest([`cannot read policy file: ${file.value}`]);
     }
 
     return parsePolicy(text);
   }
 
-  defaultFile(root: string): string | null {
-    const file = policyFile(root);
+  defaultFile(root: RepositoryRoot): PolicyPath | null {
+    const file = policyFile(root.value);
 
-    return this.io.exists(file) ? file : null;
+    return this.io.exists(file) ? PolicyPath.of(file) : null;
   }
 
-  document(root: string): Record<string, unknown> {
-    const file = policyFile(root);
+  document(root: RepositoryRoot): Record<string, unknown> {
+    const file = policyFile(root.value);
 
     if (!this.io.exists(file)) {
       return {};
@@ -72,21 +74,24 @@ export class PolicyAdapter implements PolicyRepository {
     }
   }
 
-  text(root: string): RepositoryText {
-    return readRepositoryText(this.io, policyFile(root));
+  load(root: RepositoryRoot): PolicyFile {
+    return PolicyFile.stored(
+      root,
+      readRepositoryText(this.io, policyFile(root.value)),
+    );
   }
 
-  saveText(root: string, text: string): void {
-    saveRepositoryText(this.io, policyFile(root), text);
+  save(file: PolicyFile): void {
+    saveRepositoryText(this.io, policyFile(file.root.value), file.text);
   }
 
-  problems(text: string): string[] {
-    if (text.trim() === "") {
+  problems(file: PolicyFile): string[] {
+    if (file.text.trim() === "") {
       return [];
     }
 
     try {
-      parsePolicy(text);
+      parsePolicy(file.text);
 
       return [];
     } catch (error) {

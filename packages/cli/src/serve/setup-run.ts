@@ -5,6 +5,7 @@ import {
   finishedRecord,
   type PlannedChange,
   Rehearsal,
+  RepositoryRoot,
   resolvePluginEnvironment,
   SetupChanges,
   type SetupChoices,
@@ -119,7 +120,7 @@ function scanOver(io: Io): SetupScan {
     extract: async (root, onLine) => {
       try {
         const running = createScan(scanPorts(io, "all")).start(
-          requestFrom([root, "--extract"], io).request,
+          requestFrom([root.value, "--extract"], io).request,
         );
 
         for await (const event of running.events) {
@@ -202,7 +203,7 @@ export async function runSetupAction(
   try {
     if (action === "survey") {
       const read = await configuration.readSetup({
-        root,
+        root: RepositoryRoot.of(root),
         extract: args.extract === true,
         onLine: emit,
       });
@@ -217,7 +218,7 @@ export async function runSetupAction(
           : JSON.stringify(args.schema);
 
       return await configuration.recommendPolicy({
-        root,
+        root: RepositoryRoot.of(root),
         model: typeof args.model === "string" ? args.model : "",
         prompt: text(args, "prompt"),
         schema,
@@ -228,7 +229,7 @@ export async function runSetupAction(
     }
 
     const { survey, built } = await configuration.buildSetupChanges({
-      root,
+      root: RepositoryRoot.of(root),
       choices: choicesOf(args),
     });
     const onEvent = (event: unknown) => emit(JSON.stringify(event));
@@ -237,7 +238,7 @@ export async function runSetupAction(
       const startedAt = io.now();
       const entries: ReturnType<typeof runEntry>[] = [];
       const outcome = await configuration.applySetup({
-        root,
+        root: RepositoryRoot.of(root),
         changes: built.changes,
         stop: control.stop,
         onEvent,
@@ -271,7 +272,7 @@ export async function runSetupAction(
       built.changes,
     );
     const outcome = await configuration.trySetup({
-      root,
+      root: RepositoryRoot.of(root),
       changes,
       stop: control.stop,
       onEvent,

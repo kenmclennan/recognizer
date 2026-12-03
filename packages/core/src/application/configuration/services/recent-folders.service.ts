@@ -1,45 +1,34 @@
 import type { RecentFoldersRepository } from "../../../domain/configuration/recent-folders.repository.js";
+import { RecentFolders } from "../../../domain/configuration/recent-folders.value-object.js";
 
-export const RECENT_FOLDER_LIMIT = 10;
+export const RECENT_FOLDER_LIMIT = RecentFolders.LIMIT;
 
 export class RecentFoldersService {
   constructor(private readonly repository: RecentFoldersRepository) {}
 
   recentFolders(): string[] {
-    const loaded = this.repository.load();
-
-    if (
-      !Array.isArray(loaded) ||
-      !loaded.every((entry) => typeof entry === "string")
-    ) {
-      return [];
-    }
-
-    return [...new Set(loaded as string[])].slice(0, RECENT_FOLDER_LIMIT);
+    return this.held().list();
   }
 
   recordRecentFolder(folder: string): string[] {
-    const next = [
-      folder,
-      ...this.recentFolders().filter((entry) => entry !== folder),
-    ].slice(0, RECENT_FOLDER_LIMIT);
-
-    this.repository.store(next);
-
-    return next;
+    return this.stored(this.held().recorded(folder));
   }
 
   forgetRecentFolder(folder: string): string[] {
-    const next = this.recentFolders().filter((entry) => entry !== folder);
-
-    this.repository.store(next);
-
-    return next;
+    return this.stored(this.held().forgotten(folder));
   }
 
   clearRecentFolders(): string[] {
-    this.repository.store([]);
+    return this.stored(RecentFolders.of([]));
+  }
 
-    return [];
+  private held(): RecentFolders {
+    return RecentFolders.loaded(this.repository.load());
+  }
+
+  private stored(folders: RecentFolders): string[] {
+    this.repository.store(folders);
+
+    return folders.list();
   }
 }

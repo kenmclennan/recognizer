@@ -1,7 +1,7 @@
 import { InvalidRequest } from "../invalid-request.js";
-import type { PolicyRepository } from "../policy-repository.js";
 import type { Repository } from "../repository.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
+import type { PolicyRepository } from "./policy.repository.js";
 import type {
   DroppedCard,
   ForbidCard,
@@ -147,7 +147,7 @@ export class PolicyRecommendations {
       throw new InvalidRequest(["the recommendation has no entries list"]);
     }
 
-    const document = this.policy.document(this.root.value);
+    const document = this.policy.document(this.root);
     const entries: PolicyCard[] = [];
     const dropped: DroppedCard[] = [];
 

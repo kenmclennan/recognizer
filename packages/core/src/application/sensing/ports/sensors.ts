@@ -1,4 +1,4 @@
-import type { ConfigDocument } from "../../../domain/config-document.js";
+import type { ConfigDocument } from "../../../domain/configuration/config-document.entity.js";
 import type { Diagnosis } from "../../../domain/diagnosis.js";
 import type {
   PluginEvent,

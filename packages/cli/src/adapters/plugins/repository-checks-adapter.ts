@@ -111,7 +111,8 @@ export class RepositoryChecksAdapter implements RepositoryChecks {
   }
 
   publishedKeys(root: string): PublishedKeyValues {
-    return new KeyOwnersAdapter(this.io).schemas(root).schema.keys;
+    return new KeyOwnersAdapter(this.io).schemas(RepositoryRoot.of(root)).schema
+      .keys;
   }
 
   policyFacts(root: string): PolicyFacts {

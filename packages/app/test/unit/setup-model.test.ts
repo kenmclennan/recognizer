@@ -2,6 +2,7 @@ import {
   type ConfigurationPorts,
   ReadSetupUseCase,
   Rehearsal,
+  RepositoryRoot,
   SurveySetupUseCase,
 } from "@recognizer/core";
 import {
@@ -1052,7 +1053,7 @@ describe("a rerun of Setup on a configured repository", () => {
 
   it("lists the installed describer enabled with no mark and plans no change for it", async () => {
     const survey = await new SurveySetupUseCase(ports).execute({
-      root: "/repo",
+      root: RepositoryRoot.of("/repo"),
     });
     const offered = survey.checks.find((check) => check.id === "claude");
 
@@ -1153,7 +1154,7 @@ describe("Setup's opening screen on the survey events the service emits", () => 
       ...fake,
       survey: async (extract, onLine) => {
         const read = await new ReadSetupUseCase(ports).execute({
-          root: "/repo",
+          root: RepositoryRoot.of("/repo"),
           extract,
           onLine: (text) => onLine(JSON.parse(text) as SetupLine),
         });

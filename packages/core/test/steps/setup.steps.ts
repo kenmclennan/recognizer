@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { Given, Then, When } from "@cucumber/cucumber";
+import { RepositoryRoot } from "../../src/domain/shared/repository-root.value-object.js";
 import {
   ApplySetupUseCase,
   Rehearsal,
@@ -101,7 +102,7 @@ When("the repository is surveyed", async function (this: ScanWorld) {
   const held = state(this);
 
   held.survey = await new SurveySetupUseCase(surveyWorld(held).ports).execute({
-    root: ROOT,
+    root: RepositoryRoot.of(ROOT),
   });
 });
 
@@ -140,7 +141,7 @@ When("the changes are applied", async function (this: ScanWorld) {
   const world = prepared(held);
 
   held.outcome = await new ApplySetupUseCase(world.ports).execute({
-    root: ROOT,
+    root: RepositoryRoot.of(ROOT),
     changes: changesFor(),
     onEvent: () => {},
   });
@@ -152,7 +153,7 @@ When("the changes are tried", async function (this: ScanWorld) {
   const survey = surveyOf();
 
   held.outcome = await new TrySetupUseCase(world.ports).execute({
-    root: ROOT,
+    root: RepositoryRoot.of(ROOT),
     changes: Rehearsal.of(survey).changes(
       SetupChanges.of(survey).build({
         runners: [{ name: "tauri" }, { name: "engine" }],

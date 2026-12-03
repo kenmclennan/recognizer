@@ -2,6 +2,7 @@ import type { ConfigurationPorts } from "../../../domain/configuration/configura
 import { GapNotes } from "../../../domain/configuration/gap-notes.value-object.js";
 import { PolicyCoverage } from "../../../domain/configuration/policy-coverage.value-object.js";
 import { ScannedLanguages } from "../../../domain/configuration/scanned-languages.value-object.js";
+import { SetupPath } from "../../../domain/configuration/setup-path.value-object.js";
 import {
   SURVEY_VERSION,
   type Survey,
@@ -19,10 +20,10 @@ import type { LanguageRule } from "../../../domain/language-rule.js";
 import type { PolicyRule } from "../../../domain/policy-rule.js";
 import type { Repository } from "../../../domain/repository.js";
 import { SETUP_LISTING } from "../../../domain/shared/repository-files.port.js";
-import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
+import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 
 export interface SurveyRequestInput {
-  root: string;
+  root: RepositoryRoot;
   scan?: Repository;
 }
 
@@ -31,7 +32,7 @@ export class SetupSurveyService {
 
   private static readPolicy(
     ports: ConfigurationPorts,
-    root: string,
+    root: RepositoryRoot,
   ): readonly PolicyRule[] | null {
     try {
       return ports.policy.rules(root);
@@ -43,7 +44,7 @@ export class SetupSurveyService {
   private static publishedValues(
     ports: ConfigurationPorts,
     answers: PluginAnswer[],
-    root: string,
+    root: RepositoryRoot,
   ): PublishedValues | null {
     const answered = answers.some(
       (one) => "answer" in one && one.answer.runners.length > 0,
@@ -77,11 +78,11 @@ export class SetupSurveyService {
   async survey({ root, scan }: SurveyRequestInput): Promise<Survey> {
     const ports = this.ports;
 
-    if (ports.files.children(root) === null) {
+    if (ports.files.children(SetupPath.of(root.value)) === null) {
       throw new InvalidRequest([`repository is not a directory: ${root}`]);
     }
 
-    const listing = ports.listing.list(RepositoryRoot.of(root), SETUP_LISTING);
+    const listing = ports.listing.list(root, SETUP_LISTING);
     const files = SurveyListing.of(
       listing.from === "none" ? [] : listing.paths,
     ).files();
@@ -90,7 +91,7 @@ export class SetupSurveyService {
     const facts = SurveyFacts.of(configured, document);
     const suites = facts.suites(files);
     const answers = await ports.plugins.answers({
-      root,
+      root: root.value,
       files,
       suites: suites.map((suite) => ({
         language: suite.language,
@@ -98,7 +99,7 @@ export class SetupSurveyService {
       })),
     });
     const assembled = SurveyAnswers.of(answers).assembled(
-      RepositoryRoot.of(root),
+      root,
       new Set(suites.map((suite) => suite.name)),
       SetupSurveyService.publishedValues(ports, answers, root),
     );
@@ -115,7 +116,7 @@ export class SetupSurveyService {
       language_display: SetupSurveyService.languageDisplayOf(
         ports.reads.languageRules(),
       ),
-      repository: root,
+      repository: root.value,
       configured,
       files:
         scans === null

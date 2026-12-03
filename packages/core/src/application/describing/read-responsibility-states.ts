@@ -1,6 +1,6 @@
 export type { ResponsibilitiesRepository } from "../../domain/describing/responsibilities-repository.js";
 
-import type { ConfigRepository } from "../../domain/config-repository.js";
+import type { ConfigRepository } from "../../domain/configuration/config.repository.js";
 import {
   type LineStatusReason,
   lineStatus,

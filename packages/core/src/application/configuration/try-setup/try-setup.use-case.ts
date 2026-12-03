@@ -41,7 +41,7 @@ export class TrySetupUseCase implements TrySetup {
 
     const { root, changes, onEvent } = input;
     const stop = input.stop ?? NO_STOP;
-    const status = ports.lock.status(RepositoryRoot.of(root));
+    const status = ports.lock.status(root);
 
     if (status.running) {
       stop.settled();
@@ -111,7 +111,7 @@ export class TrySetupUseCase implements TrySetup {
       const running = ports.programs.start(
         "recognizer",
         ["sensors", "check", "--run", "--json"],
-        { cwd: root },
+        { cwd: root.value },
       );
 
       current = running;

@@ -1,15 +1,3 @@
-packages/core/src/domain/config-repository.ts: ConfigRepository.analysis takes root: string
-packages/core/src/domain/config-repository.ts: ConfigRepository.invalidReasons takes root: string
-packages/core/src/domain/config-repository.ts: ConfigRepository.run takes root: string
-packages/core/src/domain/config-repository.ts: ConfigRepository.saveText takes root: string
-packages/core/src/domain/config-repository.ts: ConfigRepository.saveText takes text: string
-packages/core/src/domain/config-repository.ts: ConfigRepository.scannerSetup takes root: string
-packages/core/src/domain/config-repository.ts: ConfigRepository.sensorConfig takes root: string
-packages/core/src/domain/config-repository.ts: ConfigRepository.sensorSettings takes name: string
-packages/core/src/domain/config-repository.ts: ConfigRepository.setupDocument takes root: string
-packages/core/src/domain/config-repository.ts: ConfigRepository.structureSettings takes root: string
-packages/core/src/domain/config-repository.ts: ConfigRepository.text takes root: string
-packages/core/src/domain/configuration/recent-folders.repository.ts: RecentFoldersRepository.store takes list: string[]
 packages/core/src/domain/describing/responsibilities-repository.ts: ResponsibilitiesRepository.hash returns string
 packages/core/src/domain/describing/responsibilities-repository.ts: ResponsibilitiesRepository.hash takes root: string
 packages/core/src/domain/describing/responsibilities-repository.ts: ResponsibilitiesRepository.read takes root: string
@@ -47,16 +35,6 @@ packages/core/src/domain/findings-repository.ts: FindingsRepository.settle takes
 packages/core/src/domain/findings-repository.ts: FindingsRepository.stage takes root: string
 packages/core/src/domain/findings-repository.ts: FindingsRepository.writeUnitCache returns string or null
 packages/core/src/domain/findings-repository.ts: FindingsRepository.writeUnitCache takes root: string
-packages/core/src/domain/policy-repository.ts: PolicyRepository.defaultFile returns string or null
-packages/core/src/domain/policy-repository.ts: PolicyRepository.defaultFile takes root: string
-packages/core/src/domain/policy-repository.ts: PolicyRepository.document takes root: string
-packages/core/src/domain/policy-repository.ts: PolicyRepository.present takes root: string
-packages/core/src/domain/policy-repository.ts: PolicyRepository.problems takes text: string
-packages/core/src/domain/policy-repository.ts: PolicyRepository.rules takes root: string
-packages/core/src/domain/policy-repository.ts: PolicyRepository.rulesAt takes path: string
-packages/core/src/domain/policy-repository.ts: PolicyRepository.saveText takes root: string
-packages/core/src/domain/policy-repository.ts: PolicyRepository.saveText takes text: string
-packages/core/src/domain/policy-repository.ts: PolicyRepository.text takes root: string
 packages/core/src/domain/run-log-repository.ts: RunLogRepository.latest takes root: string
 packages/core/src/domain/run-log-repository.ts: RunLogRepository.list takes root: string
 packages/core/src/domain/run-log-repository.ts: RunLogRepository.open takes invocation: string[]

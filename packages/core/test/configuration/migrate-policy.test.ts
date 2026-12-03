@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { RepositoryRoot } from "../../src/domain/shared/repository-root.value-object.js";
 import { AddForbidUseCase, MigratePolicyUseCase } from "../../src/index.js";
 import { ROOT, worldOf } from "./world.js";
 
@@ -14,7 +15,9 @@ describe("migratePolicy", () => {
     });
 
     expect(
-      new MigratePolicyUseCase(world.ports).execute({ root: ROOT }),
+      new MigratePolicyUseCase(world.ports).execute({
+        root: RepositoryRoot.of(ROOT),
+      }),
     ).toEqual({
       status: "migrated",
       changes: ["removed components, levels", "forbid: src/a/** -> src/b/**"],
@@ -30,7 +33,9 @@ describe("migratePolicy", () => {
     world.fakes.policy.heldText = json({ entry: ["a"] });
 
     expect(
-      new MigratePolicyUseCase(world.ports).execute({ root: ROOT }),
+      new MigratePolicyUseCase(world.ports).execute({
+        root: RepositoryRoot.of(ROOT),
+      }),
     ).toEqual({
       status: "unchanged",
     });
@@ -41,7 +46,9 @@ describe("migratePolicy", () => {
     const world = worldOf();
 
     expect(
-      new MigratePolicyUseCase(world.ports).execute({ root: ROOT }),
+      new MigratePolicyUseCase(world.ports).execute({
+        root: RepositoryRoot.of(ROOT),
+      }),
     ).toEqual({
       status: "missing",
       reason: "there is no policy at .recognizer/policy.yaml",
@@ -54,7 +61,9 @@ describe("migratePolicy", () => {
     world.fakes.policy.heldText = "{nope";
 
     expect(
-      new MigratePolicyUseCase(world.ports).execute({ root: ROOT }),
+      new MigratePolicyUseCase(world.ports).execute({
+        root: RepositoryRoot.of(ROOT),
+      }),
     ).toMatchObject({
       status: "refused",
       messages: [expect.stringMatching(/^policy is not valid YAML: /)],
@@ -63,7 +72,9 @@ describe("migratePolicy", () => {
     world.fakes.policy.heldText = json({ levels: [] });
 
     expect(
-      new MigratePolicyUseCase(world.ports).execute({ root: ROOT }),
+      new MigratePolicyUseCase(world.ports).execute({
+        root: RepositoryRoot.of(ROOT),
+      }),
     ).toEqual({
       status: "refused",
       messages: ["levels: must be a non-empty list of component names"],
@@ -81,7 +92,10 @@ describe("addForbid", () => {
     world.fakes.policy.heldText = json({});
 
     expect(
-      new AddForbidUseCase(world.ports).execute({ root: ROOT, ...rule }),
+      new AddForbidUseCase(world.ports).execute({
+        root: RepositoryRoot.of(ROOT),
+        ...rule,
+      }),
     ).toEqual({
       status: "added",
     });
@@ -94,7 +108,10 @@ describe("addForbid", () => {
     world.fakes.policy.heldText = json({ forbid: [rule] });
 
     expect(
-      new AddForbidUseCase(world.ports).execute({ root: ROOT, ...rule }),
+      new AddForbidUseCase(world.ports).execute({
+        root: RepositoryRoot.of(ROOT),
+        ...rule,
+      }),
     ).toEqual({
       status: "duplicate",
     });
@@ -107,7 +124,10 @@ describe("addForbid", () => {
     world.fakes.policy.heldText = "{nope";
 
     expect(
-      new AddForbidUseCase(world.ports).execute({ root: ROOT, ...rule }),
+      new AddForbidUseCase(world.ports).execute({
+        root: RepositoryRoot.of(ROOT),
+        ...rule,
+      }),
     ).toMatchObject({
       status: "invalid-yaml",
     });
@@ -118,7 +138,10 @@ describe("addForbid", () => {
     ]);
 
     expect(
-      new AddForbidUseCase(world.ports).execute({ root: ROOT, ...rule }),
+      new AddForbidUseCase(world.ports).execute({
+        root: RepositoryRoot.of(ROOT),
+        ...rule,
+      }),
     ).toEqual({
       status: "refused",
       reason: "policy: bad rule",

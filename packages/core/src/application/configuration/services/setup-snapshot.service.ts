@@ -1,5 +1,6 @@
 import type { PlannedChange } from "../../../domain/configuration/setup-changes.value-object.js";
 import type { SetupFiles } from "../../../domain/configuration/setup-files.port.js";
+import { SetupPath } from "../../../domain/configuration/setup-path.value-object.js";
 import { baseName, joinPath } from "../../../domain/path.js";
 import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 
@@ -8,11 +9,11 @@ export type Snapshot = Map<string, string | null>;
 export class SetupSnapshotService {
   constructor(
     private readonly files: SetupFiles,
-    private readonly root: string,
+    private readonly root: RepositoryRoot,
   ) {}
 
   private filesUnder(directory: string, into: string[]): void {
-    const entries = this.files.children(directory);
+    const entries = this.files.children(SetupPath.of(directory));
 
     if (entries === null) {
       return;
@@ -41,7 +42,7 @@ export class SetupSnapshotService {
   private recognizerFiles(): string[] {
     const found: string[] = [];
 
-    this.filesUnder(joinPath(this.root, RepositoryRoot.FOLDER), found);
+    this.filesUnder(joinPath(this.root.value, RepositoryRoot.FOLDER), found);
 
     return found;
   }
@@ -51,9 +52,11 @@ export class SetupSnapshotService {
     const restored = changes.flatMap((change) => change.restores ?? []);
 
     for (const path of [...this.recognizerFiles(), ...restored]) {
+      const file = SetupPath.of(path);
+
       snapshot.set(
         path,
-        this.files.exists(path) ? this.files.text(path) : null,
+        this.files.exists(file) ? this.files.text(file) : null,
       );
     }
 
@@ -63,17 +66,19 @@ export class SetupSnapshotService {
   restore(snapshot: Snapshot): void {
     for (const path of this.recognizerFiles()) {
       if (!snapshot.has(path)) {
-        this.files.remove(path);
+        this.files.remove(SetupPath.of(path));
       }
     }
 
     for (const [path, content] of snapshot) {
+      const file = SetupPath.of(path);
+
       if (content === null) {
-        if (this.files.exists(path)) {
-          this.files.remove(path);
+        if (this.files.exists(file)) {
+          this.files.remove(file);
         }
       } else {
-        this.files.write(path, content);
+        this.files.write(file, content);
       }
     }
   }

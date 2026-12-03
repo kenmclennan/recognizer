@@ -1,9 +1,6 @@
 import type { KeyEditPorts } from "../../../domain/configuration/configuration-ports.port.js";
-import {
-  KeyEdits,
-  MISSING_POLICY,
-} from "../../../domain/configuration/key-edits.value-object.js";
-import { PolicyEdit } from "../../../domain/configuration/policy-edit.value-object.js";
+import { MISSING_POLICY } from "../../../domain/configuration/key-edits.value-object.js";
+import { PolicyFile } from "../../../domain/configuration/policy-file.entity.js";
 import { KeyPublicationService } from "../services/key-publication.service.js";
 import type {
   EditKey,
@@ -17,13 +14,13 @@ export class EditKeyUseCase implements EditKey {
   execute({ subject, root, verb, key, value }: EditKeyRequest): EditKeyOutcome {
     const ports = this.ports;
 
-    const repository = subject === "config" ? ports.config : ports.policy;
     const published = new KeyPublicationService(ports.keyOwners).publishedFor(
       subject,
       root,
     );
-    const current = repository.text(root);
-    const edits = KeyEdits.of(ports.keyedText, current.text, published);
+    const current =
+      subject === "config" ? ports.config.load(root) : ports.policy.load(root);
+    const edits = current.edits(ports.keyedText, published);
     const refused = (reason: string): EditKeyOutcome => ({
       status: "refused",
       key,
@@ -79,19 +76,28 @@ export class EditKeyUseCase implements EditKey {
       return { status: "absent" };
     }
 
-    if (subject === "policy" && outcome.text !== current.text) {
-      const invalid = PolicyEdit.of(
-        current.text,
-        outcome.text,
-      ).introducedProblems(ports.policy);
+    if (current instanceof PolicyFile) {
+      const edited = current.withText(outcome.text);
 
-      if (invalid !== null) {
-        return refused(invalid);
+      if (edited.differsFrom(current)) {
+        const invalid = current.introducedProblems(edited, ports.policy);
+
+        if (invalid !== null) {
+          return refused(invalid);
+        }
       }
+
+      if (edited.differsFrom(current) || !current.present) {
+        ports.policy.save(edited);
+      }
+
+      return { status: "ok", lines: [] };
     }
 
-    if (outcome.text !== current.text || !current.present) {
-      repository.saveText(root, outcome.text);
+    const edited = current.withText(outcome.text);
+
+    if (edited.differsFrom(current) || !current.present) {
+      ports.config.save(edited);
     }
 
     return { status: "ok", lines: [] };
