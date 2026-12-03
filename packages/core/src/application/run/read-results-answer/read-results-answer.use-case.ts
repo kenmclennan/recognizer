@@ -55,11 +55,7 @@ export class ReadResultsAnswerUseCase implements ReadResultsAnswer {
   constructor(private readonly ports: ReadResultsAnswerPorts) {}
 
   private registeredNames(): string[] {
-    try {
-      return this.ports.catalog.sensorsInEffect().map((one) => one.name);
-    } catch {
-      return [];
-    }
+    return this.ports.catalog.sensorsInEffect().map((one) => one.name);
   }
 
   answer(request: ResultsRequest): ResultsAnswer {
@@ -92,10 +88,12 @@ export class ReadResultsAnswerUseCase implements ReadResultsAnswer {
     };
 
     let accepted: FindingAcceptance;
+    let baselineProblem: string | null = null;
 
     try {
       accepted = this.ports.baselines.load(root).acceptance();
-    } catch {
+    } catch (error) {
+      baselineProblem = (error as Error).message;
       accepted = Baseline.accepting(new Set());
     }
 
@@ -179,6 +177,7 @@ export class ReadResultsAnswerUseCase implements ReadResultsAnswer {
         (name) => WorkingResult.of(state).reportedMs(name),
       ),
       lastRun: Estimate.fromRecords(records).history.lastRun,
+      baselineProblem,
     };
   }
 }

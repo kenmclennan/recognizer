@@ -19,14 +19,14 @@ describe("show private preference", () => {
     expect(loadShowPrivate(storageOf())).toBe(false);
   });
 
-  it("reads off for a thrown read", () => {
+  it("passes on a failed read rather than reading off", () => {
     const throwing = {
       getItem: () => {
         throw new Error("denied");
       },
     };
 
-    expect(loadShowPrivate(throwing)).toBe(false);
+    expect(() => loadShowPrivate(throwing)).toThrow("denied");
   });
 
   it("reads off for false and for any other text", () => {

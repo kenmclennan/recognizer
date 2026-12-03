@@ -56,21 +56,18 @@ export class PluginRegistrationsAdapter implements PluginRegistrations {
       )
       .map((entry) => {
         const path = join(folder, entry.name);
-        let text = "";
-
-        try {
-          text = this.io.readFile(path);
-        } catch {
-          text = "";
-        }
-
-        return {
+        const file = {
           source,
           path,
           fileName: entry.name,
-          text,
           modified: this.io.modified(path),
         };
+
+        try {
+          return { ...file, text: this.io.readFile(path) };
+        } catch (error) {
+          return { ...file, text: "", failure: (error as Error).message };
+        }
       });
   }
 

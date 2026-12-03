@@ -34,15 +34,8 @@ function fieldOf(parsed: unknown, panel: PanelName): number {
 }
 
 export function loadWidths(storage: Pick<Storage, "getItem">): PanelWidths {
-  let parsed: unknown = null;
-
-  try {
-    const text = storage.getItem(PANEL_WIDTHS_KEY);
-
-    parsed = text === null ? null : JSON.parse(text);
-  } catch {
-    parsed = null;
-  }
+  const text = storage.getItem(PANEL_WIDTHS_KEY);
+  const parsed: unknown = text === null ? null : JSON.parse(text);
 
   return {
     tree: fieldOf(parsed, "tree"),

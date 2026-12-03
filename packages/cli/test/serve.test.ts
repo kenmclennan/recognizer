@@ -355,8 +355,10 @@ describe("recognizer serve: the wire", () => {
       (await root.call("confirm.answer", { repository, describe: true })).error,
     ).toBe("no scan is waiting for an answer");
     expect(
-      (await root.call("sensor.work", { repository, sensor: "crap" })).ok,
-    ).toBe(null);
+      (await root.call("sensor.work", { repository, sensor: "crap" })).error,
+    ).toBe(
+      "no sensors are registered: register one with recognizer plugin register <program|path>",
+    );
 
     await root.close();
   });

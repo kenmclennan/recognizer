@@ -194,15 +194,12 @@ export class RunLogAdapter implements RunLogRepository {
   settleKilled(repository: RepositoryRoot, killed: KilledRun): void {
     const root = repository.value;
 
-    let open: FiledRun | null = null;
+    const open = KilledRunSettlement.of(killed).openScanIn(this.scans(root));
 
-    try {
-      open = KilledRunSettlement.of(killed).openScanIn(this.scans(root));
-    } catch {
-      open = null;
-    }
-
-    if (open === null && this.settledBefore(root, killed)) {
+    if (
+      open === null &&
+      KilledRunSettlement.of(killed).settledBefore(this.scans(root))
+    ) {
       return;
     }
 
@@ -227,14 +224,6 @@ export class RunLogAdapter implements RunLogRepository {
     );
   }
 
-  private settledBefore(root: string, killed: KilledRun): boolean {
-    try {
-      return KilledRunSettlement.of(killed).settledBefore(this.scans(root));
-    } catch {
-      return false;
-    }
-  }
-
   private names(root: string): string[] {
     try {
       return this.io.readDir(logDirectory(root)).map((entry) => entry.name);
@@ -257,9 +246,7 @@ export class RunLogAdapter implements RunLogRepository {
 
   private scans(root: string): FiledRun[] {
     const directory = logDirectory(root);
-    const names = this.io
-      .readDir(directory)
-      .map((entry) => entry.name)
+    const names = this.names(root)
       .filter((name) => RunFileName.of(name).isScan())
       .sort()
       .reverse();

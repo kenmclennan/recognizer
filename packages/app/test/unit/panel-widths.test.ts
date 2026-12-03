@@ -67,8 +67,8 @@ describe("loadWidths", () => {
     ).toEqual({ tree: 200, inspector: 640, commits: 640 });
   });
 
-  it("gives both initial widths for malformed JSON", () => {
-    expect(loadWidths(storeOf("{nope"))).toEqual(initial);
+  it("refuses malformed JSON rather than giving the initial widths", () => {
+    expect(() => loadWidths(storeOf("{nope"))).toThrow(SyntaxError);
   });
 
   it("gives both initial widths for a non-object", () => {
@@ -76,14 +76,14 @@ describe("loadWidths", () => {
     expect(loadWidths(storeOf("null"))).toEqual(initial);
   });
 
-  it("gives both initial widths when the read throws", () => {
+  it("passes on a failed read rather than giving the initial widths", () => {
     const throwing = {
       getItem: () => {
         throw new Error("blocked");
       },
     };
 
-    expect(loadWidths(throwing)).toEqual(initial);
+    expect(() => loadWidths(throwing)).toThrow("blocked");
   });
 
   it("keeps the valid field when the other is not a number", () => {

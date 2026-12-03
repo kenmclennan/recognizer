@@ -62,10 +62,17 @@ export function runPlugins(argv: string[], io: Io): number {
   const plugins = found.plugins;
   const unreadable = found.unreadable;
   const scanners = plugins.filter((one) => one.kind === "scanner");
-  const chosen = new ChooseScannersUseCase({
-    config: new ConfigAdapter(io, ["scanners"]),
-    repository: new RepositoryChecksAdapter(io),
-  }).choose(RepositoryRoot.of(root), scanners);
+  let chosen: ReturnType<ChooseScannersUseCase["choose"]> = null;
+  let unreadableConfig: string | null = null;
+
+  try {
+    chosen = new ChooseScannersUseCase({
+      config: new ConfigAdapter(io, ["scanners"]),
+      repository: new RepositoryChecksAdapter(io),
+    }).choose(RepositoryRoot.of(root), scanners);
+  } catch (error) {
+    unreadableConfig = (error as Error).message;
+  }
   const sorted = [...plugins].sort(
     (a, b) =>
       (ORDER.get(a.kind) as number) - (ORDER.get(b.kind) as number) ||
@@ -127,5 +134,13 @@ export function runPlugins(argv: string[], io: Io): number {
     io.stderr(`${line}\n`);
   }
 
-  return unreadable.length === 0 && mismatched.length === 0 ? 0 : 1;
+  if (unreadableConfig !== null) {
+    io.stderr(`the config could not be read: ${unreadableConfig}\n`);
+  }
+
+  return unreadable.length === 0 &&
+    mismatched.length === 0 &&
+    unreadableConfig === null
+    ? 0
+    : 1;
 }

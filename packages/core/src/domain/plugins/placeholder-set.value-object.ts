@@ -45,8 +45,10 @@ export class PlaceholderSet {
   }
 
   private static compile(declaration: PlaceholderDeclaration): RegExp | null {
+    const source = PlaceholderSet.source(declaration);
+
     try {
-      return new RegExp(PlaceholderSet.source(declaration));
+      return new RegExp(source);
     } catch {
       return null;
     }

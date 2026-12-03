@@ -217,12 +217,12 @@ Feature: Managing plugins
     When the scanner choices are read
     Then there are no scanner choices
 
-  Scenario: Scanner choices are none when the config cannot be read
+  Scenario: Scanner choices are refused when the config cannot be read
     Given the scanners "py" claiming "python" and "multi" claiming "kotlin,java"
     And the detected languages are "python"
     And the scanner setup cannot be read
-    When the scanner choices are read
-    Then there are no scanner choices
+    When the scanner choices are requested
+    Then the request is refused with "the config cannot be parsed"
 
   Scenario: Planned work reads the unit and count from the sensor's work answer
     Given the repository registers the sensor "alpha" with a readiness check
@@ -265,10 +265,10 @@ Feature: Managing plugins
     And the check call passes --work and no scope
     And the staged scope was removed once
 
-  Scenario: Planned work is none for an unknown sensor and still removes the staged files
+  Scenario: Planned work is refused for an unknown sensor and still removes the staged files
     Given the repository registers the sensor "alpha" with a readiness check
-    When the planned work of "nope" is read with modules "a" and suites ""
-    Then there is no planned work
+    When the planned work of "nope" is requested with modules "a" and suites ""
+    Then the request is refused with "no such sensor: nope"
     And no check call was made
     And the scope was staged once as "work" with modules "a" and no suites
     And the staged scope was removed once

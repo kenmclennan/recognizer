@@ -94,7 +94,7 @@ describe("PluginRegistrationsAdapter reads Homebrew links", () => {
     expect(entries.unreadable[0]?.path).toBe(
       join(subject.folders.homebrew, "sensor-mutation.json"),
     );
-    expect(entries.unreadable[0]?.reason).toMatch(/not valid JSON/);
+    expect(entries.unreadable[0]?.reason).toMatch(/could not be read: ENOENT/);
   });
 
   it("a directory named like a registration file is ignored", () => {

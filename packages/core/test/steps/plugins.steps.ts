@@ -827,6 +827,34 @@ When(
 );
 
 When(
+  "the planned work of {string} is requested with modules {string} and suites {string}",
+  function (this: ScanWorld, name: string, modules: string, suites: string) {
+    const moduleNames = listOf(modules);
+
+    try {
+      readPlannedWork(this, name, {
+        ...(moduleNames === undefined ? {} : { modules: moduleNames }),
+        ...(listOf(suites) === undefined ? {} : { suites: listOf(suites) }),
+      });
+    } catch (error) {
+      assert.ok(error instanceof InvalidRequest);
+      state(this).refusal = error.messages.join("\n");
+    }
+  },
+);
+
+When("the scanner choices are requested", function (this: ScanWorld) {
+  try {
+    state(this).choices = new ChooseScannersUseCase({
+      config: this.fakes.config,
+      repository: this.fakes.repositoryChecks,
+    }).choose(RepositoryRoot.of("/repo"), state(this).scanners);
+  } catch (error) {
+    state(this).refusal = (error as Error).message;
+  }
+});
+
+When(
   "the planned work of {string} is read with an empty modules list",
   function (this: ScanWorld, name: string) {
     try {
