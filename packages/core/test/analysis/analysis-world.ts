@@ -6,9 +6,9 @@ import {
   ForbidRule,
   PluginName,
   type PolicyRule,
+  ReadSensorResultsUseCase,
   Repository,
   type Say,
-  SensorResultsWiring,
 } from "../../src/index.js";
 import { createFakes, type Fakes } from "../fakes/container.js";
 import { edge, repositoryWith } from "../fakes/dependency-of.js";
@@ -56,7 +56,10 @@ export function checkPortsOf(fakes: Fakes): CheckPorts {
     policy: fakes.policy,
     baselines: fakes.baseline,
     languages: fakes.languages,
-    results: new SensorResultsWiring(fakes).reader(),
+    results: new ReadSensorResultsUseCase({
+      catalog: fakes.catalog,
+      files: fakes.sensorFindings,
+    }),
     builtInSensor: PluginName.of("structure"),
   };
 }

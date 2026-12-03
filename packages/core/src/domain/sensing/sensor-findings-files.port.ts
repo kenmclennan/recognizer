@@ -1,6 +1,6 @@
 import type { Finding } from "../analysis/finding.entity.js";
+import type { StoredOverlay } from "../analysis/findings.repository.js";
 import type { Repository } from "../repository.js";
-import type { PluginName } from "../shared/plugin-name.value-object.js";
 import type { Say } from "../shared/process.port.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
 import type { SensorFindings } from "./sensor-findings.value-object.js";
@@ -17,13 +17,18 @@ export type GatheredFindings =
   | { name: string; status: "invalid"; reason: string }
   | { name: string; status: "unregistered" };
 
+export interface StoredSensorResults {
+  readonly gathered: readonly GatheredFindings[];
+  readonly hiddenKeys: Set<string>;
+  readonly overlays: readonly StoredOverlay[];
+  readonly tests: string | null;
+}
+
 export interface SensorFindingsFiles {
   gather(
     say: Say,
     root: RepositoryRoot,
     repository: Repository,
     allowed: string[],
-  ): readonly GatheredFindings[];
-  violationKeys(sensor: PluginName | null, record: Finding): readonly string[];
-  testsHash(root: RepositoryRoot, repository: Repository): string | null;
+  ): StoredSensorResults;
 }

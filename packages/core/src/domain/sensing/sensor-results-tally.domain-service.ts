@@ -3,7 +3,7 @@ import type { StoredOverlay } from "../analysis/findings.repository.js";
 import { Freshness } from "../analysis/freshness.value-object.js";
 import type { Repository } from "../repository.js";
 import type { SensorFindings } from "./sensor-findings.value-object.js";
-import type { GatheredFindings } from "./sensor-findings-files.port.js";
+import type { StoredSensorResults } from "./sensor-findings-files.port.js";
 import type {
   NotMeasured,
   SensorResults,
@@ -11,13 +11,9 @@ import type {
   UnmeasuredPartNote,
 } from "./sensor-results.value-object.js";
 
-export interface SensorResultsFacts {
+export interface SensorResultsFacts extends StoredSensorResults {
   readonly registered: readonly string[];
-  readonly gathered: readonly GatheredFindings[];
-  readonly hiddenKeys: Set<string>;
-  readonly overlays: readonly StoredOverlay[];
   readonly repository: Repository;
-  readonly tests: string | null;
 }
 
 export interface TalliedResults {

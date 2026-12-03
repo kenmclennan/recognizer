@@ -15,7 +15,6 @@ import {
   RepositoryRoot,
   ScanLocation,
   SensingServices,
-  SensorResultsWiring,
   type SensorStatus,
   UncheckedKinds,
   ViolatedRuleText,
@@ -337,7 +336,7 @@ async function executeScanReplay(
   const replaying = new SensingServices(ports).replay(
     ports.process,
     new ScanStagingAdapter(io, new ScratchAdapter()),
-    new SensorResultsWiring(ports).files(),
+    ports.sensorFindings,
   );
   const report = await (async () => {
     if (rules !== null && values.policy) {

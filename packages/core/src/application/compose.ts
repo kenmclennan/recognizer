@@ -1,18 +1,13 @@
 import type { Analysis } from "../domain/analysis/analysis.port.js";
 import { CheckFlags } from "../domain/analysis/check-flags.value-object.js";
-import { CheckedFinding } from "../domain/analysis/checked-findings.value-object.js";
 import type { Digest } from "../domain/analysis/digest.port.js";
 import type { FindingsRepository } from "../domain/analysis/findings.repository.js";
-import { FindingsFileReading } from "../domain/analysis/findings-file-reading.value-object.js";
 import type { GrammarRules } from "../domain/analysis/grammar-rules.port.js";
 import type { Parsing } from "../domain/analysis/parsing.port.js";
 import type { PublishedLanguages } from "../domain/analysis/published-languages.port.js";
 import type { SourceFiles } from "../domain/analysis/source-files.port.js";
 import type { TestReports } from "../domain/analysis/test-reports.port.js";
-import {
-  TestsDigest,
-  type TestsDigestPorts,
-} from "../domain/analysis/tests-digest.value-object.js";
+import { TestsDigest } from "../domain/analysis/tests-digest.value-object.js";
 import type { ConfigRepository } from "../domain/configuration/config.repository.js";
 import type {
   ConfigurationPorts,
@@ -132,7 +127,6 @@ import { FindReadinessGapsUseCase } from "./sensing/find-readiness-gaps/find-rea
 import { FindSensorGapsUseCase } from "./sensing/find-sensor-gaps/find-sensor-gaps.use-case.js";
 import { PlanSensorsUseCase } from "./sensing/plan-sensors/plan-sensors.use-case.js";
 import { ReadRunConfigUseCase } from "./sensing/read-run-config/read-run-config.use-case.js";
-import type { ReadSensorResults } from "./sensing/read-sensor-results/read-sensor-results.port.js";
 import { ReadSensorResultsUseCase } from "./sensing/read-sensor-results/read-sensor-results.use-case.js";
 import { ReadSensorRowsUseCase } from "./sensing/read-sensor-rows/read-sensor-rows.use-case.js";
 import type { ReplaySensors } from "./sensing/replay-sensors/replay-sensors.port.js";
@@ -238,63 +232,9 @@ export class SensingServices {
       config: this.ports.config,
       process,
       running: this.running,
-      findings: this.ports.findings,
       files,
       staging,
     });
-  }
-}
-
-export interface SensorResultsWiringPorts extends TestsDigestPorts {
-  catalog: Pick<SensorCatalog, "sensorsInEffect">;
-  findings: Pick<
-    FindingsRepository,
-    "readAll" | "readOverlays" | "builtInSensor"
-  >;
-}
-
-export class SensorResultsWiring {
-  constructor(private readonly ports: SensorResultsWiringPorts) {}
-
-  reader(): ReadSensorResults {
-    return new ReadSensorResultsUseCase({
-      catalog: this.ports.catalog,
-      findings: this.ports.findings,
-      files: this.files(),
-    });
-  }
-
-  files(): SensorFindingsFiles {
-    const ports = this.ports;
-
-    return {
-      gather: (say, root, repository, allowed) => {
-        const reading = new FindingsFileReading(
-          ports.findings.builtInSensor(),
-          new TestsDigest(ports).freshnessFor(root, repository),
-          { skip: [], allowed },
-        );
-        const outcomes = reading.outcomes(ports.findings.readAll(root));
-
-        for (const outcome of outcomes) {
-          const notice = reading.notice(outcome);
-
-          if (notice !== null) {
-            say("stderr", notice);
-          }
-        }
-
-        return outcomes;
-      },
-      violationKeys: (sensor, record) =>
-        new CheckedFinding(
-          ports.findings.builtInSensor(),
-          sensor,
-          record,
-        ).candidate().keys,
-      testsHash: (root, repository) =>
-        new TestsDigest(ports).current(root, repository),
-    };
   }
 }
 
@@ -506,6 +446,7 @@ export function scanSync(
 
 export interface FreshPorts extends SyncPorts {
   baselines: BaselineRepository;
+  sensorFindings: SensorFindingsFiles;
   onScanEvent: (event: ScanEvent) => void;
 }
 
@@ -576,7 +517,10 @@ export function checkRepositoryFresh(
     analysis: ports.analysis,
     policy: ports.policy,
     languages: ports.languages,
-    results: new SensorResultsWiring(ports).reader(),
+    results: new ReadSensorResultsUseCase({
+      catalog: ports.catalog,
+      files: ports.sensorFindings,
+    }),
     baselines: ports.baselines,
     builtInSensor: ports.findings.builtInSensor(),
   }).check(say, request, repository);
