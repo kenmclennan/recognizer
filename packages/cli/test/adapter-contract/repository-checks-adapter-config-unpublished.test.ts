@@ -1,11 +1,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  ConfigAreaService,
+  ConfigDiagnosis,
   type PolicyParse,
   type PublishedValues,
   type RepositoryChecks,
   RepositoryRoot,
+  RepositoryTarget,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
@@ -88,28 +89,28 @@ function parsedPolicy(text: string): PolicyParse {
 }
 
 function problemsOf(configText: string, keys: PublishedValues) {
-  return new ConfigAreaService({
-    repository: repositoryChecksOf(
-      {
-        repository: "/repo",
-        named: false,
-        configText,
-        policyText: null,
-        languages: [],
-      },
-      keys,
-    ),
-    registrations: {
-      entries: () => ({
-        plugins: [],
-        shadowed: [],
-        unreadable: [],
-        describer: null,
-      }),
-      register: () => ({ status: "refused", reason: "fake" }),
-      unregister: () => ({ status: "not-registered" }),
+  const root = RepositoryRoot.of("/repo");
+  const repository = repositoryChecksOf(
+    {
+      repository: "/repo",
+      named: false,
+      configText,
+      policyText: null,
+      languages: [],
     },
-  }).read(RepositoryRoot.of("/repo"), false).problems;
+    keys,
+  );
+  const diagnosis = new ConfigDiagnosis(
+    repository.configDocument(root),
+    repository.configDisplayName,
+    new RepositoryTarget(root.value, false),
+    { plugins: [], shadowed: [], unreadable: [], describer: null },
+  );
+
+  return diagnosis.reading({
+    keys: repository.publishedKeys(root),
+    schema: repository.configSchemaMessages(diagnosis.cleaned()),
+  }).problems;
 }
 
 describe("the doctor's config check against published values", () => {

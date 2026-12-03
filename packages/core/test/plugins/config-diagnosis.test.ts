@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
-  ConfigAreaService,
+  ConfigDiagnosis,
   type PluginRegistrations,
   Registration,
   RegistrationFileName,
   type RepositoryChecks,
   RepositoryRoot,
+  RepositoryTarget,
 } from "../../src/index.js";
 import { FakePluginRegistrations } from "../fakes/fake-plugin-registrations.js";
 import { FakeRepositoryChecks } from "../fakes/fake-repository-checks.js";
@@ -18,9 +19,21 @@ function readConfigArea(
   root: string,
   named: boolean,
 ) {
-  return new ConfigAreaService({ repository, registrations }).read(
-    RepositoryRoot.of(root),
-    named,
+  const repositoryRoot = RepositoryRoot.of(root);
+  const diagnosis = new ConfigDiagnosis(
+    repository.configDocument(repositoryRoot),
+    repository.configDisplayName,
+    new RepositoryTarget(root, named),
+    registrations.entries(),
+  );
+
+  return diagnosis.reading(
+    diagnosis.parsed()
+      ? {
+          keys: repository.publishedKeys(repositoryRoot),
+          schema: repository.configSchemaMessages(diagnosis.cleaned()),
+        }
+      : { keys: [], schema: [] },
   );
 }
 const CONFIG_FILE = ".recognizer/config.yaml";
@@ -48,7 +61,7 @@ function area(
   };
 }
 
-describe("ConfigAreaService.read", () => {
+describe("ConfigDiagnosis.reading", () => {
   it("reports nothing and the empty registration for an absent config", () => {
     const repository = new FakeRepositoryChecks();
     const reading = readConfigArea(
@@ -439,7 +452,7 @@ describe("ConfigAreaService.read", () => {
     ).toEqual(["solo"]);
   });
 
-  describe("published keys are read where they always were", () => {
+  describe("published keys are read once for a parsed document", () => {
     it("reads them once for a parsed document without suites", () => {
       const { read, repository } = area({ install: {} });
 
@@ -448,12 +461,12 @@ describe("ConfigAreaService.read", () => {
       expect(repository.keyReads).toBe(1);
     });
 
-    it("reads them twice when the schema is clean and suites exist", () => {
+    it("reads them once when the schema is clean and suites exist", () => {
       const { read, repository } = area({ tests: [{ name: "unit" }] });
       const reading = read();
 
       expect(reading.problems).toEqual([]);
-      expect(repository.keyReads).toBe(2);
+      expect(repository.keyReads).toBe(1);
     });
 
     it("reads them once when the schema reports errors", () => {

@@ -1,4 +1,7 @@
-import { SensorCommand } from "../plugins/sensor-command.value-object.js";
+import {
+  NO_RUN_LINE,
+  SensorCommand,
+} from "../plugins/sensor-command.value-object.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
 
 export type DescriberCheckResult =
@@ -43,5 +46,23 @@ export class DescriberCheck {
           started: result.started,
           status: result.status,
         };
+  }
+
+  gaps(run: DescriberProbe, root: RepositoryRoot): string[] {
+    const check = this.probe(run, root);
+
+    if (check.kind === "passed") {
+      return [];
+    }
+
+    if (check.kind === "no-run") {
+      return [NO_RUN_LINE];
+    }
+
+    return [
+      check.started
+        ? `${check.program} check exited ${check.status ?? "without a status"}`
+        : `${check.program} check could not be started`,
+    ];
   }
 }

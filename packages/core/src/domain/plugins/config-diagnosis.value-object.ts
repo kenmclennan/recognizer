@@ -1,95 +1,84 @@
 import {
   ConfigInspection,
-  type PublishedValues,
-} from "../../../domain/configuration/config-inspection.value-object.js";
-import { SensorsSection } from "../../../domain/configuration/sensors-section.value-object.js";
-import { DESCRIBER_RUN_WORDS } from "../../../domain/describing/describer-run-words.value-object.js";
+  type PublishedKeyValues,
+} from "../configuration/config-inspection.value-object.js";
+import { SensorsSection } from "../configuration/sensors-section.value-object.js";
+import { DESCRIBER_RUN_WORDS } from "../describing/describer-run-words.value-object.js";
 import type {
   ConfigRegistration,
   RegisteredPlugins,
-} from "../../../domain/plugins/doctor-report.value-object.js";
-import { SensorRegistrations } from "../../../domain/plugins/installed-sensors.value-object.js";
-import type { PluginSpec } from "../../../domain/plugins/plugin-diagnosis.value-object.js";
-import type { PluginRegistrations } from "../../../domain/plugins/plugin-registrations.port.js";
-import type { RepositoryChecks } from "../../../domain/plugins/repository-checks.port.js";
-import { RepositoryTarget } from "../../../domain/plugins/repository-target.value-object.js";
-import { SensorCommand } from "../../../domain/plugins/sensor-command.value-object.js";
-import {
-  type Found,
-  ProblemFix,
-} from "../../../domain/plugins/setup-problem.value-object.js";
-import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
+} from "./doctor-report.value-object.js";
+import { SensorRegistrations } from "./installed-sensors.value-object.js";
+import type { PluginSpec } from "./plugin-diagnosis.value-object.js";
+import type { RegistryEntries } from "./registration.value-object.js";
+import type { ConfigDocumentRead } from "./repository-checks.port.js";
+import type { RepositoryTarget } from "./repository-target.value-object.js";
+import { SensorCommand } from "./sensor-command.value-object.js";
+import { type Found, ProblemFix } from "./setup-problem.value-object.js";
 
 export interface ConfigReading {
   readonly problems: Found[];
   readonly registered: ConfigRegistration;
 }
 
-export interface ConfigAreaPorts {
-  readonly repository: RepositoryChecks;
-  readonly registrations: PluginRegistrations;
+export interface PublishedConfigFacts {
+  readonly keys: PublishedKeyValues;
+  readonly schema: readonly string[];
 }
 
-export class ConfigAreaService {
+export class ConfigDiagnosis {
   private static readonly SKIP_CONFIG = "config has problems";
 
-  constructor(private readonly ports: ConfigAreaPorts) {}
+  constructor(
+    private readonly read: ConfigDocumentRead,
+    private readonly file: string,
+    private readonly target: RepositoryTarget,
+    private readonly entries: RegistryEntries,
+  ) {}
 
-  read(root: RepositoryRoot, named: boolean): ConfigReading {
-    const { repository } = this.ports;
-    const target = new RepositoryTarget(root.value, named);
-    const file = repository.configDisplayName;
-    const read = repository.configDocument(root);
+  parsed(): boolean {
+    return this.read.kind === "parsed";
+  }
 
-    if (read.kind === "absent") {
+  cleaned(): unknown {
+    const document = this.read.kind === "parsed" ? this.read.document : null;
+    const sensorsCleaned = SensorsSection.of(document).withoutRetiredSensors();
+    const keysCleaned =
+      ConfigInspection.of(sensorsCleaned).withoutRetiredKeys();
+
+    return ConfigInspection.of(keysCleaned).withoutEmptySections();
+  }
+
+  reading(published: PublishedConfigFacts): ConfigReading {
+    if (this.read.kind === "absent") {
       return { problems: [], registered: this.registeredFrom({}) };
     }
 
-    if (read.kind === "unparseable") {
+    if (this.read.kind === "unparseable") {
       return {
         problems: [
           {
             code: "config-yaml",
-            subject: file,
-            line: `config is not valid YAML: ${read.message}`,
-            fix: new ProblemFix(`correct the YAML in ${file}`),
+            subject: this.file,
+            line: `config is not valid YAML: ${this.read.message}`,
+            fix: new ProblemFix(`correct the YAML in ${this.file}`),
           },
         ],
-        registered: {
-          skipped: ConfigAreaService.SKIP_CONFIG,
-        },
+        registered: { skipped: ConfigDiagnosis.SKIP_CONFIG },
       };
     }
 
-    const document = read.document;
+    const document = this.read.document;
     const problems: Found[] = [
-      ...this.retiredKeyProblems(document, target, root),
-      ...this.sectionProblems(document, target, file),
+      ...this.retiredKeyProblems(document, published.keys),
+      ...this.sectionProblems(document),
+      ...this.retiredSettingProblems(document, published.keys),
     ];
-
-    for (const setting of ConfigInspection.of(document).retiredSettings(
-      repository.publishedKeys(root),
-    )) {
-      problems.push({
-        code: "config-retired",
-        subject: setting.key,
-        line: `config/${setting.key.replaceAll(".", "/")} is retired: ${setting.reason}`,
-        fix: new ProblemFix(
-          target.command(`recognizer config --unset ${setting.key}`),
-          true,
-        ),
-      });
-    }
-
-    const sensorsCleaned = SensorsSection.of(document).withoutRetiredSensors();
-    const keysCleaned =
-      ConfigInspection.of(sensorsCleaned).withoutRetiredKeys();
-    const cleaned = ConfigInspection.of(keysCleaned).withoutEmptySections();
-    const schema = repository.configSchemaMessages(cleaned);
+    const cleaned = this.cleaned();
     const messages = [
-      ...schema,
-      ...(schema.length === 0 && this.hasSuites(cleaned)
-        ? this.unpublishedMessages(cleaned, repository.publishedKeys(root))
+      ...published.schema,
+      ...(published.schema.length === 0 && this.hasSuites(cleaned)
+        ? this.unpublishedMessages(cleaned, published.keys)
         : []),
     ];
 
@@ -99,7 +88,7 @@ export class ConfigAreaService {
         subject: this.schemaSubject(message),
         line: message,
         fix: new ProblemFix(
-          `correct ${this.schemaSubject(message)} in ${file}`,
+          `correct ${this.schemaSubject(message)} in ${this.file}`,
         ),
       });
     }
@@ -107,30 +96,31 @@ export class ConfigAreaService {
     if (messages.length > 0) {
       return {
         problems,
-        registered: { skipped: ConfigAreaService.SKIP_CONFIG },
+        registered: { skipped: ConfigDiagnosis.SKIP_CONFIG },
       };
     }
 
-    const record = (cleaned ?? {}) as Record<string, unknown>;
-
-    return { problems, registered: this.registeredFrom(record) };
+    return {
+      problems,
+      registered: this.registeredFrom(
+        (cleaned ?? {}) as Record<string, unknown>,
+      ),
+    };
   }
 
   private retiredKeyProblems(
     document: unknown,
-    target: RepositoryTarget,
-    root: RepositoryRoot,
+    keys: PublishedKeyValues,
   ): Found[] {
     const problems: Found[] = [];
-
     const inspection = ConfigInspection.of(document);
 
     for (const retired of inspection.retiredKeys()) {
       const key = retired.path.join(".");
       const migration = retired.tolerated
         ? inspection.toleratedMigration(
-            (command) => target.command(command),
-            this.ports.repository.publishedKeys(root),
+            (command) => this.target.command(command),
+            keys,
           )
         : null;
 
@@ -150,7 +140,7 @@ export class ConfigAreaService {
         subject: key,
         line: retired.message,
         fix: new ProblemFix(
-          target.command(`recognizer config --unset ${key}`),
+          this.target.command(`recognizer config --unset ${key}`),
           true,
         ),
       });
@@ -159,11 +149,7 @@ export class ConfigAreaService {
     return problems;
   }
 
-  private sectionProblems(
-    document: unknown,
-    target: RepositoryTarget,
-    file: string,
-  ): Found[] {
+  private sectionProblems(document: unknown): Found[] {
     const problems: Found[] = [];
 
     for (const retired of SensorsSection.of(document).retiredSensors()) {
@@ -174,7 +160,7 @@ export class ConfigAreaService {
         subject: key,
         line: retired.message,
         fix: new ProblemFix(
-          `delete ${key} in ${file} after moving its settings`,
+          `delete ${key} in ${this.file} after moving its settings`,
         ),
       });
     }
@@ -189,10 +175,12 @@ export class ConfigAreaService {
         line: empty.message,
         fix: removable
           ? new ProblemFix(
-              target.command(`recognizer config --remove-section ${key}`),
+              this.target.command(`recognizer config --remove-section ${key}`),
               true,
             )
-          : new ProblemFix(`delete ${key} in ${file}, or give it settings`),
+          : new ProblemFix(
+              `delete ${key} in ${this.file}, or give it settings`,
+            ),
       });
     }
 
@@ -202,7 +190,7 @@ export class ConfigAreaService {
         subject: duplicate.name,
         line: duplicate.message,
         fix: new ProblemFix(
-          `rename or remove one of the test suites named ${duplicate.name} in ${file}`,
+          `rename or remove one of the test suites named ${duplicate.name} in ${this.file}`,
         ),
       });
     }
@@ -210,9 +198,26 @@ export class ConfigAreaService {
     return problems;
   }
 
+  private retiredSettingProblems(
+    document: unknown,
+    keys: PublishedKeyValues,
+  ): Found[] {
+    return ConfigInspection.of(document)
+      .retiredSettings(keys)
+      .map((setting) => ({
+        code: "config-retired" as const,
+        subject: setting.key,
+        line: `config/${setting.key.replaceAll(".", "/")} is retired: ${setting.reason}`,
+        fix: new ProblemFix(
+          this.target.command(`recognizer config --unset ${setting.key}`),
+          true,
+        ),
+      }));
+  }
+
   private unpublishedMessages(
     document: unknown,
-    keys: PublishedValues,
+    keys: PublishedKeyValues,
   ): string[] {
     return [
       ...ConfigInspection.of(document).unpublishedValues(keys),
@@ -243,8 +248,9 @@ export class ConfigAreaService {
   }
 
   private specsOf(document: Record<string, unknown>): PluginSpec[] {
-    const { registrations } = this.ports;
-    const specs: PluginSpec[] = SensorRegistrations.of(registrations)
+    const specs: PluginSpec[] = new SensorRegistrations(
+      this.entries.plugins.filter((entry) => entry.kind === "sensor"),
+    )
       .inEffect()
       .map((sensor): PluginSpec => {
         const settings = SensorsSection.of(document)
@@ -262,7 +268,7 @@ export class ConfigAreaService {
           installLine: null,
         };
       });
-    const describer = registrations.entries().describer;
+    const describer = this.entries.describer;
 
     if (describer !== null) {
       specs.push({

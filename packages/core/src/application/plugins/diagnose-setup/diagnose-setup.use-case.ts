@@ -1,5 +1,7 @@
+import { DescriberCheck } from "../../../domain/describing/describer-check.value-object.js";
 import { InvalidRequest } from "../../../domain/invalid-request.js";
 import { joinPath } from "../../../domain/path.js";
+import { ConfigDiagnosis } from "../../../domain/plugins/config-diagnosis.value-object.js";
 import {
   DoctorDiagnosis,
   type DoctorFacts,
@@ -18,12 +20,12 @@ import type { ManifestRead } from "../../../domain/plugins/plugin-manifest.value
 import type { PluginPorts } from "../../../domain/plugins/plugin-ports.port.js";
 import { PluginProgram } from "../../../domain/plugins/plugin-program.value-object.js";
 import { PluginProtocol } from "../../../domain/plugins/plugin-protocol.value-object.js";
+import { PolicyDiagnosis } from "../../../domain/plugins/policy-diagnosis.value-object.js";
+import { RegisteredPluginSet } from "../../../domain/plugins/registered-plugin-set.value-object.js";
+import { RepositoryTarget } from "../../../domain/plugins/repository-target.value-object.js";
+import { Sensor } from "../../../domain/plugins/sensor.entity.js";
+import { CachedScans } from "../../../domain/scanning/cached-scans.value-object.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
-import { ConfigAreaService } from "../services/config-area.service.js";
-import { DescriberCheckService } from "../services/describer-check.service.js";
-import { PluginDiscoveryService } from "../services/plugin-discovery.service.js";
-import { PolicyAreaService } from "../services/policy-area.service.js";
-import { SensorChecksService } from "../services/sensor-checks.service.js";
 import type { DiagnoseSetup } from "./diagnose-setup.port.js";
 
 export type DiagnoseSetupPorts = Pick<
@@ -54,19 +56,34 @@ export class DiagnoseSetupUseCase implements DiagnoseSetup {
       ]);
     }
 
-    const scanners = new PluginDiscoveryService(this.ports).discover([
-      "scanner",
-    ]).plugins;
+    const target = new RepositoryTarget(root.value, named);
+    const scanners = new RegisteredPluginSet(
+      this.ports.registrations.entries().plugins,
+    ).discover(
+      (words) => this.ports.manifests.readCommand(words),
+      this.ports.validators.facts,
+      ["scanner"],
+    ).plugins;
     const languages = repository.languages(root, scanners);
-    const config = new ConfigAreaService(this.ports).read(root, named);
+    const config = this.configReading(root, target);
+    const policy = new PolicyDiagnosis(
+      repository.policyFacts(root),
+      repository.policyDisplayName,
+      target,
+      languages,
+    );
     const facts: DoctorFacts = {
       repository: root.value,
       configProblems: config.problems,
       registered: config.registered,
-      policyProblems: new PolicyAreaService(repository).read(
-        root,
-        named,
-        languages,
+      policyProblems: policy.problems(
+        policy.comparesWithScan()
+          ? CachedScans.read(root, languages, repository).stateAt(
+              root,
+              repository,
+              repository,
+            )
+          : null,
       ),
       languages,
       scanners,
@@ -81,6 +98,27 @@ export class DiagnoseSetupUseCase implements DiagnoseSetup {
     };
 
     return new DoctorDiagnosis(facts).report();
+  }
+
+  private configReading(root: RepositoryRoot, target: RepositoryTarget) {
+    const { repository } = this.ports;
+    const config = new ConfigDiagnosis(
+      repository.configDocument(root),
+      repository.configDisplayName,
+      target,
+      this.ports.registrations.entries(),
+    );
+
+    if (!config.parsed()) {
+      return config.reading({ keys: [], schema: [] });
+    }
+
+    const keys = repository.publishedKeys(root);
+
+    return config.reading({
+      keys,
+      schema: repository.configSchemaMessages(config.cleaned()),
+    });
   }
 
   private filled(words: readonly string[], root: RepositoryRoot): string[] {
@@ -136,9 +174,13 @@ export class DiagnoseSetupUseCase implements DiagnoseSetup {
           ? null
           : spec.kind === "sensor"
             ? this.sensorGaps(root, spec, suites, read)
-            : new DescriberCheckService((program, args, cwd) =>
-                this.ports.commands.check([program, ...args], { cwd }),
-              ).gaps(root, this.filled(spec.command, root)),
+            : new DescriberCheck(this.filled(spec.command, root)).gaps(
+                (program, args, cwd) =>
+                  this.ports.commands.check([program, ...args], {
+                    cwd: cwd.value,
+                  }),
+                root,
+              ),
       },
     };
   }
@@ -160,23 +202,21 @@ export class DiagnoseSetupUseCase implements DiagnoseSetup {
         ]).read(() => read),
       ),
     );
-    const report =
-      new SensorChecksService(this.ports).check(
-        root,
-        [
-          {
-            name: spec.subject,
-            command: installed.withSuiteSettings(spec.command, suites, (text) =>
-              this.ports.validators.parse(text),
-            ),
-            manifest: spec.manifest,
-          },
-        ],
-        {},
-        () => read,
-      )[0] ?? null;
+    const report = new Sensor({
+      name: spec.subject,
+      command: installed.withSuiteSettings(spec.command, suites, (text) =>
+        this.ports.validators.parse(text),
+      ),
+      manifest: spec.manifest,
+    }).report(
+      root,
+      {},
+      () => read,
+      (words, runOptions) => this.ports.commands.check(words, runOptions),
+      (text) => this.ports.validators.parse(text),
+    );
 
-    return report !== null ? report.gaps.map((gap) => gap.line) : [];
+    return report.gaps.map((gap) => gap.line);
   }
 
   private unregisteredPrograms(): DoctorFacts["unregisteredPrograms"] {

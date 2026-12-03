@@ -148,13 +148,5 @@ packages/core/src/application/configuration/apply-setup/apply-setup.use-case.ts:
 packages/core/src/application/configuration/apply-setup/apply-setup.use-case.ts: new SetupSnapshotService
 packages/core/src/application/configuration/try-setup/try-setup.use-case.ts: new SetupRunService
 packages/core/src/application/configuration/try-setup/try-setup.use-case.ts: new SetupSnapshotService
-packages/core/src/application/plugins/check-sensors/check-sensors.use-case.ts: new SensorChecksService
-packages/core/src/application/plugins/diagnose-setup/diagnose-setup.use-case.ts: new ConfigAreaService
-packages/core/src/application/plugins/diagnose-setup/diagnose-setup.use-case.ts: new DescriberCheckService
-packages/core/src/application/plugins/diagnose-setup/diagnose-setup.use-case.ts: new PluginDiscoveryService
-packages/core/src/application/plugins/diagnose-setup/diagnose-setup.use-case.ts: new PolicyAreaService
-packages/core/src/application/plugins/diagnose-setup/diagnose-setup.use-case.ts: new SensorChecksService
-packages/core/src/application/plugins/discover-plugins/discover-plugins.use-case.ts: new PluginDiscoveryService
-packages/core/src/application/plugins/probe-describer-check/probe-describer-check.use-case.ts: new DescriberCheckService
 # Permanent exclusions
 # violation prefix|reason

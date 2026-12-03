@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  CachedScans,
   CorruptCache,
   EntryRule,
   ForbidRule,
   IgnoreRule,
-  PolicyAreaService,
+  PolicyDiagnosis,
   type PolicyFacts,
   type PolicyRule,
   RepositoryRoot,
+  RepositoryTarget,
 } from "../../src/index.js";
 import { scanOfFiles } from "../configuration/world.js";
 import { FakeRepositoryChecks } from "../fakes/fake-repository-checks.js";
@@ -35,16 +37,30 @@ function area(
 
   return {
     repository,
-    read: () =>
-      new PolicyAreaService(repository).read(
-        RepositoryRoot.of(ROOT),
-        options.named ?? false,
-        options.languages ?? ["typescript"],
-      ),
+    read: () => {
+      const root = RepositoryRoot.of(ROOT);
+      const languages = options.languages ?? ["typescript"];
+      const diagnosis = new PolicyDiagnosis(
+        repository.policyFacts(),
+        repository.policyDisplayName,
+        new RepositoryTarget(ROOT, options.named ?? false),
+        languages,
+      );
+
+      return diagnosis.problems(
+        diagnosis.comparesWithScan()
+          ? CachedScans.read(root, languages, repository).stateAt(
+              root,
+              repository,
+              repository,
+            )
+          : null,
+      );
+    },
   };
 }
 
-describe("PolicyAreaService.read", () => {
+describe("PolicyDiagnosis.problems", () => {
   it("reports nothing and reads no scan when there is no policy", () => {
     const { repository, read } = area({ kind: "absent" });
 
