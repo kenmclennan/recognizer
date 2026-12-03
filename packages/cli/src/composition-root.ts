@@ -20,6 +20,7 @@ import {
   type Scratch,
   type SensorCatalog,
   type SensorFindingsFiles,
+  type SetupSurveyRepository,
   type WindowId,
   type WorkTree,
 } from "@recognizer/core";
@@ -33,6 +34,7 @@ import { WorkTreeAdapter } from "./adapters/filesystem/work-tree-adapter.js";
 import { GitAdapter } from "./adapters/git/git-adapter.js";
 import { GitHistoricalScanAdapter } from "./adapters/git/git-historical-scan-adapter.js";
 import { MemoryScanWindowsAdapter } from "./adapters/memory/memory-scan-windows-adapter.js";
+import { MemorySetupSurveysAdapter } from "./adapters/memory/memory-setup-surveys-adapter.js";
 import { ScopeStagingAdapter } from "./adapters/plugins/scope-staging-adapter.js";
 import { ScratchAdapter } from "./adapters/system/scratch-adapter.js";
 import type { Io } from "./cli.js";
@@ -102,6 +104,10 @@ export class CompositionRoot implements RunScans, RunRecorders {
       catalog,
       files: this.sensorFindings(ports),
     });
+  }
+
+  setupSurveys(): SetupSurveyRepository {
+    return new MemorySetupSurveysAdapter();
   }
 
   runScan(ports: RunPorts, phases: RunPhases): RunScan {

@@ -13,8 +13,10 @@ const here = (name: string) => fileURLToPath(new URL(name, srcUrl));
 const HARNESS = `
 import { openSetupModal as openWith } from ${JSON.stringify(here("setup-modal-view.ts"))};
 import { CLEAN_DOCTOR, fakeSetup, setupDeps } from ${JSON.stringify(here("../test/setup-fake.ts"))};
+import { SetupRunFactory } from ${JSON.stringify(here("../test/setup-run-factory.ts"))};
 
 const openSetupModal = (deps) => openWith(setupDeps(deps.port, deps));
+const runs = new SetupRunFactory();
 
 const settle = async () => { for (let turn = 0; turn < 20; turn += 1) await new Promise((resolve) => setTimeout(resolve, 0)); };
 const LOG_SENTENCE = "A log of this run";
@@ -232,10 +234,10 @@ function snap(modal, name) {
     fixes: [],
     policy: { present: true, uncovered: [] },
   };
-  const rerunPort = (extra = {}) => fakeSetup({ surveyRead: { status: "ok", survey: rerunSurvey, doctor: { status: "ok", report: reportOf(3) } }, ...extra });
+  const rerunPort = (extra = {}) => fakeSetup({ surveyRead: runs.read(rerunSurvey, { status: "ok", report: reportOf(3) }), ...extra });
 
   const noteText = 'no JaCoCo: add id("jacoco") to the plugins { } block of build.gradle.kts; Recognizer does not edit build files';
-  const noted = openSetupModal({ port: fakeSetup({ surveyRead: { status: "ok", survey: { ...base, runners: [], tools: [], notes: [{ language: "kotlin", directory: ".", text: noteText }] }, doctor: { status: "ok", report: reportOf(0) } } }) });
+  const noted = openSetupModal({ port: fakeSetup({ surveyRead: runs.read({ ...base, runners: [], tools: [], notes: [{ language: "kotlin", directory: ".", text: noteText }] }, { status: "ok", report: reportOf(0) }) }) });
   await noted.ready;
   await settle();
   noted.controller.next();
@@ -249,7 +251,7 @@ function snap(modal, name) {
   await settle();
   snap(rerun, "rerun-files");
 
-  const unnamed = openSetupModal({ port: fakeSetup({ surveyRead: { status: "ok", survey: { ...base, language_display: {} }, doctor: { status: "ok", report: reportOf(0) } } }) });
+  const unnamed = openSetupModal({ port: fakeSetup({ surveyRead: runs.read({ ...base, language_display: {} }, { status: "ok", report: reportOf(0) }) }) });
   await unnamed.ready;
   await settle();
   snap(unnamed, "files-unnamed");
@@ -290,7 +292,7 @@ function snap(modal, name) {
   snap(rerun, "rerun-review-unticked");
   rerun.close();
 
-  const calm = openSetupModal({ port: fakeSetup({ surveyRead: { status: "ok", survey: calmSurvey, doctor: CLEAN_DOCTOR } }) });
+  const calm = openSetupModal({ port: fakeSetup({ surveyRead: runs.read(calmSurvey, CLEAN_DOCTOR) }) });
   await calm.ready;
   await settle();
   snap(calm, "calm-files");
@@ -417,7 +419,7 @@ function snap(modal, name) {
     const base = fakeSetup().surveyRead.survey;
     const describer = { id: "claude", display: "Claude", description: "", always_on: false, enabled: true, runs_tests: false, kind: "describer", mark: null };
     const survey = withDescriber ? { ...base, checks: [...base.checks, describer] } : base;
-    const other = fakeSetup({ surveyRead: { status: "ok", survey, doctor: CLEAN_DOCTOR } });
+    const other = fakeSetup({ surveyRead: runs.read(survey, CLEAN_DOCTOR) });
     const modal = openSetupModal({ port: other });
     await modal.ready;
     await settle();
@@ -435,7 +437,7 @@ function snap(modal, name) {
   await policyFor("policy-no-describer", false);
 
   const structureCheck = { id: "structure", display: "Structural", description: "Finds rule violations, cycles and duplicated code from the scan.", always_on: false, enabled: true, runs_tests: false, kind: "sensor", mark: null };
-  const withStructure = openSetupModal({ port: fakeSetup({ surveyRead: { status: "ok", survey: { ...base, checks: [...base.checks, structureCheck] }, doctor: CLEAN_DOCTOR } }) });
+  const withStructure = openSetupModal({ port: fakeSetup({ surveyRead: runs.read({ ...base, checks: [...base.checks, structureCheck] }, CLEAN_DOCTOR) }) });
   await withStructure.ready;
   await settle();
   withStructure.controller.next();
@@ -445,7 +447,7 @@ function snap(modal, name) {
   withStructure.close();
 
   const legacyOff = { id: "analysis", display: "Structural analysis", description: "warnings about cycles", always_on: false, enabled: false, runs_tests: false, limits: [{ key: "sensors.structure.warnings.long_function.limit", label: "long_function", default: 20, current: null }], mark: null };
-  const legacy = openSetupModal({ port: fakeSetup({ surveyRead: { status: "ok", survey: { ...base, checks: [...base.checks, legacyOff] }, doctor: CLEAN_DOCTOR } }) });
+  const legacy = openSetupModal({ port: fakeSetup({ surveyRead: runs.read({ ...base, checks: [...base.checks, legacyOff] }, CLEAN_DOCTOR) }) });
   await legacy.ready;
   await settle();
   for (let i = 0; i < 3; i++) { legacy.controller.next(); await settle(); }
@@ -458,7 +460,7 @@ function snap(modal, name) {
   const claudeCheck = { id: "claude", display: "Claude", description: "describes", always_on: false, enabled: false, runs_tests: false, kind: "describer" as const, mark: null };
   const doneSurvey = { ...base, fixes: [fixOf(1), fixOf(2)], checks: [...base.checks, claudeCheck] };
   const finishWith = async (applyDoctor, extra = {}) => {
-    const port = fakeSetup({ surveyRead: { status: "ok", survey: doneSurvey, doctor: { status: "ok", report: reportOf(2) } }, applyDoctor, ...extra });
+    const port = fakeSetup({ surveyRead: runs.read(doneSurvey, { status: "ok", report: reportOf(2) }), applyDoctor, ...extra });
     const m = openSetupModal({ port });
     await m.ready;
     await settle();

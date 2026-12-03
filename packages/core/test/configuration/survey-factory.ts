@@ -14,4 +14,8 @@ export class SurveyFactory {
       readFileSync(join(this.examples, "loom.json"), "utf8"),
     ) as Survey;
   }
+
+  of(repository: string): Survey {
+    return { ...this.loom(), repository };
+  }
 }

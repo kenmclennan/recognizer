@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
 import { nodeIo } from "../../src/cli.js";
+import { CompositionRoot } from "../../src/composition-root.js";
 import {
   ConfigurationComposition,
   UnavailableSetupScan,
@@ -21,6 +22,7 @@ function configurationOver() {
 
   return new ConfigurationComposition(nodeIo(), {
     scan: new UnavailableSetupScan(),
+    surveys: new CompositionRoot().setupSurveys(),
     environment: {
       PATH: isolatedPath(launchers),
       RECOGNIZER_PLUGIN_DIRS: `:${registryFolderFor(launchers)}`,

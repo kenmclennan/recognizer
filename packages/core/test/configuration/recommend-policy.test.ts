@@ -7,6 +7,7 @@ import {
   RecommendPolicyUseCase,
   RepositoryRoot,
   SETUP_ASSISTANT_TEXT,
+  SetupRunId,
 } from "../../src/index.js";
 import { PROPOSAL } from "../fakes/fake-assistant.js";
 import { ManualStop } from "./setup-run-world.js";
@@ -26,13 +27,23 @@ function describing(world: ReturnType<typeof worldOf>) {
   };
 }
 
+const SURVEY = new SurveyFactory().of(ROOT);
+
 const ask = {
   root: RepositoryRoot.of(ROOT),
   model: "sonnet",
-  survey: new SurveyFactory().loom(),
+  run: SetupRunId.of("u1"),
   onLine: () => {},
   stop: new NoStop(),
 };
+
+function surveyed() {
+  const world = worldOf();
+
+  world.fakes.setupSurveys.put(ask.run, SURVEY);
+
+  return world;
+}
 
 function result(facts: Partial<AssistantResult>): AssistantResult {
   return { answer: null, exit: 0, stderr: "", started: true, ...facts };
@@ -141,7 +152,7 @@ describe("recommendPolicy", () => {
   });
 
   it("asks the assistant with the read-only allow list and runs recommend over the proposal", async () => {
-    const world = worldOf();
+    const world = surveyed();
 
     world.fakes.assistant.lines = ["Read a.ts"];
     world.fakes.assistant.next = result({
@@ -187,15 +198,15 @@ describe("recommendPolicy", () => {
     });
   });
 
-  it("builds the prompt and schema itself from the survey it is given", async () => {
-    const world = worldOf();
+  it("builds the prompt and schema itself from the survey held for the run", async () => {
+    const world = surveyed();
 
     await new RecommendPolicyUseCase(world.ports).execute(ask);
 
     const asked = world.fakes.assistant.asked[0];
 
     expect(asked?.prompt).toContain(
-      `The setup survey of this repository:\n\n${JSON.stringify(ask.survey, null, 2)}\n`,
+      `The setup survey of this repository:\n\n${JSON.stringify(SURVEY, null, 2)}\n`,
     );
     expect(asked?.prompt).toContain("You recommend policy entries");
     expect(JSON.parse(asked?.schema ?? "")).toEqual(
@@ -204,7 +215,7 @@ describe("recommendPolicy", () => {
   });
 
   it("fails with the reason when the proposal has the wrong shape", async () => {
-    const world = worldOf();
+    const world = surveyed();
 
     world.fakes.assistant.next = result({
       answer: answer({ structured: { entries: [{ kind: "x" }] } }),
@@ -220,7 +231,7 @@ describe("recommendPolicy", () => {
   });
 
   it("is refused while a scan holds the repository", async () => {
-    const world = worldOf();
+    const world = surveyed();
 
     world.fakes.lock.acquire(RepositoryRoot.of(ROOT), {
       sensors: [],
@@ -234,8 +245,33 @@ describe("recommendPolicy", () => {
     expect(world.fakes.assistant.asked).toEqual([]);
   });
 
+  it("is refused with a reason, and asks nothing, when no survey is held for the run", async () => {
+    const world = worldOf();
+
+    expect(await new RecommendPolicyUseCase(world.ports).execute(ask)).toEqual({
+      status: "refused",
+      reason:
+        "no survey of this repository is held for setup run u1; open setup again to survey it",
+    });
+    expect(world.fakes.assistant.asked).toEqual([]);
+  });
+
+  it("is refused when the survey held for the run is another repository's", async () => {
+    const world = worldOf();
+
+    world.fakes.setupSurveys.put(
+      ask.run,
+      new SurveyFactory().of("/work/another"),
+    );
+
+    expect(
+      await new RecommendPolicyUseCase(world.ports).execute(ask),
+    ).toMatchObject({ status: "refused" });
+    expect(world.fakes.assistant.asked).toEqual([]);
+  });
+
   it("the failure wording is the same with and without a describer registered", async () => {
-    const withDescriber = worldOf();
+    const withDescriber = surveyed();
 
     describing(withDescriber);
     withDescriber.fakes.assistant.next = result({ exit: 2, stderr: "boom" });
@@ -246,7 +282,7 @@ describe("recommendPolicy", () => {
       reason: "the assistant exited 2 without an answer: boom",
     });
 
-    const without = worldOf();
+    const without = surveyed();
 
     without.fakes.assistant.next = result({ exit: 2, stderr: "boom" });
 
@@ -258,7 +294,7 @@ describe("recommendPolicy", () => {
   });
 
   it("is unavailable when the assistant does not start", async () => {
-    const world = worldOf();
+    const world = surveyed();
 
     world.fakes.assistant.next = result({
       started: false,
@@ -279,7 +315,7 @@ describe("recommendPolicy", () => {
   });
 
   it("a stop kills the assistant and the outcome is cancelled", async () => {
-    const world = worldOf();
+    const world = surveyed();
     const stop = new ManualStop();
 
     world.fakes.assistant.hold = true;

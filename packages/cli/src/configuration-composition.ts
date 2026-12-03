@@ -3,6 +3,7 @@ import {
   ConfigurationUseCases,
   type SetupScan,
   type SetupScanOutcome,
+  type SetupSurveyRepository,
   setupReadsOver,
 } from "@recognizer/core";
 import { ConfigAdapter } from "./adapters/filesystem/config-adapter.js";
@@ -26,6 +27,7 @@ import { pluginPorts } from "./plugins-container.js";
 export interface ConfigurationOptions {
   environment?: Readonly<Record<string, string>>;
   scan: SetupScan;
+  surveys: SetupSurveyRepository;
 }
 
 export class UnavailableSetupScan implements SetupScan {
@@ -55,6 +57,7 @@ export class ConfigurationComposition {
       plugins: new SurveyPluginsAdapter(own),
       assistant: new AssistantAdapter(own),
       scan: this.options.scan,
+      surveys: this.options.surveys,
       keys: new ConfigKeysAdapter(),
       keyedText: new YamlKeyedTextAdapter(),
       keyOwners: new KeyOwnersAdapter(own),

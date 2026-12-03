@@ -64,6 +64,7 @@ import { FakeSensorFindingsFiles } from "./fake-sensor-findings-files.js";
 import { FakeSensors } from "./fake-sensors.js";
 import { FakeSetupFiles } from "./fake-setup-files.js";
 import { FakeSetupScan } from "./fake-setup-scan.js";
+import { FakeSetupSurveys } from "./fake-setup-surveys.js";
 import { FakeSourceFiles } from "./fake-source-files.js";
 import { FakeStructureRepository } from "./fake-structure-repository.js";
 import { FakeSurveyPlugins } from "./fake-survey-plugins.js";
@@ -131,6 +132,7 @@ export interface Fakes {
   surveyPlugins: FakeSurveyPlugins;
   assistant: FakeAssistant;
   setupScan: FakeSetupScan;
+  setupSurveys: FakeSetupSurveys;
   configKeys: FakeConfigKeys;
   configSchema: FakeConfigSchema;
   keyedText: FakeKeyedText;
@@ -226,6 +228,7 @@ export function createFakes(commit: string | null = "c0ffee"): Fakes {
     surveyPlugins: new FakeSurveyPlugins(),
     assistant: new FakeAssistant(),
     setupScan: new FakeSetupScan(),
+    setupSurveys: new FakeSetupSurveys(),
     configKeys: new FakeConfigKeys(),
     configSchema: new FakeConfigSchema(),
     keyedText: new FakeKeyedText(),
@@ -313,6 +316,7 @@ export function configurationPortsOf(fakes: Fakes): ConfigurationPorts {
     plugins: fakes.surveyPlugins,
     assistant: fakes.assistant,
     scan: fakes.setupScan,
+    surveys: fakes.setupSurveys,
     keys: fakes.configKeys,
     keyedText: fakes.keyedText,
     keyOwners: fakes.keyOwners,

@@ -29,7 +29,16 @@ export class RecommendPolicyUseCase implements RecommendPolicy {
       };
     }
 
-    const request = PolicyRecommendationRequest.about(input.survey);
+    const held = ports.surveys.find(input.run);
+
+    if (!held.held || held.survey.repository !== input.root.value) {
+      return {
+        status: "refused",
+        reason: `no survey of this repository is held for setup run ${input.run.value}; open setup again to survey it`,
+      };
+    }
+
+    const request = PolicyRecommendationRequest.about(held.survey);
     const running = ports.assistant.ask({
       root: input.root.value,
       model: input.model,

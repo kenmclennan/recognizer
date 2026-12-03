@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { RepositoryRoot } from "../../src/domain/shared/repository-root.value-object.js";
-import { ReadSetupUseCase } from "../../src/index.js";
+import { ReadSetupUseCase, SetupRunId } from "../../src/index.js";
 import { ROOT, scanOfFiles, worldOf } from "./world.js";
 
 const step = (name: string, state: string) =>
@@ -57,6 +57,31 @@ describe("readSetup", () => {
     expect(lines.indexOf(named[0] ?? "")).toBeLessThan(
       lines.indexOf(step("scan", "run")),
     );
+  });
+
+  it("holds the survey it read under the setup run it was given, and holds nothing without one", async () => {
+    const world = worldOf();
+    const run = SetupRunId.of("u4");
+
+    await new ReadSetupUseCase(world.ports).execute({
+      root: RepositoryRoot.of(ROOT),
+      extract: false,
+      onLine: () => {},
+    });
+
+    expect(world.fakes.setupSurveys.surveys.size).toBe(0);
+
+    const read = await new ReadSetupUseCase(world.ports).execute({
+      root: RepositoryRoot.of(ROOT),
+      extract: false,
+      onLine: () => {},
+      run,
+    });
+
+    expect(world.fakes.setupSurveys.find(run)).toEqual({
+      held: true,
+      survey: read.status === "ok" ? read.survey : null,
+    });
   });
 
   it("the step lines arrive survey, scan, reading on an unscanned folder", async () => {

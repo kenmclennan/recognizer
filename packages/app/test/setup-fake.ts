@@ -21,6 +21,9 @@ import type {
   TryResultEvent,
 } from "../src/setup-port";
 import type { SetupLine } from "../src/setup-progress";
+import { SetupRunFactory } from "./setup-run-factory";
+
+const runs = new SetupRunFactory();
 
 export type FakeSetup = SetupPort & {
   surveyRead: SetupSurveyRead;
@@ -30,6 +33,7 @@ export type FakeSetup = SetupPort & {
   notReady: Record<string, string>;
   notReadyOutput: Record<string, string>;
   calls: string[];
+  recommendedRuns: string[];
   applied: SetupChoices[];
   tried: SetupChoices[];
   previewed: { survey: Survey; choices: SetupChoices }[];
@@ -107,7 +111,7 @@ export function fakeSetup(options: Partial<FakeSetup> = {}): FakeSetup {
   let release: (() => void) | null = null;
 
   const fake: FakeSetup = {
-    surveyRead: { status: "ok", survey: LOOM_SURVEY, doctor: CLEAN_DOCTOR },
+    surveyRead: runs.read(LOOM_SURVEY, CLEAN_DOCTOR),
     recommendation: {
       status: "proposal",
       output: RECOMMENDATION,
@@ -120,6 +124,7 @@ export function fakeSetup(options: Partial<FakeSetup> = {}): FakeSetup {
     notReady: {},
     notReadyOutput: {},
     calls: [],
+    recommendedRuns: [],
     applied: [],
     tried: [],
     previewed: [],
@@ -144,8 +149,9 @@ export function fakeSetup(options: Partial<FakeSetup> = {}): FakeSetup {
 
       return fake.surveyRead;
     },
-    async recommend(_survey, onLine) {
+    async recommend(run, onLine) {
       fake.calls.push("recommend");
+      fake.recommendedRuns.push(run);
 
       for (const line of fake.progress) {
         onLine(line);

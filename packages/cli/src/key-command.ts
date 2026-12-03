@@ -8,6 +8,7 @@ import {
   RepositoryRoot,
 } from "@recognizer/core";
 import type { Io } from "./cli.js";
+import { CompositionRoot } from "./composition-root.js";
 import {
   ConfigurationComposition,
   UnavailableSetupScan,
@@ -93,6 +94,7 @@ function printSchema(
 
   const read = new ConfigurationComposition(io, {
     scan: new UnavailableSetupScan(),
+    surveys: new CompositionRoot().setupSurveys(),
   })
     .useCases()
     .readKeySchema();
@@ -160,7 +162,10 @@ export function runKeyed(
   }
 
   const outcome = asInputError(() =>
-    new ConfigurationComposition(io, { scan: new UnavailableSetupScan() })
+    new ConfigurationComposition(io, {
+      scan: new UnavailableSetupScan(),
+      surveys: new CompositionRoot().setupSurveys(),
+    })
       .useCases()
       .editKey({
         subject: command.noun,

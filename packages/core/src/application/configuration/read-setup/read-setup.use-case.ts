@@ -165,6 +165,7 @@ export class ReadSetupUseCase implements ReadSetup {
     extract,
     onLine,
     scan,
+    run,
   }: ReadSetupInput): Promise<SetupRead> {
     const ports = this.ports;
 
@@ -234,6 +235,10 @@ export class ReadSetupUseCase implements ReadSetup {
     }
 
     onLine(SetupStep.of("reading", "done").line());
+
+    if (run !== undefined) {
+      ports.surveys.put(run, read);
+    }
 
     return { status: "ok", survey: read, doctor };
   }

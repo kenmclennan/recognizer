@@ -166,6 +166,7 @@ describe("fakes", () => {
         "sensors",
         "setupFiles",
         "setupScan",
+        "setupSurveys",
         "source",
         "structure",
         "surveyPlugins",

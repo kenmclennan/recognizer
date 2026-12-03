@@ -37,6 +37,7 @@ import {
   type ScopeStaging,
   type Scratch,
   SelectSensorsToCheckUseCase,
+  SetupRunId,
   type StopOwner,
   type StructureRepository,
   TestsDigest,
@@ -167,6 +168,7 @@ export class Service {
   private readonly started = new Map<string, Started>();
   private readonly watches = new Map<string, () => void>();
   private readonly setups = new Map<string, SetupStopControl>();
+  private readonly surveys = new CompositionRoot().setupSurveys();
   private readonly signals: Signals;
   private readonly backstopMs: number;
   private readonly shared: Io;
@@ -920,6 +922,7 @@ export class Service {
         quiet(this.scopedIo(scope)),
         request,
         control,
+        { run: SetupRunId.of(setupId), surveys: this.surveys },
         (line) => this.write({ stream: setupId, event: line }),
       );
 

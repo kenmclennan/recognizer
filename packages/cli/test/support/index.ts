@@ -1,3 +1,4 @@
+export * from "../../../core/test/configuration/survey-factory.js";
 export * from "../../../core/test/fakes/fake-clock.js";
 export * from "../../../core/test/fakes/fake-git.js";
 export * from "../../../core/test/fakes/fake-process.js";
@@ -8,6 +9,7 @@ export * from "../../../core/test/fakes/fake-scan-windows.js";
 export * from "../../../core/test/fakes/fake-scope-staging.js";
 export * from "../../../core/test/fakes/fake-scratch.js";
 export * from "../../../core/test/fakes/fake-setup-files.js";
+export * from "../../../core/test/fakes/fake-setup-surveys.js";
 export * from "./cli-scenario.js";
 export * from "./disk-history-ops.js";
 export * from "./document-validators.js";
