@@ -1,11 +1,12 @@
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { Repository, RepositoryRoot, TestsDigest } from "@recognizer/core";
+import { RepositoryRoot, TestsDigest } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
+import { DigestAdapter } from "../../src/adapters/system/digest-adapter.js";
 import { type Io, nodeIo } from "../../src/cli.js";
-import { testsHashPortsOf } from "../analysis-ports.js";
+import { testHashesOf } from "../analysis-ports.js";
 import { registryFolderFor } from "../plugin-registry-shim.js";
 import { writeStubScanner } from "../stub-test-reporter.js";
 
@@ -45,11 +46,21 @@ function stubbed(entries: Record<string, string> = {}) {
           : base.env(name),
   };
 
-  return { io, log, ports: testsHashPortsOf(io) };
+  return { io, log, hashes: testHashesOf(io) };
 }
 
 const WORKED =
   "9a49fc96a1cf8fd7663d83897d346b14a4f4de85c8114981854191414ab6df5a";
+
+function digestAt(
+  root: string,
+  entries: Record<string, string> = {},
+): TestsDigest {
+  return TestsDigest.over(
+    stubbed(entries).hashes.read(RepositoryRoot.of(root), new Map()),
+    new DigestAdapter(),
+  );
+}
 
 function repository(): string {
   const root = makeTempDir("recognizer-tests-hash-");
@@ -68,14 +79,9 @@ function repository(): string {
   return root;
 }
 
-describe("TestsDigest.current", () => {
+describe("TestsDigest over the repository's test hashes", () => {
   it("reproduces the worked example digest", () => {
-    expect(
-      new TestsDigest(stubbed().ports).current(
-        RepositoryRoot.of(repository()),
-        Repository.empty,
-      ),
-    ).toBe(WORKED);
+    expect(digestAt(repository()).value()).toBe(WORKED);
   });
 
   it("reproduces the shared digest from the fixture's Rust entries", () => {
@@ -87,12 +93,7 @@ describe("TestsDigest.current", () => {
     cpSync(FIXTURE, root, { recursive: true });
     execFileSync("git", ["-C", root, "init", "-q"]);
 
-    expect(
-      new TestsDigest(stubbed(rust).ports).current(
-        RepositoryRoot.of(root),
-        Repository.empty,
-      ),
-    ).toBe(EXPECTED.digest);
+    expect(digestAt(root, rust).value()).toBe(EXPECTED.digest);
   });
 
   it("changes when a test file is edited", () => {
@@ -100,12 +101,7 @@ describe("TestsDigest.current", () => {
 
     writeFileSync(join(root, "tests/a.py"), "changed");
 
-    expect(
-      new TestsDigest(stubbed().ports).current(
-        RepositoryRoot.of(root),
-        Repository.empty,
-      ),
-    ).not.toBe(WORKED);
+    expect(digestAt(root).value()).not.toBe(WORKED);
   });
 
   it("orders paths by UTF-8 bytes, as the sensors and the app do", () => {
@@ -121,22 +117,17 @@ describe("TestsDigest.current", () => {
 
     execFileSync("git", ["-C", root, "init", "-q"]);
 
-    expect(
-      new TestsDigest(stubbed().ports).current(
-        RepositoryRoot.of(root),
-        Repository.empty,
-      ),
-    ).toBe("9ca05192c8d29e058594e8b9e90288c94ad179315ab6b649529d9d09c4623d06");
+    expect(digestAt(root).value()).toBe(
+      "9ca05192c8d29e058594e8b9e90288c94ad179315ab6b649529d9d09c4623d06",
+    );
   });
 
-  it("is null when the folder cannot be listed at all", () => {
-    expect(
-      new TestsDigest(stubbed().ports).current(
-        RepositoryRoot.of(
-          join(makeTempDir("recognizer-tests-hash-"), "missing"),
-        ),
-        Repository.empty,
-      ),
-    ).toBeNull();
+  it("is unreadable, not a digest of no tests, when the folder cannot be listed at all", () => {
+    const digest = digestAt(
+      join(makeTempDir("recognizer-tests-hash-"), "missing"),
+    );
+
+    expect(digest.isUnreadable()).toBe(true);
+    expect(digest.value()).toBeNull();
   });
 });

@@ -113,11 +113,25 @@ export class SensorResultsTally {
           `not measured: ${one.sensor} did not measure ${one.part}: ${one.reason}\n`,
       ),
     ];
-    const freshness = new Freshness(repository, facts.tests);
+    const freshness = new Freshness(repository, facts.tests.value());
+    const unknown = facts.tests.notMeasuredReason();
+
+    if (unknown !== null) {
+      for (const one of facts.overlays) {
+        if (one.status === "read" && one.overlay.tests !== undefined) {
+          notices.push(`not measured: ${one.name} overlay: ${unknown}\n`);
+        }
+      }
+    }
+
     const coupling = new CouplingMetrics(
       this.inOrder(facts.overlays, registered),
       repository,
       (overlay) => {
+        if (unknown !== null && overlay.tests !== undefined) {
+          return false;
+        }
+
         const judged = freshness.of(overlay);
 
         return judged.valid && judged.outOfDate === 0;

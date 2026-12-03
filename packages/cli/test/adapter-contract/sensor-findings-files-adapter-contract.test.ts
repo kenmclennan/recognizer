@@ -97,7 +97,7 @@ function suite(title: string, make: () => World): void {
       ).toEqual([["alpha", true]]);
       expect([...stored.hiddenKeys]).toEqual([]);
       expect(stored.overlays).toEqual([]);
-      expect(stored.tests).toBeNull();
+      expect(stored.tests.kind).toBe("none");
       expect(said).toEqual([]);
     });
 

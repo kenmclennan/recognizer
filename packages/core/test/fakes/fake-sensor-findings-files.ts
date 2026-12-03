@@ -1,6 +1,8 @@
 import {
   CheckedFinding,
+  type Digest,
   FindingsFileReading,
+  Freshness,
   type GatheredFindings,
   PluginName,
   type Repository,
@@ -9,8 +11,8 @@ import {
   type SensorFindingsFiles,
   SensorResultsTally,
   type StoredSensorResults,
+  type TestHashes,
   TestsDigest,
-  type TestsDigestPorts,
 } from "../../src/index.js";
 import type { FakeFindingsRepository } from "./fake-findings-repository.js";
 
@@ -19,7 +21,10 @@ export class FakeSensorFindingsFiles implements SensorFindingsFiles {
 
   constructor(
     private readonly findings: FakeFindingsRepository,
-    private readonly tests: TestsDigestPorts,
+    private readonly tests: {
+      readonly testHashes: TestHashes;
+      readonly digest: Digest;
+    },
   ) {}
 
   gather(
@@ -30,11 +35,22 @@ export class FakeSensorFindingsFiles implements SensorFindingsFiles {
   ): StoredSensorResults {
     this.gathers.push({ root: root.value, allowed });
 
-    const digest = new TestsDigest(this.tests);
+    let tests: TestsDigest | undefined;
+    const testsDigest = (): TestsDigest => {
+      tests ??= TestsDigest.over(
+        this.tests.testHashes.read(root, repository.scannedHashes()),
+        this.tests.digest,
+      );
+
+      return tests;
+    };
     const builtIn = this.findings.builtInSensor();
     const reading = new FindingsFileReading(
       builtIn,
-      digest.freshnessFor(root, repository),
+      (measured) =>
+        measured.tests === undefined
+          ? new Freshness(repository)
+          : new Freshness(repository, testsDigest().value()),
       { skip: [], allowed },
     );
     const gathered: GatheredFindings[] = reading.outcomes(
@@ -71,8 +87,8 @@ export class FakeSensorFindingsFiles implements SensorFindingsFiles {
       ),
       overlays,
       tests: new SensorResultsTally().needsTests(overlays)
-        ? digest.current(root, repository)
-        : null,
+        ? testsDigest()
+        : TestsDigest.NONE,
     };
   }
 }

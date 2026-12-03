@@ -70,6 +70,7 @@ import { FakeSetupSurveys } from "./fake-setup-surveys.js";
 import { FakeSourceFiles } from "./fake-source-files.js";
 import { FakeStructureRepository } from "./fake-structure-repository.js";
 import { FakeSurveyPlugins } from "./fake-survey-plugins.js";
+import { FakeTestHashes } from "./fake-test-hashes.js";
 import { FakeTestReports } from "./fake-test-reports.js";
 import { FakeViewRepository } from "./fake-view-repository.js";
 import { FakeWindows } from "./fake-windows.js";
@@ -112,6 +113,7 @@ export interface Fakes {
   digest: FakeDigest;
   languages: FakePublishedLanguages;
   testReports: FakeTestReports;
+  testHashes: FakeTestHashes;
   changes: FakeChanges;
   views: FakeViewRepository;
   windows: FakeWindows;
@@ -159,6 +161,12 @@ export function createFakes(commit: string | null = "c0ffee"): Fakes {
   const digest = new FakeDigest();
   const languages = new FakePublishedLanguages(FIXTURE_LANGUAGES);
   const testReports = new FakeTestReports();
+  const testHashes = new FakeTestHashes({
+    source,
+    repositoryFiles,
+    testReports,
+    languages,
+  });
 
   sensors.findings = findings;
 
@@ -185,11 +193,8 @@ export function createFakes(commit: string | null = "c0ffee"): Fakes {
     structure,
     findings,
     sensorFindings: new FakeSensorFindingsFiles(findings, {
-      source,
-      repositoryFiles,
+      testHashes,
       digest,
-      testReports,
-      languages,
     }),
     policy: new FakePolicyRepository(),
     policyDocuments: new FakePolicyDocuments(),
@@ -206,6 +211,7 @@ export function createFakes(commit: string | null = "c0ffee"): Fakes {
     digest,
     languages,
     testReports,
+    testHashes,
     changes: new FakeChanges(),
     views: new FakeViewRepository(),
     windows: new FakeWindows(),
