@@ -1,7 +1,7 @@
 import { statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { compareWithBaseline, parseBaseline } from "./baseline.js";
+import { Baseline } from "./baseline.js";
 import { REPOSITORY } from "./fixture-tree.js";
 import { SCANNED_ROOTS, SENSOR_STRUCTURE } from "./source-tree.js";
 
@@ -10,25 +10,28 @@ const B = "packages/core/src/domain/b.ts: Date.now";
 
 describe("an architecture baseline", () => {
   it("an unlisted violation is reported", () => {
-    expect(
-      compareWithBaseline([A, B], { entries: [A], exclusions: [] }),
-    ).toEqual({ unlisted: [B], stale: [] });
+    expect(new Baseline([A], []).compare([A, B])).toEqual({
+      unlisted: [B],
+      stale: [],
+    });
   });
 
   it("a violation found more often than listed is reported", () => {
-    expect(
-      compareWithBaseline([A, A], { entries: [A], exclusions: [] }),
-    ).toEqual({ unlisted: [A], stale: [] });
+    expect(new Baseline([A], []).compare([A, A])).toEqual({
+      unlisted: [A],
+      stale: [],
+    });
   });
 
   it("a listed violation found less often is stale", () => {
-    expect(
-      compareWithBaseline([A], { entries: [A, A, B], exclusions: [] }),
-    ).toEqual({ unlisted: [], stale: [A, B] });
+    expect(new Baseline([A, A, B], []).compare([A])).toEqual({
+      unlisted: [],
+      stale: [A, B],
+    });
   });
 
   it("a permanent exclusion hides matching violations and is not an entry", () => {
-    const baseline = parseBaseline(
+    const baseline = Baseline.parse(
       [
         A,
         "# Permanent exclusions",
@@ -39,15 +42,39 @@ describe("an architecture baseline", () => {
     );
 
     expect(baseline.entries).toEqual([A]);
-    expect(compareWithBaseline([A, B, B], baseline)).toEqual({
+    expect(baseline.compare([A, B, B])).toEqual({
       unlisted: [],
       stale: [],
     });
   });
 
+  it("a permanent exclusion that matches no violation is stale", () => {
+    const baseline = Baseline.parse(
+      [
+        "# Permanent exclusions",
+        "packages/core/src/domain/b.ts:|the home of the clock",
+        "packages/cli/src/bin.ts:|the CLI's bin entry point",
+      ].join("\n"),
+    );
+
+    expect(baseline.compare([B])).toEqual({
+      unlisted: [],
+      stale: ["packages/cli/src/bin.ts:|the CLI's bin entry point"],
+    });
+  });
+
+  it.each([A, `${A}|`, `${A}|   `])(
+    "refuses a permanent exclusion without a reason: %s",
+    (line) => {
+      expect(() =>
+        Baseline.parse(["# Permanent exclusions", line].join("\n")),
+      ).toThrow(`a permanent exclusion must carry a '|reason'`);
+    },
+  );
+
   it("reads entries before the exclusions marker and prefix|reason after it", () => {
     expect(
-      parseBaseline(
+      Baseline.parse(
         [
           "# a comment",
           A,

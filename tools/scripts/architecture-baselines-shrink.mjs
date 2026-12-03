@@ -5,8 +5,6 @@ import { fileURLToPath } from "node:url";
 
 const REPOSITORY = fileURLToPath(new URL("../..", import.meta.url));
 
-const EXCLUSIONS_MARKER = "# Permanent exclusions";
-
 const PER_FILE_COUNT = /^\S+: (\d+)$/;
 
 function weight(line) {
@@ -16,11 +14,10 @@ function weight(line) {
 }
 
 function entryLines(text) {
-  const lines = text.split("\n").map((line) => line.trim());
-  const marker = lines.indexOf(EXCLUSIONS_MARKER);
-  const entries = marker === -1 ? lines : lines.slice(0, marker);
-
-  return entries.filter((line) => line !== "" && !line.startsWith("#"));
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "" && !line.startsWith("#"));
 }
 
 export function entryCount(text) {

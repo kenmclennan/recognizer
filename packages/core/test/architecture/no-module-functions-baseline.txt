@@ -1,6 +1,3 @@
-
-# Permanent exclusions
-# violation prefix|reason
 packages/app/src/agent-line.ts: agentLineOf
 packages/app/src/agent-line.ts: backLabel
 packages/app/src/agent-line.ts: forwardLabel
@@ -243,7 +240,6 @@ packages/app/src/inspector-view.ts: tokenNodes
 packages/app/src/layout-source.ts: createLayoutSource
 packages/app/src/layout-source.ts: layoutOnMainThread
 packages/app/src/layout-source.ts: startLayoutWorker
-packages/app/src/layout.worker.ts:|the ELK layout web worker's entry point
 packages/app/src/legend-view.ts: buildLegendView
 packages/app/src/legend-view.ts: memberRows
 packages/app/src/legend-view.ts: swatch
@@ -255,7 +251,6 @@ packages/app/src/look-page.ts: collectFacts
 packages/app/src/look-page.ts: here
 packages/app/src/look-page.ts: lookRun
 packages/app/src/look-page.ts: openBrowser
-packages/app/src/main.ts:|the app's entry point and composition root
 packages/app/src/member-mark-view.ts: bandNode
 packages/app/src/member-mark-view.ts: iconNode
 packages/app/src/member-mark-view.ts: legendMemberRow
@@ -851,7 +846,6 @@ packages/cli/src/awake-clock.ts: systemAwakeClock
 packages/cli/src/baseline-document.ts: hasExactKeys
 packages/cli/src/baseline-document.ts: parseBaseline
 packages/cli/src/baseline-document.ts: serialiseBaseline
-packages/cli/src/bin.ts:|the CLI's bin entry point
 packages/cli/src/check-command.ts: analysisReport
 packages/cli/src/check-command.ts: executeCheck
 packages/cli/src/check-command.ts: executeRepository
@@ -1078,8 +1072,6 @@ packages/cli/src/serve/estimate-ops.ts: estimateRequestOf
 packages/cli/src/serve/estimate-ops.ts: numbersOf
 packages/cli/src/serve/estimate-ops.ts: readEstimate
 packages/cli/src/serve/estimate-ops.ts: recordOf
-packages/cli/src/serve/front-worker.ts:|a worker thread's entry point in the service
-packages/cli/src/serve/history-worker.ts:|a worker thread's entry point in the service
 packages/cli/src/serve/inputs-ops.ts: parsed
 packages/cli/src/serve/inputs-ops.ts: problemOf
 packages/cli/src/serve/inputs-ops.ts: readBaseline
@@ -1250,3 +1242,6 @@ packages/core/src/domain/principles.ts: principleOf
 packages/core/src/domain/sealed-hierarchy.ts: sealedGroups
 packages/core/src/domain/strong-components.ts: strongComponents
 packages/core/src/domain/structure-settings.ts: describeSettings
+# Permanent exclusions
+# violation prefix|reason
+packages/cli/src/serve/front-worker.ts:|a worker thread's entry point in the service
