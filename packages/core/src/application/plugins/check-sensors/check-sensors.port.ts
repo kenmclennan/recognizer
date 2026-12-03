@@ -1,4 +1,3 @@
-import type { ManifestCommandReader } from "../../../domain/plugins/installed-sensors.value-object.js";
 import type {
   CheckableSensor,
   CheckOptions,
@@ -11,6 +10,5 @@ export interface CheckSensors {
     root: RepositoryRoot,
     sensors: readonly CheckableSensor[],
     options: CheckOptions,
-    read?: ManifestCommandReader,
   ): SensorReport[];
 }

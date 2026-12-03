@@ -154,7 +154,7 @@ export function prepareCall(
   const reader = new PluginEventReader(
     documentValidators,
     () => io.awake(),
-    onEvent === undefined ? undefined : (event) => onEvent(name, event),
+    onEvent === undefined ? () => {} : (event) => onEvent(name, event),
   );
 
   return {

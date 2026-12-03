@@ -57,10 +57,10 @@ export interface DescribeModulesRequest {
   readonly concurrentRuns: number;
   readonly prices?: Prices;
   readonly confirm: (projection: DescribeProjection) => Promise<boolean>;
-  readonly onProjection?: (projection: DescribeProjection) => void;
-  readonly onStart?: (total: number) => void;
-  readonly onEntry?: (entry: RunEntry) => void;
-  readonly onEvent?: (name: string, event: PluginProgress) => void;
+  readonly onProjection: (projection: DescribeProjection) => void;
+  readonly onStart: (total: number) => void;
+  readonly onEntry: (entry: RunEntry) => void;
+  readonly onEvent: (name: string, event: PluginProgress) => void;
   readonly say: Say;
 }
 

@@ -155,6 +155,8 @@ async function runDescribe(loaded: Loaded, io: Io): Promise<number> {
         io.stdout(`described ${entry.name}\n`);
       }
     },
+    onStart: () => {},
+    onEvent: () => {},
   });
 
   if (loaded.json) {

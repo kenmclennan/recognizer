@@ -285,6 +285,8 @@ export function composeApp(
   const awakeClock = new TimerAwakeClock<number>({
     read: () => performance.now(),
     setTimer: (fn, ms) => globalThis.setTimeout(fn, ms) as unknown as number,
+    setBeatTimer: (fn, ms) =>
+      globalThis.setTimeout(fn, ms) as unknown as number,
     clearTimer: (timer) => globalThis.clearTimeout(timer),
   });
 

@@ -83,7 +83,10 @@ export class DescribingWorld {
       concurrentRuns: 1,
       prices: PRICES,
       confirm: async () => true,
+      onProjection: () => {},
+      onStart: () => {},
       onEntry: (entry) => this.entries.push(entry),
+      onEvent: () => {},
       say: (_stream, text) => this.said.push(text),
       ...over,
     };

@@ -336,18 +336,20 @@ describe("the call limit", () => {
     let wall = 1_000_000;
     let nextId = 1;
     const pending = new Map<number, { at: number; fn: () => void }>();
+    const schedule = (fn: () => void, ms: number) => {
+      const id = nextId++;
+
+      pending.set(id, { at: wall + ms, fn });
+
+      return id;
+    };
     const clock = new TimerAwakeClock<number>({
       read: () => wall,
-      setTimer: (fn, ms) => {
-        const id = nextId++;
-
-        pending.set(id, { at: wall + ms, fn });
-
-        return id;
-      },
+      setTimer: schedule,
       clearTimer: (id) => {
         pending.delete(id);
       },
+      setBeatTimer: schedule,
     });
     const advance = (ms: number) => {
       wall += ms;

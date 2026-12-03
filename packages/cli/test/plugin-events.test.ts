@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { documentValidators } from "./support/index.js";
 
 const createEventReader = (
-  onEvent?: (event: PluginEvent) => void,
+  onEvent: (event: PluginEvent) => void = () => {},
   now: () => number = () => 0,
 ) => new PluginEventReader(documentValidators, now, onEvent);
 const parseEventLine = (text: string) =>

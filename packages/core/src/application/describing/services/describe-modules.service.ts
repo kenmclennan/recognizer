@@ -96,12 +96,12 @@ export class DescribeModulesService {
         request.values,
       );
 
-      request.onProjection?.(projection);
+      request.onProjection(projection);
 
       const approved = await request.confirm(projection);
       const selected = approved ? candidates : [];
 
-      request.onStart?.(selected.length);
+      request.onStart(selected.length);
 
       const described: string[] = [];
       const failed: { module: string; reason: string }[] = [];
@@ -149,7 +149,7 @@ export class DescribeModulesService {
           }
         }
 
-        request.onEntry?.(
+        request.onEntry(
           TimedEntry.of(subject.id, {
             command: filled,
             status: result.started ? result.status : null,
@@ -173,7 +173,7 @@ export class DescribeModulesService {
         );
         const began = clock.awake();
         const call = session.start(filled, (name, event) =>
-          request.onEvent?.(name, event),
+          request.onEvent(name, event),
         );
 
         running.add(call);
@@ -200,7 +200,7 @@ export class DescribeModulesService {
 
             if (subject.hash === null) {
               fail(subject.id, "source could not be read");
-              request.onEntry?.(
+              request.onEntry(
                 TimedEntry.of(subject.id, {
                   command: [],
                   status: null,

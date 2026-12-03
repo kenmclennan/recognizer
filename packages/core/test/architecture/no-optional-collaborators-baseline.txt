@@ -1,12 +1,1 @@
 packages/app/src/rescanner.ts: RescanPorts now is optional: () => number
-packages/core/src/application/configuration/apply-setup/apply-setup.port.ts: ApplySetupInput onEntry is optional: (entry: SetupEntry) => void
-packages/core/src/application/configuration/apply-setup/apply-setup.port.ts: ApplySetupInput stop is optional: SetupStop
-packages/core/src/application/configuration/try-setup/try-setup.port.ts: TrySetupInput stop is optional: SetupStop
-packages/core/src/application/plugins/check-sensors/check-sensors.port.ts: CheckSensors.check read is optional: ManifestCommandReader
-packages/core/src/domain/describing/describe-files.value-object.ts: DescribeModulesRequest onEntry is optional: (entry: RunEntry) => void
-packages/core/src/domain/describing/describe-files.value-object.ts: DescribeModulesRequest onEvent is optional: (name: string, event: PluginProgress) => void
-packages/core/src/domain/describing/describe-files.value-object.ts: DescribeModulesRequest onProjection is optional: (projection: DescribeProjection) => void
-packages/core/src/domain/describing/describe-files.value-object.ts: DescribeModulesRequest onStart is optional: (total: number) => void
-packages/core/src/domain/plugins/plugin-event-reader.entity.ts: PluginEventReader constructor onEvent is optional: (event: PluginEvent) => void
-packages/core/src/domain/plugins/programs.port.ts: Programs.start options is optional: ProgramStartOptions
-packages/core/src/domain/run/awake-clock.value-object.ts: AwakeClockOptions setBeatTimer is optional: (fn: () => void, ms: number) => Timer
