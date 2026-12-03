@@ -49,7 +49,12 @@ export class SensorsAdapter implements Sensors, Analysis {
     sensors: readonly SensorProgram[],
     limits: PluginLimits,
   ): SensorReport[] {
-    return new CheckSensorsUseCase(manifestPorts(this.io)).check(
+    const ports = manifestPorts(this.io);
+
+    return new CheckSensorsUseCase({
+      ...ports,
+      commands: ports.programs,
+    }).check(
       root,
       [...sensors],
       {},

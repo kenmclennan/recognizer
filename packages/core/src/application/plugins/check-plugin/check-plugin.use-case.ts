@@ -4,7 +4,6 @@ import type {
   PluginCheckReport,
 } from "../../../domain/plugins/plugin-check.value-object.js";
 import type { Manifest } from "../../../domain/plugins/plugin-manifest.value-object.js";
-import { ManifestReaderService } from "../../services/manifest-reader.service.js";
 import {
   type PluginVerbCheckPorts,
   PluginVerbChecksService,
@@ -27,7 +26,10 @@ export class CheckPluginUseCase implements CheckPlugin {
     let manifest: Manifest | null = null;
 
     try {
-      const run = new ManifestReaderService(this.ports).run(command, directory);
+      const run = this.ports.commands.manifest(
+        [command, "manifest"],
+        directory,
+      );
       const leftovers = sandbox.readDir(directory).map((entry) => entry.name);
       const read = validators.parse(run.stdout);
       const parsed = run.started && run.status === 0 && read.parsed;

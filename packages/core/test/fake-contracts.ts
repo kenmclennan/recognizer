@@ -169,6 +169,33 @@ export const FAKE_CONTRACTS: FakeContract[] = [
       "packages/cli/test/adapter-contract/io-real.test.ts",
     ],
   },
+  {
+    fake: "packages/core/test/fakes/fake-plugin-commands.ts",
+    fakeName: "FakePluginCommands",
+    adapter: "packages/cli/src/adapters/plugins/programs-adapter.ts",
+    adapterName: "ProgramsAdapter",
+    proofs: [
+      "packages/cli/test/adapter-contract/programs-adapter-plugin-commands-contract.test.ts",
+    ],
+  },
+  {
+    fake: "packages/core/test/fakes/fake-plugin-programs.ts",
+    fakeName: "FakePluginPrograms",
+    adapter: "packages/cli/src/adapters/plugins/programs-adapter.ts",
+    adapterName: "ProgramsAdapter",
+    proofs: [
+      "packages/cli/test/adapter-contract/programs-adapter-plugin-programs-contract.test.ts",
+    ],
+  },
+  {
+    fake: "packages/core/test/fakes/fake-sample-repositories.ts",
+    fakeName: "FakeSampleRepositories",
+    adapter: "packages/cli/src/adapters/plugins/programs-adapter.ts",
+    adapterName: "ProgramsAdapter",
+    proofs: [
+      "packages/cli/test/adapter-contract/programs-adapter-sample-repositories-contract.test.ts",
+    ],
+  },
 ];
 
 export const FAKE_DIRECTORIES = [

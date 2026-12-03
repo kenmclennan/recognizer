@@ -158,11 +158,14 @@ describe("fake contracts", () => {
       "fake-scan-ticks.ts",
       "fake-config-schema.ts",
       "fake-io.ts",
+      "fake-plugin-commands.ts",
+      "fake-plugin-programs.ts",
+      "fake-sample-repositories.ts",
     ]);
     expect(report.baselined.length).toBe(40);
     expect(report.baselined.length + report.registered.length).toBe(
       report.found.length,
     );
-    expect(report.found.length).toBe(58);
+    expect(report.found.length).toBe(61);
   });
 });

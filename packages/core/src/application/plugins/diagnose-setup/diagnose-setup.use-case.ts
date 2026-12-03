@@ -14,10 +14,7 @@ import type {
   PluginFact,
   PluginSpec,
 } from "../../../domain/plugins/plugin-diagnosis.value-object.js";
-import {
-  MANIFEST_TIMEOUT_MS,
-  type ManifestRead,
-} from "../../../domain/plugins/plugin-manifest.value-object.js";
+import type { ManifestRead } from "../../../domain/plugins/plugin-manifest.value-object.js";
 import type { PluginPorts } from "../../../domain/plugins/plugin-ports.port.js";
 import { PluginProgram } from "../../../domain/plugins/plugin-program.value-object.js";
 import { PluginProtocol } from "../../../domain/plugins/plugin-protocol.value-object.js";
@@ -32,7 +29,12 @@ import type { DiagnoseSetup } from "./diagnose-setup.port.js";
 
 export type DiagnoseSetupPorts = Pick<
   PluginPorts,
-  "programs" | "validators" | "repository" | "registrations"
+  | "programs"
+  | "commands"
+  | "located"
+  | "validators"
+  | "repository"
+  | "registrations"
 >;
 
 type ManifestProbe =
@@ -86,10 +88,7 @@ export class DiagnoseSetupUseCase implements DiagnoseSetup {
 
   private manifestOf(root: RepositoryRoot, spec: PluginSpec): ManifestProbe {
     const words = this.filled(spec.manifest ?? [], root);
-    const [program, ...rest] = words as [string, ...string[]];
-    const run = this.ports.programs.run(program, rest, {
-      timeoutMs: MANIFEST_TIMEOUT_MS,
-    });
+    const run = this.ports.commands.manifest(words);
 
     if (!run.started) {
       return { status: "missing" };
@@ -135,7 +134,7 @@ export class DiagnoseSetupUseCase implements DiagnoseSetup {
           : spec.kind === "sensor"
             ? this.sensorGaps(root, spec, suites, read)
             : new DescriberCheckService((program, args, cwd) =>
-                this.ports.programs.run(program, args, { cwd }),
+                this.ports.commands.check([program, ...args], { cwd }),
               ).gaps(root, this.filled(spec.command, root)),
       },
     };
@@ -187,9 +186,7 @@ export class DiagnoseSetupUseCase implements DiagnoseSetup {
     );
     const found: DoctorFacts["unregisteredPrograms"] = [];
 
-    for (const entry of this.ports.programs.listOnPath(
-      PluginProgram.prefixes(),
-    )) {
+    for (const entry of this.ports.located.onPath(PluginProgram.prefixes())) {
       const program = PluginProgram.named(entry.name);
 
       if (program === null || registered.has(entry.name)) {

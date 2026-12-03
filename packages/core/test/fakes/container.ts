@@ -32,6 +32,8 @@ import { FakeGrammarRules } from "./fake-grammar-rules.js";
 import { FakeKeyOwners } from "./fake-key-owners.js";
 import { FakeKeyedText } from "./fake-keyed-text.js";
 import { FakeParsing } from "./fake-parsing.js";
+import { FakePluginCommands } from "./fake-plugin-commands.js";
+import { FakePluginPrograms } from "./fake-plugin-programs.js";
 import { FakePluginRegistrations } from "./fake-plugin-registrations.js";
 import { FakePluginTemplates } from "./fake-plugin-templates.js";
 import { FakePolicyRepository } from "./fake-policy-repository.js";
@@ -46,6 +48,7 @@ import { FakeRepositoryChecks } from "./fake-repository-checks.js";
 import { FakeRepositoryFiles } from "./fake-repository-files.js";
 import { FakeResponsibilitiesRepository } from "./fake-responsibilities-repository.js";
 import { FakeRunLogRepository } from "./fake-run-log-repository.js";
+import { FakeSampleRepositories } from "./fake-sample-repositories.js";
 import { FakeScanCache } from "./fake-scan-cache.js";
 import { FakeScanLock } from "./fake-scan-lock.js";
 import { FakeScanStaging } from "./fake-scan-staging.js";
@@ -107,6 +110,9 @@ export interface Fakes {
   views: FakeViewRepository;
   windows: FakeWindows;
   programs: FakePrograms;
+  pluginCommands: FakePluginCommands;
+  pluginPrograms: FakePluginPrograms;
+  sampleRepositories: FakeSampleRepositories;
   documentValidators: FakeDocumentValidators;
   checkSandbox: FakeCheckSandbox;
   pluginRegistrations: FakePluginRegistrations;
@@ -136,6 +142,7 @@ export function createFakes(commit: string | null = "c0ffee"): Fakes {
   const setupFiles = new FakeSetupFiles();
   const pluginRegistrations = new FakePluginRegistrations();
   const scratch = new FakeScratch();
+  const programs = new FakePrograms();
 
   sensors.findings = findings;
 
@@ -180,7 +187,10 @@ export function createFakes(commit: string | null = "c0ffee"): Fakes {
     changes: new FakeChanges(),
     views: new FakeViewRepository(),
     windows: new FakeWindows(),
-    programs: new FakePrograms(),
+    programs,
+    pluginCommands: new FakePluginCommands(programs),
+    pluginPrograms: new FakePluginPrograms(programs),
+    sampleRepositories: new FakeSampleRepositories(),
     documentValidators: new FakeDocumentValidators(),
     checkSandbox: new FakeCheckSandbox(),
     pluginRegistrations,
@@ -209,6 +219,9 @@ export function portsOf(fakes: Fakes): ScanPorts {
     views,
     windows,
     programs,
+    pluginCommands,
+    pluginPrograms,
+    sampleRepositories,
     documentValidators,
     checkSandbox,
     pluginRegistrations,
@@ -257,6 +270,9 @@ export function repositoryStateDependenciesOf(
 export function pluginPortsOf(fakes: Fakes): PluginPorts {
   return {
     programs: fakes.programs,
+    commands: fakes.pluginCommands,
+    located: fakes.pluginPrograms,
+    samples: fakes.sampleRepositories,
     validators: fakes.documentValidators,
     sandbox: fakes.checkSandbox,
     registrations: fakes.pluginRegistrations,
