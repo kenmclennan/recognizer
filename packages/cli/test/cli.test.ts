@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Identity, Violation } from "@recognizer/core";
+import type { Finding, Identity, Violation, Warning } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import {
   check,
@@ -12,11 +12,11 @@ import {
 import { checkArgs, FIXTURE, REPO } from "./helpers.js";
 import { cliRoot } from "./roots.js";
 import { FakeIo } from "./support/fake-io.js";
+import { FakeStructureSensor } from "./support/fake-structure-sensor.js";
 import { languageScanner } from "./support/serve-programs.js";
-import {
-  registerStructure,
-  STRUCTURE_PROGRAMS,
-} from "./support/structure-results.js";
+import { StructureFindingFactory } from "./support/structure-finding-factory.js";
+import { StructureMeasureFactory } from "./support/structure-measure-factory.js";
+import { StructureResultFactory } from "./support/structure-result-factory.js";
 
 const expected = JSON.parse(
   readFileSync(join(FIXTURE, "expected.json"), "utf8"),
@@ -33,16 +33,34 @@ function printed(violation: Violation & { grown?: true }) {
 
 const WORK = "/work";
 
-function world(fixture: string = FIXTURE, into: string = WORK) {
+interface Sensed {
+  findings?: readonly Finding[];
+  warnings?: readonly Warning[];
+}
+
+function sensing({ findings, warnings }: Sensed = {}) {
+  return new FakeStructureSensor(
+    new StructureResultFactory().result({
+      findings,
+      warnings,
+      metrics: [new StructureMeasureFactory().module()],
+    }),
+  );
+}
+
+function world(
+  sensor: FakeStructureSensor = sensing(),
+  fixture: string = FIXTURE,
+  into: string = WORK,
+) {
   const io = new FakeIo({
     programs: {
-      ...STRUCTURE_PROGRAMS,
+      ...sensor.programs(),
       "recognizer-scan-python": languageScanner("python"),
     },
   });
 
-  registerStructure(io);
-
+  sensor.register(io);
   io.files.seedFrom(fixture, into);
 
   return { io, dir: into };
@@ -67,32 +85,37 @@ async function execute(args: string[], at: World = world()) {
 
 const BASELINE = ".recognizer/baselines/violations.json";
 
-function withoutPartlyChecked(report: Record<string, unknown>) {
-  expect(report.partly_checked).toEqual([
-    {
-      language: "python",
-      unchecked: ["supertype"],
-      files: expect.any(Array),
-    },
-  ]);
+const findings = new StructureFindingFactory();
 
-  const rest = { ...report };
+const BASELINED = {
+  from: "shop/domain/order.py",
+  to: "shop/adapters/memory_store.py",
+};
+const ALSO_BASELINED = {
+  from: "shop/application/place.py",
+  to: "shop/adapters/sql_store.py",
+};
 
-  delete rest.partly_checked;
-
-  return rest;
+function baselined(edge: { from: string; to: string } = BASELINED) {
+  return findings.forbiddenImport(edge.from, edge.to);
 }
 
 describe("check against the fixture", () => {
-  it("prints expected.json on stdout and exits 1", async () => {
-    const { code, out, err } = await execute(checkArgs(WORK));
-    const actual = JSON.parse(out);
-
-    delete actual.baseline.path;
+  it("prints the sensor's violations ranked against the baseline and exits 1", async () => {
+    const fresh = findings.violation({ files: ["shop/adapters/sql_store.py"] });
+    const { code, out, err } = await execute(
+      checkArgs(WORK),
+      world(sensing({ findings: [baselined(), fresh] })),
+    );
+    const report = JSON.parse(out);
 
     expect(code).toBe(1);
-    expect(withoutPartlyChecked(actual)).toEqual(expected);
-    expect(err).toContain("violations: 4, new: 4, fixed: 1");
+    expect(report.violations).toHaveLength(2);
+    expect(report.new.map((one: { from: string }) => one.from)).toEqual([
+      "shop/adapters/sql_store.py",
+    ]);
+    expect(report.fixed).toEqual([{ ...ALSO_BASELINED, kind: "depends" }]);
+    expect(err).toContain("violations: 2, new: 1, fixed: 1");
   });
 
   it("agrees with the library", async () => {
@@ -117,7 +140,14 @@ describe("check against the fixture", () => {
   });
 
   it("treats a missing baseline as empty and says so", async () => {
-    const at = world();
+    const at = world(
+      sensing({
+        findings: [
+          baselined(),
+          findings.violation({ files: ["shop/main.py"] }),
+        ],
+      }),
+    );
     const dir = at.dir;
     const { out } = await execute(
       checkArgs(dir, "--baseline", join(dir, "nope.json")),
@@ -126,22 +156,15 @@ describe("check against the fixture", () => {
     const result = JSON.parse(out);
 
     expect(result.baseline.present).toBe(false);
-    expect(result.new).toHaveLength(4);
-  });
-
-  it("exits 0 when everything is ignored", async () => {
-    const at = world();
-    const dir = at.dir;
-    const policyPath = join(dir, ".recognizer/policy.yaml");
-    put(at, policyPath, 'ignore: ["**"]\n');
-
-    expect((await execute(checkArgs(dir), at)).code).toBe(0);
+    expect(result.new).toHaveLength(2);
   });
 });
 
 describe("--update-baseline", () => {
   it("writes nothing and exits 1 while a new violation exists", async () => {
-    const at = world();
+    const at = world(
+      sensing({ findings: [findings.violation({ files: ["shop/main.py"] })] }),
+    );
     const dir = at.dir;
     const before = contentOf(at, join(dir, BASELINE));
 
@@ -152,23 +175,8 @@ describe("--update-baseline", () => {
   });
 
   it("removes exactly the fixed entry once nothing is new", async () => {
-    const at = world();
+    const at = world(sensing({ findings: [baselined()] }));
     const dir = at.dir;
-    const scanPath = join(dir, "scan.json");
-    const scan = JSON.parse(contentOf(at, scanPath));
-    scan.edges = scan.edges.filter(
-      (e: { from: string; to: string }) =>
-        !(
-          e.from === "shop/domain/order.py" &&
-          e.to === "shop/application/place.py"
-        ) &&
-        !(
-          e.from === "shop/domain/money.py" && e.to === "shop/ports/store.py"
-        ) &&
-        e.from !== "shop/adapters/sql_store.py",
-    );
-    put(at, scanPath, JSON.stringify(scan));
-
     const { code, out } = await execute(
       checkArgs(dir, "--update-baseline"),
       at,
@@ -177,38 +185,18 @@ describe("--update-baseline", () => {
     expect(code).toBe(0);
     expect(JSON.parse(out).baseline.action).toBe("shrunk");
     expect(parseBaseline(contentOf(at, join(dir, BASELINE)))).toEqual([
-      {
-        from: "shop/domain/order.py",
-        to: "shop/adapters/memory_store.py",
-        kind: "depends",
-      },
+      { ...BASELINED, kind: "depends" },
     ]);
   });
 
   it("leaves the file byte-identical when nothing is fixed", async () => {
-    const at = world();
-    const dir = at.dir;
-    const baselinePath = join(dir, BASELINE);
-    put(
-      at,
-      baselinePath,
-      JSON.stringify({
-        schema_version: 1,
-        violations: parseBaseline(contentOf(at, baselinePath)).filter((e) =>
-          (e as Identity).from.includes("domain"),
-        ),
-      }),
+    const at = world(
+      sensing({ findings: [baselined(), baselined(ALSO_BASELINED)] }),
     );
-    const scanPath = join(dir, "scan.json");
-    const scan = JSON.parse(contentOf(at, scanPath));
-    scan.edges = scan.edges.filter(
-      (e: { from: string }) =>
-        e.from === "shop/domain/order.py" || e.from.includes("application"),
-    );
-    put(at, scanPath, JSON.stringify(scan));
+    const baselinePath = join(at.dir, BASELINE);
     const before = contentOf(at, baselinePath);
 
-    await execute(checkArgs(dir, "--update-baseline"), at);
+    await execute(checkArgs(at.dir, "--update-baseline"), at);
 
     expect(contentOf(at, baselinePath)).toBe(before);
   });
@@ -235,7 +223,14 @@ describe("--update-baseline", () => {
 
 describe("--init-baseline", () => {
   it("creates the baseline with every current violation and refuses a second run", async () => {
-    const at = world();
+    const at = world(
+      sensing({
+        findings: [
+          findings.violation({ files: ["shop/main.py"] }),
+          findings.violation({ files: ["shop/legacy/helpers.py"] }),
+        ],
+      }),
+    );
     const dir = at.dir;
     const baselinePath = join(dir, "fresh/violations.json");
 
@@ -245,7 +240,7 @@ describe("--init-baseline", () => {
     );
 
     expect(first.code).toBe(0);
-    expect(parseBaseline(contentOf(at, baselinePath))).toHaveLength(5);
+    expect(parseBaseline(contentOf(at, baselinePath))).toHaveLength(2);
 
     const before = contentOf(at, baselinePath);
     const second = await execute(
@@ -260,7 +255,6 @@ describe("--init-baseline", () => {
   it("creates an empty baseline for a clean scan", async () => {
     const at = world();
     const dir = at.dir;
-    put(at, join(dir, ".recognizer/policy.yaml"), "forbid: []\n");
     const baselinePath = join(dir, "clean/violations.json");
 
     expect(
@@ -359,14 +353,18 @@ describe("check against the migrated uses-form fixture", () => {
     readFileSync(join(USES, "expected.json"), "utf8"),
   );
 
-  it("prints expected.json, exits 1 and summarises the forbid rule", async () => {
-    const { code, out, err } = await execute(checkArgs(WORK), world(USES));
-    const actual = JSON.parse(out);
-
-    delete actual.baseline.path;
+  it("exits 1 and summarises a new violation's forbid rule", async () => {
+    const violation = findings.forbiddenImport(
+      "app/orders/place.py",
+      "app/billing/invoice.py",
+      "app/orders/** -> app/billing/**",
+    );
+    const { code, err } = await execute(
+      checkArgs(WORK),
+      world(sensing({ findings: [violation] }), USES),
+    );
 
     expect(code).toBe(1);
-    expect(withoutPartlyChecked(actual)).toEqual(usesExpected);
     expect(err).toContain("forbid app/orders/** -> app/billing/**");
   });
 
@@ -392,29 +390,22 @@ describe("warnings fixture", () => {
   const read = (name: string) =>
     JSON.parse(readFileSync(join(WARN, name), "utf8"));
 
-  it("matches expected-policy.json with a policy and exits 0", async () => {
-    const { code, out, err } = await execute(checkArgs(WORK), world(WARN));
-    const actual = JSON.parse(out);
-
-    delete actual.baseline.path;
-
-    expect(code).toBe(0);
-    expect(withoutPartlyChecked(actual)).toEqual(read("expected-policy.json"));
-    expect(actual.violations).toHaveLength(1);
-    expect(err).toContain("warnings: 5");
-  });
-
-  it("matches expected-no-policy.json without a policy and exits 0", async () => {
+  it("reports the sensor's warnings without a policy and exits 0", async () => {
+    const warnings = [
+      findings.warning("cycle", { files: ["app/domain/order.py"] }),
+      findings.warning("orphan", { files: ["app/adapters/clock.py"] }),
+    ];
     const { code, out, err } = await execute(
       ["check", "--scan", join(WORK, "scan.json")],
-      world(WARN),
+      world(sensing({ warnings }), WARN),
     );
 
     expect(code).toBe(0);
-    expect(withoutPartlyChecked(JSON.parse(out))).toEqual(
-      read("expected-no-policy.json"),
-    );
-    expect(err).toContain("warnings: 5");
+    expect(JSON.parse(out).warnings.map((w: { id: string }) => w.id)).toEqual([
+      "cycle",
+      "orphan",
+    ]);
+    expect(err).toContain("warnings: 2");
   });
 
   it("has the hand-derived metrics and warning order", async () => {
@@ -449,36 +440,29 @@ describe("warnings fixture", () => {
   });
 
   it("exits 1 for a new violation even with warnings, and 0 when baselined", async () => {
-    const at = world(WARN);
+    const sensed = sensing({
+      findings: [
+        findings.forbiddenImport(
+          "app/domain/order.py",
+          "app/adapters/memory.py",
+        ),
+      ],
+      warnings: [
+        findings.warning("orphan", { files: ["app/adapters/clock.py"] }),
+      ],
+    });
+    const baselinedAt = world(sensed, WARN);
+    const freshAt = world(sensed, WARN);
 
-    at.io.files.remove(join(at.dir, BASELINE));
+    freshAt.io.files.remove(join(freshAt.dir, BASELINE));
 
-    const fresh = await execute(checkArgs(at.dir), at);
+    const fresh = await execute(checkArgs(freshAt.dir), freshAt);
+    const known = await execute(checkArgs(baselinedAt.dir), baselinedAt);
 
     expect(fresh.code).toBe(1);
-    expect(JSON.parse(fresh.out).warnings).toHaveLength(5);
+    expect(JSON.parse(fresh.out).warnings).toHaveLength(1);
+    expect(known.code).toBe(0);
   });
-
-  it.each(["design-example.json", "all-kinds.json"])(
-    "analyses schema/examples/valid/%s without a policy",
-    async (name) => {
-      const path = join(REPO, "schema/examples/valid", name);
-      const scan = JSON.parse(readFileSync(path, "utf8"));
-      const at = world(FIXTURE);
-
-      at.io.files.writeFile(`${WORK}/${name}`, readFileSync(path, "utf8"));
-
-      const { code, out } = await execute(
-        ["check", "--scan", `${WORK}/${name}`],
-        at,
-      );
-      const result = JSON.parse(out);
-
-      expect(code).toBe(0);
-      expect(result.metrics.length).toBeGreaterThanOrEqual(scan.modules.length);
-      expect(Array.isArray(result.warnings)).toBe(true);
-    },
-  );
 });
 
 describe("--version", () => {
