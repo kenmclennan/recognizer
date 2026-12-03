@@ -5,7 +5,7 @@ import type { RepositoryRoot } from "../../../domain/shared/repository-root.valu
 import type { GuideSensor, SensorGuide } from "./guide-sensor.port.js";
 
 export class GuideSensorUseCase implements GuideSensor {
-  constructor(private readonly ports: Pick<PluginPorts, "programs">) {}
+  constructor(private readonly ports: Pick<PluginPorts, "commands">) {}
 
   guide(root: RepositoryRoot, fields: CheckableSensor): SensorGuide {
     const sensor = new Sensor(fields);
@@ -14,8 +14,10 @@ export class GuideSensorUseCase implements GuideSensor {
       return { text: "" };
     }
 
-    const [program, ...rest] = sensor.guideArguments() as [string, ...string[]];
-    const result = this.ports.programs.run(program, rest, { cwd: root.value });
+    const result = this.ports.commands.guide(
+      sensor.guideArguments(),
+      root.value,
+    );
 
     if (!result.started) {
       return { failure: sensor.command.notInstalled() };

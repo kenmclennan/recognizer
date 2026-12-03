@@ -11,7 +11,7 @@ import type {
 
 export type RegisterPluginPorts = Pick<
   PluginPorts,
-  "programs" | "validators" | "registrations"
+  "programs" | "located" | "validators" | "registrations"
 >;
 
 export class RegisterPluginUseCase implements RegisterPlugin {
@@ -89,7 +89,7 @@ export class RegisterPluginUseCase implements RegisterPlugin {
       return program;
     }
 
-    const found = this.ports.programs.find(program);
+    const found = this.ports.located.locate(program);
 
     if (found === null) {
       throw new InvalidRequest([`${program} was not found on PATH`]);

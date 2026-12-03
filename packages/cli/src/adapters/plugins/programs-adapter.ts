@@ -1,15 +1,28 @@
 import {
   joinPath,
+  MANIFEST_TIMEOUT_MS,
+  type PluginCommands,
+  type PluginPrograms,
   type ProgramOnPath,
   type ProgramRun,
   type ProgramRunOptions,
   type ProgramStartOptions,
   type Programs,
   type RunningProgram,
+  type SampleCommit,
+  type SampleRepositories,
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 
-export class ProgramsAdapter implements Programs {
+export class ProgramsAdapter
+  implements Programs, PluginCommands, PluginPrograms, SampleRepositories
+{
+  private static readonly SAMPLE_STEPS = [
+    ["init", "-q"],
+    ["add", "-A"],
+    ["commit", "-q", "-m", "sample"],
+  ];
+
   constructor(private readonly io: Io) {}
 
   private directories(): string[] {
@@ -92,5 +105,85 @@ export class ProgramsAdapter implements Programs {
     const timer = setTimeout(run, ms);
 
     return () => clearTimeout(timer);
+  }
+
+  manifest(words: readonly string[], cwd?: string): ProgramRun {
+    return this.runWords(words, {
+      timeoutMs: MANIFEST_TIMEOUT_MS,
+      ...(cwd === undefined ? {} : { cwd }),
+    });
+  }
+
+  check(words: readonly string[], options: ProgramRunOptions): ProgramRun {
+    return this.runWords(words, options);
+  }
+
+  guide(words: readonly string[], cwd: string): ProgramRun {
+    return this.runWords(words, { cwd });
+  }
+
+  invoke(words: readonly string[], options: ProgramRunOptions): ProgramRun {
+    return this.runWords(words, options);
+  }
+
+  launch(
+    words: readonly string[],
+    options: ProgramStartOptions,
+  ): RunningProgram {
+    const [program, ...args] = words as [string, ...string[]];
+
+    return this.start(program, args, options);
+  }
+
+  locate(program: string): string | null {
+    return this.find(program);
+  }
+
+  onPath(prefixes: readonly string[]): ProgramOnPath[] {
+    return this.listOnPath(prefixes);
+  }
+
+  head(repository: string): string | null {
+    const head = this.git(repository, "rev-parse", "HEAD");
+
+    return head.started && head.status === 0 ? head.stdout.trim() : null;
+  }
+
+  commitSample(repository: string): SampleCommit {
+    for (const step of ProgramsAdapter.SAMPLE_STEPS) {
+      const done = this.git(repository, ...step);
+
+      if (!done.started || done.status !== 0) {
+        return { made: false, failedStep: step[0] as string };
+      }
+    }
+
+    return {
+      made: true,
+      commit: this.git(repository, "rev-parse", "HEAD").stdout.trim(),
+    };
+  }
+
+  private runWords(
+    words: readonly string[],
+    options: ProgramRunOptions,
+  ): ProgramRun {
+    const [program, ...args] = words as [string, ...string[]];
+
+    return this.run(program, args, options);
+  }
+
+  private git(repository: string, ...args: string[]): ProgramRun {
+    return this.run("git", [
+      "-C",
+      repository,
+      "-c",
+      "user.name=recognizer",
+      "-c",
+      "user.email=recognizer@example.invalid",
+      "-c",
+      "commit.gpgsign=false",
+      ...args,
+    ]);
   }
 }

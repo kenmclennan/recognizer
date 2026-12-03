@@ -9,7 +9,10 @@ import type {
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import { ManifestReaderService } from "../../services/manifest-reader.service.js";
 
-export type SensorChecksPorts = Pick<PluginPorts, "programs" | "validators">;
+export type SensorChecksPorts = Pick<
+  PluginPorts,
+  "programs" | "commands" | "validators"
+>;
 
 export class SensorChecksService {
   constructor(private readonly ports: SensorChecksPorts) {}
@@ -42,13 +45,8 @@ export class SensorChecksService {
       return sensor.undemanded();
     }
 
-    const [program, ...rest] = sensor.checkArguments(root, options) as [
-      string,
-      ...string[],
-    ];
-    const result = this.ports.programs.run(
-      program,
-      rest,
+    const result = this.ports.commands.check(
+      sensor.checkArguments(root, options),
       sensor.checkRunOptions(root, options),
     );
 

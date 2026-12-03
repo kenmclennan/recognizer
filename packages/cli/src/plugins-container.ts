@@ -6,8 +6,13 @@ import type { Io } from "./cli.js";
 import { manifestPorts } from "./manifest-ports.js";
 
 export function pluginPorts(io: Io): PluginPorts {
+  const manifest = manifestPorts(io);
+
   return {
-    ...manifestPorts(io),
+    ...manifest,
+    commands: manifest.programs,
+    located: manifest.programs,
+    samples: manifest.programs,
     sandbox: new CheckSandboxAdapter(io),
     templates: new PluginTemplatesAdapter(),
     repository: new RepositoryChecksAdapter(io),

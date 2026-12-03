@@ -18,7 +18,7 @@ import type { ProgramRun } from "../../../domain/plugins/programs.port.js";
 
 export type PluginVerbCheckPorts = Pick<
   PluginPorts,
-  "programs" | "sandbox" | "validators"
+  "commands" | "samples" | "sandbox" | "validators"
 >;
 
 export interface PluginWorkspace {
@@ -119,7 +119,7 @@ export class PluginVerbChecksService {
     const announced = new Promise<null>((resolve) => {
       announce = () => resolve(null);
     });
-    const call = this.ports.programs.start(command, args, {
+    const call = this.ports.commands.launch([command, ...args], {
       cwd: workspace.repository,
       onStderrLine: (line) => {
         if (line.startsWith(EVENT_PREFIX)) {
@@ -143,7 +143,7 @@ export class PluginVerbChecksService {
 
       return value;
     });
-    const cancelFirstEvent = this.ports.programs.after(
+    const cancelFirstEvent = this.ports.commands.after(
       PluginVerbChecksService.STOP_WAIT_FIRST_EVENT_MS,
       send,
     );
@@ -169,7 +169,7 @@ export class PluginVerbChecksService {
     const waited = await Promise.race([
       settled,
       new Promise<"late">((resolve) => {
-        cancelGrace = this.ports.programs.after(grace, () => resolve("late"));
+        cancelGrace = this.ports.commands.after(grace, () => resolve("late"));
       }),
     ]);
 
@@ -191,13 +191,13 @@ export class PluginVerbChecksService {
     plugin: Plugin,
     options: PluginCheckOptions,
   ): PluginWorkspace | string {
-    const { sandbox } = this.ports;
+    const { sandbox, samples } = this.ports;
     const output = sandbox.makeTempDir();
 
     if (options.repository !== undefined) {
-      const head = this.git(options.repository, "rev-parse", "HEAD");
+      const head = samples.head(options.repository);
 
-      if (!head.started || head.status !== 0) {
+      if (head === null) {
         sandbox.removeDir(output);
 
         return `${options.repository} has no git commit`;
@@ -205,7 +205,7 @@ export class PluginVerbChecksService {
 
       return {
         repository: options.repository,
-        commit: head.stdout.trim(),
+        commit: head,
         output,
         cleanup: () => sandbox.removeDir(output),
       };
@@ -223,39 +223,15 @@ export class PluginVerbChecksService {
 
     sandbox.writeFile(joinPath(repository, "README"), "sample\n");
 
-    const steps = [
-      ["init", "-q"],
-      ["add", "-A"],
-      ["commit", "-q", "-m", "sample"],
-    ];
+    const sample = samples.commitSample(repository);
 
-    for (const step of steps) {
-      const done = this.git(repository, ...step);
+    if (!sample.made) {
+      cleanup();
 
-      if (!done.started || done.status !== 0) {
-        cleanup();
-
-        return `could not make a sample repository: git ${step[0]} failed`;
-      }
+      return `could not make a sample repository: git ${sample.failedStep} failed`;
     }
 
-    const head = this.git(repository, "rev-parse", "HEAD");
-
-    return { repository, commit: head.stdout.trim(), output, cleanup };
-  }
-
-  private git(repository: string, ...args: string[]): ProgramRun {
-    return this.ports.programs.run("git", [
-      "-C",
-      repository,
-      "-c",
-      "user.name=recognizer",
-      "-c",
-      "user.email=recognizer@example.invalid",
-      "-c",
-      "commit.gpgsign=false",
-      ...args,
-    ]);
+    return { repository, commit: sample.commit, output, cleanup };
   }
 
   private checkVerb(
@@ -269,9 +245,8 @@ export class PluginVerbChecksService {
       return check.result("ok", "declares no check");
     }
 
-    const run = this.ports.programs.run(
-      command,
-      plugin.checkArguments(workspace.repository),
+    const run = this.ports.commands.check(
+      [command, ...plugin.checkArguments(workspace.repository)],
       {
         cwd: workspace.repository,
         timeoutMs: OPEN_RUN_LIMIT_MS,
@@ -300,9 +275,10 @@ export class PluginVerbChecksService {
     workspace: PluginWorkspace,
   ): PluginCheckResult {
     const check = new PluginCheck("guide-verb");
-    const run = this.ports.programs.run(command, ["guide"], {
-      cwd: workspace.repository,
-    });
+    const run = this.ports.commands.guide(
+      [command, "guide"],
+      workspace.repository,
+    );
 
     if (!run.started || run.status !== 0) {
       return check.fail(`guide exited ${run.status ?? "without a status"}`);
@@ -341,7 +317,7 @@ export class PluginVerbChecksService {
       };
     }
 
-    const run = this.ports.programs.run(command, args, {
+    const run = this.ports.commands.invoke([command, ...args], {
       cwd: workspace.repository,
       timeoutMs: plugin.runLimitMs(),
     });

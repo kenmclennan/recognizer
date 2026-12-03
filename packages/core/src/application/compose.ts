@@ -693,7 +693,12 @@ export function visualisationOver(ports: VisualisationPorts) {
 export interface SetupReadsSources {
   plugins: Pick<
     PluginPorts,
-    "programs" | "validators" | "repository" | "registrations"
+    | "programs"
+    | "commands"
+    | "located"
+    | "validators"
+    | "repository"
+    | "registrations"
   >;
   scanners: ScannerQueries;
 }
