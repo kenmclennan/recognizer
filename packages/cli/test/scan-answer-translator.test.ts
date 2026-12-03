@@ -22,12 +22,14 @@ describe("scan answer: examples", () => {
   });
 
   it.each(readdirSync(join(EXAMPLES, "invalid")))("rejects %s", (file) => {
-    expect(
+    expect(() =>
       parseAnswer(readFileSync(join(EXAMPLES, "invalid", file), "utf8")),
-    ).toBeNull();
+    ).toThrow("the describe answer does not match the describe answer schema");
   });
 
   it("rejects text that is not JSON", () => {
-    expect(parseAnswer("{")).toBeNull();
+    expect(() => parseAnswer("{", "answer.json")).toThrow(
+      "answer.json is not JSON",
+    );
   });
 });

@@ -1333,24 +1333,31 @@ describe("recognizer scan: phases", () => {
       expect(described(events)).toBe(2);
     });
 
-    it("ignores and removes an answer file that fails validation", async () => {
-      const seen: boolean[] = [];
-      const { events } = await asked(
+    it("fails naming an answer file that fails validation and leaves it in place", async () => {
+      const { fake, code, events } = await asked(
         {
           onWait: (files, count) => {
             if (count === 1) {
               files.set(ANSWER, '{"version":1}');
-            } else if (count === 2) {
-              seen.push(files.has(ANSWER));
-              files.set(ANSWER, answerFile(runIdOf(files), true));
             }
           },
         },
         "app",
       );
 
-      expect(seen).toEqual([false]);
-      expect(described(events)).toBe(2);
+      expect(code).toBe(2);
+      expect(fake.err()).toContain(
+        `${ANSWER} does not match the describe answer schema`,
+      );
+      expect(fake.files.get(ANSWER)).toBe('{"version":1}');
+      expect(described(events)).toBe(0);
+      expect(
+        (
+          JSON.parse(fake.files.get(markerPath(ROOT)) ?? "{}") as {
+            phase: string;
+          }
+        ).phase,
+      ).toBe("failed");
     });
   });
 

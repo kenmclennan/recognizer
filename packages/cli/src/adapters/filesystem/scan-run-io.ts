@@ -22,8 +22,10 @@ function isHeld(io: Io, record: ScanRunRecord): boolean {
 }
 
 function readMarker(io: Io, path: string): ScanRunRecord | null {
+  let text: string;
+
   try {
-    return parseMarker(io.readFile(path));
+    text = io.readFile(path);
   } catch (error) {
     if (!FilesystemFailure.of(error).isAbsentPath()) {
       throw error;
@@ -31,6 +33,8 @@ function readMarker(io: Io, path: string): ScanRunRecord | null {
 
     return null;
   }
+
+  return parseMarker(text, path);
 }
 
 function liveOwner(io: Io, path: string): ScanRunRecord | null {
@@ -203,11 +207,11 @@ function takeAnswer(io: Io, path: string, runId: string): boolean | null {
     return null;
   }
 
+  const answer = parseAnswer(text, path);
+
   io.remove(path);
 
-  const answer = parseAnswer(text);
-
-  return answer !== null && answer.run_id === runId ? answer.describe : null;
+  return answer.run_id === runId ? answer.describe : null;
 }
 
 export async function awaitDescribeAnswer(

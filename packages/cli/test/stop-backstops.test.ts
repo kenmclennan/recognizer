@@ -73,7 +73,7 @@ function plant(phase: string, existing?: string): string {
       gaps: [],
       failure: null,
       commit: null,
-      ran: null,
+      ran: phase === "finished" ? [] : null,
     }),
   );
   writeFileSync(progressPath(root), "");
