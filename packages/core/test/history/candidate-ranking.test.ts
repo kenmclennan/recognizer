@@ -11,8 +11,8 @@ import {
   RepositoryRoot,
   Violation,
 } from "../../src/index.js";
-import { readFixture } from "../analysis/measured-sources.js";
 import { FakeBaselineRepository } from "../fakes/fake-baseline-repository.js";
+import { RepositoryFixtures } from "../support/repository-fixtures.js";
 
 const ROOT = "/r";
 const PATH = FakeBaselineRepository.locationOf(ROOT);
@@ -215,7 +215,9 @@ describe("Ranked and BaselineReport", () => {
 
   it("fixtures_check_baseline_ranks_clean", () => {
     const document = JSON.parse(
-      readFixture("fixtures/check/.recognizer/baselines/violations.json"),
+      new RepositoryFixtures().read(
+        "fixtures/check/.recognizer/baselines/violations.json",
+      ),
     ) as { violations: BaselineEntry[] };
 
     expect(document.violations).toHaveLength(2);
