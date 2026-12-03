@@ -25,12 +25,12 @@ import type {
 
 export interface CommitGapsInput {
   readonly commit: string | null;
-  readonly sensors: readonly { name: string; command: string[] }[];
+  readonly sensors: readonly { name: string; command: readonly string[] }[];
 }
 
 export interface ProgramGapsInput {
   readonly sensors: readonly SensorProgram[];
-  readonly install: Record<string, string>;
+  readonly install: Readonly<Record<string, string>>;
 }
 
 export interface ReadinessInput {
@@ -45,12 +45,12 @@ export interface SensorSelectionInput {
   readonly root: RepositoryRoot;
   readonly config: ConfigDocument | null;
   readonly limits: PluginLimits;
-  readonly sense: null | "all" | SensorRequest[];
+  readonly sense: null | "all" | readonly SensorRequest[];
 }
 
 export interface SensorPlanInput {
   readonly selection: SensorSelection;
-  readonly sense: null | "all" | SensorRequest[];
+  readonly sense: null | "all" | readonly SensorRequest[];
   readonly config: ConfigDocument | null;
   readonly suitesFile: string | undefined;
   readonly modulesFile: string | undefined;
@@ -58,7 +58,7 @@ export interface SensorPlanInput {
 
 export interface RunSensorsInput {
   readonly root: RepositoryRoot;
-  readonly selected: PlannedSensor[];
+  readonly selected: readonly PlannedSensor[];
   readonly scope: ScopeFile | undefined;
   readonly commit: string | null;
   readonly runScope: RunScope;
@@ -76,19 +76,19 @@ export interface ScopeFile {
 
 export interface SensorProgram {
   readonly name: string;
-  readonly command: string[];
-  readonly manifest?: string[];
+  readonly command: readonly string[];
+  readonly manifest?: readonly string[];
 }
 
 export interface SpawnCall {
   readonly root: RepositoryRoot;
   readonly name: string;
-  readonly command: string[];
-  readonly manifest: string[] | null;
+  readonly command: readonly string[];
+  readonly manifest: readonly string[] | null;
   readonly commit: string;
   readonly output: string;
   readonly scope: RunScope;
-  readonly env: Record<string, string>;
+  readonly env: Readonly<Record<string, string>>;
   readonly limits: PluginLimits;
   readonly onEvent: (name: string, event: PluginEvent) => void;
   readonly reporting: () => boolean;
@@ -97,12 +97,12 @@ export interface SpawnCall {
 export interface Spawned {
   readonly reason: string | null;
   readonly stopped?: boolean;
-  readonly command: string[];
+  readonly command: readonly string[];
   readonly status: number | null;
   readonly stderr: string;
   readonly diagnosis: Diagnosis | null;
   readonly firstWorked: number | null;
-  readonly suites: SuiteDuration[];
+  readonly suites: readonly SuiteDuration[];
 }
 
 export interface Sensors {
@@ -112,6 +112,6 @@ export interface Sensors {
   ): { started: boolean; status: number | null };
   runCheck(words: readonly string[], options: ProgramRunOptions): ProgramRun;
   parseCheck(text: string): ParsedDocument;
-  readManifest(limits: PluginLimits, command: string[]): ManifestRead;
+  readManifest(limits: PluginLimits, command: readonly string[]): ManifestRead;
   spawn(call: SpawnCall): Promise<Spawned>;
 }

@@ -317,7 +317,10 @@ export type ScanHost = {
   describeSkipped: () => boolean;
   runView: () => RunInput;
   answerDescribe: (describe: boolean) => Promise<void>;
-  run: (modules: string[] | null, planned?: PlannedRun) => Promise<void>;
+  run: (
+    modules: readonly string[] | null,
+    planned?: PlannedRun,
+  ) => Promise<void>;
   stop: () => Promise<void>;
   refresh: () => Promise<void>;
 };

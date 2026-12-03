@@ -12,7 +12,7 @@ export class DescribeSubject {
   private constructor(
     readonly id: string,
     readonly hash: string | null,
-    readonly files: string[],
+    readonly files: readonly string[],
     readonly source: string,
     readonly status: SubjectStatus,
   ) {}

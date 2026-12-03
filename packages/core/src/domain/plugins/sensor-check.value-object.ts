@@ -35,8 +35,8 @@ export interface CheckOptions {
 
 export interface CheckableSensor {
   readonly name: string;
-  readonly command: string[];
-  readonly manifest?: string[];
+  readonly command: readonly string[];
+  readonly manifest?: readonly string[];
 }
 
 export type CheckRunner = (

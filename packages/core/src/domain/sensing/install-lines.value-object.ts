@@ -7,7 +7,7 @@ export interface LocatedInstall {
 }
 
 export class InstallLines {
-  private constructor(readonly lines: Record<string, string>) {}
+  private constructor(readonly lines: Readonly<Record<string, string>>) {}
 
   static of(selection: SensorSelection, located: LocatedInstall): InstallLines {
     const lines: Record<string, string> = {};

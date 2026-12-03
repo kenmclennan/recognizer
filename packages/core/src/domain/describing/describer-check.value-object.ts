@@ -10,7 +10,7 @@ export type DescriberCheckResult =
   | {
       readonly kind: "failed";
       readonly program: string;
-      readonly words: string[];
+      readonly words: readonly string[];
       readonly started: boolean;
       readonly status: number | null;
     };

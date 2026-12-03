@@ -2,7 +2,7 @@ import type { LineKind } from "../run/scan-plan.value-object.js";
 
 export class DescribeGap {
   private constructor(
-    readonly stale: string[],
+    readonly stale: readonly string[],
     readonly described: number,
   ) {}
 

@@ -18,15 +18,15 @@ export interface DescribeStop {
   readonly module: string;
   readonly reason: string;
   readonly described: number;
-  readonly not_described: string[];
+  readonly not_described: readonly string[];
   readonly threshold: number;
 }
 
 export interface DescribeResult {
-  readonly described: string[];
-  readonly failed: { module: string; reason: string }[];
+  readonly described: readonly string[];
+  readonly failed: readonly { module: string; reason: string }[];
   readonly current: number;
-  readonly pruned: string[];
+  readonly pruned: readonly string[];
   readonly stopped: DescribeStop | null;
 }
 
@@ -44,7 +44,7 @@ export type PhaseDetail =
 
 export interface SummaryPhase {
   readonly phase: PhaseName;
-  readonly entries: EventEntry[];
+  readonly entries: readonly EventEntry[];
 }
 
 export type ScanEvent =

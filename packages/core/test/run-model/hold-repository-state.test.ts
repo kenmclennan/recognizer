@@ -1431,7 +1431,7 @@ describe("repository state holder running work", () => {
   it("keeps running unbroken from the start request through the marker", () => {
     const fakes = fakesWith("crap", "lint");
     const holder = holderOver(fakes);
-    const seen: string[][] = [];
+    const seen: (readonly string[])[] = [];
 
     holder.expectStart(START);
     seen.push(holder.current().work.running);

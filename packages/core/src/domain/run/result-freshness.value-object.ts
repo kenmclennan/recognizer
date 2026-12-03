@@ -4,7 +4,7 @@ export type FreshnessKind = "current" | "stale" | "never-run" | "checking";
 
 export interface FreshnessView {
   readonly state: FreshnessKind;
-  readonly outOfDate: string[];
+  readonly outOfDate: readonly string[];
 }
 
 export class ResultFreshness {

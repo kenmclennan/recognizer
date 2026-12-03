@@ -1549,7 +1549,7 @@ describe("createRescanner", () => {
         ticks: { ...FRESH, describe: true },
       },
     );
-    const seen: { running: string[]; started: string | null }[] = [];
+    const seen: { running: readonly string[]; started: string | null }[] = [];
 
     host.run(null);
     await reaches(root, () =>

@@ -176,7 +176,7 @@ export class CheckRepositoryUseCase implements CheckRepository {
     };
   }
 
-  private refuseInitWithHiddenFindings(sensors: SensorStatus[]): void {
+  private refuseInitWithHiddenFindings(sensors: readonly SensorStatus[]): void {
     const hidden = sensors.filter(
       (one) =>
         one.status === "stale" ||

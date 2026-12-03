@@ -9,45 +9,49 @@ export type PlanRequest = {
   readonly repository: string;
   readonly mode: PlanMode;
   readonly ticks: ScanTicks;
-  readonly scope: string[] | null;
-  readonly changed: string[];
-  readonly added: string[];
+  readonly scope: readonly string[] | null;
+  readonly changed: readonly string[];
+  readonly added: readonly string[];
 };
 
 export type ScanPlanView = {
   readonly intent: ScanIntent;
-  readonly dropped: string[];
+  readonly dropped: readonly string[];
   readonly modules: number;
   readonly idle: boolean;
-  readonly work: Record<string, number>;
-  readonly gaps: Record<string, string[]>;
-  readonly never: string[];
-  readonly missed: MissedModules[];
+  readonly work: Readonly<Record<string, number>>;
+  readonly gaps: Readonly<Record<string, readonly string[]>>;
+  readonly never: readonly string[];
+  readonly missed: readonly MissedModules[];
 };
 
 export type PlanFacts = {
-  readonly gaps: ReadonlyMap<string, string[]>;
+  readonly gaps: ReadonlyMap<string, readonly string[]>;
   readonly never: ReadonlySet<string>;
 };
 
 export class ScanPlans {
   private constructor(
-    private readonly rows: PlanRow[],
+    private readonly rows: readonly PlanRow[],
     private readonly facts: PlanFacts,
-    private readonly all: string[],
+    private readonly all: readonly string[],
   ) {}
 
-  static of(rows: PlanRow[], facts: PlanFacts, all: string[]): ScanPlans {
+  static of(
+    rows: readonly PlanRow[],
+    facts: PlanFacts,
+    all: readonly string[],
+  ): ScanPlans {
     return new ScanPlans(rows, facts, all);
   }
 
-  private inOrder(ids: Set<string>, order: string[]): string[] {
+  private inOrder(ids: Set<string>, order: readonly string[]): string[] {
     return order.filter((id) => ids.has(id));
   }
 
   plannedWork(
     describe: number | null,
-    sense: string[],
+    sense: readonly string[],
     scoped: number | null,
   ): Record<string, number> {
     const all = this.all.length;
@@ -72,7 +76,7 @@ export class ScanPlans {
   }
 
   private recorded(): {
-    gaps: Record<string, string[]>;
+    gaps: Record<string, readonly string[]>;
     never: string[];
   } {
     return {
@@ -120,7 +124,8 @@ export class ScanPlans {
       };
     }
 
-    const gapOfRow = (name: string): string[] => facts.gaps.get(name) ?? [];
+    const gapOfRow = (name: string): readonly string[] =>
+      facts.gaps.get(name) ?? [];
     const describe = phases.describe && gapOfRow(DESCRIBE_KEY).length > 0;
     const sense = phases.sense.filter(
       (name) =>

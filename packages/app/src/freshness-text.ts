@@ -78,8 +78,8 @@ export type NoResult = {
 
 export type FreshnessModel = {
   rows: ResultRow[];
-  changed: string[];
-  update: string[];
+  changed: readonly string[];
+  update: readonly string[];
   neverRun: string | null;
   noResult: NoResult[];
   summary: Summary;
@@ -184,7 +184,7 @@ function shortModule(id: string): string {
   return File.nameOf(id);
 }
 
-function changedList(ids: string[]): string {
+function changedList(ids: readonly string[]): string {
   const shown = ids.slice(0, 3).map(shortModule);
   const more = ids.length - shown.length;
 
@@ -198,7 +198,7 @@ function unitOf(key: string): string {
 function summarize(
   input: PanelInput,
   rows: ResultRow[],
-  changed: string[],
+  changed: readonly string[],
   ticked: (key: string) => boolean,
   scopeCount: number,
   runModules: number,
@@ -378,7 +378,7 @@ function awaitingPlan(action: Action, input: PanelInput): Action {
 function actionOf(
   input: PanelInput,
   rows: ResultRow[],
-  update: string[],
+  update: readonly string[],
   ticked: (key: string) => boolean,
   scopeCount: number,
 ): Action {
@@ -490,7 +490,7 @@ export function hiddenText(count: number, whole: boolean): string {
 
 function findingsLine(
   rows: ResultRow[],
-  changed: string[],
+  changed: readonly string[],
   whole: boolean,
 ): FindingsLine {
   if (changed.length > 0) {

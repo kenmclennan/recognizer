@@ -12,14 +12,14 @@ export type DescribeIntent = false | "stale" | "all";
 export interface ScanRequest {
   readonly repository: string;
   readonly mode: ScanMode;
-  readonly sensors: null | "all" | SensorRequest[];
+  readonly sensors: null | "all" | readonly SensorRequest[];
   readonly describe: DescribeIntent;
   readonly confirmAbove?: number;
   readonly modules?: ScopeFile;
   readonly by?: string;
   readonly ignoreRetiredConfig: boolean;
   readonly suitesFile?: string;
-  readonly invocation: string[];
+  readonly invocation: readonly string[];
 }
 
 const NAME_LIMIT = 200;
@@ -46,7 +46,7 @@ export class ScanRequests {
       }
     }
 
-    if (Array.isArray(request.sensors)) {
+    if (request.sensors !== null && request.sensors !== "all") {
       const unfit = request.sensors.find(
         (one) => PluginName.parse(one.name) === null,
       );

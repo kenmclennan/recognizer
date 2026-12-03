@@ -5,10 +5,10 @@ import type { PluginLimits } from "../../../domain/shared/process.port.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 
 export interface SensorGapsFound {
-  readonly scope: string[];
+  readonly scope: readonly string[];
   readonly gaps: Record<string, string[]>;
   readonly never: string[];
-  readonly changed: string[];
+  readonly changed: readonly string[];
 }
 
 export interface FindMissedModules {

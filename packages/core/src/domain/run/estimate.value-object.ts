@@ -6,13 +6,13 @@ type EstimateEntry = {
   readonly modules?: number;
   readonly fixed_ms?: number;
   readonly work?: { unit: string; performed: number };
-  readonly suites?: { name: string; duration_ms: number }[];
+  readonly suites?: readonly { name: string; duration_ms: number }[];
 };
 
 type EstimateRecord = {
   readonly kind: string;
   readonly outcome: string;
-  readonly phases?: {
+  readonly phases?: readonly {
     phase: string;
     entries: EstimateEntry[];
     duration_ms?: number;
@@ -31,7 +31,7 @@ export type SenseSample = {
   readonly modules: number;
   readonly fixedMs: number | undefined;
   readonly work?: { unit: string; performed: number } | undefined;
-  readonly suites?: { name: string; durationMs: number }[] | undefined;
+  readonly suites?: readonly { name: string; durationMs: number }[] | undefined;
 };
 
 export type PlannedWork = {
@@ -42,8 +42,8 @@ export type PlannedWork = {
 export type DescribeSample = { readonly ms: number; readonly entries: number };
 
 export type ScanHistory = {
-  readonly describe: DescribeSample[];
-  readonly sense: Record<string, SenseSample[]>;
+  readonly describe: readonly DescribeSample[];
+  readonly sense: Readonly<Record<string, SenseSample[]>>;
   readonly lastRun: string | null;
 };
 
@@ -64,20 +64,20 @@ export type EstimatePart = {
 
 export type PlannedIntent = {
   readonly describe: boolean;
-  readonly sense: string[];
+  readonly sense: readonly string[];
 };
 
 export type EstimateRequest = {
   readonly intent: PlannedIntent;
-  readonly planWork: Record<string, number>;
-  readonly parts: PartSpec[];
-  readonly work: Record<string, PlannedWork>;
+  readonly planWork: Readonly<Record<string, number>>;
+  readonly parts: readonly PartSpec[];
+  readonly work: Readonly<Record<string, PlannedWork>>;
 };
 
 export type EstimateAnswer = {
   readonly lastRun: string | null;
   readonly describeRateMs: number | null;
-  readonly parts: EstimatePart[];
+  readonly parts: readonly EstimatePart[];
 };
 
 const RECENT = 5;

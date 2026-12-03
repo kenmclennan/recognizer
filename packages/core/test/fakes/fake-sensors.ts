@@ -97,7 +97,7 @@ export class FakeSensors implements Sensors {
       output: call.output,
     });
     this.log.push(`sense:${call.name}`);
-    this.ran.push({ name: call.name, command: call.command });
+    this.ran.push({ name: call.name, command: [...call.command] });
 
     if (this.installed.get(call.name)?.held) {
       this.signalStarted();

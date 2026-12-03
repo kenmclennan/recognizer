@@ -20,7 +20,7 @@ export const PLUGIN_GRACE_MS = 10_000;
 
 export interface PluginLimits {
   readOf(prefix: string[]): ManifestRead;
-  readCommandOf(command: string[]): ManifestRead;
+  readCommandOf(command: readonly string[]): ManifestRead;
   manifestOf(prefix: string[]): Manifest | null;
   limitMs(
     prefix: string[] | null,
@@ -64,7 +64,7 @@ export function createPluginLimits(
 
   const commandReads = new Map<string, ManifestRead>();
 
-  const readCommandOf = (command: string[]): ManifestRead => {
+  const readCommandOf = (command: readonly string[]): ManifestRead => {
     const filled = command.map((item) => fill(item, root, "", ""));
     const key = filled.join("\0");
     const known = commandReads.get(key);

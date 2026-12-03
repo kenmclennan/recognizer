@@ -40,7 +40,7 @@ export class RunListings {
 
   listing(): RunListing {
     const { id, record } = this;
-    const entries: RunEntry[] =
+    const entries: readonly RunEntry[] =
       record.phases?.flatMap((phase) => phase.entries) ?? record.entries ?? [];
 
     return {

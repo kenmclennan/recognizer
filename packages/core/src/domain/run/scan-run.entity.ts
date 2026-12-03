@@ -26,16 +26,16 @@ export interface ScanRunRecord {
   readonly started_at: string;
   readonly started_by: MarkerOrigin;
   readonly repository: string;
-  readonly sensors: string[];
+  readonly sensors: readonly string[];
   readonly describe: boolean;
-  readonly suites: Record<string, string[]>;
+  readonly suites: Readonly<Record<string, string[]>>;
   readonly phase: ScanRunPhase;
   readonly ended_at: string | null;
   readonly exit: number | null;
-  readonly gaps: RunGap[];
+  readonly gaps: readonly RunGap[];
   readonly failure: RunFailure | null;
   readonly commit: string | null;
-  readonly ran: PhaseName[] | null;
+  readonly ran: readonly PhaseName[] | null;
 }
 
 export const GENERIC_REASON = "the scan ended on an error";
@@ -50,9 +50,9 @@ export interface ScanRunFacts {
   readonly startedAt: string;
   readonly startedBy: MarkerOrigin;
   readonly repository: string;
-  readonly sensors: string[];
+  readonly sensors: readonly string[];
   readonly describe: boolean;
-  readonly suites: Record<string, string[]>;
+  readonly suites: Readonly<Record<string, string[]>>;
 }
 
 export class ScanRun {
@@ -129,7 +129,11 @@ export class ScanRun {
     return this.changed({ phase: "running" });
   }
 
-  refused(gaps: RunGap[], summary: RunSummary, endedAt: string): ScanRun {
+  refused(
+    gaps: readonly RunGap[],
+    summary: RunSummary,
+    endedAt: string,
+  ): ScanRun {
     return this.changed({
       phase: "refused",
       gaps,

@@ -17,7 +17,7 @@ export type EstimatePart = {
 
 export type PlannedIntent = {
   describe: boolean;
-  sense: string[];
+  sense: readonly string[];
 };
 
 export type EstimateRequest = {
@@ -30,7 +30,7 @@ export type EstimateRequest = {
 export type EstimateAnswer = {
   lastRun: string | null;
   describeRateMs: number | null;
-  parts: EstimatePart[];
+  parts: readonly EstimatePart[];
 };
 
 export type ScanEstimate = { text: string; title: string };

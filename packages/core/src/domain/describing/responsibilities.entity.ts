@@ -7,13 +7,13 @@ import {
 
 export type ResponsibilityStateView =
   | { kind: "current"; line: string }
-  | { kind: "out-of-date"; line: string; reasons: LineStatusReason[] }
+  | { kind: "out-of-date"; line: string; reasons: readonly LineStatusReason[] }
   | { kind: "missing" }
   | { kind: "unknown"; reason: string };
 
 export interface DescribedStanding {
-  readonly described: string[];
-  readonly stale: string[];
+  readonly described: readonly string[];
+  readonly stale: readonly string[];
 }
 
 export class Responsibilities {

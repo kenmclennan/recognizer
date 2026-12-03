@@ -9,17 +9,17 @@ import {
 export type TickState = "off" | "some" | "on";
 
 export type SuiteTickEntry = {
-  readonly ticked: string[];
-  readonly known: string[];
+  readonly ticked: readonly string[];
+  readonly known: readonly string[];
 };
 
 export type ScanTicks = {
   readonly describe: boolean;
-  readonly ticked: string[] | null;
-  readonly armed: string[];
+  readonly ticked: readonly string[] | null;
+  readonly armed: readonly string[];
   readonly onlyView: boolean;
-  readonly suites: Record<string, SuiteTickEntry>;
-  readonly folds: string[];
+  readonly suites: Readonly<Record<string, SuiteTickEntry>>;
+  readonly folds: readonly string[];
 };
 
 export type TickChange =
@@ -31,25 +31,25 @@ export type TickChange =
       readonly kind: "sensor";
       readonly sensor: string;
       readonly ticked: boolean;
-      readonly suites: string[];
+      readonly suites: readonly string[];
     }
   | {
       readonly kind: "suite";
       readonly sensor: string;
       readonly suite: string;
       readonly ticked: boolean;
-      readonly suites: string[];
+      readonly suites: readonly string[];
     }
   | {
       readonly kind: "plain";
       readonly sensor: string;
       readonly ticked: boolean;
-      readonly plain: string[];
+      readonly plain: readonly string[];
     };
 
 export type SuitedSensor = {
   readonly name: string;
-  readonly suites?: SuiteRef[];
+  readonly suites?: readonly SuiteRef[];
 };
 
 export class TickSelection {
@@ -64,7 +64,7 @@ export class TickSelection {
     return new TickSelection(ticks);
   }
 
-  tickedSuites(sensor: PluginName, all: string[]): string[] {
+  tickedSuites(sensor: PluginName, all: readonly string[]): string[] {
     const name = sensor.value;
 
     if (
@@ -77,7 +77,7 @@ export class TickSelection {
     return all.filter((suite) => this.entryTicks(sensor, suite));
   }
 
-  tickState(sensor: PluginName, all: string[]): TickState {
+  tickState(sensor: PluginName, all: readonly string[]): TickState {
     const ticked = this.tickedSuites(sensor, all);
 
     if (!this.ticks.armed.includes(sensor.value) || ticked.length === 0) {
@@ -87,7 +87,7 @@ export class TickSelection {
     return ticked.length === all.length ? "on" : "some";
   }
 
-  visibleSuites(sensor: PluginName, all: string[]): string[] {
+  visibleSuites(sensor: PluginName, all: readonly string[]): string[] {
     return this.ticks.armed.includes(sensor.value)
       ? this.tickedSuites(sensor, all)
       : [];
@@ -135,7 +135,7 @@ export class TickSelection {
     return { sense, suites };
   }
 
-  phases(every: PlanRow[]): TickedPhases {
+  phases(every: readonly PlanRow[]): TickedPhases {
     const rows = every.filter(({ registered }) => registered !== false);
     const testing = rows
       .filter(({ runsTests }) => runsTests)
@@ -257,7 +257,7 @@ export class TickSelection {
     ticks: ScanTicks,
     sensor: PluginName,
     ticked: string[],
-    all: string[],
+    all: readonly string[],
   ): ScanTicks {
     return {
       ...ticks,
@@ -265,7 +265,10 @@ export class TickSelection {
     };
   }
 
-  private afterSensorTick(sensor: PluginName, all: string[]): TickSelection {
+  private afterSensorTick(
+    sensor: PluginName,
+    all: readonly string[],
+  ): TickSelection {
     const ticks = this.ticks;
     const others = ticks.armed.filter((name) => name !== sensor.value);
 
@@ -289,7 +292,7 @@ export class TickSelection {
     sensor: PluginName,
     suite: string,
     ticked: boolean,
-    all: string[],
+    all: readonly string[],
   ): TickSelection {
     const ticks = this.ticks;
     const current = ticks.armed.includes(sensor.value)

@@ -12,7 +12,7 @@ export class BrokenSensor {
 
     return {
       name: sensor.name,
-      command: sensor.manifest ?? sensor.command,
+      command: [...(sensor.manifest ?? sensor.command)],
       status: null,
       outcome: "failed",
       duration_ms: 0,

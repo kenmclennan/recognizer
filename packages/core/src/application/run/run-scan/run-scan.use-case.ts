@@ -56,7 +56,7 @@ export class RunScanUseCase implements RunScan {
     let named: Record<string, string> = {};
     let install: Record<string, string> = {};
     let located: LocatedDescriber = { describer: null };
-    let selected: PlannedSensor[] = [];
+    let selected: readonly PlannedSensor[] = [];
     let chosen: Record<string, string[]> = {};
     let folderKnown = false;
 

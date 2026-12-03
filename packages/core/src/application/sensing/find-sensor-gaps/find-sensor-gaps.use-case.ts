@@ -19,7 +19,7 @@ export class FindSensorGapsUseCase implements FindSensorGaps {
   find(
     root: RepositoryRoot,
     rows: readonly SensorRow[],
-    modules: string[],
+    modules: readonly string[],
     edited: readonly string[] = [],
     added: readonly string[] = [],
   ): SensorGaps {

@@ -40,7 +40,7 @@ export interface ResultEntryView {
 export interface ResultsView {
   readonly findingsUnreadable: number;
   readonly overlayUnreadable: number;
-  readonly results: ResultEntryView[];
+  readonly results: readonly ResultEntryView[];
 }
 
 export class ResultSet {

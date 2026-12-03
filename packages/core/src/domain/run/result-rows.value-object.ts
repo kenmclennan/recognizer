@@ -12,7 +12,7 @@ export type ResultRowSensor = {
   readonly name: string;
   readonly runsTests: boolean;
   readonly scoped: boolean;
-  readonly suites?: SuiteRef[];
+  readonly suites?: readonly SuiteRef[];
 };
 
 export type ResultRowTicks = Pick<
@@ -36,9 +36,9 @@ export type ResultRowFacts = {
 };
 
 export type ResultRows = {
-  readonly rows: ResultRowFacts[];
-  readonly changed: string[];
-  readonly update: string[];
+  readonly rows: readonly ResultRowFacts[];
+  readonly changed: readonly string[];
+  readonly update: readonly string[];
   readonly neverRun: string | null;
   readonly gaps: ReadonlyMap<string, string[]>;
 };

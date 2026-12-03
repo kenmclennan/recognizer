@@ -8,7 +8,7 @@ import type { DescriberRef } from "./describer-ref.value-object.js";
 export class DescribingSettings {
   constructor(
     readonly concurrentRuns: number,
-    readonly values: Record<string, PublishedValue>,
+    readonly values: Readonly<Record<string, PublishedValue>>,
     readonly prices: Prices | undefined,
   ) {}
 

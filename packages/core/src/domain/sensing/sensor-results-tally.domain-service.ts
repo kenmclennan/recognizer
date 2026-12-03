@@ -27,13 +27,13 @@ export interface UnmeasuredPartNote {
 }
 
 export interface SensorResults {
-  readonly documents: SensorFindings[];
-  readonly sensors: SensorStatus[];
-  readonly notMeasured: NotMeasured[];
-  readonly unmeasuredParts: UnmeasuredPartNote[];
+  readonly documents: readonly SensorFindings[];
+  readonly sensors: readonly SensorStatus[];
+  readonly notMeasured: readonly NotMeasured[];
+  readonly unmeasuredParts: readonly UnmeasuredPartNote[];
   readonly measured: boolean;
   readonly coupling: Coupling;
-  readonly hiddenKeys: Set<string>;
+  readonly hiddenKeys: ReadonlySet<string>;
 }
 
 export interface SensorResultsFacts extends StoredSensorResults {

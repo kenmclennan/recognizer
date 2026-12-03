@@ -89,7 +89,7 @@ export class KilledRunSettlement {
     };
   }
 
-  withStoppedEntries(phases: RunPhase[]): RunPhase[] {
+  withStoppedEntries(phases: readonly RunPhase[]): readonly RunPhase[] {
     const names = this.killed.running;
     const fresh = names.filter(
       (name) =>

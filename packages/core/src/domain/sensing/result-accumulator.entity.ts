@@ -15,7 +15,7 @@ export interface AccumulatedDocument {
   readonly sensor: { readonly name: string; readonly version: string };
   readonly commit: string;
   readonly modified: boolean;
-  readonly settings: Record<string, unknown>;
+  readonly settings: Readonly<Record<string, unknown>>;
   readonly findings: readonly ReportedFinding[];
   readonly [fact: string]: unknown;
 }
