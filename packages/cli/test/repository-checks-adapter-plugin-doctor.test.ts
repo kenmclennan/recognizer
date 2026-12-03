@@ -1,17 +1,19 @@
 import {
-  ConfigAreaService,
+  CachedScans,
+  ConfigDiagnosis,
   DeclaredSettings,
   DoctorDiagnosis,
   InstalledPlugin,
   type Manifest,
   type PluginFact,
   type PluginSpec,
-  PolicyAreaService,
+  PolicyDiagnosis,
   type PolicyParse,
   type PublishedValues,
   type RegisteredPlugin,
   type RepositoryChecks,
   RepositoryRoot,
+  RepositoryTarget,
   ScannerDiagnosis,
   type UnregisteredProgram,
 } from "@recognizer/core";
@@ -97,28 +99,43 @@ function parsedPolicy(text: string): PolicyParse {
 function buildReport(given: DoctorFacts) {
   const repository = repositoryChecksOf(given, []);
   const root = RepositoryRoot.of(given.repository);
-  const config = new ConfigAreaService({
-    repository,
-    registrations: {
-      entries: () => ({
-        plugins: given.registered,
-        shadowed: [],
-        unreadable: [],
-        describer: null,
-      }),
-      register: () => ({ status: "refused", reason: "fake" }),
-      unregister: () => ({ status: "not-registered" }),
+  const target = new RepositoryTarget(given.repository, given.named);
+  const diagnosis = new ConfigDiagnosis(
+    repository.configDocument(root),
+    repository.configDisplayName,
+    target,
+    {
+      plugins: given.registered,
+      shadowed: [],
+      unreadable: [],
+      describer: null,
     },
-  }).read(root, given.named);
+  );
+  const config = diagnosis.parsed()
+    ? diagnosis.reading({
+        keys: repository.publishedKeys(root),
+        schema: repository.configSchemaMessages(diagnosis.cleaned()),
+      })
+    : diagnosis.reading({ keys: [], schema: [] });
+  const policy = new PolicyDiagnosis(
+    repository.policyFacts(root),
+    repository.policyDisplayName,
+    target,
+    given.languages,
+  );
 
   return new DoctorDiagnosis({
     repository: given.repository,
     configProblems: config.problems,
     registered: config.registered,
-    policyProblems: new PolicyAreaService(repository).read(
-      root,
-      given.named,
-      given.languages,
+    policyProblems: policy.problems(
+      policy.comparesWithScan()
+        ? CachedScans.read(root, given.languages, repository).stateAt(
+            root,
+            repository,
+            repository,
+          )
+        : null,
     ),
     languages: given.languages,
     scanners: given.scanners,
