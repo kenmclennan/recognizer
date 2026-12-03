@@ -1,8 +1,9 @@
 import {
   ChangeClassification,
   type ChangeRange,
-  CommitId,
+  type CommitId,
   type FileChange,
+  GitRef,
   type HistoricalPorts,
   MarkedChanges,
   type MarkedFile,
@@ -42,10 +43,8 @@ async function scansOf(
   documents: ScanDocumentRepository,
   ports: HistoricalPorts,
   root: string,
-  commit: string | null,
+  id: CommitId | null,
 ): Promise<Repository | null> {
-  const id = commit === null ? null : CommitId.parse(commit);
-
   if (id === null) {
     return null;
   }
@@ -85,7 +84,7 @@ export async function viewMarks(
   head: string,
   present: Repository,
 ): Promise<MarksAnswer> {
-  const asked = ViewRange.between(base, head);
+  const asked = ViewRange.between(GitRef.parse(base), GitRef.parse(head));
   const range =
     asked === null
       ? null
@@ -113,7 +112,7 @@ export async function viewMembers(
   head: string,
   present: Repository,
 ): Promise<{ marks: MemberMarksWire }> {
-  const range = ViewRange.between(base, head);
+  const range = ViewRange.between(GitRef.parse(base), GitRef.parse(head));
 
   if (range === null) {
     return { marks: [] };

@@ -1,6 +1,7 @@
 import { MemberMarks } from "../../../domain/history/member-marks.value-object.js";
 import { CommitFile } from "../../../domain/shared/commit-file.value-object.js";
 import { CommitId } from "../../../domain/shared/commit-id.value-object.js";
+import type { GitRef } from "../../../domain/shared/git-ref.value-object.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type { Failed } from "../../../domain/visualisation/historical-scan.repository.js";
 import { ScanFailure } from "../../../domain/visualisation/scan-failure.value-object.js";
@@ -36,11 +37,11 @@ export class ReadRangeMembersUseCase implements ReadRangeMembers {
     );
   }
 
-  private resolved(root: RepositoryRoot, ref: string): CommitId | Failed {
-    const commit = this.ports.git.resolveRef(root, ref);
+  private resolved(root: RepositoryRoot, ref: GitRef): CommitId | Failed {
+    const commit = this.ports.git.resolveRef(root, ref.value);
     const id = commit === null ? null : CommitId.parse(commit);
 
-    return id ?? ScanFailure.notACommit(ref);
+    return id ?? ScanFailure.notACommit(ref.value);
   }
 
   private async membersIn(

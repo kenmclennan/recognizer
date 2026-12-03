@@ -6,7 +6,7 @@ import type { ViewChange } from "../../../domain/visualisation/view.entity.js";
 import type { ViewRepository } from "../../../domain/visualisation/view.repository.js";
 
 export interface ListViewsRequest {
-  readonly root: string;
+  readonly root: RepositoryRoot;
 }
 
 export type ViewListing =

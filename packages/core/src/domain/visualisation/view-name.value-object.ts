@@ -45,10 +45,10 @@ export class ViewName {
     return kept.replace(/-+$/, "");
   }
 
-  private static cutBack(head: string): string {
-    const dash = head.lastIndexOf("-");
+  private static cutBack(slug: string): string {
+    const dash = slug.lastIndexOf("-");
 
-    return dash > 0 ? head.slice(0, dash) : head;
+    return dash > 0 ? slug.slice(0, dash) : slug;
   }
 
   private constructor(readonly value: string) {}

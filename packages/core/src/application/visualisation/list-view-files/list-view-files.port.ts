@@ -1,6 +1,7 @@
+import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type { ViewRepository } from "../../../domain/visualisation/view.repository.js";
 export interface ListViewFilesRequest {
-  readonly root: string;
+  readonly root: RepositoryRoot;
 }
 
 export interface ViewFileText {

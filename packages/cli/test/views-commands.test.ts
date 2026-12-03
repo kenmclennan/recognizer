@@ -1194,8 +1194,8 @@ describe("views note ordering", () => {
 describe("change views", () => {
   const SHAS: Record<string, string> = {
     main: COMMIT,
-    feat: "feed01",
-    old: "0ld001",
+    feat: "feed012",
+    old: "01d0012",
   };
 
   function git(
@@ -1437,7 +1437,7 @@ describe("change views", () => {
       view: "c",
       range: "main..feat",
       baseCommit: COMMIT,
-      headCommit: "feed01",
+      headCommit: "feed012",
       unmatched: 1,
     });
     expect(document.modules).toEqual([
@@ -1464,7 +1464,7 @@ describe("change views", () => {
         ...changeView("gone", { base: "main", head: "ghost" }),
         ...changeView("live", { base: "main", head: "feat" }),
       },
-      ["0ld001"],
+      ["01d0012"],
     );
     const list = JSON.parse(go(fake, "list", "--json").out) as {
       views: { name: string; change?: unknown; stale: unknown[] }[];

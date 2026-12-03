@@ -1,6 +1,7 @@
+import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type { ViewRepository } from "../../../domain/visualisation/view.repository.js";
 export interface RenameViewRequest {
-  readonly root: string;
+  readonly root: RepositoryRoot;
   readonly from: string | undefined;
   readonly to: string | undefined;
 }

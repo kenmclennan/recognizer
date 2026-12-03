@@ -2,13 +2,14 @@ import { InvalidRequest } from "../invalid-request.js";
 import { RequestRefused } from "../request-refused.js";
 import { CommitId } from "../shared/commit-id.value-object.js";
 import type { Git } from "../shared/git.port.js";
+import { GitRef } from "../shared/git-ref.value-object.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
 import type { ChangeFacts } from "./stale-reason.value-object.js";
-import type { ViewChange } from "./view.entity.js";
+import type { ViewChange, ViewChangeInput } from "./view.entity.js";
 
 export class ViewRange {
   static isValidRef(ref: string): boolean {
-    return /^(?!.*\.\.)[A-Za-z0-9_][A-Za-z0-9_./@+-]*$/.test(ref);
+    return GitRef.isValid(ref);
   }
 
   static parse(text: string): ViewRange | null {
@@ -18,12 +19,10 @@ export class ViewRange {
       return null;
     }
 
-    const base = text.slice(0, at);
-    const head = text.slice(at + 2);
+    const base = GitRef.parse(text.slice(0, at));
+    const head = GitRef.parse(text.slice(at + 2));
 
-    return ViewRange.isValidRef(base) && ViewRange.isValidRef(head)
-      ? new ViewRange(base, head)
-      : null;
+    return base === null || head === null ? null : new ViewRange(base, head);
   }
 
   static asked(text: string): ViewRange {
@@ -38,66 +37,74 @@ export class ViewRange {
     return range;
   }
 
-  static between(base: string, head: string): ViewRange | null {
-    return ViewRange.isValidRef(base) && ViewRange.isValidRef(head)
-      ? new ViewRange(base, head)
-      : null;
+  static between(base: GitRef | null, head: GitRef | null): ViewRange | null {
+    return base === null || head === null ? null : new ViewRange(base, head);
   }
 
-  static of(change: {
-    readonly base: string;
-    readonly head: string;
-  }): ViewRange {
-    return new ViewRange(change.base, change.head);
+  static of(change: ViewChangeInput): ViewRange {
+    return new ViewRange(GitRef.of(change.base), GitRef.of(change.head));
   }
 
   private constructor(
-    readonly base: string,
-    readonly head: string,
+    readonly base: GitRef,
+    readonly head: GitRef,
   ) {}
 
   text(): string {
-    return `${this.base}..${this.head}`;
+    return `${this.base.value}..${this.head.value}`;
   }
 
   requireKnownIn(root: RepositoryRoot, git: Pick<Git, "resolveRef">): void {
     for (const ref of [this.base, this.head]) {
-      if (git.resolveRef(root, ref) === null) {
-        throw new RequestRefused([`unknown ref: ${ref}`]);
+      if (git.resolveRef(root, ref.value) === null) {
+        throw new RequestRefused([`unknown ref: ${ref.value}`]);
       }
     }
+  }
+
+  resolvedIn(root: RepositoryRoot, git: Pick<Git, "resolveRef">) {
+    return {
+      baseCommit: ViewRange.resolved(root, git, this.base),
+      headCommit: ViewRange.resolved(root, git, this.head),
+    };
   }
 
   facts(
     root: RepositoryRoot,
     git: Pick<Git, "resolveRef" | "isAncestor">,
   ): ChangeFacts {
-    const headCommit = git.resolveRef(root, this.head);
-    const baseCommit = git.resolveRef(root, this.base);
+    const { baseCommit, headCommit } = this.resolvedIn(root, git);
     const merged =
       headCommit !== null &&
       baseCommit !== null &&
-      headCommit !== baseCommit &&
-      git.isAncestor(root, headCommit, baseCommit);
+      !headCommit.equals(baseCommit) &&
+      git.isAncestor(root, headCommit.value, baseCommit.value);
 
     return { headCommit, baseCommit, merged };
   }
 
   change(): ViewChange {
-    return { base: this.base, head: this.head, kind: { kind: "other" } };
+    return {
+      base: this.base.value,
+      head: this.head.value,
+      kind: { kind: "other" },
+    };
   }
 
   chip(name: string | undefined): { text: string; title: string } {
     return {
-      text:
-        name ?? `${ViewRange.shown(this.base)}..${ViewRange.shown(this.head)}`,
+      text: name ?? `${this.base.shown()}..${this.head.shown()}`,
       title: this.text(),
     };
   }
 
-  private static shown(ref: string): string {
-    const id = CommitId.parse(ref);
+  private static resolved(
+    root: RepositoryRoot,
+    git: Pick<Git, "resolveRef">,
+    ref: GitRef,
+  ): CommitId | null {
+    const commit = git.resolveRef(root, ref.value);
 
-    return id?.isFull() ? id.short() : ref;
+    return commit === null ? null : CommitId.parse(commit);
   }
 }

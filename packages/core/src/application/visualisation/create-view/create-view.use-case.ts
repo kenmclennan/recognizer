@@ -1,6 +1,6 @@
 import { InvalidRequest } from "../../../domain/invalid-request.js";
 import type { Repository } from "../../../domain/repository.js";
-import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
+import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import { ScanContents } from "../../../domain/visualisation/scan-contents.specification.js";
 import {
   View,
@@ -21,7 +21,7 @@ export class CreateViewUseCase implements CreateView {
 
   execute(request: CreateViewRequest): ViewMutation {
     const name = ViewName.of(request.name);
-    const root = RepositoryRoot.of(request.root);
+    const root = request.root;
     const { description } = request;
 
     if (description === undefined || description.trim() === "") {

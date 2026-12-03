@@ -8,6 +8,7 @@ import {
   DiscoverPluginsUseCase,
   type FindingsRepository,
   type Git,
+  GitRef,
   type HistoricalPorts,
   LimiterService,
   ListRenamesSinceUseCase,
@@ -531,7 +532,7 @@ export class Service {
         return;
       }
       case "view.list": {
-        const root = resolve(text(args, "repository"));
+        const root = RepositoryRoot.of(resolve(text(args, "repository")));
 
         reply(visualisationFor(this.shared, root).listViewFiles({ root }));
 
@@ -539,7 +540,7 @@ export class Service {
       }
       case "view.save": {
         const view = validateView(args.view);
-        const root = resolve(text(args, "repository"));
+        const root = RepositoryRoot.of(resolve(text(args, "repository")));
 
         visualisationFor(this.shared, root).saveView({
           root,
@@ -551,7 +552,7 @@ export class Service {
         return;
       }
       case "view.rename": {
-        const root = resolve(text(args, "repository"));
+        const root = RepositoryRoot.of(resolve(text(args, "repository")));
 
         visualisationFor(this.shared, root).renameView({
           root,
@@ -563,7 +564,7 @@ export class Service {
         return;
       }
       case "view.remove": {
-        const root = resolve(text(args, "repository"));
+        const root = RepositoryRoot.of(resolve(text(args, "repository")));
 
         visualisationFor(this.shared, root).removeView({
           root,
@@ -574,7 +575,7 @@ export class Service {
         return;
       }
       case "view.lookup": {
-        const root = resolve(text(args, "repository"));
+        const root = RepositoryRoot.of(resolve(text(args, "repository")));
 
         if (typeof args.name !== "string") {
           throw new ArgsError(["name must be a string"]);
@@ -590,7 +591,10 @@ export class Service {
         return;
       }
       case "view.range": {
-        const range = ViewRange.between(text(args, "base"), text(args, "head"));
+        const range = ViewRange.between(
+          GitRef.parse(text(args, "base")),
+          GitRef.parse(text(args, "head")),
+        );
 
         reply(
           range === null
@@ -629,7 +633,7 @@ export class Service {
         const repository = resolve(text(args, "repository"));
         const base = text(args, "base");
         const head = text(args, "head");
-        const range = ViewRange.between(base, head);
+        const range = ViewRange.between(GitRef.parse(base), GitRef.parse(head));
         const members = this.documents.typedHistorical(
           range === null
             ? ScanFailure.notACommit(ViewRange.isValidRef(base) ? head : base)

@@ -1,4 +1,8 @@
-import { StaleReason, View } from "@recognizer/core";
+import { CommitId, GitRef, StaleReason, View } from "@recognizer/core";
+
+const HEAD = CommitId.of("1".repeat(40));
+const BASE = CommitId.of("2".repeat(40));
+
 import { describe, expect, it } from "vitest";
 
 const change = View.of({
@@ -21,27 +25,29 @@ describe("staleReasons", () => {
     expect(
       change.staleReasons([], {
         headCommit: null,
-        baseCommit: "b",
+        baseCommit: BASE,
         merged: false,
       }),
-    ).toEqual([{ kind: "head-missing", head: "feat" }]);
+    ).toEqual([{ kind: "head-missing", head: GitRef.of("feat") }]);
   });
 
   it("reports a merged head", () => {
     expect(
       change.staleReasons([], {
-        headCommit: "h",
-        baseCommit: "b",
+        headCommit: HEAD,
+        baseCommit: BASE,
         merged: true,
       }),
-    ).toEqual([{ kind: "merged", head: "feat", base: "main" }]);
+    ).toEqual([
+      { kind: "merged", head: GitRef.of("feat"), base: GitRef.of("main") },
+    ]);
   });
 
   it("keeps a head ahead of or equal to its base live", () => {
     expect(
       change.staleReasons([], {
-        headCommit: "h",
-        baseCommit: "b",
+        headCommit: HEAD,
+        baseCommit: BASE,
         merged: false,
       }),
     ).toEqual([]);
@@ -56,8 +62,8 @@ describe("staleReasons", () => {
   it("reports a missing pick and a merged head together", () => {
     expect(
       change.staleReasons([pick], {
-        headCommit: "h",
-        baseCommit: "b",
+        headCommit: HEAD,
+        baseCommit: BASE,
         merged: true,
       }),
     ).toHaveLength(2);
@@ -77,7 +83,7 @@ describe("staleReasons", () => {
   it("adds no reason for an unknown base", () => {
     expect(
       change.staleReasons([], {
-        headCommit: "h",
+        headCommit: HEAD,
         baseCommit: null,
         merged: false,
       }),
@@ -86,11 +92,15 @@ describe("staleReasons", () => {
 
   it("words each reason", () => {
     expect(
-      StaleReason.of({ kind: "merged", head: "f", base: "m" }).text(),
+      StaleReason.of({
+        kind: "merged",
+        head: GitRef.of("f"),
+        base: GitRef.of("m"),
+      }).text(),
     ).toBe("head f is merged into m");
-    expect(StaleReason.of({ kind: "head-missing", head: "f" }).text()).toBe(
-      "head f is not in the repository",
-    );
+    expect(
+      StaleReason.of({ kind: "head-missing", head: GitRef.of("f") }).text(),
+    ).toBe("head f is not in the repository");
     expect(
       StaleReason.of({ kind: "pick-unresolved", step: 3, path: "a.py" }).text(),
     ).toBe("step 3 a.py no longer resolves");

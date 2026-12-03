@@ -1,6 +1,5 @@
 import { InvalidRequest } from "../../../domain/invalid-request.js";
 import type { Repository } from "../../../domain/repository.js";
-import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import { ScanContents } from "../../../domain/visualisation/scan-contents.specification.js";
 import {
   View,
@@ -21,7 +20,7 @@ export class RuleViewUseCase implements RuleView {
   constructor(private readonly ports: RuleViewPorts) {}
 
   execute(request: RuleViewRequest): ViewMutation {
-    const root = RepositoryRoot.of(request.root);
+    const root = request.root;
     const name = ViewName.of(request.name);
     const view = this.ports.views.get(root, name);
     const repository = this.ports.freshRepository(root);

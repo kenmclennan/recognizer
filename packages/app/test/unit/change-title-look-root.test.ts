@@ -78,7 +78,7 @@ const until = async (find) => { for (let i = 0; i < 300; i++) { const found = fi
 const click = (node) => { if (!node) throw new Error("click on nothing at " + step); node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); };
 const typeInto = (node, value) => { node.value = value; node.dispatchEvent(new Event("input", { bubbles: true })); };
 const make = (extra) => JSON.stringify({ schema_version: 4, description: "d", commit, steps: [{ kind: "pick", module: "p/a.py" }], ...extra }, null, 2) + "\\n";
-const rangeFor = () => ({ baseCommit: "base999", headCommit: "feed01", merged: false, changes: [{ status: "M", path: "p/a.py" }, { status: "A", path: "p/b.py" }] });
+const rangeFor = () => ({ baseCommit: "ba5e999", headCommit: "feed012", merged: false, changes: [{ status: "M", path: "p/a.py" }, { status: "A", path: "p/b.py" }] });
 const host = document.getElementById("content");
 let live = null;
 

@@ -1,8 +1,9 @@
+import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type { View } from "../../../domain/visualisation/view.entity.js";
 import type { ViewRepository } from "../../../domain/visualisation/view.repository.js";
 
 export interface SaveViewRequest {
-  readonly root: string;
+  readonly root: RepositoryRoot;
   readonly name: string | undefined;
   readonly view: View;
 }

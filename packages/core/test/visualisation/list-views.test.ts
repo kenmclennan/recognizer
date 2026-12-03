@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { ListViewsUseCase } from "../../src/index.js";
+import { ListViewsUseCase, RepositoryRoot } from "../../src/index.js";
 import { repositoryWith, VisualisationWorld, viewOf } from "./world.js";
 
 describe("listViews", () => {
   it("never reads the structure when there are no views", () => {
     const world = new VisualisationWorld();
 
-    expect(new ListViewsUseCase(world.ports).execute({ root: "/r" })).toEqual(
-      [],
-    );
+    expect(
+      new ListViewsUseCase(world.ports).execute({
+        root: RepositoryRoot.of("/r"),
+      }),
+    ).toEqual([]);
     expect(world.freshReads).toBe(0);
   });
 
@@ -23,7 +25,9 @@ describe("listViews", () => {
       viewOf([{ kind: "pick", module: "gone.py" }]),
     );
 
-    const rows = new ListViewsUseCase(world.ports).execute({ root: "/r" });
+    const rows = new ListViewsUseCase(world.ports).execute({
+      root: RepositoryRoot.of("/r"),
+    });
 
     expect(rows.map((row) => row.name)).toEqual(["broken", "fine", "stale"]);
     expect(rows[0]).toEqual({

@@ -7,7 +7,7 @@ import type {
 import type { ViewRepository } from "../../../domain/visualisation/view.repository.js";
 
 export interface ShowViewRequest {
-  readonly root: string;
+  readonly root: RepositoryRoot;
   readonly name: string | undefined;
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type ChangeKind, ChangeName, View } from "../../src/index.js";
+import { type ChangeKind, ChangeName, GitRef, View } from "../../src/index.js";
 
 const sha = "a".repeat(40);
 
@@ -38,34 +38,38 @@ describe("ChangeName", () => {
     ];
 
     for (const one of cases) {
-      expect(ChangeName.of(one.name).kind(one.head)).toEqual(one.kind);
+      expect(ChangeName.of(one.name).kind(GitRef.of(one.head))).toEqual(
+        one.kind,
+      );
     }
   });
 });
 
 describe("ChangeName.kind", () => {
   it("reads each kind from the name", () => {
-    expect(ChangeName.of("commit aaaaaaa").kind(sha)).toEqual({
+    expect(ChangeName.of("commit aaaaaaa").kind(GitRef.of(sha))).toEqual({
       kind: "commit",
       sha,
     });
-    expect(ChangeName.of("branch feat/x").kind("feat/x")).toEqual({
+    expect(ChangeName.of("branch feat/x").kind(GitRef.of("feat/x"))).toEqual({
       kind: "branch",
       name: "feat/x",
     });
-    expect(ChangeName.of("pull request #1026").kind(sha)).toEqual({
+    expect(ChangeName.of("pull request #1026").kind(GitRef.of(sha))).toEqual({
       kind: "pr",
       number: 1026,
     });
-    expect(ChangeName.of("2222222 to 4444444").kind(sha)).toEqual({
+    expect(ChangeName.of("2222222 to 4444444").kind(GitRef.of(sha))).toEqual({
       kind: "range",
       from: "2222222",
     });
-    expect(ChangeName.of("odd name").kind(sha)).toEqual({ kind: "other" });
+    expect(ChangeName.of("odd name").kind(GitRef.of(sha))).toEqual({
+      kind: "other",
+    });
   });
 
   it("treats a branch whose name and head disagree as other", () => {
-    expect(ChangeName.of("branch feat/x").kind("feat/y")).toEqual({
+    expect(ChangeName.of("branch feat/x").kind(GitRef.of("feat/y"))).toEqual({
       kind: "other",
     });
   });
