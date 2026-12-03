@@ -15,9 +15,9 @@ export type ApplyResultEvent = Extract<SetupApplyEvent, { event: "result" }>;
 export interface ApplySetupInput {
   root: RepositoryRoot;
   changes: PlannedChange[];
-  stop?: SetupStop;
+  stop: SetupStop;
   onEvent: (event: SetupApplyEvent) => void;
-  onEntry?: (entry: SetupEntry) => void;
+  onEntry: (entry: SetupEntry) => void;
 }
 
 export interface ApplySetup {

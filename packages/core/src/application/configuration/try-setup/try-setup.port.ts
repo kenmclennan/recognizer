@@ -11,7 +11,7 @@ export type TryResultEvent = Extract<TryEvent, { event: "result" }>;
 export interface TrySetupInput {
   root: RepositoryRoot;
   changes: PlannedChange[];
-  stop?: SetupStop;
+  stop: SetupStop;
   onEvent: (event: TryEvent) => void;
 }
 

@@ -9,7 +9,7 @@ export interface AwakeClockOptions<Timer> {
   readonly read: () => number;
   readonly setTimer: (fn: () => void, ms: number) => Timer;
   readonly clearTimer: (timer: Timer) => void;
-  readonly setBeatTimer?: (fn: () => void, ms: number) => Timer;
+  readonly setBeatTimer: (fn: () => void, ms: number) => Timer;
   readonly tickMs?: number;
   readonly gapMs?: number;
 }
@@ -32,7 +32,7 @@ export class TimerAwakeClock<Timer> implements AwakeClock {
   constructor(private readonly options: AwakeClockOptions<Timer>) {
     this.tickMs = options.tickMs ?? AWAKE_TICK_MS;
     this.gapMs = options.gapMs ?? AWAKE_GAP_MS;
-    this.setBeatTimer = options.setBeatTimer ?? options.setTimer;
+    this.setBeatTimer = options.setBeatTimer;
     this.held = {
       last: options.read(),
       slept: 0,

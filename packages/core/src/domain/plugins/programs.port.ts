@@ -35,7 +35,7 @@ export interface Programs {
   start(
     program: string,
     args: string[],
-    options?: ProgramStartOptions,
+    options: ProgramStartOptions,
   ): RunningProgram;
   after(ms: number, run: () => void): () => void;
 }

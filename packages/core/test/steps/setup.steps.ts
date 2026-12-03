@@ -3,6 +3,7 @@ import { Given, Then, When } from "@cucumber/cucumber";
 import { RepositoryRoot } from "../../src/domain/shared/repository-root.value-object.js";
 import {
   ApplySetupUseCase,
+  NoStop,
   Rehearsal,
   SetupChanges,
   type SetupRunOutcome,
@@ -141,6 +142,8 @@ When("the changes are applied", async function (this: ScanWorld) {
   const world = prepared(held);
 
   held.outcome = await new ApplySetupUseCase(world.ports).execute({
+    stop: new NoStop(),
+    onEntry: () => {},
     root: RepositoryRoot.of(ROOT),
     changes: changesFor(),
     onEvent: () => {},
@@ -153,6 +156,7 @@ When("the changes are tried", async function (this: ScanWorld) {
   const survey = surveyOf();
 
   held.outcome = await new TrySetupUseCase(world.ports).execute({
+    stop: new NoStop(),
     root: RepositoryRoot.of(ROOT),
     changes: Rehearsal.of(survey).changes(
       SetupChanges.of(survey).build({

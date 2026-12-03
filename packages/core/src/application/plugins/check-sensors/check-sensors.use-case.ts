@@ -1,4 +1,3 @@
-import type { ManifestCommandReader } from "../../../domain/plugins/installed-sensors.value-object.js";
 import type {
   CheckableSensor,
   CheckOptions,
@@ -14,19 +13,17 @@ import type { CheckSensors } from "./check-sensors.port.js";
 export type CheckSensorsPorts = SensorChecksPorts;
 
 export class CheckSensorsUseCase implements CheckSensors {
-  constructor(private readonly ports: CheckSensorsPorts) {}
+  private readonly checks: SensorChecksService;
+
+  constructor(ports: CheckSensorsPorts) {
+    this.checks = new SensorChecksService(ports);
+  }
 
   check(
     root: RepositoryRoot,
     sensors: readonly CheckableSensor[],
     options: CheckOptions,
-    read?: ManifestCommandReader,
   ): SensorReport[] {
-    return new SensorChecksService(this.ports).check(
-      root,
-      sensors,
-      options,
-      read,
-    );
+    return this.checks.checkInstalled(root, sensors, options);
   }
 }

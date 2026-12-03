@@ -19,7 +19,7 @@ export class PluginEventReader {
   constructor(
     private readonly check: EventCheck,
     private readonly now: () => number,
-    private readonly onEvent?: (event: PluginEvent) => void,
+    private readonly onEvent: (event: PluginEvent) => void,
   ) {}
 
   line(line: string): boolean {
@@ -57,7 +57,7 @@ export class PluginEventReader {
       this.staged.push({ name: event.name, at: this.now() });
     }
 
-    this.onEvent?.(event);
+    this.onEvent(event);
 
     return true;
   }

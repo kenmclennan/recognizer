@@ -41,12 +41,12 @@ export class DescribeRecordedUseCase implements DescribeRecorded {
             );
           }
 
-          request.onStart?.(total);
+          request.onStart(total);
         },
         onEntry: (entry) => {
           recorded.push(entry);
           (log as DescribeLog | null)?.update(recorded);
-          request.onEntry?.(entry);
+          request.onEntry(entry);
         },
       });
     } catch (error) {

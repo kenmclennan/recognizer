@@ -17,12 +17,21 @@ export type SensorChecksPorts = Pick<
 export class SensorChecksService {
   constructor(private readonly ports: SensorChecksPorts) {}
 
+  checkInstalled(
+    root: RepositoryRoot,
+    sensors: readonly CheckableSensor[],
+    options: CheckOptions,
+  ): SensorReport[] {
+    return this.check(root, sensors, options, (words) =>
+      new ManifestReaderService(this.ports).readCommand(words),
+    );
+  }
+
   check(
     root: RepositoryRoot,
     sensors: readonly CheckableSensor[],
     options: CheckOptions,
-    read: ManifestCommandReader = (words) =>
-      new ManifestReaderService(this.ports).readCommand(words),
+    read: ManifestCommandReader,
   ): SensorReport[] {
     return sensors.map((fields) =>
       new Sensor(fields).report(

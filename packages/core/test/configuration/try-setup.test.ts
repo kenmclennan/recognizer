@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  NoStop,
   Rehearsal,
   RepositoryRoot,
   SetupChanges,
@@ -48,6 +49,7 @@ describe("setup try", () => {
     );
 
     const outcome = await new TrySetupUseCase(world.ports).execute({
+      stop: new NoStop(),
       root: RepositoryRoot.of(ROOT),
       changes,
       onEvent: (event) => events.push(event),
@@ -68,6 +70,7 @@ describe("setup try", () => {
     const before = world.fakes.setupFiles.snapshot();
     const events: TryEvent[] = [];
     const outcome = await new TrySetupUseCase(world.ports).execute({
+      stop: new NoStop(),
       root: RepositoryRoot.of(ROOT),
       changes: kept(),
       onEvent: (event) => events.push(event),
@@ -86,6 +89,7 @@ describe("setup try", () => {
     const before = world.fakes.setupFiles.snapshot();
     const events: TryEvent[] = [];
     const outcome = await new TrySetupUseCase(world.ports).execute({
+      stop: new NoStop(),
       root: RepositoryRoot.of(ROOT),
       changes,
       onEvent: (event) => events.push(event),
@@ -106,6 +110,7 @@ describe("setup try", () => {
     const events: TryEvent[] = [];
 
     await new TrySetupUseCase(world.ports).execute({
+      stop: new NoStop(),
       root: RepositoryRoot.of(ROOT),
       changes: kept(),
       onEvent: (event) => events.push(event),
@@ -134,6 +139,7 @@ describe("setup try", () => {
     const events: TryEvent[] = [];
 
     await new TrySetupUseCase(world.ports).execute({
+      stop: new NoStop(),
       root: RepositoryRoot.of(ROOT),
       changes: kept(),
       onEvent: (event) => events.push(event),
@@ -162,6 +168,7 @@ describe("setup try", () => {
     const events: TryEvent[] = [];
 
     await new TrySetupUseCase(world.ports).execute({
+      stop: new NoStop(),
       root: RepositoryRoot.of(ROOT),
       changes: kept(),
       onEvent: (event) => events.push(event),
@@ -214,6 +221,7 @@ describe("setup try", () => {
     const world = runWorldOf();
 
     await new TrySetupUseCase(world.ports).execute({
+      stop: new NoStop(),
       root: RepositoryRoot.of(ROOT),
       changes: kept(),
       onEvent: () => {},
@@ -232,6 +240,7 @@ describe("setup try", () => {
 
     expect(
       await new TrySetupUseCase(world.ports).execute({
+        stop: new NoStop(),
         root: RepositoryRoot.of(ROOT),
         changes: changesFor(),
         onEvent: () => {},
