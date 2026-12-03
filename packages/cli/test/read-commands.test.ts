@@ -15,9 +15,12 @@ import {
   mountedModules,
   ROOT,
 } from "./scan-helpers.js";
+import { FakeStructureSensor } from "./support/fake-structure-sensor.js";
 import { describerManifestText } from "./support/manifest-text.js";
 import { sensorManifest } from "./support/sensor-program.js";
-import { arrangeStructure } from "./support/structure-results.js";
+import { StructureFindingFactory } from "./support/structure-finding-factory.js";
+import { StructureMeasureFactory } from "./support/structure-measure-factory.js";
+import { StructureResultFactory } from "./support/structure-result-factory.js";
 
 const COMMIT = "abc123";
 const EMPTY_HASH = createHash("sha256").update("").digest("hex");
@@ -62,35 +65,24 @@ function ask(
   argv: string[],
   extra: Record<string, string> = {},
   options: FakeOptions = {},
-  arrange: boolean = Object.keys(extra).some((path) =>
-    path.endsWith("policy.yaml"),
-  ),
+  sensor: FakeStructureSensor | null = null,
 ) {
-  const fake = repository(scan, extra, options, arrange);
+  const fake = repository(scan, extra, options, sensor !== null);
 
-  if (arrange) {
-    arrangeStructure(
-      {
-        ...fake.io,
-        files: {
-          writeFile: (path: string, text: string) => fake.files.set(path, text),
-          readFile: (path: string) => fake.files.get(path) as string,
-        },
-      } as never,
-      ROOT,
-    );
-  }
+  sensor?.settle(
+    {
+      ...fake.io,
+      files: {
+        writeFile: (path: string, text: string) => fake.files.set(path, text),
+      },
+    } as never,
+    ROOT,
+  );
 
   const code = run([...argv, "--repository", ROOT], fake.io) as number;
 
   return { code, out: fake.out(), err: fake.err(), fake };
 }
-
-const warningsPolicy = {
-  [`${ROOT}/.recognizer/policy.yaml`]: read(
-    "fixtures/check-warnings/.recognizer/policy.yaml",
-  ),
-};
 
 describe("find", () => {
   it("matches order by file path and by member name, in json", () => {
@@ -184,18 +176,28 @@ describe("show", () => {
   });
 
   it("recognizer show <folder> reads the folder row from the overlay", () => {
+    const measures = new StructureMeasureFactory();
+    const sensor = new FakeStructureSensor(
+      new StructureResultFactory().result({
+        commit: COMMIT,
+        inputs: { [order]: EMPTY_HASH },
+        metrics: [measures.module({ id: order })],
+        folderMetrics: [measures.folder({ id: "shop/domain", afferent: 3 })],
+      }),
+    );
     const { code, out } = ask(
       python,
       ["show", "shop/domain", "--json"],
       {},
       {},
-      true,
+      sensor,
     );
     const document = JSON.parse(out);
 
     expect(code).toBe(0);
     expect(document.folder).toBe("shop/domain");
     expect(document.metrics.id).toBe("shop/domain");
+    expect(document.metrics.folder_afferent).toBe(3);
     expect(document.measured).toBe(true);
     expect(document.line).toBe(
       Object.entries(document.metrics)
@@ -206,12 +208,12 @@ describe("show", () => {
         )
         .join(" \u00b7 "),
     );
-    expect(ask(python, ["show", "shop/domain/"], {}, {}, true).out).toContain(
+    expect(ask(python, ["show", "shop/domain/"], {}, {}, sensor).out).toContain(
       document.line,
     );
-    expect(ask(python, ["show", "nowhere"], {}, {}, true).code).toBe(2);
+    expect(ask(python, ["show", "nowhere"], {}, {}, sensor).code).toBe(2);
     expect(
-      ask(python, ["show", "shop/domain"], {}, {}, true).out,
+      ask(python, ["show", "shop/domain"], {}, {}, sensor).out,
     ).not.toContain("Zone");
   });
 
@@ -319,10 +321,20 @@ describe("show", () => {
     expect(out).not.toContain("zone");
   });
 
-  it("reports the cycle warning on the check-warnings fixture", () => {
+  it("reports the cycle warning the structure sensor found", () => {
+    const money = "app/domain/money.py";
+    const sensor = new FakeStructureSensor(
+      new StructureResultFactory().result({
+        commit: COMMIT,
+        inputs: { [money]: EMPTY_HASH },
+        warnings: [
+          new StructureFindingFactory().warning("cycle", { files: [money] }),
+        ],
+        metrics: [new StructureMeasureFactory().module({ id: money })],
+      }),
+    );
     const cycle = JSON.parse(
-      ask(warnings, ["show", "app/domain/money.py", "--json"], warningsPolicy)
-        .out,
+      ask(warnings, ["show", money, "--json"], {}, {}, sensor).out,
     );
 
     expect(cycle.findings.map((f: { why: string }) => f.why)).toContain(
@@ -391,7 +403,7 @@ describe("show", () => {
       ["show", "app/domain/money.py", "--hub-threshold", "3"],
       ["modules", "--hub-threshold", "3"],
     ]) {
-      const result = ask(warnings, argv, warningsPolicy);
+      const result = ask(warnings, argv);
 
       expect(result.code).toBe(2);
       expect(result.out).toBe("");
@@ -512,8 +524,34 @@ describe("modules", () => {
     python.edges,
     new Set(Neighbours.moduleNames(validateScan(python))),
   );
-  const rows = (argv: string[], scan = python, extra = {}) =>
-    JSON.parse(ask(scan, ["modules", ...argv, "--json"], extra).out);
+  const rows = (
+    argv: string[],
+    scan = python,
+    sensor: FakeStructureSensor | null = null,
+  ) =>
+    JSON.parse(ask(scan, ["modules", ...argv, "--json"], {}, {}, sensor).out);
+  const money = "app/domain/money.py";
+  const audit = "app/adapters/audit.py";
+  const findingsOnMoneyAndAudit = () => {
+    const findings = new StructureFindingFactory();
+    const measures = new StructureMeasureFactory();
+
+    return new FakeStructureSensor(
+      new StructureResultFactory().result({
+        commit: COMMIT,
+        inputs: { [money]: EMPTY_HASH, [audit]: EMPTY_HASH },
+        warnings: [
+          findings.warning("cycle", { files: [money] }),
+          findings.warning("orphan", { files: [money] }),
+          findings.warning("unused_exports", { files: [audit] }),
+        ],
+        metrics: [
+          measures.module({ id: money }),
+          measures.module({ id: audit }),
+        ],
+      }),
+    );
+  };
 
   it("lists every file with total and count", () => {
     const document = rows([]);
@@ -569,12 +607,10 @@ describe("modules", () => {
   });
 
   it("keeps only files with findings for --findings", () => {
-    const document = rows(["--findings"], warnings, warningsPolicy);
+    const document = rows(["--findings"], warnings, findingsOnMoneyAndAudit());
     const ids = document.modules.map((m: { id: string }) => m.id);
 
-    expect(ids).toContain("app/domain/money.py");
-    expect(ids).toContain("app/adapters/audit.py");
-    expect(ids).not.toContain("app/application/place.py");
+    expect(ids).toEqual([audit, money]);
     expect(
       document.modules.every((m: { findings: number }) => m.findings > 0),
     ).toBe(true);
@@ -600,13 +636,17 @@ describe("modules", () => {
     const byFindings = rows(
       ["--sort", "findings"],
       warnings,
-      warningsPolicy,
+      findingsOnMoneyAndAudit(),
     ).modules;
 
-    expect(byFindings[0].findings).toBeGreaterThanOrEqual(
-      byFindings[byFindings.length - 1].findings,
-    );
-    expect(byFindings[0].findings).toBeGreaterThan(0);
+    expect(
+      byFindings
+        .slice(0, 2)
+        .map((m: { id: string; findings: number }) => [m.id, m.findings]),
+    ).toEqual([
+      [money, 2],
+      [audit, 1],
+    ]);
   });
 
   it("sorts by id ascending and flips with --reverse", () => {
