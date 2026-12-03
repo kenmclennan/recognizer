@@ -1,6 +1,11 @@
-import type { DescribeOutcome } from "../../../domain/describing/describe-files.value-object.js";
+import type {
+  DescribeFilesInput,
+  DescribeOutcome,
+} from "../../../domain/describing/describe-files.value-object.js";
+import { DescribeSelection } from "../../../domain/describing/describe-selection.value-object.js";
 import type { DescribingSettings } from "../../../domain/describing/describing-settings.value-object.js";
 import type { LocatedDescriber } from "../../../domain/describing/located-describer.value-object.js";
+import { SpendLimit } from "../../../domain/describing/spend-limit.value-object.js";
 import { EntryOutcome } from "../../../domain/run/entry-outcome.value-object.js";
 import { Invocation } from "../../../domain/run/invocation.value-object.js";
 import type { ScanOutcome } from "../../../domain/run/scan-outcome.value-object.js";
@@ -9,13 +14,14 @@ import {
   InvalidRequest,
   ScanRequests,
 } from "../../../domain/run/scan-request.value-object.js";
-import type { ExtractOutcome } from "../../../domain/scanning/extraction-request.value-object.js";
+import type { ExtractResult } from "../../../domain/scanning/scanners.port.js";
 import type { Gap } from "../../../domain/sensing/gap.value-object.js";
 import { InstallLines } from "../../../domain/sensing/install-lines.value-object.js";
 import type { PlannedSensor } from "../../../domain/sensing/sensor-plan.value-object.js";
 import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type { HeldLock } from "../../../domain/shared/scan-lock.port.js";
 import type { FlowContextService } from "../services/flow-context.service.js";
+import type { RunRecorderService } from "../services/run-recorder.service.js";
 import type {
   RunPhases,
   RunPorts,
@@ -36,6 +42,7 @@ export class RunScanUseCase implements RunScan {
     ctx: FlowContextService,
   ): Generator<RunStep, ScanOutcome, unknown> {
     const { ports, phases, recorders } = this;
+    const describeInScan = this.describeInScan.bind(this);
     const { git, structure, lock, runLog: runLogs, clock } = ports;
     const root = request.repository;
     const sense = request.sensors;
@@ -219,21 +226,30 @@ export class RunScanUseCase implements RunScan {
         return refuse(early);
       }
 
-      const extracted = (yield {
-        kind: "extract",
-        invoke: () =>
-          phases.extractScans({
-            root: RepositoryRoot.of(root),
-            force: request.mode === "full",
-            commit,
-            modified,
-            detected,
-            named,
-            limits,
-            sink: ctx,
-            recorder,
-          }),
-      }) as ExtractOutcome;
+      const extraction = phases.extractScans({
+        root: RepositoryRoot.of(root),
+        force: request.mode === "full",
+        commit,
+        modified,
+        detected,
+        named,
+        limits,
+        sink: ctx,
+        recorder,
+      });
+      let extracting = extraction.next();
+
+      while (!extracting.done) {
+        const call = extracting.value;
+        const scanned = (yield {
+          kind: "extract",
+          invoke: () => phases.runScanner(call),
+        }) as ExtractResult;
+
+        extracting = extraction.next(scanned);
+      }
+
+      const extracted = extracting.value;
 
       if (ctx.stopped || extracted.stopped) {
         return stoppedOutcome();
@@ -263,19 +279,29 @@ export class RunScanUseCase implements RunScan {
         const described = (yield {
           kind: "describe",
           invoke: () =>
-            phases.describeFiles({
-              root: RepositoryRoot.of(root),
-              repository,
+            describeInScan(
+              {
+                root: RepositoryRoot.of(root),
+                repository,
+                describer: located.describer as NonNullable<
+                  LocatedDescriber["describer"]
+                >,
+                values: (describing as DescribingSettings).values,
+                concurrentRuns: (describing as DescribingSettings)
+                  .concurrentRuns,
+                prices: (describing as DescribingSettings).prices,
+                selection:
+                  request.describe === "all"
+                    ? DescribeSelection.all(request.modules?.names)
+                    : DescribeSelection.stale(request.modules?.names),
+                spendLimit: SpendLimit.of(request.confirmAbove),
+                lock: taken,
+                record: null,
+              },
               missing,
-              located,
-              settings: describing as DescribingSettings,
-              selection: request.describe === "all" ? "all" : "stale",
-              within: request.modules?.names,
-              confirmAbove: request.confirmAbove,
-              lock: taken,
-              sink: ctx,
+              ctx,
               recorder,
-            }),
+            ),
         }) as DescribeOutcome;
 
         if (ctx.stopped || described.halted) {
@@ -355,5 +381,72 @@ export class RunScanUseCase implements RunScan {
     } finally {
       taken?.release();
     }
+  }
+
+  private async describeInScan(
+    input: Omit<DescribeFilesInput, "watcher">,
+    missing: readonly string[],
+    ctx: FlowContextService,
+    recorder: RunRecorderService,
+  ): Promise<DescribeOutcome> {
+    const { clock } = this.ports;
+    const phase = recorder.start("describe");
+    const from = [clock.awake()];
+
+    for (const language of missing) {
+      ctx.say("stderr", `skipped: no scan for ${language}\n`);
+      recorder.skip("describe", `no scan for ${language}`);
+    }
+
+    const result = await this.phases.describeFiles({
+      ...input,
+      watcher: {
+        projected: (projection) => {
+          ctx.emit({ type: "projection", projection });
+        },
+        asking: async (projection) => {
+          ctx.emit({ type: "confirmation-asked", projection });
+
+          await ctx.flush();
+        },
+        answered: (describe) => {
+          if (input.lock !== null) {
+            ctx.emit({ type: "confirmation-answered", describe });
+          }
+
+          from.push(clock.awake());
+        },
+        started: (total) => {
+          ctx.emit({ type: "phase", phase: "describe", detail: { total } });
+        },
+        entry: (entry) => {
+          recorder.entry(phase, entry);
+        },
+        event: (name, data) => {
+          ctx.emit({ type: "plugin", phase: "describe", name, data });
+        },
+        say: ctx.say,
+      },
+    });
+
+    if (ctx.stopped) {
+      return { halted: true };
+    }
+
+    recorder.timed(phase, clock.awake() - (from[from.length - 1] as number));
+
+    const stop = result.stopped;
+
+    if (stop !== null) {
+      ctx.emit({ type: "describing-stopped", stop });
+    }
+
+    ctx.emit({ type: "describing-finished", result });
+
+    return {
+      halted: false,
+      failed: stop !== null,
+      limited: stop?.cause === "limit",
+    };
   }
 }

@@ -95,8 +95,6 @@ packages/core/src/application/compose.ts: new CheckRepositoryUseCase
 packages/core/src/application/compose.ts: new CheckViewsUseCase
 packages/core/src/application/compose.ts: new CreateViewUseCase
 packages/core/src/application/compose.ts: new DescribeFilesUseCase
-packages/core/src/application/compose.ts: new DescribeModulesUseCase
-packages/core/src/application/compose.ts: new DescribeRecordedUseCase
 packages/core/src/application/compose.ts: new DetectLanguagesUseCase
 packages/core/src/application/compose.ts: new DiagnoseSetupUseCase
 packages/core/src/application/compose.ts: new DiffViewUseCase
@@ -104,7 +102,6 @@ packages/core/src/application/compose.ts: new DiscoverPluginsUseCase
 packages/core/src/application/compose.ts: new DiscoverScannersUseCase
 packages/core/src/application/compose.ts: new EditKeyUseCase
 packages/core/src/application/compose.ts: new EventQueueService
-packages/core/src/application/compose.ts: new ExtractScansSyncUseCase
 packages/core/src/application/compose.ts: new ExtractScansUseCase
 packages/core/src/application/compose.ts: new FindCommitGapsUseCase
 packages/core/src/application/compose.ts: new FindDescribeGapUseCase
@@ -167,9 +164,6 @@ packages/core/src/application/configuration/read-setup/read-setup.use-case.ts: n
 packages/core/src/application/configuration/survey-setup/survey-setup.use-case.ts: new SetupSurveyService
 packages/core/src/application/configuration/try-setup/try-setup.use-case.ts: new SetupRunService
 packages/core/src/application/configuration/try-setup/try-setup.use-case.ts: new SetupSnapshotService
-packages/core/src/application/describing/describe-files/describe-files.use-case.ts: new DescribeModulesService
-packages/core/src/application/describing/describe-modules/describe-modules.use-case.ts: new DescribeModulesService
-packages/core/src/application/describing/describe-recorded/describe-recorded.use-case.ts: new DescribeModulesService
 packages/core/src/application/plugins/check-plugin/check-plugin.use-case.ts: new PluginVerbChecksService
 packages/core/src/application/plugins/check-sensors/check-sensors.use-case.ts: new SensorChecksService
 packages/core/src/application/plugins/diagnose-setup/diagnose-setup.use-case.ts: new ConfigAreaService
@@ -184,8 +178,6 @@ packages/core/src/application/plugins/register-plugin/register-plugin.use-case.t
 packages/core/src/application/plugins/select-sensors-to-check/select-sensors-to-check.use-case.ts: new ManifestReaderService
 packages/core/src/application/plugins/services/plugin-discovery.service.ts: new ManifestReaderService
 packages/core/src/application/plugins/services/sensor-checks.service.ts: new ManifestReaderService
-packages/core/src/application/scanning/extract-scans-sync/extract-scans-sync.use-case.ts: new ExtractionProcessService
-packages/core/src/application/scanning/extract-scans/extract-scans.use-case.ts: new ExtractionProcessService
 packages/core/src/application/services/installed-sensors.service.ts: new ManifestReaderService
 # Permanent exclusions
 # violation prefix|reason

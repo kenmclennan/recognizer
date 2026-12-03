@@ -3,8 +3,10 @@ import { parseArgs } from "node:util";
 import {
   type DescribeProjection,
   type DescriberRef,
+  DescribeSelection,
   type Repository,
   RepositoryRoot,
+  SpendLimit,
 } from "@recognizer/core";
 import type { Io } from "./cli.js";
 import { describeSummaryText, projectionText } from "./describe-projection.js";
@@ -126,37 +128,41 @@ async function runDescribe(loaded: Loaded, io: Io): Promise<number> {
     io,
   ).describingSettings(loaded.describer, loaded.root);
 
-  const result = await new DescribingContainer(io).describeRecorded({
+  const result = await new DescribingContainer(io).describeFiles({
     root: loaded.root,
     values,
     concurrentRuns,
-    ...(prices === undefined ? {} : { prices }),
+    prices,
     repository: loaded.repository,
     describer: loaded.describer,
     selection: loaded.all
-      ? { kind: "all" }
+      ? DescribeSelection.all()
       : loaded.names.length > 0
-        ? { kind: "names", names: loaded.names }
-        : { kind: "stale" },
-    by: loaded.by,
-    invocation: loaded.argv,
-    say: (stream, text) =>
-      stream === "stdout" ? io.stdout(text) : io.stderr(text),
-    confirm: async () => true,
-    onProjection: (one) => {
-      projection = one;
+        ? DescribeSelection.named(loaded.names)
+        : DescribeSelection.stale(),
+    spendLimit: SpendLimit.none(),
+    lock: null,
+    record: { by: loaded.by, invocation: loaded.argv },
+    watcher: {
+      projected: (one) => {
+        projection = one;
 
-      if (!loaded.json) {
-        io.stdout(projectionText(one));
-      }
+        if (!loaded.json) {
+          io.stdout(projectionText(one));
+        }
+      },
+      asking: async () => {},
+      answered: () => {},
+      started: () => {},
+      entry: (entry) => {
+        if (entry.outcome === "ok" && !loaded.json) {
+          io.stdout(`described ${entry.name}\n`);
+        }
+      },
+      event: () => {},
+      say: (stream, text) =>
+        stream === "stdout" ? io.stdout(text) : io.stderr(text),
     },
-    onEntry: (entry) => {
-      if (entry.outcome === "ok" && !loaded.json) {
-        io.stdout(`described ${entry.name}\n`);
-      }
-    },
-    onStart: () => {},
-    onEvent: () => {},
   });
 
   if (loaded.json) {

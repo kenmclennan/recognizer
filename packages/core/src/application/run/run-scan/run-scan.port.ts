@@ -1,7 +1,6 @@
 import type { ConfigDocument } from "../../../domain/configuration/config-document.entity.js";
 import type {
   DescribeFilesInput,
-  DescribeOutcome,
   FindDescriberGapsInput,
 } from "../../../domain/describing/describe-files.value-object.js";
 import type { DescribingSettings } from "../../../domain/describing/describing-settings.value-object.js";
@@ -10,6 +9,7 @@ import type {
   RunLog,
   RunLogRepository,
 } from "../../../domain/run/run-log.repository.js";
+import type { DescribeResult } from "../../../domain/run/scan-event.event.js";
 import type { ScanOutcome } from "../../../domain/run/scan-outcome.value-object.js";
 import type { ScanRequest } from "../../../domain/run/scan-request.value-object.js";
 import type { ScanSink } from "../../../domain/run/scan-sink.port.js";
@@ -19,6 +19,8 @@ import type {
   ExtractScansInput,
 } from "../../../domain/scanning/extraction-request.value-object.js";
 import type {
+  ExtractCall,
+  ExtractResult,
   ScannerDiscovery,
   ScannerSetup,
 } from "../../../domain/scanning/scanners.port.js";
@@ -63,8 +65,9 @@ export interface RunPhases {
   findReadinessGaps(input: ReadinessInput): Gap[];
   extractScans(
     input: ExtractScansInput,
-  ): Promise<ExtractOutcome> | ExtractOutcome;
-  describeFiles(input: DescribeFilesInput): Promise<DescribeOutcome>;
+  ): Generator<ExtractCall, ExtractOutcome, ExtractResult>;
+  runScanner(call: ExtractCall): Promise<ExtractResult> | ExtractResult;
+  describeFiles(input: DescribeFilesInput): Promise<DescribeResult>;
   runSensors(input: RunSensorsInput): Promise<void>;
 }
 
