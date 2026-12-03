@@ -1,12 +1,6 @@
-export interface StoredTicks {
-  readonly describe: boolean;
-  readonly ticked: string[];
-  readonly only_view: boolean;
-  readonly suites: Record<string, { ticked: string[]; known: string[] }>;
-  readonly folds: string[];
-}
+import type { RememberedScanTicks } from "./remembered-scan-ticks.value-object.js";
 
 export interface ScanTicksRepository {
-  load(): unknown;
-  store(all: Record<string, StoredTicks>): void;
+  load(): RememberedScanTicks;
+  store(ticks: RememberedScanTicks): void;
 }

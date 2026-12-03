@@ -1,15 +1,13 @@
 import {
-  InvalidRequest,
-  type RecentFolders,
+  RecentFolders,
   type RecentFoldersRepository,
 } from "../../src/index.js";
+import { HeldJson } from "./held-json.js";
 
-export class FakeRecentFolders implements RecentFoldersRepository {
-  value: unknown = null;
-  text: string | null = null;
-  unreadable = false;
-  stores = 0;
-
+export class FakeRecentFolders
+  extends HeldJson
+  implements RecentFoldersRepository
+{
   static holding(value: unknown): FakeRecentFolders {
     const fake = new FakeRecentFolders();
 
@@ -18,30 +16,14 @@ export class FakeRecentFolders implements RecentFoldersRepository {
     return fake;
   }
 
-  place(text: string): void {
-    this.text = text;
-
-    try {
-      this.value = JSON.parse(text);
-      this.unreadable = false;
-    } catch {
-      this.value = null;
-      this.unreadable = true;
-    }
-  }
-
-  load(): unknown {
-    if (this.unreadable) {
-      throw new InvalidRequest(["the stored file is not valid JSON"]);
-    }
-
-    return structuredClone(this.value);
+  load(): RecentFolders {
+    return this.loadAs(
+      (json) => RecentFolders.fromJson(json),
+      RecentFolders.of([]),
+    );
   }
 
   store(folders: RecentFolders): void {
-    this.value = folders.list();
-    this.text = null;
-    this.unreadable = false;
-    this.stores += 1;
+    this.stored(folders.list());
   }
 }

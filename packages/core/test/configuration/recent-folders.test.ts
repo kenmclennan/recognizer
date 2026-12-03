@@ -92,12 +92,16 @@ describe("recent folders", () => {
     expect(fake.stores).toBe(0);
   });
 
-  it("one bad element empties the list while a clean list with repeats reads deduped", () => {
-    expect(
-      new RecentFoldersService(
-        FakeRecentFolders.holding(["/a", "/a", 3]),
-      ).recentFolders(),
-    ).toEqual([]);
+  it("one bad element fails the read and is not replaced on record while a clean list with repeats reads deduped", () => {
+    const bad = FakeRecentFolders.holding(["/a", "/a", 3]);
+
+    expect(() => new RecentFoldersService(bad).recentFolders()).toThrow(
+      "in the wrong form",
+    );
+    expect(() =>
+      new RecentFoldersService(bad).recordRecentFolder("/b"),
+    ).toThrow("in the wrong form");
+    expect(bad.stores).toBe(0);
     expect(
       new RecentFoldersService(
         FakeRecentFolders.holding(["/a", "/a", "/b"]),

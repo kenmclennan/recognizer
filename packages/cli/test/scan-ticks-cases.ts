@@ -10,17 +10,35 @@ export const TICKS: StoredTicks = {
   folds: [],
 };
 
-export function scanTicksCases(
+type TicksByFolder = Record<string, StoredTicks>;
+
+export function scanTicksCases<Ticks extends { json(): TicksByFolder }>(
   title: string,
   make: () => AppStateSubject<{
-    load(): unknown;
-    store(value: Record<string, StoredTicks>): void;
+    load(): Ticks;
+    store(ticks: Ticks): void;
   }>,
+  of: (byFolder: TicksByFolder) => Ticks,
 ): void {
   appStateCases(
     title,
-    make,
-    { "/repo": TICKS },
-    { "/other": { ...TICKS, describe: false } },
+    () => {
+      const subject = make();
+
+      return {
+        ...subject,
+        repository: {
+          load: () => subject.repository.load().json(),
+          store: (byFolder: TicksByFolder) =>
+            subject.repository.store(of(byFolder)),
+        },
+      };
+    },
+    {
+      first: { "/repo": TICKS },
+      second: { "/other": { ...TICKS, describe: false } },
+      empty: {},
+      malformed: { "/repo": TICKS, "/other": { ticked: [] } },
+    },
   );
 }

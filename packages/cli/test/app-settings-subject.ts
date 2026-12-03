@@ -22,9 +22,9 @@ export function ioOver(folder: string | undefined, home = "/nobody"): Io {
   };
 }
 
-export function realSubject(
-  make: (io: Io) => AppSettingsSubject["settings"],
-): AppSettingsSubject & { folder: string } {
+export function realSubject<Repository>(
+  make: (io: Io) => Repository,
+): AppSettingsSubject<Repository> & { folder: string } {
   const folder = join(makeTempDir("recognizer-app-settings-"), "config");
   const file = join(folder, "config.json");
 

@@ -4,7 +4,6 @@ import {
   CORE_DESCRIBING_KEYS,
   type PublishedValue,
 } from "./app-setting-values.specification.js";
-import type { AppSettingsRepository } from "./app-settings.repository.js";
 import { StoredSection } from "./stored-section.value-object.js";
 
 type Section = Record<string, unknown>;
@@ -38,8 +37,8 @@ export type SettingsRead =
   | { problem: string; settings: null };
 
 export type SavedSettings =
-  | { problem: null; object: Section }
-  | { problem: string; object: null };
+  | { problem: null; settings: StoredAppSettings }
+  | { problem: string; settings: null };
 
 export class StoredAppSettings {
   private constructor(
@@ -51,8 +50,8 @@ export class StoredAppSettings {
     return new StoredAppSettings(object, AppSettingValues.machine());
   }
 
-  static loadedFrom(repository: AppSettingsRepository): StoredAppSettings {
-    return StoredAppSettings.of(repository.load());
+  json(): Section | null {
+    return this.object === null ? null : { ...this.object };
   }
 
   stored(): StoredRead {
@@ -160,7 +159,7 @@ export class StoredAppSettings {
 
   saved(settings: AppSettings, published: PublishedDefaults): SavedSettings {
     if (/[\r\n]/.test(settings.editor)) {
-      return { problem: "the editor must be a single line", object: null };
+      return { problem: "the editor must be a single line", settings: null };
     }
 
     const incoming = this.describingJson(settings.describing);
@@ -170,13 +169,13 @@ export class StoredAppSettings {
     });
 
     if (problem !== null) {
-      return { problem, object: null };
+      return { problem, settings: null };
     }
 
     const baseline = this.read(published, true);
 
     if (baseline.settings === null) {
-      return { problem: baseline.problem, object: null };
+      return { problem: baseline.problem, settings: null };
     }
 
     const object: Section = { ...(this.object ?? {}) };
@@ -209,7 +208,7 @@ export class StoredAppSettings {
       ),
     );
 
-    return { problem: null, object };
+    return { problem: null, settings: StoredAppSettings.of(object) };
   }
 
   private isRecord(value: unknown): value is Section {

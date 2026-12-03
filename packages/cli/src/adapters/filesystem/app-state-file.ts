@@ -26,6 +26,24 @@ export class AppStateFile {
     }
   }
 
+  loadAs<Held>(parsed: (json: unknown) => Held | null, absent: Held): Held {
+    const json = this.load();
+
+    if (json === null) {
+      return absent;
+    }
+
+    const held = parsed(json);
+
+    if (held === null) {
+      throw new InvalidRequest([
+        `${this.path()} holds an entry in the wrong form; fix or remove it`,
+      ]);
+    }
+
+    return held;
+  }
+
   store(value: unknown): void {
     saveRepositoryText(
       this.io,

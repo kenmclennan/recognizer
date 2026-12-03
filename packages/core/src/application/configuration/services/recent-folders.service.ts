@@ -23,7 +23,7 @@ export class RecentFoldersService {
   }
 
   private held(): RecentFolders {
-    return RecentFolders.loaded(this.repository.load());
+    return this.repository.load();
   }
 
   private stored(folders: RecentFolders): string[] {

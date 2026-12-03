@@ -1,5 +1,4 @@
 import type { PublishedValue } from "../configuration/app-setting-values.specification.js";
-import { StoredAppSettings } from "../configuration/stored-app-settings.value-object.js";
 import { StoredSection } from "../configuration/stored-section.value-object.js";
 import { InvalidRequest } from "../invalid-request.js";
 import type { Prices } from "./describe-prices.value-object.js";
@@ -17,7 +16,7 @@ export class DescribingSettings {
     source: DescribingSource,
     describer: DescriberRef,
   ): DescribingSettings {
-    const stored = StoredAppSettings.of(source.config).describing();
+    const stored = source.config.describing();
     const { concurrentRuns, values } = StoredSection.of(
       stored,
     ).describingValuesFrom(source.published);

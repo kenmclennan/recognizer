@@ -39,10 +39,10 @@ function saveWith(
   given: AppSettings,
   defaults: PublishedDefaults,
 ) {
-  const saved = StoredAppSettings.loadedFrom(fake).saved(given, defaults);
+  const saved = fake.load().saved(given, defaults);
 
-  if (saved.object !== null) {
-    fake.store(saved.object);
+  if (saved.settings !== null) {
+    fake.store(saved.settings);
   }
 
   return saved;
@@ -90,9 +90,7 @@ describe("stored app settings", () => {
     expect(StoredAppSettings.of({ editor: 3 }).stored().problem).toBe(
       "editor in config.json must be a string",
     );
-    expect(
-      StoredAppSettings.loadedFrom(held({ editor: 3 })).read(none, false),
-    ).toEqual({
+    expect(held({ editor: 3 }).load().read(none, false)).toEqual({
       problem: "editor in config.json must be a string",
       settings: null,
     });
@@ -188,10 +186,7 @@ describe("stored app settings", () => {
   it("an unknown key survives a save that changes setup", () => {
     const fake = held({ other: [1], setup: { model: "alpha", x: 1 } });
 
-    expect(
-      StoredAppSettings.loadedFrom(fake).read(none, false).settings?.setup
-        .model,
-    ).toBe("alpha");
+    expect(fake.load().read(none, false).settings?.setup.model).toBe("alpha");
 
     save(fake, settings(""));
 
@@ -206,9 +201,7 @@ describe("stored app settings", () => {
       recognizer_path: "/x",
     });
 
-    expect(
-      StoredAppSettings.loadedFrom(fake).read(none, false).settings?.editor,
-    ).toBe("code");
+    expect(fake.load().read(none, false).settings?.editor).toBe("code");
     expect(StoredAppSettings.of({ scanning: 3 }).stored().problem).toBeNull();
 
     save(fake, settings("code"));
@@ -220,7 +213,7 @@ describe("stored app settings", () => {
 
   it("a read fills every field and an unknown model is null", () => {
     const fake = held({ editor: "code", describing: { batch_size: 8 } });
-    const read = StoredAppSettings.loadedFrom(fake).read(none, true);
+    const read = fake.load().read(none, true);
 
     expect(read.problem).toBeNull();
     expect(read.settings).toEqual({
@@ -239,8 +232,7 @@ describe("stored app settings", () => {
   it("saving one changed key into an empty config writes only that key", () => {
     const fake = new FakeAppSettings();
     const changed = structuredClone(
-      StoredAppSettings.loadedFrom(fake).read(published("alpha-model"), true)
-        .settings,
+      fake.load().read(published("alpha-model"), true).settings,
     ) as AppSettings;
 
     changed.describing.batch_size = 6;
@@ -254,10 +246,7 @@ describe("stored app settings", () => {
 
   it("saving unchanged values into an empty config writes no keys", () => {
     const fake = new FakeAppSettings();
-    const read = StoredAppSettings.loadedFrom(fake).read(
-      published("alpha-model"),
-      true,
-    );
+    const read = fake.load().read(published("alpha-model"), true);
 
     expect(read.settings).not.toBeNull();
 
@@ -269,10 +258,7 @@ describe("stored app settings", () => {
 
   it("a stored key stays when it equals the published value", () => {
     const fake = held({ describing: { batch_size: 7 } });
-    const read = StoredAppSettings.loadedFrom(fake).read(
-      published("alpha-model"),
-      true,
-    );
+    const read = fake.load().read(published("alpha-model"), true);
 
     saveWith(fake, read.settings as AppSettings, published("alpha-model"));
 
@@ -305,15 +291,15 @@ describe("stored app settings", () => {
     const object = { describing: { batch_size: 7, model: "-x" } };
 
     expect(StoredAppSettings.of(object).stored().problem).toBeNull();
-    expect(
-      StoredAppSettings.loadedFrom(held(object)).read(none, false).problem,
-    ).toMatch(/^describing\.model/);
+    expect(held(object).load().read(none, false).problem).toMatch(
+      /^describing\.model/,
+    );
   });
 
   it("a published key stored beside the two numbers reads back and a save of the unchanged read keeps the section", () => {
     const stored = { model: "opus", effort: "low", batch_size: 8 };
     const fake = held({ describing: { ...stored } });
-    const read = StoredAppSettings.loadedFrom(fake).read(none, false);
+    const read = fake.load().read(none, false);
 
     expect(read.settings?.describing.published).toEqual({
       model: "opus",
@@ -328,8 +314,7 @@ describe("stored app settings", () => {
   it("a save that changes only batch_size writes only that key", () => {
     const fake = new FakeAppSettings();
     const changed = structuredClone(
-      StoredAppSettings.loadedFrom(fake).read(published("alpha-model"), true)
-        .settings,
+      fake.load().read(published("alpha-model"), true).settings,
     ) as AppSettings;
 
     changed.describing.batch_size = 5;
@@ -361,10 +346,7 @@ describe("stored app settings", () => {
     const fake = held({
       describing: { batchSize: 3, confirmAboveUsd: 9 },
     });
-    const read = StoredAppSettings.loadedFrom(fake).read(
-      published("alpha-model"),
-      true,
-    );
+    const read = fake.load().read(published("alpha-model"), true);
 
     expect(read.settings?.describing).toMatchObject({
       batch_size: 3,

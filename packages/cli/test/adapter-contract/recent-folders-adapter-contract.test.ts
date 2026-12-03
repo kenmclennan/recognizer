@@ -2,26 +2,34 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { RecentFolders } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
+import { RecentFolders as CoreRecentFolders } from "../../../core/src/index.js";
 import { FakeRecentFolders } from "../../../core/test/fakes/fake-recent-folders.js";
 import { RecentFoldersAdapter } from "../../src/adapters/filesystem/recent-folders-adapter.js";
 import { ioOver } from "../app-settings-subject.js";
 import { realAppStateSubject } from "../app-state-subject.js";
 import { recentFoldersCases } from "../recent-folders-cases.js";
 
-recentFoldersCases("RecentFolders contract (fake)", () => {
-  const fake = new FakeRecentFolders();
+recentFoldersCases(
+  "RecentFolders contract (fake)",
+  () => {
+    const fake = new FakeRecentFolders();
 
-  return {
-    repository: fake,
-    place: (text) => fake.place(text),
-    text: () =>
-      fake.text ?? (fake.value === null ? null : JSON.stringify(fake.value)),
-    leftovers: () => [],
-  };
-});
+    return {
+      repository: fake,
+      place: (text) => fake.place(text),
+      text: () =>
+        fake.text ?? (fake.value === null ? null : JSON.stringify(fake.value)),
+      leftovers: () => [],
+    };
+  },
+  (folders) => CoreRecentFolders.of(folders),
+);
 
-recentFoldersCases("RecentFolders contract (real adapter)", () =>
-  realAppStateSubject("recent.json", (io) => new RecentFoldersAdapter(io)),
+recentFoldersCases(
+  "RecentFolders contract (real adapter)",
+  () =>
+    realAppStateSubject("recent.json", (io) => new RecentFoldersAdapter(io)),
+  (folders) => RecentFolders.of(folders),
 );
 
 describe("RecentFolders contract (real adapter) file", () => {

@@ -1,4 +1,4 @@
-import type { RecentFolders, RecentFoldersRepository } from "@recognizer/core";
+import { RecentFolders, type RecentFoldersRepository } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import { AppStateFile } from "./app-state-file.js";
 
@@ -9,8 +9,11 @@ export class RecentFoldersAdapter implements RecentFoldersRepository {
     this.file = new AppStateFile(io, "recent.json");
   }
 
-  load(): unknown {
-    return this.file.load();
+  load(): RecentFolders {
+    return this.file.loadAs(
+      (json) => RecentFolders.fromJson(json),
+      RecentFolders.of([]),
+    );
   }
 
   store(folders: RecentFolders): void {
