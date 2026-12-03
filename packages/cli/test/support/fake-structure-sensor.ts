@@ -90,6 +90,13 @@ export class FakeStructureSensor {
       return { ...done, stdout: `${packageVersion()}\n` };
     }
 
+    if (verb === "check") {
+      return {
+        ...done,
+        stdout: `${JSON.stringify({ gaps: [], notes: [] })}\n`,
+      };
+    }
+
     if (verb !== "run") {
       return { ...done, status: 2 };
     }
