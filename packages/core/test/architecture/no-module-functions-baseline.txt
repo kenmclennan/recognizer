@@ -1094,7 +1094,6 @@ packages/cli/src/serve/setup-run.ts: reasonOf
 packages/cli/src/serve/setup-run.ts: runEntry
 packages/cli/src/serve/setup-run.ts: runSetupAction
 packages/cli/src/serve/setup-run.ts: scanOver
-packages/cli/src/serve/setup-run.ts: setupPreview
 packages/cli/src/serve/setup-run.ts: stopControl
 packages/cli/src/serve/start-request.ts: describeIntent
 packages/cli/src/serve/start-request.ts: parseStart

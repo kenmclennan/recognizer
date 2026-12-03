@@ -10,7 +10,7 @@ export interface ProgramRun {
 export interface ProgramRunOptions {
   readonly cwd?: string;
   readonly timeoutMs?: number;
-  readonly env?: Record<string, string>;
+  readonly env?: Readonly<Record<string, string>>;
 }
 
 export interface ProgramStartOptions {

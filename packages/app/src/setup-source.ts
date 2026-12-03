@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { ApplyEvent, SetupChoices, Survey, TryEvent } from "recognizer";
+import type { ApplyEvent, SetupChoices, TryEvent } from "recognizer";
 import { coreReply } from "./scan-source";
 import type {
   ApplyResultEvent,
@@ -56,11 +56,11 @@ export class SetupSource implements SetupPort {
     return this.stream<TryEvent, TryResultEvent>("try", choices, onEvent);
   }
 
-  async preview(survey: Survey, choices: SetupChoices): Promise<SetupPreview> {
+  async preview(run: string, choices: SetupChoices): Promise<SetupPreview> {
     return coreReply<SetupPreview>(
       await invoke("core_call", {
         op: "setup.preview",
-        args: { survey, choices },
+        args: { run, choices },
       }),
     );
   }

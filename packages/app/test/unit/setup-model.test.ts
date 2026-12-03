@@ -651,7 +651,7 @@ describe("the setup wizard model", () => {
     await turns();
 
     expect(fake.previewed).toHaveLength(1);
-    expect(fake.previewed[0]?.survey).toBe(LOOM_SURVEY);
+    expect(fake.previewed[0]?.run).toBe(wizard(controller).run);
     expect(fake.previewed[0]?.choices).toEqual(choicesOf(wizard(controller)));
 
     controller.next();
