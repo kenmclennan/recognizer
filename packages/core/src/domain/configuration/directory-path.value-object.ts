@@ -1,8 +1,20 @@
+import { baseName } from "../path.js";
+
 export class DirectoryPath {
   private constructor(private readonly text: string) {}
 
   static of(text: string): DirectoryPath {
     return new DirectoryPath(text);
+  }
+
+  parent(): string {
+    return DirectoryPath.of(`${this.text.replace(/\/+$/, "")}/..`).normalized();
+  }
+
+  name(): string {
+    return baseName(
+      DirectoryPath.of(this.text).normalized().replace(/\/+$/, ""),
+    );
   }
 
   normalized(): string {

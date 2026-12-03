@@ -1,3 +1,4 @@
+import { DirectoryPath } from "../../../domain/configuration/directory-path.value-object.js";
 import { joinPath } from "../../../domain/path.js";
 import type { PluginPorts } from "../../../domain/plugins/plugin-ports.port.js";
 import {
@@ -39,16 +40,10 @@ export class ScaffoldPluginUseCase implements ScaffoldPlugin {
     const files = set.render(language, kind, values);
     const launch = set.launch(language, values);
     const build = set.build(language, values);
-    const entry = this.firstEntry(folder);
+    const refusal = this.refusalOf(folder);
 
-    if (entry !== null) {
-      return {
-        status: "failed",
-        message:
-          entry === ""
-            ? `${folder} is a file, not a folder`
-            : `${folder} is not empty (it holds ${entry})`,
-      };
+    if (refusal !== null) {
+      return { status: "failed", message: refusal };
     }
 
     for (const file of files) {
@@ -70,22 +65,29 @@ export class ScaffoldPluginUseCase implements ScaffoldPlugin {
     };
   }
 
-  private firstEntry(folder: string): string | null {
+  private refusalOf(folder: string): string | null {
     const { sandbox } = this.ports;
 
     if (!sandbox.exists(folder)) {
       return null;
     }
 
-    try {
-      const [first] = sandbox
-        .readDir(folder)
-        .map((entry) => entry.name)
-        .sort();
+    const path = DirectoryPath.of(folder);
+    const kind = sandbox
+      .readDir(path.parent())
+      .find((entry) => entry.name === path.name())?.kind;
 
-      return first ?? null;
-    } catch {
-      return "";
+    if (kind === "file") {
+      return `${folder} is a file, not a folder`;
     }
+
+    const [first] = sandbox
+      .readDir(folder)
+      .map((entry) => entry.name)
+      .sort();
+
+    return first === undefined
+      ? null
+      : `${folder} is not empty (it holds ${first})`;
   }
 }

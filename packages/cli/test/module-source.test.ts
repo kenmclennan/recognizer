@@ -124,6 +124,30 @@ describe("readSource", () => {
     expect(found?.hash).toBe(createHash("sha256").update(bytes).digest("hex"));
     expect(found?.hash).not.toBe(sha(bytes.toString("utf8")));
   });
+
+  it("answers nothing for a file that is absent", () => {
+    const io = {
+      readBytes: () => {
+        throw Object.assign(new Error("no such file"), { code: "ENOENT" });
+      },
+    } as unknown as Io;
+
+    expect(readSource(io, "/r", "gone.py")).toBeNull();
+  });
+
+  it("reports a file that is present but unreadable", () => {
+    const io = {
+      readBytes: () => {
+        throw Object.assign(new Error("permission denied"), {
+          code: "EACCES",
+        });
+      },
+    } as unknown as Io;
+
+    expect(() => readSource(io, "/r", "locked.py")).toThrow(
+      "permission denied",
+    );
+  });
 });
 
 describe("describe over a Kotlin file module", () => {

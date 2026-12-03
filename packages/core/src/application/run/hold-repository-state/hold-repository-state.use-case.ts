@@ -475,15 +475,18 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
   }
 
   private readResults(): void {
+    const root = RepositoryRoot.of(this.root);
     let stored: StoredFindings[];
+    let overlays: StoredOverlay[];
 
     try {
-      stored = this.deps.findings.readAll(RepositoryRoot.of(this.root));
+      stored = this.deps.findings.readAll(root);
+      overlays = this.deps.findings.readOverlays(root);
     } catch {
       return;
     }
 
-    const invalidOverlays = this.readOverlays();
+    const invalidOverlays = this.invalidOverlays(overlays);
     const unreadable = UnreadableFindings.of(stored).names();
     const wanted = new Set(this.registered);
     const fresh = new Map<string, ResultEntry>();
@@ -635,15 +638,7 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
     }
   }
 
-  private readOverlays(): string[] {
-    let stored: StoredOverlay[];
-
-    try {
-      stored = this.deps.findings.readOverlays(RepositoryRoot.of(this.root));
-    } catch {
-      return [];
-    }
-
+  private invalidOverlays(stored: StoredOverlay[]): string[] {
     this.overlayNames = new Set(stored.map((one) => one.name));
 
     return stored
@@ -775,13 +770,9 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
   }
 
   private structureOf(): Repository | null {
-    try {
-      return this.deps.structure.exists(this.root)
-        ? this.deps.structure.read(this.root)
-        : null;
-    } catch {
-      return null;
-    }
+    return this.deps.structure.exists(this.root)
+      ? this.deps.structure.read(this.root)
+      : null;
   }
 
   testsDigestChanges(): number {
@@ -868,7 +859,14 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
       return;
     }
 
-    const structure = this.structureOf();
+    let structure: Repository | null;
+
+    try {
+      structure = this.structureOf();
+    } catch {
+      return;
+    }
+
     const next = new Map<string, ResultFreshness>();
 
     for (const name of this.registered) {

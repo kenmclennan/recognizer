@@ -72,6 +72,7 @@ export function parseConfig(
 
   const acceptance = new AcceptConfigUseCase({
     configSchema: new ConfigSchemaAdapter(),
+    json: JSON,
   }).execute(document, read, options);
 
   if (acceptance.status === "refused") {
