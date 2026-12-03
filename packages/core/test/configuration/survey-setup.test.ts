@@ -56,12 +56,13 @@ async function surveyed(
 ): Promise<Survey> {
   const read = await new ReadSetupUseCase(ports).execute({
     ...input,
+    parts: "survey",
     extract: false,
     onLine: () => {},
   });
 
   if (read.status !== "ok") {
-    throw new Error(read.reason);
+    throw new Error(read.failure.reason());
   }
 
   return read.survey;
@@ -259,16 +260,16 @@ describe("surveySetup", () => {
   it("refuses a directory that is not there", async () => {
     const world = worldOf();
 
-    expect(
-      await new ReadSetupUseCase(world.ports).execute({
-        root: RepositoryRoot.of("/work/missing"),
-        extract: false,
-        onLine: () => {},
-      }),
-    ).toEqual({
-      status: "unavailable",
-      reason: "repository is not a directory: /work/missing",
+    const read = await new ReadSetupUseCase(world.ports).execute({
+      root: RepositoryRoot.of("/work/missing"),
+      parts: "survey",
+      extract: false,
+      onLine: () => {},
     });
+
+    expect(read.status === "unavailable" && read.failure.messages).toEqual([
+      "repository is not a directory: /work/missing",
+    ]);
   });
 
   it("marks languages, suites and checks against the config", async () => {

@@ -9,9 +9,10 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Survey } from "@recognizer/core";
+import { InvalidRequest, type Survey } from "@recognizer/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
+import { run } from "../src/cli.js";
 import validate from "../src/generated/setup-survey-validator.js";
 import { runSetup } from "../src/setup-command.js";
 import { capture, REPO } from "./helpers.js";
@@ -193,6 +194,17 @@ describe("recognizer setup survey", () => {
     expect(readFileSync(join(LOOM, "package.json"), "utf8")).toContain(
       "workspaces",
     );
+  });
+
+  it("exits 2 with the survey's own message on its own line when the directory is not there", async () => {
+    const out = capture();
+    const missing = join(LOOM, "nope");
+
+    await expect(runSetup(["survey", missing], out.io)).rejects.toBeInstanceOf(
+      InvalidRequest,
+    );
+    expect(await run(["setup", "survey", missing], out.io)).toBe(2);
+    expect(out.err()).toBe(`repository is not a directory: ${missing}\n`);
   });
 });
 

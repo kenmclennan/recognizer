@@ -272,13 +272,16 @@ export async function runSetup(argv: string[], io: Io): Promise<number> {
   const surveyed = async (file: string | undefined) => {
     const read = await configuration.readSetup({
       root: RepositoryRoot.of(root),
+      parts: "survey",
       extract: false,
       onLine: () => {},
       ...(file === undefined ? {} : { scan: readScan(io, file) }),
     });
 
     if (read.status !== "ok") {
-      throw new InputError([read.reason]);
+      const { cause, messages } = read.failure;
+
+      throw cause instanceof Error ? cause : new InputError([...messages]);
     }
 
     return read.survey;

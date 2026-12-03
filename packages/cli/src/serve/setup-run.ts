@@ -213,12 +213,15 @@ export async function runSetupAction(
     if (action === "survey") {
       const read = await configuration.readSetup({
         root: RepositoryRoot.of(root),
+        parts: "survey-and-doctor",
         extract: args.extract === true,
         onLine: emit,
         run: held.run,
       });
 
-      return read.status === "ok" ? { ...read, run: held.run.value } : read;
+      return read.status === "ok"
+        ? { ...read, run: held.run.value }
+        : failure(action, read.failure.reason());
     }
 
     if (action === "recommend") {
@@ -234,6 +237,7 @@ export async function runSetupAction(
 
     const read = await configuration.readSetup({
       root: RepositoryRoot.of(root),
+      parts: "survey",
       extract: false,
       onLine: () => {},
     });
@@ -241,7 +245,7 @@ export async function runSetupAction(
     if (read.status !== "ok") {
       control.stop.settled();
 
-      return failure(action, read.reason);
+      return failure(action, read.failure.reason());
     }
 
     const survey = read.survey;
