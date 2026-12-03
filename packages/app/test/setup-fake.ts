@@ -10,6 +10,7 @@ import {
   type TryEvent,
 } from "recognizer";
 import loom from "../../../schema/setup-survey-examples/valid/loom.json";
+import type { SetupModalDeps } from "../src/setup-modal-view";
 import type {
   ApplyResultEvent,
   DoctorRead,
@@ -353,4 +354,19 @@ async function run(
   finish(undo);
 
   return true;
+}
+
+export function setupDeps(
+  port: SetupPort,
+  overrides: Partial<SetupModalDeps> = {},
+): SetupModalDeps {
+  return {
+    port,
+    reloadSensors: () => {},
+    scanAfterApply: () => {},
+    onDoctor: () => {},
+    onClose: () => {},
+    now: () => Date.now(),
+    ...overrides,
+  };
 }

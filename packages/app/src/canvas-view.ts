@@ -1,5 +1,5 @@
 import type { Mark } from "recognizer";
-import { createBarHover, type Scheduler, TimerScheduler } from "./bar-hover";
+import { createBarHover, type Scheduler } from "./bar-hover";
 import { pressKey } from "./bar-toggle";
 import {
   BOX_DESCRIPTION_WIDTH,
@@ -240,7 +240,7 @@ const points = (list: Point[]) => list.map((p) => `${p.x},${p.y}`).join(" ");
 
 export function buildCanvasView(
   actions: CanvasActions,
-  scheduler: Scheduler = new TimerScheduler(),
+  scheduler: Scheduler,
   initial: Viewport | null = null,
 ): CanvasView {
   const element = el("main", "canvas");

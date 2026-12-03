@@ -22,6 +22,7 @@ function mount(host) {
     host,
     { tree: host.querySelector(".tree"), inspector: host.querySelector(".inspector") },
     storage,
+    { shownPanels: () => 1, committed: () => {}, leftWidth: () => "tree" },
   );
   host.classList.add("inspector-open");
 }

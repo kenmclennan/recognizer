@@ -12,14 +12,15 @@ const here = (name: string) => fileURLToPath(new URL(name, srcUrl));
 
 const HARNESS = `
 window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + e.lineno); });
+import { TimerScheduler } from ${JSON.stringify(here("bar-hover.ts"))};
 import { buildCanvasView } from ${JSON.stringify(here("canvas-view.ts"))};
 import { filterTree } from ${JSON.stringify(here("tree-filter.ts"))};
-import { buildTree } from ${JSON.stringify(here("tree-model.ts"))};
+import { treeOf } from ${JSON.stringify(here("../test/tree-of.ts"))};
 import { buildTreeView } from ${JSON.stringify(here("tree-view.ts"))};
 
 const calls = [];
 const opened = new Set(["src/a.ts", "src/deep/d.ts"]);
-const root = buildTree(["src/a.ts", "src/b.ts", "src/deep/d.ts", "lib/c.ts"]);
+const root = treeOf(["src/a.ts", "src/b.ts", "src/deep/d.ts", "lib/c.ts"]);
 const filter = { text: "", onCanvas: false, needsAttention: false };
 const context = { isOpen: (id) => opened.has(id), disc: () => "grey" };
 
@@ -176,7 +177,7 @@ const empty = tree.element.querySelector(".empty").textContent;
 const treeLegends = tree.element.querySelectorAll(".tree-legend").length;
 
 const canvasActions = { camera() {}, find() {}, select() {}, takeOff() {}, openTab() {}, toggleFold() {}, openContents() {}, toggleFocus() {}, openInEditor() {}, clear() {}, setShowInferred() {}, measure: (t) => t.length * 7 };
-const canvas = buildCanvasView(canvasActions);
+const canvas = buildCanvasView(canvasActions, new TimerScheduler());
 document.body.append(canvas.element);
 const canvasProps = () => ({ scene: null, selection: null, highlight: null, bar: null, titles: new Map(), open: 0, total: 4, showInferred: true, notice: null });
 canvas.render(canvasProps());

@@ -343,10 +343,10 @@ export type SetupController = {
 
 export type SetupDeps = {
   port: SetupPort;
-  reloadSensors?: () => Promise<void> | void;
-  scanAfterApply?: () => void;
-  onDoctor?: (read: DoctorRead) => void;
-  now?: () => number;
+  reloadSensors: () => Promise<void> | void;
+  scanAfterApply: () => void;
+  onDoctor: (read: DoctorRead) => void;
+  now: () => number;
 };
 
 const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -397,7 +397,7 @@ function withRow(rows: Row[], index: number, patch: Partial<Row>): Row[] {
 }
 
 export function createSetupController(deps: SetupDeps): SetupController {
-  const now = deps.now ?? Date.now;
+  const now = deps.now;
   let state: SetupState = { kind: "loading", progress: startLoading(now()) };
   let stopping = false;
   let live = false;
@@ -544,7 +544,7 @@ export function createSetupController(deps: SetupDeps): SetupController {
         return;
       }
 
-      deps.onDoctor?.(read.doctor);
+      deps.onDoctor(read.doctor);
       set(initial(read.survey, read.doctor));
       refresh();
     },
@@ -923,15 +923,15 @@ export function createSetupController(deps: SetupDeps): SetupController {
 
           loading = { state: "running", startedAt: now(), endedAt: null };
           progress({ state: "running" });
-          await deps.reloadSensors?.();
+          await deps.reloadSensors();
           loading = {
             state: "done",
             startedAt: loading.startedAt,
             endedAt: now(),
           };
           endedAt = now();
-          deps.scanAfterApply?.();
-          deps.onDoctor?.(doctor);
+          deps.scanAfterApply();
+          deps.onDoctor(doctor);
           progress({ state: "done", doctor, problems: problemsOf(doctor) });
         } else {
           endedAt = now();
@@ -1007,9 +1007,9 @@ export function createSetupController(deps: SetupDeps): SetupController {
         const latest = problemsOf(doctor);
         const stillThere = latest.some((one) => problemKey(one) === key);
 
-        await deps.reloadSensors?.();
-        deps.scanAfterApply?.();
-        deps.onDoctor?.(doctor);
+        await deps.reloadSensors();
+        deps.scanAfterApply();
+        deps.onDoctor(doctor);
         patchRun((current) => ({
           doctor,
           problems: [

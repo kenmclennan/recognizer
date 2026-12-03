@@ -29,7 +29,7 @@ export type DetailsCardOptions = {
   ) => Promise<string | null>;
   done: () => void;
   cancel: () => void;
-  draft?: (draft: { title: string | null; description: string }) => void;
+  draft: (draft: { title: string | null; description: string }) => void;
 };
 
 export type DetailsCard = {
@@ -105,7 +105,7 @@ export function buildDetailsCard(options: DetailsCardOptions): DetailsCard {
   }
 
   function previewDraft() {
-    if (initial.isNew || options.draft === undefined) {
+    if (initial.isNew) {
       return;
     }
 

@@ -14,7 +14,6 @@ export type RowSpec = {
   detail?: { text: string; tone?: "private" | "inferred" };
   onCheck: () => void;
   onName: () => void;
-  onChevron?: () => void;
 };
 
 const ARIA: Record<CheckState, string> = {
@@ -100,7 +99,7 @@ export function buildRow(spec: RowSpec): HTMLElement {
 
     chevron.addEventListener("click", (event) => {
       event.stopPropagation();
-      (spec.onChevron ?? spec.onName)();
+      spec.onName();
     });
     node.append(chevron);
   }

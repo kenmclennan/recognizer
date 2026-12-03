@@ -11,8 +11,10 @@ const srcUrl = new URL("../../src/index.ts", import.meta.url).href;
 const here = (name: string) => fileURLToPath(new URL(name, srcUrl));
 
 const HARNESS = `
-import { openSetupModal } from ${JSON.stringify(here("setup-modal-view.ts"))};
-import { CLEAN_DOCTOR, fakeSetup } from ${JSON.stringify(here("../test/setup-fake.ts"))};
+import { openSetupModal as openWith } from ${JSON.stringify(here("setup-modal-view.ts"))};
+import { CLEAN_DOCTOR, fakeSetup, setupDeps } from ${JSON.stringify(here("../test/setup-fake.ts"))};
+
+const openSetupModal = (deps) => openWith(setupDeps(deps.port, deps));
 
 const settle = async () => { for (let turn = 0; turn < 20; turn += 1) await new Promise((resolve) => setTimeout(resolve, 0)); };
 const LOG_SENTENCE = "A log of this run";

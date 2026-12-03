@@ -1,4 +1,4 @@
-import { RealTimers, type Timers } from "./layout-source";
+import type { Timers } from "./layout-source";
 
 export const BUSY_DELAY_MS = 200;
 
@@ -10,7 +10,7 @@ export type BusyGate = {
 export function createBusyGate(
   show: () => void,
   hide: () => void,
-  timers: Timers = new RealTimers(),
+  timers: Timers,
   delayMs = BUSY_DELAY_MS,
 ): BusyGate {
   let running = 0;

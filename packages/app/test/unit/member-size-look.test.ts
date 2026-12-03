@@ -52,7 +52,7 @@ const base = {
 };
 const click = (node) => node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
 const mount = (inputs) => {
-  const view = buildInspectorView(actions);
+  const view = buildInspectorView(actions, () => actions);
   const host = document.createElement("div");
   host.style.cssText = "width:340px;display:flex;flex-direction:column";
   document.body.append(host);

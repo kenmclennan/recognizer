@@ -29,7 +29,7 @@ import type {
   MemberMarkKind,
 } from "recognizer";
 import { agentLineOf, backLabel, forwardLabel } from "./agent-line";
-import { type Scheduler, TimerScheduler } from "./bar-hover";
+import type { Scheduler } from "./bar-hover";
 import { createBusyGate } from "./busy-gate";
 import {
   buildCanvasGraph,
@@ -83,11 +83,11 @@ import {
   type CommitsPanelModel,
   type CommitsTab,
 } from "./commits-panel-view";
-import { type CommitsPort, InertCommits, type RefFacts } from "./commits-port";
+import type { CommitsPort, RefFacts } from "./commits-port";
 import { el } from "./dom";
 import { describeLine } from "./edge-evidence";
 import { openFolderInEditor, openInEditor } from "./editor-open";
-import { type EditorPort, InertEditor } from "./editor-port";
+import type { EditorPort } from "./editor-port";
 import { createEstimateAnswers } from "./estimate-answers";
 import type { EstimateAnswer, EstimateRequest } from "./estimate-text";
 import { cardOf } from "./finding-card";
@@ -128,7 +128,9 @@ import {
 import { buildInspectorView, type InspectorActions } from "./inspector-view";
 import {
   createLayoutSource,
+  LAYOUT_TIMEOUT_MS,
   layoutOnMainThread,
+  RealTimers,
   startLayoutWorker,
 } from "./layout-source";
 import type { MessageInput, MessageKind } from "./message-tray";
@@ -167,10 +169,7 @@ import {
 } from "./planned-work";
 import { changedKeys, type ProgressKeys, progressKeys } from "./progress-keys";
 import { buildRailView, type LeftPanel } from "./rail-view";
-import {
-  InertResponsibilities,
-  type ResponsibilitiesPort,
-} from "./responsibilities-port";
+import type { ResponsibilitiesPort } from "./responsibilities-port";
 import {
   createDescribing,
   NO_STATES,
@@ -188,7 +187,6 @@ import type { Loaded } from "./scan-loading";
 import {
   DESCRIBE_KEY,
   keepLastGoodSensors,
-  NO_RUN,
   opensScanPanel,
   planRequestOf,
   type RunState,
@@ -198,7 +196,6 @@ import {
   scanPanel,
 } from "./scan-panel-model";
 import { buildScanPanelView } from "./scan-panel-view";
-import { InertScan } from "./scan-port";
 import type { PluginProgress, ShowTarget } from "./scan-progress";
 import type { RunInput } from "./scan-run-model";
 import {
@@ -208,11 +205,7 @@ import {
   restoreScroll,
 } from "./scroll-memory";
 import type { BarModel } from "./selection-bar-view";
-import {
-  InertSensors,
-  type InstalledSensors,
-  type SensorsPort,
-} from "./sensor-run";
+import type { InstalledSensors, SensorsPort } from "./sensor-run";
 import { loadShowPrivate, saveShowPrivate } from "./show-private";
 import { createTickChanges } from "./tick-changes";
 import {
@@ -242,10 +235,7 @@ import { buildTree } from "./tree-model";
 import { buildTreeView } from "./tree-view";
 import { buildUnsavedDialog, type UnsavedChoice } from "./unsaved-dialog-view";
 import { buildViewBar } from "./view-bar-view";
-import {
-  createViewComparisons,
-  type ViewComparisons,
-} from "./view-comparisons";
+import type { ViewComparisons } from "./view-comparisons";
 import type { Heading } from "./view-heading";
 import {
   createHistory,
@@ -269,19 +259,15 @@ import { stepsFor } from "./view-steps";
 import type { Viewport } from "./viewport";
 import { dropdownNames, rangeOf, viewsPanelModel } from "./views-panel-model";
 import { buildViewsPanelView } from "./views-panel-view";
-import { DRAFT_VIEW, InertViews, type ViewsPort } from "./views-port";
-import {
-  InertVisualisation,
-  type ParsedView,
-  type VisualisationPort,
-} from "./visualisation-port";
+import { DRAFT_VIEW, type ViewsPort } from "./views-port";
+import type { ParsedView, VisualisationPort } from "./visualisation-port";
 import {
   type DriveAction,
   type DriveFacts,
   type DriveRequest,
   planDrive,
 } from "./window-drive";
-import { type DriveAnswer, InertWindow, type WindowPort } from "./window-port";
+import type { DriveAnswer, WindowPort } from "./window-port";
 import { latestWins, type Snapshot, windowStateOf } from "./window-state";
 
 function runModeOf(
@@ -317,105 +303,22 @@ export type ScanHost = {
   changeTicks: (ticks: ScanTicks, changes: TickChange[]) => Promise<ScanTicks>;
   runState: () => RunState;
   running: () => boolean;
-  external?: () => boolean;
+  external: () => boolean;
   progressText: () => string | null;
-  footer?: (text: string | null) => void;
-  refreshTrayAges?: () => void;
-  sensorProgress?: () => PluginProgress | null;
-  extracting?: () => boolean;
+  footer: (text: string | null) => void;
+  refreshTrayAges: () => void;
+  sensorProgress: () => PluginProgress | null;
+  extracting: () => boolean;
   describeProgress: () => { entries: number; total: number } | null;
   describeStop: () => DescribeHalt | null;
   describeAsk: () => DescribeAsk | null;
   describeSkipped: () => boolean;
-  runView?: () => RunInput;
+  runView: () => RunInput;
   answerDescribe: (describe: boolean) => Promise<void>;
   run: (modules: string[] | null, planned?: PlannedRun) => Promise<void>;
   stop: () => Promise<void>;
   refresh: () => Promise<void>;
 };
-
-export class InertScanHost implements ScanHost {
-  readonly port: SensorsPort = new InertSensors();
-  readonly #scan = new InertScan();
-
-  descriptions(): DescriptionLines {
-    return { kind: "unread" };
-  }
-
-  plan(): Promise<ScanPlanView> {
-    return this.#scan.plan();
-  }
-
-  revisionKey(): string {
-    return "none";
-  }
-
-  estimate(): Promise<EstimateAnswer> {
-    return this.#scan.estimate();
-  }
-
-  scan(): ScanState {
-    return {
-      origin: { branch: "", commit: "" },
-      scannedAt: 0,
-      changes: { files: [], moved: null },
-      scanning: null,
-    };
-  }
-
-  ticks(): ScanTicks {
-    return {
-      describe: false,
-      ticked: null,
-      armed: [],
-      onlyView: false,
-      suites: {},
-      folds: [],
-    };
-  }
-
-  setTicks(): void {}
-
-  changeTicks(ticks: ScanTicks, changes: TickChange[]): Promise<ScanTicks> {
-    return this.#scan.changeTicks(ticks, changes);
-  }
-
-  runState(): RunState {
-    return NO_RUN;
-  }
-
-  running(): boolean {
-    return false;
-  }
-
-  progressText(): string | null {
-    return null;
-  }
-
-  describeProgress(): { entries: number; total: number } | null {
-    return null;
-  }
-
-  describeStop(): DescribeHalt | null {
-    return null;
-  }
-
-  describeAsk(): DescribeAsk | null {
-    return null;
-  }
-
-  describeSkipped(): boolean {
-    return false;
-  }
-
-  async answerDescribe(): Promise<void> {}
-
-  async run(): Promise<void> {}
-
-  async stop(): Promise<void> {}
-
-  async refresh(): Promise<void> {}
-}
 
 export type Explorer = {
   toggleTree: () => void;
@@ -476,27 +379,24 @@ export function showExplorer(
   container: HTMLElement,
   initial: Loaded,
   title: string,
-  onCount: (text: string) => void = () => {},
-  views: ViewsPort = new InertViews(),
-  post: (input: MessageInput) => number | null = () => null,
-  carried: Carried | null = null,
-  scheduler: Scheduler = new TimerScheduler(),
-  storage: Pick<Storage, "getItem" | "setItem"> = {
-    getItem: () => null,
-    setItem: () => {},
-  },
-  editor: EditorPort = new InertEditor(),
-  responsibilities: ResponsibilitiesPort = new InertResponsibilities(),
-  windowPort: WindowPort = new InertWindow(),
-  scanHost: ScanHost = new InertScanHost(),
-  withdraw: (id: number) => void = () => {},
-  reconcileMessages: (foundKeys: readonly string[]) => void = () => {},
-  comparisons: ViewComparisons = createViewComparisons(),
-  commits: CommitsPort = new InertCommits(),
-  openSettings: () => void = () => {},
-  openSetup: () => void = () => {},
-  timeZone: string = Intl.DateTimeFormat().resolvedOptions().timeZone,
-  visualisation: VisualisationPort = new InertVisualisation(),
+  onCount: (text: string) => void,
+  views: ViewsPort,
+  post: (input: MessageInput) => number | null,
+  carried: Carried | null,
+  scheduler: Scheduler,
+  storage: Pick<Storage, "getItem" | "setItem">,
+  editor: EditorPort,
+  responsibilities: ResponsibilitiesPort,
+  windowPort: WindowPort,
+  scanHost: ScanHost,
+  withdraw: (id: number) => void,
+  reconcileMessages: (foundKeys: readonly string[]) => void,
+  comparisons: ViewComparisons,
+  commits: CommitsPort,
+  openSettings: () => void,
+  openSetup: () => void,
+  timeZone: string,
+  visualisation: VisualisationPort,
 ): Explorer {
   let loaded = initial;
   const remembered = carried?.view;
@@ -1025,6 +925,7 @@ export function showExplorer(
       layoutBusy = false;
       render();
     },
+    new RealTimers(),
   );
   let endLayoutBusy: (() => void) | null = null;
   let layoutNoted = "";
@@ -1050,6 +951,8 @@ export function showExplorer(
       layoutNotice = `Layout failed: ${message}`;
       render();
     },
+    LAYOUT_TIMEOUT_MS,
+    new RealTimers(),
   );
 
   const unsavedDialog = buildUnsavedDialog();
@@ -3137,16 +3040,16 @@ export function showExplorer(
       scans,
       run: scanHost.runState(),
       scanning: scanHost.running(),
-      external: scanHost.external?.() ?? false,
+      external: scanHost.external(),
       progressText: scanHost.progressText(),
-      sensorProgress: scanHost.sensorProgress?.() ?? null,
-      extracting: scanHost.extracting?.() ?? false,
+      sensorProgress: scanHost.sensorProgress(),
+      extracting: scanHost.extracting(),
       runModules: runPlanned?.modules ?? 0,
       describeProgress: scanHost.describeProgress(),
       describeStop: scanHost.describeStop(),
       describeAsk: scanHost.describeAsk(),
       describeSkipped: scanHost.describeSkipped(),
-      runView: scanHost.runView?.() ?? null,
+      runView: scanHost.runView(),
       now: Date.now(),
       installed: installedSensors,
       ...(loaded.freshness === undefined
@@ -5213,7 +5116,7 @@ export function showExplorer(
     const scanModelNow = scanModel();
 
     freshnessCache = scanModelNow.freshness;
-    scanHost.footer?.(scanModelNow.freshness.footer);
+    scanHost.footer(scanModelNow.freshness.footer);
     scanView.render(scanModelNow);
     viewsPanel.render(
       leftPanel === "views"
@@ -5318,7 +5221,7 @@ export function showExplorer(
     const scanModelNow = scanModel();
 
     freshnessCache = scanModelNow.freshness;
-    scanHost.footer?.(scanModelNow.freshness.footer);
+    scanHost.footer(scanModelNow.freshness.footer);
     scanView.render(scanModelNow);
 
     const findings = findingsInputs();
@@ -5352,7 +5255,7 @@ export function showExplorer(
     const scanModelNow = scanModel();
 
     freshnessCache = scanModelNow.freshness;
-    scanHost.footer?.(scanModelNow.freshness.footer);
+    scanHost.footer(scanModelNow.freshness.footer);
     scanView.refreshAges(scanModelNow);
   }
 
@@ -5369,7 +5272,7 @@ export function showExplorer(
     const scanModelNow = scanModel();
 
     freshnessCache = scanModelNow.freshness;
-    scanHost.footer?.(scanModelNow.freshness.footer);
+    scanHost.footer(scanModelNow.freshness.footer);
     scanView.render(scanModelNow);
 
     const findings = findingsInputs();
@@ -5516,7 +5419,7 @@ export function showExplorer(
   const ageTick = setInterval(() => {
     canvas.refreshMetricAges(canvasMetrics());
     refreshScanAges();
-    scanHost.refreshTrayAges?.();
+    scanHost.refreshTrayAges();
   }, AGE_TICK_MS);
   const stopDriving = windowPort.onDrive(drive);
   const stopWatching = views.onChanged(() => void onViewsChanged());

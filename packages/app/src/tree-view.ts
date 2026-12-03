@@ -115,7 +115,6 @@ export function buildTreeView(actions: TreeActions): TreeView {
           ? actions.takeFolderOff(files)
           : actions.putFolderOnCanvas(files),
       onName: toggle,
-      onChevron: toggle,
     });
 
     line.classList.add("folder");

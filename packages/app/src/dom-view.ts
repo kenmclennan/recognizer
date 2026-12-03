@@ -1,4 +1,5 @@
 import type { AppView } from "./app-root";
+import { TimerScheduler } from "./bar-hover";
 import { commitsSource } from "./commits-source";
 import type { EditorPort } from "./editor-port";
 import { showEmpty } from "./empty-view";
@@ -11,7 +12,7 @@ import { showOpen } from "./scan-open-view";
 import { openSettingsModal } from "./settings-modal-view";
 import { openSetupModal } from "./setup-modal-view";
 import { viewsSource } from "./views-source";
-import { createVisualisationSource } from "./visualisation-source";
+import { visualisationSource } from "./visualisation-source";
 import type { WindowPort } from "./window-port";
 
 export type ViewSources = {
@@ -41,7 +42,7 @@ export function domViewOver(
         viewsSource,
         (input) => footer.post(input),
         request.carried,
-        undefined,
+        new TimerScheduler(),
         localStorage,
         sources.editor,
         sources.responsibilities,
@@ -53,8 +54,8 @@ export function domViewOver(
         commitsSource,
         request.openSettings,
         request.openSetup,
-        undefined,
-        createVisualisationSource(),
+        Intl.DateTimeFormat().resolvedOptions().timeZone,
+        visualisationSource,
       ),
     openSettings: openSettingsModal,
     openSetup: openSetupModal,

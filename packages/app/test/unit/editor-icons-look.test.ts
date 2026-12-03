@@ -10,7 +10,7 @@ import { inspectorContent } from ${JSON.stringify(here("inspector-model.ts"))};
 import { repositoryFrom } from ${JSON.stringify(here("../test/unit/repository-from.ts"))};
 import { compactFolders } from ${JSON.stringify(here("folder-compaction.ts"))};
 import { filterTree } from ${JSON.stringify(here("tree-filter.ts"))};
-import { buildTree } from ${JSON.stringify(here("tree-model.ts"))};
+import { treeOf } from ${JSON.stringify(here("../test/tree-of.ts"))};
 import { buildTreeView } from ${JSON.stringify(here("tree-view.ts"))};
 
 const calls = [];
@@ -47,7 +47,7 @@ const inputs = {
 };
 const inspectorActions = { open() {}, close() {}, setTab() {}, toggleFold() {}, openFile() {}, hover() {}, putOnCanvas() {}, takeOff() {}, pickName() {}, setFilter() {}, openInEditor: (target) => calls.push("inspector:" + target.kind + ":" + target.id) };
 const inspect = (selection) => {
-  const view = buildInspectorView(inspectorActions);
+  const view = buildInspectorView(inspectorActions, () => inspectorActions);
   const host = document.createElement("div");
   host.style.cssText = "width:340px;display:flex;flex-direction:column";
   document.body.append(host);
@@ -63,7 +63,7 @@ const folderHead = inspect({ kind: "folder", id: "p" });
 facts.inspectorFolder = describe(folderHead.querySelector('[aria-label="' + EDITOR + '"]'));
 click(folderHead.querySelector('[aria-label="' + EDITOR + '"]'));
 
-const root = buildTree(["p/m.py", "p/q.py"]);
+const root = treeOf(["p/m.py", "p/q.py"]);
 const filter = { text: "", onCanvas: false, needsAttention: false };
 const context = { isOpen: () => false, disc: () => "grey" };
 const tree = buildTreeView({

@@ -4,6 +4,7 @@ import { collectFacts, here, webkit } from "../../src/look-page";
 
 const HARNESS = `
 window.addEventListener("error", (e) => { document.getElementById("out").textContent = btoa("ERR " + e.message + " " + (e.error && e.error.stack)); });
+import { TimerScheduler } from ${JSON.stringify(here("bar-hover.ts"))};
 import { buildCanvasView } from ${JSON.stringify(here("canvas-view.ts"))};
 import { createBusyGate } from ${JSON.stringify(here("busy-gate.ts"))};
 import { spinner } from ${JSON.stringify(here("spinner-view.ts"))};
@@ -31,7 +32,7 @@ const actions = {
   camera() {}, find() {}, select() {}, clear() {}, setShowInferred() {}, measure: (t) => t.length * 7,
   takeOff() {}, toggleFold() {}, openContents() {}, openInEditor() {}, toggleFocus() {}, openTab() {},
 };
-const canvas = buildCanvasView(actions);
+const canvas = buildCanvasView(actions, new TimerScheduler());
 canvas.element.style.flex = "1";
 content.append(canvas.element);
 const props = (over) => ({

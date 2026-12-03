@@ -1,5 +1,6 @@
 import { Worker } from "node:worker_threads";
 import { type Io, nodeIo } from "./cli.js";
+import { CompositionRoot } from "./composition-root.js";
 import { InputError } from "./errors.js";
 import { HistoryChannel } from "./serve/history-channel.js";
 import { Service } from "./serve/service.js";
@@ -30,6 +31,7 @@ export async function runServe(argv: string[], _io: Io): Promise<number> {
     base: () => nodeIo(),
     scoped: (scope) => nodeIo(scope),
     history: new HistoryChannel(),
+    adapters: (io) => new CompositionRoot().serviceAdapters(io),
   });
 
   await ended;

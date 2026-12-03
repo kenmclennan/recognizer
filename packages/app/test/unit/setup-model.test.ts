@@ -43,22 +43,24 @@ import {
   fakeSetup,
   LOOM_SURVEY,
   RECOMMENDATION,
+  setupDeps,
 } from "../setup-fake";
 
 function counting(fake: FakeSetup) {
   const seen = { sensors: 0, doctors: 0, scans: 0 };
-  const controller = createSetupController({
-    port: fake,
-    reloadSensors: () => {
-      seen.sensors += 1;
-    },
-    scanAfterApply: () => {
-      seen.scans += 1;
-    },
-    onDoctor: () => {
-      seen.doctors += 1;
-    },
-  });
+  const controller = createSetupController(
+    setupDeps(fake, {
+      reloadSensors: () => {
+        seen.sensors += 1;
+      },
+      scanAfterApply: () => {
+        seen.scans += 1;
+      },
+      onDoctor: () => {
+        seen.doctors += 1;
+      },
+    }),
+  );
 
   return { controller, seen };
 }
@@ -1163,11 +1165,7 @@ describe("Setup's opening screen on the survey events the service emits", () => 
       },
     };
     const seen: Array<{ scan: string; reading: string }> = [];
-    const controller = createSetupController({
-      port,
-      reloadSensors: () => {},
-      scanAfterApply: () => {},
-    });
+    const controller = createSetupController(setupDeps(port));
 
     controller.subscribe(() => {
       const state = controller.state();

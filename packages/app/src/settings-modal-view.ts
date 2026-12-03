@@ -22,7 +22,7 @@ export type SettingsModalDeps = {
     sensorList?(): Promise<InstalledSensors>;
   };
   repository: boolean;
-  onClose?: () => void;
+  onClose: () => void;
 };
 
 export type SettingsModal = {
@@ -526,7 +526,7 @@ export function openSettingsModal(deps: SettingsModalDeps): SettingsModal {
     closed = true;
     document.removeEventListener("keydown", onKey, true);
     scrim.remove();
-    deps.onClose?.();
+    deps.onClose();
   }
 
   function onKey(event: KeyboardEvent): void {

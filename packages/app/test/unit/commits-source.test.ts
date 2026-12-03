@@ -42,9 +42,12 @@ describe("the commits source", () => {
   });
 
   it("throws the service's error text", async () => {
-    const source = createCommitsSource((async () => ({
-      error: "not a git repository",
-    })) as never);
+    const source = createCommitsSource(
+      (async () => ({
+        error: "not a git repository",
+      })) as never,
+      async () => () => {},
+    );
 
     await expect(source.listHistory()).rejects.toThrow("not a git repository");
   });
