@@ -75,20 +75,7 @@ packages/cli/src/adapters/system/digest-adapter.ts: not named after its technolo
 packages/cli/src/adapters/system/scratch-adapter.ts: not named after its technology (system)
 packages/cli/src/adapters/system/windows-adapter.ts: not named after its technology (system)
 packages/cli/src/adapters/terminal/confirm-adapter.ts: not named after its technology (terminal)
-packages/core/src/application/analysis/long-function-findings.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/analysis/measure-folders.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/analysis/measure-modules.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/analysis/orphan-findings.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/analysis/ports/grammar-rules.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/analysis/ports/parsing.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/analysis/private-imports-findings.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/analysis/run-structure-analysis.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/analysis/sense-structure.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/analysis/unused-exports-findings.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/compose.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/domain/analysis/entry-points.ts: no domain role suffix
-packages/core/src/domain/analysis/stored-structure.ts: no domain role suffix
-packages/core/src/domain/analysis/test-importers.ts: no domain role suffix
 packages/core/src/domain/dependency.ts: no domain role suffix
 packages/core/src/domain/duplication-settings.ts: no domain role suffix
 packages/core/src/domain/extraction.ts: no domain role suffix

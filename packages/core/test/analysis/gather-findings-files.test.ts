@@ -5,7 +5,6 @@ import {
   PluginName,
   RepositoryRoot,
   type SensorFindings,
-  STRUCTURE_SENSOR_NAME,
   TestsDigest,
 } from "../../src/index.js";
 import { createFakes } from "../fakes/container.js";
@@ -16,7 +15,7 @@ function world() {
   const said: string[] = [];
   const gather = (scope: { skip: string[]; allowed: string[] }) => {
     const reading = new FindingsFileReading(
-      PluginName.of(STRUCTURE_SENSOR_NAME),
+      PluginName.of("structure"),
       new TestsDigest(fakes).freshnessFor(
         RepositoryRoot.of(ROOT),
         breaching("abc"),

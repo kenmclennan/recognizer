@@ -1,8 +1,3 @@
-packages/core/src/domain/analysis/stored-structure.ts: StoredStructureContext.commit is not readonly
-packages/core/src/domain/analysis/stored-structure.ts: StoredStructureContext.settings is not readonly
-packages/core/src/domain/analysis/stored-structure.ts: StoredStructureContext.unknownFiles is not readonly
-packages/core/src/domain/analysis/test-importers.ts: TestOnlyName.name is not readonly
-packages/core/src/domain/analysis/test-importers.ts: TestOnlyName.testFiles is not readonly
 packages/core/src/domain/duplication-settings.ts: DuplicationSettings.min_lines is not readonly
 packages/core/src/domain/duplication-settings.ts: DuplicationSettings.min_nodes is not readonly
 packages/core/src/domain/duplication-settings.ts: DuplicationSettings.pair_min_lines is not readonly

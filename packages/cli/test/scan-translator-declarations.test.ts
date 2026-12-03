@@ -1,8 +1,9 @@
 import {
   DEFAULT_STRUCTURE_SETTINGS,
-  orphanWarnings,
-  senseStructure as structureSensor,
-  unusedExportsWarnings,
+  OrphanFindings,
+  PluginName,
+  StructureSensing,
+  UnusedExportFindings,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { BEHAVIOUR } from "./language-behaviour-fixture.js";
@@ -61,16 +62,11 @@ const SETTINGS = {
 };
 
 function sensor(scan: ReturnType<typeof scanOf>) {
-  return structureSensor(
-    scan,
-    null,
-    SETTINGS,
-    {
-      commit: "c",
-      modified: false,
-    },
-    BEHAVIOUR,
-  );
+  return new StructureSensing(scan, null, SETTINGS, BEHAVIOUR).sense({
+    sensor: PluginName.of("structure"),
+    commit: "c",
+    modified: false,
+  });
 }
 
 describe("declares edges", () => {
@@ -98,9 +94,9 @@ describe("declares edges", () => {
     const scan = scanOf([["src/lib.rs", "src/child.rs", "declares"]]);
 
     expect(
-      orphanWarnings(scan, null, ["src/lib.rs"], [], BEHAVIOUR).map(
-        (found) => found.id,
-      ),
+      new OrphanFindings(scan, null, BEHAVIOUR)
+        .warnings(["src/lib.rs"], [])
+        .map((found) => found.id),
     ).toEqual([]);
   });
 
@@ -108,7 +104,9 @@ describe("declares edges", () => {
     const scan = scanOf([], ["src/stray.rs"]);
 
     expect(
-      orphanWarnings(scan, null, [], [], BEHAVIOUR).map((found) => found.id),
+      new OrphanFindings(scan, null, BEHAVIOUR)
+        .warnings([], [])
+        .map((found) => found.id),
     ).toEqual(["orphan:src/stray.rs"]);
   });
 
@@ -119,9 +117,9 @@ describe("declares edges", () => {
     );
 
     expect(
-      orphanWarnings(scan, null, ["src/lib.rs"], [], BEHAVIOUR).map(
-        (found) => found.id,
-      ),
+      new OrphanFindings(scan, null, BEHAVIOUR)
+        .warnings(["src/lib.rs"], [])
+        .map((found) => found.id),
     ).toEqual(["orphan:src/stray.rs"]);
   });
 
@@ -133,7 +131,7 @@ describe("declares edges", () => {
     );
 
     expect(
-      unusedExportsWarnings(scan, null, ["src/lib.rs"], BEHAVIOUR),
+      new UnusedExportFindings(scan, null, BEHAVIOUR).warnings(["src/lib.rs"]),
     ).toEqual([]);
   });
 

@@ -1,10 +1,1 @@
-packages/core/src/application/analysis/long-function-findings.ts: not inside a use-case folder
-packages/core/src/application/analysis/measure-folders.ts: not inside a use-case folder
-packages/core/src/application/analysis/measure-modules.ts: not inside a use-case folder
-packages/core/src/application/analysis/orphan-findings.ts: not inside a use-case folder
-packages/core/src/application/analysis/ports: folder holds no ports.use-case.ts
-packages/core/src/application/analysis/private-imports-findings.ts: not inside a use-case folder
-packages/core/src/application/analysis/run-structure-analysis.ts: not inside a use-case folder
-packages/core/src/application/analysis/sense-structure.ts: not inside a use-case folder
-packages/core/src/application/analysis/unused-exports-findings.ts: not inside a use-case folder
 packages/core/src/application/compose.ts: not inside a subdomain

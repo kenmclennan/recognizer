@@ -1,8 +1,8 @@
 import {
   type CouplingRow,
+  FolderMeasures,
   type FolderMetrics,
   Member,
-  measureFolders,
   Repository,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
@@ -10,12 +10,12 @@ import { metricsLine, metricsTable } from "../src/folder-metrics.js";
 import { parsePolicy } from "../src/index.js";
 import { scanOf, WORKED, WORKED_EDGES } from "./folder-fixtures.js";
 
-const row = (rows: ReturnType<typeof measureFolders>["rows"], id: string) =>
+const row = (rows: FolderMetrics[], id: string) =>
   rows.find((one) => one.id === id);
 
 describe("measureFolders", () => {
   it("reproduces the worked example exactly", () => {
-    const { rows } = measureFolders(scanOf(WORKED, WORKED_EDGES), null);
+    const rows = new FolderMeasures(scanOf(WORKED, WORKED_EDGES), null).rows();
 
     expect(rows).toEqual([
       folder("app/adapters", 1, 0, 1, 1, 1, 0, 0, 0),
@@ -28,7 +28,7 @@ describe("measureFolders", () => {
   });
 
   it("adds nothing to efferent coupling for a foreign target", () => {
-    const { rows } = measureFolders(
+    const rows = new FolderMeasures(
       scanOf(
         [{ id: "c/z.ts" }, { id: "d/w.ts" }, { id: "e/v.ts" }],
         [
@@ -38,7 +38,7 @@ describe("measureFolders", () => {
         ],
       ),
       null,
-    );
+    ).rows();
 
     expect(row(rows, "c")).toMatchObject({
       afferent: 0,
@@ -59,13 +59,13 @@ describe("measureFolders", () => {
   });
 
   it("keeps a and a/b as separate folders and uses . for a bare id", () => {
-    const { rows } = measureFolders(
+    const rows = new FolderMeasures(
       scanOf(
         [{ id: "a/x.ts" }, { id: "a/b/y.ts" }, { id: "z.ts" }],
         [["a/x.ts", "a/b/y.ts"]],
       ),
       null,
-    );
+    ).rows();
 
     expect(rows.map((one) => one.id)).toEqual([".", "a", "a/b"]);
     expect(row(rows, "a")).toMatchObject({ afferent: 0, efferent: 1 });
@@ -73,10 +73,10 @@ describe("measureFolders", () => {
   });
 
   it("gives a module imported only inside its folder an afferent of 0", () => {
-    const { rows } = measureFolders(
+    const rows = new FolderMeasures(
       scanOf([{ id: "a/x.ts" }, { id: "a/y.ts" }], [["a/x.ts", "a/y.ts"]]),
       null,
-    );
+    ).rows();
 
     expect(row(rows, "a")).toMatchObject({
       afferent: 0,
@@ -87,12 +87,12 @@ describe("measureFolders", () => {
   });
 
   it("ignores self edges and inferred edges", () => {
-    const { rows } = measureFolders(
+    const rows = new FolderMeasures(
       scanOf([{ id: "a/x.ts" }, { id: "b/y.ts" }], [["a/x.ts", "a/x.ts"]], {
         inferred: [["a/x.ts", "b/y.ts"]],
       }),
       null,
-    );
+    ).rows();
 
     expect(row(rows, "a")).toMatchObject({ afferent: 0, efferent: 0 });
     expect(row(rows, "b")).toMatchObject({ afferent: 0, efferent: 0 });
@@ -100,10 +100,10 @@ describe("measureFolders", () => {
 
   it("leaves ignored modules out", () => {
     const policy = parsePolicy("ignore:\n  - b/**\n");
-    const { rows } = measureFolders(
+    const rows = new FolderMeasures(
       scanOf([{ id: "a/x.ts" }, { id: "b/y.ts" }], [["a/x.ts", "b/y.ts"]]),
       policy,
-    );
+    ).rows();
 
     expect(rows.map((one) => one.id)).toEqual(["a"]);
     expect(row(rows, "a")).toMatchObject({ modules: 1, efferent: 0 });
@@ -125,7 +125,7 @@ describe("measureFolders", () => {
       }),
     );
 
-    const { rows } = measureFolders(base, null);
+    const rows = new FolderMeasures(base, null).rows();
 
     expect(row(rows, "a")).toMatchObject({
       exported_members: 3,
@@ -135,10 +135,10 @@ describe("measureFolders", () => {
   });
 
   it("treats a plain type as concrete and counts only tagged types and classes", () => {
-    const { rows } = measureFolders(
+    const rows = new FolderMeasures(
       scanOf([{ id: "a/x.ts", exports: ["type"] }], []),
       null,
-    );
+    ).rows();
 
     expect(row(rows, "a")).toMatchObject({
       exported_members: 1,
@@ -171,23 +171,23 @@ describe("measureFolders", () => {
       }),
     );
 
-    expect(row(measureFolders(base, null).rows, "a")).toMatchObject({
+    expect(row(new FolderMeasures(base, null).rows(), "a")).toMatchObject({
       exported_members: 4,
       abstract_members: 3,
     });
   });
 
   it("does not count a class without the abstract tag", () => {
-    const { rows } = measureFolders(
+    const rows = new FolderMeasures(
       scanOf([{ id: "a/x.ts", exports: ["class"] }], []),
       null,
-    );
+    ).rows();
 
     expect(row(rows, "a")).toMatchObject({ abstract_members: 0 });
   });
 
   it("measures a mixed folder as two abstract members of four", () => {
-    const { rows } = measureFolders(
+    const rows = new FolderMeasures(
       scanOf(
         [
           {
@@ -198,7 +198,7 @@ describe("measureFolders", () => {
         [],
       ),
       null,
-    );
+    ).rows();
 
     expect(row(rows, "a")).toMatchObject({
       exported_members: 4,
@@ -208,10 +208,10 @@ describe("measureFolders", () => {
   });
 
   it("leaves abstractness and distance null with no exported member", () => {
-    const { rows } = measureFolders(
+    const rows = new FolderMeasures(
       scanOf([{ id: "a/x.ts" }, { id: "b/y.ts" }], [["a/x.ts", "b/y.ts"]]),
       null,
-    );
+    ).rows();
 
     expect(row(rows, "a")).toMatchObject({
       instability: 1,
@@ -222,13 +222,13 @@ describe("measureFolders", () => {
   });
 
   it("measures two scans with disjoint modules as one graph", () => {
-    const { rows } = measureFolders(
+    const rows = new FolderMeasures(
       Repository.join([
         scanOf([{ id: "a/x.ts" }], [["a/x.ts", "b/y.ts"]]),
         scanOf([{ id: "b/y.ts" }], []),
       ]),
       null,
-    );
+    ).rows();
 
     expect(row(rows, "a")).toMatchObject({ efferent: 1 });
     expect(row(rows, "b")).toMatchObject({ afferent: 1 });

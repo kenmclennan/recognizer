@@ -25,7 +25,7 @@
 
 ### Folder metrics, hand-computed beside the sensor's
 
-The hand column is `expected.json`; the sensor column is `measureFolders` output. All 88 values (8 fields over 11 folders) agree; the three `folder-foreign-only` folders (`c` unknown, `d` 0, `e` 1) were added when foreign imports stopped counting as efferent coupling.
+The hand column is `expected.json`; the sensor column is the rows of `FolderMeasures`. All 88 values (8 fields over 11 folders) agree; the three `folder-foreign-only` folders (`c` unknown, `d` 0, `e` 1) were added when foreign imports stopped counting as efferent coupling.
 
 | scan | folder | Ca | Ce | I | A | D |
 | --- | --- | --- | --- | --- | --- | --- |

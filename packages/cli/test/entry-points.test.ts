@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { isEntryPoint } from "@recognizer/core";
+import { EntryPointSpecification } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { REPO } from "./helpers.js";
 import { BEHAVIOUR } from "./language-behaviour-fixture.js";
@@ -11,8 +11,12 @@ const CASES = JSON.parse(
 
 describe("isEntryPoint against the shared sensor fixture", () => {
   it.each(CASES)("$id with $entry_points", (item) => {
-    expect(isEntryPoint(item.id, [], item.entry_points, false, BEHAVIOUR)).toBe(
-      item.expected,
-    );
+    expect(
+      new EntryPointSpecification(
+        [],
+        item.entry_points,
+        BEHAVIOUR,
+      ).isSatisfiedBy(item.id, false),
+    ).toBe(item.expected);
   });
 });

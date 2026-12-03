@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   Finding,
-  measuredInputs,
+  MeasuredFiles,
   type Overlay,
   type Repository,
   type SensorFindings,
@@ -47,7 +47,7 @@ function documentOf(
     modified: false,
     settings: {},
     findings,
-    inputs: measuredInputs(repository),
+    inputs: new MeasuredFiles(repository, null).inputs(),
   };
 }
 
@@ -78,7 +78,7 @@ function overlayOf(repository: Repository, values: Overlay["values"]): Overlay {
       bad: "high" as const,
     })),
     values,
-    inputs: measuredInputs(repository),
+    inputs: new MeasuredFiles(repository, null).inputs(),
   };
 }
 

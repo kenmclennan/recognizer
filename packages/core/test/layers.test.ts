@@ -401,12 +401,6 @@ describe("core layers", () => {
       reachesOtherSubdomain("analysis/x.ts", "../services/limiter.service.js"),
     ).toBe(false);
     expect(
-      baselinedUseCaseImport(
-        "analysis/sense-structure.ts",
-        "./orphan-findings.js",
-      ),
-    ).toBe(true);
-    expect(
       baselinedUseCaseImport("analysis/x.ts", "../history/settle-baseline.js"),
     ).toBe(false);
 

@@ -1,7 +1,8 @@
 import {
   DEFAULT_STRUCTURE_SETTINGS,
   LanguageBehaviour,
-  senseStructure as structureSensor,
+  PluginName,
+  StructureSensing,
 } from "@recognizer/core";
 import { overlayValues } from "../../../sensor-structure/src/overlay.js";
 import { declaredSentenceOf } from "../../../sensor-structure/src/sentences.js";
@@ -46,13 +47,12 @@ export function structureProgram(manifestText: () => string): Program {
     const policy = call.files.exists(policyPath)
       ? parsePolicy(call.files.readFile(policyPath))
       : null;
-    const sensed = structureSensor(
+    const sensed = new StructureSensing(
       repository,
       policy,
       DEFAULT_STRUCTURE_SETTINGS,
-      { commit, modified: false },
       new LanguageBehaviour(FIXTURE_LANGUAGES),
-    );
+    ).sense({ sensor: PluginName.of("structure"), commit, modified: false });
     const document = sensorFindingsDocument({
       ...sensed.document,
       sensor: { name: "structure", version: "0.1.0" },

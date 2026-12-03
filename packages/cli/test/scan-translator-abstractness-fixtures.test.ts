@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { isAbstract, measureFolders } from "@recognizer/core";
+import { AbstractMemberSpecification, FolderMeasures } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { validatedRepository as validateScan } from "./repository-from.js";
 
@@ -32,7 +32,7 @@ describe.each(Object.keys(expected))("abstractness fixture %s", (language) => {
   );
 
   it("measures the labelled folder", () => {
-    const { rows } = measureFolders(scan, null);
+    const rows = new FolderMeasures(scan, null).rows();
 
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
@@ -59,7 +59,10 @@ describe.each(Object.keys(expected))("abstractness fixture %s", (language) => {
         Object.keys(label.members),
         `scan member without a label: ${member.name}`,
       ).toContain(member.name);
-      expect(isAbstract(member), member.name).toBe(label.members[member.name]);
+      expect(
+        new AbstractMemberSpecification().isSatisfiedBy(member),
+        member.name,
+      ).toBe(label.members[member.name]);
     }
   });
 });

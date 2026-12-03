@@ -4,6 +4,8 @@ import { CheckedFinding } from "../domain/analysis/checked-findings.value-object
 import type { Digest } from "../domain/analysis/digest.port.js";
 import type { FindingsRepository } from "../domain/analysis/findings.repository.js";
 import { FindingsFileReading } from "../domain/analysis/findings-file-reading.value-object.js";
+import type { GrammarRules } from "../domain/analysis/grammar-rules.port.js";
+import type { Parsing } from "../domain/analysis/parsing.port.js";
 import type { PublishedLanguages } from "../domain/analysis/published-languages.port.js";
 import type { SourceFiles } from "../domain/analysis/source-files.port.js";
 import type { TestReports } from "../domain/analysis/test-reports.port.js";
@@ -61,8 +63,6 @@ import type {
   CheckRequest,
 } from "./analysis/check-repository/check-repository.port.js";
 import { CheckRepositoryUseCase } from "./analysis/check-repository/check-repository.use-case.js";
-import type { GrammarRules } from "./analysis/ports/grammar-rules.js";
-import type { Parsing } from "./analysis/ports/parsing.js";
 import type {
   ParsedFindings,
   ReportOutcome,

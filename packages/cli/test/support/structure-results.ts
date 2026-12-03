@@ -1,13 +1,14 @@
 import {
   DEFAULT_STRUCTURE_SETTINGS,
   LanguageBehaviour,
-  measuredInputs,
+  MeasuredFiles,
+  PluginName,
   Registration,
   RegistrationFileName,
   type Repository,
   RepositoryRoot,
+  StructureSensing,
   type StructureSettings,
-  senseStructure as structureSensor,
 } from "@recognizer/core";
 import { manifestText } from "../../../sensor-structure/src/manifest.js";
 import { FindingsAdapter } from "../../src/adapters/filesystem/findings-adapter.js";
@@ -56,13 +57,12 @@ export function arrangeStructure(
   const modified = repository.extractions.some(
     (extraction) => extraction.modified !== false,
   );
-  const sensed = structureSensor(
+  const sensed = new StructureSensing(
     repository,
     new PolicyAdapter(io).rules(RepositoryRoot.of(root)),
     options.settings ?? DEFAULT_STRUCTURE_SETTINGS,
-    { commit, modified },
     new LanguageBehaviour(installedLanguages(io).rules()),
-  );
+  ).sense({ sensor: PluginName.of("structure"), commit, modified });
   const findings = new FindingsAdapter(io);
 
   findings.save(RepositoryRoot.of(root), sensed.document);
@@ -104,7 +104,7 @@ export function arrangeStructure(
         commit,
         modified,
         producer: { name: "structure", version: "1" },
-        inputs: measuredInputs(repository),
+        inputs: new MeasuredFiles(repository, null).inputs(),
         metrics: [
           declare("duplication", "module"),
           declare("afferent", "module"),

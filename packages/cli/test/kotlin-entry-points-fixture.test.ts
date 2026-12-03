@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { orphanWarnings } from "@recognizer/core";
+import { OrphanFindings } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { REPO } from "./helpers.js";
 import { BEHAVIOUR } from "./language-behaviour-fixture.js";
@@ -18,9 +18,9 @@ describe("the Kotlin entry-points fixture", () => {
     ) as { orphans: string[] };
 
     expect(
-      orphanWarnings(scan, null, [], [], BEHAVIOUR).map(
-        (finding) => finding.id,
-      ),
+      new OrphanFindings(scan, null, BEHAVIOUR)
+        .warnings([], [])
+        .map((finding) => finding.id),
     ).toEqual(expected.orphans.map((id) => `orphan:${id}`));
   });
 });
@@ -36,9 +36,9 @@ describe("the Kotlin di-orphans fixture", () => {
     ) as { orphans: string[] };
 
     expect(
-      orphanWarnings(scan, null, [], [], BEHAVIOUR).map(
-        (finding) => finding.id,
-      ),
+      new OrphanFindings(scan, null, BEHAVIOUR)
+        .warnings([], [])
+        .map((finding) => finding.id),
     ).toEqual(expected.orphans.map((id) => `orphan:${id}`));
   });
 });

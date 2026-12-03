@@ -9,8 +9,8 @@ import {
   FindSensorGapsUseCase,
   KindPattern,
   type ManifestFacts,
+  MeasuredFiles,
   MissedModulesSearch,
-  measuredInputs,
   PublishedLimitRules,
   type PublishedLimits,
   Repository,
@@ -174,7 +174,7 @@ function outOfDate(document: SensorFindings): SensorFindings {
 function checkInputs(): Record<string, string> {
   const { repository } = fixtureScan("check", "scan.json", CURRENT);
 
-  return measuredInputs(repository);
+  return new MeasuredFiles(repository, null).inputs();
 }
 
 export function secondSensorDocument(

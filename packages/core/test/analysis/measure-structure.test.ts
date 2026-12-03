@@ -5,9 +5,11 @@ import { Language, Parser } from "web-tree-sitter";
 import {
   DEFAULT_STRUCTURE_SETTINGS,
   type GrammarRule,
-  measureStructure,
   type Parsers,
-  runStructureAnalysis,
+  PluginName,
+  RepositoryRoot,
+  RunStructureAnalysisUseCase,
+  StructureMeasuringService,
   UnitCache,
 } from "../../src/index.js";
 import { createFakes } from "../fakes/container.js";
@@ -66,12 +68,13 @@ function world() {
 function inputOf(parsers: Parsers) {
   return {
     say: () => {},
-    root: ROOT,
+    root: RepositoryRoot.of(ROOT),
     repository: breaching("c0ffee"),
     policy: null,
     settings: DEFAULT_STRUCTURE_SETTINGS,
     parsers,
     rules: [PYTHON_RULE],
+    sensor: PluginName.of("structure"),
   };
 }
 
@@ -86,8 +89,10 @@ describe("measureStructure", () => {
       languages: fakes.languages,
     };
 
-    const measured = measureStructure(ports, inputOf(parsers));
-    const run = runStructureAnalysis(ports, inputOf(parsers));
+    const measured = new StructureMeasuringService(ports).measure(
+      inputOf(parsers),
+    );
+    const run = new RunStructureAnalysisUseCase(ports).run(inputOf(parsers));
 
     expect(measured.error).toBeNull();
     expect(measured.sensed.document).toEqual(run.sensed.document);
@@ -123,15 +128,12 @@ describe("measureStructure", () => {
       },
     );
 
-    const measured = measureStructure(
-      {
-        findings,
-        source: fakes.source,
-        digest: fakes.digest,
-        languages: fakes.languages,
-      },
-      inputOf(parsers),
-    );
+    const measured = new StructureMeasuringService({
+      findings,
+      source: fakes.source,
+      digest: fakes.digest,
+      languages: fakes.languages,
+    }).measure(inputOf(parsers));
 
     expect(measured.error).toBeNull();
     expect(calls.every((call) => call.endsWith("UnitCache"))).toBe(true);

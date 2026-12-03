@@ -3,7 +3,8 @@ import { join } from "node:path";
 import {
   COMPLEXITY_LIMIT,
   LONG_FUNCTION,
-  senseStructure as structureSensor,
+  PluginName,
+  StructureSensing,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { parsePolicy, type StructureSettings } from "../src/index.js";
@@ -147,13 +148,16 @@ function runScan(name: string) {
   const policy =
     description.policy === undefined ? null : parsePolicy(description.policy);
 
-  return structureSensor(
+  return new StructureSensing(
     scanFrom(description),
     policy,
     settingsFrom(description),
-    { commit: "c", modified: false },
     BEHAVIOUR,
-  );
+  ).sense({
+    sensor: PluginName.of("structure"),
+    commit: "c",
+    modified: false,
+  });
 }
 
 const scans = [

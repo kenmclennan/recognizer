@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { longFunctionWarnings } from "@recognizer/core";
+import { LongFunctionFindings } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { REPO } from "./helpers.js";
 import { BEHAVIOUR } from "./language-behaviour-fixture.js";
@@ -18,9 +18,9 @@ const PLACE =
 describe("long_function over a committed scan", () => {
   it("measures the body of a method whose braces sit on their own lines", () => {
     const at = (limit: number) =>
-      longFunctionWarnings(scan, null, BEHAVIOUR, limit).find(
-        (record) => record.id === PLACE,
-      );
+      new LongFunctionFindings(scan, null, BEHAVIOUR)
+        .warnings(limit)
+        .find((record) => record.id === PLACE);
 
     expect(at(5)).toBeUndefined();
     expect(at(3)?.summary).toBe(

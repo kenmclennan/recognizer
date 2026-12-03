@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { measureModules as analyse } from "@recognizer/core";
+import { ModuleMeasures } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { check, parsePolicy } from "../src/index.js";
 import { REPO } from "./helpers.js";
@@ -61,6 +61,8 @@ describe("outlines and calls", () => {
 
     expect(privateMembers.length).toBeGreaterThan(0);
     expect(check(full, policy, null)).toEqual(check(bare, policy, null));
-    expect(analyse(validateScan(full))).toEqual(analyse(validateScan(bare)));
+    expect({
+      metrics: new ModuleMeasures(validateScan(full)).metrics(),
+    }).toEqual({ metrics: new ModuleMeasures(validateScan(bare)).metrics() });
   });
 });

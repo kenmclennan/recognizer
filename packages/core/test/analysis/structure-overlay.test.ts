@@ -7,7 +7,9 @@ import {
   Member,
   ModuleSource,
   type Parsers,
-  runStructureAnalysis,
+  PluginName,
+  RepositoryRoot,
+  RunStructureAnalysisUseCase,
   SourceFileName,
   type StructureSettings,
 } from "../../src/index.js";
@@ -65,9 +67,9 @@ function sense(
   members: Record<string, Member[]> = {},
 ) {
   const { fakes, scans, say } = measuredSources(files, members);
-  const run = runStructureAnalysis(fakes, {
+  const run = new RunStructureAnalysisUseCase(fakes).run({
     say,
-    root: ROOT,
+    root: RepositoryRoot.of(ROOT),
     repository: scans,
     policy: null,
     settings: {
@@ -77,6 +79,7 @@ function sense(
     },
     parsers: withParsers,
     rules: GRAMMAR_RULES,
+    sensor: PluginName.of("structure"),
   });
   const [written] = fakes.findings.overlays;
   const overlay =

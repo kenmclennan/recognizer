@@ -1,12 +1,10 @@
 import {
   LIBRARY_API_HINT,
-  libraryApiHint,
-  orphanWarnings,
+  OrphanFindings,
   principleOf,
-  testImportersOf,
-  testOnlySummary,
-  unusedTestOnlyClause,
-  unusedTestOnlySentence,
+  TestImporters,
+  TestOnlyModule,
+  TestOnlyNames,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { BEHAVIOUR } from "./language-behaviour-fixture.js";
@@ -60,7 +58,7 @@ function files(count: number, to = "a/lonely.py"): Records {
 }
 
 const orphans = (scan: ReturnType<typeof scanOf>) =>
-  orphanWarnings(scan, null, [], [], BEHAVIOUR);
+  new OrphanFindings(scan, null, BEHAVIOUR).warnings([], []);
 
 const TODAY = {
   summary:
@@ -176,7 +174,7 @@ describe("orphan test importers", () => {
   });
 
   it("does not duplicate a file named by two records", () => {
-    const importers = testImportersOf(
+    const importers = TestImporters.in(
       scanOf(
         ["a/lonely.py"],
         [],
@@ -185,7 +183,7 @@ describe("orphan test importers", () => {
           { from: "t/test_a.py", to: "a/lonely.py", names: ["B"] },
         ],
       ),
-    ).get("a/lonely.py");
+    ).importersOf("a/lonely.py");
 
     expect(importers).toEqual([{ file: "t/test_a.py", names: ["A", "B"] }]);
   });
@@ -222,44 +220,44 @@ describe("orphan test importers", () => {
   });
 
   it("builds the summary without the evidence", () => {
-    expect(testOnlySummary("a/m.py", [{ file: "t/x.py", names: [] }])).toMatch(
-      /^a\/m\.py is imported only by 1 test file: t\/x\.py;/,
-    );
+    expect(
+      new TestOnlyModule("a/m.py", [{ file: "t/x.py", names: [] }]).summary(),
+    ).toMatch(/^a\/m\.py is imported only by 1 test file: t\/x\.py;/);
   });
 
   it("ends the test-only summary of a Kotlin or C# id without the library hint", () => {
     for (const id of ["a/M.kt", "a/M.cs"]) {
-      expect(testOnlySummary(id, [{ file: "t/x.kt", names: [] }])).toMatch(
-        /entry_points$/,
-      );
+      expect(
+        new TestOnlyModule(id, [{ file: "t/x.kt", names: [] }]).summary(),
+      ).toMatch(/entry_points$/);
     }
   });
 
   it("keeps the test-only summary of other ids unchanged", () => {
     for (const id of ["a/m.py", "a/m.ts", "a/m.rs"]) {
-      expect(testOnlySummary(id, [{ file: "t/x", names: [] }])).toMatch(
-        /entry_points$/,
-      );
+      expect(
+        new TestOnlyModule(id, [{ file: "t/x", names: [] }]).summary(),
+      ).toMatch(/entry_points$/);
     }
   });
 
-  it("returns the hint for every language", () => {
-    expect(libraryApiHint("a/M.kt")).toBe(
+  it("names the entry points setting in the library hint", () => {
+    expect(LIBRARY_API_HINT).toBe(
       "; a library can list its public API in warnings.orphan.entry_points",
     );
-
-    for (const id of ["a/M.cs", "a/m.py", "a/m.ts", "a/m.rs", "a/m.kts"]) {
-      expect(libraryApiHint(id)).toBe(libraryApiHint("a/M.kt"));
-    }
   });
 });
 
 describe("unused-exports test-only wording", () => {
   it("uses it and its for one name", () => {
-    expect(unusedTestOnlyClause([{ name: "a", testFiles: ["t/x.py"] }])).toBe(
+    expect(
+      new TestOnlyNames([{ name: "a", testFiles: ["t/x.py"] }]).clause(),
+    ).toBe(
       `; only tests import a (t/x.py), so if nothing outside the repository uses it, delete it with its tests${LIBRARY_API_HINT}`,
     );
-    expect(unusedTestOnlySentence([{ name: "a", testFiles: ["t/x.py"] }])).toBe(
+    expect(
+      new TestOnlyNames([{ name: "a", testFiles: ["t/x.py"] }]).sentence(),
+    ).toBe(
       `Only tests import a: if nothing outside the repository uses it, delete it with its tests${LIBRARY_API_HINT}.`,
     );
   });
@@ -270,10 +268,10 @@ describe("unused-exports test-only wording", () => {
       { name: "b", testFiles: ["t/x.py"] },
     ];
 
-    expect(unusedTestOnlyClause(marked)).toBe(
+    expect(new TestOnlyNames(marked).clause()).toBe(
       `; only tests import a, b (t/x.py, t/y.py), so if nothing outside the repository uses them, delete them with their tests${LIBRARY_API_HINT}`,
     );
-    expect(unusedTestOnlySentence(marked)).toContain(
+    expect(new TestOnlyNames(marked).sentence()).toContain(
       "delete them with their tests",
     );
   });
