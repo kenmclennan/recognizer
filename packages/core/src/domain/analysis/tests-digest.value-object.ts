@@ -80,11 +80,11 @@ export class TestsDigest {
 
     const reported = this.ports.testReports.entries(root);
 
-    if (reported === null) {
+    if (reported.kind === "failed") {
       return null;
     }
 
-    for (const [key, hash] of reported) {
+    for (const [key, hash] of reported.entries) {
       hashes.set(key, hash);
     }
 

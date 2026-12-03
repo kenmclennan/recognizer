@@ -19,6 +19,10 @@ export type PolicyFacts =
       readonly parsed: PolicyParse;
     };
 
+export type SuitesRead =
+  | { readonly kind: "read"; readonly suites: readonly unknown[] | undefined }
+  | { readonly kind: "unreadable"; readonly message: string };
+
 export interface RepositoryChecks {
   readonly configDisplayName: string;
   readonly policyDisplayName: string;
@@ -36,5 +40,5 @@ export interface RepositoryChecks {
     languages: readonly string[],
   ): CachedScansState;
   sensorSettings(root: RepositoryRoot, name: string): Record<string, unknown>;
-  suites(root: RepositoryRoot): readonly unknown[] | undefined;
+  suites(root: RepositoryRoot): SuitesRead;
 }

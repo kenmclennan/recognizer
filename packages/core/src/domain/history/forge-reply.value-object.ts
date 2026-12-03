@@ -24,6 +24,14 @@ export class ForgeReply {
       );
     }
 
+    if (result.status === 0 && result.unparseable !== undefined) {
+      return new ForgeReply(
+        "failed",
+        `gh answered with output that is not JSON: ${result.unparseable}`,
+        null,
+      );
+    }
+
     if (result.status === 0) {
       return new ForgeReply("ok", "", result.document);
     }

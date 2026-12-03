@@ -6,6 +6,7 @@ import type {
   PublishedKeyValues,
   RepositoryChecks,
   RepositoryRoot,
+  SuitesRead,
 } from "../../src/index.js";
 
 export class FakeRepositoryChecks implements RepositoryChecks {
@@ -21,6 +22,7 @@ export class FakeRepositoryChecks implements RepositoryChecks {
   scansReads = 0;
   keyReads = 0;
   suiteList: readonly unknown[] | undefined;
+  suitesUnreadable: string | undefined;
 
   isDirectory(root: RepositoryRoot): boolean {
     return this.directories.has(root.value);
@@ -64,9 +66,11 @@ export class FakeRepositoryChecks implements RepositoryChecks {
     return this.settingsByName[name] ?? {};
   }
 
-  suites(): readonly unknown[] | undefined {
+  suites(): SuitesRead {
     this.suiteReads += 1;
 
-    return this.suiteList;
+    return this.suitesUnreadable === undefined
+      ? { kind: "read", suites: this.suiteList }
+      : { kind: "unreadable", message: this.suitesUnreadable };
   }
 }

@@ -218,23 +218,6 @@ async function runScannerAsync(input: ExtractInput): Promise<Scanned> {
   }
 }
 
-function cachedLanguages(io: Io, root: string): Language[] {
-  try {
-    return io
-      .readDir(join(root, CACHE))
-      .flatMap((entry) => {
-        const match = SCAN_FILE.exec(entry.name);
-
-        return entry.kind === "file" && match !== null
-          ? [match[1] as string]
-          : [];
-      })
-      .sort();
-  } catch {
-    return [];
-  }
-}
-
 function installedVersion(io: Io, scanner: InstalledPlugin): string | null {
   const result = io.run(scanner.command, ["--version"]);
 
@@ -303,7 +286,22 @@ class ScannerQueriesAdapter implements ScannerQueries {
   }
 
   cachedLanguages(root: RepositoryRoot): string[] {
-    return cachedLanguages(this.io, root.value);
+    const folder = join(root.value, CACHE);
+
+    if (!this.io.exists(folder)) {
+      return [];
+    }
+
+    return this.io
+      .readDir(folder)
+      .flatMap((entry) => {
+        const match = SCAN_FILE.exec(entry.name);
+
+        return entry.kind === "file" && match !== null
+          ? [match[1] as string]
+          : [];
+      })
+      .sort();
   }
 
   readCached(root: RepositoryRoot, language: string): Repository | null {

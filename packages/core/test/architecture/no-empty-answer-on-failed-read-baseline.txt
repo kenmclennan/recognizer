@@ -26,12 +26,6 @@ packages/cli/src/adapters/filesystem/work-tree-adapter.ts: WorkTreeAdapter.hash
 packages/cli/src/adapters/filesystem/work-tree-adapter.ts: WorkTreeAdapter.isFile
 packages/cli/src/adapters/filesystem/work-tree-adapter.ts: WorkTreeAdapter.stamp
 packages/cli/src/adapters/filesystem/work-tree-adapter.ts: WorkTreeAdapter.walk
-packages/cli/src/adapters/git/forge-adapter.ts: ForgeAdapter.documentOf
-packages/cli/src/adapters/plugins/repository-checks-adapter.ts: RepositoryChecksAdapter.isDirectory
-packages/cli/src/adapters/plugins/repository-checks-adapter.ts: RepositoryChecksAdapter.suites
-packages/cli/src/adapters/plugins/repository-checks-adapter.ts: topLevelKeys
-packages/cli/src/adapters/plugins/scanners-adapter.ts: cachedLanguages
-packages/cli/src/adapters/plugins/test-reports-adapter.ts: parseEntries
 packages/cli/src/cli.ts: nodeIo.hashFile
 packages/cli/src/cli.ts: nodeIo.modified
 packages/cli/src/module-source.ts: readSource

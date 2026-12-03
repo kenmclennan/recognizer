@@ -1,4 +1,9 @@
-import type { RepositoryRoot, TestReports } from "@recognizer/core";
+import type {
+  InstalledPlugin,
+  RepositoryRoot,
+  TestReports,
+  TestReportsRead,
+} from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import validate from "../../generated/tests-answer-validator.js";
 import { manifestPorts } from "../../manifest-ports.js";
@@ -6,31 +11,13 @@ import { installedScanners } from "./installed-scanners.js";
 
 export const TESTS_REPORT_TIMEOUT_MS = 120_000;
 
-function parseEntries(text: string): Map<string, string> | null {
-  let value: unknown;
-
-  try {
-    value = JSON.parse(text);
-  } catch {
-    return null;
-  }
-
-  if (!validate(value)) {
-    return null;
-  }
-
-  return new Map(
-    Object.entries((value as { entries: Record<string, string> }).entries),
-  );
-}
-
 export class TestReportsAdapter implements TestReports {
   constructor(
     private readonly io: Io,
     private readonly timeoutMs: number = TESTS_REPORT_TIMEOUT_MS,
   ) {}
 
-  entries(root: RepositoryRoot): Map<string, string> | null {
+  entries(root: RepositoryRoot): TestReportsRead {
     const ports = manifestPorts(this.io);
     const asked = installedScanners(this.io).plugins.filter(
       (plugin) => plugin.manifest.reports_tests === true,
@@ -43,20 +30,50 @@ export class TestReportsAdapter implements TestReports {
       });
 
       if (!run.started || run.timedOut || run.status !== 0) {
-        return null;
+        return {
+          kind: "failed",
+          reason: `${plugin.name} did not answer its tests report`,
+        };
       }
 
-      const entries = parseEntries(run.stdout);
+      const read = this.reportOf(plugin, run.stdout);
 
-      if (entries === null) {
-        return null;
+      if (read.kind === "failed") {
+        return read;
       }
 
-      for (const [key, hash] of entries) {
+      for (const [key, hash] of read.entries) {
         merged.set(key, hash);
       }
     }
 
-    return merged;
+    return { kind: "reported", entries: merged };
+  }
+
+  private reportOf(plugin: InstalledPlugin, text: string): TestReportsRead {
+    let value: unknown;
+
+    try {
+      value = JSON.parse(text);
+    } catch (error) {
+      return {
+        kind: "failed",
+        reason: `${plugin.name} answered a tests report that is not JSON: ${(error as Error).message}`,
+      };
+    }
+
+    if (!validate(value)) {
+      return {
+        kind: "failed",
+        reason: `${plugin.name} answered a tests report that does not match its schema`,
+      };
+    }
+
+    return {
+      kind: "reported",
+      entries: new Map(
+        Object.entries((value as { entries: Record<string, string> }).entries),
+      ),
+    };
   }
 }

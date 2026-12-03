@@ -2,63 +2,40 @@ import {
   type CachedScansState,
   type ConfigDocumentRead,
   type InstalledPlugin,
+  PolicyDocument,
   type PolicyFacts,
-  type PolicyParse,
   type PublishedKeyValues,
   ReadCachedScansUseCase,
   type RepositoryChecks,
   RepositoryRoot,
+  type SuitesRead,
 } from "@recognizer/core";
 import { parse } from "yaml";
 import type { Io } from "../../cli.js";
 import { SensorSettings, schemaMessages } from "../../config-parse.js";
 import { detectLanguages } from "../../detect.js";
-import { InputError } from "../../errors.js";
+import { errorText } from "../../errors.js";
 import { languageRulesOf } from "../../scanners.js";
 import {
   configFile,
   policyFile,
   readConfig,
 } from "../filesystem/config-files.js";
-import { parsePolicy } from "../filesystem/policy-translator.js";
 import { readCachedRepository } from "../filesystem/scan-cache-adapter.js";
 import { SourceFilesAdapter } from "../filesystem/source-files-adapter.js";
 import { GitAdapter } from "../git/git-adapter.js";
 import { KeyOwnersAdapter } from "./key-owners-adapter.js";
-
-function topLevelKeys(text: string): string[] {
-  let document: unknown;
-
-  try {
-    document = parse(text);
-  } catch {
-    return [];
-  }
-
-  return typeof document === "object" && document !== null
-    ? Object.keys(document)
-    : [];
-}
-
-function parsedPolicy(text: string): PolicyParse {
-  try {
-    return { ok: true, rules: parsePolicy(text) };
-  } catch (error) {
-    return {
-      ok: false,
-      messages:
-        error instanceof InputError
-          ? error.messages
-          : [(error as Error).message],
-    };
-  }
-}
 
 function readIfPresent(io: Io, file: string): string | null {
   return io.exists(file) ? io.readFile(file) : null;
 }
 
 export class RepositoryChecksAdapter implements RepositoryChecks {
+  private static readonly ABSENT: ReadonlySet<string> = new Set([
+    "ENOENT",
+    "ENOTDIR",
+  ]);
+
   readonly configDisplayName = `${RepositoryRoot.FOLDER}/config.yaml`;
   readonly policyDisplayName = `${RepositoryRoot.FOLDER}/policy.yaml`;
 
@@ -84,11 +61,19 @@ export class RepositoryChecksAdapter implements RepositoryChecks {
   isDirectory(root: RepositoryRoot): boolean {
     try {
       this.io.readDir(root.value);
+    } catch (error) {
+      if (
+        RepositoryChecksAdapter.ABSENT.has(
+          (error as NodeJS.ErrnoException).code ?? "",
+        )
+      ) {
+        return false;
+      }
 
-      return true;
-    } catch {
-      return false;
+      throw error;
     }
+
+    return true;
   }
 
   languages(
@@ -127,10 +112,30 @@ export class RepositoryChecksAdapter implements RepositoryChecks {
       return { kind: "absent" };
     }
 
+    let document: unknown;
+
+    try {
+      document = parse(text);
+    } catch (error) {
+      return {
+        kind: "read",
+        keys: [],
+        parsed: {
+          ok: false,
+          messages: [
+            PolicyDocument.policyNotYamlMessage((error as Error).message),
+          ],
+        },
+      };
+    }
+
     return {
       kind: "read",
-      keys: topLevelKeys(text),
-      parsed: parsedPolicy(text),
+      keys:
+        typeof document === "object" && document !== null
+          ? Object.keys(document)
+          : [],
+      parsed: PolicyDocument.of(document).read(),
     };
   }
 
@@ -142,11 +147,14 @@ export class RepositoryChecksAdapter implements RepositoryChecks {
     ).values();
   }
 
-  suites(root: RepositoryRoot): readonly unknown[] | undefined {
+  suites(root: RepositoryRoot): SuitesRead {
     try {
-      return readConfig(this.io, root.value, ["tests"])?.tests;
-    } catch {
-      return undefined;
+      return {
+        kind: "read",
+        suites: readConfig(this.io, root.value, ["tests"])?.tests,
+      };
+    } catch (error) {
+      return { kind: "unreadable", message: errorText(error) };
     }
   }
 }

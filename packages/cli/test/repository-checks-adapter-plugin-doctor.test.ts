@@ -75,7 +75,7 @@ function repositoryChecksOf(
     },
     scansState: () => given.scans(),
     sensorSettings: () => ({}),
-    suites: () => undefined,
+    suites: () => ({ kind: "read", suites: undefined }),
   };
 }
 

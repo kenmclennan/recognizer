@@ -667,6 +667,13 @@ Then(
   },
 );
 
+Given(
+  "the repository's tests list cannot be read: {string}",
+  function (this: ScanWorld, message: string) {
+    this.fakes.repositoryChecks.suitesUnreadable = message;
+  },
+);
+
 Then(
   "the suites were read {int} times",
   function (this: ScanWorld, count: number) {

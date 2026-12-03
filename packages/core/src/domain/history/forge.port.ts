@@ -4,6 +4,7 @@ export interface ForgeResult {
   readonly started: boolean;
   readonly status: number | null;
   readonly document: unknown;
+  readonly unparseable?: string;
   readonly stderr: string;
   readonly timedOut?: boolean;
 }
