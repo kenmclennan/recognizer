@@ -1,20 +1,16 @@
-import { InvalidRequest } from "../../../domain/invalid-request.js";
-import { InstalledSensors } from "../../../domain/plugins/installed-sensors.value-object.js";
-import { PluginProgram } from "../../../domain/plugins/plugin-program.value-object.js";
-import { SensorCommand } from "../../../domain/plugins/sensor-command.value-object.js";
-import type { SelectionFiles } from "../../../domain/sensing/selection-files.port.js";
+import { InstalledSensors } from "../plugins/installed-sensors.value-object.js";
+import { PluginProgram } from "../plugins/plugin-program.value-object.js";
+import { SensorCommand } from "../plugins/sensor-command.value-object.js";
 import type {
   PlannedSensor,
   SensorPlan,
-  SensorPlanInput,
-} from "../../../domain/sensing/sensor-plan.value-object.js";
-import type { SensorProgram } from "../../../domain/sensing/sensors.port.js";
-import { SuiteSelection } from "../../../domain/sensing/suite-selection.specification.js";
+  SensorPlanRequest,
+} from "./sensor-plan.value-object.js";
+import type { SensorProgram } from "./sensors.port.js";
+import { SuiteSelection } from "./suite-selection.specification.js";
 
-export class SensorPlanningService {
-  constructor(private readonly files: SelectionFiles) {}
-
-  plan(input: SensorPlanInput): SensorPlan {
+export class SensorPlanner {
+  plan(input: SensorPlanRequest): SensorPlan {
     const { selected } = input.selection;
     const installed = new InstalledSensors(input.selection.installed);
     const broken = new Map(
@@ -27,10 +23,10 @@ export class SensorPlanningService {
       (suite) => suite.name,
     );
     const parsed =
-      input.suitesFile === undefined
+      input.suites === undefined
         ? {}
         : SuiteSelection.of(
-            this.suitesValue(input.suitesFile),
+            input.suites.value,
             configured,
             selected.map((one) => {
               const unreadable = this.unreadableReason(one, installed, broken);
@@ -63,14 +59,10 @@ export class SensorPlanningService {
       chosen[one.name] = configured.filter((name) => names.includes(name));
     }
 
-    const { modulesFile } = input;
+    const { modules } = input;
     const scoped = (command: SensorCommand): SensorCommand =>
-      modulesFile !== undefined && installed.isScoped(command.words)
-        ? new SensorCommand([
-            ...command.list(),
-            "--modules",
-            this.files.absolute(modulesFile),
-          ])
+      modules !== undefined && installed.isScoped(command.words)
+        ? new SensorCommand([...command.list(), "--modules", modules])
         : command;
     const withSuites = (name: string, command: SensorCommand): string[] => {
       const names = explicit[name];
@@ -97,22 +89,6 @@ export class SensorPlanningService {
     );
 
     return { selected: planned, chosen };
-  }
-
-  private suitesValue(file: string): unknown {
-    const read = this.files.readJson(file);
-
-    if (read.kind === "unreadable") {
-      throw new InvalidRequest([
-        `cannot read --suites file ${file}: ${read.reason}`,
-      ]);
-    }
-
-    if (read.kind === "invalid") {
-      throw SuiteSelection.invalidJson(read.reason);
-    }
-
-    return read.value;
   }
 
   private unreadableReason(

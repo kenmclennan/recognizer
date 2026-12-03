@@ -20,6 +20,7 @@ const DOMAIN_SUFFIXES = [
   ".specification.ts",
   ".repository.ts",
   ".port.ts",
+  ".domain-service.ts",
 ];
 
 const APPLICATION_SUFFIXES = [".use-case.ts", ".port.ts", ".service.ts"];

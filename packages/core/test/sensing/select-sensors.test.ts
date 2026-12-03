@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { SelectSensorsUseCase } from "../../src/application/sensing/select-sensors/select-sensors.use-case.js";
-import { SensorSelectionService } from "../../src/application/sensing/services/sensor-selection.service.js";
 import {
   InvalidRequest,
   type PluginLimits,
@@ -34,9 +33,8 @@ function world(...registered: string[]) {
     );
   }
 
-  const selection = new SensorSelectionService(fakes.catalog);
   const select = (sense: null | "all" | SensorRequest[]): SensorSelection =>
-    new SelectSensorsUseCase(selection).select({
+    new SelectSensorsUseCase(fakes.catalog).select({
       root: RepositoryRoot.of("/work/repository"),
       config: fakes.config.run(),
       limits: {} as PluginLimits,

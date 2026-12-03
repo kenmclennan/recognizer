@@ -25,6 +25,14 @@ export interface SensorPlanInput {
   readonly modulesFile: string | undefined;
 }
 
+export interface SensorPlanRequest {
+  readonly selection: SensorSelection;
+  readonly sense: null | "all" | SensorRequest[];
+  readonly config: ConfigDocument | null;
+  readonly suites: { readonly value: unknown } | undefined;
+  readonly modules: string | undefined;
+}
+
 export interface PlannedSensor {
   readonly name: string;
   readonly command: string[];

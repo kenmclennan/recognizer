@@ -156,10 +156,7 @@ packages/core/src/application/compose.ts: new SaveViewUseCase
 packages/core/src/application/compose.ts: new ScanFlowService
 packages/core/src/application/compose.ts: new ScanFlowService
 packages/core/src/application/compose.ts: new SelectSensorsUseCase
-packages/core/src/application/compose.ts: new SensorPlanningService
-packages/core/src/application/compose.ts: new SensorResultsService
 packages/core/src/application/compose.ts: new SensorRunService
-packages/core/src/application/compose.ts: new SensorSelectionService
 packages/core/src/application/compose.ts: new SetViewUseCase
 packages/core/src/application/compose.ts: new ShowViewUseCase
 packages/core/src/application/compose.ts: new SurveySetupUseCase

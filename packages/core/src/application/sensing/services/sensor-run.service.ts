@@ -1,17 +1,14 @@
-import type { Diagnosis } from "../../../domain/analysis/diagnosis.value-object.js";
-import type {
-  FindingsRepository,
-  SettleEnding,
-} from "../../../domain/analysis/findings.repository.js";
-import type { DeclaredMetric } from "../../../domain/analysis/reported-overlay.value-object.js";
+import type { FindingsRepository } from "../../../domain/analysis/findings.repository.js";
 import type { PluginEvent } from "../../../domain/plugins/plugin-event.event.js";
-import { TimedEntry } from "../../../domain/run/run-record.value-object.js";
+import { BrokenSensor } from "../../../domain/sensing/broken-sensor.value-object.js";
+import { DeclaredMetrics } from "../../../domain/sensing/declared-metrics.value-object.js";
 import { MeasuredFiles } from "../../../domain/sensing/measured-files.value-object.js";
 import { RecordedRun } from "../../../domain/sensing/recorded-run.value-object.js";
 import {
   type Accumulated,
   ResultAccumulator,
 } from "../../../domain/sensing/result-accumulator.entity.js";
+import { SensorEnding } from "../../../domain/sensing/sensor-ending.value-object.js";
 import type { SensorFindings } from "../../../domain/sensing/sensor-findings.value-object.js";
 import type { PlannedSensor } from "../../../domain/sensing/sensor-plan.value-object.js";
 import type {
@@ -21,10 +18,7 @@ import type {
 import type { Sensors } from "../../../domain/sensing/sensors.port.js";
 import type { Clock } from "../../../domain/shared/clock.port.js";
 import { PluginName } from "../../../domain/shared/plugin-name.value-object.js";
-import type {
-  EntryWork,
-  RunEntry,
-} from "../../../domain/shared/run-entry.value-object.js";
+import type { RunEntry } from "../../../domain/shared/run-entry.value-object.js";
 
 const REPORTING_ENV = { RECOGNIZER_PROTOCOL: "4" };
 
@@ -73,17 +67,10 @@ export class SensorRunService {
 
     for (const one of selected) {
       if (one.broken !== undefined) {
-        sink.say("stderr", `${one.name}: ${one.broken.reason}\n`);
+        const broken = new BrokenSensor(one, one.broken.reason);
 
-        recorder.entry(phase, {
-          name: one.name,
-          command: one.manifest ?? one.command,
-          status: null,
-          outcome: "failed",
-          duration_ms: 0,
-          reason: one.broken.reason,
-          stderr: "",
-        });
+        sink.say("stderr", broken.line());
+        recorder.entry(phase, broken.entry());
       }
     }
 
@@ -137,13 +124,13 @@ export class SensorRunService {
     const accumulator = new ResultAccumulator({
       name,
       version: manifest?.version ?? "0",
-      metrics: this.declaredMetrics(manifest?.metrics),
+      metrics: new DeclaredMetrics(manifest?.metrics).list(),
       commit,
       scope,
     });
     const fallback = { modified: input.modified ?? true };
-    const documentOf = (accumulated: Accumulated): SensorFindings =>
-      findings.documentOfAccumulated(
+    const stage = (accumulated: Accumulated): SensorFindings => {
+      const document = findings.documentOfAccumulated(
         {
           ...accumulated.document,
           inputs:
@@ -152,8 +139,6 @@ export class SensorRunService {
         },
         { name, commit },
       );
-    const stage = (accumulated: Accumulated): SensorFindings => {
-      const document = documentOf(accumulated);
 
       findings.stage(root, scope, document, accumulated.overlay);
 
@@ -178,10 +163,6 @@ export class SensorRunService {
         staging ??= (error as Error).message;
       }
     };
-    const reporting = (): boolean =>
-      accumulator.hasSettled() ||
-      accumulator.hasResults() ||
-      accumulator.refused() > 0;
     const run = await sensors.spawn({
       root,
       name,
@@ -193,61 +174,30 @@ export class SensorRunService {
       env: REPORTING_ENV,
       limits: input.limits,
       onEvent: take,
-      reporting,
+      reporting: () => accumulator.reporting(),
     });
-    let { reason } = run;
-    let diagnosis: Diagnosis | undefined = run.diagnosis ?? undefined;
-    let incomplete = false;
-    let work: EntryWork | undefined;
+    let ending = SensorEnding.of(name, run, runsTests);
 
-    if (
-      reason !== null &&
-      run.diagnosis !== null &&
-      run.status !== null &&
-      run.status !== 0 &&
-      reason !== "timed out"
-    ) {
-      reason = run.diagnosis.line;
-    }
+    if (accumulator.reporting()) {
+      const settling = accumulator.ending(ending.sound(), staging);
 
-    const noted = (recorded: RecordedRun, reported: boolean): void => {
-      diagnosis = reported ? (run.diagnosis ?? undefined) : recorded.diagnosis;
-      incomplete = recorded.incomplete;
-      work =
-        recorded.work === undefined
-          ? undefined
-          : { unit: recorded.work.unit, performed: recorded.work.performed };
-    };
-
-    if (reporting()) {
-      const sound = reason === null;
-      const refused = accumulator.refused() > 0 || staging !== null;
-      const complete =
-        sound &&
-        !refused &&
-        accumulator.hasSettled() &&
-        !accumulator.hasUnsettledTail();
-      const ending: SettleEnding = complete ? "complete" : "checkpoint";
-
-      if (sound && !complete) {
-        reason = refused
-          ? `a result was refused: ${accumulator.firstReason() ?? staging}`
-          : "the plugin ended without settling its results";
-      }
+      ending = ending.failedUnlessAlready(settling.reason);
 
       try {
         const document = stage(
-          complete
+          settling.complete
             ? accumulator.complete(fallback)
             : accumulator.demoted(fallback),
         );
 
-        findings.settle(root, scope, plugin, ending);
-        noted(RecordedRun.of(document), true);
+        findings.settle(root, scope, plugin, settling.ending);
+        ending = ending.recorded(RecordedRun.of(document), true);
       } catch (error) {
-        reason ??= `could not record inputs: ${(error as Error).message}`;
+        ending = ending.failedUnlessAlready(
+          `could not record inputs: ${(error as Error).message}`,
+        );
       }
-    } else if (reason === null) {
+    } else if (ending.sound()) {
       try {
         const document = findings.readDocument(root, plugin);
 
@@ -256,47 +206,25 @@ export class SensorRunService {
           inputs:
             document.inputs ?? new MeasuredFiles(repository, null).inputs(),
         });
-        noted(RecordedRun.of(document), false);
+        ending = ending.recorded(RecordedRun.of(document), false);
       } catch (error) {
-        reason = `could not record inputs: ${(error as Error).message}`;
+        ending = ending.failedUnlessAlready(
+          `could not record inputs: ${(error as Error).message}`,
+        );
       }
     }
 
-    if (reason === null && diagnosis?.unmeasured === true) {
-      reason = diagnosis.line;
-    }
-
-    const finished = clock.awake();
-    const fixedFrom = run.firstWorked ?? (runsTests === true ? finished : null);
-    const entry = TimedEntry.of(name, {
-      command: run.command,
-      status: run.status,
-      stderr: run.stderr,
-      duration_ms: finished - began,
+    const entry = ending.entry({
+      began,
+      finished: clock.awake(),
       modules: modules ?? repository.files.length,
-      ...(fixedFrom === null ? {} : { fixed_ms: fixedFrom - began }),
-      ...(incomplete ? { incomplete: true } : {}),
-      ...(work === undefined ? {} : { work }),
-      ...(reason === null ? { suites: run.suites } : {}),
-      ...(reason === null ? {} : { reason }),
-      ...(run.stopped === true ? { stopped: true } : {}),
-      ...(diagnosis === undefined ? {} : { diagnosis }),
-    }).entry();
+    });
+    const line = ending.line();
 
-    if (run.stopped === true) {
-      sink.say("stderr", `stopped ${name}\n`);
-    } else if (reason !== null) {
-      sink.say("stderr", `failed ${name}: ${reason}\n`);
+    if (line !== null) {
+      sink.say("stderr", line);
     }
 
     return entry;
-  }
-
-  private declaredMetrics(metrics: unknown[] | undefined): DeclaredMetric[] {
-    return (metrics ?? []).map((one) => {
-      const { name, type, granularity, bad } = one as DeclaredMetric;
-
-      return { name, type, granularity, bad };
-    });
   }
 }

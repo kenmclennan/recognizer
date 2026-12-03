@@ -337,7 +337,7 @@ async function executeScanReplay(
   const replaying = new SensingServices(ports).replay(
     ports.process,
     new ScanStagingAdapter(io, new ScratchAdapter()),
-    new SensorResultsWiring(ports).service(),
+    new SensorResultsWiring(ports).files(),
   );
   const report = await (async () => {
     if (rules !== null && values.policy) {

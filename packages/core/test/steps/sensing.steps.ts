@@ -2,8 +2,6 @@ import assert from "node:assert/strict";
 import { Given, Then, When } from "@cucumber/cucumber";
 import { PlanSensorsUseCase } from "../../src/application/sensing/plan-sensors/plan-sensors.use-case.js";
 import { SelectSensorsUseCase } from "../../src/application/sensing/select-sensors/select-sensors.use-case.js";
-import { SensorPlanningService } from "../../src/application/sensing/services/sensor-planning.service.js";
-import { SensorSelectionService } from "../../src/application/sensing/services/sensor-selection.service.js";
 import {
   InvalidRequest,
   PluginProgram,
@@ -35,8 +33,8 @@ function ports(world: ScanWorld) {
   const { config, catalog, files } = world.fakes;
 
   return {
-    selection: new SelectSensorsUseCase(new SensorSelectionService(catalog)),
-    planning: new PlanSensorsUseCase(new SensorPlanningService(files)),
+    selection: new SelectSensorsUseCase(catalog),
+    planning: new PlanSensorsUseCase(files),
     rows: new ReadSensorRowsUseCase(config, catalog),
   };
 }

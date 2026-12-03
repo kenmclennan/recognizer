@@ -45,10 +45,10 @@ import type {
 import type { ScanStaging } from "../domain/sensing/scan-staging.port.js";
 import type { SelectionFiles } from "../domain/sensing/selection-files.port.js";
 import type { SensorCatalog } from "../domain/sensing/sensor-catalog.port.js";
+import type { SensorFindingsFiles } from "../domain/sensing/sensor-findings-files.port.js";
 import type { Sensors } from "../domain/sensing/sensors.port.js";
 import type { Clock } from "../domain/shared/clock.port.js";
 import type { Git } from "../domain/shared/git.port.js";
-import { PluginName } from "../domain/shared/plugin-name.value-object.js";
 import type { ProcessControl, Say } from "../domain/shared/process.port.js";
 import type { RepositoryFiles } from "../domain/shared/repository-files.port.js";
 import { RepositoryRoot } from "../domain/shared/repository-root.value-object.js";
@@ -140,13 +140,7 @@ import type { ReplaySensors } from "./sensing/replay-sensors/replay-sensors.port
 import { ReplaySensorsUseCase } from "./sensing/replay-sensors/replay-sensors.use-case.js";
 import { RunSensorsUseCase } from "./sensing/run-sensors/run-sensors.use-case.js";
 import { SelectSensorsUseCase } from "./sensing/select-sensors/select-sensors.use-case.js";
-import { SensorPlanningService } from "./sensing/services/sensor-planning.service.js";
-import {
-  type SensorFindingsFiles,
-  SensorResultsService,
-} from "./sensing/services/sensor-results.service.js";
 import { SensorRunService } from "./sensing/services/sensor-run.service.js";
-import { SensorSelectionService } from "./sensing/services/sensor-selection.service.js";
 import { InstalledSensorsService } from "./services/installed-sensors.service.js";
 import { AddToViewUseCase } from "./visualisation/add-to-view/add-to-view.use-case.js";
 import { AskCallersUseCase } from "./visualisation/ask-callers/ask-callers.use-case.js";
@@ -229,29 +223,24 @@ export interface SensingServicePorts {
 }
 
 export class SensingServices {
-  readonly selection: SensorSelectionService;
-  readonly planning: SensorPlanningService;
   readonly running: SensorRunService;
 
   constructor(private readonly ports: SensingServicePorts) {
-    this.selection = new SensorSelectionService(ports.catalog);
-    this.planning = new SensorPlanningService(ports.files);
     this.running = new SensorRunService(ports);
   }
 
   replay(
     process: Pick<ProcessControl, "limits">,
     staging: ScanStaging,
-    results: SensorResultsService,
+    files: SensorFindingsFiles,
   ): ReplaySensors {
     return new ReplaySensorsUseCase({
       catalog: this.ports.catalog,
       config: this.ports.config,
       process,
-      selection: this.selection,
-      planning: this.planning,
       running: this.running,
-      results,
+      findings: this.ports.findings,
+      files,
       staging,
     });
   }
@@ -268,30 +257,25 @@ export interface SensorResultsWiringPorts extends TestsDigestPorts {
 export class SensorResultsWiring {
   constructor(private readonly ports: SensorResultsWiringPorts) {}
 
-  service(): SensorResultsService {
-    return new SensorResultsService({
+  reader(): ReadSensorResults {
+    return new ReadSensorResultsUseCase({
       catalog: this.ports.catalog,
       findings: this.ports.findings,
       files: this.files(),
     });
   }
 
-  reader(): ReadSensorResults {
-    return new ReadSensorResultsUseCase(this.service());
-  }
-
-  private files(): SensorFindingsFiles {
+  files(): SensorFindingsFiles {
     const ports = this.ports;
 
     return {
       gather: (say, root, repository, allowed) => {
-        const at = RepositoryRoot.of(root);
         const reading = new FindingsFileReading(
           ports.findings.builtInSensor(),
-          new TestsDigest(ports).freshnessFor(at, repository),
+          new TestsDigest(ports).freshnessFor(root, repository),
           { skip: [], allowed },
         );
-        const outcomes = reading.outcomes(ports.findings.readAll(at));
+        const outcomes = reading.outcomes(ports.findings.readAll(root));
 
         for (const outcome of outcomes) {
           const notice = reading.notice(outcome);
@@ -306,11 +290,11 @@ export class SensorResultsWiring {
       violationKeys: (sensor, record) =>
         new CheckedFinding(
           ports.findings.builtInSensor(),
-          PluginName.parse(sensor),
+          sensor,
           record,
         ).candidate().keys,
       testsHash: (root, repository) =>
-        new TestsDigest(ports).current(RepositoryRoot.of(root), repository),
+        new TestsDigest(ports).current(root, repository),
     };
   }
 }
@@ -342,9 +326,8 @@ function bindDecisions(
         RepositoryRoot.of(root),
       ),
     selectSensors: (input) =>
-      new SelectSensorsUseCase(sensing.selection).select(input),
-    planSensors: (input) =>
-      new PlanSensorsUseCase(sensing.planning).plan(input),
+      new SelectSensorsUseCase(ports.catalog).select(input),
+    planSensors: (input) => new PlanSensorsUseCase(ports.files).plan(input),
     detectLanguages: (input) =>
       new DetectLanguagesUseCase(scanning.scanners).detect(input),
     findLanguageGaps: (detected) =>
