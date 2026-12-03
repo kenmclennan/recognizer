@@ -212,16 +212,10 @@ export async function runSetupAction(
     }
 
     if (action === "recommend") {
-      const schema =
-        typeof args.schema === "string"
-          ? args.schema
-          : JSON.stringify(args.schema);
-
       return await configuration.recommendPolicy({
         root: RepositoryRoot.of(root),
         model: typeof args.model === "string" ? args.model : "",
-        prompt: text(args, "prompt"),
-        schema,
+        survey: args.survey as Survey,
         onLine: emit,
         environment,
         stop: control.stop,

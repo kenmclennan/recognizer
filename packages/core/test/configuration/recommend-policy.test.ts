@@ -3,12 +3,14 @@ import {
   AssistantOutcome,
   type AssistantResult,
   NoStop,
+  POLICY_RECOMMENDATION_SCHEMA,
   RecommendPolicyUseCase,
   RepositoryRoot,
   SETUP_ASSISTANT_TEXT,
 } from "../../src/index.js";
 import { PROPOSAL } from "../fakes/fake-assistant.js";
 import { ManualStop } from "./setup-run-world.js";
+import { SurveyFactory } from "./survey-factory.js";
 import { ROOT, worldOf } from "./world.js";
 
 function outcomeOf(facts: AssistantResult) {
@@ -27,8 +29,7 @@ function describing(world: ReturnType<typeof worldOf>) {
 const ask = {
   root: RepositoryRoot.of(ROOT),
   model: "sonnet",
-  prompt: "p",
-  schema: "{}",
+  survey: new SurveyFactory().loom(),
   onLine: () => {},
   stop: new NoStop(),
 };
@@ -166,7 +167,7 @@ describe("recommendPolicy", () => {
       model: "sonnet",
       environment: { PATH: "/x" },
       allow: {
-        tools: ["Read", "Glob", "Grep"],
+        readsRepository: true,
         commands: [
           { command: "recognizer help", anyArguments: true },
           { command: "recognizer plugins", anyArguments: true },
@@ -184,6 +185,22 @@ describe("recommendPolicy", () => {
         dropped: [],
       },
     });
+  });
+
+  it("builds the prompt and schema itself from the survey it is given", async () => {
+    const world = worldOf();
+
+    await new RecommendPolicyUseCase(world.ports).execute(ask);
+
+    const asked = world.fakes.assistant.asked[0];
+
+    expect(asked?.prompt).toContain(
+      `The setup survey of this repository:\n\n${JSON.stringify(ask.survey, null, 2)}\n`,
+    );
+    expect(asked?.prompt).toContain("You recommend policy entries");
+    expect(JSON.parse(asked?.schema ?? "")).toEqual(
+      POLICY_RECOMMENDATION_SCHEMA,
+    );
   });
 
   it("fails with the reason when the proposal has the wrong shape", async () => {

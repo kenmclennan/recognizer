@@ -87,8 +87,6 @@ export {
   type PluginKind,
   PluginOrder,
   PluginProtocol,
-  POLICY_RECOMMENDATION_PROMPT,
-  POLICY_RECOMMENDATION_SCHEMA,
   type PolicyCard,
   PRINCIPLES,
   type Principle,

@@ -5,7 +5,7 @@ import {
 } from "../src/adapters/system/assistant-adapter.js";
 
 const ALLOW = {
-  tools: ["Read", "Glob", "Grep"],
+  readsRepository: true,
   commands: [
     { command: "recognizer help", anyArguments: true },
     { command: "recognizer plugins", anyArguments: true },

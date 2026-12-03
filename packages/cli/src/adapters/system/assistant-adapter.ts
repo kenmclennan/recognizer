@@ -10,10 +10,11 @@ import type { Io } from "../../cli.js";
 
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;?]*[A-Za-z]`, "g");
 const TARGET_KEYS = ["file_path", "path", "pattern", "command"];
+const READ_ONLY_TOOLS = ["Read", "Glob", "Grep"];
 
 export function allowRules(allow: AssistantAllow): string[] {
   return [
-    ...allow.tools,
+    ...(allow.readsRepository ? READ_ONLY_TOOLS : []),
     ...allow.commands.map(({ command, anyArguments }) =>
       anyArguments ? `Bash(${command}:*)` : `Bash(${command})`,
     ),

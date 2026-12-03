@@ -615,8 +615,7 @@ impl CoreClient {
             "survey" => json!({ "extract": field("extract") }),
             "recommend" => json!({
                 "model": model,
-                "prompt": field("prompt"),
-                "schema": field("schema"),
+                "survey": field("survey"),
             }),
             "apply" | "try" => json!({ "choices": field("choices") }),
             other => return Err(format!("unknown setup action {other}")),
@@ -2364,7 +2363,7 @@ done
             .call_setup(
                 "w-1",
                 Some(dir.path()),
-                json!({ "action": "recommend", "prompt": "p", "schema": {}, "model": "evil" }),
+                json!({ "action": "recommend", "survey": { "version": 1 }, "model": "evil" }),
                 json!({ "PATH": "/bin" }),
                 "sonnet",
             )
@@ -2374,7 +2373,7 @@ done
 
         assert_eq!(args["action"], "recommend");
         assert_eq!(args["model"], "sonnet");
-        assert_eq!(args["prompt"], "p");
+        assert_eq!(args["survey"]["version"], 1);
         assert_eq!(args["environment"]["PATH"], "/bin");
     }
 
