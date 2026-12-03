@@ -146,11 +146,12 @@ describe("scan marker: refusal", () => {
     );
   });
 
-  it("treats a marker that is not JSON as stale", async () => {
+  it("fails naming a marker that is not JSON and leaves it in place", async () => {
     const { code, fake } = await scan({ files: { [MARKER]: "not json" } });
 
-    expect(code).toBe(0);
-    expect(recordOf(fake.files).pid).toBe(FAKE_PID);
+    expect(code).toBe(2);
+    expect(fake.err()).toContain(`${MARKER} is not JSON`);
+    expect(fake.files.get(MARKER)).toBe("not json");
   });
 
   it("serialises scans started in sequence", async () => {
@@ -496,7 +497,12 @@ describe("scan marker: record phases", () => {
 describe("scan marker: replacement", () => {
   it("replaces a finished record whose pid is alive", async () => {
     const files = {
-      [MARKER]: markerFor({ phase: "finished", exit: 0 }),
+      [MARKER]: markerFor({
+        phase: "finished",
+        exit: 0,
+        ended_at: "2026-11-10T09:01:00.000Z",
+        ran: [],
+      }),
       [PROGRESS]: "old\n",
     };
     const { code, fake } = await scan({ files, alivePids: [OTHER_PID] });
@@ -511,7 +517,12 @@ describe("scan marker: replacement", () => {
   it("removes a leftover answer file with the old progress file", async () => {
     const answer = `${ROOT}/.recognizer/cache/scan-running.answer.json`;
     const files = {
-      [MARKER]: markerFor({ phase: "finished", exit: 0 }),
+      [MARKER]: markerFor({
+        phase: "finished",
+        exit: 0,
+        ended_at: "2026-11-10T09:01:00.000Z",
+        ran: [],
+      }),
       [PROGRESS]: "old\n",
       [answer]: "{}",
     };
@@ -658,9 +669,9 @@ describe("scan marker: examples", () => {
   });
 
   it.each(readdirSync(join(EXAMPLES, "invalid")))("rejects %s", (file) => {
-    expect(
+    expect(() =>
       parseMarker(readFileSync(join(EXAMPLES, "invalid", file), "utf8")),
-    ).toBeNull();
+    ).toThrow("the scan marker does not match the scan marker schema");
   });
 });
 
@@ -717,13 +728,11 @@ describe("the guarded readRun", () => {
       "running",
       "stopped",
     ]);
-    expect(
-      invalid.every(
-        (file) =>
-          parseMarker(readFileSync(join(EXAMPLES, "invalid", file), "utf8")) ===
-          null,
-      ),
-    ).toBe(true);
+    for (const file of invalid) {
+      expect(() =>
+        parseMarker(readFileSync(join(EXAMPLES, "invalid", file), "utf8")),
+      ).toThrow();
+    }
   });
 
   it("a failure code of any non empty string is accepted and an empty one rejected", () => {
@@ -737,7 +746,7 @@ describe("the guarded readRun", () => {
     expect(parseMarker(withCode('"custom-code"'))?.failure?.code).toBe(
       "custom-code",
     );
-    expect(parseMarker(withCode('""'))).toBeNull();
+    expect(() => parseMarker(withCode('""'))).toThrow();
   });
 
   it("a run whose process is dead reads stopped", () => {

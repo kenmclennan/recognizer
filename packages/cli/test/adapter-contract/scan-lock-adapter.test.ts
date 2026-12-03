@@ -147,7 +147,7 @@ describe("scan lock adapter", () => {
     acquired.lock.release();
   });
 
-  it("an_answer_file_that_is_invalid_or_for_another_run_is_removed_and_ignored_until_the_held_run_is_answered", async () => {
+  it("an_answer_file_for_another_run_is_removed_and_ignored_until_the_held_run_is_answered", async () => {
     const root = makeTempDir("scan-lock-answer-");
     const files: string[] = [];
     const seen: boolean[] = [];
@@ -170,7 +170,6 @@ describe("scan lock adapter", () => {
     }
 
     files.push(
-      "{",
       JSON.stringify({ version: 1, run_id: "another-run", describe: true }),
       JSON.stringify({
         version: 1,
@@ -181,8 +180,35 @@ describe("scan lock adapter", () => {
     writeFileSync(answerPath(root), files[0]!);
 
     await expect(acquired.lock.awaitAnswer()).resolves.toBe(true);
-    expect(seen).toEqual([false, false]);
+    expect(seen).toEqual([false]);
     expect(existsSync(answerPath(root))).toBe(false);
+
+    acquired.lock.release();
+  });
+
+  it("an_answer_file_that_is_not_json_fails_the_wait_and_is_left_in_place", async () => {
+    const root = makeTempDir("scan-lock-answer-");
+    const io = {
+      ...nodeIo(),
+      env: () => undefined,
+      readLine: () => new Promise<string | null>(() => {}),
+      wait: async () => {},
+    };
+    const acquired = new ScanLockAdapter(io).acquire(RepositoryRoot.of(root), {
+      sensors: [],
+      describe: false,
+    });
+
+    if (!acquired.ok) {
+      throw new Error("not acquired");
+    }
+
+    writeFileSync(answerPath(root), "{");
+
+    await expect(acquired.lock.awaitAnswer()).rejects.toThrow(
+      `${answerPath(root)} is not JSON`,
+    );
+    expect(readFileSync(answerPath(root), "utf8")).toBe("{");
 
     acquired.lock.release();
   });

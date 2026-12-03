@@ -6,14 +6,21 @@ export interface DescribeAnswer {
   describe: boolean;
 }
 
-export function parseAnswer(text: string): DescribeAnswer | null {
+export function parseAnswer(
+  text: string,
+  source = "the describe answer",
+): DescribeAnswer {
   let value: unknown;
 
   try {
     value = JSON.parse(text);
-  } catch {
-    return null;
+  } catch (error) {
+    throw new Error(`${source} is not JSON: ${(error as Error).message}`);
   }
 
-  return validate(value) ? (value as unknown as DescribeAnswer) : null;
+  if (!validate(value)) {
+    throw new Error(`${source} does not match the describe answer schema`);
+  }
+
+  return value as unknown as DescribeAnswer;
 }
