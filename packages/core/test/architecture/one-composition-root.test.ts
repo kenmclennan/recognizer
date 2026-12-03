@@ -1,23 +1,21 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  realTreeComparison,
-  WORKED_EXAMPLE,
-  writeTree,
-} from "./fixture-tree.js";
-import { oneCompositionRoot } from "./one-composition-root.js";
+import { FixtureTree, RealTree, WORKED_EXAMPLE } from "./fixture-tree.js";
+import { OneCompositionRoot } from "./one-composition-root.js";
 
 describe("adapters are built only in the composition root", () => {
   it("reports the worked example's fallbacks, one inside a call chain", () => {
-    expect(oneCompositionRoot(writeTree(WORKED_EXAMPLE))).toEqual([
+    expect(
+      new OneCompositionRoot(new FixtureTree(WORKED_EXAMPLE).root).violations(),
+    ).toEqual([
       "packages/cli/src/wire.ts: new GitAdapter (?? fallback)",
       "packages/cli/src/wire.ts: new GitAdapter (?? fallback)",
     ]);
   });
 
   it("reports plain construction of a CLI adapter and an app source class", () => {
-    const root = writeTree({
+    const root = new FixtureTree({
       "packages/cli/src/adapters/git/git-adapter.ts":
         "export class GitAdapter {}\n",
       "packages/app/src/tree-source.ts": "export class TreeSource {}\n",
@@ -28,9 +26,9 @@ describe("adapters are built only in the composition root", () => {
         "",
       ].join("\n"),
       "packages/app/src/view.ts": "const tree = new TreeSource();\n",
-    });
+    }).root;
 
-    expect(oneCompositionRoot(root)).toEqual([
+    expect(new OneCompositionRoot(root).violations()).toEqual([
       "packages/app/src/view.ts: new TreeSource",
       "packages/cli/src/serve/service.ts: new GitAdapter",
       "packages/cli/src/serve/service.ts: new GitAdapter",
@@ -39,7 +37,7 @@ describe("adapters are built only in the composition root", () => {
   });
 
   it("reports a structure sensor adapter or a CLI adapter built in the structure sensor", () => {
-    const root = writeTree({
+    const root = new FixtureTree({
       "packages/cli/src/adapters/digest-adapter.ts":
         "export class DigestAdapter {}\n",
       "packages/sensor-structure/src/adapters/parsing-adapter.ts":
@@ -49,9 +47,9 @@ describe("adapters are built only in the composition root", () => {
         "const digest = new DigestAdapter();",
         "",
       ].join("\n"),
-    });
+    }).root;
 
-    expect(oneCompositionRoot(root)).toEqual([
+    expect(new OneCompositionRoot(root).violations()).toEqual([
       "packages/sensor-structure/src/measure.ts: new DigestAdapter",
       "packages/sensor-structure/src/measure.ts: new ParsingAdapter",
     ]);
@@ -59,7 +57,7 @@ describe("adapters are built only in the composition root", () => {
 
   it("reports nothing when adapters are passed in, not built", () => {
     const path = "packages/cli/src/wire.ts";
-    const root = writeTree({
+    const root = new FixtureTree({
       "packages/cli/src/adapters/git/git-adapter.ts":
         "export class GitAdapter {}\n",
       [path]: [
@@ -69,15 +67,17 @@ describe("adapters are built only in the composition root", () => {
         "}",
         "",
       ].join("\n"),
-    });
+    }).root;
 
     expect(existsSync(join(root, path))).toBe(true);
-    expect(oneCompositionRoot(root)).toEqual([]);
+    expect(new OneCompositionRoot(root).violations()).toEqual([]);
   });
 
   it("the real tree matches its baseline", () => {
     expect(
-      realTreeComparison("one-composition-root", oneCompositionRoot),
+      new RealTree().comparison("one-composition-root", (root) =>
+        new OneCompositionRoot(root).violations(),
+      ),
     ).toEqual({ unlisted: [], stale: [] });
   });
 });

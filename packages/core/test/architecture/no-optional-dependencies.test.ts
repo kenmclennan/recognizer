@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  FixtureTree,
   REPOSITORY,
-  realTreeComparison,
+  RealTree,
   WORKED_EXAMPLE,
-  writeTree,
 } from "./fixture-tree.js";
-import { noOptionalDependencies } from "./no-optional-dependencies.js";
+import { NoOptionalDependencies } from "./no-optional-dependencies.js";
 import { SENSOR_STRUCTURE } from "./source-tree.js";
 
 const PORT = "packages/core/src/domain/history/git.port.ts";
@@ -16,11 +16,15 @@ const VIEW = "packages/app/src/setup-modal-view.ts";
 
 describe("no optional dependency in any constructor or factory bag", () => {
   it("reports nothing in the worked example", () => {
-    expect(noOptionalDependencies(writeTree(WORKED_EXAMPLE))).toEqual([]);
+    expect(
+      new NoOptionalDependencies(
+        new FixtureTree(WORKED_EXAMPLE).root,
+      ).violations(),
+    ).toEqual([]);
   });
 
   it("reports an untyped default that constructs a collaborator, and a typed constructed default in a factory", () => {
-    const root = writeTree({
+    const root = new FixtureTree({
       [ADAPTER]: [
         "export class RecordedScansAdapter {",
         "  constructor(private readonly cache = new ScanCacheAdapter()) {}",
@@ -35,9 +39,9 @@ describe("no optional dependency in any constructor or factory bag", () => {
         ") {}",
         "",
       ].join("\n"),
-    });
+    }).root;
 
-    expect(noOptionalDependencies(root)).toEqual([
+    expect(new NoOptionalDependencies(root).violations()).toEqual([
       `${VIEW}: buildCanvasView onCount has a default: () => {}`,
       `${VIEW}: buildCanvasView scheduler has a default: Scheduler`,
       `${ADAPTER}: RecordedScansAdapter constructor cache has a default: new ScanCacheAdapter()`,
@@ -45,7 +49,7 @@ describe("no optional dependency in any constructor or factory bag", () => {
   });
 
   it("reports every collaborator inside an optional nested bag, required or not", () => {
-    const root = writeTree({
+    const root = new FixtureTree({
       [PORT]: "export interface Git { log(): string[] }\n",
       [SERVICE]: [
         "export interface ServiceOptions {",
@@ -61,16 +65,16 @@ describe("no optional dependency in any constructor or factory bag", () => {
         "}",
         "",
       ].join("\n"),
-    });
+    }).root;
 
-    expect(noOptionalDependencies(root)).toEqual([
+    expect(new NoOptionalDependencies(root).violations()).toEqual([
       `${SERVICE}: ServiceOptions adapters cache sits in an optional bag: ScanCacheRepository`,
       `${SERVICE}: ServiceOptions adapters git is optional: Git`,
     ]);
   });
 
   it("reports optional function fields in a factory's bag whatever the bag is named", () => {
-    const root = writeTree({
+    const root = new FixtureTree({
       [VIEW]: [
         "export type SetupModalDeps = {",
         "  port: SetupPort;",
@@ -81,9 +85,9 @@ describe("no optional dependency in any constructor or factory bag", () => {
         "export function mountPanels(hooks: { count?: () => number }) {}",
         "",
       ].join("\n"),
-    });
+    }).root;
 
-    expect(noOptionalDependencies(root)).toEqual([
+    expect(new NoOptionalDependencies(root).violations()).toEqual([
       `${VIEW}: SetupModalDeps now is optional: () => number`,
       `${VIEW}: SetupModalDeps reloadSensors is optional: () => Promise<void> | void`,
       `${VIEW}: mountPanels hooks count is optional: () => number`,
@@ -91,7 +95,7 @@ describe("no optional dependency in any constructor or factory bag", () => {
   });
 
   it("reports nothing for required collaborators, optional data, plain functions, static methods or bags no builder takes", () => {
-    const root = writeTree({
+    const root = new FixtureTree({
       [VIEW]: [
         "export type SetupModalDeps = {",
         "  port: SetupPort;",
@@ -108,18 +112,22 @@ describe("no optional dependency in any constructor or factory bag", () => {
         "}",
         "",
       ].join("\n"),
-    });
+    }).root;
 
-    expect(noOptionalDependencies(root)).toEqual([]);
+    expect(new NoOptionalDependencies(root).violations()).toEqual([]);
   });
 
   it("the real tree matches its baseline", () => {
     expect(
-      realTreeComparison("no-optional-dependencies", noOptionalDependencies),
+      new RealTree().comparison("no-optional-dependencies", (root) =>
+        new NoOptionalDependencies(root).violations(),
+      ),
     ).toEqual({ unlisted: [], stale: [] });
   });
 
   it("the structure sensor's tree has none", () => {
-    expect(noOptionalDependencies(REPOSITORY, [SENSOR_STRUCTURE])).toEqual([]);
+    expect(
+      new NoOptionalDependencies(REPOSITORY, [SENSOR_STRUCTURE]).violations(),
+    ).toEqual([]);
   });
 });

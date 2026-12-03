@@ -2,11 +2,10 @@ import ts from "typescript";
 import {
   APP,
   CLI,
-  eachNode,
-  hasModifier,
+  Lines,
   SENSOR_STRUCTURE,
-  sorted,
-  sourceFiles,
+  SourceTree,
+  SyntaxNode,
 } from "./source-tree.js";
 
 const CORE = "packages/core/src";
@@ -33,13 +32,14 @@ export class ReadonlyCollections {
   ) {}
 
   violations(): string[] {
-    return sorted(
-      sourceFiles(this.repositoryRoot, [...this.roots])
+    return new Lines(
+      new SourceTree(this.repositoryRoot)
+        .files(this.roots)
         .filter((file) => this.isDomainFile(file.path))
         .flatMap((file) => {
           const lines: string[] = [];
 
-          eachNode(file.tree, (node) => {
+          new SyntaxNode(file.tree).each((node) => {
             const detail = this.violationOf(node);
 
             if (detail !== undefined) {
@@ -49,7 +49,7 @@ export class ReadonlyCollections {
 
           return lines;
         }),
-    );
+    ).sorted();
   }
 
   private isDomainFile(path: string): boolean {
@@ -66,7 +66,7 @@ export class ReadonlyCollections {
         ts.isPropertySignature(node) ||
         ts.isParameter(node)
       ) ||
-      !hasModifier(node, ts.SyntaxKind.ReadonlyKeyword)
+      !new SyntaxNode(node).has(ts.SyntaxKind.ReadonlyKeyword)
     ) {
       return undefined;
     }
@@ -99,7 +99,7 @@ export class ReadonlyCollections {
       return type.members.some(
         (member) =>
           ts.isIndexSignatureDeclaration(member) &&
-          !hasModifier(member, ts.SyntaxKind.ReadonlyKeyword),
+          !new SyntaxNode(member).has(ts.SyntaxKind.ReadonlyKeyword),
       )
         ? "index signature"
         : undefined;

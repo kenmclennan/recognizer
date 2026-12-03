@@ -1,24 +1,24 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  realTreeComparison,
-  WORKED_EXAMPLE,
-  writeTree,
-} from "./fixture-tree.js";
-import { useCasesImportNoUseCase } from "./use-cases-import-no-use-case.js";
+import { FixtureTree, RealTree, WORKED_EXAMPLE } from "./fixture-tree.js";
+import { UseCasesImportNoUseCase } from "./use-cases-import-no-use-case.js";
 
 const HISTORY = "packages/core/src/application/history";
 
 describe("no use case imports another", () => {
   it("reports the worked example's import of another use case, not of its own port or a service", () => {
-    expect(useCasesImportNoUseCase(writeTree(WORKED_EXAMPLE))).toEqual([
+    expect(
+      new UseCasesImportNoUseCase(
+        new FixtureTree(WORKED_EXAMPLE).root,
+      ).violations(),
+    ).toEqual([
       `${HISTORY}/list-branches/list-branches.use-case.ts: imports ${HISTORY}/read-log/read-log.use-case.ts`,
     ]);
   });
 
   it("reports re-exports, dynamic imports and import types across subdomains", () => {
-    const root = writeTree({
+    const root = new FixtureTree({
       [`${HISTORY}/show-log.ts`]: [
         'export { readLog } from "./read-log.js";',
         'const later = () => import("../run/start-run.js");',
@@ -36,9 +36,9 @@ describe("no use case imports another", () => {
         "export const share = 1;\n",
       "packages/core/src/application/run/start-run.ts":
         "export type Kind = string;\n",
-    });
+    }).root;
 
-    expect(useCasesImportNoUseCase(root)).toEqual([
+    expect(new UseCasesImportNoUseCase(root).violations()).toEqual([
       `${HISTORY}/show-log.ts: imports packages/core/src/application/history/read-log.ts`,
       `${HISTORY}/show-log.ts: imports packages/core/src/application/run/start-run.ts`,
       `${HISTORY}/show-log.ts: imports packages/core/src/application/run/start-run.ts`,
@@ -47,7 +47,7 @@ describe("no use case imports another", () => {
 
   it("reports nothing for a use case importing its port, a service and the domain", () => {
     const path = `${HISTORY}/list-branches/list-branches.use-case.ts`;
-    const root = writeTree({
+    const root = new FixtureTree({
       [path]: [
         'import type { ListBranches } from "./list-branches.port.js";',
         'import { ClockService } from "../services/clock.service.js";',
@@ -64,17 +64,16 @@ describe("no use case imports another", () => {
         "export class RetryService {}\n",
       "packages/core/src/domain/history/branch.entity.ts":
         "export class Branch {}\n",
-    });
+    }).root;
 
     expect(existsSync(join(root, path))).toBe(true);
-    expect(useCasesImportNoUseCase(root)).toEqual([]);
+    expect(new UseCasesImportNoUseCase(root).violations()).toEqual([]);
   });
 
   it("the real tree matches its baseline", () => {
     expect(
-      realTreeComparison(
-        "use-cases-import-no-use-case",
-        useCasesImportNoUseCase,
+      new RealTree().comparison("use-cases-import-no-use-case", (root) =>
+        new UseCasesImportNoUseCase(root).violations(),
       ),
     ).toEqual({ unlisted: [], stale: [] });
   });

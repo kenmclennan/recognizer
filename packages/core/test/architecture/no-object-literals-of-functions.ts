@@ -1,85 +1,92 @@
 import ts from "typescript";
-import { SCANNED_ROOTS, sorted, sourceFiles } from "./source-tree.js";
+import { Lines, SCANNED_ROOTS, SourceTree } from "./source-tree.js";
 
-function unwrapped(expression: ts.Expression): ts.Expression {
-  let inner = expression;
+export class NoObjectLiteralsOfFunctions {
+  constructor(
+    private readonly repositoryRoot: string,
+    private readonly roots: string[] = SCANNED_ROOTS,
+  ) {}
 
-  while (
-    ts.isParenthesizedExpression(inner) ||
-    ts.isAsExpression(inner) ||
-    ts.isSatisfiesExpression(inner) ||
-    ts.isTypeAssertionExpression(inner)
-  ) {
-    inner = inner.expression;
+  violations(): string[] {
+    return new Lines(
+      new SourceTree(this.repositoryRoot)
+        .files(this.roots)
+        .flatMap((file) =>
+          this.objectLiteralsOfFunctions(file.tree).map(
+            (name) => `${file.path}: ${name}`,
+          ),
+        ),
+    ).sorted();
   }
 
-  return inner;
-}
+  private unwrapped(expression: ts.Expression): ts.Expression {
+    let inner = expression;
 
-function isFunctionValue(expression: ts.Expression): boolean {
-  const inner = unwrapped(expression);
-
-  return ts.isArrowFunction(inner) || ts.isFunctionExpression(inner);
-}
-
-function isFunctionProperty(property: ts.ObjectLiteralElementLike): boolean {
-  if (
-    ts.isMethodDeclaration(property) ||
-    ts.isGetAccessorDeclaration(property) ||
-    ts.isSetAccessorDeclaration(property)
-  ) {
-    return true;
-  }
-
-  return (
-    ts.isPropertyAssignment(property) && isFunctionValue(property.initializer)
-  );
-}
-
-function holdsFunctions(expression: ts.Expression | undefined): boolean {
-  if (expression === undefined) {
-    return false;
-  }
-
-  const inner = unwrapped(expression);
-
-  return (
-    ts.isObjectLiteralExpression(inner) &&
-    inner.properties.some(isFunctionProperty)
-  );
-}
-
-function objectLiteralsOfFunctions(tree: ts.SourceFile): string[] {
-  return tree.statements.flatMap((statement) => {
-    if (ts.isVariableStatement(statement)) {
-      return statement.declarationList.declarations.flatMap((declaration) =>
-        ts.isIdentifier(declaration.name) &&
-        holdsFunctions(declaration.initializer)
-          ? [declaration.name.text]
-          : [],
-      );
-    }
-
-    if (
-      ts.isExportAssignment(statement) &&
-      holdsFunctions(statement.expression)
+    while (
+      ts.isParenthesizedExpression(inner) ||
+      ts.isAsExpression(inner) ||
+      ts.isSatisfiesExpression(inner) ||
+      ts.isTypeAssertionExpression(inner)
     ) {
-      return ["default"];
+      inner = inner.expression;
     }
 
-    return [];
-  });
-}
+    return inner;
+  }
 
-export function noObjectLiteralsOfFunctions(
-  repositoryRoot: string,
-  roots: string[] = SCANNED_ROOTS,
-): string[] {
-  return sorted(
-    sourceFiles(repositoryRoot, roots).flatMap((file) =>
-      objectLiteralsOfFunctions(file.tree).map(
-        (name) => `${file.path}: ${name}`,
-      ),
-    ),
-  );
+  private isFunctionValue(expression: ts.Expression): boolean {
+    const inner = this.unwrapped(expression);
+
+    return ts.isArrowFunction(inner) || ts.isFunctionExpression(inner);
+  }
+
+  private isFunctionProperty(property: ts.ObjectLiteralElementLike): boolean {
+    if (
+      ts.isMethodDeclaration(property) ||
+      ts.isGetAccessorDeclaration(property) ||
+      ts.isSetAccessorDeclaration(property)
+    ) {
+      return true;
+    }
+
+    return (
+      ts.isPropertyAssignment(property) &&
+      this.isFunctionValue(property.initializer)
+    );
+  }
+
+  private holdsFunctions(expression: ts.Expression | undefined): boolean {
+    if (expression === undefined) {
+      return false;
+    }
+
+    const inner = this.unwrapped(expression);
+
+    return (
+      ts.isObjectLiteralExpression(inner) &&
+      inner.properties.some((property) => this.isFunctionProperty(property))
+    );
+  }
+
+  private objectLiteralsOfFunctions(tree: ts.SourceFile): string[] {
+    return tree.statements.flatMap((statement) => {
+      if (ts.isVariableStatement(statement)) {
+        return statement.declarationList.declarations.flatMap((declaration) =>
+          ts.isIdentifier(declaration.name) &&
+          this.holdsFunctions(declaration.initializer)
+            ? [declaration.name.text]
+            : [],
+        );
+      }
+
+      if (
+        ts.isExportAssignment(statement) &&
+        this.holdsFunctions(statement.expression)
+      ) {
+        return ["default"];
+      }
+
+      return [];
+    });
+  }
 }

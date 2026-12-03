@@ -1,21 +1,19 @@
 import { describe, expect, it } from "vitest";
-import {
-  realTreeComparison,
-  WORKED_EXAMPLE,
-  writeTree,
-} from "./fixture-tree.js";
+import { FixtureTree, RealTree, WORKED_EXAMPLE } from "./fixture-tree.js";
 import { SENSOR_STRUCTURE } from "./source-tree.js";
-import { useCasesAndServicesBuiltInOneRoot } from "./use-cases-and-services-built-in-one-root.js";
+import { UseCasesAndServicesBuiltInOneRoot } from "./use-cases-and-services-built-in-one-root.js";
 
 describe("use cases and services are built only in the composition root", () => {
   it("reports nothing in the worked example, which declares use cases and services but builds none", () => {
     expect(
-      useCasesAndServicesBuiltInOneRoot(writeTree(WORKED_EXAMPLE)),
+      new UseCasesAndServicesBuiltInOneRoot(
+        new FixtureTree(WORKED_EXAMPLE).root,
+      ).violations(),
     ).toEqual([]);
   });
 
   it("reports each construction of a use case or service declared in core, the CLI, the app or the structure sensor", () => {
-    const root = writeTree({
+    const root = new FixtureTree({
       "packages/core/src/application/history/list-branches/list-branches.use-case.ts":
         "export class ListBranchesUseCase {}\n",
       "packages/core/src/application/services/clock.service.ts":
@@ -30,9 +28,9 @@ describe("use cases and services are built only in the composition root", () => 
       "packages/cli/src/serve/service.ts":
         "const list = given ?? new ListBranchesUseCase(new ClockService());\n",
       "packages/app/src/explorer.ts": "const measure = new MeasureService();\n",
-    });
+    }).root;
 
-    expect(useCasesAndServicesBuiltInOneRoot(root)).toEqual([
+    expect(new UseCasesAndServicesBuiltInOneRoot(root).violations()).toEqual([
       "packages/app/src/explorer.ts: new MeasureService",
       "packages/cli/src/serve/service.ts: new ClockService",
       "packages/cli/src/serve/service.ts: new ListBranchesUseCase",
@@ -42,7 +40,7 @@ describe("use cases and services are built only in the composition root", () => 
   });
 
   it("reports nothing built in a composition root the one-composition-root baseline names as a permanent exclusion", () => {
-    const root = writeTree({
+    const root = new FixtureTree({
       "packages/core/src/application/run/run-scan/run-scan.use-case.ts":
         "export class RunScanUseCase {}\n",
       "packages/core/src/application/services/clock.service.ts":
@@ -50,30 +48,34 @@ describe("use cases and services are built only in the composition root", () => 
       "packages/cli/src/composition-root.ts":
         "const run = new RunScanUseCase(new ClockService());\n",
       "packages/app/src/main.ts": "const clock = new ClockService();\n",
-    });
+    }).root;
 
-    expect(useCasesAndServicesBuiltInOneRoot(root)).toEqual([]);
+    expect(new UseCasesAndServicesBuiltInOneRoot(root).violations()).toEqual(
+      [],
+    );
   });
 
   it("reports nothing built in the structure sensor's composition root, and a build anywhere else in the sensor", () => {
-    const root = writeTree({
+    const root = new FixtureTree({
       "packages/core/src/application/analysis/services/structure-measuring.service.ts":
         "export class StructureMeasuringService {}\n",
       "packages/sensor-structure/src/composition-root.ts":
         "const measuring = new StructureMeasuringService();\n",
       "packages/sensor-structure/src/measure.ts":
         "const measuring = new StructureMeasuringService();\n",
-    });
+    }).root;
 
-    expect(useCasesAndServicesBuiltInOneRoot(root, [SENSOR_STRUCTURE])).toEqual(
-      [
-        "packages/sensor-structure/src/measure.ts: new StructureMeasuringService",
-      ],
-    );
+    expect(
+      new UseCasesAndServicesBuiltInOneRoot(root, [
+        SENSOR_STRUCTURE,
+      ]).violations(),
+    ).toEqual([
+      "packages/sensor-structure/src/measure.ts: new StructureMeasuringService",
+    ]);
   });
 
   it("reports nothing for classes passed in, classes of other roles or services declared outside the scanned source", () => {
-    const root = writeTree({
+    const root = new FixtureTree({
       "packages/core/src/application/services/clock.service.ts":
         "export class ClockService {}\n",
       "packages/cli/src/serve/wire.ts": [
@@ -86,25 +88,30 @@ describe("use cases and services are built only in the composition root", () => 
         "}",
         "",
       ].join("\n"),
-    });
+    }).root;
 
-    expect(useCasesAndServicesBuiltInOneRoot(root)).toEqual([]);
+    expect(new UseCasesAndServicesBuiltInOneRoot(root).violations()).toEqual(
+      [],
+    );
   });
 
   it("the real tree matches its baseline", () => {
     expect(
-      realTreeComparison(
+      new RealTree().comparison(
         "use-cases-and-services-built-in-one-root",
-        useCasesAndServicesBuiltInOneRoot,
+        (root) => new UseCasesAndServicesBuiltInOneRoot(root).violations(),
       ),
     ).toEqual({ unlisted: [], stale: [] });
   });
 
   it("the structure sensor's tree matches its baseline", () => {
     expect(
-      realTreeComparison(
+      new RealTree().comparison(
         "use-cases-and-services-built-in-one-root-sensor-structure",
-        (root) => useCasesAndServicesBuiltInOneRoot(root, [SENSOR_STRUCTURE]),
+        (root) =>
+          new UseCasesAndServicesBuiltInOneRoot(root, [
+            SENSOR_STRUCTURE,
+          ]).violations(),
       ),
     ).toEqual({ unlisted: [], stale: [] });
   });

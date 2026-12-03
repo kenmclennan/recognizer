@@ -1,22 +1,22 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { realTreeComparison, writeTree } from "./fixture-tree.js";
+import { FixtureTree, RealTree } from "./fixture-tree.js";
 import {
   SENSOR_CONFIG_ENTRY_HOME,
-  sensorConfigEntryRuleHome,
+  SensorConfigEntryRuleHome,
 } from "./sensor-config-entry-rule-home.js";
 
 describe("the sensors entry rule lives on SensorConfigEntry alone", () => {
   it("reports a command test outside SensorConfigEntry, in any scanned layer", () => {
-    const root = writeTree({
+    const root = new FixtureTree({
       "packages/core/src/application/plugins/services/area.service.ts":
         'const plain = (entry: object) => !("command" in entry);\n',
       "packages/app/src/setup.ts": "const ok = 'command' in {};\n",
       "packages/sensor-structure/src/run.ts": 'if ("command" in entry) {}\n',
-    });
+    }).root;
 
-    expect(sensorConfigEntryRuleHome(root)).toEqual([
+    expect(new SensorConfigEntryRuleHome(root).violations()).toEqual([
       'packages/app/src/setup.ts: "command" in',
       'packages/core/src/application/plugins/services/area.service.ts: "command" in',
       'packages/sensor-structure/src/run.ts: "command" in',
@@ -25,7 +25,7 @@ describe("the sensors entry rule lives on SensorConfigEntry alone", () => {
 
   it("reports nothing for SensorConfigEntry itself or for other keys", () => {
     const other = "packages/cli/src/plugins.ts";
-    const root = writeTree({
+    const root = new FixtureTree({
       [SENSOR_CONFIG_ENTRY_HOME]: 'const mapping = !("command" in value);\n',
       [other]: [
         'const named = "name" in entry;',
@@ -33,17 +33,16 @@ describe("the sensors entry rule lives on SensorConfigEntry alone", () => {
         'const text = "command in entry";',
         "",
       ].join("\n"),
-    });
+    }).root;
 
     expect(existsSync(join(root, other))).toBe(true);
-    expect(sensorConfigEntryRuleHome(root)).toEqual([]);
+    expect(new SensorConfigEntryRuleHome(root).violations()).toEqual([]);
   });
 
   it("the real tree matches its baseline", () => {
     expect(
-      realTreeComparison(
-        "sensor-config-entry-rule-home",
-        sensorConfigEntryRuleHome,
+      new RealTree().comparison("sensor-config-entry-rule-home", (root) =>
+        new SensorConfigEntryRuleHome(root).violations(),
       ),
     ).toEqual({ unlisted: [], stale: [] });
   });
