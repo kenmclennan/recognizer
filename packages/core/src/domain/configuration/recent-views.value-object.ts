@@ -1,3 +1,6 @@
+import { InvalidRequest } from "../invalid-request.js";
+import { ViewName } from "../visualisation/view-name.value-object.js";
+
 export class RecentViews {
   static readonly LIMIT = 5;
 
@@ -35,6 +38,12 @@ export class RecentViews {
   }
 
   recorded(folder: string, name: string): RecentViews {
+    if (!ViewName.isValid(name)) {
+      throw new InvalidRequest([
+        `${JSON.stringify(name)} is not a valid view name`,
+      ]);
+    }
+
     const byFolder = new Map(this.byFolder);
 
     byFolder.set(

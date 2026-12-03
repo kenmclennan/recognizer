@@ -1,12 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { RECENT_FOLDER_LIMIT, RecentFoldersService } from "../../src/index.js";
+import {
+  ClearRecentFoldersUseCase,
+  ForgetRecentFolderUseCase,
+  ListRecentFoldersUseCase,
+  RecentFolders,
+  RecordRecentFolderUseCase,
+} from "../../src/index.js";
 import { FakeRecentFolders } from "../fakes/fake-recent-folders.js";
 
 describe("recent folders", () => {
   it("an opened folder goes first", () => {
     const fake = FakeRecentFolders.holding(["/a", "/b"]);
 
-    expect(new RecentFoldersService(fake).recordRecentFolder("/c")).toEqual([
+    expect(new RecordRecentFolderUseCase(fake).execute("/c")).toEqual([
       "/c",
       "/a",
       "/b",
@@ -17,7 +23,7 @@ describe("recent folders", () => {
   it("reopening a folder moves it first without a duplicate", () => {
     const fake = FakeRecentFolders.holding(["/a", "/b", "/c"]);
 
-    expect(new RecentFoldersService(fake).recordRecentFolder("/c")).toEqual([
+    expect(new RecordRecentFolderUseCase(fake).execute("/c")).toEqual([
       "/c",
       "/a",
       "/b",
@@ -28,15 +34,13 @@ describe("recent folders", () => {
     const nine = Array.from({ length: 9 }, (_, index) => `/f${index}`);
     const fake = FakeRecentFolders.holding(nine);
 
-    expect(
-      new RecentFoldersService(fake).recordRecentFolder("/new"),
-    ).toHaveLength(RECENT_FOLDER_LIMIT);
-
-    const eleventh = new RecentFoldersService(fake).recordRecentFolder(
-      "/eleventh",
+    expect(new RecordRecentFolderUseCase(fake).execute("/new")).toHaveLength(
+      RecentFolders.LIMIT,
     );
 
-    expect(eleventh).toHaveLength(RECENT_FOLDER_LIMIT);
+    const eleventh = new RecordRecentFolderUseCase(fake).execute("/eleventh");
+
+    expect(eleventh).toHaveLength(RecentFolders.LIMIT);
     expect(eleventh[0]).toBe("/eleventh");
     expect(eleventh).not.toContain("/f8");
   });
@@ -44,7 +48,7 @@ describe("recent folders", () => {
   it("forgetting drops only that folder", () => {
     const fake = FakeRecentFolders.holding(["/a", "/b", "/c"]);
 
-    expect(new RecentFoldersService(fake).forgetRecentFolder("/b")).toEqual([
+    expect(new ForgetRecentFolderUseCase(fake).execute("/b")).toEqual([
       "/a",
       "/c",
     ]);
@@ -54,7 +58,7 @@ describe("recent folders", () => {
   it("clearing stores an empty list", () => {
     const fake = FakeRecentFolders.holding(["/a"]);
 
-    expect(new RecentFoldersService(fake).clearRecentFolders()).toEqual([]);
+    expect(new ClearRecentFoldersUseCase(fake).execute()).toEqual([]);
     expect(fake.value).toEqual([]);
     expect(fake.stores).toBe(1);
   });
@@ -63,7 +67,7 @@ describe("recent folders", () => {
     const many = Array.from({ length: 12 }, (_, index) => `/f${index}`);
     const fake = FakeRecentFolders.holding(["/a", "/a", "/b", ...many]);
 
-    expect(new RecentFoldersService(fake).recentFolders()).toEqual([
+    expect(new ListRecentFoldersUseCase(fake).execute()).toEqual([
       "/a",
       "/b",
       ...many.slice(0, 8),
@@ -73,7 +77,7 @@ describe("recent folders", () => {
 
   it("a missing list reads as empty", () => {
     expect(
-      new RecentFoldersService(new FakeRecentFolders()).recentFolders(),
+      new ListRecentFoldersUseCase(new FakeRecentFolders()).execute(),
     ).toEqual([]);
   });
 
@@ -82,12 +86,12 @@ describe("recent folders", () => {
 
     fake.place("not json");
 
-    expect(() => new RecentFoldersService(fake).recentFolders()).toThrow(
+    expect(() => new ListRecentFoldersUseCase(fake).execute()).toThrow(
       "not valid JSON",
     );
-    expect(() =>
-      new RecentFoldersService(fake).recordRecentFolder("/a"),
-    ).toThrow("not valid JSON");
+    expect(() => new RecordRecentFolderUseCase(fake).execute("/a")).toThrow(
+      "not valid JSON",
+    );
     expect(fake.text).toBe("not json");
     expect(fake.stores).toBe(0);
   });
@@ -95,17 +99,17 @@ describe("recent folders", () => {
   it("one bad element fails the read and is not replaced on record while a clean list with repeats reads deduped", () => {
     const bad = FakeRecentFolders.holding(["/a", "/a", 3]);
 
-    expect(() => new RecentFoldersService(bad).recentFolders()).toThrow(
+    expect(() => new ListRecentFoldersUseCase(bad).execute()).toThrow(
       "in the wrong form",
     );
-    expect(() =>
-      new RecentFoldersService(bad).recordRecentFolder("/b"),
-    ).toThrow("in the wrong form");
+    expect(() => new RecordRecentFolderUseCase(bad).execute("/b")).toThrow(
+      "in the wrong form",
+    );
     expect(bad.stores).toBe(0);
     expect(
-      new RecentFoldersService(
+      new ListRecentFoldersUseCase(
         FakeRecentFolders.holding(["/a", "/a", "/b"]),
-      ).recentFolders(),
+      ).execute(),
     ).toEqual(["/a", "/b"]);
   });
 });

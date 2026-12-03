@@ -47,10 +47,6 @@ export * from "./application/configuration/record-recent-folder/record-recent-fo
 export * from "./application/configuration/record-recent-folder/record-recent-folder.use-case.js";
 export * from "./application/configuration/record-recent-view/record-recent-view.port.js";
 export * from "./application/configuration/record-recent-view/record-recent-view.use-case.js";
-export * from "./application/configuration/services/held-scan-ticks.service.js";
-export * from "./application/configuration/services/key-publication.service.js";
-export * from "./application/configuration/services/recent-folders.service.js";
-export * from "./application/configuration/services/recent-views.service.js";
 export * from "./application/configuration/services/setup-run.service.js";
 export * from "./application/configuration/services/setup-snapshot.service.js";
 export * from "./application/configuration/services/setup-survey.service.js";
@@ -353,6 +349,7 @@ export * from "./domain/configuration/key-edits.value-object.js";
 export * from "./domain/configuration/key-lookup.value-object.js";
 export * from "./domain/configuration/key-owners.port.js";
 export * from "./domain/configuration/key-pattern.value-object.js";
+export * from "./domain/configuration/key-publication.value-object.js";
 export * from "./domain/configuration/key-schemas.value-object.js";
 export * from "./domain/configuration/key-template.value-object.js";
 export * from "./domain/configuration/key-value.value-object.js";

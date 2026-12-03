@@ -1,9 +1,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  HeldScanTicksService,
+  ReadScanTicksUseCase,
   RememberedScanTicks,
   type StoredTicks,
+  WriteScanTicksUseCase,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { RememberedScanTicks as CoreRememberedScanTicks } from "../../../core/src/index.js";
@@ -54,9 +55,9 @@ describe("ScanTicks contract (real adapter) legacy analysis key", () => {
   };
 
   const readOf = (folders: Record<string, Record<string, unknown>>) => {
-    const read = new HeldScanTicksService(
+    const read = new ReadScanTicksUseCase(
       subjectHolding(folders).repository,
-    ).readScanTicks("/repo");
+    ).execute("/repo");
 
     expect(read.remembered).toBe(true);
     expect(Object.hasOwn(read, "analysis")).toBe(false);
@@ -117,10 +118,10 @@ describe("ScanTicks contract (real adapter) legacy analysis key", () => {
     });
 
     expect(
-      new HeldScanTicksService(alone.repository).readScanTicks("/a").remembered,
+      new ReadScanTicksUseCase(alone.repository).execute("/a").remembered,
     ).toBe(true);
     expect(() =>
-      new HeldScanTicksService(spoiled.repository).readScanTicks("/a"),
+      new ReadScanTicksUseCase(spoiled.repository).execute("/a"),
     ).toThrow("in the wrong form");
   });
 
@@ -140,12 +141,12 @@ describe("ScanTicks contract (real adapter) legacy analysis key", () => {
       },
     });
     const tickedOf = (folder: string) =>
-      new HeldScanTicksService(subject.repository).readScanTicks(folder).ticked;
+      new ReadScanTicksUseCase(subject.repository).execute(folder).ticked;
 
     expect(tickedOf("/a")).toEqual(["crap"]);
     expect(tickedOf("/b")).toEqual(["structure", "crap"]);
 
-    new HeldScanTicksService(subject.repository).writeScanTicks("/c", {
+    new WriteScanTicksUseCase(subject.repository).execute("/c", {
       describe: false,
       ticked: ["a"],
       onlyView: false,
