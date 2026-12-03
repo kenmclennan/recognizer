@@ -207,7 +207,7 @@ describe("installed scanners cache", () => {
     expect(manifestRuns()).toBe(after);
   });
 
-  it("survey_answers_shares_the_cache", async () => {
+  it("survey_installed_reads_shares_the_cache", () => {
     const { io, manifestRuns, register } = world();
 
     register("alpha");
@@ -215,12 +215,9 @@ describe("installed scanners cache", () => {
 
     const after = manifestRuns();
 
-    await new SurveyPluginsAdapter(io).answers({
-      root: "/repo",
-      files: [],
-      suites: [],
-    });
-
+    expect(
+      new SurveyPluginsAdapter(io).installedReads().registered,
+    ).toHaveLength(1);
     expect(manifestRuns()).toBe(after);
   });
 

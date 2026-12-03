@@ -1,5 +1,6 @@
 import {
   type ConfigurationPorts,
+  InstalledScannerReads,
   ReadSetupUseCase,
   Rehearsal,
   RepositoryRoot,
@@ -1046,6 +1047,14 @@ describe("a rerun of Setup on a configured repository", () => {
       }),
     },
     plugins: {
+      installedReads: () =>
+        InstalledScannerReads.read([], () => ({ ok: false, reason: "" })),
+      pluginFacts: () => ({
+        protocol: 1,
+        scanSchemaVersion: 1,
+        scanBreakingVersions: [],
+        findingsVersion: 1,
+      }),
       answers: async () => [],
     },
     keys: { entries: () => [] },
@@ -1145,7 +1154,17 @@ describe("Setup's opening screen on the survey events the service emits", () => 
     config: {
       setupDocument: () => ({ present: true, document: { sensors: {} } }),
     },
-    plugins: { answers: async () => [] },
+    plugins: {
+      installedReads: () =>
+        InstalledScannerReads.read([], () => ({ ok: false, reason: "" })),
+      pluginFacts: () => ({
+        protocol: 1,
+        scanSchemaVersion: 1,
+        scanBreakingVersions: [],
+        findingsVersion: 1,
+      }),
+      answers: async () => [],
+    },
     keys: { entries: () => [] },
     policy: { rules: () => [], present: () => false },
     reads: {
