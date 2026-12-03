@@ -37,6 +37,11 @@ kill_tree() {
 }
 limit=$1
 shift
+case $1 in
+  */*) [ -e "$1" ] ;;
+  *) command -v "$1" >/dev/null 2>&1 ;;
+esac || { printf "%s: not found\\n" "$1" >&2; printf missing >&3; exit 127; }
+exec 3>&-
 done_file=$(mktemp)
 sleep "$limit" >/dev/null 2>&1 &
 sleeper_pid=$!
@@ -451,15 +456,18 @@ export function nodeIo(scope: StopScope = processScope): Io {
                 encoding: "utf8",
                 maxBuffer: 256 * 1024 * 1024,
                 env: { ...pluginEnvironmentFrom(process.env), ...options?.env },
+                stdio: ["pipe", "pipe", "pipe", "pipe"],
               },
             );
       const code = (result.error as NodeJS.ErrnoException | undefined)?.code;
+      const missing =
+        timeoutMs !== undefined && (result.output?.[3] ?? "") !== "";
       const timedOut =
         timeoutMs !== undefined && result.status === CEILING_EXIT;
 
       return {
-        started: code !== "ENOENT",
-        status: result.status,
+        started: code !== "ENOENT" && !missing,
+        status: missing ? null : result.status,
         stdout: result.stdout ?? "",
         stderr: result.error ? result.error.message : (result.stderr ?? ""),
         ...(timedOut ? { timedOut } : {}),

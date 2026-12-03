@@ -41,13 +41,24 @@ function suite(title: string, make: () => Subject): void {
       });
     });
 
-    it("a program that is not there is refused, naming it", () => {
+    it("a program that is not there is refused as not started, naming it", () => {
       const { manifests, cwd } = make();
       const absent = join(cwd, "absent-program");
 
       expect(manifests.readProgram([absent])).toEqual({
         ok: false,
-        reason: expect.stringMatching(new RegExp(`^${absent} `)),
+        reason: `${absent} could not be started`,
+      });
+    });
+
+    it("a manifest command whose program is not on the path is refused as not started, naming it", () => {
+      const { manifests } = make();
+
+      expect(
+        manifests.readCommand(["recognizer-absent-program", "manifest"]),
+      ).toEqual({
+        ok: false,
+        reason: "recognizer-absent-program manifest could not be started",
       });
     });
 
