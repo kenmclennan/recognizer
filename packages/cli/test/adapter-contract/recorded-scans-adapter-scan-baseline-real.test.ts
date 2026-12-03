@@ -442,10 +442,39 @@ describe("ScanBaseline over the committed fixtures", () => {
 });
 
 describe("RecordedScansAdapter", () => {
-  it("a scan that cannot be read contributes nothing", () => {
+  it.each([
+    ["is not JSON", "{ not json"],
+    ["records no files or selection", "{}"],
+    [
+      "records a file with no hash",
+      JSON.stringify({
+        ...expectedScan("python"),
+        files: [{ path: "app.py" }],
+      }),
+    ],
+  ])("fails naming a scan that %s and leaves it in place", (_title, text) => {
     const dir = makeTempDir("recognizer-baseline-");
 
-    write(dir, ".recognizer/cache/scan.python.json", "{}");
+    write(dir, ".recognizer/cache/scan.python.json", text);
+
+    expect(() =>
+      new RecordedScansAdapter(new ScanCacheAdapter()).read(
+        RepositoryRoot.of(dir),
+      ),
+    ).toThrow(".recognizer/cache/scan.python.json is not a readable scan");
+    expect(
+      readFileSync(join(dir, ".recognizer/cache/scan.python.json"), "utf8"),
+    ).toBe(text);
+  });
+
+  it("a scan on a schema version this recognizer no longer reads contributes nothing", () => {
+    const dir = makeTempDir("recognizer-baseline-");
+
+    write(
+      dir,
+      ".recognizer/cache/scan.python.json",
+      JSON.stringify({ schema_version: 1 }),
+    );
 
     expect(
       new RecordedScansAdapter(new ScanCacheAdapter()).read(

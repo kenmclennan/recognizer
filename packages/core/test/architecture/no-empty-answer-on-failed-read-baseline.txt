@@ -1,8 +1,3 @@
-packages/cli/src/adapters/filesystem/findings-adapter.ts: FindingsAdapter.measuredOf
-packages/cli/src/adapters/filesystem/findings-adapter.ts: FindingsAdapter.readStructure
-packages/cli/src/adapters/filesystem/findings-files.ts: storedFindings
-packages/cli/src/adapters/filesystem/recorded-scans-adapter.ts: recordedOf
-packages/cli/src/adapters/filesystem/run-log-adapter.ts: RunLogAdapter.recent
 packages/cli/src/cli.ts: nodeIo.hashFile
 packages/cli/src/cli.ts: nodeIo.modified
 packages/cli/src/module-source.ts: readSource

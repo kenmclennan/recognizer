@@ -730,8 +730,6 @@ packages/cli/src/adapters/filesystem/progress-translator.ts: reportOfLine
 packages/cli/src/adapters/filesystem/progress-translator.ts: runFactReport
 packages/cli/src/adapters/filesystem/progress-translator.ts: stoppedReport
 packages/cli/src/adapters/filesystem/progress-translator.ts: structureReport
-packages/cli/src/adapters/filesystem/recorded-scans-adapter.ts: recordedOf
-packages/cli/src/adapters/filesystem/recorded-scans-adapter.ts: strings
 packages/cli/src/adapters/filesystem/repository-files-adapter.ts: compareText
 packages/cli/src/adapters/filesystem/repository-files-adapter.ts: warningOf
 packages/cli/src/adapters/filesystem/repository-text.ts: readRepositoryText

@@ -7,6 +7,7 @@ import {
   type CommitResults,
   type CompletedRun,
   InvalidEntity,
+  InvalidRequest,
   Replacement,
   RepositoryRoot,
   type RunScope,
@@ -313,7 +314,7 @@ function settleStaged(
   if (
     staged.refusal !== undefined ||
     !replacement.allows(
-      storedFindings(io, paths.findings, paths.name),
+      () => storedFindings(io, paths.findings, paths.name),
       staged.facts,
     )
   ) {
@@ -489,9 +490,15 @@ function storedFindings(
     return null;
   }
 
+  let document: SensorFindings;
+
   try {
-    return readSensorFindings(JSON.parse(text), { name });
-  } catch {
-    return null;
+    document = readSensorFindings(JSON.parse(text));
+  } catch (error) {
+    throw new InvalidRequest([
+      `${stored} is not a findings document: ${(error as Error).message}; fix or remove it`,
+    ]);
   }
+
+  return document.sensor.name === name ? document : null;
 }

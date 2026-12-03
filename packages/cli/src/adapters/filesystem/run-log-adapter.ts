@@ -2,6 +2,7 @@ import { join } from "node:path";
 import {
   type DescribeLog,
   type FiledRun,
+  InvalidRequest,
   type Invocation,
   type KilledRun,
   KilledRunSettlement,
@@ -174,17 +175,18 @@ export class RunLogAdapter implements RunLogRepository {
         return [];
       }
 
-      try {
-        return text.length > CAP
-          ? []
-          : [
-              {
-                name,
-                record: runDomainOf(validateRunRecord(JSON.parse(text))),
-              },
-            ];
-      } catch {
+      if (text.length > CAP) {
         return [];
+      }
+
+      try {
+        return [
+          { name, record: runDomainOf(validateRunRecord(JSON.parse(text))) },
+        ];
+      } catch (error) {
+        throw new InvalidRequest([
+          `${join(logDirectory(root), name)} is not a run record: ${(error as Error).message}; fix or remove it`,
+        ]);
       }
     });
   }
