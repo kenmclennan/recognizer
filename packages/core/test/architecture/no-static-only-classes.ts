@@ -90,9 +90,12 @@ function staticOnlyClasses(tree: ts.SourceFile): string[] {
   });
 }
 
-export function noStaticOnlyClasses(repositoryRoot: string): string[] {
+export function noStaticOnlyClasses(
+  repositoryRoot: string,
+  roots: string[] = [CORE, CLI, APP],
+): string[] {
   return sorted(
-    sourceFiles(repositoryRoot, [CORE, CLI, APP]).flatMap((file) =>
+    sourceFiles(repositoryRoot, roots).flatMap((file) =>
       staticOnlyClasses(file.tree).map((name) => `${file.path}: ${name}`),
     ),
   );

@@ -1,5 +1,10 @@
 import ts from "typescript";
-import { hasModifier, sorted, sourceFiles } from "./source-tree.js";
+import {
+  hasModifier,
+  SCANNED_ROOTS,
+  sorted,
+  sourceFiles,
+} from "./source-tree.js";
 
 function isFunctionValue(expression: ts.Expression | undefined): boolean {
   if (expression === undefined) {
@@ -46,9 +51,12 @@ function moduleFunctions(tree: ts.SourceFile): string[] {
   });
 }
 
-export function noModuleFunctions(repositoryRoot: string): string[] {
+export function noModuleFunctions(
+  repositoryRoot: string,
+  roots: string[] = SCANNED_ROOTS,
+): string[] {
   return sorted(
-    sourceFiles(repositoryRoot).flatMap((file) =>
+    sourceFiles(repositoryRoot, roots).flatMap((file) =>
       moduleFunctions(file.tree).map((name) => `${file.path}: ${name}`),
     ),
   );

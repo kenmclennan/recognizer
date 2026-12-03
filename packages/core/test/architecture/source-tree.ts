@@ -9,6 +9,8 @@ export const APP = "packages/app/src";
 
 export const SCANNED_ROOTS = [DOMAIN, APPLICATION, CLI, APP];
 
+export const SENSOR_STRUCTURE = "packages/sensor-structure/src";
+
 export type SourceFile = {
   path: string;
   tree: ts.SourceFile;
