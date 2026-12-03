@@ -1,12 +1,9 @@
 packages/cli/src/adapters/filesystem/scan-lock-adapter.ts: new ScanRunHoldService
 packages/cli/src/adapters/plugins/describer-adapter.ts: new ManifestReaderService
 packages/cli/src/adapters/plugins/describer-adapter.ts: new ManifestReaderService
-packages/cli/src/adapters/plugins/installed-scanners.ts: new DiscoverPluginsUseCase
 packages/cli/src/adapters/plugins/key-owners-adapter.ts: new InstalledSensorsService
-packages/cli/src/adapters/plugins/repository-checks-adapter.ts: new ReadCachedScansUseCase
 packages/cli/src/adapters/plugins/sensor-catalog-adapter.ts: new InstalledSensorsService
 packages/cli/src/adapters/plugins/sensor-catalog-adapter.ts: new ManifestReaderService
-packages/cli/src/adapters/plugins/sensors-adapter.ts: new CheckSensorsUseCase
 packages/cli/src/agents-command.ts: new InstallAgentFilesUseCase
 packages/cli/src/agents-command.ts: new UninstallAgentFilesUseCase
 packages/cli/src/check-command.ts: new CheckRepositoryUseCase

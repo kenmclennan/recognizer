@@ -1,10 +1,12 @@
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
 import type { DocumentParser } from "./document-validators.port.js";
+import type { ManifestCommandReader } from "./installed-sensors.value-object.js";
 import type { ProgramRun, ProgramRunOptions } from "./programs.port.js";
 import {
   CHECK_TIMEOUT_MS,
   type CheckableSensor,
   type CheckOptions,
+  type CheckRunner,
   SensorAnswer,
   type SensorReport,
 } from "./sensor-check.value-object.js";
@@ -55,6 +57,32 @@ export class Sensor {
 
   undemanded(): SensorReport {
     return this.ready(true);
+  }
+
+  report(
+    root: RepositoryRoot,
+    options: CheckOptions,
+    read: ManifestCommandReader,
+    run: CheckRunner,
+    parse: DocumentParser,
+  ): SensorReport {
+    if (!this.checkable()) {
+      return this.unchecked();
+    }
+
+    const declared = read(this.manifestCommand(root));
+
+    if (declared.ok && !declared.manifest.check) {
+      return this.undemanded();
+    }
+
+    return this.checked(
+      run(
+        this.checkArguments(root, options),
+        this.checkRunOptions(root, options),
+      ),
+      parse,
+    );
   }
 
   checked(run: ProgramRun, parse: DocumentParser): SensorReport {

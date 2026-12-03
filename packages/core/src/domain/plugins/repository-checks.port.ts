@@ -1,6 +1,7 @@
 import type { PublishedKeyValues } from "../configuration/config-inspection.value-object.js";
 import type { PolicyRead } from "../configuration/policy-document.entity.js";
-import type { CachedScansState } from "../scanning/cached-scans.value-object.js";
+import type { ScannerQueries } from "../scanning/scanners.port.js";
+import type { Git } from "../shared/git.port.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
 import type { InstalledPlugin } from "./installed-plugin.entity.js";
 
@@ -23,7 +24,9 @@ export type SuitesRead =
   | { readonly kind: "read"; readonly suites: readonly unknown[] | undefined }
   | { readonly kind: "unreadable"; readonly message: string };
 
-export interface RepositoryChecks {
+export interface RepositoryChecks
+  extends Pick<ScannerQueries, "readCached" | "currentHash">,
+    Pick<Git, "commit" | "dirtyPaths"> {
   readonly configDisplayName: string;
   readonly policyDisplayName: string;
   isDirectory(root: RepositoryRoot): boolean;
@@ -35,10 +38,6 @@ export interface RepositoryChecks {
   configSchemaMessages(document: unknown): string[];
   publishedKeys(root: RepositoryRoot): PublishedKeyValues;
   policyFacts(root: RepositoryRoot): PolicyFacts;
-  scansState(
-    root: RepositoryRoot,
-    languages: readonly string[],
-  ): CachedScansState;
   sensorSettings(root: RepositoryRoot, name: string): Record<string, unknown>;
   suites(root: RepositoryRoot): SuitesRead;
 }

@@ -507,6 +507,7 @@ export * from "./domain/plugins/policy-problems.value-object.js";
 export * from "./domain/plugins/problem-title.value-object.js";
 export * from "./domain/plugins/programs.port.js";
 export * from "./domain/plugins/published-principles.value-object.js";
+export * from "./domain/plugins/registered-plugin-set.value-object.js";
 export * from "./domain/plugins/registration.value-object.js";
 export * from "./domain/plugins/repository-checks.port.js";
 export * from "./domain/plugins/repository-target.value-object.js";

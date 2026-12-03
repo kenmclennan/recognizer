@@ -1,9 +1,11 @@
 import type {
   FindingEntry,
   ManifestRead,
+  ParsedDocument,
   PluginEvent,
+  ProgramRun,
   SensorFindings,
-  SensorReport,
+  SensorGap,
   Sensors,
   SpawnCall,
   Spawned,
@@ -36,7 +38,7 @@ export class FakeSensors implements Sensors {
   readonly installed = new Map<string, InventedSensor>();
   readonly suites: string[] = [];
   readonly unavailable = new Set<string>();
-  readonly reports: SensorReport[] = [];
+  readonly answers: { gaps: SensorGap[]; notes?: SensorGap[] }[] = [];
   readonly ran: { name: string; command: string[] }[] = [];
   readonly calls: { name: string; commit: string; output: string }[] = [];
   started: Promise<void>;
@@ -63,8 +65,19 @@ export class FakeSensors implements Sensors {
       : { started: true, status: 0 };
   }
 
-  readinessReports(): SensorReport[] {
-    return this.reports;
+  runCheck(): ProgramRun {
+    const answer = this.answers.shift() ?? { gaps: [] };
+
+    return {
+      started: true,
+      status: 0,
+      stdout: JSON.stringify(answer),
+      stderr: "",
+    };
+  }
+
+  parseCheck(text: string): ParsedDocument {
+    return { parsed: true, document: JSON.parse(text) };
   }
 
   readManifest(_limits: unknown, command: string[]): ManifestRead {

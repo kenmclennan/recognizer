@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  type CachedScansState,
   ConfigAreaService,
   type PolicyParse,
   type PublishedValues,
@@ -31,7 +30,6 @@ interface Context {
   configText: string | null;
   policyText: string | null;
   languages: string[];
-  scans(): CachedScansState;
 }
 
 function repositoryChecksOf(
@@ -66,7 +64,10 @@ function repositoryChecksOf(
         parsed: parsedPolicy(text),
       };
     },
-    scansState: () => given.scans(),
+    readCached: () => null,
+    currentHash: () => null,
+    commit: () => null,
+    dirtyPaths: () => null,
     sensorSettings: () => ({}),
     suites: () => ({ kind: "read", suites: undefined }),
   };
@@ -95,7 +96,6 @@ function problemsOf(configText: string, keys: PublishedValues) {
         configText,
         policyText: null,
         languages: [],
-        scans: () => ({ state: "missing" }),
       },
       keys,
     ),

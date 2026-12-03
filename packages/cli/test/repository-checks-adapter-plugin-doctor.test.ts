@@ -1,5 +1,4 @@
 import {
-  type CachedScansState,
   ConfigAreaService,
   DeclaredSettings,
   DoctorDiagnosis,
@@ -38,7 +37,6 @@ interface Context {
   configText: string | null;
   policyText: string | null;
   languages: string[];
-  scans(): CachedScansState;
 }
 
 function repositoryChecksOf(
@@ -73,7 +71,10 @@ function repositoryChecksOf(
         parsed: parsedPolicy(text),
       };
     },
-    scansState: () => given.scans(),
+    readCached: () => null,
+    currentHash: () => null,
+    commit: () => null,
+    dirtyPaths: () => null,
     sensorSettings: () => ({}),
     suites: () => ({ kind: "read", suites: undefined }),
   };
@@ -154,7 +155,6 @@ function facts(overrides: Partial<DoctorFacts> = {}): DoctorFacts {
     configText: null,
     policyText: null,
     languages: [],
-    scans: () => ({ state: "missing" }),
     registered: [MINE],
     unregisteredPrograms: [],
     scanners: [

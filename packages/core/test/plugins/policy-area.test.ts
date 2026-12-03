@@ -10,9 +10,11 @@ import {
 } from "../../src/index.js";
 import { scanOfFiles } from "../configuration/world.js";
 import { FakeRepositoryChecks } from "../fakes/fake-repository-checks.js";
+import { committedScanOf } from "../fakes/repository-of.js";
 
 const ROOT = "/repo";
 const POLICY_FILE = ".recognizer/policy.yaml";
+const HEAD = "c0ffee";
 
 function entry(glob: string): PolicyRule {
   return new EntryRule({ glob });
@@ -139,7 +141,7 @@ describe("PolicyAreaService.read", () => {
         fix: { text: "recognizer scan", command: "recognizer scan" },
       },
     ]);
-    expect(plain.repository.scansReads).toBe(1);
+    expect(plain.repository.scansReads).toBe(2);
     expect(named.read()[0]?.fix.command).toBe("recognizer scan /repo");
   });
 
@@ -147,11 +149,9 @@ describe("PolicyAreaService.read", () => {
     function stale(paths: string[], named = false) {
       const { repository, read } = area(rules(entry("src/**")), { named });
 
-      repository.scansStateValue = {
-        state: "stale",
-        reason: "uncommitted",
-        paths,
-      };
+      repository.cachedScan = scanOfFiles(["src/a.ts"]);
+      repository.head = HEAD;
+      repository.dirty = paths;
 
       return read()[0];
     }
@@ -189,7 +189,8 @@ describe("PolicyAreaService.read", () => {
   it("reports an out-of-date scan with the scan command", () => {
     const { read, repository } = area(rules(entry("src/**")));
 
-    repository.scansStateValue = { state: "stale", reason: "scan" };
+    repository.cachedScan = scanOfFiles(["src/a.ts"]);
+    repository.head = HEAD;
 
     expect(read()).toEqual([
       {
@@ -205,10 +206,9 @@ describe("PolicyAreaService.read", () => {
     function current(list: PolicyRule[], named: boolean) {
       const { read, repository } = area(rules(...list), { named });
 
-      repository.scansStateValue = {
-        state: "current",
-        repository: scanOfFiles(["src/a.ts"]),
-      };
+      repository.cachedScan = committedScanOf(["src/a.ts"], HEAD);
+      repository.head = HEAD;
+      repository.hashes["src/a.ts"] = "h";
 
       return read();
     }

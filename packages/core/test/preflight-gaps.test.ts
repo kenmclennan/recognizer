@@ -11,7 +11,7 @@ import {
   type ProgramGapsInput,
   type ReadinessInput,
   RepositoryRoot,
-  type SensorReport,
+  type SensorGap,
   type Sensors,
 } from "../src/index.js";
 import { createFakes, scanOver } from "./fakes/container.js";
@@ -219,21 +219,18 @@ describe("program gaps", () => {
 describe("readiness gaps", () => {
   const limits = {} as PluginLimits;
 
-  function report(gaps: SensorReport["gaps"], ready: boolean): SensorReport {
-    return { name: "ruler", ready, checked: true, gaps, notes: [] };
+  function answer(gaps: SensorGap[]) {
+    return { gaps };
   }
 
   it("builds an id from the suite or config and points at the help", () => {
     const { fakes, ports } = sensing();
 
-    fakes.sensors.reports.push(
-      report(
-        [
-          { code: "no-runner", suite: "unit", line: "unit has no runner" },
-          { code: "no-setting", suite: null, line: "ruler has no setting" },
-        ],
-        false,
-      ),
+    fakes.sensors.answers.push(
+      answer([
+        { code: "no-runner", suite: "unit", line: "unit has no runner" },
+        { code: "no-setting", suite: null, line: "ruler has no setting" },
+      ]),
     );
 
     const fix = {
@@ -275,15 +272,13 @@ describe("readiness gaps", () => {
       limits,
     };
 
-    fakes.sensors.reports.push(report([], true));
+    fakes.sensors.answers.push(answer([]));
 
     expect(findReadinessGaps(ports, { ...input, commit: "c0ffee" })).toEqual(
       [],
     );
 
-    fakes.sensors.reports.push(
-      report([{ code: "x", suite: null, line: "x" }], false),
-    );
+    fakes.sensors.answers.push(answer([{ code: "x", suite: null, line: "x" }]));
 
     expect(findReadinessGaps(ports, { ...input, commit: null })).toEqual([]);
   });
