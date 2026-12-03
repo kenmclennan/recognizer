@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { RegistrationFileName } from "@recognizer/core";
+import { RegistrationFileName, type StructureResult } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { run, stopEverything } from "../src/cli.js";
@@ -29,8 +29,14 @@ import {
   ROOT,
   scannerManifestText,
 } from "./scan-helpers.js";
+import { FakeStructureSensor } from "./support/fake-structure-sensor.js";
 import { sensorManifest } from "./support/sensor-program.js";
-import { arrangeStructure } from "./support/structure-results.js";
+import { StructureFindingFactory } from "./support/structure-finding-factory.js";
+import { StructureMeasureFactory } from "./support/structure-measure-factory.js";
+import {
+  StructureResultFactory,
+  type StructureResultParts,
+} from "./support/structure-result-factory.js";
 
 const COMMIT = "abc123";
 const PARTLY_CHECKED =
@@ -138,8 +144,28 @@ function placing(fake: Fake) {
   } as never;
 }
 
+function structureResult(parts: StructureResultParts = {}) {
+  return new StructureResultFactory().result({
+    commit: COMMIT,
+    inputs: inputsOf(checkScan),
+    metrics: [new StructureMeasureFactory().module({ id: "shop/main.py" })],
+    ...parts,
+  });
+}
+
 async function check(fake: Fake, ...argv: string[]) {
-  arrangeStructure(placing(fake), ROOT);
+  return checkWith(fake, structureResult(), ...argv);
+}
+
+async function checkWith(
+  fake: Fake,
+  result: StructureResult,
+  ...argv: string[]
+) {
+  const structure = new FakeStructureSensor(result);
+
+  structure.register(placing(fake));
+  structure.leaveRun(placing(fake), ROOT);
 
   const code = await run(["check", "--repository", ROOT, ...argv], fake.io);
 
@@ -190,11 +216,9 @@ describe("scan --sense running a registered sensor", () => {
     const report = JSON.parse(out.slice(sensed.out.length));
 
     expect(code).toBe(1);
-    expect(report.violations).toHaveLength(5);
-    expect(report.new).toHaveLength(5);
     expect(
       report.new.map((v: { finding_id?: string }) => v.finding_id),
-    ).toContain("fake-violation:shop/main.py");
+    ).toEqual(["fake-violation:shop/main.py"]);
     expect(
       report.sensors.map((s: { name: string; status: string }) => [
         s.name,
@@ -586,7 +610,7 @@ describe("check reading registered sensors", () => {
     expect(report.not_measured).toEqual([
       { sensor: "fake-sensor", state: "missing" },
     ]);
-    expect(report.violations).toHaveLength(4);
+    expect(report.violations).toEqual([]);
   });
 
   it("check and show carry the unmeasured parts of a registered sensor", async () => {
@@ -654,13 +678,13 @@ describe("check reading registered sensors", () => {
     const report = JSON.parse(out);
 
     expect(err).toContain("stale fake-sensor");
-    expect(report.violations).toHaveLength(4);
+    expect(report.violations).toEqual([]);
     expect(report.sensors).toContainEqual({
       name: "fake-sensor",
       status: "stale",
       measured: false,
     });
-    expect(code).toBe(1);
+    expect(code).toBe(0);
   });
 
   it("does not let a stale file change the exit code", async () => {
@@ -714,15 +738,32 @@ describe("check reading registered sensors", () => {
     const fake = setup(REGISTER, {
       files: { [BASELINE]: `${baseline}\n`, [FAKE]: fakeDocument() },
     });
-    const report = JSON.parse((await check(fake, "--json")).out);
+    const baselined = new StructureFindingFactory().violation({
+      files: ["shop/domain/order.py"],
+      dependencies: [
+        {
+          from: "shop/domain/order.py",
+          to: "shop/adapters/memory_store.py",
+          kind: "depends",
+          lines: [1],
+          rules: [{ type: "forbid", pattern: "shop/domain -> shop/adapters" }],
+        },
+      ],
+    });
+    const report = JSON.parse(
+      (
+        await checkWith(
+          fake,
+          structureResult({ findings: [baselined] }),
+          "--json",
+        )
+      ).out,
+    );
 
     expect(report.fixed).toEqual([{ id: "fake-violation:gone" }]);
-    expect(report.new).toHaveLength(5);
     expect(
-      report.new.map(
-        (v: { finding_id?: string }) => v.finding_id ?? "structure",
-      ),
-    ).toContain("fake-violation:shop/main.py");
+      report.new.map((v: { finding_id?: string }) => v.finding_id),
+    ).toEqual(["fake-violation:shop/main.py"]);
   });
 });
 
