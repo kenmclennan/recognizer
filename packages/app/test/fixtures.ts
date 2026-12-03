@@ -14,7 +14,6 @@ import {
   PublishedLimitRules,
   type PublishedLimits,
   Repository,
-  RepositoryRoot,
   type SensorFindings,
 } from "@recognizer/core";
 import {
@@ -221,7 +220,7 @@ export function planSync(
           measuredOf: (_root, name) => facts.measured[name.value] ?? null,
         },
         tests: { current: () => facts.tests },
-      }).find(RepositoryRoot.of(root), rows, modules, edited, added),
+      }).find(root, rows, modules, edited, added),
     findDescribeGap: (_root, modules) =>
       facts.describerRegistered
         ? DescribeGap.of((id) => facts.lineKinds(id), modules).stale

@@ -69,7 +69,7 @@ import {
   type SensorRowState,
 } from "../../../domain/sensing/sensor-row-state.value-object.js";
 import type { Clock } from "../../../domain/shared/clock.port.js";
-import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
+import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type { StructureRepository } from "../../../domain/structure-repository.js";
 import {
   DEFAULT_STRUCTURE_SETTINGS,
@@ -163,7 +163,7 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
   private pendingStart: PendingStart | null = null;
 
   constructor(
-    readonly root: string,
+    readonly root: RepositoryRoot,
     private readonly deps: RepositoryStateDependencies,
   ) {}
 
@@ -276,7 +276,7 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
     let read: ActiveRunRead;
 
     try {
-      read = this.deps.active.read(RepositoryRoot.of(this.root), this.cursor);
+      read = this.deps.active.read(this.root, this.cursor);
     } catch (error) {
       read = {
         kind: "unreadable",
@@ -411,7 +411,7 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
 
     try {
       if (!progress.log) {
-        this.deps.runLog.settleKilled(RepositoryRoot.of(this.root), {
+        this.deps.runLog.settleKilled(this.root, {
           runId: record.runId,
           startedAt: record.startedAt,
           startedBy: record.startedBy,
@@ -421,7 +421,7 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
       }
 
       if (!progress.marker) {
-        this.deps.active.settleKilled(RepositoryRoot.of(this.root), record);
+        this.deps.active.settleKilled(this.root, record);
         progress.marker = true;
       }
 
@@ -475,13 +475,12 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
   }
 
   private readResults(): void {
-    const root = RepositoryRoot.of(this.root);
     let stored: StoredFindings[];
     let overlays: StoredOverlay[];
 
     try {
-      stored = this.deps.findings.readAll(root);
-      overlays = this.deps.findings.readOverlays(root);
+      stored = this.deps.findings.readAll(this.root);
+      overlays = this.deps.findings.readOverlays(this.root);
     } catch {
       return;
     }
@@ -568,7 +567,7 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
     let commits: CommitResults[];
 
     try {
-      commits = this.deps.findings.readCommits(RepositoryRoot.of(this.root));
+      commits = this.deps.findings.readCommits(this.root);
     } catch {
       return;
     }
@@ -647,7 +646,7 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
   }
 
   private readInputs(): void {
-    const root = RepositoryRoot.of(this.root);
+    const root = this.root;
     let configHash: string | null;
 
     try {
@@ -686,7 +685,7 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
             );
 
       this.planInputs = [
-        this.deps.responsibilities.digest(RepositoryRoot.of(this.root)).value,
+        this.deps.responsibilities.digest(this.root).value,
         hashes,
       ].join(":");
     } catch {
@@ -703,9 +702,7 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
       this.descriptionsKey = key;
 
       try {
-        this.descriptionLines = this.deps.descriptions.read(
-          RepositoryRoot.of(this.root),
-        );
+        this.descriptionLines = this.deps.descriptions.read(this.root);
       } catch {
         this.descriptionLines = { kind: "unread" };
       }
@@ -748,7 +745,7 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
     let digest: string | null;
 
     try {
-      digest = this.deps.currentTests.digest(RepositoryRoot.of(this.root));
+      digest = this.deps.currentTests.digest(this.root);
     } catch {
       return this.lastGoodTestsDigest;
     }
@@ -770,8 +767,8 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
   }
 
   private structureOf(): Repository | null {
-    return this.deps.structure.exists(this.root)
-      ? this.deps.structure.read(this.root)
+    return this.deps.structure.exists(this.root.value)
+      ? this.deps.structure.read(this.root.value)
       : null;
   }
 
@@ -952,7 +949,7 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
 
   private publish(): void {
     const state: RepositoryState = {
-      repository: this.root,
+      repository: this.root.value,
       revision: 0,
       registry: this.registry.view(),
       run: this.run === null ? null : this.run.view(),

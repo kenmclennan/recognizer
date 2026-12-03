@@ -36,6 +36,7 @@ import type {
 import type { Clock } from "../../../domain/shared/clock.port.js";
 import type { Git } from "../../../domain/shared/git.port.js";
 import type { ProcessControl } from "../../../domain/shared/process.port.js";
+import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type { ScanLock } from "../../../domain/shared/scan-lock.port.js";
 import type { StructureRepository } from "../../../domain/structure-repository.js";
 import type { FlowContextService } from "../services/flow-context.service.js";
@@ -43,16 +44,19 @@ import type { RunRecorderService } from "../services/run-recorder.service.js";
 
 export interface RunPhases {
   discoverScanners(): ScannerDiscovery;
-  readScannerSetup(root: string): ScannerSetup;
-  readRunConfig(root: string, skipRetired: boolean): ConfigDocument | null;
-  locateDescriber(root: string): LocatedDescriber;
+  readScannerSetup(root: RepositoryRoot): ScannerSetup;
+  readRunConfig(
+    root: RepositoryRoot,
+    skipRetired: boolean,
+  ): ConfigDocument | null;
+  locateDescriber(root: RepositoryRoot): LocatedDescriber;
   selectSensors(input: SensorSelectionInput): SensorSelection;
   planSensors(input: SensorPlanInput): SensorPlan;
   detectLanguages(input: DetectLanguagesInput): string[];
   findLanguageGaps(detected: string[]): Gap[];
   describingSettings(
     describer: NonNullable<LocatedDescriber["describer"]>,
-    root: string,
+    root: RepositoryRoot,
   ): DescribingSettings;
   findCommitGaps(input: CommitGapsInput): Gap[];
   findDescriberGaps(input: FindDescriberGapsInput): Gap[];

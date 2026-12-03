@@ -75,7 +75,7 @@ function stateOf(
 
 function request(over: Partial<ResultsRequest> = {}): ResultsRequest {
   return {
-    root: ROOT,
+    root: RepositoryRoot.of(ROOT),
     state: stateOf(),
     structure: STRUCTURE,
     tests: null,

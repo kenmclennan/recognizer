@@ -1,4 +1,8 @@
-import type { ScopeFiles, ScopeStaging } from "../../src/index.js";
+import type {
+  RepositoryRoot,
+  ScopeFiles,
+  ScopeStaging,
+} from "../../src/index.js";
 
 export type StagedScope = {
   repository: string;
@@ -14,15 +18,15 @@ export class FakeScopeStaging implements ScopeStaging {
   private counter = 0;
 
   stage(
-    repository: string,
+    repository: RepositoryRoot,
     kind: string,
     modules: string[] | undefined,
     suites: unknown | undefined,
   ): ScopeFiles {
-    this.calls.push({ repository, kind, modules, suites });
+    this.calls.push({ repository: repository.value, kind, modules, suites });
     this.counter += 1;
 
-    const folder = `${repository}/.recognizer/cache`;
+    const folder = `${repository.value}/.recognizer/cache`;
     const paths = {
       ...(modules === undefined
         ? {}

@@ -1,3 +1,5 @@
+import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
+
 export interface ClearSensorResults {
-  clear(root: string, plugin: string): void;
+  clear(root: RepositoryRoot, plugin: string): void;
 }

@@ -6,7 +6,7 @@ import type {
 import type { PlannedWork } from "../../../domain/run/estimate.value-object.js";
 import { ScanRequests } from "../../../domain/run/scan-request.value-object.js";
 import type { ScopeStaging } from "../../../domain/run/scope-staging.port.js";
-import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
+import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type { PlanWork, WorkScope } from "./plan-work.port.js";
 
 export interface SensorWorkCheck {
@@ -26,13 +26,13 @@ export class PlanWorkUseCase implements PlanWork {
   constructor(private readonly ports: PlanWorkPorts) {}
 
   plannedWork(
-    root: string,
+    root: RepositoryRoot,
     sensor: string,
     scope: WorkScope,
   ): PlannedWork | null {
     const { modules, suites } = scope;
     const faults = ScanRequests.of({
-      repository: root,
+      repository: root.value,
       mode: "incremental",
       sensors: [{ name: sensor, ...(suites === undefined ? {} : { suites }) }],
       describe: false,
@@ -50,7 +50,7 @@ export class PlanWorkUseCase implements PlanWork {
     const files = this.ports.staging.stage(root, "work", modules, undefined);
 
     try {
-      const work = this.ports.checks.work(RepositoryRoot.of(root), sensor, {
+      const work = this.ports.checks.work(root, sensor, {
         work: true,
         ...(files.modules === undefined ? {} : { modules: files.modules }),
         ...(suites === undefined ? {} : { suites: JSON.stringify(suites) }),

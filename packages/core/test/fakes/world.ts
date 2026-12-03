@@ -11,6 +11,7 @@ import type {
   SensorRow,
   SensorSelection,
 } from "../../src/index.js";
+import { RepositoryRoot } from "../../src/index.js";
 import { createFakes, type Fakes, scanOver } from "./container.js";
 import { PlanWorld } from "./plan-world.js";
 import { repositoryOf } from "./repository-of.js";
@@ -108,7 +109,9 @@ export class ScanWorld {
   }
 
   async readStatus(): Promise<void> {
-    this.statusSeen = await scanOver(this.fakes).status(REPOSITORY);
+    this.statusSeen = await scanOver(this.fakes).status(
+      RepositoryRoot.of(REPOSITORY),
+    );
   }
 
   async beginSecond(overrides: Partial<ScanRequest> = {}): Promise<void> {

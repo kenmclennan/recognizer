@@ -1,11 +1,12 @@
 import type { PendingStart } from "../../../domain/run/running-work.value-object.js";
 import type { StructureRowChanges } from "../../../domain/run/structure-row-state.value-object.js";
 import type { RepositoryState } from "../../../domain/run/working-result.value-object.js";
+import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 
 export type StateListener = (state: RepositoryState) => void;
 
 export interface HoldRepositoryState {
-  readonly root: string;
+  readonly root: RepositoryRoot;
   current(): RepositoryState;
   expectStart(start: PendingStart): void;
   releaseStart(start: PendingStart): void;

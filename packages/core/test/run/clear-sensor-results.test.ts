@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { RepositoryRoot } from "../../src/domain/shared/repository-root.value-object.js";
 import { ClearSensorResultsUseCase } from "../../src/index.js";
 import { FakeFindingsRepository } from "../fakes/fake-findings-repository.js";
 
@@ -8,7 +9,10 @@ describe("clearSensorResults", () => {
     (name) => {
       const findings = new FakeFindingsRepository();
 
-      new ClearSensorResultsUseCase(findings).clear("/repo", name);
+      new ClearSensorResultsUseCase(findings).clear(
+        RepositoryRoot.of("/repo"),
+        name,
+      );
 
       expect(findings.removed).toEqual([name]);
     },
@@ -20,7 +24,10 @@ describe("clearSensorResults", () => {
       const findings = new FakeFindingsRepository();
 
       expect(() =>
-        new ClearSensorResultsUseCase(findings).clear("/repo", name),
+        new ClearSensorResultsUseCase(findings).clear(
+          RepositoryRoot.of("/repo"),
+          name,
+        ),
       ).toThrow(`${name} is not a plugin name`);
       expect(findings.removed).toEqual([]);
     },

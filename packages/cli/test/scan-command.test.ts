@@ -64,7 +64,7 @@ describe("recognizer scan: command building", () => {
   it("passes the exact argv with a commit", async () => {
     const { fake } = await scan({
       files: both(),
-      commit: "abc123",
+      commit: "abc1234",
       scanners: { [PYTHON]: okPython, [TYPESCRIPT]: okTypescript },
     });
 
@@ -82,7 +82,7 @@ describe("recognizer scan: command building", () => {
           "--output",
           "/tmp/fake-0/scan.python.json",
           "--commit",
-          "abc123",
+          "abc1234",
           "--modified",
           "false",
         ],
@@ -95,7 +95,7 @@ describe("recognizer scan: command building", () => {
           "--output",
           "/tmp/fake-1/scan.typescript.json",
           "--commit",
-          "abc123",
+          "abc1234",
           "--modified",
           "false",
         ],
@@ -117,7 +117,7 @@ describe("recognizer scan: command building", () => {
   it("passes --modified true when the tree has uncommitted changes", async () => {
     const { fake } = await scan({
       files: { [`${ROOT}/a.py`]: "" },
-      commit: "abc123",
+      commit: "abc1234",
       status: " M a.py\n",
       scanners: { [PYTHON]: okPython },
     });
@@ -649,7 +649,7 @@ describe("recognizer scan: stale files", () => {
 describe("recognizer scan: summary", () => {
   const options: FakeOptions = {
     files: both(),
-    commit: "abc123",
+    commit: "abc1234",
     scanners: { [PYTHON]: okPython, [TYPESCRIPT]: okTypescript },
   };
 
@@ -672,7 +672,7 @@ describe("recognizer scan: summary", () => {
         event: "phase",
         phase: "extract",
         state: "run",
-        commit: "abc123",
+        commit: "abc1234",
         reason: "no-scan:python",
         languages: ["python", "typescript"],
       },
@@ -696,7 +696,7 @@ describe("recognizer scan: summary", () => {
       {
         event: "summary",
         repository: ROOT,
-        commit: "abc123",
+        commit: "abc1234",
         modified: false,
         exit: 0,
         phases: [
@@ -761,7 +761,7 @@ describe("recognizer scan: usage", () => {
 });
 
 describe("recognizer scan: phases", () => {
-  const COMMIT = "abc123";
+  const COMMIT = "abc1234";
   const CONFIG = `${ROOT}/.recognizer/config.yaml`;
   const STRUCTURE = `${ROOT}/.recognizer/cache/findings/structure.json`;
   const STRUCTURE_OVERLAY = `${ROOT}/.recognizer/cache/overlays/structure.json`;
@@ -1911,7 +1911,7 @@ describe("recognizer scan: --ignore-retired-config", () => {
   function held(config: string): FakeOptions {
     return {
       files: { [`${ROOT}/a.py`]: "", [CONFIG_FILE]: config },
-      commit: "abc123",
+      commit: "abc1234",
       scanners: { [PYTHON]: okPython },
     };
   }

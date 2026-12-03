@@ -39,13 +39,13 @@ export class ScopeStagingAdapter implements ScopeStaging {
   }
 
   stage(
-    repository: string,
+    repository: RepositoryRoot,
     kind: string,
     modules: string[] | undefined,
     suites: unknown | undefined,
   ): ScopeFiles {
     const io = this.io;
-    const directory = join(repository, RepositoryRoot.FOLDER, "cache");
+    const directory = join(repository.value, RepositoryRoot.FOLDER, "cache");
     const files: string[] = [];
 
     ensureCacheIgnore(io, join(directory, "staged"));

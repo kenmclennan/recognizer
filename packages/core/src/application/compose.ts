@@ -185,7 +185,7 @@ interface CommonPorts {
 
 export interface ScanPorts extends CommonPorts {
   scanners: Scanners;
-  liveRows?: { facts(root: string): LiveRowFacts };
+  liveRows?: { facts(root: RepositoryRoot): LiveRowFacts };
 }
 
 export interface SyncPorts extends CommonPorts {
@@ -257,16 +257,11 @@ function bindDecisions(
   return {
     discoverScanners: () => new ScanningUseCases(ports.scanners).discover(),
     readScannerSetup: (root) =>
-      new ReadScannerSetupUseCase(ports.config).read(root),
+      new ReadScannerSetupUseCase(ports.config).read(root.value),
     readRunConfig: (root, skipRetired) =>
-      new ReadRunConfigUseCase(ports.config).read(
-        RepositoryRoot.of(root),
-        skipRetired,
-      ),
+      new ReadRunConfigUseCase(ports.config).read(root, skipRetired),
     locateDescriber: (root) =>
-      new LocateDescriberUseCase(ports.describer).locate(
-        RepositoryRoot.of(root),
-      ),
+      new LocateDescriberUseCase(ports.describer).locate(root),
     selectSensors: (input) =>
       new SelectSensorsUseCase(ports.catalog).select(input),
     planSensors: (input) => new PlanSensorsUseCase(ports.files).plan(input),
@@ -275,10 +270,7 @@ function bindDecisions(
     findLanguageGaps: (detected) =>
       new FindLanguageGapsUseCase().find(detected),
     describingSettings: (describer, root) =>
-      new ReadDescribingSettingsUseCase(ports.describer).read(
-        describer,
-        RepositoryRoot.of(root),
-      ),
+      new ReadDescribingSettingsUseCase(ports.describer).read(describer, root),
     findCommitGaps: (input) => new FindCommitGapsUseCase().find(input),
     findDescriberGaps: (input) =>
       new FindDescriberGapsUseCase(ports.describer).find(input),
@@ -303,13 +295,13 @@ export interface PlanningPorts {
     "measuredOf" | "readAll" | "readStructure"
   >;
   tests: { current(root: string): string | null };
-  sensors: { registered(root: string): SensorRow[] };
-  liveRows?: { facts(root: string): LiveRowFacts };
+  sensors: { registered(root: RepositoryRoot): SensorRow[] };
+  liveRows?: { facts(root: RepositoryRoot): LiveRowFacts };
 }
 
 function planningOver(
   ports: CommonPorts,
-  live?: { facts(root: string): LiveRowFacts },
+  live?: { facts(root: RepositoryRoot): LiveRowFacts },
 ): PlanningPorts {
   return {
     structure: ports.structure,
@@ -322,17 +314,15 @@ function planningOver(
     },
     sensors: {
       registered: (root) =>
-        new ReadSensorRowsUseCase(ports.config, ports.catalog).read(
-          RepositoryRoot.of(root),
-        ),
+        new ReadSensorRowsUseCase(ports.config, ports.catalog).read(root),
     },
     ...(live === undefined ? {} : { liveRows: live }),
   };
 }
 
 function liveFactsOf(live: {
-  facts(root: string): LiveRowFacts;
-}): (root: string) => LiveRowFacts {
+  facts(root: RepositoryRoot): LiveRowFacts;
+}): (root: RepositoryRoot) => LiveRowFacts {
   return (root) => live.facts(root);
 }
 
@@ -340,23 +330,13 @@ function planPhasesOver(ports: PlanningPorts): PlanPhases {
   return {
     readSensorRows: (root) => ports.sensors.registered(root),
     readModules: (root) =>
-      ports.structure.read(root).files.map(({ path }) => path),
+      ports.structure.read(root.value).files.map(({ path }) => path),
     findSensorGaps: (root, rows, modules, edited, added) =>
-      new FindSensorGapsUseCase(ports).find(
-        RepositoryRoot.of(root),
-        rows,
-        modules,
-        edited,
-        added,
-      ),
+      new FindSensorGapsUseCase(ports).find(root, rows, modules, edited, added),
     findDescribeGap: (root, modules) =>
-      new FindDescribeGapUseCase(ports).find(RepositoryRoot.of(root), modules),
+      new FindDescribeGapUseCase(ports).find(root, modules),
     findMissedModules: (root, rows, found) =>
-      new FindMissedModulesUseCase(ports).find(
-        RepositoryRoot.of(root),
-        rows,
-        found,
-      ),
+      new FindMissedModulesUseCase(ports).find(root, rows, found),
     ...(ports.liveRows === undefined
       ? {}
       : { liveRowFacts: liveFactsOf(ports.liveRows) }),
@@ -435,8 +415,7 @@ export function createScan(ports: ScanPorts): Scan {
         },
       };
     },
-    status: (repository) =>
-      Promise.resolve(ports.lock.status(RepositoryRoot.of(repository))),
+    status: (repository) => Promise.resolve(ports.lock.status(repository)),
     plan,
   };
 }
@@ -465,17 +444,16 @@ export interface FreshRequest {
 
 function freshSources(ports: FreshPorts, request: FreshRequest): FreshSources {
   return {
-    isDirectory: (root) => ports.structure.exists(root),
+    isDirectory: (root) => ports.structure.exists(root.value),
     validateConfig: (root) => {
-      ports.config.run(RepositoryRoot.of(root), false);
+      ports.config.run(root, false);
     },
     detect: (root) =>
       ports.scanners.detect(
-        RepositoryRoot.of(root),
+        root,
         new ScanningUseCases(ports.scanners).discover().scanners,
       ),
-    readCached: (root, language) =>
-      ports.scanners.readCached(RepositoryRoot.of(root), language),
+    readCached: (root, language) => ports.scanners.readCached(root, language),
     currentScans: (root, languages) => {
       const state = new ReadCachedScansUseCase(
         {
@@ -483,7 +461,7 @@ function freshSources(ports: FreshPorts, request: FreshRequest): FreshSources {
           currentHash: (at, file) => ports.source.hashOf(at, file),
         },
         ports.git,
-      ).stateOf(RepositoryRoot.of(root), languages);
+      ).stateOf(root, languages);
 
       switch (state.state) {
         case "current":
@@ -502,7 +480,7 @@ function freshSources(ports: FreshPorts, request: FreshRequest): FreshSources {
 export function freshScansOver(
   ports: FreshPorts,
   request: FreshRequest,
-  root: string,
+  root: RepositoryRoot,
 ): { repository: Repository; scanned: boolean } {
   return new ReadFreshStructureUseCase(freshSources(ports, request)).fresh(
     root,
@@ -520,7 +498,7 @@ export function checkRepositoryFresh(
 
   const { repository } = new ReadFreshStructureUseCase(
     freshSources(ports, request),
-  ).fresh(request.root);
+  ).fresh(RepositoryRoot.of(request.root));
 
   return new CheckRepositoryUseCase({
     analysis: ports.analysis,
@@ -552,7 +530,7 @@ export function reportFindingsFresh(
     findingsDocument: request.findingsDocument,
     repository: () =>
       new ReadFreshStructureUseCase(freshSources(ports, request)).fresh(
-        request.root,
+        RepositoryRoot.of(request.root),
       ).repository,
   });
 }
@@ -587,7 +565,7 @@ export function visualisationFresh(
     changes: ports.changes,
     windows: ports.windows,
     freshRepository: (root) =>
-      freshScansOver(ports, request(root.value), root.value).repository,
+      freshScansOver(ports, request(root.value), root).repository,
   };
 }
 
