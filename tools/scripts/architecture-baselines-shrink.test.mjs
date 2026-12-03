@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import {
+  addedEntries,
   baselinePaths,
   entryCount,
   grownBaselines,
@@ -12,25 +13,50 @@ const PATH = "packages/core/test/architecture/forbidden-names-baseline.txt";
 const A = "packages/core/src/domain/a.ts: JSON.parse";
 const B = "packages/core/src/domain/b.ts: Date.now";
 const C = "packages/core/src/domain/c.ts: new Date";
+const D = "packages/core/src/domain/d.ts: Math.random";
+const E = "packages/core/src/application/e.ts: JSON.parse";
 
 function text(...lines) {
   return `${lines.join("\n")}\n`;
 }
 
 describe("architecture baselines only shrink", () => {
-  it("fails a baseline with more entries than at the base, naming it and both counts", () => {
+  it("fails a baseline with more entries than at the base, naming it, both counts and the added entry", () => {
     expect(
       grownBaselines([{ path: PATH, base: text(A, B), head: text(A, B, C) }]),
-    ).toEqual([`${PATH} grew from 2 to 3 entries`]);
+    ).toEqual([
+      `${PATH} grew from 2 to 3 entries`,
+      `${PATH} adds an entry absent at the base: ${C}`,
+    ]);
   });
 
-  it("passes a baseline with as many or fewer entries", () => {
+  it("passes a baseline with the same or fewer entries", () => {
     expect(
       grownBaselines([
-        { path: PATH, base: text(A, B), head: text(A, C) },
+        { path: PATH, base: text(A, B), head: text(B, A) },
         { path: PATH, base: text(A, B), head: text(A) },
       ]),
     ).toEqual([]);
+  });
+
+  it("fails a baseline that loses three entries and gains one, naming only the one", () => {
+    expect(
+      grownBaselines([
+        { path: PATH, base: text(A, B, C, D), head: text(D, E) },
+      ]),
+    ).toEqual([`${PATH} adds an entry absent at the base: ${E}`]);
+  });
+
+  it("fails a moved entry, since debt is fixed where it moves", () => {
+    const moved = "packages/core/src/application/analysis/a.ts: JSON.parse";
+
+    expect(
+      grownBaselines([{ path: PATH, base: text(A, B), head: text(moved, B) }]),
+    ).toEqual([`${PATH} adds an entry absent at the base: ${moved}`]);
+  });
+
+  it("names each extra copy of an entry that already repeats at the base", () => {
+    expect(addedEntries(text(A, A, B), text(A, A, A, A))).toEqual([A, A]);
   });
 
   it("passes a baseline absent at the base", () => {
@@ -64,7 +90,10 @@ describe("architecture baselines only shrink", () => {
     expect(grownBaselines([{ path: PATH, base, head }])).toEqual([]);
     expect(
       grownBaselines([{ path: PATH, base, head: text(head, "src/c.ts") }]),
-    ).toEqual([`${PATH} grew from 3 to 4 entries`]);
+    ).toEqual([
+      `${PATH} grew from 3 to 4 entries`,
+      `${PATH} adds an entry absent at the base: src/c.ts`,
+    ]);
   });
 
   it("covers every ratchet baseline in the repository", () => {
