@@ -17,6 +17,7 @@ import {
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import { ensureCacheIgnore } from "./cache-ignore.js";
+import { FilesystemFailure } from "./filesystem-failure.js";
 import {
   overlayDocumentOf,
   readOverlayDocument,
@@ -89,7 +90,11 @@ export function readStoredOverlays(
       .filter((entry) => entry.kind === "file" && entry.name.endsWith(".json"))
       .map((entry) => entry.name.slice(0, -".json".length))
       .sort();
-  } catch {
+  } catch (error) {
+    if (!FilesystemFailure.of(error).isAbsentPath()) {
+      throw error;
+    }
+
     return [];
   }
 
@@ -146,7 +151,11 @@ export function readStoredFindings(
       .filter((entry) => entry.kind === "file" && entry.name.endsWith(".json"))
       .map((entry) => entry.name.slice(0, -".json".length))
       .sort();
-  } catch {
+  } catch (error) {
+    if (!FilesystemFailure.of(error).isAbsentPath()) {
+      throw error;
+    }
+
     return [];
   }
 
@@ -222,7 +231,11 @@ export function readCommits(io: Io, root: string): CommitResults[] {
       )
       .map((entry) => entry.name)
       .sort();
-  } catch {
+  } catch (error) {
+    if (!FilesystemFailure.of(error).isAbsentPath()) {
+      throw error;
+    }
+
     return [];
   }
 
