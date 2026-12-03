@@ -21,6 +21,8 @@ import { SurveyFixes } from "../../../domain/configuration/survey-fixes.value-ob
 import { SurveyListing } from "../../../domain/configuration/survey-listing.value-object.js";
 import { InvalidRequest } from "../../../domain/invalid-request.js";
 import type { LanguageRule } from "../../../domain/language-rule.js";
+import type { InstalledPlugin } from "../../../domain/plugins/installed-plugin.entity.js";
+import { RegisteredPluginSet } from "../../../domain/plugins/registered-plugin-set.value-object.js";
 import type { Repository } from "../../../domain/repository.js";
 import { SETUP_LISTING } from "../../../domain/shared/repository-files.port.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
@@ -61,6 +63,14 @@ export class ReadSetupUseCase implements ReadSetup {
     return this.ports.keyOwners.schemas(root).schema.keys;
   }
 
+  private surveyedScanners(): InstalledPlugin[] {
+    const reads = this.ports.plugins.installedReads();
+
+    return new RegisteredPluginSet(reads.registered)
+      .discover(reads.reader(), this.ports.plugins.pluginFacts(), ["scanner"])
+      .plugins.filter((plugin) => plugin.manifest.setup_survey !== undefined);
+  }
+
   private languageDisplay(
     rules: readonly LanguageRule[],
   ): Record<string, string> {
@@ -97,14 +107,17 @@ export class ReadSetupUseCase implements ReadSetup {
     const scans = scan ?? ports.reads.cachedScans(root);
     const facts = SurveyFacts.of(configured, document);
     const suites = facts.suites(files);
-    const answers = await ports.plugins.answers({
-      root: root.value,
-      files,
-      suites: suites.map((suite) => ({
-        language: suite.language,
-        directory: suite.directory,
-      })),
-    });
+    const answers = await ports.plugins.answers(
+      {
+        root: root.value,
+        files,
+        suites: suites.map((suite) => ({
+          language: suite.language,
+          directory: suite.directory,
+        })),
+      },
+      this.surveyedScanners(),
+    );
     const assembled = SurveyAnswers.of(answers).assembled(
       root,
       new Set(suites.map((suite) => suite.name)),

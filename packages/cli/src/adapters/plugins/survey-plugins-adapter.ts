@@ -1,7 +1,10 @@
 import {
+  type InstalledPlugin,
+  type InstalledScannerReads,
   joinPath,
   type LanguageRule,
   type PluginAnswer,
+  type PluginFacts,
   readsDirectoriesOf,
   type SurveyAnswer,
   type SurveyPlugins,
@@ -9,7 +12,8 @@ import {
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import validate from "../../generated/survey-answer-validator.js";
-import { installedScanners } from "./installed-scanners.js";
+import { documentValidators } from "../../manifest-ports.js";
+import { InstalledScannerManifests } from "./installed-scanners.js";
 
 export const SURVEY_ANSWER_TIMEOUT_MS = 60_000;
 
@@ -49,11 +53,18 @@ export class SurveyPluginsAdapter implements SurveyPlugins {
     private readonly timeoutMs: number = SURVEY_ANSWER_TIMEOUT_MS,
   ) {}
 
-  async answers(request: SurveyRequest): Promise<PluginAnswer[]> {
-    const asked = installedScanners(this.io).plugins.filter(
-      (plugin) => plugin.manifest.setup_survey !== undefined,
-    );
+  installedReads(): InstalledScannerReads {
+    return new InstalledScannerManifests(this.io).reads();
+  }
 
+  pluginFacts(): PluginFacts {
+    return documentValidators.facts;
+  }
+
+  async answers(
+    request: SurveyRequest,
+    asked: readonly InstalledPlugin[],
+  ): Promise<PluginAnswer[]> {
     if (asked.length === 0) {
       return [];
     }

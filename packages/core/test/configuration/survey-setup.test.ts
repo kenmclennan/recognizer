@@ -257,6 +257,22 @@ describe("surveySetup", () => {
     ]);
   });
 
+  it("asks only the installed scanners that declare a setup survey", async () => {
+    const world = worldOf();
+
+    seedFiles(world, ["a.ts"]);
+    world.fakes.surveyPlugins.installed = [
+      { name: "typescript", surveys: true },
+      { name: "quiet", surveys: false },
+      { name: "python", surveys: true },
+    ];
+    await surveyed(world.ports, {
+      root: RepositoryRoot.of(ROOT),
+    });
+
+    expect(world.fakes.surveyPlugins.asked).toEqual([["typescript", "python"]]);
+  });
+
   it("refuses a directory that is not there", async () => {
     const world = worldOf();
 

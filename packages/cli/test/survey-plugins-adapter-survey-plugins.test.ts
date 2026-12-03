@@ -1,6 +1,11 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { PluginAnswer } from "@recognizer/core";
+import {
+  type InstalledPlugin,
+  type PluginAnswer,
+  RegisteredPluginSet,
+  type SurveyRequest,
+} from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../tools/scripts/pool-scale.mjs";
 import { SurveyPluginsAdapter } from "../src/adapters/plugins/survey-plugins-adapter.js";
@@ -36,6 +41,21 @@ function answer(...directories: string[]): string {
   });
 }
 
+function askedBy(adapter: SurveyPluginsAdapter): InstalledPlugin[] {
+  const reads = adapter.installedReads();
+
+  return new RegisteredPluginSet(reads.registered)
+    .discover(reads.reader(), adapter.pluginFacts(), ["scanner"])
+    .plugins.filter((plugin) => plugin.manifest.setup_survey !== undefined);
+}
+
+function asking(
+  adapter: SurveyPluginsAdapter,
+  request: SurveyRequest,
+): Promise<PluginAnswer[]> {
+  return adapter.answers(request, askedBy(adapter));
+}
+
 function setup(stubs: StubSurveyPlugin[], timeoutMs = scaledTimeout(60_000)) {
   const directory = tempDirectory("recognizer-survey-plugins-");
   const log = join(directory, "requests.log");
@@ -52,7 +72,7 @@ function setup(stubs: StubSurveyPlugin[], timeoutMs = scaledTimeout(60_000)) {
   );
 
   return {
-    answers: () => adapter.answers(REQUEST),
+    answers: () => asking(adapter, REQUEST),
     requests: () => readFileSync(log, "utf8"),
   };
 }
@@ -62,17 +82,11 @@ function failureOf(one: PluginAnswer | undefined): string | null {
 }
 
 describe("SurveyPluginsAdapter", () => {
-  it("never asks a scanner that does not declare setup_survey", async () => {
+  it("answers nothing when no scanner is asked", async () => {
     const directory = tempDirectory("recognizer-survey-plugins-none-");
-
-    writeFileSync(
-      join(directory, "recognizer-scan-quiet"),
-      "#!/bin/sh\nexit 0\n",
-    );
-
     const adapter = new SurveyPluginsAdapter(ioWithRegistry([directory]));
 
-    await expect(adapter.answers(REQUEST)).resolves.toEqual([]);
+    await expect(adapter.answers(REQUEST, [])).resolves.toEqual([]);
   });
 
   it("answers each asked scanner with its order and its covered runners left out", async () => {
@@ -124,7 +138,7 @@ describe("SurveyPluginsAdapter", () => {
       scaledTimeout(60_000),
     );
 
-    await adapter.answers({
+    await asking(adapter, {
       root: "/repository",
       files: ["Cargo.toml", "target/Cargo.toml"],
       suites: [],
