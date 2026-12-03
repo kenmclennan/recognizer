@@ -82,8 +82,6 @@ import type { ReadSetupInput } from "./configuration/read-setup/read-setup.port.
 import { ReadSetupUseCase } from "./configuration/read-setup/read-setup.use-case.js";
 import type { RecommendPolicyInput } from "./configuration/recommend-policy/recommend-policy.port.js";
 import { RecommendPolicyUseCase } from "./configuration/recommend-policy/recommend-policy.use-case.js";
-import type { SurveyRequestInput } from "./configuration/services/setup-survey.service.js";
-import { SurveySetupUseCase } from "./configuration/survey-setup/survey-setup.use-case.js";
 import type { TrySetupInput } from "./configuration/try-setup/try-setup.port.js";
 import { TrySetupUseCase } from "./configuration/try-setup/try-setup.use-case.js";
 import type { WriteConfigEditsRequest } from "./configuration/write-config-edits/write-config-edits.port.js";
@@ -749,12 +747,8 @@ export function setupReadsOver({
 export class ConfigurationUseCases {
   constructor(private readonly ports: ConfigurationPorts) {}
 
-  surveySetup(request: SurveyRequestInput) {
-    return new SurveySetupUseCase(this.ports).execute(request);
-  }
-
   buildSetupChanges(request: BuildSetupChangesInput) {
-    return new BuildSetupChangesUseCase(this.ports).execute(request);
+    return new BuildSetupChangesUseCase().execute(request);
   }
 
   recommendPolicy(request: RecommendPolicyInput) {

@@ -151,15 +151,11 @@ packages/core/src/application/compose.ts: new SelectSensorsUseCase
 packages/core/src/application/compose.ts: new SensorRunService
 packages/core/src/application/compose.ts: new SetViewUseCase
 packages/core/src/application/compose.ts: new ShowViewUseCase
-packages/core/src/application/compose.ts: new SurveySetupUseCase
 packages/core/src/application/compose.ts: new SyncDriverService
 packages/core/src/application/compose.ts: new TrySetupUseCase
 packages/core/src/application/compose.ts: new WriteConfigEditsUseCase
 packages/core/src/application/configuration/apply-setup/apply-setup.use-case.ts: new SetupRunService
 packages/core/src/application/configuration/apply-setup/apply-setup.use-case.ts: new SetupSnapshotService
-packages/core/src/application/configuration/build-setup-changes/build-setup-changes.use-case.ts: new SetupSurveyService
-packages/core/src/application/configuration/read-setup/read-setup.use-case.ts: new SetupSurveyService
-packages/core/src/application/configuration/survey-setup/survey-setup.use-case.ts: new SetupSurveyService
 packages/core/src/application/configuration/try-setup/try-setup.use-case.ts: new SetupRunService
 packages/core/src/application/configuration/try-setup/try-setup.use-case.ts: new SetupSnapshotService
 packages/core/src/application/plugins/check-plugin/check-plugin.use-case.ts: new PluginVerbChecksService

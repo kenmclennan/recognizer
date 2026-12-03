@@ -252,18 +252,27 @@ export async function runSetup(argv: string[], io: Io): Promise<number> {
   const configuration = new ConfigurationComposition(io, {
     scan: new UnavailableSetupScan(),
   }).useCases();
-  const scanOf = (file: string | undefined) =>
-    file === undefined ? {} : { scan: readScan(io, file) };
+  const surveyed = async (file: string | undefined) => {
+    const read = await configuration.readSetup({
+      root: RepositoryRoot.of(root),
+      extract: false,
+      onLine: () => {},
+      ...(file === undefined ? {} : { scan: readScan(io, file) }),
+    });
+
+    if (read.status !== "ok") {
+      throw new InputError([read.reason]);
+    }
+
+    return read.survey;
+  };
 
   if (verb === "survey") {
     if (values.choices !== undefined || values.input !== undefined) {
       throw new InputError(USAGE);
     }
 
-    const survey = await configuration.surveySetup({
-      root: RepositoryRoot.of(root),
-      ...scanOf(values.scan),
-    });
+    const survey = await surveyed(values.scan);
 
     io.stdout(`${JSON.stringify(survey, null, 2)}\n`);
 
@@ -272,10 +281,9 @@ export async function runSetup(argv: string[], io: Io): Promise<number> {
 
   if (verb === "changes") {
     const choices = choicesOf(io, values.choices);
-    const { built } = await configuration.buildSetupChanges({
-      root: RepositoryRoot.of(root),
+    const built = configuration.buildSetupChanges({
+      survey: await surveyed(values.scan),
       choices,
-      ...scanOf(values.scan),
     });
 
     io.stdout(`${JSON.stringify(built, null, 2)}\n`);
@@ -301,10 +309,8 @@ export async function runSetup(argv: string[], io: Io): Promise<number> {
 
   if (verb === "apply" || verb === "try") {
     const choices = choicesOf(io, values.choices);
-    const { survey, built } = await configuration.buildSetupChanges({
-      root: RepositoryRoot.of(root),
-      choices,
-    });
+    const survey = await surveyed(undefined);
+    const built = configuration.buildSetupChanges({ survey, choices });
     const emit = (event: unknown) => io.stdout(`${JSON.stringify(event)}\n`);
     const ok =
       verb === "apply"
