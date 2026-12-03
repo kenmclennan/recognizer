@@ -242,39 +242,14 @@ export class ConfigAreaService {
       : {};
   }
 
-  private settingsIn(
-    document: Record<string, unknown>,
-    name: string,
-  ): Record<string, unknown> {
-    const sensors = document.sensors;
-    const entry =
-      typeof sensors === "object" && sensors !== null && !Array.isArray(sensors)
-        ? (sensors as Record<string, unknown>)[name]
-        : undefined;
-
-    if (
-      typeof entry !== "object" ||
-      entry === null ||
-      Array.isArray(entry) ||
-      "command" in entry
-    ) {
-      return {};
-    }
-
-    const { manifest: _manifest, ...settings } = entry as Record<
-      string,
-      unknown
-    >;
-
-    return settings;
-  }
-
   private specsOf(document: Record<string, unknown>): PluginSpec[] {
     const { registrations } = this.ports;
     const specs: PluginSpec[] = SensorRegistrations.of(registrations)
       .inEffect()
       .map((sensor): PluginSpec => {
-        const settings = this.settingsIn(document, sensor.name);
+        const settings = SensorsSection.of(document)
+          .entry(sensor.name)
+          .settings();
 
         return {
           kind: "sensor",

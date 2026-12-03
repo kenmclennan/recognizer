@@ -1,4 +1,5 @@
 import { DEFAULT_DUPLICATION_SETTINGS } from "../duplication-settings.js";
+import { SensorConfigEntry } from "./sensor-config-entry.value-object.js";
 
 export interface SettingFault {
   readonly path: string[];
@@ -45,6 +46,10 @@ export class SensorsSection {
       : null;
   }
 
+  entry(name: string): SensorConfigEntry {
+    return new SensorConfigEntry(this.sensors()?.[name]);
+  }
+
   retiredSensors(): SettingFault[] {
     const sensors = this.sensors();
     const faults: SettingFault[] = [];
@@ -61,9 +66,7 @@ export class SensorsSection {
       });
     }
 
-    const entry = sensors["unused-exports"];
-
-    if (this.isPlainObject(entry) && !("command" in entry)) {
+    if (this.entry("unused-exports").isSettingsMapping()) {
       faults.push({
         path: ["sensors", "unused-exports"],
         message:

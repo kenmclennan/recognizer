@@ -1,5 +1,6 @@
 import { PluginProgram } from "../plugins/plugin-program.value-object.js";
 import type { JsonText } from "./json-text.port.js";
+import { SensorConfigEntry } from "./sensor-config-entry.value-object.js";
 
 export interface SensorRegistration {
   readonly command: string[];
@@ -47,17 +48,18 @@ export class SensorSettings {
   }
 
   values(): Record<string, unknown> {
-    if (!SensorSettings.isPlainObject(this.entry)) {
-      return {};
+    const entry = new SensorConfigEntry(this.entry);
+    const mapping = entry.mapping();
+
+    if (mapping !== null) {
+      return mapping;
     }
 
-    if (Array.isArray(this.entry.command)) {
-      return this.entry.command[0] === this.program
-        ? this.settingsInCommand(this.entry.command)
-        : {};
-    }
+    const command = entry.command();
 
-    return this.entry;
+    return command !== null && command[0] === this.program
+      ? this.settingsInCommand(command)
+      : {};
   }
 
   private settingsInCommand(command: unknown[]): Record<string, unknown> {
