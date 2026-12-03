@@ -16,9 +16,9 @@ import {
   ReadWorkingTreeUseCase,
   RepositoryRoot,
   type ScanCacheRepository,
-  ScanWindowsService,
   SeedScanBaselineUseCase,
   TakeScanOriginUseCase,
+  WindowId,
   type WorkTree,
 } from "@recognizer/core";
 import { RecordedScansAdapter } from "../adapters/filesystem/recorded-scans-adapter.js";
@@ -26,6 +26,7 @@ import { RepositoryFilesAdapter } from "../adapters/filesystem/repository-files-
 import { ForgeAdapter } from "../adapters/git/forge-adapter.js";
 import { GitAdapter } from "../adapters/git/git-adapter.js";
 import type { Io } from "../cli.js";
+import type { HistoryAdapters } from "../composition-root.js";
 import { text, textList } from "./wire.js";
 
 const MAX_HISTORY_READS = 4;
@@ -48,9 +49,7 @@ export const HISTORY_OPS: ReadonlySet<string> = new Set([
 ]);
 
 export class HistoryOps {
-  private readonly windows = new ScanWindowsService();
-  private readonly baselines = new ScanWindowsService();
-  private readonly taken = new Map<string, string>();
+  private readonly taken = new Map<string, RepositoryRoot>();
   private readonly listHistory: ListHistoryUseCase;
   private readonly listBranches: ListBranchesUseCase;
   private readonly listPullRequests: ListPullRequestsUseCase;
@@ -58,8 +57,8 @@ export class HistoryOps {
   private readonly readChangeDetail: ReadChangeDetailUseCase;
   private readonly readWorkingTree: ReadWorkingTreeUseCase;
   private readonly takeScanOrigin: TakeScanOriginUseCase;
-  private readonly clearWindow: ClearScanOriginUseCase;
-  private readonly clearScanOrigin: ClearScanOriginUseCase;
+  private readonly clearWindow: ClearScanOriginUseCase<WindowId>;
+  private readonly clearScanOrigin: ClearScanOriginUseCase<RepositoryRoot>;
   private readonly adoptScanBaseline: AdoptScanBaselineUseCase;
   private readonly pollScanChanges: PollScanChangesUseCase;
   private readonly seedScanBaseline: SeedScanBaselineUseCase;
@@ -67,10 +66,7 @@ export class HistoryOps {
   private readonly pollGitWatch: PollGitWatchUseCase;
   private readonly endGitWatch: EndGitWatchUseCase;
 
-  constructor(
-    io: Io,
-    adapters: { cache: ScanCacheRepository; workTree: WorkTree },
-  ) {
+  constructor(io: Io, adapters: HistoryAdapters) {
     const ports = {
       git: new GitAdapter(io),
       files: new RepositoryFilesAdapter(io),
@@ -87,22 +83,35 @@ export class HistoryOps {
     this.readRefFacts = new ReadRefFactsUseCase(ports);
     this.readChangeDetail = new ReadChangeDetailUseCase(ports);
     this.readWorkingTree = new ReadWorkingTreeUseCase(ports);
-    this.takeScanOrigin = new TakeScanOriginUseCase(ports.git, this.baselines);
-    this.clearWindow = new ClearScanOriginUseCase(this.windows);
-    this.clearScanOrigin = new ClearScanOriginUseCase(this.baselines);
+    this.takeScanOrigin = new TakeScanOriginUseCase(
+      ports.git,
+      adapters.baselines,
+    );
+    this.clearWindow = new ClearScanOriginUseCase(adapters.windows);
+    this.clearScanOrigin = new ClearScanOriginUseCase(adapters.baselines);
     this.adoptScanBaseline = new AdoptScanBaselineUseCase(
       ports.recordedScans,
-      this.baselines,
+      adapters.baselines,
     );
-    this.pollScanChanges = new PollScanChangesUseCase(ports, this.baselines);
-    this.seedScanBaseline = new SeedScanBaselineUseCase(ports, this.baselines);
-    this.beginGitWatch = new BeginGitWatchUseCase(ports, this.windows);
-    this.pollGitWatch = new PollGitWatchUseCase(ports, this.windows);
-    this.endGitWatch = new EndGitWatchUseCase(this.windows);
+    this.pollScanChanges = new PollScanChangesUseCase(
+      ports,
+      adapters.baselines,
+    );
+    this.seedScanBaseline = new SeedScanBaselineUseCase(
+      ports,
+      adapters.baselines,
+    );
+    this.beginGitWatch = new BeginGitWatchUseCase(ports, adapters.windows);
+    this.pollGitWatch = new PollGitWatchUseCase(ports, adapters.windows);
+    this.endGitWatch = new EndGitWatchUseCase(adapters.windows);
   }
 
   private root(args: Record<string, unknown>): RepositoryRoot {
     return RepositoryRoot.of(resolve(text(args, "repository")));
+  }
+
+  private window(args: Record<string, unknown>): WindowId {
+    return WindowId.of(text(args, "window"));
   }
 
   async run(op: string, args: Record<string, unknown>): Promise<unknown> {
@@ -127,9 +136,9 @@ export class HistoryOps {
       case "changes.take": {
         const root = this.root(args);
 
-        this.taken.set(text(args, "window"), root.value);
+        this.taken.set(text(args, "window"), root);
 
-        return this.takeScanOrigin.execute(root.value, root);
+        return this.takeScanOrigin.execute(root);
       }
       case "changes.clear": {
         const window = text(args, "window");
@@ -137,44 +146,32 @@ export class HistoryOps {
         if (args.closed === true) {
           this.taken.delete(window);
 
-          return this.clearWindow.execute(window, true);
+          return this.clearWindow.execute(WindowId.of(window), true);
         }
 
         const root =
           typeof args.repository === "string"
-            ? resolve(args.repository)
+            ? this.root(args)
             : this.taken.get(window);
 
         return root === undefined
           ? null
           : this.clearScanOrigin.execute(root, false);
       }
-      case "changes.adopt": {
-        const root = this.root(args);
-
-        return this.adoptScanBaseline.execute(root.value, root);
-      }
-      case "changes.poll": {
-        const root = this.root(args);
-
-        return this.pollScanChanges.execute(root.value, root);
-      }
-      case "changes.seed": {
-        const root = this.root(args);
-
-        return this.seedScanBaseline.execute(root.value, root);
-      }
+      case "changes.adopt":
+        return this.adoptScanBaseline.execute(this.root(args));
+      case "changes.poll":
+        return this.pollScanChanges.execute(this.root(args));
+      case "changes.seed":
+        return this.seedScanBaseline.execute(this.root(args));
       case "git.begin":
-        return this.beginGitWatch.execute(
-          text(args, "window"),
-          this.root(args),
-        );
+        return this.beginGitWatch.execute(this.window(args), this.root(args));
       case "git.poll":
-        return this.pollGitWatch.execute(text(args, "window"), this.root(args));
+        return this.pollGitWatch.execute(this.window(args), this.root(args));
       case "changes.worktree":
         return this.readWorkingTree.execute(this.root(args));
       case "git.end":
-        this.endGitWatch.execute(text(args, "window"));
+        this.endGitWatch.execute(this.window(args));
 
         return null;
       default:

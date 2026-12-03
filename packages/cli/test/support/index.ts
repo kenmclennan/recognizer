@@ -4,6 +4,7 @@ export * from "../../../core/test/fakes/fake-process.js";
 export * from "../../../core/test/fakes/fake-process-starts.js";
 export * from "../../../core/test/fakes/fake-repository-files.js";
 export * from "../../../core/test/fakes/fake-scan-cache.js";
+export * from "../../../core/test/fakes/fake-scan-windows.js";
 export * from "../../../core/test/fakes/fake-scope-staging.js";
 export * from "../../../core/test/fakes/fake-scratch.js";
 export * from "../../../core/test/fakes/fake-setup-files.js";

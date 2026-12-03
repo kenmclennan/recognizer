@@ -3,6 +3,7 @@ import {
   type ScanChanges,
   type ScanFacts,
 } from "../../../domain/history/scan-baseline.entity.js";
+import type { ScanWindowRepository } from "../../../domain/history/scan-window.repository.js";
 import type { WorkTree } from "../../../domain/history/work-tree.port.js";
 import type { Git } from "../../../domain/shared/git.port.js";
 import {
@@ -11,7 +12,6 @@ import {
 } from "../../../domain/shared/repository-files.port.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type { LimiterService } from "../../services/limiter.service.js";
-import type { ScanWindowsService } from "../services/scan-windows.service.js";
 import type {
   PollScanChanges,
   ScanChangesPoll,
@@ -27,28 +27,28 @@ export interface PollScanChangesPorts {
 export class PollScanChangesUseCase implements PollScanChanges {
   constructor(
     private readonly ports: PollScanChangesPorts,
-    private readonly windows: ScanWindowsService,
+    private readonly windows: ScanWindowRepository<RepositoryRoot>,
   ) {}
 
-  async execute(key: string, root: RepositoryRoot): Promise<ScanChangesPoll> {
-    const baseline = this.windows.find(key)?.baseline ?? null;
+  async execute(root: RepositoryRoot): Promise<ScanChangesPoll> {
+    const baseline = this.windows.get(root).baseline;
 
     if (baseline === null) {
       return { changed: false };
     }
 
     const found = await this.compare(baseline, root);
-    const current = this.windows.find(key);
+    const current = this.windows.find(root);
 
     if (
-      current === undefined ||
-      current.baseline !== baseline ||
-      ScanBaseline.sameChanges(current.published, found)
+      !current.held ||
+      current.window.baseline !== baseline ||
+      ScanBaseline.sameChanges(current.window.published, found)
     ) {
       return { changed: false };
     }
 
-    this.windows.put(key, current.publishing(found));
+    this.windows.put(root, current.window.publishing(found));
 
     return { changed: true, changes: found };
   }

@@ -5,6 +5,7 @@ import { RegistrationFileName, type ScanChangesPoll } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import type { RunResult } from "../src/cli.js";
+import { CompositionRoot } from "../src/composition-root.js";
 import { HistoryOps } from "../src/serve/history-ops.js";
 import { OPERATIONS } from "../src/serve/wire.js";
 import {
@@ -794,6 +795,7 @@ describe("serve repository state", () => {
     });
 
     ops = new HistoryOps(root.io, {
+      ...new CompositionRoot().scanWindows(),
       cache: new FilesScanCache(root.io.files),
       workTree: new FilesWorkTree(root.io.files),
     });

@@ -2,6 +2,7 @@ import {
   type HoldRepositoryState,
   HoldRepositoryStateUseCase,
   type PendingStart,
+  RepositoryRoot,
   type RepositoryState,
   type RepositoryStateDependencies,
   type ScanChangesPoll,
@@ -40,7 +41,7 @@ export class RepositoryChannel {
     ) => Promise<ScanChangesPoll>,
     seedBaseline: (repository: string) => Promise<boolean>,
   ) {
-    this.seeding = new ScanSeedingService(seedBaseline);
+    this.seeding = new ScanSeedingService((root) => seedBaseline(root.value));
   }
 
   private heldFor(repository: string): Held {
@@ -178,12 +179,12 @@ export class RepositoryChannel {
 
   private async runSeed(
     held: Held,
-    attempt: (root: string) => Promise<boolean>,
+    attempt: (root: RepositoryRoot) => Promise<boolean>,
   ): Promise<void> {
     const adoptions = held.adoptions;
 
     try {
-      const seeded = await attempt(held.holder.root);
+      const seeded = await attempt(RepositoryRoot.of(held.holder.root));
 
       if (seeded && adoptions === held.adoptions) {
         held.holder.scanSeeded();
@@ -195,11 +196,11 @@ export class RepositoryChannel {
 
   scanOriginCleared(): void {
     const roots = this.seeding.retryable(
-      (root) => (this.held.get(root)?.watchers ?? 0) > 0,
+      (root) => (this.held.get(root.value)?.watchers ?? 0) > 0,
     );
 
     for (const root of roots) {
-      const held = this.held.get(root);
+      const held = this.held.get(root.value);
 
       if (held !== undefined) {
         void this.runSeed(held, (seedRoot) => this.seeding.seed(seedRoot));

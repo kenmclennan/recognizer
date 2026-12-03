@@ -197,6 +197,15 @@ export const FAKE_CONTRACTS: FakeContract[] = [
     ],
   },
   {
+    fake: "packages/core/test/fakes/fake-scan-windows.ts",
+    fakeName: "FakeScanWindows",
+    adapter: "packages/cli/src/adapters/memory/memory-scan-windows-adapter.ts",
+    adapterName: "MemoryScanWindowsAdapter",
+    proofs: [
+      "packages/cli/test/adapter-contract/memory-scan-windows-adapter-contract.test.ts",
+    ],
+  },
+  {
     fake: "packages/cli/test/support/fake-structure-sensor.ts",
     fakeName: "FakeStructureSensor",
     adapter: "packages/sensor-structure/src/bin.ts",

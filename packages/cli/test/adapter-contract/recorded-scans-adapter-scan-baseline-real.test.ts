@@ -18,7 +18,6 @@ import {
   ScanBaseline,
   type ScanChanges,
   ScanWindow,
-  ScanWindowsService,
   TakeScanOriginUseCase,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
@@ -29,13 +28,13 @@ import type { DocumentSelection } from "../../src/adapters/filesystem/scan-docum
 import { selectionOf } from "../../src/adapters/filesystem/scan-translator.js";
 import { WorkTreeAdapter } from "../../src/adapters/filesystem/work-tree-adapter.js";
 import { GitAdapter } from "../../src/adapters/git/git-adapter.js";
+import { MemoryScanWindowsAdapter } from "../../src/adapters/memory/memory-scan-windows-adapter.js";
 import { nodeIo } from "../../src/cli.js";
 
 const fixtures = resolve(
   dirname(fileURLToPath(import.meta.url)),
   "../../../../fixtures",
 );
-const WINDOW = "w-1";
 
 interface Json {
   selection: DocumentSelection & Record<string, unknown>;
@@ -55,27 +54,23 @@ const ports = {
   limiter: new LimiterService(4),
 };
 
-type WindowBaselines = ScanWindowsService;
-const WindowBaselines = ScanWindowsService;
+type WindowBaselines = MemoryScanWindowsAdapter<RepositoryRoot>;
+const WindowBaselines = MemoryScanWindowsAdapter<RepositoryRoot>;
 
 const takeScanOrigin = (
   withPorts: typeof ports,
-  windows: ScanWindowsService,
-  key: string,
+  windows: WindowBaselines,
   dir: string,
 ) =>
   new TakeScanOriginUseCase(withPorts.git, windows).execute(
-    key,
     RepositoryRoot.of(dir),
   );
 const adoptScanBaseline = (
   withPorts: typeof ports,
-  windows: ScanWindowsService,
-  key: string,
+  windows: WindowBaselines,
   dir: string,
 ) =>
   new AdoptScanBaselineUseCase(withPorts.recordedScans, windows).execute(
-    key,
     RepositoryRoot.of(dir),
   );
 const compareScanBaseline = (
@@ -83,12 +78,12 @@ const compareScanBaseline = (
   baseline: ScanBaseline,
   dir: string,
 ) => {
-  const windows = new ScanWindowsService();
+  const windows = new WindowBaselines();
 
-  windows.put(dir, ScanWindow.empty().adopting(baseline));
+  windows.put(RepositoryRoot.of(dir), ScanWindow.empty().adopting(baseline));
 
   return new PollScanChangesUseCase(withPorts, windows)
-    .execute(dir, RepositoryRoot.of(dir))
+    .execute(RepositoryRoot.of(dir))
     .then((poll) => (poll.changed ? poll.changes : NO_CHANGES));
 };
 
@@ -166,16 +161,16 @@ function adopted(
   windows: WindowBaselines,
   dir: string,
 ): ScanBaseline {
-  adoptScanBaseline(withPorts, windows, WINDOW, dir);
+  adoptScanBaseline(withPorts, windows, dir);
 
-  return windows.find(WINDOW)?.baseline as ScanBaseline;
+  return windows.get(RepositoryRoot.of(dir)).baseline as ScanBaseline;
 }
 
 function adopt(
   dir: string,
   origin = new WindowBaselines(),
 ): [ScanBaseline, WindowBaselines] {
-  takeScanOrigin(ports, origin, WINDOW, dir);
+  takeScanOrigin(ports, origin, dir);
 
   return [adopted(ports, origin, dir), origin];
 }
@@ -183,7 +178,7 @@ function adopt(
 async function baselineOf(dir: string, languages: string[]) {
   const windows = new WindowBaselines();
 
-  takeScanOrigin(ports, windows, WINDOW, dir);
+  takeScanOrigin(ports, windows, dir);
 
   for (const language of languages) {
     await recordScan(dir, language);
@@ -343,7 +338,7 @@ describe("ScanBaseline over a real git repository", () => {
     const dir = repo();
     const windows = new WindowBaselines();
 
-    takeScanOrigin(ports, windows, WINDOW, dir);
+    takeScanOrigin(ports, windows, dir);
     await recordScan(dir, "python");
     write(dir, "app/a.py", "a = 2\n");
 

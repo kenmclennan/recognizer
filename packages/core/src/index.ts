@@ -113,7 +113,6 @@ export * from "./application/history/read-working-tree/read-working-tree.use-cas
 export * from "./application/history/seed-scan-baseline/seed-scan-baseline.port.js";
 export * from "./application/history/seed-scan-baseline/seed-scan-baseline.use-case.js";
 export * from "./application/history/services/scan-seeding.service.js";
-export * from "./application/history/services/scan-windows.service.js";
 export * from "./application/history/take-scan-origin/take-scan-origin.port.js";
 export * from "./application/history/take-scan-origin/take-scan-origin.use-case.js";
 export * from "./application/plugins/check-plugin/check-plugin.port.js";
@@ -462,8 +461,10 @@ export * from "./domain/history/scan-seeding.entity.js";
 export * from "./domain/history/scan-selection.value-object.js";
 export * from "./domain/history/scan-union.value-object.js";
 export * from "./domain/history/scan-window.entity.js";
+export * from "./domain/history/scan-window.repository.js";
 export * from "./domain/history/violation-id.value-object.js";
 export * from "./domain/history/violation-ranking.value-object.js";
+export * from "./domain/history/window-id.value-object.js";
 export * from "./domain/history/work-tree.port.js";
 export * from "./domain/invalid-entity.js";
 export * from "./domain/invalid-request.js";

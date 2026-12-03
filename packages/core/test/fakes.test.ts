@@ -160,6 +160,7 @@ describe("fakes", () => {
         "scanCache",
         "scanStaging",
         "scanTicks",
+        "scanWindows",
         "scanners",
         "scopeStaging",
         "scratch",

@@ -3,6 +3,7 @@ import {
   type HistoricalScan,
   type HistoricalScanRepository,
   type LimiterService,
+  type RepositoryRoot,
   type RunLog,
   type RunPhases,
   type RunPorts,
@@ -13,12 +14,25 @@ import {
   RunScanUseCase,
   type ScanCacheRepository,
   type ScanSink,
+  type ScanWindowRepository,
   type Scratch,
+  type WindowId,
   type WorkTree,
 } from "@recognizer/core";
 import { ScanCacheAdapter } from "./adapters/filesystem/scan-cache-adapter.js";
 import { WorkTreeAdapter } from "./adapters/filesystem/work-tree-adapter.js";
 import { GitHistoricalScanAdapter } from "./adapters/git/git-historical-scan-adapter.js";
+import { MemoryScanWindowsAdapter } from "./adapters/memory/memory-scan-windows-adapter.js";
+
+export interface ScanWindowAdapters {
+  readonly windows: ScanWindowRepository<WindowId>;
+  readonly baselines: ScanWindowRepository<RepositoryRoot>;
+}
+
+export interface HistoryAdapters extends ScanWindowAdapters {
+  readonly cache: ScanCacheRepository;
+  readonly workTree: WorkTree;
+}
 
 export class CompositionRoot implements RunScans, RunRecorders {
   historicalScans(ports: {
@@ -37,8 +51,19 @@ export class CompositionRoot implements RunScans, RunRecorders {
     );
   }
 
-  historyReads(): { cache: ScanCacheRepository; workTree: WorkTree } {
-    return { cache: new ScanCacheAdapter(), workTree: new WorkTreeAdapter() };
+  historyReads(): HistoryAdapters {
+    return {
+      cache: new ScanCacheAdapter(),
+      workTree: new WorkTreeAdapter(),
+      ...this.scanWindows(),
+    };
+  }
+
+  scanWindows(): ScanWindowAdapters {
+    return {
+      windows: new MemoryScanWindowsAdapter<WindowId>(),
+      baselines: new MemoryScanWindowsAdapter<RepositoryRoot>(),
+    };
   }
 
   runScan(ports: RunPorts, phases: RunPhases): RunScan {

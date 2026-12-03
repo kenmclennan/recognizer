@@ -2,9 +2,9 @@ import type {
   RecordedScan,
   RecordedScanRepository,
 } from "../../../domain/history/recorded-scan.repository.js";
+import type { ScanWindowRepository } from "../../../domain/history/scan-window.repository.js";
 import type { Git } from "../../../domain/shared/git.port.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
-import type { ScanWindowsService } from "../services/scan-windows.service.js";
 import type { SeedScanBaseline } from "./seed-scan-baseline.port.js";
 
 export interface SeedScanBaselinePorts {
@@ -15,11 +15,11 @@ export interface SeedScanBaselinePorts {
 export class SeedScanBaselineUseCase implements SeedScanBaseline {
   constructor(
     private readonly ports: SeedScanBaselinePorts,
-    private readonly windows: ScanWindowsService,
+    private readonly windows: ScanWindowRepository<RepositoryRoot>,
   ) {}
 
-  execute(key: string, root: RepositoryRoot): boolean {
-    if (this.windows.find(key)?.isSeeded() === true) {
+  execute(root: RepositoryRoot): boolean {
+    if (this.windows.get(root).isSeeded()) {
       return false;
     }
 
@@ -30,9 +30,11 @@ export class SeedScanBaselineUseCase implements SeedScanBaseline {
       return false;
     }
 
-    const window = this.windows.get(key).withOrigin(this.origin(root, listing));
+    const window = this.windows
+      .get(root)
+      .withOrigin(this.origin(root, listing));
 
-    this.windows.put(key, window.adopting(window.baselineOf(scans)));
+    this.windows.put(root, window.adopting(window.baselineOf(scans)));
 
     return true;
   }
