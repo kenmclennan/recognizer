@@ -1,2 +1,0 @@
-packages/core/src/domain/configuration/policy.repository.ts: PolicyRepository.document returns Record<string, unknown>
-packages/core/src/domain/configuration/policy.repository.ts: PolicyRepository.parseDocument takes document: Record<string, unknown>

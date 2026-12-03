@@ -3,6 +3,7 @@ import { parseArgs } from "node:util";
 import {
   type ApplyEvent,
   type DoctorReport,
+  InvalidRequest,
   type PlannedChange,
   PolicyRecommendations,
   Rehearsal,
@@ -17,7 +18,6 @@ import {
   TimedEntry,
   type TryEvent,
 } from "@recognizer/core";
-import { PolicyAdapter } from "./adapters/filesystem/policy-adapter.js";
 import { RunLogAdapter } from "./adapters/filesystem/run-log-adapter.js";
 import { ScanDocumentsAdapter } from "./adapters/filesystem/scan-documents-adapter.js";
 import { installedScanners } from "./adapters/plugins/installed-scanners.js";
@@ -316,9 +316,16 @@ export async function runSetup(argv: string[], io: Io): Promise<number> {
       throw new InputError(USAGE);
     }
 
+    const policy = new CompositionRoot()
+      .policyDocuments(io)
+      .read(RepositoryRoot.of(root));
+
+    if (!policy.ok) {
+      throw new InvalidRequest([policy.reason]);
+    }
+
     const answer = PolicyRecommendations.against(
-      new PolicyAdapter(io),
-      RepositoryRoot.of(root),
+      policy.document,
       scansFor(io, root, values.scan),
     ).recommend(readJsonFile(io, values.input, "--input"));
 

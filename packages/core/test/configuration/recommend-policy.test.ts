@@ -230,6 +230,47 @@ describe("recommendPolicy", () => {
     });
   });
 
+  it("is refused with the read's reason, and asks nothing, when the policy cannot be read", async () => {
+    const world = surveyed();
+
+    world.fakes.policyDocuments.fail(
+      ask.root,
+      "policy.yaml is not valid YAML: bad indentation",
+    );
+
+    expect(await new RecommendPolicyUseCase(world.ports).execute(ask)).toEqual({
+      status: "refused",
+      reason:
+        "the policy could not be read: policy.yaml is not valid YAML: bad indentation",
+    });
+    expect(world.fakes.assistant.asked).toEqual([]);
+  });
+
+  it("drops a proposed entry the policy it reads already holds", async () => {
+    const world = surveyed();
+
+    world.fakes.policyDocuments.hold(ask.root, { ignore: ["scripts/*"] });
+    world.fakes.assistant.next = result({
+      answer: answer({
+        structured: {
+          entries: [
+            { kind: "ignore", globs: ["scripts/*"], why: "w", based_on: "b" },
+          ],
+        },
+      }),
+    });
+
+    expect(
+      await new RecommendPolicyUseCase(world.ports).execute(ask),
+    ).toMatchObject({
+      status: "proposal",
+      output: {
+        entries: [],
+        dropped: [{ index: 0, reason: "already in the policy" }],
+      },
+    });
+  });
+
   it("is refused while a scan holds the repository", async () => {
     const world = surveyed();
 

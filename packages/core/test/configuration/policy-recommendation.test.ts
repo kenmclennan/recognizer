@@ -3,8 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { PolicyRecommendations } from "../../src/domain/configuration/policy-recommendations.value-object.js";
-import { ProposedCard, Repository, RepositoryRoot } from "../../src/index.js";
-import { FakePolicyRepository } from "../fakes/fake-policy-repository.js";
+import { ProposedCard, Repository } from "../../src/index.js";
 import { repositoryFromScan } from "./scan-fixture.js";
 
 const REPO = join(
@@ -14,21 +13,9 @@ const REPO = join(
   "..",
   "..",
 );
-const ROOT = "/work/repository";
-
 const scan = repositoryFromScan(
   JSON.parse(readFileSync(join(REPO, "fixtures/setup-loom/scan.json"), "utf8")),
 );
-
-function policyOf(
-  document: Record<string, unknown> | null,
-): FakePolicyRepository {
-  const policy = new FakePolicyRepository();
-
-  policy.raw = document ?? {};
-
-  return policy;
-}
 
 const forbid = (
   from: string[],
@@ -97,8 +84,7 @@ describe("setup recommend", () => {
 
   it("drops a card already in the policy and one the policy parser refuses, naming each", () => {
     const answer = PolicyRecommendations.against(
-      policyOf({ ignore: ["scripts/*"] }),
-      RepositoryRoot.of(ROOT),
+      { ignore: ["scripts/*"] },
       scan,
     ).recommend({
       entries: [
@@ -125,11 +111,7 @@ describe("setup recommend", () => {
   });
 
   it("shows a count, a zero and a named drop for three forbid cards", () => {
-    const answer = PolicyRecommendations.against(
-      policyOf(null),
-      RepositoryRoot.of(ROOT),
-      scan,
-    ).recommend({
+    const answer = PolicyRecommendations.against({}, scan).recommend({
       entries: [
         forbid(["app/**"], ["engine/**"]),
         forbid(["engine/**"], ["app/**"]),
@@ -149,14 +131,11 @@ describe("setup recommend", () => {
   });
 
   it("counts both directions of a mutual rule and ignores what the policy ignores", () => {
-    const both = PolicyRecommendations.against(
-      policyOf(null),
-      RepositoryRoot.of(ROOT),
-      scan,
-    ).recommend({ entries: [forbid(["app/**"], ["engine/**"], true)] });
+    const both = PolicyRecommendations.against({}, scan).recommend({
+      entries: [forbid(["app/**"], ["engine/**"], true)],
+    });
     const ignoring = PolicyRecommendations.against(
-      policyOf({ ignore: ["engine/src/index.ts"] }),
-      RepositoryRoot.of(ROOT),
+      { ignore: ["engine/src/index.ts"] },
       scan,
     ).recommend({ entries: [forbid(["app/**"], ["engine/**"])] });
 
@@ -166,18 +145,12 @@ describe("setup recommend", () => {
 
   it("refuses an input that is not a recommendation", () => {
     expect(() =>
-      PolicyRecommendations.against(
-        policyOf(null),
-        RepositoryRoot.of(ROOT),
-        Repository.empty,
-      ).recommend({ entries: [{ kind: "x" }] }),
+      PolicyRecommendations.against({}, Repository.empty).recommend({
+        entries: [{ kind: "x" }],
+      }),
     ).toThrow(/wrong shape/);
     expect(() =>
-      PolicyRecommendations.against(
-        policyOf(null),
-        RepositoryRoot.of(ROOT),
-        Repository.empty,
-      ).recommend([]),
+      PolicyRecommendations.against({}, Repository.empty).recommend([]),
     ).toThrow(/no entries/);
   });
 });

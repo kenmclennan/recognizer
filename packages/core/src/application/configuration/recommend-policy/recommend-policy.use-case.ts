@@ -41,6 +41,15 @@ export class RecommendPolicyUseCase implements RecommendPolicy {
       return { status: "refused", reason: held.refusal() };
     }
 
+    const policy = ports.policyDocuments.read(input.root);
+
+    if (!policy.ok) {
+      return {
+        status: "refused",
+        reason: `the policy could not be read: ${policy.reason}`,
+      };
+    }
+
     const request = PolicyRecommendationRequest.about(survey);
     const running = ports.assistant.ask({
       root: input.root.value,
@@ -83,8 +92,7 @@ export class RecommendPolicyUseCase implements RecommendPolicy {
       return {
         ...outcome,
         output: PolicyRecommendations.against(
-          ports.policy,
-          input.root,
+          policy.document,
           ports.reads.cachedScans(input.root) ?? Repository.empty,
         ).recommend(outcome.output),
       };

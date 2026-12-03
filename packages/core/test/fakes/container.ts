@@ -38,6 +38,7 @@ import { FakePluginManifests } from "./fake-plugin-manifests.js";
 import { FakePluginPrograms } from "./fake-plugin-programs.js";
 import { FakePluginRegistrations } from "./fake-plugin-registrations.js";
 import { FakePluginTemplates } from "./fake-plugin-templates.js";
+import { FakePolicyDocuments } from "./fake-policy-documents.js";
 import { FakePolicyRepository } from "./fake-policy-repository.js";
 import { FakeProcess } from "./fake-process.js";
 import { FakeProcessStarts } from "./fake-process-starts.js";
@@ -97,6 +98,7 @@ export interface Fakes {
   findings: FakeFindingsRepository;
   sensorFindings: FakeSensorFindingsFiles;
   policy: FakePolicyRepository;
+  policyDocuments: FakePolicyDocuments;
   config: FakeConfigRepository;
   runLog: FakeRunLogRepository;
   lock: FakeScanLock;
@@ -190,6 +192,7 @@ export function createFakes(commit: string | null = "c0ffee"): Fakes {
       languages,
     }),
     policy: new FakePolicyRepository(),
+    policyDocuments: new FakePolicyDocuments(),
     config: new FakeConfigRepository(sensors),
     runLog: new FakeRunLogRepository(),
     lock: new FakeScanLock(),
@@ -266,6 +269,7 @@ export function portsOf(fakes: Fakes): ScanPorts {
     keyOwners,
     processStarts,
     sensorFindings,
+    policyDocuments,
     ...scan
   } = fakes;
 
@@ -323,6 +327,7 @@ export function configurationPortsOf(fakes: Fakes): ConfigurationPorts {
     keyOwners: fakes.keyOwners,
     config: fakes.config,
     policy: fakes.policy,
+    policyDocuments: fakes.policyDocuments,
     programs: fakes.programs,
     lock: fakes.lock,
     clock: fakes.clock,

@@ -1,31 +1,29 @@
 import { PolicyCheck } from "../analysis/policy-check.value-object.js";
+import type { PolicyRule } from "../analysis/policy-rule.value-object.js";
 import { InvalidRequest } from "../invalid-request.js";
 import type { Repository } from "../repository.js";
-import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
-import type { PolicyRepository } from "./policy.repository.js";
 import type {
   DroppedCard,
   ForbidCard,
   PolicyCard,
   Recommendation,
 } from "./policy-card.value-object.js";
+import { PolicyDocument } from "./policy-document.entity.js";
 import { ProposedCard } from "./proposed-card.value-object.js";
 
 type Document = Record<string, unknown>;
 
 export class PolicyRecommendations {
   private constructor(
-    private readonly policy: PolicyRepository,
-    private readonly root: RepositoryRoot,
+    private readonly document: Document,
     private readonly repository: Repository,
   ) {}
 
   static against(
-    policy: PolicyRepository,
-    root: RepositoryRoot,
+    document: Document,
     repository: Repository,
   ): PolicyRecommendations {
-    return new PolicyRecommendations(policy, root, repository);
+    return new PolicyRecommendations(document, repository);
   }
 
   private static isRecord(value: unknown): value is Document {
@@ -69,7 +67,19 @@ export class PolicyRecommendations {
     });
   }
 
-  private alreadyPresent(card: PolicyCard, document: Document): boolean {
+  private static rulesOf(body: Document): readonly PolicyRule[] {
+    const read = PolicyDocument.of(body).read();
+
+    if (!read.ok) {
+      throw new InvalidRequest(read.messages);
+    }
+
+    return read.rules;
+  }
+
+  private alreadyPresent(card: PolicyCard): boolean {
+    const document = this.document;
+
     if (card.kind === "ignore") {
       const present = PolicyRecommendations.listOf(document.ignore);
 
@@ -102,28 +112,23 @@ export class PolicyRecommendations {
               ],
             };
 
-    try {
-      this.policy.parseDocument(body);
+    const read = PolicyDocument.of(body).read();
 
-      return null;
-    } catch (error) {
-      return error instanceof InvalidRequest
-        ? error.messages.join("; ")
-        : (error as Error).message;
-    }
+    return read.ok ? null : read.messages.join("; ");
   }
 
-  private todayFor(
-    card: ForbidCard,
-    document: Document,
-  ): { count: number; example: string | null } {
+  private todayFor(card: ForbidCard): {
+    count: number;
+    example: string | null;
+  } {
+    const document = this.document;
     const directions = [{ from: card.from, to: card.to }];
 
     if (card.both) {
       directions.push({ from: card.to, to: card.from });
     }
 
-    const rules = this.policy.parseDocument({
+    const rules = PolicyRecommendations.rulesOf({
       ...(document.ignore === undefined ? {} : { ignore: document.ignore }),
       forbid: directions,
     });
@@ -151,7 +156,6 @@ export class PolicyRecommendations {
       throw new InvalidRequest(["the recommendation has no entries list"]);
     }
 
-    const document = this.policy.document(this.root);
     const entries: PolicyCard[] = [];
     const dropped: DroppedCard[] = [];
 
@@ -164,7 +168,7 @@ export class PolicyRecommendations {
 
       const card = proposed.card;
 
-      if (this.alreadyPresent(card, document)) {
+      if (this.alreadyPresent(card)) {
         dropped.push({
           index,
           kind: card.kind,
@@ -189,9 +193,7 @@ export class PolicyRecommendations {
       }
 
       entries.push(
-        card.kind === "forbid"
-          ? { ...card, today: this.todayFor(card, document) }
-          : card,
+        card.kind === "forbid" ? { ...card, today: this.todayFor(card) } : card,
       );
     });
 
