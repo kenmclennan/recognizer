@@ -31,19 +31,29 @@ const cycle = findingFrom({
   },
 });
 
+const sameBox = (id: string) => id;
+
 describe("keepsFocus", () => {
   it("keeps it for the finding's module, an evidence module and an edge end", () => {
-    expect(keepsFocus({ kind: "module", id: "a.py" }, violation)).toBe(true);
-    expect(keepsFocus({ kind: "module", id: "b.py" }, cycle)).toBe(true);
-    expect(keepsFocus({ kind: "module", id: "b.py" }, violation)).toBe(true);
+    expect(keepsFocus({ kind: "module", id: "a.py" }, violation, sameBox)).toBe(
+      true,
+    );
+    expect(keepsFocus({ kind: "module", id: "b.py" }, cycle, sameBox)).toBe(
+      true,
+    );
+    expect(keepsFocus({ kind: "module", id: "b.py" }, violation, sameBox)).toBe(
+      true,
+    );
   });
 
   it("drops it for a module outside, an edge and no selection", () => {
-    expect(keepsFocus({ kind: "module", id: "z.py" }, violation)).toBe(false);
-    expect(keepsFocus({ kind: "edge", id: "a.py>b.py" }, violation)).toBe(
+    expect(keepsFocus({ kind: "module", id: "z.py" }, violation, sameBox)).toBe(
       false,
     );
-    expect(keepsFocus(null, violation)).toBe(false);
+    expect(
+      keepsFocus({ kind: "edge", id: "a.py>b.py" }, violation, sameBox),
+    ).toBe(false);
+    expect(keepsFocus(null, violation, sameBox)).toBe(false);
   });
 
   it("keeps it for a folded folder's box that holds an evidence module", () => {

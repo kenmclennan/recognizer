@@ -8,7 +8,7 @@ import {
   type SettingsPane,
 } from "recognizer";
 import { button, el } from "./dom";
-import type { InstalledSensors, SensorInputs } from "./sensor-run";
+import type { SensorInputs } from "./sensor-run";
 import {
   createSettingsModel,
   type SettingsModel,
@@ -19,7 +19,6 @@ export type SettingsModalDeps = {
   port: SettingsModalPort;
   sensors: {
     inputs(): Promise<SensorInputs>;
-    sensorList?(): Promise<InstalledSensors>;
   };
   repository: boolean;
   onClose: () => void;

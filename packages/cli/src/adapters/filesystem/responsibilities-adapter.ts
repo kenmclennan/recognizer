@@ -37,7 +37,7 @@ export class ResponsibilitiesAdapter implements ResponsibilitiesRepository {
       return { responsibilities: held, modifiedAtMs: null };
     }
 
-    const modified = this.io.modified?.(file);
+    const modified = this.io.modified(file);
 
     try {
       const { modules } = validateResponsibilities(
@@ -50,10 +50,7 @@ export class ResponsibilitiesAdapter implements ResponsibilitiesRepository {
 
       return {
         responsibilities: held,
-        modifiedAtMs:
-          modified === undefined || modified === null
-            ? null
-            : Math.floor(modified),
+        modifiedAtMs: modified === null ? null : Math.floor(modified),
       };
     } catch (error) {
       if (error instanceof InputError) {

@@ -90,6 +90,11 @@ export interface RunOptions {
 
 export type RunSyncOptions = Omit<RunOptions, "input">;
 
+type SpawnRequest = Omit<RunOptions, "onStdoutLine" | "onStderrLine"> & {
+  onStdoutLine: (line: string) => void;
+  onStderrLine: (line: string) => boolean | void;
+};
+
 export interface Running {
   result: Promise<RunResult>;
   kill(signal?: "SIGTERM" | "SIGKILL"): void;
@@ -108,7 +113,7 @@ export interface RequestResult {
 
 export interface Io {
   scope?: StopScope;
-  modified?(path: string): number | null;
+  modified(path: string): number | null;
   exists(path: string): boolean;
   readFile(path: string): string;
   readStdin(): string;
@@ -176,35 +181,35 @@ export function stopEverything(
   ]).then(() => undefined);
 }
 
-function withoutOptionalGitLocks(
+function withoutOptionalGitLocks<Options extends RunSyncOptions>(
   command: string,
-  options?: RunOptions,
-): RunOptions | undefined {
+  options: Options,
+): Options {
   if (command !== "git") {
     return options;
   }
 
-  return { ...options, env: { GIT_OPTIONAL_LOCKS: "0", ...options?.env } };
+  return { ...options, env: { GIT_OPTIONAL_LOCKS: "0", ...options.env } };
 }
 
 function spawnAsync(
   scope: StopScope,
   command: string,
   args: string[],
-  options?: RunOptions,
+  options: SpawnRequest,
 ): Running {
   let child: ChildProcess;
   let timer: (() => void) | undefined;
 
   const result = new Promise<RunResult>((resolve) => {
     child = spawn(command, args, {
-      cwd: options?.cwd,
-      stdio: [options?.input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
-      env: { ...pluginEnvironmentFrom(process.env), ...options?.env },
+      cwd: options.cwd,
+      stdio: [options.input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
+      env: { ...pluginEnvironmentFrom(process.env), ...options.env },
     });
     scope.children.add(child);
 
-    if (options?.input !== undefined) {
+    if (options.input !== undefined) {
       child.stdin?.on("error", () => {});
       child.stdin?.end(options.input);
     }
@@ -226,12 +231,6 @@ function spawnAsync(
     };
 
     const deliver = (chunk: string) => {
-      if (options?.onStderrLine === undefined) {
-        keepStderr(chunk);
-
-        return;
-      }
-
       pending += chunk;
 
       const lines = pending.split("\n");
@@ -261,11 +260,6 @@ function spawnAsync(
     child.stderr?.setEncoding("utf8");
     child.stdout?.on("data", (chunk: string) => {
       stdout += chunk;
-
-      if (options?.onStdoutLine === undefined) {
-        return;
-      }
-
       pendingOut += chunk;
 
       const lines = pendingOut.split("\n");
@@ -287,12 +281,12 @@ function spawnAsync(
     });
     child.on("close", (status, signal) => {
       if (pendingOut !== "") {
-        options?.onStdoutLine?.(pendingOut);
+        options.onStdoutLine(pendingOut);
         pendingOut = "";
       }
 
       if (pending !== "") {
-        if (options?.onStderrLine?.(pending) !== true) {
+        if (options.onStderrLine(pending) !== true) {
           keepStderr(pending);
         }
 
@@ -309,7 +303,7 @@ function spawnAsync(
       });
     });
 
-    if (options?.timeoutMs !== undefined) {
+    if (options.timeoutMs !== undefined) {
       timer = awakeClock().after(options.timeoutMs, () => {
         timedOut = true;
 
@@ -374,6 +368,9 @@ function readStdinLine(signal?: AbortSignal): Promise<string | null> {
 }
 
 export function nodeIo(scope: StopScope = processScope): Io {
+  const unreadStdoutLine = (_line: string): void => {};
+  const keptStderrLine = (_line: string): boolean => false;
+
   return {
     scope,
     exists: (path) => existsSync(path),
@@ -441,15 +438,15 @@ export function nodeIo(scope: StopScope = processScope): Io {
       rmSync(path, { recursive: true, force: true });
     },
     run: (command, args, requested) => {
-      const options = withoutOptionalGitLocks(command, requested);
-      const timeoutMs = options?.timeoutMs;
+      const options = withoutOptionalGitLocks(command, requested ?? {});
+      const timeoutMs = options.timeoutMs;
       const result =
         timeoutMs === undefined
           ? spawnSync(command, args, {
-              cwd: options?.cwd,
+              cwd: options.cwd,
               encoding: "utf8",
               maxBuffer: 256 * 1024 * 1024,
-              env: { ...pluginEnvironmentFrom(process.env), ...options?.env },
+              env: { ...pluginEnvironmentFrom(process.env), ...options.env },
             })
           : spawnSync(
               "sh",
@@ -462,10 +459,10 @@ export function nodeIo(scope: StopScope = processScope): Io {
                 ...args,
               ],
               {
-                cwd: options?.cwd,
+                cwd: options.cwd,
                 encoding: "utf8",
                 maxBuffer: 256 * 1024 * 1024,
-                env: { ...pluginEnvironmentFrom(process.env), ...options?.env },
+                env: { ...pluginEnvironmentFrom(process.env), ...options.env },
                 stdio: ["pipe", "pipe", "pipe", "pipe"],
               },
             );
@@ -488,7 +485,11 @@ export function nodeIo(scope: StopScope = processScope): Io {
         scope,
         command,
         args,
-        withoutOptionalGitLocks(command, options),
+        withoutOptionalGitLocks(command, {
+          ...options,
+          onStdoutLine: options?.onStdoutLine ?? unreadStdoutLine,
+          onStderrLine: options?.onStderrLine ?? keptStderrLine,
+        }),
       ),
     launch: (command, args) => {
       try {
@@ -622,10 +623,7 @@ function failed(error: unknown, io: Io): number {
   return 2;
 }
 
-export function run(
-  argv: string[],
-  io: Io = nodeIo(),
-): number | Promise<number> {
+export function run(argv: string[], io: Io): number | Promise<number> {
   try {
     const outcome = execute(argv, io);
 

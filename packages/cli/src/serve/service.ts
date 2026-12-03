@@ -102,7 +102,6 @@ import {
   SIGNAL_BACKSTOP_MS,
   type Signals,
   stopMarkerProcess,
-  systemSignals,
 } from "./stop-by-repository.js";
 import { changeTicks } from "./ticks-ops.js";
 import { viewDrawn, viewStalenessOp } from "./view-change-ops.js";
@@ -128,7 +127,7 @@ const MAX_HISTORICAL_SCANS = 4;
 
 export interface ServiceOptions {
   write(message: unknown): void;
-  signals?: Signals;
+  signals: Signals;
   backstopMs?: number;
   base: () => Io;
   scoped: (scope: StopScope) => Io;
@@ -191,7 +190,7 @@ export class Service {
   private counter = 0;
 
   constructor(private readonly options: ServiceOptions) {
-    this.signals = options.signals ?? systemSignals();
+    this.signals = options.signals;
     this.backstopMs = options.backstopMs ?? SIGNAL_BACKSTOP_MS;
     this.shared = quiet(options.base());
     this.polls = options.polls ?? DEFAULT_POLLS;

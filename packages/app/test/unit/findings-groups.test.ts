@@ -154,7 +154,10 @@ describe("FindingGrouping.groupsOf", () => {
     const [row] = rows;
 
     expect(
-      sentenceOf({ record: row?.record as Finding, reported: false }),
+      sentenceOf(
+        { record: row?.record as Finding, reported: false },
+        EMPTY_CATALOG,
+      ),
     ).toBe("folders a and b import each other");
   });
 
@@ -172,7 +175,10 @@ describe("FindingGrouping.groupsOf", () => {
     const [row] = rows;
 
     expect(
-      sentenceOf({ record: row?.record as Finding, reported: false }),
+      sentenceOf(
+        { record: row?.record as Finding, reported: false },
+        EMPTY_CATALOG,
+      ),
     ).toBe("folder a holds 1 scanned modules that no component covers");
   });
 

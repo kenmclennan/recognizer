@@ -4,6 +4,7 @@ import { CompositionRoot } from "./composition-root.js";
 import { InputError } from "./errors.js";
 import { HistoryChannel } from "./serve/history-channel.js";
 import { Service } from "./serve/service.js";
+import { systemSignals } from "./serve/stop-by-repository.js";
 import type { Request } from "./serve/wire.js";
 
 type FrontMessage = { request: Request } | { end: true };
@@ -30,6 +31,7 @@ export async function runServe(argv: string[], _io: Io): Promise<number> {
       front.postMessage({ out: `${JSON.stringify(message)}\n` }),
     base: () => nodeIo(),
     scoped: (scope) => nodeIo(scope),
+    signals: systemSignals(),
     history: new HistoryChannel(),
     adapters: (io) => new CompositionRoot().serviceAdapters(io),
   });

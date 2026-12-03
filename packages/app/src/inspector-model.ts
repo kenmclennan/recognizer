@@ -58,8 +58,8 @@ export type InspectorInputs = {
   metrics: readonly MetricDescriptor[];
   metricsOn: boolean;
   limits: FunctionLimits;
-  proposed?: (id: string) => ViewProposedChange | null;
-  members?: InspectorMembers;
+  proposed: (id: string) => ViewProposedChange | null;
+  members: InspectorMembers;
   headNote?: string | null;
 };
 
@@ -70,6 +70,28 @@ export type InspectorMembers = {
   note: (module: string) => string | null;
   whole: (module: string) => WholeModule | null;
 };
+
+export class NoMembers implements InspectorMembers {
+  mark(): MemberMarkWord | null {
+    return null;
+  }
+
+  planned(): string[] {
+    return [];
+  }
+
+  start(): readonly Member[] | null {
+    return null;
+  }
+
+  note(): string | null {
+    return null;
+  }
+
+  whole(): WholeModule | null {
+    return null;
+  }
+}
 
 export type WholeModule = "new" | "removed";
 
@@ -444,7 +466,7 @@ function classCard(
   metrics: readonly MetricDescriptor[],
   largest: number,
   longAt: number,
-  context: MemberContext | null = null,
+  context: MemberContext | null,
 ): CardRow {
   const label = member.kind === "interface" ? "Interface" : "Class";
   const outline =
@@ -661,7 +683,7 @@ function plainCard(
   module: string,
   largest: number,
   inputs: InspectorInputs,
-  context: MemberContext | null = null,
+  context: MemberContext | null,
 ): CardRow | null {
   const head = MemberTokens.ofMember(member, [])?.tokens ?? null;
   const label = PLAIN_LABELS[member.kind ?? ""];
@@ -799,14 +821,11 @@ function moduleContents(module: string, inputs: InspectorInputs): Row[] {
   );
   const largest = Math.max(0, ...lengthsOf(found.members));
   const members = inputs.members;
-  const context: MemberContext | null =
-    members === undefined
-      ? null
-      : {
-          module,
-          mark: members.mark,
-          start: members.start(module),
-        };
+  const context: MemberContext = {
+    module,
+    mark: (at, key) => members.mark(at, key),
+    start: members.start(module),
+  };
   const build = (member: Member, using: MemberContext | null) =>
     member.kind === "class" || member.kind === "interface"
       ? classCard(
@@ -838,12 +857,12 @@ function moduleContents(module: string, inputs: InspectorInputs): Row[] {
   const removed = new Map<string, CardRow>();
   const starts: { key: string; line: number | null }[] = [];
 
-  for (const member of context?.start ?? []) {
+  for (const member of context.start ?? []) {
     starts.push({ key: member.name, line: member.line ?? null });
 
     if (
       !survivors.has(member.name) &&
-      context?.mark(module, member.name) === "removed" &&
+      context.mark(module, member.name) === "removed" &&
       (inputs.showPrivate || member.exported)
     ) {
       const card = build(member, null);
@@ -858,12 +877,12 @@ function moduleContents(module: string, inputs: InspectorInputs): Row[] {
     removed.size === 0
       ? placed.map((entry) => entry.item)
       : insertRemoved(placed, starts, removed);
-  const planned = plannedCards(members?.planned(module) ?? [], placed, module);
-  const whole = members?.whole(module) ?? null;
+  const planned = plannedCards(members.planned(module), placed, module);
+  const whole = members.whole(module);
   const cards = [...ordered, ...planned].map((card) =>
     whole === null ? card : { ...card, whole },
   );
-  const note = members?.note(module) ?? null;
+  const note = members.note(module);
 
   return [
     { kind: "switch", label: "Show private", on: inputs.showPrivate },
@@ -1297,7 +1316,7 @@ export function inspectorContent(
           id: selection.id,
           ...inputs.responsibility(selection.id),
         },
-        ...proposedHeader(inputs.proposed?.(selection.id) ?? null),
+        ...proposedHeader(inputs.proposed(selection.id)),
       },
       tabs,
       rows: listed

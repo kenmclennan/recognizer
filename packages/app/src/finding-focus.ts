@@ -1,12 +1,10 @@
 import type { Finding } from "@recognizer/core";
 import type { Selection } from "./canvas-state";
 
-const identity = (id: string) => id;
-
 export function keepsFocus(
   selection: Selection,
   record: Finding,
-  boxFor: (id: string) => string = identity,
+  boxFor: (id: string) => string,
 ): boolean {
   if (selection === null || selection.kind === "edge") {
     return false;

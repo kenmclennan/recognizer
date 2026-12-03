@@ -30,7 +30,7 @@ const inputs = {
   canAddNote: false,
   filter: "",
   responsibility: () => ({ state: { kind: "missing" }, failure: null }),
- 
+  members: { mark: () => null, planned: () => [], start: () => null, note: () => null, whole: () => null }, proposed: () => null,
 };
 const noop = () => {};
 const actions = new Proxy({}, { get: () => noop });

@@ -36,11 +36,11 @@ function prepare(
   command: string[],
   commit: string,
   output: string,
-  promote?: () => void,
+  promote: () => void,
 ): Prepared {
   const written = `${output}.tmp`;
 
-  promote?.();
+  promote();
 
   const filled = command.map((item) => fill(item, root, commit, written));
   const [program, ...rest] = filled as [string, ...string[]];
@@ -57,12 +57,12 @@ export async function runRegisteredAsync(
   options: Omit<RunOptions, "cwd">,
   keepStderr: (stderr: string) => string,
   conclude: () => CompletedRun,
-  reports: () => boolean = () => false,
-  promote?: () => void,
+  reports: () => boolean,
+  promote: () => void,
 ): Promise<RegisteredRun> {
   const prepared = prepare(root, command, commit, output, promote);
   const unregister = registerPending(() => {
-    promote?.();
+    promote();
   });
   let result: RunResult;
 
@@ -89,7 +89,7 @@ function concludeRun(
   result: RunResult,
   reported: boolean,
   conclude: () => CompletedRun,
-  promote?: () => void,
+  promote: () => void,
 ): RegisteredRun {
   const stderr = result.stderr.trim();
   const ran = (reason: string | null): RegisteredRun => ({
@@ -103,7 +103,7 @@ function concludeRun(
     !reported &&
     (result.timedOut || !result.started || result.status !== 0)
   ) {
-    promote?.();
+    promote();
   }
 
   if (result.timedOut) {

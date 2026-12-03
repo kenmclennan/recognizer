@@ -26,6 +26,7 @@ import {
   followableRows,
   type InspectorInputs,
   inspectorContent,
+  NoMembers,
   type Row,
 } from "../../src/inspector-model";
 import type { MetricDescriptor } from "../../src/overlay-model";
@@ -102,6 +103,8 @@ function inputsFor(
     metrics: [],
     metricsOn: false,
     limits: REAL_LIMITS,
+    proposed: () => null,
+    members: new NoMembers(),
     ...extra,
   };
 }

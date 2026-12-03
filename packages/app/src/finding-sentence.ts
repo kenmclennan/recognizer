@@ -1,6 +1,6 @@
 import { File, type Finding } from "@recognizer/core";
 import { FindingSentence, findingRecordOf } from "recognizer";
-import { EMPTY_CATALOG, type FindingCatalog } from "./finding-catalog";
+import type { FindingCatalog } from "./finding-catalog";
 
 export type SentenceInput = {
   record: Finding;
@@ -13,7 +13,7 @@ export function shortName(path: string): string {
 
 export function sentenceOf(
   input: SentenceInput,
-  catalog: FindingCatalog = EMPTY_CATALOG,
+  catalog: FindingCatalog,
 ): string {
   const { record, reported } = input;
 

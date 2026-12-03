@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   type LiveRowFacts,
   type MissedModules,
+  NoLiveRows,
   type PlanPhases,
   PlanScanUseCase,
 } from "../../src/index.js";
@@ -11,14 +12,14 @@ const MISSED: MissedModules[] = [
   { sensor: "structure", reason: "unknown", modules: ["b.py"] },
 ];
 
-function phasesOver(live?: LiveRowFacts): PlanPhases {
+function phasesOver(live: LiveRowFacts = new NoLiveRows().facts()): PlanPhases {
   return {
     readSensorRows: () => [],
     readModules: () => [],
     findSensorGaps: () => ({ gaps: {}, never: [] }),
     findDescribeGap: () => null,
     findMissedModules: () => MISSED,
-    ...(live === undefined ? {} : { liveRowFacts: () => live }),
+    liveRowFacts: () => live,
   };
 }
 

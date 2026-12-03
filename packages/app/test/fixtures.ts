@@ -11,6 +11,7 @@ import {
   type ManifestFacts,
   MeasuredFiles,
   MissedModulesSearch,
+  NoLiveRows,
   PublishedLimitRules,
   type PublishedLimits,
   Repository,
@@ -265,6 +266,7 @@ export function planSync(
           ),
       }).found();
     },
+    liveRowFacts: () => new NoLiveRows().facts(),
   }).plan(request);
 }
 

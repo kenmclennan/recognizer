@@ -32,7 +32,7 @@ export interface PlanPhases {
       changed: string[];
     },
   ): MissedModules[];
-  liveRowFacts?(root: RepositoryRoot): LiveRowFacts;
+  liveRowFacts(root: RepositoryRoot): LiveRowFacts;
 }
 
 export class PlanScanUseCase implements PlanScan {
@@ -57,9 +57,9 @@ export class PlanScanUseCase implements PlanScan {
       never,
       changed: request.changed,
     });
-    const live = phases.liveRowFacts?.(root);
-    const missed =
-      live === undefined ? found : SettledMissedModules.of(live).settled(found);
+    const missed = SettledMissedModules.of(phases.liveRowFacts(root)).settled(
+      found,
+    );
     const describeGap = phases.findDescribeGap(root, modules);
     const gapsByRow = new Map(Object.entries(gaps));
 

@@ -138,7 +138,7 @@ export function prepareCall(
   limits: PluginLimits & { graceMs: number },
   command: readonly string[],
   fallbackName: string,
-  onEvent?: (name: string, event: PluginEvent) => void,
+  onEvent: (name: string, event: PluginEvent) => void,
   env?: Record<string, string>,
   manifest?: string[] | null,
 ): PluginCall {
@@ -151,7 +151,7 @@ export function prepareCall(
   const reader = new PluginEventReader(
     documentValidators,
     () => io.awake(),
-    onEvent === undefined ? () => {} : (event) => onEvent(name, event),
+    (event) => onEvent(name, event),
   );
 
   return {
@@ -181,11 +181,11 @@ export async function runPlugin(
   output: string,
   conclude: () => CompletedRun,
   fallbackName: string,
-  onEvent?: (name: string, event: PluginEvent) => void,
+  onEvent: (name: string, event: PluginEvent) => void,
+  reports: () => boolean,
+  promote: () => void,
   env?: Record<string, string>,
-  reports?: () => boolean,
   manifest?: string[] | null,
-  promote?: () => void,
 ): Promise<PluginRun> {
   const call = prepareCall(
     io,

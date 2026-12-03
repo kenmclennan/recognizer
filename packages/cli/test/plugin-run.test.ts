@@ -51,6 +51,10 @@ ${body}
   return [process.execPath, file, "run", "{commit}", "{output}"];
 }
 
+const ignoreEvents = (_name: string, _event: PluginEvent) => {};
+const unreported = () => false;
+const noPromotion = () => {};
+
 const event = (value: Record<string, unknown>) =>
   `process.stderr.write("recognizer-event " + ${JSON.stringify(JSON.stringify(value))} + "\\n");`;
 
@@ -104,9 +108,9 @@ function run(
     join(h.directory, "out.json"),
     conclude ?? fileConclude(join(h.directory, "out.json")),
     "fallback",
-    onEvent,
-    undefined,
-    reports,
+    onEvent ?? ignoreEvents,
+    reports ?? unreported,
+    noPromotion,
   );
 }
 
@@ -380,6 +384,9 @@ describe("runPlugin time limits", () => {
         output,
         fileConclude(output),
         "fallback",
+        ignoreEvents,
+        unreported,
+        noPromotion,
       );
 
       expect([null, "timed out"]).toContain(

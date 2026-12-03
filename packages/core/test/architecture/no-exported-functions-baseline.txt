@@ -238,7 +238,6 @@ packages/app/src/row-view.ts: buildCheckbox
 packages/app/src/row-view.ts: buildEye
 packages/app/src/row-view.ts: buildRow
 packages/app/src/row-view.ts: setCheckState
-packages/app/src/run-snapshot-fake.ts: fakeRunSnapshot
 packages/app/src/scan-freshness.ts: freshnessMessage
 packages/app/src/scan-freshness.ts: plannedRun
 packages/app/src/scan-loading.ts: loadScans

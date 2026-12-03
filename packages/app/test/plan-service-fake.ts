@@ -2,6 +2,7 @@ import {
   createPlanner,
   DescriberRef,
   type LocatedDescriber,
+  NoLiveRows,
   Repository,
   Responsibilities,
   type SensorFindings,
@@ -111,6 +112,7 @@ export function planReads(data: LoadedPlanData) {
     },
     tests: { current: () => data.tests },
     sensors: { registered: () => data.sensors },
+    liveRows: new NoLiveRows(),
   };
 }
 
