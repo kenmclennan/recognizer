@@ -78,6 +78,16 @@ export const FAKE_CONTRACTS: FakeContract[] = [
     ],
   },
   {
+    fake: "packages/core/test/fakes/fake-policy-documents.ts",
+    fakeName: "FakePolicyDocuments",
+    adapter:
+      "packages/cli/src/adapters/filesystem/filesystem-policy-documents-adapter.ts",
+    adapterName: "PolicyDocumentsAdapter",
+    proofs: [
+      "packages/cli/test/adapter-contract/policy-documents-adapter-contract.test.ts",
+    ],
+  },
+  {
     fake: "packages/core/test/fakes/fake-scan-staging.ts",
     fakeName: "FakeScanStaging",
     adapter: "packages/cli/src/adapters/filesystem/scan-staging-adapter.ts",

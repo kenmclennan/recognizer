@@ -351,6 +351,7 @@ export * from "./domain/configuration/policy.repository.js";
 export * from "./domain/configuration/policy-card.value-object.js";
 export * from "./domain/configuration/policy-coverage.value-object.js";
 export * from "./domain/configuration/policy-document.entity.js";
+export * from "./domain/configuration/policy-documents.port.js";
 export * from "./domain/configuration/policy-file.entity.js";
 export * from "./domain/configuration/policy-globs.value-object.js";
 export * from "./domain/configuration/policy-keys.value-object.js";

@@ -19,6 +19,7 @@ const expected: Record<string, string[]> = {
     "config-keys-adapter.ts",
     "diagnosis-translator.ts",
     "filesystem-failure.ts",
+    "filesystem-policy-documents-adapter.ts",
     "filesystem-sensor-findings-files-adapter.ts",
     "findings-adapter.ts",
     "findings-document-types.ts",
@@ -130,7 +131,7 @@ describe("adapters layout", () => {
     expect(importers).toEqual([
       "config-adapter.ts",
       "config-parse.ts",
-      "policy-adapter.ts",
+      "filesystem-policy-documents-adapter.ts",
       "policy-translator.ts",
       "repository-checks-adapter.ts",
       "yaml-keyed-text-adapter.ts",

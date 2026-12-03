@@ -3,6 +3,7 @@ import {
   type HistoricalScan,
   type HistoricalScanRepository,
   type LimiterService,
+  type PolicyDocuments,
   type PreviewSetup,
   PreviewSetupUseCase,
   type ReadSensorResults,
@@ -26,6 +27,7 @@ import {
   type WindowId,
   type WorkTree,
 } from "@recognizer/core";
+import { PolicyDocumentsAdapter } from "./adapters/filesystem/filesystem-policy-documents-adapter.js";
 import {
   SensorFindingsFilesAdapter,
   type SensorFindingsFilesPorts,
@@ -107,6 +109,10 @@ export class CompositionRoot implements RunScans, RunRecorders {
       catalog,
       files: this.sensorFindings(ports),
     });
+  }
+
+  policyDocuments(io: Io): PolicyDocuments {
+    return new PolicyDocumentsAdapter(io);
   }
 
   previewSetup(surveys: SetupSurveyRepository): PreviewSetup {

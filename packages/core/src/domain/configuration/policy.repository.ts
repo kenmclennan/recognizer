@@ -8,9 +8,7 @@ export interface PolicyRepository {
   rules(root: RepositoryRoot): readonly PolicyRule[] | null;
   rulesAt(file: PolicyPath): readonly PolicyRule[];
   defaultFile(root: RepositoryRoot): PolicyPath | null;
-  document(root: RepositoryRoot): Record<string, unknown>;
   load(root: RepositoryRoot): PolicyFile;
   save(file: PolicyFile): void;
   problems(file: PolicyFile): string[];
-  parseDocument(document: Record<string, unknown>): readonly PolicyRule[];
 }

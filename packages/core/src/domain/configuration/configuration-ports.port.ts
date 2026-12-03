@@ -12,6 +12,7 @@ import type { JsonText } from "./json-text.port.js";
 import type { KeyOwners } from "./key-owners.port.js";
 import type { KeyedText } from "./keyed-text.port.js";
 import type { PolicyRepository } from "./policy.repository.js";
+import type { PolicyDocuments } from "./policy-documents.port.js";
 import type { SetupFiles } from "./setup-files.port.js";
 import type { SetupPrograms } from "./setup-programs.port.js";
 import type { SetupScan } from "./setup-scan.port.js";
@@ -59,6 +60,7 @@ export interface ConfigurationPorts {
   readonly keyOwners: KeyOwners;
   readonly config: ConfigRepository;
   readonly policy: PolicyRepository;
+  readonly policyDocuments: PolicyDocuments;
   readonly programs: SetupPrograms;
   readonly lock: ScanLock;
   readonly clock: Clock;

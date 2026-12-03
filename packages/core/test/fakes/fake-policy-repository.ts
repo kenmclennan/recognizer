@@ -1,9 +1,5 @@
 import { createHash } from "node:crypto";
 import {
-  EntryRule,
-  ForbidRule,
-  IgnoreRule,
-  InvalidRequest,
   PolicyFile,
   type PolicyPath,
   type PolicyRepository,
@@ -54,53 +50,5 @@ export class FakePolicyRepository implements PolicyRepository {
 
   problems(file: PolicyFile): string[] {
     return this.problemsByText.get(file.text) ?? [];
-  }
-
-  raw: Record<string, unknown> = {};
-  refused: string | null = null;
-
-  document(): Record<string, unknown> {
-    return this.raw;
-  }
-
-  parseDocument(document: Record<string, unknown>): readonly PolicyRule[] {
-    if (this.refused !== null) {
-      throw new InvalidRequest([this.refused]);
-    }
-
-    const list = (value: unknown): unknown[] =>
-      Array.isArray(value) ? value : value === undefined ? [] : [value];
-    const text = (value: unknown, where: string): string => {
-      if (typeof value !== "string" || value.trim() === "") {
-        throw new InvalidRequest([`${where} must be a non-empty string`]);
-      }
-
-      return value;
-    };
-    const rules: PolicyRule[] = [];
-
-    for (const glob of list(document.ignore)) {
-      rules.push(new IgnoreRule({ glob: text(glob, "ignore") }));
-    }
-
-    for (const glob of list(document.entry)) {
-      rules.push(new EntryRule({ glob: text(glob, "entry") }));
-    }
-
-    for (const entry of list(document.forbid)) {
-      const { from, to } = entry as { from: unknown; to: unknown };
-      const fromGlobs = list(from).map((glob) => text(glob, "forbid from"));
-      const toGlobs = list(to).map((glob) => text(glob, "forbid to"));
-
-      rules.push(
-        new ForbidRule({
-          pattern: `${fromGlobs.join(",")} -> ${toGlobs.join(",")}`,
-          from: fromGlobs,
-          to: toGlobs,
-        }),
-      );
-    }
-
-    return rules;
   }
 }

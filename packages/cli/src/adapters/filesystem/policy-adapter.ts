@@ -6,7 +6,6 @@ import {
   type PolicyRule,
   type RepositoryRoot,
 } from "@recognizer/core";
-import { parse, stringify } from "yaml";
 import type { Io } from "../../cli.js";
 import { InputError } from "../../errors.js";
 import { policyFile } from "./config-files.js";
@@ -48,38 +47,6 @@ export class PolicyAdapter implements PolicyRepository {
     return this.io.exists(file) ? PolicyPath.of(file) : null;
   }
 
-  document(root: RepositoryRoot): Record<string, unknown> {
-    const file = policyFile(root.value);
-
-    if (!this.io.exists(file)) {
-      return {};
-    }
-
-    const value = this.parsedDocument(file);
-
-    if (value === null || value === undefined) {
-      return {};
-    }
-
-    if (typeof value !== "object" || Array.isArray(value)) {
-      throw new InvalidRequest([`${file} does not hold a policy mapping`]);
-    }
-
-    return value as Record<string, unknown>;
-  }
-
-  private parsedDocument(file: string): unknown {
-    const text = this.io.readFile(file);
-
-    try {
-      return parse(text);
-    } catch (error) {
-      throw new InvalidRequest([
-        `${file} is not valid YAML: ${error instanceof Error ? error.message : String(error)}`,
-      ]);
-    }
-  }
-
   load(root: RepositoryRoot): PolicyFile {
     return PolicyFile.stored(
       root,
@@ -106,16 +73,6 @@ export class PolicyAdapter implements PolicyRepository {
       }
 
       throw error;
-    }
-  }
-
-  parseDocument(document: Record<string, unknown>): readonly PolicyRule[] {
-    try {
-      return parsePolicy(stringify(document));
-    } catch (error) {
-      throw error instanceof InputError
-        ? new InvalidRequest(error.messages)
-        : error;
     }
   }
 }
