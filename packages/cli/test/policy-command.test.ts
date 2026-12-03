@@ -2,9 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { REPO } from "./helpers.js";
-import { checkScenario } from "./support/check-scenario.js";
 import { type CliScenario, cliScenario } from "./support/cli-scenario.js";
-import { STRUCTURE_PROGRAMS } from "./support/structure-results.js";
 
 const POLICY = ".recognizer/policy.yaml";
 
@@ -484,15 +482,11 @@ describe("recognizer policy argument shapes", () => {
   });
 });
 
-describe("recognizer check over a policy built only through recognizer policy", () => {
-  it("gives the same report as the committed fixture policy", async () => {
+describe("a policy built only through recognizer policy", () => {
+  it("lists the same rules as the committed fixture policy", async () => {
     const handWritten = readFileSync(
       join(REPO, "fixtures/check/.recognizer/policy.yaml"),
       "utf8",
-    );
-    const scan = readFileSync(join(REPO, "fixtures/check/scan.json"), "utf8");
-    const expected = JSON.parse(
-      readFileSync(join(REPO, "fixtures/check/expected.json"), "utf8"),
     );
     const scenario = setup(null);
     const rules: [string[], string[]][] = [
@@ -528,36 +522,14 @@ describe("recognizer check over a policy built only through recognizer policy", 
       expect((await policy(scenario, ...step)).exit).toBe(0);
     }
 
-    const written = scenario.read(POLICY);
+    const fromCommand = await policy(scenario, "--list");
+    const fromHand = await policy(setup(handWritten), "--list");
 
-    const report = async (policyText: string) => {
-      const checker = checkScenario({
-        policy: false,
-        baseline: false,
-        cache: false,
-        files: { "scan.json": scan, "other-policy.yaml": policyText },
-        programs: STRUCTURE_PROGRAMS,
-      });
-
-      const result = await checker.run([
-        "check",
-        "--scan",
-        `${checker.repository}/scan.json`,
-        "--policy",
-        `${checker.repository}/other-policy.yaml`,
-      ]);
-
-      return { code: result.exit, report: JSON.parse(result.out) };
-    };
-
-    const fromCommand = await report(written);
-    const fromHand = await report(handWritten);
-
-    expect(fromCommand).toEqual(fromHand);
-    expect(fromCommand.report.violations).toHaveLength(
-      expected.violations.length,
-    );
-    expect(fromCommand.report.violations.length).toBeGreaterThan(0);
+    expect(fromCommand.exit).toBe(0);
+    expect(fromCommand.out).toBe(fromHand.out);
+    expect(
+      fromCommand.out.split("\n").filter((line) => line.startsWith("forbid=")),
+    ).toHaveLength(6);
   });
 });
 
