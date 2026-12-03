@@ -35,7 +35,15 @@ interface Tally {
   reused: number;
 }
 
+export interface DuplicationRun {
+  readonly say: Say;
+  readonly parsers: Parsers;
+  readonly rules: readonly GrammarRule[];
+}
+
 interface Collection {
+  readonly run: DuplicationRun;
+  readonly catalogue: GrammarCatalogue;
   readonly root: RepositoryRoot;
   readonly hashes: ReadonlyMap<string, string>;
   readonly settings: DuplicationSettings;
@@ -45,18 +53,10 @@ interface Collection {
 }
 
 export class DuplicationMeasuringService {
-  private readonly catalogue: GrammarCatalogue;
-
-  constructor(
-    private readonly ports: MeasurePorts,
-    private readonly say: Say,
-    private readonly parsers: Parsers,
-    rules: readonly GrammarRule[],
-  ) {
-    this.catalogue = new GrammarCatalogue(rules);
-  }
+  constructor(private readonly ports: MeasurePorts) {}
 
   measure(
+    run: DuplicationRun,
     root: RepositoryRoot,
     repository: Repository,
     settings: DuplicationSettings,
@@ -70,11 +70,13 @@ export class DuplicationMeasuringService {
       cache = read.cache;
 
       if (read.problem !== null) {
-        this.say("stderr", read.problem);
+        run.say("stderr", read.problem);
       }
     }
 
     const collection: Collection = {
+      run,
+      catalogue: new GrammarCatalogue(run.rules),
       root,
       hashes: repository.scannedHashes(),
       settings,
@@ -99,13 +101,13 @@ export class DuplicationMeasuringService {
       );
 
       if (problem !== null) {
-        this.say("stderr", problem);
+        run.say("stderr", problem);
       }
 
       const { parsed, reused } = collection.tally;
 
       if (parsed + reused > 0) {
-        this.say(
+        run.say(
           "stderr",
           `duplication: ${parsed} files parsed, ${reused} reused\n`,
         );
@@ -116,12 +118,13 @@ export class DuplicationMeasuringService {
   }
 
   private unitsIn(
+    parsers: Parsers,
     module: string,
     source: string,
     rule: GrammarRule,
     settings: DuplicationSettings,
   ): DuplicationUnit[] {
-    const tree = this.parsers.get(rule.name)?.parse(source) ?? null;
+    const tree = parsers.get(rule.name)?.parse(source) ?? null;
 
     if (tree === null) {
       return [];
@@ -141,11 +144,12 @@ export class DuplicationMeasuringService {
     collection: Collection,
     files: readonly File[],
   ): DuplicationUnit[] {
-    const { root, hashes, settings, cache, next, tally } = collection;
+    const { run, catalogue, root, hashes, settings, cache, next, tally } =
+      collection;
     const units: DuplicationUnit[] = [];
 
     for (const module of files) {
-      const rule = this.catalogue.ruleFor(new SourceFileName(module.path));
+      const rule = catalogue.ruleFor(new SourceFileName(module.path));
 
       if (!hashes.has(module.path) || rule === null) {
         continue;
@@ -185,12 +189,18 @@ export class DuplicationMeasuringService {
       const source = decoded.text();
 
       if (source === null) {
-        this.say("stderr", decoded.skipped("duplication"));
+        run.say("stderr", decoded.skipped("duplication"));
 
         continue;
       }
 
-      const found = this.unitsIn(module.path, source, rule, settings);
+      const found = this.unitsIn(
+        run.parsers,
+        module.path,
+        source,
+        rule,
+        settings,
+      );
 
       tally.parsed += 1;
       units.push(...found);

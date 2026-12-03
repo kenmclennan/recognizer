@@ -157,12 +157,16 @@ describe("the C# shapes and normalisation held over from the Python sensor", () 
     const { fake, scans } = measuredFixture("fixtures/csharp/sample");
 
     expect(
-      new DuplicationMeasuringService(
-        analysisPortsOf(fake.io),
-        sayOf(fake.io),
-        await allParsers(),
-        GRAMMAR_RULES,
-      ).measure(RepositoryRoot.of(ROOT), scans, DEFAULT_DUPLICATION_SETTINGS),
+      new DuplicationMeasuringService(analysisPortsOf(fake.io)).measure(
+        {
+          say: sayOf(fake.io),
+          parsers: await allParsers(),
+          rules: GRAMMAR_RULES,
+        },
+        RepositoryRoot.of(ROOT),
+        scans,
+        DEFAULT_DUPLICATION_SETTINGS,
+      ),
     ).toEqual([]);
   });
 
@@ -172,12 +176,12 @@ describe("the C# shapes and normalisation held over from the Python sensor", () 
     const io = { ...fake.io, readBytes: () => bytes };
 
     expect(
-      new DuplicationMeasuringService(
-        analysisPortsOf(io),
-        sayOf(io),
-        await allParsers(),
-        GRAMMAR_RULES,
-      ).measure(RepositoryRoot.of(ROOT), scans, DEFAULT_DUPLICATION_SETTINGS),
+      new DuplicationMeasuringService(analysisPortsOf(io)).measure(
+        { say: sayOf(io), parsers: await allParsers(), rules: GRAMMAR_RULES },
+        RepositoryRoot.of(ROOT),
+        scans,
+        DEFAULT_DUPLICATION_SETTINGS,
+      ),
     ).toEqual([]);
     expect(fake.err()).toContain("duplication: skipped a.py: not valid UTF-8");
   });

@@ -128,3 +128,4 @@ packages/cli/src/visualisation-container.ts: new WindowsAdapter
 # violation prefix|reason
 packages/app/src/main.ts:|the app's composition root
 packages/cli/src/composition-root.ts:|the CLI's composition root
+packages/sensor-structure/src/composition-root.ts:|the structure sensor's composition root, built from its bin entry point

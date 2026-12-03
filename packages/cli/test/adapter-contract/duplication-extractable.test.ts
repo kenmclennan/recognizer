@@ -23,10 +23,12 @@ async function measure(directory: string) {
   const parsers = await allParsers();
   const findings = new DuplicationMeasuringService(
     analysisPortsOf(fake.io),
-    sayOf(fake.io),
-    parsers,
-    GRAMMAR_RULES,
-  ).measure(RepositoryRoot.of(ROOT), scans, DEFAULT_DUPLICATION_SETTINGS);
+  ).measure(
+    { say: sayOf(fake.io), parsers: parsers, rules: GRAMMAR_RULES },
+    RepositoryRoot.of(ROOT),
+    scans,
+    DEFAULT_DUPLICATION_SETTINGS,
+  );
 
   return { findings, fake, parsers };
 }

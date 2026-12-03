@@ -24,10 +24,16 @@ describe("duplication", () => {
       );
       const findings = new DuplicationMeasuringService(
         analysisPortsOf(fake.io),
-        sayOf(fake.io),
-        await allParsers(),
-        GRAMMAR_RULES,
-      ).measure(RepositoryRoot.of(ROOT), scans, DEFAULT_DUPLICATION_SETTINGS);
+      ).measure(
+        {
+          say: sayOf(fake.io),
+          parsers: await allParsers(),
+          rules: GRAMMAR_RULES,
+        },
+        RepositoryRoot.of(ROOT),
+        scans,
+        DEFAULT_DUPLICATION_SETTINGS,
+      );
 
       expect(findings).toHaveLength(7);
     } finally {

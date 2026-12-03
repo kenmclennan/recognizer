@@ -10,9 +10,9 @@ import {
   type StructureResult,
   StructureSensing,
 } from "../../../domain/analysis/structure/structure-sensing.value-object.js";
-import {
-  type StructureAnalysisInput,
-  type StructureMeasurement,
+import type {
+  StructureAnalysisInput,
+  StructureMeasurement,
   StructureMeasuringService,
 } from "../services/structure-measuring.service.js";
 import type {
@@ -28,7 +28,10 @@ export interface StructureAnalysisPorts {
 }
 
 export class RunStructureAnalysisUseCase implements RunStructureAnalysis {
-  constructor(private readonly ports: StructureAnalysisPorts) {}
+  constructor(
+    private readonly ports: StructureAnalysisPorts,
+    private readonly measuring: StructureMeasuringService,
+  ) {}
 
   run(input: StructureAnalysisInput): StructureRun {
     const { root, repository, policy, parsers } = input;
@@ -37,7 +40,7 @@ export class RunStructureAnalysisUseCase implements RunStructureAnalysis {
     const measurement =
       parsers === null
         ? null
-        : new StructureMeasuringService(this.ports).measure({
+        : this.measuring.measure({
             ...input,
             parsers,
           });

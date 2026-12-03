@@ -79,8 +79,8 @@ describe("no module-level functions, exported or not", () => {
   it("a new top-level function in the structure sensor fails against its baseline, and its bin entry point is excluded", () => {
     const root = writeTree({
       "packages/sensor-structure/src/bin.ts": "function main() {}\n",
-      "packages/sensor-structure/src/measure.ts": [
-        "export function measure() {}",
+      "packages/sensor-structure/src/overlay.ts": [
+        "export function overlayDocument() {}",
         "const added = () => 1;",
         "",
       ].join("\n"),
@@ -90,7 +90,7 @@ describe("no module-level functions, exported or not", () => {
       baselineOf("no-module-functions-sensor-structure").compare(
         noModuleFunctions(root, [SENSOR_STRUCTURE]),
       ).unlisted,
-    ).toEqual(["packages/sensor-structure/src/measure.ts: added"]);
+    ).toEqual(["packages/sensor-structure/src/overlay.ts: added"]);
   });
 
   it("the structure sensor's tree matches its baseline", () => {

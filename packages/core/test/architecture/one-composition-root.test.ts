@@ -38,6 +38,25 @@ describe("adapters are built only in the composition root", () => {
     ]);
   });
 
+  it("reports a structure sensor adapter or a CLI adapter built in the structure sensor", () => {
+    const root = writeTree({
+      "packages/cli/src/adapters/digest-adapter.ts":
+        "export class DigestAdapter {}\n",
+      "packages/sensor-structure/src/adapters/parsing-adapter.ts":
+        "export class ParsingAdapter {}\n",
+      "packages/sensor-structure/src/measure.ts": [
+        "const parsing = new ParsingAdapter();",
+        "const digest = new DigestAdapter();",
+        "",
+      ].join("\n"),
+    });
+
+    expect(oneCompositionRoot(root)).toEqual([
+      "packages/sensor-structure/src/measure.ts: new DigestAdapter",
+      "packages/sensor-structure/src/measure.ts: new ParsingAdapter",
+    ]);
+  });
+
   it("reports nothing when adapters are passed in, not built", () => {
     const path = "packages/cli/src/wire.ts";
     const root = writeTree({
