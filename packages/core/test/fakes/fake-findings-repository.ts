@@ -8,7 +8,6 @@ import type {
   FindingsRepository,
   Measured,
   Overlay,
-  PluginName,
   ReportedFindings,
   RepositoryRoot,
   RunScope,
@@ -25,6 +24,7 @@ import {
   checkpointReplaces,
   FindingsFile,
   isCheckpoint,
+  PluginName,
 } from "../../src/index.js";
 
 function overlayOf(
@@ -135,6 +135,10 @@ export class FakeFindingsRepository implements FindingsRepository {
     return [...this.storedOverlays.values()].sort((a, b) =>
       a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
     );
+  }
+
+  builtInSensor(): PluginName {
+    return PluginName.of("structure");
   }
 
   readStructure(): SensorFindings | null {

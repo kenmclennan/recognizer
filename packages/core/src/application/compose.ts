@@ -68,7 +68,6 @@ import type {
   ReportOutcome,
 } from "./analysis/report-findings/report-findings.port.js";
 import { ReportFindingsUseCase } from "./analysis/report-findings/report-findings.use-case.js";
-import { STRUCTURE_SENSOR_NAME } from "./analysis/sense-structure.js";
 import type { AddForbidRequest } from "./configuration/add-forbid/add-forbid.port.js";
 import { AddForbidUseCase } from "./configuration/add-forbid/add-forbid.use-case.js";
 import type { ApplySetupInput } from "./configuration/apply-setup/apply-setup.port.js";
@@ -260,7 +259,10 @@ export class SensingServices {
 
 export interface SensorResultsWiringPorts extends TestsDigestPorts {
   catalog: Pick<SensorCatalog, "sensorsInEffect">;
-  findings: Pick<FindingsRepository, "readAll" | "readOverlays">;
+  findings: Pick<
+    FindingsRepository,
+    "readAll" | "readOverlays" | "builtInSensor"
+  >;
 }
 
 export class SensorResultsWiring {
@@ -285,7 +287,7 @@ export class SensorResultsWiring {
       gather: (say, root, repository, allowed) => {
         const at = RepositoryRoot.of(root);
         const reading = new FindingsFileReading(
-          PluginName.of(STRUCTURE_SENSOR_NAME),
+          ports.findings.builtInSensor(),
           new TestsDigest(ports).freshnessFor(at, repository),
           { skip: [], allowed },
         );
@@ -303,7 +305,7 @@ export class SensorResultsWiring {
       },
       violationKeys: (sensor, record) =>
         new CheckedFinding(
-          PluginName.of(STRUCTURE_SENSOR_NAME),
+          ports.findings.builtInSensor(),
           PluginName.parse(sensor),
           record,
         ).candidate().keys,
@@ -606,7 +608,7 @@ export function checkRepositoryFresh(
     languages: ports.languages,
     results: new SensorResultsWiring(ports).reader(),
     baselines: ports.baselines,
-    builtInSensor: PluginName.of(STRUCTURE_SENSOR_NAME),
+    builtInSensor: ports.findings.builtInSensor(),
   }).check(say, request, repository);
 }
 
@@ -620,7 +622,7 @@ export function reportFindingsFresh(
 ): ReportOutcome {
   return new ReportFindingsUseCase({
     ...ports,
-    builtInSensor: PluginName.of(STRUCTURE_SENSOR_NAME),
+    builtInSensor: ports.findings.builtInSensor(),
   }).report({
     root: request.root,
     as: request.as,

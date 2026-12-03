@@ -74,6 +74,7 @@ export interface FindingsRepository {
   readAll(root: RepositoryRoot): StoredFindings[];
   readOverlays(root: RepositoryRoot): StoredOverlay[];
   readStructure(root: RepositoryRoot): SensorFindings | null;
+  builtInSensor(): PluginName;
   modifiedMs(root: RepositoryRoot, sensor: PluginName): number | null;
   save(root: RepositoryRoot, document: SensorFindings): void;
   remove(root: RepositoryRoot, sensor: PluginName): void;

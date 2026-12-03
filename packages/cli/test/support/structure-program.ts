@@ -1,13 +1,13 @@
 import {
   DEFAULT_STRUCTURE_SETTINGS,
   LanguageBehaviour,
+  senseStructure as structureSensor,
 } from "@recognizer/core";
 import { overlayValues } from "../../../sensor-structure/src/overlay.js";
 import { declaredSentenceOf } from "../../../sensor-structure/src/sentences.js";
 import { sensorFindingsDocument } from "../../src/adapters/filesystem/findings-translator.js";
 import { parsePolicy } from "../../src/adapters/filesystem/policy-translator.js";
 import { readRepository } from "../../src/adapters/filesystem/scan-translator.js";
-import { structureSensor } from "../../src/index.js";
 import { FIXTURE_LANGUAGES } from "../language-behaviour-fixture.js";
 import type { Program } from "./io/processes.js";
 import { event } from "./sensor-program.js";

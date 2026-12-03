@@ -7,13 +7,13 @@ import {
   type Repository,
   RepositoryRoot,
   type StructureSettings,
+  senseStructure as structureSensor,
 } from "@recognizer/core";
 import { manifestText } from "../../../sensor-structure/src/manifest.js";
 import { FindingsAdapter } from "../../src/adapters/filesystem/findings-adapter.js";
 import { PolicyAdapter } from "../../src/adapters/filesystem/policy-adapter.js";
 import type { Io } from "../../src/cli.js";
 import { freshScans } from "../../src/freshness.js";
-import { structureSensor } from "../../src/index.js";
 import { installedLanguages } from "../../src/published-languages.js";
 import { REGISTRY_FOLDER } from "../registered-plugins.js";
 import { structureProgram } from "./structure-program.js";
