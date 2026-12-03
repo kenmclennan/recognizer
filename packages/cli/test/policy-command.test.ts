@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { REPO } from "./helpers.js";
 import { checkScenario } from "./support/check-scenario.js";
 import { type CliScenario, cliScenario } from "./support/cli-scenario.js";
-import { registerStructure } from "./support/structure-results.js";
+import { STRUCTURE_PROGRAMS } from "./support/structure-results.js";
 
 const POLICY = ".recognizer/policy.yaml";
 
@@ -536,8 +536,8 @@ describe("recognizer check over a policy built only through recognizer policy", 
         baseline: false,
         cache: false,
         files: { "scan.json": scan, "other-policy.yaml": policyText },
+        programs: STRUCTURE_PROGRAMS,
       });
-      registerStructure(checker.root.io);
 
       const result = await checker.run([
         "check",

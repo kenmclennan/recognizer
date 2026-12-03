@@ -69,6 +69,13 @@ function suite(title: string, make: () => Subject): void {
       expect(stdout).toMatch(/^\d+\.\d+\.\d+\n$/);
     });
 
+    it("answers its readiness check with no gaps", async () => {
+      const { status, stdout } = await ran(make(), ["check"]);
+
+      expect(status).toBe(0);
+      expect(JSON.parse(stdout)).toEqual({ gaps: [], notes: [] });
+    });
+
     it("exits 2 when the first argument is not a verb", async () => {
       const { status } = await ran(make(), ["--repository"]);
 

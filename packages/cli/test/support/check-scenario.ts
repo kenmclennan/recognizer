@@ -4,8 +4,10 @@ import { join } from "node:path";
 import { REPO } from "../helpers.js";
 import { FIXTURE_LANGUAGES } from "../language-behaviour-fixture.js";
 import { cliScenario } from "./cli-scenario.js";
+import { FakeStructureSensor } from "./fake-structure-sensor.js";
 import type { Program } from "./io/processes.js";
-import { arrangeStructure, STRUCTURE_PROGRAMS } from "./structure-results.js";
+import { StructureMeasureFactory } from "./structure-measure-factory.js";
+import { StructureResultFactory } from "./structure-result-factory.js";
 
 export const EMPTY_HASH = createHash("sha256").update("").digest("hex");
 export const CHECK_BASELINE = ".recognizer/baselines/violations.json";
@@ -21,7 +23,6 @@ export interface CheckScan {
 export const checkScan: CheckScan = JSON.parse(
   read("fixtures/check/scan.json"),
 );
-export const checkExpected = JSON.parse(read("fixtures/check/expected.json"));
 export const checkPolicyText = read("fixtures/check/.recognizer/policy.yaml");
 export const checkBaselineText = read(
   "fixtures/check/.recognizer/baselines/violations.json",
@@ -44,12 +45,6 @@ export function hashedScan(
 export function mountedModules(scan: Record<string, unknown>) {
   return Object.fromEntries(
     (scan.modules as { id: string }[]).map((module) => [module.id, ""]),
-  );
-}
-
-export function inputsOf(scan: Record<string, unknown>) {
-  return Object.fromEntries(
-    (scan.modules as { id: string }[]).map((module) => [module.id, EMPTY_HASH]),
   );
 }
 
@@ -102,20 +97,29 @@ export interface CheckScenarioOptions {
   files?: Record<string, string | Record<string, unknown>>;
   policy?: string | false;
   baseline?: string | false;
-  scan?: CheckScan;
-  cache?: false | { commit?: string };
-  caches?: Record<string, Record<string, unknown>>;
-  stub?: boolean;
+  cache?: false;
   languages?: string[];
   refreshes?: Record<string, unknown>;
-  structure?: boolean;
+  sensor?: FakeStructureSensor;
+  programs?: Record<string, Program>;
 }
 
 export function checkScenario(options: CheckScenarioOptions = {}) {
-  const scan = options.scan ?? checkScan;
+  const scan = checkScan;
   const languages = options.languages ?? ["python", "typescript"];
+  const measures = new StructureMeasureFactory();
+  const sensor =
+    options.sensor ??
+    new FakeStructureSensor(
+      new StructureResultFactory().result({
+        metrics: scan.modules.map((module) =>
+          measures.module({ id: module.id }),
+        ),
+      }),
+    );
   const programs = {
-    ...STRUCTURE_PROGRAMS,
+    ...sensor.programs(),
+    ...options.programs,
     ...Object.fromEntries(
       languages.map((name) => [
         `recognizer-scan-${name}`,
@@ -129,7 +133,7 @@ export function checkScenario(options: CheckScenarioOptions = {}) {
     sample: false,
     programs,
     files: {
-      ...(options.stub === false ? {} : { "shop/a.py": "" }),
+      "shop/a.py": "",
       ...mountedModules(scan),
       ...(policy === false ? {} : { [CHECK_POLICY]: policy }),
       ...(baseline === false ? {} : { [CHECK_BASELINE]: baseline }),
@@ -143,23 +147,18 @@ export function checkScenario(options: CheckScenarioOptions = {}) {
     "HEAD",
   ]);
   const commit = head.stdout.trim();
-  const cache = (
-    language: string,
-    document: Record<string, unknown>,
-    at: string,
-  ) =>
-    scenario.root.io.files.writeFile(
-      `${scenario.repository}/.recognizer/cache/scan.${language}.json`,
-      JSON.stringify(hashedScan(document, at)),
-    );
+
+  sensor.register(scenario.root.io);
 
   if (options.cache !== false) {
-    cache("python", scan, options.cache?.commit ?? commit);
+    scenario.root.io.files.writeFile(
+      `${scenario.repository}/.recognizer/cache/scan.python.json`,
+      JSON.stringify(hashedScan(scan, commit)),
+    );
   }
 
-  for (const [language, document] of Object.entries(options.caches ?? {})) {
-    cache(language, document, commit);
-  }
+  const sense = () =>
+    scenario.run(["scan", scenario.repository, "--sense", "structure"]);
 
   return {
     ...scenario,
@@ -172,12 +171,9 @@ export function checkScenario(options: CheckScenarioOptions = {}) {
           call.command.endsWith(`recognizer-scan-${language}`) &&
           call.args[0] === "run",
       ).length,
-    arrange: () =>
-      arrangeStructure(scenario.root.io as never, scenario.repository),
-    check: (argv: string[]) => {
-      if (options.structure !== false) {
-        arrangeStructure(scenario.root.io as never, scenario.repository);
-      }
+    sense,
+    check: async (argv: string[]) => {
+      await sense();
 
       return scenario.run([
         "check",

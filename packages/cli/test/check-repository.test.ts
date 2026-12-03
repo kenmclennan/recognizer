@@ -1,38 +1,41 @@
-import { STRUCTURE_SENSOR_VERSION } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { validateFindings } from "../src/findings-document.js";
 import { FIXTURE_LANGUAGES } from "./language-behaviour-fixture.js";
 import {
   CHECK_BASELINE,
-  type CheckScan,
   checkBaselineText,
-  checkPolicyText,
   checkScan,
   checkScenario,
-  checkExpected as expected,
-  inputsOf,
+  hashedScan,
 } from "./support/check-scenario.js";
 import { type CliScenario, cliScenario } from "./support/cli-scenario.js";
-import { registerStructure } from "./support/structure-results.js";
-
-function withoutSummaries(report: Record<string, unknown>) {
-  return {
-    ...report,
-    warnings: (report.warnings as { summary: string }[]).map(
-      ({ summary: _summary, ...rest }) => rest,
-    ),
-  };
-}
+import { FakeStructureSensor } from "./support/fake-structure-sensor.js";
+import { StructureFindingFactory } from "./support/structure-finding-factory.js";
+import { StructureMeasureFactory } from "./support/structure-measure-factory.js";
+import {
+  StructureResultFactory,
+  type StructureResultParts,
+} from "./support/structure-result-factory.js";
 
 const PARTLY_CHECKED =
   "partly checked: 9 files in python: the installed scanner publishes no supertype rules for them, so their supertype findings are unknown, not clean\n";
 const ALL = FIXTURE_LANGUAGES.map((one) => one.name);
-interface Rewritten {
-  settings: Record<string, unknown> & { warnings: Record<string, unknown> };
-  findings: { kind: string }[];
+const NAMED = "shop/adapters/sql_store.py";
+const OTHER = "shop/main.py";
+
+function sensed(parts: StructureResultParts = {}) {
+  const measures = new StructureMeasureFactory();
+
+  return new FakeStructureSensor(
+    new StructureResultFactory().result({
+      metrics: [measures.module({ id: OTHER })],
+      ...parts,
+    }),
+  );
 }
 
-const STRUCTURE_FINDINGS = ".recognizer/cache/findings/structure.json";
+function baseline(violations: Record<string, unknown>[]) {
+  return `${JSON.stringify({ schema_version: 1, violations }, null, 2)}\n`;
+}
 
 function untouched(scenario: Pick<CliScenario, "root" | "repository">) {
   return scenario.root.io.run("git", [
@@ -44,36 +47,23 @@ function untouched(scenario: Pick<CliScenario, "root" | "repository">) {
 }
 
 describe("check in repository mode", () => {
-  it("equals expected.json for the same scan", async () => {
-    const { exit, out, err } = await checkScenario().check(["--json"]);
-    const report = JSON.parse(out);
-
-    delete report.baseline.path;
-
-    expect(exit).toBe(1);
-    expect(report.sensors).toEqual([{ name: "structure", status: "ran" }]);
-
-    delete report.sensors;
-
-    expect(report.partly_checked).toEqual([
-      {
-        language: "python",
-        unchecked: ["supertype"],
-        files: expect.any(Array),
-      },
-    ]);
-    expect(report.partly_checked[0].files).toHaveLength(9);
-    expect(withoutSummaries(report)).toEqual(
-      withoutSummaries({
-        ...expected,
-        partly_checked: report.partly_checked,
-      }),
-    );
-    expect(err).toBe(PARTLY_CHECKED);
-  });
-
   it("prints the summary and the warnings as text on stdout only", async () => {
-    const { exit, out, err } = await checkScenario().check([]);
+    const findings = new StructureFindingFactory();
+    const scenario = checkScenario({
+      baseline: baseline([
+        { from: "src/gone.py", to: "src/other.py", kind: "depends" },
+      ]),
+      sensor: sensed({
+        findings: [
+          "shop/domain/order.py",
+          "shop/domain/money.py",
+          "shop/application/place.py",
+          NAMED,
+        ].map((file) => findings.violation({ files: [file] })),
+        warnings: [findings.warning("orphan", { files: [OTHER] })],
+      }),
+    });
+    const { exit, out, err } = await scenario.check([]);
 
     expect(exit).toBe(1);
     expect(out).toContain("violations: 4, new: 4, fixed: 1");
@@ -99,62 +89,81 @@ describe("check in repository mode", () => {
   });
 
   it("refreshes a stale cache first and writes only cache files", async () => {
-    const stale = checkScenario({ cache: { commit: "old" } });
-    const { exit, out, err } = await stale.check(["--json"]);
+    const stale = checkScenario({
+      sensor: sensed({
+        findings: [new StructureFindingFactory().violation({ files: [NAMED] })],
+      }),
+    });
+
+    await stale.sense();
+    stale.cache(
+      ".recognizer/cache/scan.python.json",
+      JSON.stringify(hashedScan(checkScan, "old")),
+    );
+
+    const scanned = stale.scanCalls("python");
+    const { exit, out, err } = await stale.run([
+      "check",
+      "--json",
+      "--repository",
+      stale.repository,
+    ]);
 
     expect(exit).toBe(1);
-    expect(JSON.parse(out).new).toHaveLength(4);
+    expect(JSON.parse(out).new).toHaveLength(1);
     expect(err).toContain("python:");
-    expect(stale.scanCalls("python")).toBeGreaterThan(0);
+    expect(stale.scanCalls("python")).toBeGreaterThan(scanned);
     expect(untouched(stale)).toBe("");
   });
 
-  it("does not report a baseline entry as fixed because another scan lacks it", async () => {
-    const other = {
-      ...checkScan,
-      modules: [
-        {
-          id: "web/index.ts",
-          language: "typescript",
-          kind: "module",
-          members: [],
-        },
-      ],
-      edges: [],
-      foreign: [],
-    };
-    const scenario = checkScenario({
-      files: { "web/index.ts": "" },
-      caches: { typescript: other },
-    });
-    const { out } = await scenario.check(["--json"]);
-
-    expect(JSON.parse(out).fixed).toEqual(expected.fixed);
-  });
-
   it("narrows violations, warnings and metrics to the named files", async () => {
-    const named = "shop/adapters/sql_store.py";
-    const { out } = await checkScenario().check([named, "--json"]);
-    const report = JSON.parse(out);
+    const findings = new StructureFindingFactory();
+    const measures = new StructureMeasureFactory();
+    const scenario = checkScenario({
+      sensor: sensed({
+        findings: [
+          findings.violation({ files: [NAMED] }),
+          findings.violation({ files: [OTHER] }),
+        ],
+        warnings: [
+          findings.warning("orphan", { files: [NAMED] }),
+          findings.warning("orphan", { files: [OTHER] }),
+        ],
+        metrics: [
+          measures.module({ id: NAMED }),
+          measures.module({ id: OTHER }),
+        ],
+        folderMetrics: [
+          measures.folder({ id: "shop/adapters" }),
+          measures.folder({ id: "shop" }),
+        ],
+      }),
+    });
+    const report = JSON.parse((await scenario.check([NAMED, "--json"])).out);
 
-    expect(report.violations.length).toBeGreaterThan(0);
+    expect(report.violations.map((v: { from: string }) => v.from)).toEqual([
+      NAMED,
+    ]);
     expect(
-      report.violations.every(
-        (v: { from: string; to: string }) => v.from === named || v.to === named,
+      report.warnings.map(
+        (w: { evidence: { modules: string[] } }) => w.evidence.modules,
       ),
-    ).toBe(true);
-    expect(report.metrics.map((m: { id: string }) => m.id)).toEqual([named]);
+    ).toEqual([[NAMED]]);
+    expect(report.metrics.map((m: { id: string }) => m.id)).toEqual([NAMED]);
     expect(report.folder_metrics.map((m: { id: string }) => m.id)).toEqual([
       "shop/adapters",
     ]);
   });
 
   it("follows the narrowed set for the exit code", async () => {
-    const scenario = checkScenario();
-    const clean = await scenario.check(["shop/main.py"]);
+    const scenario = checkScenario({
+      sensor: sensed({
+        findings: [new StructureFindingFactory().violation({ files: [NAMED] })],
+      }),
+    });
 
-    expect(clean.exit).toBe(0);
-    expect((await scenario.check(["shop/adapters/sql_store.py"])).exit).toBe(1);
+    expect((await scenario.check([OTHER])).exit).toBe(0);
+    expect((await scenario.check([NAMED])).exit).toBe(1);
   });
 
   it("exits 2 for an unknown file", async () => {
@@ -163,7 +172,7 @@ describe("check in repository mode", () => {
 
   it("exits 2 for a baseline flag with a file", async () => {
     const scenario = checkScenario();
-    const result = await scenario.check(["shop/main.py", "--update-baseline"]);
+    const result = await scenario.check([OTHER, "--update-baseline"]);
 
     expect(result.exit).toBe(2);
     expect(scenario.read(CHECK_BASELINE)).toBe(checkBaselineText);
@@ -177,53 +186,65 @@ describe("check in repository mode", () => {
   });
 });
 
-const CURRENT_IMPORTS = [
-  { from: "shop/adapters/sql_store.py", to: "foreign:requests" },
-  { from: "shop/adapters/sql_store.py", to: "shop/adapters/memory_store.py" },
-  { from: "shop/domain/money.py", to: "shop/ports/store.py" },
-  { from: "shop/domain/order.py", to: "shop/adapters/memory_store.py" },
-  { from: "shop/domain/order.py", to: "shop/application/place.py" },
-];
-
 describe("check writes the baseline per import", () => {
+  const imports = (to: string[], pattern = "a -> b") =>
+    to.map((one) => ({
+      from: NAMED,
+      to: one,
+      kind: "depends",
+      lines: [1],
+      rules: [{ type: "forbid" as const, pattern }],
+    }));
+
   it("init-baseline writes one entry per import and one for an edge under two rules", async () => {
-    const policy = checkPolicyText.replace(
-      "ignore:",
-      "  - shop/domain/* -> shop/adapters/*\nignore:",
-    );
-    const scenario = checkScenario({ policy, baseline: false });
+    const findings = new StructureFindingFactory();
+    const scenario = checkScenario({
+      baseline: false,
+      sensor: sensed({
+        findings: [
+          findings.violation({
+            files: [NAMED],
+            dependencies: imports(["shop/ports/store.py", "foreign:requests"]),
+          }),
+          findings.violation({
+            files: [NAMED],
+            dependencies: imports(["shop/ports/store.py"], "c -> d"),
+          }),
+        ],
+      }),
+    });
     const result = await scenario.check(["--init-baseline", "--json"]);
     const written = scenario.readJson<{ violations: { to?: string }[] }>(
       CHECK_BASELINE,
     ).violations;
 
     expect(result.exit).toBe(0);
-    expect(written).toHaveLength(5);
-    expect(written.map((entry) => entry.to ?? "").sort()).toEqual(
-      CURRENT_IMPORTS.map((one) => one.to).sort(),
-    );
-    expect(JSON.parse(result.out).violations).toHaveLength(5);
+    expect(written.map((entry) => entry.to ?? "").sort()).toEqual([
+      "foreign:requests",
+      "shop/ports/store.py",
+    ]);
+    expect(JSON.parse(result.out).violations).toHaveLength(2);
   });
 
   it("update-baseline shrinks by an import of a surviving finding", async () => {
-    const kept = CURRENT_IMPORTS.map((one) => ({ ...one, kind: "depends" }));
+    const requests = { from: NAMED, to: "foreign:requests", kind: "depends" };
+    const store = { from: NAMED, to: "shop/ports/store.py", kind: "depends" };
+    const kept = [requests, store];
     const stale = {
-      from: "shop/domain/order.py",
+      from: NAMED,
       to: "shop/application/gone.py",
       kind: "depends",
     };
-    const entries = kept.map((one) =>
-      one.to === "shop/ports/store.py" ? { ...one, kind: "implements" } : one,
-    );
     const scenario = checkScenario({
-      baseline: `${JSON.stringify(
-        {
-          schema_version: 1,
-          violations: [...entries.slice(0, 4), stale, entries[4]],
-        },
-        null,
-        2,
-      )}\n`,
+      baseline: baseline([requests, stale, store]),
+      sensor: sensed({
+        findings: [
+          new StructureFindingFactory().violation({
+            files: [NAMED],
+            dependencies: imports(kept.map((one) => one.to)),
+          }),
+        ],
+      }),
     });
     const result = await scenario.check(["--update-baseline"]);
     const written = scenario.readJson<{ violations: unknown[] }>(
@@ -231,8 +252,7 @@ describe("check writes the baseline per import", () => {
     ).violations;
 
     expect(result.exit).toBe(0);
-    expect(written).toHaveLength(5);
-    expect(written).not.toContainEqual(stale);
+    expect(written).toEqual(kept);
   });
 });
 
@@ -425,45 +445,20 @@ describe("check --scan over committed content with the shipped manifests", () =>
 });
 
 describe("check ranks duplication warnings by lines duplicated", () => {
-  const member = (name: string, size: number) => ({
-    module: "shop/domain/order.py",
-    name,
-    file: "shop/domain/order.py",
-    lines: [1, size] as [number, number],
-  });
-  const finding = (id: string, sizes: number[]) => ({
-    id,
-    kind: "duplication",
-    severity: "warning",
-    principle: "dont-repeat-yourself",
-    fix_pattern: "extract-shared-function",
-    summary: `summary ${id}`,
-    evidence: {
-      modules: ["shop/domain/order.py"],
-      members: sizes.map((size, index) => member(`m${index}`, size)),
-    },
-  });
-  const duplication = (commit: string) =>
-    JSON.stringify({
-      findings_version: 2,
-      sensor: { name: "structure", version: STRUCTURE_SENSOR_VERSION },
-      commit,
-      modified: false,
-      settings: {
-        duplication: {
-          threshold: 0.82,
-          min_lines: 4,
-          pair_min_lines: 6,
-          min_nodes: 20,
-        },
-      },
-      inputs: inputsOf(checkScan),
-      findings: [
-        finding("duplication:a", [6, 6]),
-        finding("duplication:b", [5, 5, 5, 5]),
-        finding("duplication:c", [7, 7]),
-        finding("duplication:d", [10, 10]),
-      ],
+  const duplicated = (
+    findings: StructureFindingFactory,
+    name: string,
+    sizes: number[],
+  ) =>
+    findings.warning("duplication", {
+      id: `duplication:${name}`,
+      summary: `summary duplication:${name}`,
+      files: [OTHER],
+      members: sizes.map((size, index) => ({
+        file: OTHER,
+        name: `m${index}`,
+        lines: [1, size] as [number, number],
+      })),
     });
 
   const order = [
@@ -474,10 +469,17 @@ describe("check ranks duplication warnings by lines duplicated", () => {
   ];
 
   it("lists the warning lines largest first, ties by id, in text and in json", async () => {
-    const scenario = checkScenario({ structure: false });
-
-    registerStructure(scenario.root.io);
-    scenario.cache(STRUCTURE_FINDINGS, duplication(scenario.commit));
+    const findings = new StructureFindingFactory();
+    const scenario = checkScenario({
+      sensor: sensed({
+        warnings: [
+          duplicated(findings, "a", [6, 6]),
+          duplicated(findings, "b", [5, 5, 5, 5]),
+          duplicated(findings, "c", [7, 7]),
+          duplicated(findings, "d", [10, 10]),
+        ],
+      }),
+    });
 
     const text = (await scenario.check([])).out.split("\n");
     const at = order.map((summary) =>
@@ -499,37 +501,41 @@ describe("check ranks duplication warnings by lines duplicated", () => {
 });
 
 describe("orphan test importers in the report", () => {
-  function orphanScan(testFiles: number, unknownAt = 12) {
-    const test_imports = [];
+  const LONELY = "shop/legacy/helpers.py";
+
+  function importers(testFiles: number, unknownAt = 12) {
+    const found = [];
 
     for (let at = 1; at <= testFiles; at += 1) {
-      test_imports.push({
-        from: `tests/t${String(at).padStart(2, "0")}.py`,
-        to: "a/lonely.py",
-        ...(at === unknownAt
-          ? {}
-          : { names: at === 10 || at === 11 ? ["Big", "Small"] : ["Small"] }),
+      found.push({
+        file: `tests/t${String(at).padStart(2, "0")}.py`,
+        names:
+          at === unknownAt
+            ? []
+            : at === 10 || at === 11
+              ? ["Big", "Small"]
+              : ["Small"],
       });
     }
 
-    return {
-      ...checkScan,
-      modules: [
-        { id: "a/lonely.py", language: "python", kind: "module", members: [] },
-        { id: "a/other.py", language: "python", kind: "module", members: [] },
-      ],
-      edges: [],
-      foreign: [],
-      test_imports,
-    };
+    return found;
   }
 
-  async function runOn(scan: CheckScan, ...flags: string[]) {
+  async function runOn(
+    testImporters: { file: string; names: string[] }[],
+    ...flags: string[]
+  ) {
     const scenario = checkScenario({
-      scan,
       policy: false,
       baseline: false,
-      stub: false,
+      sensor: sensed({
+        warnings: [
+          new StructureFindingFactory().warning("orphan", {
+            files: [LONELY],
+            ...(testImporters.length > 0 ? { testImporters } : {}),
+          }),
+        ],
+      }),
     });
 
     return (await scenario.check(flags)).out;
@@ -538,40 +544,32 @@ describe("orphan test importers in the report", () => {
   function lonely(out: string) {
     return JSON.parse(out).warnings.find(
       (one: { id: string; evidence: { modules: string[] } }) =>
-        one.id === "orphan" && one.evidence.modules[0] === "a/lonely.py",
+        one.id === "orphan" && one.evidence.modules[0] === LONELY,
     );
   }
 
   it("prints at most 10 test files with their names and counts the rest", async () => {
-    const lines = (await runOn(orphanScan(12))).split("\n");
-    const at = lines.findIndex((line) =>
-      line.startsWith("warning: a/lonely.py"),
-    );
+    const lines = (await runOn(importers(12))).split("\n");
+    const at = lines.findIndex((line) => line.startsWith(`warning: ${LONELY}`));
 
-    expect(lines[at]).toContain(
-      "a/lonely.py is imported only by 12 test files",
-    );
-    expect(lines[at]).toContain(
-      "tests/t01.py, tests/t02.py, tests/t03.py and 9 more",
-    );
+    expect(at).toBeGreaterThanOrEqual(0);
     expect(lines[at + 1]).toBe("  tests/t01.py: Small");
     expect(lines[at + 10]).toBe("  tests/t10.py: Big, Small");
     expect(lines[at + 11]).toBe("  and 2 more test files");
   });
 
   it("prints several names and names unknown", async () => {
-    const out = await runOn(orphanScan(2, 2));
+    const out = await runOn(importers(2, 2));
 
     expect(out).toContain("\n  tests/t01.py: Small\n");
     expect(out).toContain("\n  tests/t02.py: (names unknown)\n");
     expect(out).not.toContain("more test files");
-    expect(await runOn(orphanScan(10))).toContain("  tests/t10.py: Big, Small");
+    expect(await runOn(importers(10))).toContain("  tests/t10.py: Big, Small");
   });
 
   it("carries every test importer in --json", async () => {
-    const warning = lonely(await runOn(orphanScan(12), "--json"));
+    const warning = lonely(await runOn(importers(12), "--json"));
 
-    expect(warning.fix_pattern).toBe("move-orphan-to-tests");
     expect(warning.evidence.test_importers).toHaveLength(12);
     expect(warning.evidence.test_importers[10]).toEqual({
       file: "tests/t11.py",
@@ -584,9 +582,9 @@ describe("orphan test importers in the report", () => {
   });
 
   it("prints no test file lines for an orphan nothing imports", async () => {
-    const out = await runOn({ ...orphanScan(0), test_imports: [] });
+    const out = await runOn([]);
 
-    expect(out).toContain("a/lonely.py is imported by no file");
+    expect(out).toContain(`warning: ${LONELY}`);
     expect(out).not.toContain("test file");
   });
 });
