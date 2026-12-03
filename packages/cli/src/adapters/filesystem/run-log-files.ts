@@ -13,6 +13,7 @@ import {
 import type { Io } from "../../cli.js";
 import { askedBy, type RunRecord } from "../../run-log.js";
 import { ensureCacheIgnore } from "./cache-ignore.js";
+import { FilesystemFailure } from "./filesystem-failure.js";
 import { runDocumentOf } from "./run-record-translator.js";
 
 const RUN_LOG_FOLDER = [RepositoryRoot.FOLDER, "cache", "log"];
@@ -31,7 +32,11 @@ export function placeRunLog(io: Io, root: string, record: RunRecord): string {
 
   try {
     existing = io.readDir(directory).map((entry) => entry.name);
-  } catch {
+  } catch (error) {
+    if (!FilesystemFailure.of(error).isAbsentPath()) {
+      throw error;
+    }
+
     existing = [];
   }
 

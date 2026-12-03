@@ -1,4 +1,3 @@
-import type { PolicyRule } from "../../../domain/analysis/policy-rule.value-object.js";
 import type { ConfigurationPorts } from "../../../domain/configuration/configuration-ports.port.js";
 import { GapNotes } from "../../../domain/configuration/gap-notes.value-object.js";
 import { PolicyCoverage } from "../../../domain/configuration/policy-coverage.value-object.js";
@@ -38,14 +37,6 @@ export class ReadSetupUseCase implements ReadSetup {
 
   private translated(scanLine: string): string | null {
     return SetupProgress.of(this.ports.json.parse(scanLine)).line();
-  }
-
-  private policyRules(root: RepositoryRoot): readonly PolicyRule[] | null {
-    try {
-      return this.ports.policy.rules(root);
-    } catch {
-      return null;
-    }
   }
 
   private publishedValues(
@@ -153,7 +144,7 @@ export class ReadSetupUseCase implements ReadSetup {
       tools: assembled.tools,
       fixes: SurveyFixes.of(ports.reads.diagnose(root)).offered(checks),
       suites,
-      policy: PolicyCoverage.of(this.policyRules(root), scans).survey(
+      policy: PolicyCoverage.of(ports.policy.rules(root), scans).survey(
         policyPresent,
       ),
     };

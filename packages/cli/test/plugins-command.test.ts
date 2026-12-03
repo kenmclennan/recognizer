@@ -298,15 +298,16 @@ describe("recognizer plugins", () => {
     expect(code).toBe(2);
   });
 
-  it("shows - throughout when the config cannot be read", async () => {
+  it("shows - throughout and reports the config when it cannot be read", async () => {
     const { bin, repo } = installed();
 
     mkdirSync(join(repo, ".recognizer"));
     writeFileSync(join(repo, ".recognizer", "config.yaml"), "sensors: [");
 
-    const { code, out } = await plugins([bin], [repo]);
+    const { code, out, err } = await plugins([bin], [repo]);
 
-    expect(code).toBe(0);
+    expect(code).toBe(1);
+    expect(err).toContain("the config could not be read: ");
     expect(out).not.toContain("registered");
     expect(out).not.toContain("scanner for");
   });

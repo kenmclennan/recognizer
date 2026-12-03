@@ -148,15 +148,9 @@ export class ApplySetupUseCase implements ApplySetup {
         return finish(false, null);
       }
 
-      let doctor: SetupDoctorReport | null = null;
-
       onEvent({ event: "doctor", state: "running" });
 
-      try {
-        doctor = ports.reads.diagnose(root);
-      } catch {
-        doctor = null;
-      }
+      const doctor = ports.reads.diagnose(root);
 
       onEvent({ event: "doctor", state: "done" });
 

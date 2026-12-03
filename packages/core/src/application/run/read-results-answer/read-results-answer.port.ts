@@ -38,6 +38,7 @@ export interface ResultsAnswer {
   selections: SelectionStandings;
   refusals: Record<string, SensorRefusal>;
   lastRun: string | null;
+  baselineProblem: string | null;
 }
 
 export interface ResultsRequest {

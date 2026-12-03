@@ -59,8 +59,6 @@ export class PlanWorkUseCase implements PlanWork {
       return work === undefined
         ? null
         : { unit: work.unit, to_perform: work.to_perform };
-    } catch {
-      return null;
     } finally {
       files.remove();
     }

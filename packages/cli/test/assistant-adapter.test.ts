@@ -90,7 +90,7 @@ describe("assistant adapter", () => {
     expect(failed?.subtype).toBe("error_max_budget_usd");
     expect(failed?.structured).toBeNull();
     expect(parseStreamLine(good.slice(0, 40))).toEqual({
-      progress: [],
+      progress: [good.slice(0, 40)],
       answer: null,
     });
     expect(parseStreamLine("")).toEqual({ progress: [], answer: null });

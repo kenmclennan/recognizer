@@ -489,13 +489,15 @@ describe("setup survey policy", () => {
     return survey.policy.uncovered;
   }
 
-  it("policy reports folders no part covers", async () => {
+  it("policy reports folders no part covers and refuses a policy it cannot read", async () => {
     expect(await uncovered("entry:\n  - server/**\n")).toEqual([".", "web"]);
     expect(
       await uncovered("entry:\n  - server/**\nignore:\n  - web/**\n"),
     ).toEqual(["."]);
     expect(await uncovered(null)).toEqual([]);
-    expect(await uncovered("forbid: nonsense\n")).toEqual([]);
+    await expect(uncovered("forbid: nonsense\n")).rejects.toThrow(
+      "forbid: must be a list",
+    );
   });
 
   it("a null scan gives no uncovered folders", async () => {

@@ -191,7 +191,7 @@ describe("readResultsAnswer", () => {
     expect(held?.visible).toEqual([]);
   });
 
-  it("accepts nothing when the baseline is absent or its read throws", () => {
+  it("accepts nothing when the baseline is absent or its read throws, and names the read's problem", () => {
     const { findings, baselines, ports } = world();
 
     hold(findings, "lint");
@@ -204,8 +204,8 @@ describe("readResultsAnswer", () => {
     ]);
     baselines.unreadable = new Error("the baseline does not parse");
 
-    const unreadable = new ReadResultsAnswerUseCase(ports).answer(request())
-      .plugins.lint;
+    const answer = new ReadResultsAnswerUseCase(ports).answer(request());
+    const unreadable = answer.plugins.lint;
 
     for (const held of [absent, unreadable]) {
       expect(held?.shown?.map((one) => one.id)).toEqual([
@@ -213,6 +213,8 @@ describe("readResultsAnswer", () => {
       ]);
       expect(held?.visible).toEqual(held?.shown);
     }
+
+    expect(answer.baselineProblem).toBe("the baseline does not parse");
   });
 
   it("names an unreadable document's problem, leaves it out of the document order and answers the readable one", () => {
@@ -263,7 +265,7 @@ describe("readResultsAnswer", () => {
     );
   });
 
-  it("answers a registered sensor's refusal and none when the sensor listing fails", () => {
+  it("answers a registered sensor's refusal and passes on a failed sensor listing", () => {
     const { runLog, catalog, ports } = world();
 
     catalog.named = ["crap"];
@@ -290,9 +292,9 @@ describe("readResultsAnswer", () => {
 
     catalog.failReads = true;
 
-    expect(
-      new ReadResultsAnswerUseCase(ports).answer(request()).refusals,
-    ).toEqual({});
+    expect(() =>
+      new ReadResultsAnswerUseCase(ports).answer(request()),
+    ).toThrow();
   });
 
   it("answers the newest finished scan record as the last run and null for an empty run log", () => {

@@ -22,6 +22,7 @@ export interface RegistrationFile {
   readonly fileName: string;
   readonly text: string;
   readonly modified: number | null;
+  readonly failure?: string;
 }
 
 export interface UnreadableRegistration {
@@ -177,6 +178,15 @@ export class RegistrationFiles {
     const readable: Candidate[] = [];
 
     for (const file of this.files) {
+      if (file.failure !== undefined) {
+        unreadable.push({
+          path: file.path,
+          reason: `it could not be read: ${file.failure}`,
+        });
+
+        continue;
+      }
+
       const parsed = Registration.read(file.fileName, file.text, this.parse);
 
       if (parsed.ok) {

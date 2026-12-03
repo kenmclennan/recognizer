@@ -1,11 +1,7 @@
 export const SHOW_PRIVATE_KEY = "recognizer.show-private";
 
 export function loadShowPrivate(storage: Pick<Storage, "getItem">): boolean {
-  try {
-    return storage.getItem(SHOW_PRIVATE_KEY) === "true";
-  } catch {
-    return false;
-  }
+  return storage.getItem(SHOW_PRIVATE_KEY) === "true";
 }
 
 export function saveShowPrivate(

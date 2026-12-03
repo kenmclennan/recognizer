@@ -75,12 +75,16 @@ export interface StreamFacts {
 }
 
 export function parseStreamLine(line: string): StreamFacts {
+  if (line.trim() === "") {
+    return { progress: [], answer: null };
+  }
+
   let value: Record<string, unknown> | null;
 
   try {
     value = record(JSON.parse(line));
   } catch {
-    return { progress: [], answer: null };
+    return { progress: [line], answer: null };
   }
 
   if (value?.type === "assistant") {

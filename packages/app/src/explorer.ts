@@ -2968,12 +2968,16 @@ export function showExplorer(
       scanConfigProblem = read.configProblem;
       scanRegisteredSensors = read.registeredSensors;
       scanDescriberRegistered = read.describerRegistered;
-    } catch {
+    } catch (error) {
       scanConfig = null;
       scanConfigBroken = false;
       scanConfigProblem = null;
       scanRegisteredSensors = [];
       scanDescriberRegistered = false;
+      post({
+        kind: "error",
+        text: `Could not read the scan configuration: ${String(error)}`,
+      });
     }
 
     try {

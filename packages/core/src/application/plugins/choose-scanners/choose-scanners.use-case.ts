@@ -42,12 +42,8 @@ export class ChooseScannersUseCase implements ChooseScanners {
   }
 
   private namedScanners(root: RepositoryRoot): Record<string, string> | null {
-    try {
-      return this.ports.config.setupDocument(root).present
-        ? this.ports.config.scannerSetup(root).scanners
-        : null;
-    } catch {
-      return null;
-    }
+    return this.ports.config.setupDocument(root).present
+      ? this.ports.config.scannerSetup(root).scanners
+      : null;
   }
 }

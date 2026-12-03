@@ -169,7 +169,11 @@ export function appendedLines(
 
   try {
     bytes = io.readBytes(path);
-  } catch {
+  } catch (error) {
+    if (!FilesystemFailure.of(error).isAbsentPath()) {
+      throw error;
+    }
+
     return { lines: [], offset };
   }
 
