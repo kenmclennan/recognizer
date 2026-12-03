@@ -41,6 +41,34 @@ describe("the structure finding factory", () => {
     expect(violation.id).toContain("shop/main.py");
   });
 
+  it("builds a violation of the import it is given under the rule it is given", () => {
+    const violation = new StructureFindingFactory().forbiddenImport(
+      "app/orders/place.py",
+      "app/billing/invoice.py",
+      "app/orders/** -> app/billing/**",
+    );
+
+    expect(violation.files).toEqual(["app/orders/place.py"]);
+    expect(violation.dependencies).toEqual([
+      expect.objectContaining({
+        from: "app/orders/place.py",
+        to: "app/billing/invoice.py",
+        rules: [{ type: "forbid", pattern: "app/orders/** -> app/billing/**" }],
+      }),
+    ]);
+  });
+
+  it("forbids exactly the import it is given when no rule is given", () => {
+    const violation = new StructureFindingFactory().forbiddenImport(
+      "shop/main.py",
+      "shop/db.py",
+    );
+
+    expect(violation.dependencies?.[0]?.rules).toEqual([
+      { type: "forbid", pattern: "shop/main.py -> shop/db.py" },
+    ]);
+  });
+
   it("cites the principle a violation is given", () => {
     const violation = new StructureFindingFactory().violation({
       principle: "dependency-inversion-principle",

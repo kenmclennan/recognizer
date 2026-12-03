@@ -23,9 +23,24 @@ export class StructureFindingFactory {
   violation(overrides: Partial<FindingFields> = {}): Finding {
     const number = this.next();
     const from = overrides.files?.[0] ?? `src/module_${number}.py`;
-    const to = `src/forbidden_${number}.py`;
-    const pattern = `${from} -> ${to}`;
 
+    return this.forbidden(from, `src/forbidden_${number}.py`, overrides);
+  }
+
+  forbiddenImport(
+    from: string,
+    to: string,
+    pattern = `${from} -> ${to}`,
+  ): Finding {
+    return this.forbidden(from, to, {}, pattern);
+  }
+
+  private forbidden(
+    from: string,
+    to: string,
+    overrides: Partial<FindingFields>,
+    pattern = `${from} -> ${to}`,
+  ): Finding {
     return Finding.stored({
       id: `rule-violation:forbid ${pattern}:${from}`,
       kind: "rule-violation",
