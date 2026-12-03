@@ -4,9 +4,11 @@ import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { validateOverlay } from "recognizer";
 import {
+  installedScannerPlugins,
   sensorFindingsDocument,
   validateFindings,
 } from "recognizer/sensor-library";
+import { ScannerGrammars } from "./domain/scanner-grammars.value-object.js";
 import {
   manifestText,
   NAME,
@@ -218,7 +220,11 @@ async function main(args: string[]): Promise<number> {
   }
 
   if (verb === "check") {
-    process.stdout.write(`${JSON.stringify({ gaps: [], notes: [] })}\n`);
+    const gaps = [...installedScannerPlugins()]
+      .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+      .flatMap((scanner) => new ScannerGrammars(scanner).gaps());
+
+    process.stdout.write(`${JSON.stringify({ gaps, notes: [] })}\n`);
 
     return 0;
   }

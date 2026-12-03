@@ -9,9 +9,7 @@ import { installedScanners } from "./adapters/plugins/installed-scanners.js";
 import { nodeIo } from "./cli.js";
 
 export { sensorFindingsDocument } from "./adapters/filesystem/findings-translator.js";
-export { loadParsers } from "./adapters/filesystem/parsing-adapter.js";
 export { SourceFilesAdapter } from "./adapters/filesystem/source-files-adapter.js";
-export { GrammarRulesAdapter } from "./adapters/plugins/grammar-rules-adapter.js";
 export { PublishedLanguagesAdapter } from "./adapters/plugins/published-languages-adapter.js";
 export { DigestAdapter } from "./adapters/system/digest-adapter.js";
 export { nodeIo } from "./cli.js";

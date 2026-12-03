@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { Language, Parser } from "web-tree-sitter";
-import { GRAMMAR_DIRECTORY } from "../src/adapters/filesystem/parsing-adapter.js";
+import { GRAMMAR_DIRECTORY } from "../../sensor-structure/src/adapters/parsing-adapter.js";
 import { REPO } from "./helpers.js";
 
 interface Grammar {

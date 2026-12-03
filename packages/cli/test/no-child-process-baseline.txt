@@ -1,4 +1,3 @@
-packages/cli/test/analysis-ports.ts
 packages/cli/test/app-holds-view-state.test.ts
 packages/cli/test/app-no-plan-logic.test.ts
 packages/cli/test/app-no-scan-logic.test.ts

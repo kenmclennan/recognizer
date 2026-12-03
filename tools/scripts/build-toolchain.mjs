@@ -43,22 +43,9 @@ export function writeCommandLinks(folder) {
   }
 }
 
-const SOURCE_GRAMMARS = [
-  "python",
-  "typescript",
-  "tsx",
-  "kotlin",
-  "rust",
-  "csharp",
-];
-
 export function archiveEntries(closurePaths) {
   return [
     ...OWN_PACKAGES.map((name) => `node_modules/${name}/package.json`),
-    ...SOURCE_GRAMMARS.map(
-      (name) => `node_modules/recognizer/grammars/${name}.wasm`,
-    ),
-    "node_modules/recognizer/grammars/PROVENANCE.json",
     ...closurePaths.map((path) => `${path}/package.json`),
     ...COMMAND_LINKS.map(([name]) => `${COMMANDS_FOLDER}/${name}`),
     "THIRD-PARTY-NOTICES.md",

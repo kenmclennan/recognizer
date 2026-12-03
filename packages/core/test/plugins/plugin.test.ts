@@ -146,30 +146,6 @@ describe("Plugin", () => {
     );
   });
 
-  it("names_a_grammar_with_no_vocabulary_and_one_with_no_fields", () => {
-    const manifest = {
-      ...scanner(),
-      languages: [
-        {
-          grammars: [
-            { name: "alpha" },
-            { name: "beta", vocabulary: {} },
-            { name: "gamma", vocabulary: { fields: {} } },
-          ],
-        },
-      ],
-    } as unknown as Manifest;
-    const problems = new Plugin(manifest).grammarProblems();
-
-    expect(problems).toHaveLength(2);
-    expect(problems[0]).toBe(
-      "grammar alpha publishes no vocabulary, so its comments and literals enter fingerprints and no function shape is trivial",
-    );
-    expect(problems[1]).toBe(
-      "grammar beta publishes no fields declaration, so it is unknown whether a function can be named or operator-based complexity counted",
-    );
-  });
-
   it("reports_limit_problems", () => {
     const expectOne = (manifest: Manifest, message: string) => {
       const problems = new Plugin(manifest).limitProblems();
@@ -266,7 +242,6 @@ describe("Plugin", () => {
     const manifest = new Plugin(sensor());
 
     expect(manifest.sentenceProblems()).toEqual([]);
-    expect(manifest.grammarProblems()).toEqual([]);
     expect(manifest.limitProblems()).toEqual([]);
     expect(manifest.placeholderProblems()).toEqual([]);
     expect(manifest.namingProblem(SENSE)).toBeNull();

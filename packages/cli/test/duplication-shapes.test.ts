@@ -15,10 +15,7 @@ import {
   Vocabulary,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import {
-  GRAMMAR_DIRECTORY,
-  loadParsers,
-} from "../src/adapters/filesystem/parsing-adapter.js";
+import { ParsingAdapter } from "../../sensor-structure/src/adapters/parsing-adapter.js";
 import { DigestAdapter } from "../src/adapters/system/digest-adapter.js";
 import { analysisPortsOf, sayOf } from "./analysis-ports.js";
 import {
@@ -49,7 +46,7 @@ const SHAPES: [string, "constructor" | "accessor" | null][] = [
 ];
 
 async function csharp(source: string) {
-  const parsers = await loadParsers(["csharp"], GRAMMAR_DIRECTORY);
+  const parsers = await new ParsingAdapter().loadParsers(["csharp"]);
   const tree = parsers.get("csharp")?.parse(source);
   const found = new FunctionSearch(ruleNamed("csharp")).in(
     tree?.rootNode as never,
@@ -108,7 +105,7 @@ const LANGUAGE_SHAPES: [string, string, "constructor" | "accessor" | null][] = [
 describe("the shapes of the Python, TypeScript, Rust and Kotlin grammars", () => {
   for (const [language, source, shape] of LANGUAGE_SHAPES) {
     it(`classifies ${language} ${JSON.stringify(source)} as ${shape ?? "neither shape"}`, async () => {
-      const parsers = await loadParsers([language], GRAMMAR_DIRECTORY);
+      const parsers = await new ParsingAdapter().loadParsers([language]);
       const tree = parsers.get(language)?.parse(source);
       const found = new FunctionSearch(ruleNamed(language)).in(
         tree?.rootNode as never,

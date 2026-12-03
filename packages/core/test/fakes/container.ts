@@ -30,10 +30,8 @@ import { FakeDocumentValidators } from "./fake-document-validators.js";
 import { FakeFindingsRepository } from "./fake-findings-repository.js";
 import { FakeForge } from "./fake-forge.js";
 import { FakeGit } from "./fake-git.js";
-import { FakeGrammarRules } from "./fake-grammar-rules.js";
 import { FakeKeyOwners } from "./fake-key-owners.js";
 import { FakeKeyedText } from "./fake-keyed-text.js";
-import { FakeParsing } from "./fake-parsing.js";
 import { FakePluginCommands } from "./fake-plugin-commands.js";
 import { FakePluginManifests } from "./fake-plugin-manifests.js";
 import { FakePluginPrograms } from "./fake-plugin-programs.js";
@@ -108,8 +106,6 @@ export interface Fakes {
   processStarts: FakeProcessStarts;
   source: FakeSourceFiles;
   digest: FakeDigest;
-  parsing: FakeParsing;
-  grammarRules: FakeGrammarRules;
   languages: FakePublishedLanguages;
   testReports: FakeTestReports;
   changes: FakeChanges;
@@ -202,8 +198,6 @@ export function createFakes(commit: string | null = "c0ffee"): Fakes {
     processStarts: new FakeProcessStarts(),
     source,
     digest,
-    parsing: new FakeParsing(),
-    grammarRules: new FakeGrammarRules(),
     languages,
     testReports,
     changes: new FakeChanges(),

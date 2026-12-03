@@ -34,10 +34,6 @@ export class ProblemTitle {
       `The ${display(name)} scanner's output is invalid`,
     "plugin-tests-report": (name, display) =>
       `The ${display(name)} scanner cannot report its tests`,
-    "plugin-grammar-vocabulary": (name, display) =>
-      `The ${display(name)} scanner publishes a grammar with no vocabulary`,
-    "plugin-grammar-fields": (name, display) =>
-      `The ${display(name)} scanner publishes a grammar with no fields declaration`,
     "plugin-settings": (name) => `A ${name} setting is wrong`,
     "describer-gap": (name) => `The ${name} describer is not ready`,
     "unregistered-plugin": (name) => `The ${name} plugin is not registered`,

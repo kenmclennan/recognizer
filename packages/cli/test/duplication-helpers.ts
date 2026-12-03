@@ -1,10 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import type { GrammarRule, Repository } from "@recognizer/core";
-import {
-  GRAMMAR_DIRECTORY,
-  loadParsers,
-} from "../src/adapters/filesystem/parsing-adapter.js";
+import { ParsingAdapter } from "../../sensor-structure/src/adapters/parsing-adapter.js";
 import { REPO } from "./helpers.js";
 import { repositoryFrom } from "./repository-from.js";
 import { type Fake, fakeIo, ROOT } from "./scan-helpers.js";
@@ -114,10 +111,14 @@ export function measuredSources(texts: Record<string, string>): Measured {
 }
 
 export async function allParsers() {
-  return loadParsers(
-    ["python", "typescript", "tsx", "kotlin", "rust", "csharp"],
-    GRAMMAR_DIRECTORY,
-  );
+  return new ParsingAdapter().loadParsers([
+    "python",
+    "typescript",
+    "tsx",
+    "kotlin",
+    "rust",
+    "csharp",
+  ]);
 }
 
 export { ROOT };

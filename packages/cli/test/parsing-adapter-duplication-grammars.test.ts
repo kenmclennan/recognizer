@@ -2,10 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Grammar, SyntaxNode } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import {
-  GRAMMAR_DIRECTORY,
-  loadParsers,
-} from "../src/adapters/filesystem/parsing-adapter.js";
+import { ParsingAdapter } from "../../sensor-structure/src/adapters/parsing-adapter.js";
 import { EQUIVALENCE, readJson } from "./duplication-helpers.js";
 import { REPO } from "./helpers.js";
 
@@ -45,7 +42,7 @@ describe("the vendored grammars", () => {
       const expected = readJson<Histogram>(
         `${EQUIVALENCE}/histogram.${grammar}.json`,
       );
-      const parsers = await loadParsers([grammar], GRAMMAR_DIRECTORY);
+      const parsers = await new ParsingAdapter().loadParsers([grammar]);
       const tree = parsers
         .get(grammar)
         ?.parse(readFileSync(join(REPO, expected.file), "utf8"));

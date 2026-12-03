@@ -5,7 +5,6 @@ import type {
   InstalledMetric,
   InstalledSensorEntry,
 } from "./installed-sensors.value-object.js";
-import { ManifestGrammars } from "./manifest-grammars.value-object.js";
 import { PlaceholderKey } from "./placeholder-key.value-object.js";
 import { PlaceholderSet } from "./placeholder-set.value-object.js";
 import type { PluginEvents } from "./plugin-events.value-object.js";
@@ -116,25 +115,6 @@ export class Plugin {
         .problems(this.manifest.protocol)
         .map((text) => `${entry.kind}: ${text}`),
     );
-  }
-
-  grammarProblems(): string[] {
-    const grammars = new ManifestGrammars(this.manifest);
-    const missing = grammars.withoutVocabulary();
-    const fieldless = grammars.withoutFields();
-
-    return [
-      ...(missing.length === 0
-        ? []
-        : [
-            `grammar ${missing.join(", ")} publishes no vocabulary, so its comments and literals enter fingerprints and no function shape is trivial`,
-          ]),
-      ...(fieldless.length === 0
-        ? []
-        : [
-            `grammar ${fieldless.join(", ")} publishes no fields declaration, so it is unknown whether a function can be named or operator-based complexity counted`,
-          ]),
-    ];
   }
 
   limitProblems(): string[] {

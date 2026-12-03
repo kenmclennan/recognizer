@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
@@ -186,7 +186,12 @@ describe("behaviour tests go through the CLI's root", () => {
       testDirectory: TEST_DIRECTORY,
       baseline,
       exceptions: EXCEPTIONS,
-      stems: adapterStems(join(REPO, "packages/cli/src/adapters")),
+      stems: new Set([
+        ...adapterStems(join(REPO, "packages/cli/src/adapters")),
+        ...readdirSync(
+          join(REPO, "packages/sensor-structure/src/adapters"),
+        ).map((name) => name.replace(/\.ts$/, "")),
+      ]),
     });
 
     expect(real.unlisted).toEqual([]);

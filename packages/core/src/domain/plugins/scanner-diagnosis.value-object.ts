@@ -2,7 +2,6 @@ import {
   CASK_UPGRADE,
   type InstalledPlugin,
 } from "./installed-plugin.entity.js";
-import { ManifestGrammars } from "./manifest-grammars.value-object.js";
 import type { PluginFacts } from "./plugin-manifest.value-object.js";
 import { ScanSchemaVersion } from "./scan-schema-version.value-object.js";
 import { ScannerClaims } from "./scanner-claims.value-object.js";
@@ -123,28 +122,6 @@ export class ScannerDiagnosis {
           "plugin-scan-schema",
           line,
           scanner.schema === "newer" ? new ProblemFix(CASK_UPGRADE) : reinstall,
-        ),
-      );
-    }
-
-    const grammars = new ManifestGrammars(scanner.manifest);
-
-    if (grammars.withoutVocabulary().length > 0) {
-      found.push(
-        owner.problem(
-          "plugin-grammar-vocabulary",
-          grammars.vocabularyMessage(program),
-          reinstall,
-        ),
-      );
-    }
-
-    if (grammars.withoutFields().length > 0) {
-      found.push(
-        owner.problem(
-          "plugin-grammar-fields",
-          grammars.fieldsMessage(program),
-          reinstall,
         ),
       );
     }

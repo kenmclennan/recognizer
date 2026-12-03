@@ -13,14 +13,14 @@ import {
 import {
   DigestAdapter,
   duplicatedLines,
-  GrammarRulesAdapter,
   installedScannerPlugins,
-  loadParsers,
   loadStructureInputs,
   nodeIo,
   PublishedLanguagesAdapter,
   SourceFilesAdapter,
 } from "recognizer/sensor-library";
+import { GrammarRulesAdapter } from "./adapters/grammar-rules-adapter.js";
+import { ParsingAdapter } from "./adapters/parsing-adapter.js";
 import { NAME } from "./manifest.js";
 import { type OverlayValues, overlayInputs, overlayValues } from "./overlay.js";
 import type { SensorSettings } from "./settings.js";
@@ -53,7 +53,7 @@ export async function measure(
       }),
     ),
   ];
-  const parsers = await loadParsers(wanted);
+  const parsers = await new ParsingAdapter().loadParsers(wanted);
   const measured = new StructureMeasuringService({
     findings: {
       readUnitCache: () => ({ cache: UnitCache.empty(), problem: null }),

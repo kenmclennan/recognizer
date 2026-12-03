@@ -1,3 +1,5 @@
+import type { Grammar } from "./grammar-rule.value-object.js";
+
 export interface SyntaxPoint {
   readonly row: number;
 }
@@ -28,3 +30,5 @@ export interface SyntaxTree {
 export interface SyntaxParser {
   parse(source: string): SyntaxTree | null;
 }
+
+export type Parsers = ReadonlyMap<Grammar, SyntaxParser>;

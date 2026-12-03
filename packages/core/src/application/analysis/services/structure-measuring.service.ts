@@ -2,9 +2,9 @@ import { ComplexityLimit } from "../../../domain/analysis/complexity/complexity-
 import { ComplexityScope } from "../../../domain/analysis/complexity/complexity-scope.value-object.js";
 import type { Digest } from "../../../domain/analysis/digest.port.js";
 import type { GrammarRule } from "../../../domain/analysis/duplication/grammar-rule.value-object.js";
+import type { Parsers } from "../../../domain/analysis/duplication/syntax.port.js";
 import type { FindingsRepository } from "../../../domain/analysis/findings.repository.js";
 import { LanguageBehaviour } from "../../../domain/analysis/language-behaviour.value-object.js";
-import type { Parsers } from "../../../domain/analysis/parsing.port.js";
 import type { PolicyRule } from "../../../domain/analysis/policy-rule.value-object.js";
 import type { PublishedLanguages } from "../../../domain/analysis/published-languages.port.js";
 import { ScannedCommit } from "../../../domain/analysis/scanned-commit.value-object.js";

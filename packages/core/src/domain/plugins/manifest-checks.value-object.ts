@@ -33,7 +33,6 @@ export class ManifestChecks {
       this.sentences(),
       this.placeholders(),
       this.limits(),
-      this.grammars(),
     ];
   }
 
@@ -148,10 +147,6 @@ export class ManifestChecks {
 
   limits(): PluginCheckResult {
     return this.judged("limits", (entity) => entity.limitProblems());
-  }
-
-  grammars(): PluginCheckResult {
-    return this.judged("grammars", (entity) => entity.grammarProblems());
   }
 
   private judged(

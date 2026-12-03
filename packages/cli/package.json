@@ -4,9 +4,7 @@
   "private": true,
   "files": [
     "dist",
-    "!dist/.tsbuildinfo",
-    "grammars/*.wasm",
-    "grammars/PROVENANCE.json"
+    "!dist/.tsbuildinfo"
   ],
   "type": "module",
   "bin": {
@@ -37,7 +35,6 @@
   "dependencies": {
     "@recognizer/core": "*",
     "ajv": "^8.20.0",
-    "web-tree-sitter": "0.25.10",
     "yaml": "^2.9.1"
   },
   "license": "MIT",

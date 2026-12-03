@@ -73,7 +73,7 @@ const KINDS = {
 
 const VENDORED_FILES = [
   "node_modules/recognizer/dist/sensor-library.js",
-  "node_modules/recognizer/grammars/PROVENANCE.json",
+  "node_modules/recognizer-sense-structure/grammars/PROVENANCE.json",
   "node_modules/@recognizer/core/dist/src/index.js",
 ];
 

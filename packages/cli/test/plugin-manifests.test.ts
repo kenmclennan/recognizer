@@ -104,7 +104,9 @@ describe("the installed manifests equal the sources they transcribe", () => {
         grammars: { name: string; function_types: string[] }[];
       }[]
     ).flatMap((language) => language.grammars);
-    const provenance = json("packages/cli/grammars/PROVENANCE.json") as {
+    const provenance = json(
+      "packages/sensor-structure/grammars/PROVENANCE.json",
+    ) as {
       grammars: Record<string, unknown>;
     };
 
