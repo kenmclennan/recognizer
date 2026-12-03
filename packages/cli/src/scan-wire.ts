@@ -36,11 +36,7 @@ export function fileLine(event: ScanEvent): string | null {
     case "start":
       return startLine(event.phase, event.name);
     case "plugin":
-      return pluginLine(
-        event.phase,
-        event.name,
-        event.data as unknown as PluginEvent,
-      );
+      return pluginLine(event.phase, event.name, event.data);
     case "entry":
       return entryLine(event.phase, event.entry as EventEntry);
     case "projection":

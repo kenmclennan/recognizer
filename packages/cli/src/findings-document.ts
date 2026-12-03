@@ -10,7 +10,7 @@ export function validateFindings(
   value: unknown,
   expected: ExpectedSensor = {},
 ): FindingsDocument {
-  if (!validate(value)) {
+  if (!validate<FindingsDocument>(value)) {
     const first = validate.errors?.[0];
 
     throw new Error(
@@ -20,7 +20,7 @@ export function validateFindings(
     );
   }
 
-  const document = value as unknown as FindingsDocument;
+  const document = value;
   const seen = new Set<string>();
 
   for (const finding of document.findings) {

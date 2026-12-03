@@ -1162,8 +1162,6 @@ packages/cli/src/views-command.ts: runShow
 packages/cli/src/views-command.ts: runViews
 packages/cli/src/views-command.ts: text
 packages/cli/src/views-command.ts: usageError
-packages/cli/src/visualisation-container.ts: guarded
-packages/cli/src/visualisation-container.ts: visualisationFor
 packages/cli/src/window-commands.ts: askApp
 packages/cli/src/window-commands.ts: failure
 packages/cli/src/window-commands.ts: parse
@@ -1192,7 +1190,6 @@ packages/core/src/application/compose.ts: scanSync
 packages/core/src/application/compose.ts: setupReadsOver
 packages/core/src/application/compose.ts: syncPhasesOver
 packages/core/src/application/compose.ts: visualisationFresh
-packages/core/src/application/compose.ts: visualisationOver
 packages/core/src/domain/folder.ts: parentPath
 packages/core/src/domain/function-length.ts: bodyLength
 packages/core/src/domain/function-length.ts: functionLength

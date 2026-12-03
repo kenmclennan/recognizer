@@ -111,9 +111,6 @@ packages/cli/src/serve/stop-by-repository.ts: new ActiveRunAdapter
 packages/cli/src/serve/watch.ts: new ActiveRunAdapter
 packages/cli/src/setup-command.ts: new RunLogAdapter
 packages/cli/src/setup-command.ts: new ScanDocumentsAdapter
-packages/cli/src/visualisation-container.ts: new ChangesAdapter
-packages/cli/src/visualisation-container.ts: new ViewAdapter
-packages/cli/src/visualisation-container.ts: new WindowsAdapter
 # Permanent exclusions
 # violation prefix|reason
 packages/app/src/main.ts:|the app's composition root

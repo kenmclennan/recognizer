@@ -1,3 +1,4 @@
+import type { PluginEvent } from "../plugins/plugin-event.event.js";
 import type { Gap } from "../sensing/gap.value-object.js";
 import type {
   EventEntry,
@@ -30,7 +31,7 @@ export interface DescribeResult {
   readonly stopped: DescribeStop | null;
 }
 
-export type PluginProgress = { readonly [field: string]: unknown };
+export type PluginProgress = PluginEvent;
 
 export type PhaseDetail =
   | {

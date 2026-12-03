@@ -19,11 +19,9 @@ import {
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import { documentValidators, manifestPorts } from "../../manifest-ports.js";
-import { type createPluginLimits, runPlugin } from "../../plugin-run.js";
+import { runPlugin } from "../../plugin-run.js";
 import { warnPolicyProblems } from "../../policy-problems.js";
 import { policyFile } from "../filesystem/config-files.js";
-
-type Limits = ReturnType<typeof createPluginLimits>;
 
 export class SensorsAdapter implements Sensors, Analysis {
   readonly name = "structure";
@@ -66,7 +64,7 @@ export class SensorsAdapter implements Sensors, Analysis {
   }
 
   readManifest(limits: PluginLimits, command: string[]): ManifestRead {
-    return (limits as unknown as Limits).readCommandOf(command);
+    return limits.readCommandOf(command);
   }
 
   spawn(call: SpawnCall): Promise<Spawned> {
@@ -74,7 +72,7 @@ export class SensorsAdapter implements Sensors, Analysis {
 
     return runPlugin(
       this.io,
-      call.limits as unknown as Limits,
+      call.limits,
       call.root.value,
       [...call.command],
       commit,

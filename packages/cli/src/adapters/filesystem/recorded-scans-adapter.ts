@@ -47,7 +47,7 @@ export class RecordedScansAdapter implements RecordedScanRepository {
     const { files, selection, commit, schema_version } = value as {
       commit?: unknown;
       files?: unknown;
-      selection?: Record<string, unknown>;
+      selection?: unknown;
       schema_version?: unknown;
     };
 
@@ -59,15 +59,7 @@ export class RecordedScansAdapter implements RecordedScanRepository {
       return null;
     }
 
-    if (
-      !Array.isArray(files) ||
-      typeof selection !== "object" ||
-      selection === null ||
-      !REQUIRED.every((key) => this.strings(selection[key])) ||
-      ["skip_paths", "input_file_globs", "input_absent_paths"].some(
-        (key) => selection[key] !== undefined && !this.strings(selection[key]),
-      )
-    ) {
+    if (!Array.isArray(files) || !this.isSelection(selection)) {
       throw this.unparsed(scan, "it records no files or selection");
     }
 
@@ -85,9 +77,24 @@ export class RecordedScansAdapter implements RecordedScanRepository {
 
     return {
       files: recorded,
-      selection: selectionOf(selection as unknown as DocumentSelection),
+      selection: selectionOf(selection),
       commit: typeof commit === "string" && commit !== "" ? commit : null,
     };
+  }
+
+  private isSelection(value: unknown): value is DocumentSelection {
+    if (typeof value !== "object" || value === null) {
+      return false;
+    }
+
+    const selection = value as Record<string, unknown>;
+
+    return (
+      REQUIRED.every((key) => this.strings(selection[key])) &&
+      ["skip_paths", "input_file_globs", "input_absent_paths"].every(
+        (key) => selection[key] === undefined || this.strings(selection[key]),
+      )
+    );
   }
 
   private strings(value: unknown): boolean {

@@ -34,6 +34,7 @@ import {
   ScanFailure,
   ScanRequests,
   ScanRun,
+  type ScanTicks,
   type ScopeFiles,
   type ScopeStaging,
   type Scratch,
@@ -68,7 +69,6 @@ import {
 } from "../published-languages.js";
 import { scanPorts } from "../scan-container.js";
 import { liveScopes, processScope, StopScope } from "../stop-scope.js";
-import { visualisationFor } from "../visualisation-container.js";
 import {
   recentFoldersReply,
   recentViewsReadReply,
@@ -463,8 +463,7 @@ export class Service {
 
         return;
       case "scan.plan":
-        text(args, "repository");
-        reply(await this.planner.plan(args as unknown as PlanRequest));
+        reply(await this.planner.plan(this.planRequest(args)));
 
         return;
       case "scan.estimate":
@@ -516,7 +515,11 @@ export class Service {
       case "view.list": {
         const root = RepositoryRoot.of(resolve(text(args, "repository")));
 
-        reply(visualisationFor(this.shared, root).listViewFiles({ root }));
+        reply(
+          new CompositionRoot()
+            .visualisation(this.shared)
+            .listViewFiles({ root }),
+        );
 
         return;
       }
@@ -524,7 +527,7 @@ export class Service {
         const view = validateView(args.view);
         const root = RepositoryRoot.of(resolve(text(args, "repository")));
 
-        visualisationFor(this.shared, root).saveView({
+        new CompositionRoot().visualisation(this.shared).saveView({
           root,
           name: text(args, "name"),
           view,
@@ -536,7 +539,7 @@ export class Service {
       case "view.rename": {
         const root = RepositoryRoot.of(resolve(text(args, "repository")));
 
-        visualisationFor(this.shared, root).renameView({
+        new CompositionRoot().visualisation(this.shared).renameView({
           root,
           from: text(args, "from"),
           to: text(args, "to"),
@@ -548,7 +551,7 @@ export class Service {
       case "view.remove": {
         const root = RepositoryRoot.of(resolve(text(args, "repository")));
 
-        visualisationFor(this.shared, root).removeView({
+        new CompositionRoot().visualisation(this.shared).removeView({
           root,
           name: text(args, "name"),
         });
@@ -564,7 +567,7 @@ export class Service {
         }
 
         reply(
-          visualisationFor(this.shared, root).lookUpView({
+          new CompositionRoot().visualisation(this.shared).lookUpView({
             root,
             name: args.name,
           }),
@@ -725,6 +728,27 @@ export class Service {
       describe: run.describe,
       startedBy: run.started_by,
       refusal: new ScanLockAdapter(this.shared).refusal(repository, run),
+    };
+  }
+
+  private planRequest(args: Record<string, unknown>): PlanRequest {
+    const { mode, ticks } = args;
+
+    if (mode !== "bring" && mode !== "rescan") {
+      throw new ArgsError(["mode must be bring or rescan"]);
+    }
+
+    if (typeof ticks !== "object" || ticks === null || Array.isArray(ticks)) {
+      throw new ArgsError(["ticks must be an object"]);
+    }
+
+    return {
+      repository: text(args, "repository"),
+      mode,
+      ticks: ticks as ScanTicks,
+      scope: textList(args, "scope") ?? null,
+      changed: textList(args, "changed") ?? [],
+      added: textList(args, "added") ?? [],
     };
   }
 

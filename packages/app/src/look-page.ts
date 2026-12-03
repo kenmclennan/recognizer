@@ -53,11 +53,11 @@ export async function lookRun(
       } catch (error) {
         const waiting = await page
           .evaluate(() => {
-            const read = (
-              window as unknown as { __lookWaiting?: () => unknown }
-            ).__lookWaiting;
+            const read: unknown = Reflect.get(window, "__lookWaiting");
 
-            return read === undefined ? "" : [read()].flat().join(" | ");
+            return typeof read === "function"
+              ? [read()].flat().join(" | ")
+              : "";
           })
           .catch(() => "");
 

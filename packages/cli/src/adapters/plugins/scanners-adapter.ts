@@ -8,6 +8,7 @@ import {
   type KnownManifest,
   type PluginEvent,
   type PluginFacts,
+  type PluginLimits,
   PluginName,
   type PluginProgress,
   type Repository,
@@ -21,7 +22,7 @@ import type { Io, RunResult } from "../../cli.js";
 import { detectLanguages, type Language } from "../../detect.js";
 import { InputError } from "../../errors.js";
 import { documentValidators } from "../../manifest-ports.js";
-import { type createPluginLimits, prepareCall } from "../../plugin-run.js";
+import { prepareCall } from "../../plugin-run.js";
 import { refusesScanVersion, SCAN_SCHEMA_VERSION } from "../../scan.js";
 import { buildArgs, languageRulesOf } from "../../scanners.js";
 import {
@@ -107,7 +108,7 @@ export interface ExtractInput {
   root: string;
   commit: string | null;
   modified: boolean | null;
-  limits: ReturnType<typeof createPluginLimits>;
+  limits: PluginLimits;
   onEvent: (name: string, event: PluginEvent) => void;
 }
 
@@ -321,9 +322,8 @@ class ScannerQueriesAdapter implements ScannerQueries {
       root: call.root.value,
       commit: call.commit,
       modified: call.modified,
-      limits: call.limits as unknown as ReturnType<typeof createPluginLimits>,
-      onEvent: (name, event) =>
-        call.onEvent(name, event as unknown as PluginProgress),
+      limits: call.limits,
+      onEvent: (name, event) => call.onEvent(name, event),
     };
   }
 }

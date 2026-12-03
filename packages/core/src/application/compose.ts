@@ -566,59 +566,6 @@ export function visualisationFresh(
   };
 }
 
-export function visualisationOver(ports: VisualisationPorts) {
-  return {
-    addToView: (request: Parameters<AddToViewUseCase["execute"]>[0]) =>
-      new AddToViewUseCase(ports).execute(request),
-    askCallers: (request: Parameters<AskCallersUseCase["execute"]>[0]) =>
-      new AskCallersUseCase(ports).execute(request),
-    askPath: (request: Parameters<AskPathUseCase["execute"]>[0]) =>
-      new AskPathUseCase(ports).execute(request),
-    askUsedBy: (request: Parameters<AskUsedByUseCase["execute"]>[0]) =>
-      new AskUsedByUseCase(ports).execute(request),
-    askUses: (request: Parameters<AskUsesUseCase["execute"]>[0]) =>
-      new AskUsesUseCase(ports).execute(request),
-    changeView: (request: Parameters<ChangeViewUseCase["execute"]>[0]) =>
-      new ChangeViewUseCase(ports).execute(request),
-    checkViews: (request: Parameters<CheckViewsUseCase["execute"]>[0]) =>
-      new CheckViewsUseCase(ports).execute(request),
-    createView: (request: Parameters<CreateViewUseCase["execute"]>[0]) =>
-      new CreateViewUseCase(ports).execute(request),
-    diffView: (request: Parameters<DiffViewUseCase["execute"]>[0]) =>
-      new DiffViewUseCase(ports).execute(request),
-    focusView: (request: Parameters<FocusViewUseCase["execute"]>[0]) =>
-      new FocusViewUseCase(ports).execute(request),
-    foldView: (request: Parameters<FoldViewUseCase["execute"]>[0]) =>
-      new FoldViewUseCase(ports).execute(request),
-    listViewFiles: (request: Parameters<ListViewFilesUseCase["execute"]>[0]) =>
-      new ListViewFilesUseCase(ports).execute(request),
-    listViews: (request: Parameters<ListViewsUseCase["execute"]>[0]) =>
-      new ListViewsUseCase(ports).execute(request),
-    lookUpView: (request: Parameters<LookUpViewUseCase["execute"]>[0]) =>
-      new LookUpViewUseCase(ports).execute(request),
-    noteView: (request: Parameters<NoteViewUseCase["execute"]>[0]) =>
-      new NoteViewUseCase(ports).execute(request),
-    removeFromView: (
-      request: Parameters<RemoveFromViewUseCase["execute"]>[0],
-    ) => new RemoveFromViewUseCase(ports).execute(request),
-    removeView: (request: Parameters<RemoveViewUseCase["execute"]>[0]) =>
-      new RemoveViewUseCase(ports).execute(request),
-    renameView: (request: Parameters<RenameViewUseCase["execute"]>[0]) =>
-      new RenameViewUseCase(ports).execute(request),
-    reorderViewNotes: (
-      request: Parameters<ReorderViewNotesUseCase["execute"]>[0],
-    ) => new ReorderViewNotesUseCase(ports).execute(request),
-    ruleView: (request: Parameters<RuleViewUseCase["execute"]>[0]) =>
-      new RuleViewUseCase(ports).execute(request),
-    saveView: (request: Parameters<SaveViewUseCase["execute"]>[0]) =>
-      new SaveViewUseCase(ports).execute(request),
-    setView: (request: Parameters<SetViewUseCase["execute"]>[0]) =>
-      new SetViewUseCase(ports).execute(request),
-    showView: (request: Parameters<ShowViewUseCase["execute"]>[0]) =>
-      new ShowViewUseCase(ports).execute(request),
-  };
-}
-
 export interface SetupReadsSources {
   plugins: Pick<
     PluginPorts,
