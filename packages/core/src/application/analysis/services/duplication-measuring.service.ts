@@ -177,16 +177,8 @@ export class DuplicationMeasuringService {
         continue;
       }
 
-      let bytes: Uint8Array;
-
-      try {
-        bytes = this.ports.source.readBytes(root, module.path);
-      } catch {
-        continue;
-      }
-
-      const decoded = new Utf8Source(module.path, bytes);
-      const source = decoded.text();
+      const decoded = Utf8Source.readFrom(this.ports.source, root, module.path);
+      const source = decoded.text;
 
       if (source === null) {
         run.say("stderr", decoded.skipped("duplication"));

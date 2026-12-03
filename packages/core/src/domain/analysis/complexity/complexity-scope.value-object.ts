@@ -8,6 +8,7 @@ import type {
 } from "../duplication/grammar-rule.value-object.js";
 import { SourceFileName } from "../duplication/source-file-name.value-object.js";
 import type { SyntaxParser } from "../duplication/syntax.port.js";
+import { Utf8Source } from "../duplication/utf8-source.value-object.js";
 import type { LanguageBehaviour } from "../language-behaviour.value-object.js";
 import { PolicyCheck } from "../policy-check.value-object.js";
 import type { PolicyRule } from "../policy-rule.value-object.js";
@@ -16,8 +17,6 @@ import type { Warning } from "../warning.entity.js";
 import type { ComplexityLimit } from "./complexity-limit.value-object.js";
 import { ComplexityMeasure } from "./complexity-measure.value-object.js";
 import { ModuleSource } from "./module-source.value-object.js";
-
-const DECODER = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
 export class ComplexityScope {
   constructor(
@@ -71,34 +70,15 @@ export class ComplexityScope {
         continue;
       }
 
-      const text = this.textOf(source, root, say, module.path);
+      const read = Utf8Source.readFrom(source, root, module.path);
 
-      if (text !== null) {
-        yield new ModuleSource(module.path, text, rule);
+      if (read.text === null) {
+        say("stderr", read.skipped("complexity"));
+
+        continue;
       }
-    }
-  }
 
-  private textOf(
-    source: SourceFiles,
-    root: RepositoryRoot,
-    say: Say,
-    module: string,
-  ): string | null {
-    let bytes: Uint8Array;
-
-    try {
-      bytes = source.readBytes(root, module);
-    } catch {
-      return null;
-    }
-
-    try {
-      return DECODER.decode(bytes);
-    } catch {
-      say("stderr", `complexity: skipped ${module}: not valid UTF-8\n`);
-
-      return null;
+      yield new ModuleSource(module.path, read.text, rule);
     }
   }
 }
