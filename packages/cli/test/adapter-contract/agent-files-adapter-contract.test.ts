@@ -6,8 +6,10 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
+import { ProtectedPaths } from "@recognizer/core";
 import { describe, it } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
+import { ProtectedPaths as CoreProtectedPaths } from "../../../core/src/index.js";
 import { FakeAgentFiles } from "../../../core/test/fakes/fake-agent-files.js";
 import { AgentFilesAdapter } from "../../src/adapters/filesystem/agent-files-adapter.js";
 import { nodeIo } from "../../src/cli.js";
@@ -35,6 +37,8 @@ function realSubject(): AgentFilesSubject {
 
   return {
     files,
+    recognizerDenyRules: () =>
+      files.denyRules(ProtectedPaths.recognizer()).arranged([]).deny,
     placeSettings: (text) => put(join(claude, "settings.json"), text),
     placeSkill: (folder, text) =>
       put(join(skillFolder(folder), "SKILL.md"), text),
@@ -52,6 +56,8 @@ agentFilesCases("AgentFiles contract (fake)", () => {
 
   return {
     files: fake,
+    recognizerDenyRules: () =>
+      fake.denyRules(CoreProtectedPaths.recognizer()).arranged([]).deny,
     placeSettings: (text) => fake.placeSettings(text),
     placeSkill: (folder, text) => fake.placeSkill(folder, text),
     placeOther: (folder) => fake.placeOther(folder),

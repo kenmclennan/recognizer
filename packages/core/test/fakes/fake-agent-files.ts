@@ -1,4 +1,8 @@
-import type { AgentFiles } from "../../src/index.js";
+import {
+  AgentDenyRules,
+  type AgentFiles,
+  type ProtectedPaths,
+} from "../../src/index.js";
 
 export class FakeAgentFiles implements AgentFiles {
   readonly files = new Map<string, string>();
@@ -16,6 +20,13 @@ export class FakeAgentFiles implements AgentFiles {
 
   skillPath(folder: string): string {
     return `${this.home}/.claude/skills/${folder}/SKILL.md`;
+  }
+
+  denyRules(paths: ProtectedPaths): AgentDenyRules {
+    return new AgentDenyRules(
+      paths.closed().flatMap((glob) => [`Read(${glob})`, `Edit(${glob})`]),
+      paths.reopened().flatMap((glob) => [`Read(!${glob})`, `Edit(!${glob})`]),
+    );
   }
 
   placeSettings(text: string): void {

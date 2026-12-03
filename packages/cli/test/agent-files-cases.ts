@@ -2,7 +2,8 @@ import { type AgentFiles, InvalidRequest } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 
 export interface AgentFilesSubject {
-  files: AgentFiles;
+  files: Omit<AgentFiles, "denyRules">;
+  recognizerDenyRules(): string[];
   placeSettings(text: string): void;
   placeSkill(folder: string, text: string): void;
   placeOther(folder: string): void;
@@ -17,6 +18,15 @@ export function agentFilesCases(
   make: () => AgentFilesSubject,
 ): void {
   describe(title, () => {
+    it("deny_rules_close_each_protected_glob_to_read_and_edit_then_reopen_its_exceptions", () => {
+      expect(make().recognizerDenyRules()).toEqual([
+        "Read(**/.recognizer/**)",
+        "Edit(**/.recognizer/**)",
+        "Read(!**/.recognizer/config.yaml)",
+        "Edit(!**/.recognizer/config.yaml)",
+      ]);
+    });
+
     it("absent_files_read_as_null", () => {
       const { files } = make();
 

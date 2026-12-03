@@ -1,25 +1,11 @@
-import { RepositoryRoot } from "../shared/repository-root.value-object.js";
-
-const BASE_RULES = [
-  `Read(**/${RepositoryRoot.FOLDER}/**)`,
-  `Edit(**/${RepositoryRoot.FOLDER}/**)`,
-];
-
-const CARVE_OUTS = [
-  `Read(!**/${RepositoryRoot.FOLDER}/config.yaml)`,
-  `Edit(!**/${RepositoryRoot.FOLDER}/config.yaml)`,
-];
-
-export const DENY_RULES = [...BASE_RULES, ...CARVE_OUTS];
-
 export class AgentDenyRules {
-  private constructor(
+  constructor(
     private readonly base: readonly string[],
     private readonly carveOuts: readonly string[],
   ) {}
 
-  static recognizer(): AgentDenyRules {
-    return new AgentDenyRules(BASE_RULES, CARVE_OUTS);
+  includes(rule: string): boolean {
+    return this.base.includes(rule) || this.carveOuts.includes(rule);
   }
 
   isSatisfiedBy(present: string[]): boolean {
