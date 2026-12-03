@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { ScanCacheRepository } from "@recognizer/core";
+import { RepositoryRoot, type ScanCacheRepository } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
 import { ScanCacheAdapter } from "../../src/adapters/filesystem/scan-cache-adapter.js";
@@ -20,7 +20,7 @@ function suite(
         "scan.typescript.json": "[]",
       });
 
-      expect(cache.read(root)).toEqual([
+      expect(cache.read(RepositoryRoot.of(root))).toEqual([
         { file: "scan.python.json", text: "{}" },
         { file: "scan.typescript.json", text: "[]" },
       ]);
@@ -29,7 +29,7 @@ function suite(
     it("a folder with no scans reads back nothing", () => {
       const { cache, root } = make({});
 
-      expect(cache.read(root)).toEqual([]);
+      expect(cache.read(RepositoryRoot.of(root))).toEqual([]);
     });
   });
 }

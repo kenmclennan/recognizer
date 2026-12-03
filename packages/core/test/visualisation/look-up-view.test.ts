@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lookUpView } from "../../src/index.js";
+import { LookUpViewUseCase } from "../../src/index.js";
 import { VisualisationWorld, viewOf } from "./world.js";
 
 describe("lookUpView", () => {
@@ -13,20 +13,29 @@ describe("lookUpView", () => {
       viewOf([{ kind: "pick", module: "a.py" }]),
     );
     world.views.exists = (root, name) => {
-      asked.push(name);
+      asked.push(name.value);
 
       return exists(root, name);
     };
 
-    expect(lookUpView(world.ports, { root: "/r", name: "overview" })).toEqual({
+    expect(
+      new LookUpViewUseCase(world.ports).execute({
+        root: "/r",
+        name: "overview",
+      }),
+    ).toEqual({
       valid: true,
       exists: true,
     });
-    expect(lookUpView(world.ports, { root: "/r", name: "gone" })).toEqual({
+    expect(
+      new LookUpViewUseCase(world.ports).execute({ root: "/r", name: "gone" }),
+    ).toEqual({
       valid: true,
       exists: false,
     });
-    expect(lookUpView(world.ports, { root: "/r", name: "../x" })).toEqual({
+    expect(
+      new LookUpViewUseCase(world.ports).execute({ root: "/r", name: "../x" }),
+    ).toEqual({
       valid: false,
       exists: false,
     });

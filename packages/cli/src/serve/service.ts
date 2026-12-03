@@ -1,6 +1,7 @@
 import { availableParallelism } from "node:os";
 import { resolve } from "node:path";
 import {
+  CommitId,
   clearSensorResults,
   createScan,
   currentTestsDigest,
@@ -10,26 +11,27 @@ import {
   type HistoricalPorts,
   isActive,
   LimiterService,
-  listRenamesSince,
-  MemoisedComparisons,
+  ListRenamesSinceUseCase,
+  MemoisedComparisonsService,
   type PendingStart,
   type PlanRequest,
   type PublishedLanguages,
   plannedWork,
   publishedPrinciplesOf,
+  ReadChangeRangeUseCase,
+  ReadRangeMembersUseCase,
   type ReadResultsAnswerPorts,
+  ReadViewAuthorUseCase,
   Repository,
+  RepositoryRoot,
   type RunningScan,
-  rangeMembers,
-  readChangeRange,
   readResultsAnswer,
-  readStructure,
-  readViewAuthor,
   requestFaults,
   type Scan,
   type ScanCacheRepository,
   type ScanChangesPoll,
   type ScanDocumentRepository,
+  ScanFailure,
   type ScopeFiles,
   type ScopeStaging,
   type Scratch,
@@ -37,7 +39,7 @@ import {
   type StructureRepository,
   type TestsHashPorts,
   testsHashOf,
-  typedHistorical,
+  ViewRange,
 } from "@recognizer/core";
 import { ActiveRunAdapter } from "../adapters/filesystem/active-run-adapter.js";
 import { BaselineAdapter } from "../adapters/filesystem/baseline-adapter.js";
@@ -59,6 +61,7 @@ import { ClockAdapter } from "../adapters/system/clock-adapter.js";
 import { DigestAdapter } from "../adapters/system/digest-adapter.js";
 import { ScratchAdapter } from "../adapters/system/scratch-adapter.js";
 import { type Io, nodeIo } from "../cli.js";
+import { CompositionRoot } from "../composition-root.js";
 import { describingFor } from "../describing-container.js";
 import { errorText } from "../errors.js";
 import { manifestPorts } from "../manifest-ports.js";
@@ -264,12 +267,14 @@ export class Service {
 
     this.historical = {
       git,
-      scratch,
-      scan: this.planner,
-      cache: this.cache,
-      clock,
-      comparisons: new MemoisedComparisons(clock),
-      limiter,
+      scans: new CompositionRoot().historicalScans({
+        git,
+        scratch,
+        scan: this.planner,
+        cache: this.cache,
+        limiter,
+      }),
+      comparisons: new MemoisedComparisonsService(clock),
     };
     if (options.adapters?.scratch === undefined) {
       new ScratchAdapter().sweepStale(STALE_SCRATCH_MS);
@@ -422,7 +427,11 @@ export class Service {
       case "structure.read": {
         const repository = resolve(text(args, "repository"));
 
-        reply(readStructure(this.documents, this.cache.read(repository)));
+        reply(
+          this.documents.structure(
+            this.cache.read(RepositoryRoot.of(repository)),
+          ),
+        );
 
         return;
       }
@@ -578,43 +587,54 @@ export class Service {
 
         return;
       }
-      case "view.range":
+      case "view.range": {
+        const range = ViewRange.between(text(args, "base"), text(args, "head"));
+
         reply(
-          readChangeRange(
-            this.historical,
-            resolve(text(args, "repository")),
-            text(args, "base"),
-            text(args, "head"),
-          ),
+          range === null
+            ? null
+            : new ReadChangeRangeUseCase(this.historical.git).execute(
+                RepositoryRoot.of(resolve(text(args, "repository"))),
+                range,
+              ),
         );
 
         return;
-      case "view.renames":
+      }
+      case "view.renames": {
+        const commit = CommitId.parse(text(args, "commit"));
+
         reply(
-          listRenamesSince(
-            this.historical,
-            resolve(text(args, "repository")),
-            text(args, "commit"),
-          ),
+          commit === null
+            ? []
+            : new ListRenamesSinceUseCase(this.historical.git).execute(
+                RepositoryRoot.of(resolve(text(args, "repository"))),
+                commit,
+              ),
         );
 
         return;
+      }
       case "view.author":
         reply(
-          readViewAuthor(this.historical, resolve(text(args, "repository"))),
+          new ReadViewAuthorUseCase(this.historical.git).execute(
+            RepositoryRoot.of(resolve(text(args, "repository"))),
+          ),
         );
 
         return;
       case "view.members": {
         const repository = resolve(text(args, "repository"));
-        const members = typedHistorical(
-          this.documents,
-          await rangeMembers(
-            this.historical,
-            repository,
-            text(args, "base"),
-            text(args, "head"),
-          ),
+        const base = text(args, "base");
+        const head = text(args, "head");
+        const range = ViewRange.between(base, head);
+        const members = this.documents.typedHistorical(
+          range === null
+            ? ScanFailure.notACommit(ViewRange.isValidRef(base) ? head : base)
+            : await new ReadRangeMembersUseCase(this.historical).execute(
+                RepositoryRoot.of(repository),
+                range,
+              ),
         );
 
         reply(

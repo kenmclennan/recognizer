@@ -1,5 +1,8 @@
 import {
+  InvalidRequest,
+  type RepositoryRoot,
   type View,
+  type ViewFile,
   ViewName,
   type ViewRead,
   type ViewRepository,
@@ -13,17 +16,24 @@ export class FakeViewRepository implements ViewRepository {
   readonly renamed: { from: string; to: string }[] = [];
   readonly removed: string[] = [];
 
-  names(): string[] {
+  names(): ViewName[] {
     return [...this.views.keys(), ...this.invalid.keys()]
-      .filter((name) => ViewName.isValid(name))
-      .sort((a, b) => a.localeCompare(b));
+      .sort((a, b) => a.localeCompare(b))
+      .flatMap((name) => {
+        const parsed = ViewName.parse(name);
+
+        return parsed === null ? [] : [parsed];
+      });
   }
 
-  exists(_root: string, name: string): boolean {
+  exists(_root: RepositoryRoot, viewName: ViewName): boolean {
+    const name = viewName.value;
+
     return this.views.has(name) || this.invalid.has(name);
   }
 
-  read(_root: string, name: string): ViewRead {
+  read(_root: RepositoryRoot, viewName: ViewName): ViewRead {
+    const name = viewName.value;
     const messages = this.invalid.get(name);
 
     if (messages !== undefined) {
@@ -39,7 +49,25 @@ export class FakeViewRepository implements ViewRepository {
     return { ok: true, view };
   }
 
-  text(_root: string, name: string): string {
+  get(root: RepositoryRoot, viewName: ViewName): View {
+    if (!this.exists(root, viewName)) {
+      throw new InvalidRequest([`no such view: ${viewName.value}`]);
+    }
+
+    const read = this.read(root, viewName);
+
+    if (!read.ok) {
+      throw new InvalidRequest(read.messages);
+    }
+
+    return read.view;
+  }
+
+  file(_root: RepositoryRoot, viewName: ViewName): ViewFile {
+    return { name: viewName, text: this.text(viewName.value) };
+  }
+
+  private text(name: string): string {
     const raw = this.texts.get(name);
 
     if (raw !== undefined) {
@@ -55,12 +83,14 @@ export class FakeViewRepository implements ViewRepository {
     return `${JSON.stringify(view.document(), null, 2)}\n`;
   }
 
-  write(_root: string, name: string, view: View): void {
-    this.views.set(name, view);
-    this.written.push(name);
+  write(_root: RepositoryRoot, viewName: ViewName, view: View): void {
+    this.views.set(viewName.value, view);
+    this.written.push(viewName.value);
   }
 
-  rename(_root: string, from: string, to: string): void {
+  rename(_root: RepositoryRoot, fromName: ViewName, toName: ViewName): void {
+    const from = fromName.value;
+    const to = toName.value;
     const view = this.views.get(from);
     const messages = this.invalid.get(from);
     const raw = this.texts.get(from);
@@ -83,7 +113,9 @@ export class FakeViewRepository implements ViewRepository {
     this.renamed.push({ from, to });
   }
 
-  remove(_root: string, name: string): void {
+  remove(_root: RepositoryRoot, viewName: ViewName): void {
+    const name = viewName.value;
+
     this.views.delete(name);
     this.invalid.delete(name);
     this.removed.push(name);

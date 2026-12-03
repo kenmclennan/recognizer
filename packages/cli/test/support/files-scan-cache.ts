@@ -1,4 +1,8 @@
-import type { ScanCacheRepository, ScanFileText } from "@recognizer/core";
+import type {
+  RepositoryRoot,
+  ScanCacheRepository,
+  ScanFileText,
+} from "@recognizer/core";
 import type { FakeFiles } from "./io/files.js";
 
 const SCAN_FILE = /^scan\.[^/]+\.json$/;
@@ -6,8 +10,8 @@ const SCAN_FILE = /^scan\.[^/]+\.json$/;
 export class FilesScanCache implements ScanCacheRepository {
   constructor(private readonly files: FakeFiles) {}
 
-  read(root: string): readonly ScanFileText[] {
-    const folder = `${root}/.recognizer/cache`;
+  read(root: RepositoryRoot): readonly ScanFileText[] {
+    const folder = `${root.value}/.recognizer/cache`;
 
     if (!this.files.exists(folder)) {
       return [];

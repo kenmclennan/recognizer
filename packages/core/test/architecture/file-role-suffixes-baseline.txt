@@ -188,48 +188,6 @@ packages/core/src/application/sensing/sense-one.ts: not a .use-case.ts, .port.ts
 packages/core/src/application/sensing/sensor-freshness.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/sensing/suite-fold.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/sensing/suite-state.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/add-to-view.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/ask-callers.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/ask-path.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/ask-used-by.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/ask-uses.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/change-view.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/check-views.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/create-view.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/diff-view.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/focus-view.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/fold-view.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/internal/ask-neighbours.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/internal/change-facts.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/internal/historical-ports.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/internal/historical-scan.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/internal/mutate-view.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/internal/view-access.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/internal/view-checks.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/internal/view-steps.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/internal/visualisation-ports.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/list-renames-since.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/list-view-files.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/list-views.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/look-up-view.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/memoised-comparisons.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/note-view.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/ports/changes.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/ports/windows.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/range-members.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/read-change-range.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/read-scan-documents.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/read-view-author.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/remove-from-view.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/remove-view.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/rename-view.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/reorder-view-notes.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/rule-view.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/save-view.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/scans-at-commit.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/set-view.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/show-view.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/visualisation/view-staleness.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/domain/accumulated-document.ts: no domain role suffix
 packages/core/src/domain/analysis/complexity/count.ts: no domain role suffix
 packages/core/src/domain/analysis/duplication/carry.ts: no domain role suffix
@@ -378,16 +336,4 @@ packages/core/src/domain/unit-cache.ts: no domain role suffix
 packages/core/src/domain/unknown-files.ts: no domain role suffix
 packages/core/src/domain/unmeasured-metrics.ts: no domain role suffix
 packages/core/src/domain/violation.ts: no domain role suffix
-packages/core/src/domain/visualisation/caller-index.ts: no domain role suffix
-packages/core/src/domain/visualisation/change-kind.ts: no domain role suffix
-packages/core/src/domain/visualisation/member-tokens.ts: no domain role suffix
-packages/core/src/domain/visualisation/repository-wire.ts: no domain role suffix
-packages/core/src/domain/visualisation/scan-cache-repository.ts: no domain role suffix
-packages/core/src/domain/visualisation/scan-document-repository.ts: no domain role suffix
-packages/core/src/domain/visualisation/stale-reason.ts: no domain role suffix
-packages/core/src/domain/visualisation/view-name.ts: no domain role suffix
-packages/core/src/domain/visualisation/view-notes.ts: no domain role suffix
-packages/core/src/domain/visualisation/view-range.ts: no domain role suffix
-packages/core/src/domain/visualisation/view-repository.ts: no domain role suffix
-packages/core/src/domain/visualisation/view.ts: no domain role suffix
 packages/core/src/domain/warning.ts: no domain role suffix

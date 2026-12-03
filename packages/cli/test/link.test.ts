@@ -1,7 +1,11 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { ViewRepository } from "@recognizer/core";
+import type {
+  RepositoryRoot,
+  ViewName,
+  ViewRepository,
+} from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { checkLink, isLink, parseLink } from "../src/link.js";
 import { fakeIo } from "./scan-helpers.js";
@@ -60,8 +64,8 @@ describe("checkLink", () => {
   const repo = "/work/app";
   const io = fakeIo({ files: { [`${repo}/marker`]: "" } }).io;
   const views = {
-    exists: (root: string, name: string) =>
-      root === repo && name === "overview",
+    exists: (root: RepositoryRoot, name: ViewName) =>
+      root.value === repo && name.value === "overview",
   } as unknown as ViewRepository;
 
   it("accepts a folder with the saved view", () => {

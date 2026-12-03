@@ -2,6 +2,7 @@ import type {
   ChangeMarks,
   Changes,
   Repository,
+  RepositoryRoot,
   ViewChange,
 } from "../../src/index.js";
 
@@ -11,7 +12,7 @@ export class FakeChanges implements Changes {
   calls = 0;
 
   marks(
-    _root: string,
+    _root: RepositoryRoot,
     _change: ViewChange,
     _repository: Repository,
     base: Repository | null,

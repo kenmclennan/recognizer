@@ -32,7 +32,7 @@ const proposedWarnings = (
   repository?: Repository,
 ) => entity(value).proposedWarnings(resolved, repository);
 const changeChip = (change: ViewChangeInput) =>
-  ViewRange.chip({ ...change, kind: change.kind ?? { kind: "other" } });
+  ViewRange.of(change).chip(change.name);
 
 const EXAMPLES = join(REPO, "schema/view-examples");
 const scan = repositoryFrom(

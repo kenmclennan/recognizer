@@ -106,7 +106,7 @@ import { drawRecording } from ${JSON.stringify(here("../test/look-draw.ts"))};
 import { pageAnswers } from ${JSON.stringify(here("../test/look-answers.ts"))};
 import { fakeViews } from ${JSON.stringify(here("../test/unit/views-fake.ts"))};
 import { repositoryOfDocuments, wireScanOf } from ${JSON.stringify(here("../test/scan-documents.ts"))};
-import { repositoryToWire } from "@recognizer/core";
+import { RepositoryWire } from "@recognizer/core";
 ${FAKE_WORKER}
 Element.prototype.setPointerCapture = () => {};
 Element.prototype.releasePointerCapture = () => {};
@@ -141,7 +141,7 @@ async function mount(recordingName, files, seed) {
     if (command !== "core_call") return pages(command, args);
     const request = args.args || {};
     if (args.op === "view.range") return { ok: fake.ranges.get(request.base + ".." + request.head) ?? null };
-    if (args.op === "view.drawn") return fake.drawn(request.base, request.head).then((r) => ({ ok: r.ok ? { ok: true, ...r.value, drawn: repositoryToWire(r.value.drawn) } : { ok: false, reason: r.reason } }));
+    if (args.op === "view.drawn") return fake.drawn(request.base, request.head).then((r) => ({ ok: r.ok ? { ok: true, ...r.value, drawn: RepositoryWire.of(r.value.drawn) } : { ok: false, reason: r.reason } }));
     if (args.op === "view.members") return fake.rangeMembers(request.base, request.head).then((r) => ({ ok: r.ok ? { ok: true, baseScans: extra.baseDocs.map(wireScanOf), headScans: extra.headDocs.map(wireScanOf), files: r.value.files.map((f) => ({ path: f.path, basePath: f.base_path ?? f.path, baseText: f.base_text, headText: f.head_text })), marks: [...r.value.marks].map(([id, byName]) => [id, byName === null ? null : [...byName]]) } : { ok: false, reason: r.reason } }));
     if (args.op === "view.classify") return fake.classificationOf(request.marked, request.changes).then((value) => ({ ok: value }));
     return pages(command, args);

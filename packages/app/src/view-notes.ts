@@ -19,7 +19,7 @@ export function setNote(
   const notes = view.noteList();
   const entry: ViewNote = { module: path, text: trimmed, by: author };
 
-  return view.migrated().with({ notes: ViewNotes.appendNote(notes, entry) });
+  return view.migrated().with({ notes: new ViewNotes(notes).append(entry) });
 }
 
 export function orderOf(view: View): OrderState {
@@ -43,9 +43,9 @@ export function withOrder(view: View, state: OrderState): View {
 }
 
 export function withNoteMoved(view: View, path: string, toIndex: number): View {
-  const moved = ViewNotes.moveNote(view.noteList(), path, toIndex).map(
-    (note) => note.module,
-  );
+  const moved = new ViewNotes(view.noteList())
+    .move(path, toIndex)
+    .map((note) => note.module);
 
   return withOrder(view, { paths: moved });
 }

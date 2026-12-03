@@ -6,8 +6,6 @@ packages/core/src/application/plugins/check-plugin.ts: JSON.parse
 packages/core/src/application/plugins/check-plugin.ts: JSON.parse
 packages/core/src/application/plugins/installed-sensors.ts: JSON.parse
 packages/core/src/application/plugins/scaffold-plugin.ts: JSON.parse
-packages/core/src/application/visualisation/read-scan-documents.ts: JSON.parse
-packages/core/src/application/visualisation/read-scan-documents.ts: JSON.parse
 packages/core/src/domain/analysis/duplication/findings.ts: JSON.parse
 packages/core/src/domain/plugin-event.ts: Date.now
 packages/core/src/domain/plugin-event.ts: JSON.parse
@@ -22,4 +20,3 @@ packages/core/src/domain/run-log-record.ts: new Date
 packages/core/src/domain/run-log-record.ts: new Date
 packages/core/src/domain/run-log-record.ts: new Date
 packages/core/src/domain/sensing/suite-selection.ts: JSON.parse
-packages/core/src/domain/visualisation/view.ts: JSON.parse

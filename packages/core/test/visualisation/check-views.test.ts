@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkViews } from "../../src/index.js";
+import { CheckViewsUseCase } from "../../src/index.js";
 import { repositoryWith, VisualisationWorld, viewOf } from "./world.js";
 
 function renamedWorld(): VisualisationWorld {
@@ -20,14 +20,18 @@ describe("checkViews", () => {
     const world = new VisualisationWorld();
 
     expect(
-      checkViews(world.ports, { root: "/r", name: undefined, fix: false }),
+      new CheckViewsUseCase(world.ports).execute({
+        root: "/r",
+        name: undefined,
+        fix: false,
+      }),
     ).toEqual([]);
     expect(world.freshReads).toBe(0);
   });
 
   it("reports a renamed pick and writes nothing without fix", () => {
     const world = renamedWorld();
-    const [result] = checkViews(world.ports, {
+    const [result] = new CheckViewsUseCase(world.ports).execute({
       root: "/r",
       name: undefined,
       fix: false,
@@ -39,7 +43,7 @@ describe("checkViews", () => {
 
   it("rewrites a renamed pick once with fix", () => {
     const world = renamedWorld();
-    const [result] = checkViews(world.ports, {
+    const [result] = new CheckViewsUseCase(world.ports).execute({
       root: "/r",
       name: undefined,
       fix: true,
@@ -55,7 +59,7 @@ describe("checkViews", () => {
 
     world.structure = repositoryWith(["other.py"]);
 
-    const [result] = checkViews(world.ports, {
+    const [result] = new CheckViewsUseCase(world.ports).execute({
       root: "/r",
       name: undefined,
       fix: true,
@@ -70,7 +74,7 @@ describe("checkViews", () => {
 
     world.views.invalid.set("a-bad", ["view a-bad is invalid"]);
 
-    const results = checkViews(world.ports, {
+    const results = new CheckViewsUseCase(world.ports).execute({
       root: "/r",
       name: undefined,
       fix: false,

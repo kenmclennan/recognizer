@@ -1,19 +1,19 @@
 import {
+  CommitId,
   type HistoricalPorts,
   type MarkedFile,
+  ReadChangeRangeUseCase,
+  ReadScansAtCommitUseCase,
   type Rename,
   Repository,
-  type RepositoryWire,
-  readChangeRange,
-  repositoryFromWire,
-  repositoryToWire,
+  RepositoryRoot,
+  RepositoryWire,
   type ScanDocumentRepository,
+  ScanFailure,
   ScanUnion,
   type StructureScan,
-  scansAtCommit,
-  typedHistorical,
+  ViewRange,
   type ViewStaleness,
-  viewStaleness,
 } from "@recognizer/core";
 import { parseViewFile } from "../adapters/filesystem/view-translator.js";
 import { rangeMarks } from "./marks-ops.js";
@@ -40,9 +40,14 @@ async function readScans(
   root: string,
   commit: string,
 ): Promise<ScansRead> {
-  const reply = typedHistorical(
-    documents,
-    await scansAtCommit(ports, root, commit),
+  const id = CommitId.parse(commit);
+  const reply = documents.typedHistorical(
+    id === null
+      ? ScanFailure.notACommit(commit)
+      : await new ReadScansAtCommitUseCase(ports).execute(
+          RepositoryRoot.of(root),
+          id,
+        ),
   );
 
   if (!reply.ok) {
@@ -54,7 +59,9 @@ async function readScans(
   return {
     ok: true,
     value: Repository.join(
-      scans.map(({ repository }) => repositoryFromWire(repository)),
+      scans.map(({ repository }) =>
+        new RepositoryWire(repository).repository(),
+      ),
     ),
   };
 }
@@ -108,8 +115,7 @@ export async function viewStalenessOp(
       ? null
       : await settled(readScans(documents, ports, root, view.commit));
 
-  return viewStaleness({
-    view,
+  return view.staleness({
     now: present,
     before: read?.ok ? read.value : null,
     renames,
@@ -125,7 +131,14 @@ export async function viewDrawn(
   head: string,
   present: Repository,
 ): Promise<DrawnAnswer> {
-  const range = readChangeRange(ports, root, base, head);
+  const asked = ViewRange.between(base, head);
+  const range =
+    asked === null
+      ? null
+      : new ReadChangeRangeUseCase(ports.git).execute(
+          RepositoryRoot.of(root),
+          asked,
+        );
 
   if (range === null) {
     return { ok: false, reason: "the change could not be read" };
@@ -165,7 +178,7 @@ export async function viewDrawn(
     ok: true,
     files: marked.files,
     unmatched: marked.unmatched,
-    drawn: repositoryToWire(drawn),
+    drawn: RepositoryWire.of(drawn),
     ...(headUnreadable === undefined ? {} : { headUnreadable }),
     ...(baseUnreadable === undefined ? {} : { baseUnreadable }),
   };

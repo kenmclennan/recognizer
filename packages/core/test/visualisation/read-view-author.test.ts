@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readViewAuthor } from "../../src/index.js";
+import { ReadViewAuthorUseCase, RepositoryRoot } from "../../src/index.js";
 import { FakeGit } from "../fakes/fake-git.js";
 
 describe("readViewAuthor", () => {
@@ -7,15 +7,23 @@ describe("readViewAuthor", () => {
     const git = new FakeGit("c0ffee");
 
     git.user = "  Ada Lovelace \n";
-    expect(readViewAuthor({ git }, "/r")).toBe("Ada Lovelace");
+    expect(
+      new ReadViewAuthorUseCase(git).execute(RepositoryRoot.of("/r")),
+    ).toBe("Ada Lovelace");
 
     git.user = "x".repeat(80);
-    expect(readViewAuthor({ git }, "/r")).toBe("x".repeat(64));
+    expect(
+      new ReadViewAuthorUseCase(git).execute(RepositoryRoot.of("/r")),
+    ).toBe("x".repeat(64));
 
     git.user = "   \n";
-    expect(readViewAuthor({ git }, "/r")).toBe("Me");
+    expect(
+      new ReadViewAuthorUseCase(git).execute(RepositoryRoot.of("/r")),
+    ).toBe("Me");
 
     git.user = null;
-    expect(readViewAuthor({ git }, "/r")).toBe("Me");
+    expect(
+      new ReadViewAuthorUseCase(git).execute(RepositoryRoot.of("/r")),
+    ).toBe("Me");
   });
 });

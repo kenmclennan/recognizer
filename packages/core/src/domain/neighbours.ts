@@ -1,6 +1,7 @@
 import type { Dependency } from "./dependency.js";
 import { File } from "./file.js";
 import { Folder } from "./folder.js";
+import { InvalidRequest } from "./invalid-request.js";
 import type { Repository } from "./repository.js";
 
 export type NeighbourRow = {
@@ -16,6 +17,12 @@ export type NeighbourSets = {
   uses: Map<string, Set<string>>;
   usedBy: Map<string, Set<string>>;
 };
+
+export interface NeighboursAnswer {
+  readonly module: string;
+  readonly rows: NeighbourRow[];
+  readonly groups: FolderGroup[];
+}
 
 export type NeighbourCounts = { uses: number; usedBy: number };
 
@@ -145,6 +152,17 @@ export class Neighbours {
       folder,
       rows: byFolder.get(folder) as NeighbourRow[],
     }));
+  }
+
+  around(module: string, direction: "uses" | "usedBy"): NeighboursAnswer {
+    if (!this.modules.includes(module)) {
+      throw new InvalidRequest([`no such file: ${module}`]);
+    }
+
+    const rows =
+      direction === "uses" ? this.usesOf(module) : this.usedByOf(module);
+
+    return { module, rows, groups: Neighbours.groupByFolder(rows) };
   }
 
   usesOf(id: string): NeighbourRow[] {

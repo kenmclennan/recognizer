@@ -10,10 +10,10 @@ import {
   type ReportedViolation,
   type ReportedWarning,
   RepositoryRoot,
-  readScanFile,
   refuseBadBaselineFlags,
   replayScan,
   ruleText,
+  ScanLocation,
   type SensorStatus,
   uncheckedKindsOf,
   type Violation,
@@ -297,7 +297,7 @@ async function executeScanReplay(
   asInputError(() => refuseBadBaselineFlags(flags, Boolean(values.policy)));
 
   const read = asInputError(() =>
-    readScanFile(new ScanDocumentsAdapter(io), values.scan, {
+    new ScanDocumentsAdapter(io).file(ScanLocation.of(values.scan), {
       validate: true,
     }),
   );
@@ -329,7 +329,9 @@ async function executeScanReplay(
     say,
     {
       repository,
-      scanText: asInputError(() => documents.text(values.scan)),
+      scanText: asInputError(
+        () => documents.text(ScanLocation.of(values.scan)).text,
+      ),
       rules,
       policyFile: values.policy ?? null,
       policyText: values.policy ? readInput(io, values.policy, "policy") : null,

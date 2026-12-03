@@ -27,6 +27,10 @@ import type { RepositoryFiles } from "../domain/shared/repository-files.port.js"
 import { RepositoryRoot } from "../domain/shared/repository-root.value-object.js";
 import type { ScanLock } from "../domain/shared/scan-lock.port.js";
 import type { StructureRepository } from "../domain/structure-repository.js";
+import type { Changes } from "../domain/visualisation/changes.port.js";
+import type { HistoricalScanRepository } from "../domain/visualisation/historical-scan.repository.js";
+import type { ViewRepository } from "../domain/visualisation/view.repository.js";
+import type { Windows } from "../domain/visualisation/windows.port.js";
 import {
   type CheckReport,
   type CheckRequest,
@@ -115,30 +119,30 @@ import { readRunConfig } from "./sensing/read-run-config.js";
 import { readSensorRows } from "./sensing/read-sensor-rows.js";
 import { runSensors } from "./sensing/run-sensors.js";
 import { selectSensors } from "./sensing/select-sensors.js";
-import { addToView } from "./visualisation/add-to-view.js";
-import { askCallers } from "./visualisation/ask-callers.js";
-import { askPath } from "./visualisation/ask-path.js";
-import { askUsedBy } from "./visualisation/ask-used-by.js";
-import { askUses } from "./visualisation/ask-uses.js";
-import { changeView } from "./visualisation/change-view.js";
-import { checkViews } from "./visualisation/check-views.js";
-import { createView } from "./visualisation/create-view.js";
-import { diffView } from "./visualisation/diff-view.js";
-import { focusView } from "./visualisation/focus-view.js";
-import { foldView } from "./visualisation/fold-view.js";
-import type { VisualisationPorts } from "./visualisation/internal/visualisation-ports.js";
-import { listViewFiles } from "./visualisation/list-view-files.js";
-import { listViews } from "./visualisation/list-views.js";
-import { lookUpView } from "./visualisation/look-up-view.js";
-import { noteView } from "./visualisation/note-view.js";
-import { removeFromView } from "./visualisation/remove-from-view.js";
-import { removeView } from "./visualisation/remove-view.js";
-import { renameView } from "./visualisation/rename-view.js";
-import { reorderViewNotes } from "./visualisation/reorder-view-notes.js";
-import { ruleView } from "./visualisation/rule-view.js";
-import { saveView } from "./visualisation/save-view.js";
-import { setView } from "./visualisation/set-view.js";
-import { showView } from "./visualisation/show-view.js";
+import { AddToViewUseCase } from "./visualisation/add-to-view/add-to-view.use-case.js";
+import { AskCallersUseCase } from "./visualisation/ask-callers/ask-callers.use-case.js";
+import { AskPathUseCase } from "./visualisation/ask-path/ask-path.use-case.js";
+import { AskUsedByUseCase } from "./visualisation/ask-used-by/ask-used-by.use-case.js";
+import { AskUsesUseCase } from "./visualisation/ask-uses/ask-uses.use-case.js";
+import { ChangeViewUseCase } from "./visualisation/change-view/change-view.use-case.js";
+import { CheckViewsUseCase } from "./visualisation/check-views/check-views.use-case.js";
+import { CreateViewUseCase } from "./visualisation/create-view/create-view.use-case.js";
+import { DiffViewUseCase } from "./visualisation/diff-view/diff-view.use-case.js";
+import { FocusViewUseCase } from "./visualisation/focus-view/focus-view.use-case.js";
+import { FoldViewUseCase } from "./visualisation/fold-view/fold-view.use-case.js";
+import { ListViewFilesUseCase } from "./visualisation/list-view-files/list-view-files.use-case.js";
+import { ListViewsUseCase } from "./visualisation/list-views/list-views.use-case.js";
+import { LookUpViewUseCase } from "./visualisation/look-up-view/look-up-view.use-case.js";
+import { NoteViewUseCase } from "./visualisation/note-view/note-view.use-case.js";
+import { RemoveFromViewUseCase } from "./visualisation/remove-from-view/remove-from-view.use-case.js";
+import { RemoveViewUseCase } from "./visualisation/remove-view/remove-view.use-case.js";
+import { RenameViewUseCase } from "./visualisation/rename-view/rename-view.use-case.js";
+import { ReorderViewNotesUseCase } from "./visualisation/reorder-view-notes/reorder-view-notes.use-case.js";
+import { RuleViewUseCase } from "./visualisation/rule-view/rule-view.use-case.js";
+import { SaveViewUseCase } from "./visualisation/save-view/save-view.use-case.js";
+import type { MemoisedComparisonsService } from "./visualisation/services/memoised-comparisons.service.js";
+import { SetViewUseCase } from "./visualisation/set-view/set-view.use-case.js";
+import { ShowViewUseCase } from "./visualisation/show-view/show-view.use-case.js";
 
 interface CommonPorts {
   analysis: Analysis;
@@ -459,6 +463,20 @@ export function reportFindingsFresh(
   });
 }
 
+export interface VisualisationPorts {
+  readonly views: ViewRepository;
+  readonly git: Git;
+  readonly changes: Changes;
+  readonly windows: Windows;
+  freshRepository(root: RepositoryRoot): Repository;
+}
+
+export interface HistoricalPorts {
+  readonly git: Git;
+  readonly scans: HistoricalScanRepository;
+  readonly comparisons: MemoisedComparisonsService;
+}
+
 export interface VisualisationBase {
   views: VisualisationPorts["views"];
   changes: VisualisationPorts["changes"];
@@ -475,58 +493,60 @@ export function visualisationFresh(
     changes: ports.changes,
     windows: ports.windows,
     freshRepository: (root) =>
-      freshScansOver(ports, request(root), root).repository,
+      freshScansOver(ports, request(root.value), root.value).repository,
   };
 }
 
 export function visualisationOver(ports: VisualisationPorts) {
   return {
-    addToView: (request: Parameters<typeof addToView>[1]) =>
-      addToView(ports, request),
-    askCallers: (request: Parameters<typeof askCallers>[1]) =>
-      askCallers(ports, request),
-    askPath: (request: Parameters<typeof askPath>[1]) =>
-      askPath(ports, request),
-    askUsedBy: (request: Parameters<typeof askUsedBy>[1]) =>
-      askUsedBy(ports, request),
-    askUses: (request: Parameters<typeof askUses>[1]) =>
-      askUses(ports, request),
-    changeView: (request: Parameters<typeof changeView>[1]) =>
-      changeView(ports, request),
-    checkViews: (request: Parameters<typeof checkViews>[1]) =>
-      checkViews(ports, request),
-    createView: (request: Parameters<typeof createView>[1]) =>
-      createView(ports, request),
-    diffView: (request: Parameters<typeof diffView>[1]) =>
-      diffView(ports, request),
-    focusView: (request: Parameters<typeof focusView>[1]) =>
-      focusView(ports, request),
-    foldView: (request: Parameters<typeof foldView>[1]) =>
-      foldView(ports, request),
-    listViewFiles: (request: Parameters<typeof listViewFiles>[1]) =>
-      listViewFiles(ports, request),
-    listViews: (request: Parameters<typeof listViews>[1]) =>
-      listViews(ports, request),
-    lookUpView: (request: Parameters<typeof lookUpView>[1]) =>
-      lookUpView(ports, request),
-    noteView: (request: Parameters<typeof noteView>[1]) =>
-      noteView(ports, request),
-    removeFromView: (request: Parameters<typeof removeFromView>[1]) =>
-      removeFromView(ports, request),
-    removeView: (request: Parameters<typeof removeView>[1]) =>
-      removeView(ports, request),
-    renameView: (request: Parameters<typeof renameView>[1]) =>
-      renameView(ports, request),
-    reorderViewNotes: (request: Parameters<typeof reorderViewNotes>[1]) =>
-      reorderViewNotes(ports, request),
-    ruleView: (request: Parameters<typeof ruleView>[1]) =>
-      ruleView(ports, request),
-    saveView: (request: Parameters<typeof saveView>[1]) =>
-      saveView(ports, request),
-    setView: (request: Parameters<typeof setView>[1]) =>
-      setView(ports, request),
-    showView: (request: Parameters<typeof showView>[1]) =>
-      showView(ports, request),
+    addToView: (request: Parameters<AddToViewUseCase["execute"]>[0]) =>
+      new AddToViewUseCase(ports).execute(request),
+    askCallers: (request: Parameters<AskCallersUseCase["execute"]>[0]) =>
+      new AskCallersUseCase(ports).execute(request),
+    askPath: (request: Parameters<AskPathUseCase["execute"]>[0]) =>
+      new AskPathUseCase(ports).execute(request),
+    askUsedBy: (request: Parameters<AskUsedByUseCase["execute"]>[0]) =>
+      new AskUsedByUseCase(ports).execute(request),
+    askUses: (request: Parameters<AskUsesUseCase["execute"]>[0]) =>
+      new AskUsesUseCase(ports).execute(request),
+    changeView: (request: Parameters<ChangeViewUseCase["execute"]>[0]) =>
+      new ChangeViewUseCase(ports).execute(request),
+    checkViews: (request: Parameters<CheckViewsUseCase["execute"]>[0]) =>
+      new CheckViewsUseCase(ports).execute(request),
+    createView: (request: Parameters<CreateViewUseCase["execute"]>[0]) =>
+      new CreateViewUseCase(ports).execute(request),
+    diffView: (request: Parameters<DiffViewUseCase["execute"]>[0]) =>
+      new DiffViewUseCase(ports).execute(request),
+    focusView: (request: Parameters<FocusViewUseCase["execute"]>[0]) =>
+      new FocusViewUseCase(ports).execute(request),
+    foldView: (request: Parameters<FoldViewUseCase["execute"]>[0]) =>
+      new FoldViewUseCase(ports).execute(request),
+    listViewFiles: (request: Parameters<ListViewFilesUseCase["execute"]>[0]) =>
+      new ListViewFilesUseCase(ports).execute(request),
+    listViews: (request: Parameters<ListViewsUseCase["execute"]>[0]) =>
+      new ListViewsUseCase(ports).execute(request),
+    lookUpView: (request: Parameters<LookUpViewUseCase["execute"]>[0]) =>
+      new LookUpViewUseCase(ports).execute(request),
+    noteView: (request: Parameters<NoteViewUseCase["execute"]>[0]) =>
+      new NoteViewUseCase(ports).execute(request),
+    removeFromView: (
+      request: Parameters<RemoveFromViewUseCase["execute"]>[0],
+    ) => new RemoveFromViewUseCase(ports).execute(request),
+    removeView: (request: Parameters<RemoveViewUseCase["execute"]>[0]) =>
+      new RemoveViewUseCase(ports).execute(request),
+    renameView: (request: Parameters<RenameViewUseCase["execute"]>[0]) =>
+      new RenameViewUseCase(ports).execute(request),
+    reorderViewNotes: (
+      request: Parameters<ReorderViewNotesUseCase["execute"]>[0],
+    ) => new ReorderViewNotesUseCase(ports).execute(request),
+    ruleView: (request: Parameters<RuleViewUseCase["execute"]>[0]) =>
+      new RuleViewUseCase(ports).execute(request),
+    saveView: (request: Parameters<SaveViewUseCase["execute"]>[0]) =>
+      new SaveViewUseCase(ports).execute(request),
+    setView: (request: Parameters<SetViewUseCase["execute"]>[0]) =>
+      new SetViewUseCase(ports).execute(request),
+    showView: (request: Parameters<ShowViewUseCase["execute"]>[0]) =>
+      new ShowViewUseCase(ports).execute(request),
   };
 }
 

@@ -1,6 +1,6 @@
 import type { RecentViewsRepository } from "../../../domain/configuration/recent-views.repository.js";
 import { InvalidRequest } from "../../../domain/invalid-request.js";
-import { ViewName } from "../../../domain/visualisation/view-name.js";
+import { ViewName } from "../../../domain/visualisation/view-name.value-object.js";
 
 export const RECENT_VIEW_LIMIT = 5;
 

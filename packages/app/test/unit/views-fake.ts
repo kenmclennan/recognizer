@@ -4,7 +4,6 @@ import {
   ScanUnion,
   View,
   ViewName,
-  viewStaleness,
 } from "@recognizer/core";
 import { ChangeClassification, MarkedChanges, MemberMarks } from "recognizer";
 import { parseViewFile } from "../../../cli/src/adapters/filesystem/view-translator";
@@ -191,8 +190,7 @@ export function fakeViews(
       const { view } = parsed;
       const read = view.commit === null ? null : scansAt(view.commit);
 
-      return viewStaleness({
-        view,
+      return view.staleness({
         now: fake.present,
         before: read?.ok ? read.value : null,
         renames,

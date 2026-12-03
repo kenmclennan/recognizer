@@ -4,6 +4,7 @@ import {
   MarkedChanges,
   NameStatus,
   type Repository,
+  type RepositoryRoot,
   type ViewChange,
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
@@ -12,14 +13,14 @@ export class ChangesAdapter implements Changes {
   constructor(private readonly io: Io) {}
 
   marks(
-    root: string,
+    root: RepositoryRoot,
     change: ViewChange,
     repository: Repository,
     base: Repository | null,
   ): ChangeMarks | null {
     const result = this.io.run("git", [
       "-C",
-      root,
+      root.value,
       "diff",
       "-M",
       "--name-status",

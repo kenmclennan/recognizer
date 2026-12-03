@@ -6,7 +6,7 @@ import {
   type ModuleStanding,
   type PolicyRule,
   Repository,
-  repositoryFromWire,
+  RepositoryWire,
   type SelectionStandings,
   type SensorFindingsHeader,
 } from "@recognizer/core";
@@ -52,7 +52,10 @@ export function loadScans(report: ScanReport): Loaded {
 
   for (const { file, repository } of report.scans) {
     try {
-      scans.push({ file, repository: repositoryFromWire(repository) });
+      scans.push({
+        file,
+        repository: new RepositoryWire(repository).repository(),
+      });
     } catch (error) {
       notices.push(`${file} is not a valid scan: ${(error as Error).message}`);
     }

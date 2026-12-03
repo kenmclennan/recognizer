@@ -11,7 +11,7 @@ import {
   Repository,
   RepositoryRoot,
   type RunEntry,
-  readScanFile,
+  ScanLocation,
   type SetupChoices,
   type SetupEntry,
   type SetupStop,
@@ -58,9 +58,12 @@ function readJsonFile(io: Io, file: string, flag: string): unknown {
 }
 
 function readScan(io: Io, file: string): Repository {
-  const read = readScanFile(new ScanDocumentsAdapter(io), resolve(file), {
-    validate: false,
-  });
+  const read = new ScanDocumentsAdapter(io).file(
+    ScanLocation.of(resolve(file)),
+    {
+      validate: false,
+    },
+  );
 
   if (read.ok) {
     return read.repository;

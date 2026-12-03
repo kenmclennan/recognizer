@@ -9,12 +9,7 @@ import {
   type SelectionStanding,
   type ViewProposedChange,
 } from "@recognizer/core";
-import {
-  fieldTokens,
-  memberHeadTokens,
-  methodTokens,
-  type Token,
-} from "recognizer";
+import { MemberTokens, type Token } from "recognizer";
 import { type Counts, type Line, lastSegment, under } from "./canvas-graph";
 import type { Selection } from "./canvas-state";
 import type { FindingCatalog } from "./finding-catalog";
@@ -464,7 +459,7 @@ function classCard(
     showsLine: true,
     size: null,
     metricsRow: null,
-    head: memberHeadTokens(member, edges) ?? [],
+    head: MemberTokens.ofMember(member, edges)?.tokens ?? [],
     lines: [],
     hidden: "",
     private: !member.exported,
@@ -493,7 +488,7 @@ function classCard(
       key: `${member.name}#${field.name}`,
       item: {
         line: field.line,
-        tokens: fieldTokens(field),
+        tokens: MemberTokens.ofField(field).tokens,
         private: field.private === true,
         size: null,
         ...markOf(context, `${member.name}#${field.name}`),
@@ -506,7 +501,7 @@ function classCard(
       key: `${member.name}.${method.name}`,
       item: {
         line: method.line ?? null,
-        tokens: methodTokens(method),
+        tokens: MemberTokens.ofMethod(method).tokens,
         private: method.private === true,
         size: sizeOf(
           method.line,
@@ -582,7 +577,7 @@ function withRemovedMethods(
     if (context.mark(context.module, key) === "removed") {
       removed.set(key, {
         line: null,
-        tokens: fieldTokens(field),
+        tokens: MemberTokens.ofField(field).tokens,
         private: false,
         size: null,
         mark: memberMark("removed"),
@@ -599,7 +594,7 @@ function withRemovedMethods(
     if (context.mark(context.module, key) === "removed") {
       removed.set(key, {
         line: null,
-        tokens: methodTokens(method),
+        tokens: MemberTokens.ofMethod(method).tokens,
         private: false,
         size: sizeOf(null, null, null, largest, longAt),
         mark: memberMark("removed"),
@@ -668,7 +663,7 @@ function plainCard(
   inputs: InspectorInputs,
   context: MemberContext | null = null,
 ): CardRow | null {
-  const head = memberHeadTokens(member, []);
+  const head = MemberTokens.ofMember(member, [])?.tokens ?? null;
   const label = PLAIN_LABELS[member.kind ?? ""];
 
   if (head === null || label === undefined) {

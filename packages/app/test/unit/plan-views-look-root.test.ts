@@ -1,4 +1,4 @@
-import { repositoryToWire } from "@recognizer/core";
+import { RepositoryWire } from "@recognizer/core";
 import { beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { committedScan } from "../../../cli/test/support/index";
@@ -21,7 +21,7 @@ const SCAN = {
 
 const ENVELOPE = committedScan();
 
-const DRAWN = repositoryToWire(
+const DRAWN = RepositoryWire.of(
   repositoryOfDocuments([
     {
       language: "python",

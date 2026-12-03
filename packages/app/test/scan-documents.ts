@@ -1,4 +1,4 @@
-import { type Repository, repositoryToWire } from "@recognizer/core";
+import { type Repository, RepositoryWire } from "@recognizer/core";
 import { readRepository } from "recognizer";
 import type { StructureScan } from "../src/scan-report";
 
@@ -16,7 +16,7 @@ export function wireScanOf(scan: {
   return {
     file: scan.file,
     language: scan.language,
-    repository: repositoryToWire(
+    repository: RepositoryWire.of(
       repositoryOfDocuments([
         { language: scan.language, document: scan.document },
       ]),
