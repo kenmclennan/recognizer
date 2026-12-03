@@ -48,12 +48,9 @@ jobs:
   check:
     needs: [changes]
     name: check (typecheck, tests, lint, build)
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      LC_MAX_AGENTS: "4"
-      CARGO_TARGET_DIR: ${{ github.workspace }}/../../cargo-target
-      CARGO_BUILD_JOBS: "3"
       RECOGNIZER_SIGTERM_SNAPSHOT_DIR: ${{ github.workspace }}/sigterm-snapshots
     steps:
       - name: Checkout
@@ -63,16 +60,20 @@ jobs:
         uses: actions/setup-node@v5
         with:
           node-version: "22"
+          cache: npm
 
       - name: Install dependencies
         run: node tools/scripts/signal-witness.mjs npm ci --prefer-offline --no-audit --no-fund
 
       - name: Install the look-test browser
-        run: node tools/scripts/signal-witness.mjs npx -w @recognizer/app playwright install webkit
+        run: node tools/scripts/signal-witness.mjs npx -w @recognizer/app playwright install --with-deps webkit
+
+      - name: Install uv
+        uses: ./.github/actions/install-uv
 
       - name: Run quality gate
         env:
-          RECOGNIZER_SKIP_RUST: ${{ needs.changes.outputs.rust == 'true' && '' || '1' }}
+          RECOGNIZER_SKIP_RUST: "1"
         run: node tools/scripts/signal-witness.mjs npm run check:app
 
       - name: Run graph-layout tests
@@ -85,3 +86,24 @@ jobs:
           name: sigterm-snapshots
           path: sigterm-snapshots
           if-no-files-found: ignore
+
+  rust:
+    needs: [changes]
+    if: needs.changes.outputs.rust == 'true'
+    name: rust (cargo test, fmt, clippy)
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 30
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/../../cargo-target
+      CARGO_BUILD_JOBS: "3"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Run Rust checks
+        run: node tools/scripts/signal-witness.mjs npm run check:rust
