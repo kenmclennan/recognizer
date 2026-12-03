@@ -220,6 +220,24 @@ describe("working tree watch", () => {
     expect(fired()).toBe(3);
   });
 
+  it("a_failed_working_tree_read_is_reported_and_never_read_as_clean", async () => {
+    const root = committed();
+    const { holder, fired } = holderStub();
+    const failing = {
+      ...ports(),
+      git: {
+        workingTree: () => Promise.reject(new Error("boom: git failed")),
+      } as unknown as GitAdapter,
+    };
+    const watch = new WorkingTreeWatch(failing, root, holder);
+
+    await expect(workingTreeFingerprint(failing, root)).rejects.toThrow(
+      "boom: git failed",
+    );
+    await expect(watch.tick()).rejects.toThrow("boom: git failed");
+    expect(fired()).toBe(0);
+  });
+
   it("a_non_git_folder_never_fires", async () => {
     const root = makeTempDir("working-tree-watch-plain-");
     const { holder, fired } = holderStub();

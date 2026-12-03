@@ -754,11 +754,7 @@ export class Service {
   }
 
   private structureOf(repository: string): Repository {
-    try {
-      return this.structure.read(repository);
-    } catch {
-      return Repository.empty;
-    }
+    return this.structure.read(repository);
   }
 
   private work(args: Record<string, unknown>): unknown {

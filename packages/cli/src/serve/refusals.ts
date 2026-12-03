@@ -14,19 +14,11 @@ export function readRunRecordFiles(io: Io, root: string): NamedRunFile[] {
 }
 
 export function registeredNames(io: Io, _root: string): string[] {
-  try {
-    return SensorRegistrations.of(manifestPorts(io).registrations)
-      .inEffect()
-      .map(({ name }) => name);
-  } catch {
-    return [];
-  }
+  return SensorRegistrations.of(manifestPorts(io).registrations)
+    .inEffect()
+    .map(({ name }) => name);
 }
 
 export function describerRegistered(io: Io): boolean {
-  try {
-    return manifestPorts(io).registrations.entries().describer !== null;
-  } catch {
-    return false;
-  }
+  return manifestPorts(io).registrations.entries().describer !== null;
 }
