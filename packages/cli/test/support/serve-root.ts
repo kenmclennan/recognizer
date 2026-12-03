@@ -3,6 +3,7 @@ import type {
   ScanCacheRepository,
   ScopeStaging,
   Scratch,
+  SetupSurveyRepository,
 } from "@recognizer/core";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { FakeScratch } from "../../../core/test/fakes/fake-scratch.js";
@@ -28,6 +29,7 @@ export interface ServeRootOptions extends FakeIoOptions {
     scratch?: Scratch;
     cache?: ScanCacheRepository;
     staging?: ScopeStaging;
+    surveys?: SetupSurveyRepository;
   };
   signals?: ServiceOptions["signals"];
   backstopMs?: number;

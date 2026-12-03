@@ -6,18 +6,17 @@ import {
   Rehearsal,
   RepositoryRoot,
   RunRecords,
-  SetupChanges,
   type SetupChoices,
   type SetupEntry,
   SetupRunId,
   type SetupScan,
   type SetupStop,
   type SetupSurveyRepository,
-  type Survey,
   TimedEntry,
 } from "@recognizer/core";
 import { RunLogAdapter } from "../adapters/filesystem/run-log-adapter.js";
 import type { Io } from "../cli.js";
+import { CompositionRoot } from "../composition-root.js";
 import { ConfigurationComposition } from "../configuration-composition.js";
 import { toolchainFolderFrom } from "../plugin-bootstrap.js";
 import { askedBy } from "../run-log.js";
@@ -173,22 +172,26 @@ function choicesOf(args: Record<string, unknown>): SetupChoices {
   return value as SetupChoices;
 }
 
-export function setupPreview(args: Record<string, unknown>) {
-  const survey = args.survey;
+export class SetupPreviewCall {
+  constructor(private readonly surveys: SetupSurveyRepository) {}
 
-  if (typeof survey !== "object" || survey === null || Array.isArray(survey)) {
-    throw new ArgsError(["survey must be an object"]);
+  reply(args: Record<string, unknown>) {
+    const outcome = new CompositionRoot().previewSetup(this.surveys).execute({
+      root: RepositoryRoot.of(resolve(text(args, "repository"))),
+      run: SetupRunId.of(text(args, "run")),
+      choices: choicesOf(args),
+    });
+
+    if (outcome.status === "refused") {
+      throw new Error(outcome.reason);
+    }
+
+    return {
+      changes: outcome.changes,
+      dropped: outcome.dropped,
+      rehearsal: outcome.rehearsal,
+    };
   }
-
-  const { changes, dropped } = SetupChanges.of(survey as Survey).build(
-    choicesOf(args),
-  );
-
-  return {
-    changes,
-    dropped,
-    rehearsal: Rehearsal.of(survey as Survey).changes(changes),
-  };
 }
 
 export async function runSetupAction(

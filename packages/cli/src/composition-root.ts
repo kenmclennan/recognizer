@@ -3,6 +3,8 @@ import {
   type HistoricalScan,
   type HistoricalScanRepository,
   type LimiterService,
+  type PreviewSetup,
+  PreviewSetupUseCase,
   type ReadSensorResults,
   ReadSensorResultsUseCase,
   type RepositoryRoot,
@@ -89,6 +91,7 @@ export class CompositionRoot implements RunScans, RunRecorders {
       cache: new ScanCacheAdapter(),
       documents: new ScanDocumentsAdapter(),
       staging: new ScopeStagingAdapter(io),
+      surveys: this.setupSurveys(),
     };
   }
 
@@ -104,6 +107,10 @@ export class CompositionRoot implements RunScans, RunRecorders {
       catalog,
       files: this.sensorFindings(ports),
     });
+  }
+
+  previewSetup(surveys: SetupSurveyRepository): PreviewSetup {
+    return new PreviewSetupUseCase({ surveys });
   }
 
   setupSurveys(): SetupSurveyRepository {

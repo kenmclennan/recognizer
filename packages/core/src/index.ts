@@ -33,6 +33,8 @@ export * from "./application/configuration/list-recent-folders/list-recent-folde
 export * from "./application/configuration/list-recent-folders/list-recent-folders.use-case.js";
 export * from "./application/configuration/migrate-policy/migrate-policy.port.js";
 export * from "./application/configuration/migrate-policy/migrate-policy.use-case.js";
+export * from "./application/configuration/preview-setup/preview-setup.port.js";
+export * from "./application/configuration/preview-setup/preview-setup.use-case.js";
 export * from "./application/configuration/read-key-schema/read-key-schema.port.js";
 export * from "./application/configuration/read-key-schema/read-key-schema.use-case.js";
 export * from "./application/configuration/read-recent-views/read-recent-views.port.js";
@@ -325,6 +327,7 @@ export * from "./domain/configuration/folder-slug.value-object.js";
 export * from "./domain/configuration/forbid-list.specification.js";
 export * from "./domain/configuration/forbid-rule-value.value-object.js";
 export * from "./domain/configuration/gap-notes.value-object.js";
+export * from "./domain/configuration/held-setup-survey.value-object.js";
 export * from "./domain/configuration/json-text.port.js";
 export * from "./domain/configuration/key-constraints.value-object.js";
 export * from "./domain/configuration/key-document.entity.js";

@@ -38,6 +38,7 @@ import {
   type Scratch,
   SelectSensorsToCheckUseCase,
   SetupRunId,
+  type SetupSurveyRepository,
   type StopOwner,
   type StructureRepository,
   TestsDigest,
@@ -91,8 +92,8 @@ import { settingsPanesReply } from "./settings-panes.js";
 import {
   parseSetup,
   runSetupAction,
+  SetupPreviewCall,
   type SetupStopControl,
-  setupPreview,
   stopControl,
 } from "./setup-run.js";
 import { parseStart, withFiles } from "./start-request.js";
@@ -142,6 +143,7 @@ export interface ServiceAdapters {
   cache: ScanCacheRepository;
   documents: ScanDocumentRepository;
   staging: ScopeStaging;
+  surveys: SetupSurveyRepository;
 }
 
 interface Started {
@@ -167,7 +169,7 @@ export class Service {
   private readonly started = new Map<string, Started>();
   private readonly watches = new Map<string, () => void>();
   private readonly setups = new Map<string, SetupStopControl>();
-  private readonly surveys = new CompositionRoot().setupSurveys();
+  private readonly surveys: SetupSurveyRepository;
   private readonly signals: Signals;
   private readonly backstopMs: number;
   private readonly shared: Io;
@@ -214,6 +216,7 @@ export class Service {
     this.cache = adapters.cache;
     this.documents = adapters.documents;
     this.staging = adapters.staging;
+    this.surveys = adapters.surveys;
     const limiter = new LimiterService(
       Math.max(1, Math.min(MAX_HISTORICAL_SCANS, availableParallelism())),
     );
@@ -327,7 +330,7 @@ export class Service {
         return;
       }
       case "setup.preview":
-        reply(setupPreview(args));
+        reply(new SetupPreviewCall(this.surveys).reply(args));
 
         return;
       case "settings.read":

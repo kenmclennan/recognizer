@@ -64,6 +64,6 @@ export type SetupPort = {
     choices: SetupChoices,
     onEvent: (event: TryEvent) => void,
   ): Promise<TryResultEvent>;
-  preview(survey: Survey, choices: SetupChoices): Promise<SetupPreview>;
+  preview(run: string, choices: SetupChoices): Promise<SetupPreview>;
   stop(): Promise<void>;
 };
