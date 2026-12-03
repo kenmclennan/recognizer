@@ -1,3 +1,4 @@
+import { SensorConfigEntry } from "../configuration/sensor-config-entry.value-object.js";
 import { PluginProgram } from "./plugin-program.value-object.js";
 import { SensorCommand } from "./sensor-command.value-object.js";
 
@@ -10,26 +11,17 @@ export class SensorShortForms {
     }
 
     return Object.fromEntries(
-      Object.entries(this.entries).map(([name, entry]) =>
-        SensorShortForms.isSettingsMapping(entry)
-          ? [name, SensorShortForms.expandedEntry(name, entry)]
-          : [name, entry],
-      ),
+      Object.entries(this.entries).map(([name, entry]) => {
+        const mapping = new SensorConfigEntry(entry).mapping();
+
+        return mapping === null
+          ? [name, entry]
+          : [name, this.expandedEntry(name, mapping)];
+      }),
     );
   }
 
-  private static isSettingsMapping(
-    value: unknown,
-  ): value is Record<string, unknown> {
-    return (
-      typeof value === "object" &&
-      value !== null &&
-      !Array.isArray(value) &&
-      !("command" in value)
-    );
-  }
-
-  private static expandedEntry(
+  private expandedEntry(
     name: string,
     entry: Record<string, unknown>,
   ): Record<string, unknown> {

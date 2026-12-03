@@ -385,6 +385,7 @@ export * from "./domain/configuration/runner-names.value-object.js";
 export * from "./domain/configuration/runner-placeholders.value-object.js";
 export * from "./domain/configuration/scan-ticks.repository.js";
 export * from "./domain/configuration/scanned-languages.value-object.js";
+export * from "./domain/configuration/sensor-config-entry.value-object.js";
 export * from "./domain/configuration/sensors-section.value-object.js";
 export * from "./domain/configuration/setting-leaves.value-object.js";
 export * from "./domain/configuration/settings-panes.value-object.js";
