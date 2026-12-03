@@ -1,20 +1,20 @@
 import {
-  GrammarCatalogue,
   LanguageBehaviour,
-  LongFunctionFindings,
   PluginName,
   type PublishedLanguages,
   RepositoryRoot,
   type SensorFindings,
-  SourceFileName,
-  type StructureMeasuringService,
   type UnmeasuredPart,
 } from "@recognizer/core";
 import {
   duplicatedLines,
   loadStructureInputs,
 } from "recognizer/sensor-library";
+import type { StructureMeasuringService } from "./application/measurement/services/structure-measuring.service.js";
 import type { GrammarRules } from "./domain/grammar-rules.port.js";
+import { GrammarCatalogue } from "./domain/measurement/duplication/grammar-catalogue.value-object.js";
+import { SourceFileName } from "./domain/measurement/duplication/source-file-name.value-object.js";
+import { LongFunctionFindings } from "./domain/measurement/structure/long-function-findings.value-object.js";
 import type { Parsing } from "./domain/parsing.port.js";
 import { NAME } from "./manifest.js";
 import { type OverlayValues, overlayInputs, overlayValues } from "./overlay.js";

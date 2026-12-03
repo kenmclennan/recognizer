@@ -1,5 +1,6 @@
-import type { GrammarRule, InstalledPlugin } from "@recognizer/core";
+import type { InstalledPlugin } from "@recognizer/core";
 import type { GrammarRules } from "../domain/grammar-rules.port.js";
+import type { GrammarRule } from "../domain/measurement/duplication/grammar-rule.port.js";
 
 export class GrammarRulesAdapter implements GrammarRules {
   constructor(private readonly installed: () => readonly InstalledPlugin[]) {}
