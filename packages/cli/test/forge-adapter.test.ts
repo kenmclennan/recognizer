@@ -43,7 +43,7 @@ describe("ForgeAdapter", () => {
     expect(result.stderr.trim()).toBe("pr");
   });
 
-  it("reports no document when gh fails or prints text that is not JSON", async () => {
+  it("reports no document when gh fails, and a parse failure when it prints text that is not JSON", async () => {
     const cwd = makeTempDir("recognizer-forge-cwd-");
     const failed = await new ForgeAdapter(
       ioWithPath(stub('echo "[]"\nexit 3')),
@@ -54,8 +54,10 @@ describe("ForgeAdapter", () => {
 
     expect(failed.status).toBe(3);
     expect(failed.document).toBeNull();
+    expect(failed.unparseable).toBeUndefined();
     expect(garbled.status).toBe(0);
-    expect(garbled.document).toBeUndefined();
+    expect(garbled.document).toBeNull();
+    expect(garbled.unparseable).toEqual(expect.any(String));
   });
 
   it("reports started false when gh is not on the path", async () => {

@@ -815,10 +815,7 @@ packages/cli/src/adapters/plugins/key-owners-adapter.ts: only
 packages/cli/src/adapters/plugins/key-owners-adapter.ts: placeholdersIn
 packages/cli/src/adapters/plugins/key-owners-adapter.ts: sameEntry
 packages/cli/src/adapters/plugins/process-starts-adapter.ts: epochOfLstart
-packages/cli/src/adapters/plugins/repository-checks-adapter.ts: parsedPolicy
 packages/cli/src/adapters/plugins/repository-checks-adapter.ts: readIfPresent
-packages/cli/src/adapters/plugins/repository-checks-adapter.ts: topLevelKeys
-packages/cli/src/adapters/plugins/scanners-adapter.ts: cachedLanguages
 packages/cli/src/adapters/plugins/scanners-adapter.ts: checkScan
 packages/cli/src/adapters/plugins/scanners-adapter.ts: concludeScanner
 packages/cli/src/adapters/plugins/scanners-adapter.ts: failure
@@ -831,7 +828,6 @@ packages/cli/src/adapters/plugins/sink-io.ts: sinkIo
 packages/cli/src/adapters/plugins/survey-plugins-adapter.ts: languageOf
 packages/cli/src/adapters/plugins/survey-plugins-adapter.ts: languageRuleOf
 packages/cli/src/adapters/plugins/survey-plugins-adapter.ts: parseAnswer
-packages/cli/src/adapters/plugins/test-reports-adapter.ts: parseEntries
 packages/cli/src/adapters/system/assistant-adapter.ts: allowRules
 packages/cli/src/adapters/system/assistant-adapter.ts: claudeArgs
 packages/cli/src/adapters/system/assistant-adapter.ts: parseStreamLine

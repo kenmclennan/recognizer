@@ -311,6 +311,25 @@ describe("history reads", () => {
     expect(forge.calls[0]?.timeoutMs).toBe(20_000);
   });
 
+  it("read pull requests says failed when gh answers output that is not JSON", async () => {
+    const { forge, ports } = world();
+
+    forge.result = {
+      started: true,
+      status: 0,
+      document: null,
+      unparseable: "Unexpected token",
+      stderr: "",
+    };
+
+    expect(await listPullRequests(ports, ROOT)).toEqual({
+      status: "failed",
+      detail: "gh answered with output that is not JSON: Unexpected token",
+      rows: [],
+      skipped: 0,
+    });
+  });
+
   it("read pull requests says missing when gh is not on the path", async () => {
     const { forge, ports } = world();
 

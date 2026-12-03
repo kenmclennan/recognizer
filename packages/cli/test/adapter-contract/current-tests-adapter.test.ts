@@ -53,7 +53,12 @@ function portsOver(rules: LanguageRule[], content: string) {
       sha1Prefix: (text: string) => text,
       sha256: (text: string) => `sha:${text}`,
     },
-    testReports: { entries: () => new Map<string, string>() },
+    testReports: {
+      entries: () => ({
+        kind: "reported" as const,
+        entries: new Map<string, string>(),
+      }),
+    },
     languages: { rules: () => rules },
   };
 }
@@ -105,7 +110,12 @@ describe("the tests digest in a folder that is not a git repository", () => {
         sha1Prefix: (text: string) => text,
         sha256: (text: string) => `sha:${text}`,
       },
-      testReports: { entries: () => new Map<string, string>() },
+      testReports: {
+        entries: () => ({
+          kind: "reported" as const,
+          entries: new Map<string, string>(),
+        }),
+      },
       languages: { rules: () => [rule(true)] },
     }).currentDigest(RepositoryRoot.of(root));
   }

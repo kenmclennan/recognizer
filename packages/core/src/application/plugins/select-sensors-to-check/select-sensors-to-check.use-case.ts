@@ -1,3 +1,4 @@
+import { InvalidRequest } from "../../../domain/invalid-request.js";
 import {
   InstalledSensors,
   RegisteredSensors,
@@ -50,7 +51,13 @@ export class SelectSensorsToCheckUseCase implements SelectSensorsToCheck {
         ),
       ),
     );
-    const suites = this.ports.repository.suites(root);
+    const read = this.ports.repository.suites(root);
+
+    if (read.kind === "unreadable") {
+      throw new InvalidRequest([read.message]);
+    }
+
+    const suites = read.suites;
 
     return chosen.map((one) => ({
       ...one,

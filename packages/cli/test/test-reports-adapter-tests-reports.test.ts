@@ -41,7 +41,7 @@ describe("TestReportsAdapter", () => {
       { name: "quiet", reportsTests: false, stdout: answer({ "a#0": HASH_A }) },
     ]);
 
-    expect(world.entries()).toEqual(new Map());
+    expect(world.entries()).toEqual({ kind: "reported", entries: new Map() });
     expect(world.runs()).toEqual([]);
   });
 
@@ -51,45 +51,62 @@ describe("TestReportsAdapter", () => {
       { name: "two", stdout: answer({ "src/b.py#case": HASH_B }) },
     ]);
 
-    expect(world.entries()).toEqual(
-      new Map([
+    expect(world.entries()).toEqual({
+      kind: "reported",
+      entries: new Map([
         ["src/a.rs#0", HASH_A],
         ["src/b.py#case", HASH_B],
       ]),
-    );
+    });
     expect(world.runs().sort()).toEqual(["one /repository", "two /repository"]);
   });
 
-  it("is null when one asked scanner answers and another exits 1", () => {
+  it("fails naming the scanner when one asked scanner answers and another exits 1", () => {
     const world = setup([
       { name: "good", stdout: answer({ "src/a.rs#0": HASH_A }) },
       { name: "bad", status: 1, stdout: answer({ "src/b.rs#0": HASH_B }) },
     ]);
 
-    expect(world.entries()).toBeNull();
+    expect(world.entries()).toEqual({
+      kind: "failed",
+      reason: "bad did not answer its tests report",
+    });
   });
 
   it.each([
-    ["a key with no #", answer({ "src/a.rs": HASH_A })],
-    ["a value that is not 64 lowercase hex", answer({ "src/a.rs#0": "XYZ" })],
-    ["an uppercase value", answer({ "src/a.rs#0": "A".repeat(64) })],
-    ["invalid JSON", "{"],
-  ])("is null for %s", (_name, stdout) => {
-    expect(setup([{ name: "odd", stdout }]).entries()).toBeNull();
+    ["a key with no #", answer({ "src/a.rs": HASH_A }), "does not match"],
+    [
+      "a value that is not 64 lowercase hex",
+      answer({ "src/a.rs#0": "XYZ" }),
+      "does not match",
+    ],
+    [
+      "an uppercase value",
+      answer({ "src/a.rs#0": "A".repeat(64) }),
+      "does not match",
+    ],
+    ["invalid JSON", "{", "is not JSON"],
+  ])("fails naming the scanner for %s", (_name, stdout, problem) => {
+    const read = setup([{ name: "odd", stdout }]).entries();
+
+    expect(read.kind).toBe("failed");
+    expect(read.kind === "failed" && read.reason).toContain(
+      `odd answered a tests report that ${problem}`,
+    );
   });
 
-  it("is null when a scanner exceeds the timeout", () => {
+  it("fails when a scanner exceeds the timeout", () => {
     const world = setup(
       [{ name: "slow", holdSeconds: 30 }],
       scaledTimeout(400),
     );
 
-    expect(world.entries()).toBeNull();
+    expect(world.entries().kind).toBe("failed");
   });
 
   it("gives an empty map when installed scanners are none of them asked", () => {
     const world = setup([{ name: "quiet", reportsTests: false }]);
 
-    expect(world.entries()).toEqual(new Map());
+    expect(world.entries()).toEqual({ kind: "reported", entries: new Map() });
   });
 });

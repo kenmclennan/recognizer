@@ -167,6 +167,12 @@ Feature: Managing plugins
     When the sensors to check are chosen with name ""
     Then the suites were read 1 times
 
+  Scenario: Choosing with suites refuses a tests list that cannot be read
+    Given the repository registers the checkable sensors "b" and "a"
+    And the repository's tests list cannot be read: "config is not valid YAML"
+    When the sensors to check are chosen with name ""
+    Then the request is refused with "config is not valid YAML"
+
   Scenario: The setup guide of a command that is not a sense plugin is empty
     When the setup guide of the command "some-tool run" is read
     Then the setup guide is empty

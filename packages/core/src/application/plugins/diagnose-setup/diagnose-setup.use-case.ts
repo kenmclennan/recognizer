@@ -71,7 +71,8 @@ export class DiagnoseSetupUseCase implements DiagnoseSetup {
       languages,
       scanners,
       plugins: (specs) => {
-        const suites = repository.suites(root);
+        const read = repository.suites(root);
+        const suites = read.kind === "read" ? read.suites : undefined;
 
         return specs.map((spec) => this.pluginFact(root, spec, suites));
       },

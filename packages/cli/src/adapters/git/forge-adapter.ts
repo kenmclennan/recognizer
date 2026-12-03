@@ -14,20 +14,25 @@ export class ForgeAdapter implements Forge {
       timeoutMs,
     }).result;
 
-    return {
+    const answer = {
       started: result.started,
       status: result.status,
-      document: result.status === 0 ? this.documentOf(result.stdout) : null,
       stderr: result.stderr,
       timedOut: result.timedOut === true,
     };
-  }
 
-  private documentOf(stdout: string): unknown {
+    if (result.status !== 0) {
+      return { ...answer, document: null };
+    }
+
     try {
-      return JSON.parse(stdout);
-    } catch {
-      return undefined;
+      return { ...answer, document: JSON.parse(result.stdout) };
+    } catch (error) {
+      return {
+        ...answer,
+        document: null,
+        unparseable: (error as Error).message,
+      };
     }
   }
 }
