@@ -153,8 +153,12 @@ const SITES: [string, (io: FakeIo) => string][] = [
   [
     "ScopeStagingAdapter.stage",
     (io) =>
-      new ScopeStagingAdapter(io).stage("/r", "scan", ["a"], undefined)
-        .modules as string,
+      new ScopeStagingAdapter(io).stage(
+        RepositoryRoot.of("/r"),
+        "scan",
+        ["a"],
+        undefined,
+      ).modules as string,
   ],
 ];
 

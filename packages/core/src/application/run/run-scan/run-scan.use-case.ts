@@ -18,6 +18,7 @@ import type { ExtractResult } from "../../../domain/scanning/scanners.port.js";
 import type { Gap } from "../../../domain/sensing/gap.value-object.js";
 import { InstallLines } from "../../../domain/sensing/install-lines.value-object.js";
 import type { PlannedSensor } from "../../../domain/sensing/sensor-planner.domain-service.js";
+import { CommitId } from "../../../domain/shared/commit-id.value-object.js";
 import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type { HeldLock } from "../../../domain/shared/scan-lock.port.js";
 import type { FlowContextService } from "../services/flow-context.service.js";
@@ -44,14 +45,14 @@ export class RunScanUseCase implements RunScan {
     const { ports, phases, recorders } = this;
     const describeInScan = this.describeInScan.bind(this);
     const { git, structure, lock, runLog: runLogs, clock } = ports;
-    const root = request.repository;
+    const root = RepositoryRoot.of(request.repository);
     const sense = request.sensors;
     const describeOn = request.describe !== false;
     const senseNames = Array.isArray(sense) ? sense.map((one) => one.name) : [];
     const wantsConfig = describeOn || sense !== null;
     const startedAt = clock.now();
     const discovery = phases.discoverScanners();
-    const limits = ports.process.limits(RepositoryRoot.of(root));
+    const limits = ports.process.limits(root);
     let named: Record<string, string> = {};
     let install: Record<string, string> = {};
     let located: LocatedDescriber = { describer: null };
@@ -60,8 +61,10 @@ export class RunScanUseCase implements RunScan {
     let folderKnown = false;
 
     try {
-      if (!structure.exists(root)) {
-        throw new InvalidRequest([`repository is not a directory: ${root}`]);
+      if (!structure.exists(root.value)) {
+        throw new InvalidRequest([
+          `repository is not a directory: ${root.value}`,
+        ]);
       }
 
       folderKnown = true;
@@ -83,7 +86,7 @@ export class RunScanUseCase implements RunScan {
       }
 
       const selection = phases.selectSensors({
-        root: RepositoryRoot.of(root),
+        root: root,
         config,
         limits,
         sense,
@@ -104,7 +107,7 @@ export class RunScanUseCase implements RunScan {
     } catch (error) {
       if (ctx.takeLock && folderKnown) {
         try {
-          const acquired = lock.acquire(RepositoryRoot.of(root), {
+          const acquired = lock.acquire(root, {
             sensors: senseNames,
             describe: describeOn,
           });
@@ -122,7 +125,7 @@ export class RunScanUseCase implements RunScan {
     }
 
     if (ctx.takeLock) {
-      const acquired = lock.acquire(RepositoryRoot.of(root), {
+      const acquired = lock.acquire(root, {
         sensors: selected.map((one) => one.name),
         describe: describeOn,
         suites: chosen,
@@ -141,18 +144,18 @@ export class RunScanUseCase implements RunScan {
     const openLog: { close: (() => void) | null } = { close: null };
 
     function* scanRest(): Generator<RunStep, ScanOutcome, unknown> {
-      const commit = git.commit(RepositoryRoot.of(root));
-      const modified =
-        commit === null ? null : git.dirty(RepositoryRoot.of(root));
+      const commit = git.commit(root);
+      const modified = commit === null ? null : git.dirty(root);
+      const head = commit === null ? null : CommitId.parse(commit);
       const detected = phases.detectLanguages({
-        root: RepositoryRoot.of(root),
+        root,
         scanners: discovery.scanners,
         sink: ctx,
       });
       const runLog =
         detected.length > 0 || wantsConfig
           ? runLogs.open(
-              RepositoryRoot.of(root),
+              root,
               taken === null ? startedAt : taken.startedAt,
               request.by,
               Invocation.of(request.invocation),
@@ -199,11 +202,11 @@ export class RunScanUseCase implements RunScan {
 
         runLog?.finish(recorder.recorded(), true);
 
-        recorder.summaryEvent(4, root, commit, modified);
+        recorder.summaryEvent(4, root, head, modified);
 
         taken?.refused(
           gaps.map(({ id, line, needs }) => ({ id, line, needs })),
-          recorder.ranSummary(commit),
+          recorder.ranSummary(head),
         );
 
         return { status: "refused", reason: "preflight", gaps };
@@ -214,7 +217,7 @@ export class RunScanUseCase implements RunScan {
       const early = [
         ...phases.findCommitGaps({ commit, sensors: ticked }),
         ...phases.findDescriberGaps({
-          root: RepositoryRoot.of(root),
+          root: root,
           describe: describeOn,
           located,
           install,
@@ -227,7 +230,7 @@ export class RunScanUseCase implements RunScan {
       }
 
       const extraction = phases.extractScans({
-        root: RepositoryRoot.of(root),
+        root: root,
         force: request.mode === "full",
         commit,
         modified,
@@ -264,7 +267,7 @@ export class RunScanUseCase implements RunScan {
       const later = [
         ...phases.findLanguageGaps(detected),
         ...phases.findReadinessGaps({
-          root: RepositoryRoot.of(root),
+          root: root,
           commit,
           sensors: ticked,
           limits,
@@ -287,7 +290,7 @@ export class RunScanUseCase implements RunScan {
           invoke: () =>
             describeInScan(
               {
-                root: RepositoryRoot.of(root),
+                root: root,
                 repository,
                 describer: located.describer as NonNullable<
                   LocatedDescriber["describer"]
@@ -326,7 +329,7 @@ export class RunScanUseCase implements RunScan {
           kind: "sense",
           invoke: () =>
             phases.runSensors({
-              root: RepositoryRoot.of(root),
+              root: root,
               selected,
               scope: request.modules,
               commit,
@@ -353,7 +356,7 @@ export class RunScanUseCase implements RunScan {
       const exit = recorder.failed ? 1 : 0;
       const firstFailed = recorder.firstFailed();
 
-      recorder.summaryEvent(exit, root, commit, modified);
+      recorder.summaryEvent(exit, root, head, modified);
 
       taken?.end(
         exit,
@@ -364,7 +367,7 @@ export class RunScanUseCase implements RunScan {
               recorder.firstFailedIsExtract(),
               exit,
             ),
-        recorder.ranSummary(commit),
+        recorder.ranSummary(head),
       );
 
       return exit === 0

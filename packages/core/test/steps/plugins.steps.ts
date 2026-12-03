@@ -742,7 +742,7 @@ function readPlannedWork(
           options,
         )[0]?.work,
     },
-  }).plannedWork("/repo", name, scope);
+  }).plannedWork(RepositoryRoot.of("/repo"), name, scope);
 }
 
 Given(

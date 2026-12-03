@@ -49,7 +49,7 @@ export class RepositoryChannel {
 
     if (found === undefined) {
       const holder = new HoldRepositoryStateUseCase(
-        repository,
+        RepositoryRoot.of(repository),
         this.dependencies(),
       );
 
@@ -112,7 +112,7 @@ export class RepositoryChannel {
     const adoptions = held.adoptions;
 
     try {
-      const answer = await this.scanChanges(held.holder.root);
+      const answer = await this.scanChanges(held.holder.root.value);
 
       if (answer.changed && adoptions === held.adoptions) {
         held.holder.scanChanged(answer.changes);
@@ -184,7 +184,7 @@ export class RepositoryChannel {
     const adoptions = held.adoptions;
 
     try {
-      const seeded = await attempt(RepositoryRoot.of(held.holder.root));
+      const seeded = await attempt(held.holder.root);
 
       if (seeded && adoptions === held.adoptions) {
         held.holder.scanSeeded();

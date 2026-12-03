@@ -1,3 +1,5 @@
+import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
+
 export interface ScopeFiles {
   readonly modules?: string;
   readonly suites?: string;
@@ -6,7 +8,7 @@ export interface ScopeFiles {
 
 export interface ScopeStaging {
   stage(
-    repository: string,
+    repository: RepositoryRoot,
     kind: string,
     modules: string[] | undefined,
     suites: unknown | undefined,

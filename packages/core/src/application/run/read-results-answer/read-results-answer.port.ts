@@ -13,6 +13,7 @@ import type { SensorRefusal } from "../../../domain/run/run-history.entity.js";
 import type { RepositoryState } from "../../../domain/run/working-result.value-object.js";
 import type { SensorFindingsHeader } from "../../../domain/sensing/recorded-run.value-object.js";
 import type { SuiteStanding } from "../../../domain/sensing/suite-standing.value-object.js";
+import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 
 export interface PluginResults {
   findings: SensorFindingsHeader | null;
@@ -40,7 +41,7 @@ export interface ResultsAnswer {
 }
 
 export interface ResultsRequest {
-  root: string;
+  root: RepositoryRoot;
   state: RepositoryState;
   structure: Repository;
   tests: string | null;

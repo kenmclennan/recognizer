@@ -2687,7 +2687,7 @@ describe("repository state holder outcomes", () => {
       };
 
       const holder = new HoldRepositoryStateUseCase(
-        ROOT,
+        RepositoryRoot.of(ROOT),
         repositoryStateDependenciesOf(fakes),
       );
 

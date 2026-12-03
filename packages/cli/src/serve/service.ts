@@ -200,7 +200,7 @@ export class Service {
     this.planner = createScan({
       ...ports,
       liveRows: {
-        facts: (root) => this.repositories.peek(resolve(root)),
+        facts: (root) => this.repositories.peek(resolve(root.value)),
       },
     });
     this.findings = ports.findings;
@@ -443,7 +443,7 @@ export class Service {
 
         reply(
           new ReadResultsAnswerUseCase(this.results).answer({
-            root: repository,
+            root: RepositoryRoot.of(repository),
             state: this.repositories.state(repository),
             structure: this.structureOf(repository),
             tests: optionalText(args, "tests"),
@@ -473,7 +473,7 @@ export class Service {
         return;
       case "results.clear":
         new ClearSensorResultsUseCase(this.findings).clear(
-          resolve(text(args, "repository")),
+          RepositoryRoot.of(resolve(text(args, "repository"))),
           text(args, "plugin"),
         );
         this.repositories.state(resolve(text(args, "repository")));
@@ -766,7 +766,7 @@ export class Service {
             options,
           )[0]?.work,
       },
-    }).plannedWork(repository, sensor, {
+    }).plannedWork(RepositoryRoot.of(repository), sensor, {
       ...(modules === undefined ? {} : { modules }),
       ...(suites === undefined ? {} : { suites }),
     });
@@ -855,7 +855,7 @@ export class Service {
       const io = quiet(this.scopedIo(scope));
 
       files = this.staging.stage(
-        start.repository,
+        RepositoryRoot.of(start.repository),
         "scan",
         start.modules,
         start.suites,

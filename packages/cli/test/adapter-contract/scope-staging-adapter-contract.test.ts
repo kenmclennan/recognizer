@@ -1,5 +1,9 @@
 import { basename, dirname } from "node:path";
-import type { ScopeFiles, ScopeStaging } from "@recognizer/core";
+import {
+  RepositoryRoot,
+  type ScopeFiles,
+  type ScopeStaging,
+} from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { ScopeStagingAdapter } from "../../src/adapters/plugins/scope-staging-adapter.js";
 import {
@@ -9,6 +13,7 @@ import {
   typescriptScenario,
 } from "../support/index.js";
 
+const ROOT = RepositoryRoot.of(REPOSITORY);
 const cache = `${REPOSITORY}/.recognizer/cache`;
 
 type Subject = { staging: ScopeStaging; present: (path: string) => boolean };
@@ -17,7 +22,7 @@ function suite(title: string, make: () => Subject): void {
   describe(title, () => {
     it("a modules file is returned only when modules are given", () => {
       const { staging, present } = make();
-      const files = staging.stage(REPOSITORY, "work", ["a"], undefined);
+      const files = staging.stage(ROOT, "work", ["a"], undefined);
 
       expect(present(files.modules as string)).toBe(true);
       expect(files.suites).toBeUndefined();
@@ -25,7 +30,7 @@ function suite(title: string, make: () => Subject): void {
 
     it("a suites file is returned only when suites are given", () => {
       const { staging, present } = make();
-      const files = staging.stage(REPOSITORY, "scan", undefined, {
+      const files = staging.stage(ROOT, "scan", undefined, {
         crap: ["unit"],
       });
 
@@ -35,7 +40,7 @@ function suite(title: string, make: () => Subject): void {
 
     it("remove leaves no staged file", () => {
       const { staging, present } = make();
-      const files = staging.stage(REPOSITORY, "scan", ["a"], {
+      const files = staging.stage(ROOT, "scan", ["a"], {
         crap: ["unit"],
       });
       const paths = [files.modules as string, files.suites as string];
@@ -67,12 +72,9 @@ suite("Scope staging contract (shared, real adapter)", () => {
 describe("Scope staging contract (real adapter)", () => {
   it("the_suites_scope_file_is_written_for_the_run_and_removed_after_it", () => {
     const io = new FakeIo();
-    const files = new ScopeStagingAdapter(io).stage(
-      REPOSITORY,
-      "scan",
-      undefined,
-      { crap: ["unit"] },
-    );
+    const files = new ScopeStagingAdapter(io).stage(ROOT, "scan", undefined, {
+      crap: ["unit"],
+    });
 
     expect(io.exists(files.suites as string)).toBe(true);
     expect(JSON.parse(io.readFile(files.suites as string))).toEqual({
@@ -87,7 +89,7 @@ describe("Scope staging contract (real adapter)", () => {
   it("the_modules_file_is_named_for_the_kind_and_holds_the_modules", () => {
     const io = new FakeIo();
     const files = new ScopeStagingAdapter(io).stage(
-      REPOSITORY,
+      ROOT,
       "work",
       ["a", "b"],
       undefined,
@@ -107,13 +109,13 @@ describe("Scope staging contract (real adapter)", () => {
   it("two_stagings_never_share_a_file_name", () => {
     const io = new FakeIo();
     const first = new ScopeStagingAdapter(io).stage(
-      REPOSITORY,
+      ROOT,
       "scan",
       ["a"],
       undefined,
     );
     const second = new ScopeStagingAdapter(io).stage(
-      REPOSITORY,
+      ROOT,
       "scan",
       ["a"],
       undefined,
@@ -138,7 +140,7 @@ describe("Scope staging contract (real adapter)", () => {
     }) as FakeIo;
 
     expect(() =>
-      new ScopeStagingAdapter(io).stage(REPOSITORY, "scan", ["a"], {
+      new ScopeStagingAdapter(io).stage(ROOT, "scan", ["a"], {
         crap: [],
       }),
     ).toThrow("disk full");
@@ -153,7 +155,7 @@ describe("Scope staging contract (real adapter)", () => {
   it("an_absent_modules_and_suites_stage_nothing", () => {
     const io = new FakeIo();
     const files = new ScopeStagingAdapter(io).stage(
-      REPOSITORY,
+      ROOT,
       "scan",
       undefined,
       undefined,
@@ -184,7 +186,7 @@ describe("Scope staging stale sweep (real adapter)", () => {
     io.alive.add(535353);
 
     const files = new ScopeStagingAdapter(io).stage(
-      REPOSITORY,
+      ROOT,
       "scan",
       ["a"],
       undefined,
@@ -205,7 +207,7 @@ describe("Scope staging through the service (real adapter)", () => {
     let removals = 0;
     const staging = {
       stage(
-        repository: string,
+        repository: RepositoryRoot,
         kind: string,
         modules: string[] | undefined,
         suites: unknown | undefined,

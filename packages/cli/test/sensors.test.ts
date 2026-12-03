@@ -38,7 +38,7 @@ import {
   type StructureResultParts,
 } from "./support/structure-result-factory.js";
 
-const COMMIT = "abc123";
+const COMMIT = "abc1234";
 const PARTLY_CHECKED =
   "partly checked: 9 files in python: the installed scanner publishes no supertype rules for them, so their supertype findings are unknown, not clean\n";
 const SENSE_FAKE = "recognizer-sense-fake-sensor";
@@ -208,7 +208,7 @@ describe("scan --sense running a registered sensor", () => {
 
     expect(sensed.code).toBe(0);
     expect(sensed.out).toBe(
-      "extract\nscans current at abc123\nsense\nran fake-sensor\n",
+      "extract\nscans current at abc1234\nsense\nran fake-sensor\n",
     );
     expect(fake.files.has(FAKE)).toBe(true);
 

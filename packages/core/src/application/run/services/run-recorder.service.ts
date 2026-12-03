@@ -5,6 +5,8 @@ import type {
 } from "../../../domain/run/phase-recorder.port.js";
 import type { RunLog } from "../../../domain/run/run-log.repository.js";
 import type { ScanSink } from "../../../domain/run/scan-sink.port.js";
+import type { CommitId } from "../../../domain/shared/commit-id.value-object.js";
+import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type {
   EventEntry,
   PhaseName,
@@ -82,9 +84,9 @@ export class RunRecorderService implements PhaseRecorder {
     return this.phases;
   }
 
-  ranSummary(commit: string | null): RunSummary {
+  ranSummary(commit: CommitId | null): RunSummary {
     return {
-      commit,
+      commit: commit?.value ?? null,
       ran: this.phases
         .filter((one) => (this.summary.get(one.phase) ?? []).length > 0)
         .map((one) => one.phase),
@@ -93,14 +95,14 @@ export class RunRecorderService implements PhaseRecorder {
 
   summaryEvent(
     exit: 0 | 1 | 4,
-    repository: string,
-    commit: string | null,
+    root: RepositoryRoot,
+    commit: CommitId | null,
     modified: boolean | null,
   ): void {
     this.sink.emit({
       type: "summary",
-      repository,
-      commit,
+      repository: root.value,
+      commit: commit?.value ?? null,
       modified,
       exit,
       phases: this.phases.map((one) => ({

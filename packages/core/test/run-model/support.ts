@@ -4,6 +4,7 @@ import {
   type MarkerFacts,
   type ReportedResult,
   type Repository,
+  RepositoryRoot,
   type SensorFindings,
 } from "../../src/index.js";
 import {
@@ -20,7 +21,7 @@ export function holderOver(
   root: string = ROOT,
 ): HoldRepositoryState {
   return new HoldRepositoryStateUseCase(
-    root,
+    RepositoryRoot.of(root),
     repositoryStateDependenciesOf(fakes),
   );
 }

@@ -71,7 +71,7 @@ function logEntries(files: Map<string, string>) {
 
 function options(extra: FakeOptions = {}): FakeOptions {
   return {
-    commit: "abc123",
+    commit: "abc1234",
     scanners: { [PYTHON]: { output: scanJson(1, 0) } },
     sensorManifests: true,
     ...extra,
@@ -247,7 +247,7 @@ describe("scan marker: release", () => {
     const { fake } = await scan();
 
     expect(recordOf(fake.files)).toMatchObject({
-      commit: "abc123",
+      commit: "abc1234",
       ran: ["extract"],
     });
   });

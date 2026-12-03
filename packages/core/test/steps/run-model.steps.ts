@@ -26,7 +26,7 @@ function holderOf(world: ScanWorld): HoldRepositoryState {
   const { fakes } = world;
 
   return new HoldRepositoryStateUseCase(
-    REPOSITORY,
+    RepositoryRoot.of(REPOSITORY),
     repositoryStateDependenciesOf(fakes),
   );
 }

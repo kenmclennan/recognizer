@@ -1,3 +1,4 @@
+import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
 import type { PlanRequest, ScanPlanView } from "./plan-request.value-object.js";
 import type { ScanEvent } from "./scan-event.event.js";
 import type { ScanOutcome } from "./scan-outcome.value-object.js";
@@ -12,6 +13,6 @@ export interface RunningScan {
 
 export interface Scan {
   start(request: ScanRequest): RunningScan;
-  status(repository: string): Promise<ScanStatus>;
+  status(repository: RepositoryRoot): Promise<ScanStatus>;
   plan(request: PlanRequest): Promise<ScanPlanView>;
 }

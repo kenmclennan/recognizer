@@ -37,7 +37,6 @@ import {
   type SuiteStanding,
   SuiteStandings,
 } from "../../../domain/sensing/suite-standing.value-object.js";
-import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type {
   PluginResults,
   ReadResultsAnswer,
@@ -95,14 +94,12 @@ export class ReadResultsAnswerUseCase implements ReadResultsAnswer {
     let accepted: FindingAcceptance;
 
     try {
-      accepted = this.ports.baselines
-        .load(RepositoryRoot.of(root))
-        .acceptance();
+      accepted = this.ports.baselines.load(root).acceptance();
     } catch {
       accepted = Baseline.accepting(new Set());
     }
 
-    for (const one of this.ports.findings.readAll(RepositoryRoot.of(root))) {
+    for (const one of this.ports.findings.readAll(root)) {
       const held = entry(one.name);
 
       if (one.status === "invalid") {
@@ -131,9 +128,7 @@ export class ReadResultsAnswerUseCase implements ReadResultsAnswer {
       }
     }
 
-    for (const one of this.ports.findings.readOverlays(
-      RepositoryRoot.of(root),
-    )) {
+    for (const one of this.ports.findings.readOverlays(root)) {
       const held = entry(one.name);
 
       if (one.status === "read") {
@@ -143,7 +138,7 @@ export class ReadResultsAnswerUseCase implements ReadResultsAnswer {
       }
     }
 
-    const records = this.ports.runLog.recent(RepositoryRoot.of(root));
+    const records = this.ports.runLog.recent(root);
     const documentOrder = Object.entries(plugins)
       .filter(([, one]) => one.findings !== null)
       .map(([name]) => name);

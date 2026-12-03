@@ -8,21 +8,22 @@ import type { SensorRow } from "../../../domain/run/scan-plan.value-object.js";
 import type { LiveRowFacts } from "../../../domain/run/settled-missed-modules.value-object.js";
 import { SettledMissedModules } from "../../../domain/run/settled-missed-modules.value-object.js";
 import type { MissedModules } from "../../../domain/sensing/missed-modules-search.value-object.js";
+import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type { PlanScan } from "./plan-scan.port.js";
 
 export interface PlanPhases {
-  readSensorRows(root: string): SensorRow[];
-  readModules(root: string): string[];
+  readSensorRows(root: RepositoryRoot): SensorRow[];
+  readModules(root: RepositoryRoot): string[];
   findSensorGaps(
-    root: string,
+    root: RepositoryRoot,
     rows: SensorRow[],
     modules: string[],
     edited: string[],
     added: string[],
   ): { gaps: Record<string, string[]>; never: string[] };
-  findDescribeGap(root: string, modules: string[]): string[] | null;
+  findDescribeGap(root: RepositoryRoot, modules: string[]): string[] | null;
   findMissedModules(
-    root: string,
+    root: RepositoryRoot,
     rows: SensorRow[],
     found: {
       scope: string[];
@@ -31,7 +32,7 @@ export interface PlanPhases {
       changed: string[];
     },
   ): MissedModules[];
-  liveRowFacts?(root: string): LiveRowFacts;
+  liveRowFacts?(root: RepositoryRoot): LiveRowFacts;
 }
 
 export class PlanScanUseCase implements PlanScan {
@@ -39,7 +40,7 @@ export class PlanScanUseCase implements PlanScan {
 
   plan(request: PlanRequest): ScanPlanView {
     const { phases } = this;
-    const root = request.repository;
+    const root = RepositoryRoot.of(request.repository);
     const rows = phases.readSensorRows(root);
     const all = phases.readModules(root);
     const modules = request.scope ?? all;

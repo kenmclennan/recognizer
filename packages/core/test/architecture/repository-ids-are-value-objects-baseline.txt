@@ -1,0 +1,135 @@
+packages/core/src/application/analysis/check-repository/check-repository.port.ts: CheckRequest root: string
+packages/core/src/application/analysis/check-repository/check-repository.port.ts: SensorResultsReading.read root: string
+packages/core/src/application/analysis/report-findings/report-findings.port.ts: ReportOutcome commit: string
+packages/core/src/application/analysis/report-findings/report-findings.port.ts: ReportRequest root: string
+packages/core/src/application/analysis/run-structure-analysis/run-structure-analysis.port.ts: StructureRun commit: string | null
+packages/core/src/application/analysis/services/structure-measuring.service.ts: StructureMeasurement commit: string | null
+packages/core/src/application/compose.ts: PlanningPorts.tests.current root: string
+packages/core/src/application/compose.ts: reportFindingsFresh.request root: string
+packages/core/src/application/compose.ts: visualisationFresh.request root: string
+packages/core/src/application/plugins/check-plugin/check-plugin.use-case.ts: PluginWorkspace commit: string
+packages/core/src/application/plugins/check-plugin/check-plugin.use-case.ts: PluginWorkspace repository: string
+packages/core/src/application/scanning/read-scanner-setup/read-scanner-setup.port.ts: ReadScannerSetup.read root: string
+packages/core/src/application/scanning/read-scanner-setup/read-scanner-setup.use-case.ts: ReadScannerSetupUseCase.read root: string
+packages/core/src/application/sensing/find-sensor-gaps/find-sensor-gaps.use-case.ts: FindSensorGapsPorts.tests.current root: string
+packages/core/src/application/sensing/read-sensor-results/read-sensor-results.port.ts: ReadSensorResults.read root: string
+packages/core/src/application/sensing/read-sensor-results/read-sensor-results.use-case.ts: ReadSensorResultsUseCase.read root: string
+packages/core/src/application/sensing/replay-sensors/replay-sensors.use-case.ts: ReplaySensorsUseCase.results root: string
+packages/core/src/application/sensing/services/sensor-run.service.ts: SenseOneInput commit: string
+packages/core/src/application/visualisation/add-to-view/add-to-view.port.ts: AddToViewRequest root: string
+packages/core/src/application/visualisation/ask-callers/ask-callers.port.ts: AskCallersRequest root: string
+packages/core/src/application/visualisation/ask-path/ask-path.port.ts: AskPathRequest root: string
+packages/core/src/application/visualisation/ask-used-by/ask-used-by.port.ts: AskUsedByRequest root: string
+packages/core/src/application/visualisation/ask-uses/ask-uses.port.ts: AskUsesRequest root: string
+packages/core/src/application/visualisation/change-view/change-view.port.ts: ChangeViewRequest root: string
+packages/core/src/application/visualisation/check-views/check-views.port.ts: CheckViewsRequest root: string
+packages/core/src/application/visualisation/check-views/check-views.use-case.ts: CheckViewsUseCase.execute.renamesSince commit: string
+packages/core/src/application/visualisation/create-view/create-view.port.ts: CreateViewRequest root: string
+packages/core/src/application/visualisation/diff-view/diff-view.port.ts: DiffViewRequest root: string
+packages/core/src/application/visualisation/diff-view/diff-view.port.ts: ViewDiffed baseCommit: string
+packages/core/src/application/visualisation/diff-view/diff-view.port.ts: ViewDiffed headCommit: string
+packages/core/src/application/visualisation/focus-view/focus-view.port.ts: FocusViewRequest root: string
+packages/core/src/application/visualisation/fold-view/fold-view.port.ts: FoldViewRequest root: string
+packages/core/src/application/visualisation/list-view-files/list-view-files.port.ts: ListViewFilesRequest root: string
+packages/core/src/application/visualisation/list-views/list-views.port.ts: ListViewsRequest root: string
+packages/core/src/application/visualisation/list-views/list-views.port.ts: ViewListing commit: string | null
+packages/core/src/application/visualisation/look-up-view/look-up-view.port.ts: LookUpViewRequest root: string
+packages/core/src/application/visualisation/note-view/note-view.port.ts: NoteViewRequest root: string
+packages/core/src/application/visualisation/read-change-range/read-change-range.port.ts: ChangeRange baseCommit: string | null
+packages/core/src/application/visualisation/read-change-range/read-change-range.port.ts: ChangeRange headCommit: string | null
+packages/core/src/application/visualisation/remove-from-view/remove-from-view.port.ts: RemoveFromViewRequest root: string
+packages/core/src/application/visualisation/remove-view/remove-view.port.ts: RemoveViewRequest root: string
+packages/core/src/application/visualisation/rename-view/rename-view.port.ts: RenameViewRequest root: string
+packages/core/src/application/visualisation/reorder-view-notes/reorder-view-notes.port.ts: ReorderViewNotesRequest root: string
+packages/core/src/application/visualisation/rule-view/rule-view.port.ts: RuleViewRequest root: string
+packages/core/src/application/visualisation/save-view/save-view.port.ts: SaveViewRequest root: string
+packages/core/src/application/visualisation/set-view/set-view.port.ts: SetViewRequest root: string
+packages/core/src/application/visualisation/show-view/show-view.port.ts: ShowViewRequest root: string
+packages/core/src/domain/analysis/findings.repository.ts: CommitResults commit: string
+packages/core/src/domain/analysis/findings.repository.ts: FindingsRepository.documentOfAccumulated.expected commit: string
+packages/core/src/domain/analysis/findings.repository.ts: ReportedFindings commit: string
+packages/core/src/domain/analysis/findings.repository.ts: StructureOverlayInput commit: string
+packages/core/src/domain/analysis/overlay-rules.specification.ts: ExpectedOverlay commit: string
+packages/core/src/domain/analysis/reported-overlay.value-object.ts: Overlay commit: string
+packages/core/src/domain/analysis/scanned-commit.value-object.ts: ScannedCommit commit: string | null
+packages/core/src/domain/analysis/structure/stored-structure.value-object.ts: StoredStructureContext commit: string
+packages/core/src/domain/analysis/structure/structure-sensing.value-object.ts: StructureContext commit: string
+packages/core/src/domain/configuration/assistant.port.ts: AssistantRequest root: string
+packages/core/src/domain/configuration/setup-survey.value-object.ts: Survey repository: string
+packages/core/src/domain/configuration/survey-answer.value-object.ts: SurveyRequest root: string
+packages/core/src/domain/extraction.ts: Extraction commit: string | null
+packages/core/src/domain/history/history-log.value-object.ts: HistoryRow sha: string
+packages/core/src/domain/history/pull-requests.value-object.ts: PullRequestRow sha: string
+packages/core/src/domain/history/recorded-scan.repository.ts: RecordedScan commit: string | null
+packages/core/src/domain/history/scan-baseline.entity.ts: ScanHead commit: string | null
+packages/core/src/domain/history/scan-baseline.entity.ts: ScanMoved commit: string
+packages/core/src/domain/history/scan-baseline.entity.ts: ScanOrigin commit: string | null
+packages/core/src/domain/plugins/doctor-report.value-object.ts: DoctorFacts repository: string
+packages/core/src/domain/plugins/doctor-report.value-object.ts: DoctorReport repository: string
+packages/core/src/domain/plugins/plugin-check.value-object.ts: PluginCheckOptions repository: string
+packages/core/src/domain/plugins/plugin-verb-answers.value-object.ts: PluginVerbAnswers.runArguments.target commit: string
+packages/core/src/domain/plugins/plugin-verb-answers.value-object.ts: PluginVerbAnswers.runArguments.target repository: string
+packages/core/src/domain/plugins/plugin.entity.ts: Plugin.checkArguments repository: string
+packages/core/src/domain/plugins/plugin.entity.ts: Plugin.runArguments.target commit: string
+packages/core/src/domain/plugins/plugin.entity.ts: Plugin.runArguments.target repository: string
+packages/core/src/domain/plugins/repository-target.value-object.ts: RepositoryTarget.constructor repository: string
+packages/core/src/domain/plugins/sample-repositories.port.ts: SampleCommit commit: string
+packages/core/src/domain/plugins/sample-repositories.port.ts: SampleRepositories.commitSample repository: string
+packages/core/src/domain/plugins/sample-repositories.port.ts: SampleRepositories.head repository: string
+packages/core/src/domain/run/plan-request.value-object.ts: PlanRequest repository: string
+packages/core/src/domain/run/result-set.entity.ts: ResultAt commit: string
+packages/core/src/domain/run/result-set.entity.ts: ResultEntryView commit: string
+packages/core/src/domain/run/result-state.value-object.ts: ResultInput.scansCommit commit: string | null
+packages/core/src/domain/run/result-state.value-object.ts: ResultSensor commit: string
+packages/core/src/domain/run/scan-event.event.ts: PhaseDetail commit: string
+packages/core/src/domain/run/scan-event.event.ts: PhaseDetail commit: string | null
+packages/core/src/domain/run/scan-event.event.ts: ScanEvent commit: string | null
+packages/core/src/domain/run/scan-event.event.ts: ScanEvent repository: string
+packages/core/src/domain/run/scan-request.value-object.ts: ScanRequest repository: string
+packages/core/src/domain/run/scan-run.entity.ts: ScanRunFacts repository: string
+packages/core/src/domain/run/scan-run.entity.ts: ScanRunRecord commit: string | null
+packages/core/src/domain/run/scan-run.entity.ts: ScanRunRecord repository: string
+packages/core/src/domain/run/structure-row-state.value-object.ts: StructureRowChanges.moved commit: string
+packages/core/src/domain/run/working-result.value-object.ts: RepositoryState repository: string
+packages/core/src/domain/scanning/cached-scans.value-object.ts: CachedScans.isReusableAt head: string
+packages/core/src/domain/scanning/cached-scans.value-object.ts: WorkingTree head: string | null
+packages/core/src/domain/scanning/extraction-rule.specification.ts: ExtractionDecision commit: string
+packages/core/src/domain/scanning/extraction-rule.specification.ts: ExtractionFacts commit: string | null
+packages/core/src/domain/scanning/scanners.port.ts: ExtractCall commit: string | null
+packages/core/src/domain/scanning/scanners.port.ts: ExtractScansInput commit: string | null
+packages/core/src/domain/sensing/missed-modules-search.value-object.ts: MissedStructure commit: string | null
+packages/core/src/domain/sensing/missed-modules-search.value-object.ts: MissedStructure.document commit: string
+packages/core/src/domain/sensing/recorded-run.value-object.ts: SensorFindings commit: string
+packages/core/src/domain/sensing/result-accumulator.entity.ts: AccumulatedDocument commit: string
+packages/core/src/domain/sensing/result-accumulator.entity.ts: ResultAccumulatorInput commit: string
+packages/core/src/domain/sensing/sensor-status-board.value-object.ts: SensorRunStatus commit: string
+packages/core/src/domain/sensing/sensor-status-board.value-object.ts: SensorRunStatus.reported commit: string
+packages/core/src/domain/sensing/sensors.port.ts: CommitGapsInput commit: string | null
+packages/core/src/domain/sensing/sensors.port.ts: ReadinessInput commit: string | null
+packages/core/src/domain/sensing/sensors.port.ts: RunSensorsInput commit: string | null
+packages/core/src/domain/sensing/sensors.port.ts: SpawnCall commit: string
+packages/core/src/domain/shared/git.port.ts: Git.aheadBehind head: string
+packages/core/src/domain/shared/git.port.ts: Git.diffRefs head: string
+packages/core/src/domain/shared/git.port.ts: Git.nameStatus head: string
+packages/core/src/domain/shared/run-entry.value-object.ts: RunSummary commit: string | null
+packages/core/src/domain/shared/run-scope.value-object.ts: RunScope commit: string
+packages/core/src/domain/structure-repository.ts: StructureRepository.discard root: string
+packages/core/src/domain/structure-repository.ts: StructureRepository.exists root: string
+packages/core/src/domain/structure-repository.ts: StructureRepository.read root: string
+packages/core/src/domain/structure-repository.ts: StructureRepository.save root: string
+packages/core/src/domain/visualisation/change-name.value-object.ts: ChangeKind sha: string
+packages/core/src/domain/visualisation/change-name.value-object.ts: ChangeName.kind head: string
+packages/core/src/domain/visualisation/historical-scan.port.ts: HistoricalScanRequest repository: string
+packages/core/src/domain/visualisation/stale-reason.value-object.ts: ChangeFacts baseCommit: string | null
+packages/core/src/domain/visualisation/stale-reason.value-object.ts: ChangeFacts headCommit: string | null
+packages/core/src/domain/visualisation/stale-reason.value-object.ts: StaleReason head: string
+packages/core/src/domain/visualisation/stale-reason.value-object.ts: StaleReasonFields head: string
+packages/core/src/domain/visualisation/stale-reason.value-object.ts: StaleReasonFields head: string
+packages/core/src/domain/visualisation/view-name.value-object.ts: ViewName.cutBack head: string
+packages/core/src/domain/visualisation/view-range.value-object.ts: ViewRange.between head: string
+packages/core/src/domain/visualisation/view-range.value-object.ts: ViewRange.constructor head: string
+packages/core/src/domain/visualisation/view-range.value-object.ts: ViewRange.of.change head: string
+packages/core/src/domain/visualisation/view.entity.ts: View commit: string | null
+packages/core/src/domain/visualisation/view.entity.ts: View.refreshed commit: string | null
+packages/core/src/domain/visualisation/view.entity.ts: ViewChangeInput head: string
+packages/core/src/domain/visualisation/view.entity.ts: ViewFields commit: string | null
