@@ -18,7 +18,12 @@ import { readSensorFindings } from "../src/index.js";
 import { readCachedRepository } from "../src/scan-command.js";
 import { readPolicy } from "../src/serve/inputs-ops.js";
 import { typescriptScenario } from "./support/index.js";
+import { sensorProgram } from "./support/sensor-program.js";
 import { realText } from "./support/serve-state-programs.js";
+import {
+  STRUCTURE_PROGRAM,
+  structureManifestText,
+} from "./support/structure-installed.js";
 
 const REPO = join(__dirname, "../../..");
 const TESTS = "digest";
@@ -114,8 +119,22 @@ describe("results.read answers each document's freshness and split", () => {
 });
 
 describe("results.read answers the files each document measured", () => {
-  it("narrows the structure sensor by the repository policy and carries the core answer", async () => {
-    const { root, repository } = typescriptScenario({ sensors: ["crap"] });
+  it("narrows a sensor whose manifest declares narrowed_by_policy by the repository policy and carries the core answer", async () => {
+    const structureSensor = sensorProgram("structure");
+    const { root, repository } = typescriptScenario({
+      sensors: ["crap"],
+      programs: {
+        [STRUCTURE_PROGRAM]: (call) =>
+          call.args[0] === "manifest"
+            ? {
+                started: true,
+                status: 0,
+                stderr: "",
+                stdout: structureManifestText(),
+              }
+            : structureSensor(call),
+      },
+    });
     const started = await root.call("scan.start", {
       repository,
       describe: false,
@@ -158,7 +177,7 @@ describe("results.read answers the files each document measured", () => {
     const expected = new MeasuredFiles(
       structure,
       readPolicy(root.io, repository),
-    ).of("structure", held.freshness);
+    ).of(held.freshness, true);
 
     expect(held.measured).toEqual(expected);
     expect(held.measured).not.toContain(ignored);

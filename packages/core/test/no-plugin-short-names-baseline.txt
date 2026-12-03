@@ -17,5 +17,4 @@ packages/core/src/domain/plugin-order.ts
 packages/core/src/domain/run/run.entity.ts
 packages/core/src/domain/run/run.entity.ts
 packages/core/src/domain/run/run.entity.ts
-packages/core/src/domain/sensing/measured-files.value-object.ts
 packages/core/src/domain/sensing/missed-modules-search.value-object.ts

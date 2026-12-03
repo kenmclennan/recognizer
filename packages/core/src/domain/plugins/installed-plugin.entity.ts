@@ -37,6 +37,10 @@ export class InstalledPlugin {
     this.schema = fields.schema;
   }
 
+  narrowsByPolicy(): boolean {
+    return this.kind === "sensor" && this.manifest.narrowed_by_policy === true;
+  }
+
   programName(): string {
     return new PluginProgram(this.kind, this.name).text();
   }

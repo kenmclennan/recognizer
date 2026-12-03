@@ -8,10 +8,10 @@ export class MeasuredFiles {
     private readonly policy: readonly PolicyRule[] | null,
   ) {}
 
-  of(name: string, freshness: DocumentFreshness): string[] {
+  of(freshness: DocumentFreshness, narrowedByPolicy: boolean): string[] {
     return measuredWithin(
       freshness,
-      name === "structure"
+      narrowedByPolicy
         ? new Set(this.repository.graphKeeping(this.policy).ids)
         : null,
     );
