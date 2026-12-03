@@ -1,3 +1,4 @@
+import type { SettleEnding } from "../analysis/findings.repository.js";
 import { MetricRule } from "../analysis/overlay-rules.specification.js";
 import type {
   AccumulatedOverlay,
@@ -37,6 +38,12 @@ export interface Accumulated {
 
 export interface TailFallback {
   readonly modified: boolean;
+}
+
+export interface AccumulatorEnding {
+  readonly complete: boolean;
+  readonly ending: SettleEnding;
+  readonly reason: string | null;
 }
 
 const FACT_KEYS = [
@@ -254,6 +261,24 @@ export class ResultAccumulator {
 
   hasResults(): boolean {
     return this.findings.size > 0 || this.overlay.size > 0;
+  }
+
+  reporting(): boolean {
+    return this.hasSettled() || this.hasResults() || this.refused() > 0;
+  }
+
+  ending(sound: boolean, staging: string | null): AccumulatorEnding {
+    const refused = this.refused() > 0 || staging !== null;
+    const complete =
+      sound && !refused && this.hasSettled() && !this.hasUnsettledTail();
+    const reason =
+      !sound || complete
+        ? null
+        : refused
+          ? `a result was refused: ${this.firstReason() ?? staging}`
+          : "the plugin ended without settling its results";
+
+    return { complete, ending: complete ? "complete" : "checkpoint", reason };
   }
 
   render(fallback: TailFallback): Accumulated {

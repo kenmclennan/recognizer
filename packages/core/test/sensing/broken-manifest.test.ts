@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { PlanSensorsUseCase } from "../../src/application/sensing/plan-sensors/plan-sensors.use-case.js";
-import { SensorPlanningService } from "../../src/application/sensing/services/sensor-planning.service.js";
 import {
   type Config,
   ConfigDocument,
@@ -10,6 +9,7 @@ import {
   type RunEntry,
   RunSensorsUseCase,
   type ScanSink,
+  type SelectionFiles,
   SensorRunService,
 } from "../../src/index.js";
 import { createFakes } from "../fakes/container.js";
@@ -51,12 +51,12 @@ function installed(): InstalledRead {
 }
 
 function planFor(suitesFile: string | undefined) {
-  const planning = new SensorPlanningService({
+  const files: SelectionFiles = {
     readJson: () => ({ kind: "read", value: { alpha: ["unit"] } }),
     absolute: (file: string) => file,
-  });
+  };
 
-  return new PlanSensorsUseCase(planning).plan({
+  return new PlanSensorsUseCase(files).plan({
     selection: {
       selected: [
         { name: "alpha", command: ALPHA, manifest: ["typo-manifest"] },

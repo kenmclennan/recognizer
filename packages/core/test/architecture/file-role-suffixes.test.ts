@@ -31,6 +31,7 @@ describe("every domain, application and driven-adapter file names its role", () 
         "packages/core/src/domain/history/is-merge.specification.ts",
         "packages/core/src/domain/history/history.repository.ts",
         "packages/core/src/domain/history/clock.port.ts",
+        "packages/core/src/domain/history/merge-base.domain-service.ts",
         "packages/core/src/domain/history/error.ts",
         "packages/core/src/domain/history/commit-error.ts",
         "packages/core/src/domain/history/history-errors.ts",

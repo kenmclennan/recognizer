@@ -29,7 +29,7 @@ async function replayScan(
     .replay(
       fakes.process,
       fakes.scanStaging,
-      new SensorResultsWiring(fakes).service(),
+      new SensorResultsWiring(fakes).files(),
     )
     .replay(say, scan);
 

@@ -50,6 +50,7 @@ describe("fakes", () => {
                 "run/phase-recorder.port.ts",
                 "run/scan-sink.port.ts",
                 "run/scan.port.ts",
+                "sensing/sensor-findings-files.port.ts",
                 "visualisation/historical-scan.port.ts",
               ].includes(name),
           )
