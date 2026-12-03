@@ -68,9 +68,16 @@ export type App = {
   openSettings: () => void;
 };
 
-export type AppTimers = { wait: (ms: number) => Promise<void> };
+export type AppTimers = {
+  wait: (ms: number) => Promise<void>;
+  now: () => number;
+};
 
-class RealAppTimers implements AppTimers {
+export class RealAppTimers implements AppTimers {
+  now(): number {
+    return Date.now();
+  }
+
   wait(ms: number): Promise<void> {
     return new Promise((resolve) => globalThis.setTimeout(resolve, ms));
   }
@@ -86,7 +93,7 @@ export type AppSources = {
 export function composeApp(
   view: AppView,
   sources: AppSources,
-  timers: AppTimers = new RealAppTimers(),
+  timers: AppTimers,
 ): App {
   const footerView = view.footer;
   const {
@@ -294,6 +301,7 @@ export function composeApp(
 
   const rescanner = createRescanner<Carried>({
     wait: timers.wait,
+    now: () => timers.now(),
     port: scanSource,
     windowLabel: () => getCurrentWebviewWindow().label,
     snapshot: {

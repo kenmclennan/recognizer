@@ -1,4 +1,4 @@
-import { composeApp } from "../src/app-root";
+import { composeApp, RealAppTimers } from "../src/app-root";
 import { domViewOver } from "../src/dom-view";
 import { EditorSource } from "../src/editor-source";
 import type { Carried, Explorer } from "../src/explorer";
@@ -415,6 +415,7 @@ export async function drawRecording(
       editor,
       settings: new SettingsModalSource(),
     },
+    new RealAppTimers(),
   );
 
   void app.started;

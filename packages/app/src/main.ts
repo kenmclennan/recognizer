@@ -1,6 +1,6 @@
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import "./style.css";
-import { composeApp } from "./app-root";
+import { composeApp, RealAppTimers } from "./app-root";
 import { domViewOver } from "./dom-view";
 import { EditorSource } from "./editor-source";
 import { buildFooter } from "./footer-view";
@@ -21,12 +21,16 @@ const domView = domViewOver(content, footer, {
   window: new WindowSource(),
 });
 
-const app = composeApp(domView, {
-  repository: new RepositorySource(),
-  setup: new SetupSource(),
-  editor,
-  settings: new SettingsModalSource(),
-});
+const app = composeApp(
+  domView,
+  {
+    repository: new RepositorySource(),
+    setup: new SetupSource(),
+    editor,
+    settings: new SettingsModalSource(),
+  },
+  new RealAppTimers(),
+);
 
 document.addEventListener("keydown", (event) => {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "b") {

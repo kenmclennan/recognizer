@@ -580,6 +580,7 @@ export async function inProcessAppRoot(options: InProcessRootOptions = {}) {
       new Promise<void>((resolve) => {
         waitCalls.push({ ms, resolve, open: true });
       }),
+    now: () => Date.now(),
   });
 
   const assignFolder = () => {
