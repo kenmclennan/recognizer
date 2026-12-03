@@ -29,7 +29,7 @@ import {
 import { detectLanguages } from "./detect.js";
 import { InputError } from "./errors.js";
 import { askedBy } from "./run-log.js";
-import { readCachedRepository } from "./scan-command.js";
+import { CachedScanFile } from "./scan-command.js";
 import { languageRulesOf } from "./scanners.js";
 
 const USAGE = [
@@ -100,11 +100,24 @@ function scansFor(io: Io, root: string, file: string | undefined): Repository {
 
   const rules = languageRulesOf(installedScanners(io).plugins);
 
-  return Repository.join(
-    detectLanguages(io, root, rules)
-      .map((language) => readCachedRepository(io, root, language))
-      .filter((part): part is Repository => part !== null),
-  );
+  const parts: Repository[] = [];
+
+  for (const language of detectLanguages(io, root, rules)) {
+    const cached = new CachedScanFile(io).read(root, language);
+
+    switch (cached.kind) {
+      case "loaded":
+        parts.push(cached.repository);
+        break;
+      case "absent":
+      case "stale":
+        break;
+      case "corrupt":
+        throw cached.refusal();
+    }
+  }
+
+  return Repository.join(parts);
 }
 
 function stopFor(): { stop: SetupStop; release: () => void } {

@@ -378,8 +378,9 @@ describe("recognizer scan: outcomes", () => {
   it.each(cases)(
     "%s writes nothing, keeps the old file and still runs the other language",
     async (_, scanners, reason) => {
+      const old = scanJson(1, 0);
       const { fake, code, err } = await scan({
-        files: both({ [PY_CACHE]: "old" }),
+        files: both({ [PY_CACHE]: old }),
         scanners: {
           [TYPESCRIPT]: okTypescript,
           ...(scanners as FakeOptions["scanners"]),
@@ -388,13 +389,44 @@ describe("recognizer scan: outcomes", () => {
 
       expect(code).toBe(1);
       expect(err).toContain(`python: ${reason} - `);
-      expect(fake.files.get(PY_CACHE)).toBe("old");
+      expect(fake.files.get(PY_CACHE)).toBe(old);
       expect(fake.removed).not.toContain(PY_CACHE);
       expect(JSON.parse(fake.files.get(TS_CACHE) as string)).toEqual(
         JSON.parse(okTypescript.output),
       );
     },
   );
+
+  it("refuses to scan over a cache it cannot read, naming the file and the fix", async () => {
+    const { fake, code, err } = await scan({
+      files: both({ [PY_CACHE]: "{" }),
+      scanners: { [PYTHON]: okPython, [TYPESCRIPT]: okTypescript },
+    });
+
+    expect(code).toBe(4);
+    expect(err).toContain(
+      "the cached scan .recognizer/cache/scan.python.json could not be read: ",
+    );
+    expect(err).toContain(
+      "remove .recognizer/cache/scan.python.json, then scan again",
+    );
+    expect(fake.files.get(PY_CACHE)).toBe("{");
+    expect(fake.files.has(TS_CACHE)).toBe(false);
+    expect(fake.calls.map((call) => call.command)).not.toContain(PYTHON);
+    expect(fake.calls.map((call) => call.command)).not.toContain(TYPESCRIPT);
+  });
+
+  it("rescans over a cache under an older schema version", async () => {
+    const { fake, code } = await scan({
+      files: both({ [PY_CACHE]: scanJson(1, 0, { schema_version: 6 }) }),
+      scanners: { [PYTHON]: okPython, [TYPESCRIPT]: okTypescript },
+    });
+
+    expect(code).toBe(0);
+    expect(JSON.parse(fake.files.get(PY_CACHE) as string)).toEqual(
+      JSON.parse(okPython.output),
+    );
+  });
 
   it("names the version found and the version accepted", async () => {
     const { err } = await scan({

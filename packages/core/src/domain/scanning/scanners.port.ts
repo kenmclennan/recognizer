@@ -1,9 +1,9 @@
-import type { Extraction } from "../extraction.js";
 import type { Repository } from "../repository.js";
 import type { PluginProgress } from "../run/scan-event.event.js";
 import type { PluginLimits, Say } from "../shared/process.port.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
 import type { RunEntry } from "../shared/run-entry.value-object.js";
+import type { CachedScan } from "./cached-scan.value-object.js";
 
 export interface ExtractCall {
   readonly root: RepositoryRoot;
@@ -48,10 +48,9 @@ export interface ScannerQueries {
   discover(): ScannerDiscovery;
   installedPlugins(): InstalledScanner[];
   detect(root: RepositoryRoot): string[];
-  cachedExtraction(root: RepositoryRoot, language: string): Extraction | null;
   installedVersion(scanner: string): string | null;
   cachedLanguages(root: RepositoryRoot): string[];
-  readCached(root: RepositoryRoot, language: string): Repository | null;
+  readCached(root: RepositoryRoot, language: string): CachedScan;
   scanFile(root: RepositoryRoot, language: string): string;
   currentHash(root: RepositoryRoot, file: string): string | null;
   currentProtocol(): number;

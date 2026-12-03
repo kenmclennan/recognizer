@@ -1,12 +1,12 @@
-import type {
-  ExtractCall,
-  Extraction,
-  ExtractResult,
-  InstalledScanner,
+import {
+  type CachedScan,
+  type ExtractCall,
+  type ExtractResult,
+  type InstalledScanner,
   Repository,
-  RepositoryRoot,
-  RunEntry,
-  Scanners,
+  type RepositoryRoot,
+  type RunEntry,
+  type Scanners,
 } from "../../src/index.js";
 import {
   cachePath,
@@ -69,22 +69,6 @@ export class FakeScanners implements Scanners {
     return [...this.languages.keys()];
   }
 
-  cachedExtraction(root: RepositoryRoot, language: string): Extraction | null {
-    const scan = this.structure.scans.get(cachePath(root.value, language));
-    const first = scan?.extractions[0];
-
-    if (first === undefined) {
-      return null;
-    }
-
-    return {
-      ...first,
-      commit: this.cachedAt.get(language) ?? null,
-      modified: false,
-      scanner: { ...first.scanner, version: "0" },
-    };
-  }
-
   installedVersion(scanner: string): string | null {
     this.versionProbes.push(scanner);
 
@@ -100,8 +84,36 @@ export class FakeScanners implements Scanners {
       .sort();
   }
 
-  readCached(root: RepositoryRoot, language: string): Repository | null {
-    return this.structure.scans.get(cachePath(root.value, language)) ?? null;
+  readCached(root: RepositoryRoot, language: string): CachedScan {
+    const scan = this.structure.scans.get(cachePath(root.value, language));
+
+    if (scan === undefined) {
+      return { kind: "absent" };
+    }
+
+    const commit = this.cachedAt.get(language);
+
+    if (commit === undefined) {
+      return { kind: "loaded", repository: scan };
+    }
+
+    return {
+      kind: "loaded",
+      repository: Repository.of({
+        files: scan.files,
+        dependencies: scan.dependencies,
+        libraries: scan.libraries,
+        calls: scan.calls,
+        unresolvedImports: scan.unresolvedImports,
+        testImports: scan.testImports,
+        extractions: scan.extractions.map((extraction) => ({
+          ...extraction,
+          commit,
+          modified: false,
+          scanner: { ...extraction.scanner, version: "0" },
+        })),
+      }),
+    };
   }
 
   scanFile(root: RepositoryRoot, language: string): string {

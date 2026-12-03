@@ -1,10 +1,10 @@
 import {
+  type CachedScan,
   type ConfigDocumentRead,
   type InstalledPlugin,
   PolicyDocument,
   type PolicyFacts,
   type PublishedKeyValues,
-  type Repository,
   type RepositoryChecks,
   RepositoryRoot,
   type SuitesRead,
@@ -20,7 +20,7 @@ import {
   policyFile,
   readConfig,
 } from "../filesystem/config-files.js";
-import { readCachedRepository } from "../filesystem/scan-cache-adapter.js";
+import { CachedScanFile } from "../filesystem/scan-cache-adapter.js";
 import { SourceFilesAdapter } from "../filesystem/source-files-adapter.js";
 import { GitAdapter } from "../git/git-adapter.js";
 import { KeyOwnersAdapter } from "./key-owners-adapter.js";
@@ -46,8 +46,8 @@ export class RepositoryChecksAdapter implements RepositoryChecks {
     this.files = new SourceFilesAdapter(io);
   }
 
-  readCached(root: RepositoryRoot, language: string): Repository | null {
-    return readCachedRepository(this.io, root.value, language);
+  readCached(root: RepositoryRoot, language: string): CachedScan {
+    return new CachedScanFile(this.io).read(root.value, language);
   }
 
   currentHash(root: RepositoryRoot, file: string): string | null {

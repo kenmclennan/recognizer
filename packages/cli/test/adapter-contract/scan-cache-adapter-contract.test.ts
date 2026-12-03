@@ -3,7 +3,12 @@ import { join } from "node:path";
 import { RepositoryRoot, type ScanCacheRepository } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
-import { ScanCacheAdapter } from "../../src/adapters/filesystem/scan-cache-adapter.js";
+import {
+  CachedScanFile,
+  ScanCacheAdapter,
+} from "../../src/adapters/filesystem/scan-cache-adapter.js";
+import { nodeIo } from "../../src/cli.js";
+import { scanJson } from "../scan-helpers.js";
 import { FakeScanCache } from "../support/index.js";
 
 function suite(
@@ -95,4 +100,59 @@ describe("Scan cache adapter on a cache folder it cannot list", () => {
       }
     },
   );
+});
+
+describe("Cached scan file read", () => {
+  const FILE = join(".recognizer", "cache", "scan.python.json");
+
+  function cachedWith(text: string | null) {
+    const root = makeTempDir("cached-scan-file-");
+
+    if (text !== null) {
+      mkdirSync(join(root, ".recognizer", "cache"), { recursive: true });
+      writeFileSync(join(root, FILE), text);
+    }
+
+    return new CachedScanFile(nodeIo()).read(root, "python");
+  }
+
+  it("is absent when no cache file exists", () => {
+    expect(cachedWith(null)).toEqual({ kind: "absent" });
+  });
+
+  it("is loaded with the scan's repository when the cache matches the current schema", () => {
+    const read = cachedWith(scanJson(2, 1));
+
+    expect(read.kind).toBe("loaded");
+    expect(
+      read.kind === "loaded" && read.repository.files.map(({ path }) => path),
+    ).toEqual(["m0.py", "m1.py"]);
+  });
+
+  it("is stale when a well-formed cache is under an older schema version", () => {
+    expect(cachedWith(scanJson(1, 0, { schema_version: 6 }))).toEqual({
+      kind: "stale",
+      version: 6,
+    });
+  });
+
+  it.each([
+    ["is not JSON", "{", /could not be read: .*JSON/],
+    [
+      "claims the current schema but does not match it",
+      scanJson(1, 0, { modules: "none" }),
+      /could not be read: scan\/modules must be array/,
+    ],
+    [
+      "claims a newer schema version",
+      scanJson(1, 0, { schema_version: 8 }),
+      /schema_version 8, newer than the 7 this recognizer reads/,
+    ],
+  ])("is corrupt, naming the file, when the cache %s", (_, text, message) => {
+    const read = cachedWith(text);
+
+    expect(read.kind).toBe("corrupt");
+    expect(read.kind === "corrupt" && read.file).toBe(FILE);
+    expect(read.kind === "corrupt" && read.line()).toMatch(message);
+  });
 });

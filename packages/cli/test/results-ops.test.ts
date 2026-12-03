@@ -14,7 +14,7 @@ import {
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { readSensorFindings } from "../src/index.js";
-import { readCachedRepository } from "../src/scan-command.js";
+import { CachedScanFile } from "../src/scan-command.js";
 import { readPolicy } from "../src/serve/inputs-ops.js";
 import { typescriptScenario } from "./support/index.js";
 import { sensorProgram } from "./support/sensor-program.js";
@@ -142,11 +142,13 @@ describe("results.read answers the files each document measured", () => {
 
     await root.outcome(started.ok);
 
-    const structure = readCachedRepository(
-      root.io,
-      repository,
-      "typescript",
-    ) as Repository;
+    const cached = new CachedScanFile(root.io).read(repository, "typescript");
+
+    if (cached.kind !== "loaded") {
+      throw new Error(`the typescript cache is ${cached.kind}`);
+    }
+
+    const structure = cached.repository;
     const paths = structure.files.map((file) => file.path);
     const ignored = paths[0] as string;
 
@@ -355,11 +357,13 @@ describe("results.read answers each plugin's visible findings and each module's 
 
     await root.outcome(started.ok);
 
-    const structure = readCachedRepository(
-      root.io,
-      repository,
-      "typescript",
-    ) as Repository;
+    const cached = new CachedScanFile(root.io).read(repository, "typescript");
+
+    if (cached.kind !== "loaded") {
+      throw new Error(`the typescript cache is ${cached.kind}`);
+    }
+
+    const structure = cached.repository;
     const paths = structure.files.map((file) => file.path);
 
     expect(paths.length).toBeGreaterThan(1);

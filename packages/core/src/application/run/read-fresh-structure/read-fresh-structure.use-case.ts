@@ -1,6 +1,8 @@
-import { Repository } from "../../../domain/repository.js";
+import type { Repository } from "../../../domain/repository.js";
 import type { ScanOutcome } from "../../../domain/run/scan-outcome.value-object.js";
 import { InvalidRequest } from "../../../domain/run/scan-request.value-object.js";
+import type { CachedScan } from "../../../domain/scanning/cached-scan.value-object.js";
+import { CachedScans } from "../../../domain/scanning/cached-scans.value-object.js";
 import type {
   FreshStructure,
   ReadFreshStructure,
@@ -10,7 +12,7 @@ export interface FreshSources {
   isDirectory(root: string): boolean;
   validateConfig(root: string): void;
   detect(root: string): string[];
-  readCached(root: string, language: string): Repository | null;
+  readCached(root: string, language: string): CachedScan;
   currentScans(root: string, languages: string[]): Repository | null;
   extract(): ScanOutcome;
 }
@@ -19,13 +21,9 @@ export class ReadFreshStructureUseCase implements ReadFreshStructure {
   constructor(private readonly sources: FreshSources) {}
 
   private readAll(root: string, languages: string[]): Repository | null {
-    const parts = languages.map((language) =>
-      this.sources.readCached(root, language),
-    );
-
-    return parts.every((part) => part !== null)
-      ? Repository.join(parts as Repository[])
-      : null;
+    return CachedScans.of(
+      languages.map((language) => this.sources.readCached(root, language)),
+    ).repository();
   }
 
   private failureOf(outcome: ScanOutcome, root: string): unknown {

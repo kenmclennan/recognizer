@@ -1,6 +1,7 @@
 import { Repository } from "../repository.js";
 import type { Git } from "../shared/git.port.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
+import type { CachedScan, CorruptCache } from "./cached-scan.value-object.js";
 import type { ScannerQueries } from "./scanners.port.js";
 
 export type CachedScansState =
@@ -11,7 +12,8 @@ export type CachedScansState =
       readonly reason: "uncommitted";
       readonly paths: string[];
     }
-  | { readonly state: "stale"; readonly reason: "scan" };
+  | { readonly state: "stale"; readonly reason: "scan" }
+  | { readonly state: "corrupt"; readonly cache: CorruptCache };
 
 export interface WorkingTree {
   readonly head: string | null;
@@ -20,13 +22,24 @@ export interface WorkingTree {
 }
 
 export class CachedScans {
-  private constructor(private readonly joined: Repository | null) {}
+  private constructor(
+    private readonly joined: Repository | null,
+    private readonly corrupt: CorruptCache | null,
+  ) {}
 
-  static of(parts: readonly (Repository | null)[]): CachedScans {
-    const present = parts.filter((part): part is Repository => part !== null);
+  static of(parts: readonly CachedScan[]): CachedScans {
+    const corrupt =
+      parts.find((part): part is CorruptCache => part.kind === "corrupt") ??
+      null;
+    const loaded = parts.flatMap((part) =>
+      part.kind === "loaded" ? [part.repository] : [],
+    );
 
     return new CachedScans(
-      present.length === parts.length ? Repository.join(present) : null,
+      corrupt === null && loaded.length === parts.length
+        ? Repository.join(loaded)
+        : null,
+      corrupt,
     );
   }
 
@@ -41,6 +54,10 @@ export class CachedScans {
   }
 
   repository(): Repository | null {
+    if (this.corrupt !== null) {
+      throw this.corrupt.refusal();
+    }
+
     return this.joined;
   }
 
@@ -58,6 +75,10 @@ export class CachedScans {
   }
 
   stateIn(tree: WorkingTree): CachedScansState {
+    if (this.corrupt !== null) {
+      return { state: "corrupt", cache: this.corrupt };
+    }
+
     if (this.joined === null) {
       return { state: "missing" };
     }
@@ -85,7 +106,7 @@ export class CachedScans {
     git: Pick<Git, "commit" | "dirtyPaths">,
     scanners: Pick<ScannerQueries, "currentHash">,
   ): CachedScansState {
-    if (this.joined === null) {
+    if (this.corrupt !== null || this.joined === null) {
       return this.stateIn({ head: null, dirtyPaths: null, hashOf: () => null });
     }
 

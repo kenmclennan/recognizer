@@ -26,7 +26,7 @@ import type { BaselineRepository } from "../domain/history/baseline.repository.j
 import type { LanguageRule } from "../domain/language-rule.js";
 import type { PluginPorts } from "../domain/plugins/plugin-ports.port.js";
 import { RegisteredPluginSet } from "../domain/plugins/registered-plugin-set.value-object.js";
-import { Repository } from "../domain/repository.js";
+import type { Repository } from "../domain/repository.js";
 import type {
   PlanRequest,
   ScanPlanView,
@@ -38,6 +38,7 @@ import type { ScanOutcome } from "../domain/run/scan-outcome.value-object.js";
 import type { SensorRow } from "../domain/run/scan-plan.value-object.js";
 import type { ScanRequest } from "../domain/run/scan-request.value-object.js";
 import type { LiveRowFacts } from "../domain/run/settled-missed-modules.value-object.js";
+import { CachedScans } from "../domain/scanning/cached-scans.value-object.js";
 import type {
   ScannerQueries,
   Scanners,
@@ -534,7 +535,15 @@ function freshSources(ports: FreshPorts, request: FreshRequest): FreshSources {
         ports.git,
       ).stateOf(RepositoryRoot.of(root), languages);
 
-      return state.state === "current" ? state.repository : null;
+      switch (state.state) {
+        case "current":
+          return state.repository;
+        case "missing":
+        case "stale":
+          return null;
+        case "corrupt":
+          throw state.cache.refusal();
+      }
     },
     extract: () => scanSync(request.scan, ports, ports.onScanEvent),
   };
@@ -717,9 +726,7 @@ export function setupReadsOver({
         .detect(root)
         .map((language) => scanners.readCached(root, language));
 
-      return parts.length > 0 && parts.every((part) => part !== null)
-        ? Repository.join(parts as Repository[])
-        : null;
+      return parts.length > 0 ? CachedScans.of(parts).repository() : null;
     },
     sensors: () =>
       new RegisteredPluginSet(plugins.registrations.entries().plugins)

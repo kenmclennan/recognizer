@@ -255,6 +255,10 @@ export class RunScanUseCase implements RunScan {
         return stoppedOutcome();
       }
 
+      if ("refused" in extracted) {
+        return refuse([...extracted.refused]);
+      }
+
       const { repository, missing } = extracted;
       const later = [
         ...phases.findLanguageGaps(detected),

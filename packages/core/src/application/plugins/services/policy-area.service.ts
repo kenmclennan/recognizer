@@ -76,6 +76,17 @@ export class PolicyAreaService {
     const where = languages.join(", ");
     const scan = `recognizer scan${named ? ` ${new ShellWord(root.value).quoted()}` : ""}`;
 
+    if (state.state === "corrupt") {
+      return [
+        {
+          code: "scan-stale",
+          subject: where,
+          line: `${state.cache.line()}: the policy was not compared with the code`,
+          fix: new ProblemFix(`remove ${state.cache.file}, then run ${scan}`),
+        },
+      ];
+    }
+
     if (state.state === "missing") {
       return [
         {
