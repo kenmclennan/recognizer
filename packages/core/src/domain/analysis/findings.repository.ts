@@ -3,7 +3,7 @@ import type { AccumulatedOverlay, Overlay } from "../reported-overlay.js";
 import type { Repository } from "../repository.js";
 import type { AccumulatedDocument } from "../run/accumulated-document.value-object.js";
 import type { Measured } from "../run/scan-plan.value-object.js";
-import type { SensorFindings } from "../sensor-findings.js";
+import type { SensorFindings } from "../sensing/sensor-findings.value-object.js";
 import type { CommitId } from "../shared/commit-id.value-object.js";
 import type { PluginName } from "../shared/plugin-name.value-object.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";

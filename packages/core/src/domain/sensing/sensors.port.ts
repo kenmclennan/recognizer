@@ -1,5 +1,8 @@
 import type { Diagnosis } from "../diagnosis.js";
-import type { PluginEvent, SuiteDuration } from "../plugin-event.js";
+import type {
+  PluginEvent,
+  SuiteDuration,
+} from "../plugins/plugin-event.event.js";
 import type { ManifestRead } from "../plugins/plugin-manifest.value-object.js";
 import type { SensorReport } from "../plugins/sensor-check.value-object.js";
 import type { PluginLimits } from "../shared/process.port.js";

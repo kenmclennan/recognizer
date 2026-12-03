@@ -1,6 +1,6 @@
 import { InvalidEntity } from "../invalid-entity.js";
 import { OverlayRules } from "../overlay-rules.js";
-import type { PluginEvent } from "../plugin-event.js";
+import type { PluginEvent } from "../plugins/plugin-event.event.js";
 import type {
   AccumulatedOverlay,
   DeclaredMetric,

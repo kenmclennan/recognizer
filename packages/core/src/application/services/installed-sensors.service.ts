@@ -1,10 +1,10 @@
-import { comparePlugins } from "../../domain/plugin-order.js";
 import {
   type InstalledRead,
   type ManifestCommandReader,
   SensorRegistrations,
 } from "../../domain/plugins/installed-sensors.value-object.js";
 import { Plugin } from "../../domain/plugins/plugin.entity.js";
+import { PluginOrder } from "../../domain/plugins/plugin-order.value-object.js";
 import { PluginProgram } from "../../domain/plugins/plugin-program.value-object.js";
 import type { PluginRegistrations } from "../../domain/plugins/plugin-registrations.port.js";
 import {
@@ -44,8 +44,9 @@ export class InstalledSensorsService {
       }
     }
 
-    result.sensors.sort(comparePlugins);
-
-    return result;
+    return {
+      sensors: new PluginOrder(result.sensors).sorted(),
+      unreadable: result.unreadable,
+    };
   }
 }

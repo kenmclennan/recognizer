@@ -85,10 +85,6 @@ describe("findingsByModuleFrom principle text", () => {
     const found = findingsByModuleFrom(
       [
         {
-          sensor: { name: "structure", version: "18" },
-          commit: "c",
-          modified: false,
-          settings: {},
           findings: [
             record("one", "dead-code"),
             record("two", "old-principle"),

@@ -1,5 +1,6 @@
 import { InvalidRequest } from "../../../domain/invalid-request.js";
 import { InstalledSensors } from "../../../domain/plugins/installed-sensors.value-object.js";
+import { PluginProgram } from "../../../domain/plugins/plugin-program.value-object.js";
 import { SensorCommand } from "../../../domain/plugins/sensor-command.value-object.js";
 import type { SelectionFiles } from "../../../domain/sensing/selection-files.port.js";
 import type {
@@ -9,7 +10,6 @@ import type {
 } from "../../../domain/sensing/sensor-plan.value-object.js";
 import type { SensorProgram } from "../../../domain/sensing/sensors.port.js";
 import { SuiteSelection } from "../../../domain/sensing/suite-selection.specification.js";
-import { sensorProgramName } from "../../../domain/sensor-program.js";
 
 export class SensorPlanningService {
   constructor(private readonly files: SelectionFiles) {}
@@ -48,7 +48,7 @@ export class SensorPlanningService {
     if (Array.isArray(input.sense)) {
       for (const one of input.sense) {
         if (one.suites !== undefined && explicit[one.name] === undefined) {
-          explicit[one.name] = one.suites;
+          explicit[one.name] = [...one.suites];
         }
       }
     }
@@ -127,7 +127,7 @@ export class SensorPlanningService {
       return undefined;
     }
 
-    const program = sensorProgramName(sensor.name);
+    const program = new PluginProgram("sensor", sensor.name).text();
 
     return `${program} is not installed: install ${program}`;
   }

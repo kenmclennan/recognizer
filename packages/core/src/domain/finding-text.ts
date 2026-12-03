@@ -1,7 +1,6 @@
 import type { Finding } from "./finding.js";
 import type { ViolatedRule } from "./policy-rule.js";
 import { type Principle, principleName } from "./principles.js";
-import type { SensorFindings } from "./sensor-findings.js";
 import type { Violation, ViolationDependency } from "./violation.js";
 
 export type FindingNote = {
@@ -33,7 +32,7 @@ export function violationText(violation: Violation): string {
 }
 
 export function findingsByModuleFrom(
-  documents: SensorFindings[],
+  documents: readonly { readonly findings: readonly Finding[] }[],
   published: readonly Principle[],
 ): Map<string, FindingNote[]> {
   const violations = new Map<string, FindingNote[]>();

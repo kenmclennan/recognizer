@@ -1,4 +1,8 @@
-import { type Gap, NO_COMMIT_FIX, outside } from "../../../domain/gap.js";
+import {
+  type Gap,
+  NO_COMMIT_FIX,
+  OutsideFix,
+} from "../../../domain/sensing/gap.value-object.js";
 import type { CommitGapsInput } from "../../../domain/sensing/sensor-gaps.value-object.js";
 import type { FindCommitGaps } from "./find-commit-gaps.port.js";
 
@@ -10,7 +14,7 @@ export class FindCommitGapsUseCase implements FindCommitGaps {
             id: "no-commit",
             line: "the folder has no git commit",
             needs: input.sensors.map((one) => one.name),
-            fix: outside(NO_COMMIT_FIX),
+            fix: new OutsideFix(NO_COMMIT_FIX),
           },
         ]
       : [];

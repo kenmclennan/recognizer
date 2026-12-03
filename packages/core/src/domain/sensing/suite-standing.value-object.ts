@@ -1,4 +1,4 @@
-import type { SuiteResult } from "../sensor-findings.js";
+import type { SuiteResult } from "./sensor-findings.value-object.js";
 
 export type SuiteStanding = {
   readonly name: string;

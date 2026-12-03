@@ -1,18 +1,18 @@
 import {
-  createEventReader as createReader,
   EVENT_PREFIX,
   type PluginEvent,
-  parseEventLine as parseLine,
+  PluginEventLine,
+  PluginEventReader,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { documentValidators } from "./support/index.js";
 
-const valid = (value: unknown) => documentValidators.event(value);
 const createEventReader = (
   onEvent?: (event: PluginEvent) => void,
-  now?: () => number,
-) => createReader(valid, onEvent, now);
-const parseEventLine = (text: string) => parseLine(text, valid);
+  now: () => number = () => 0,
+) => new PluginEventReader(documentValidators, now, onEvent);
+const parseEventLine = (text: string) =>
+  new PluginEventLine(text).read(documentValidators);
 
 const line = (value: unknown) => `${EVENT_PREFIX}${JSON.stringify(value)}`;
 

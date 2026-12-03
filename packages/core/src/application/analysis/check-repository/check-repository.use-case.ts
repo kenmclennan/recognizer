@@ -12,7 +12,7 @@ import { PolicyPath } from "../../../domain/configuration/policy-path.value-obje
 import type { BaselineRepository } from "../../../domain/history/baseline.repository.js";
 import type { Ranked } from "../../../domain/history/ranked.value-object.js";
 import { InvalidRequest } from "../../../domain/invalid-request.js";
-import { partlyCheckedOf } from "../../../domain/partly-checked.js";
+import { PartlyCheckedFiles } from "../../../domain/plugins/partly-checked.value-object.js";
 import type { Repository } from "../../../domain/repository.js";
 import type {
   SensorResults,
@@ -127,8 +127,8 @@ export class CheckRepositoryUseCase implements CheckRepository {
       ? unknown.narrowedTo(listed)
       : unknown.files();
     const partlyChecked = narrowed
-      ? partlyCheckedOf(repository, rules, listed)
-      : partlyCheckedOf(repository, rules);
+      ? new PartlyCheckedFiles(repository, rules, listed).entries()
+      : new PartlyCheckedFiles(repository, rules).entries();
     const candidates = reported.candidates();
     const failed =
       extra.failed || results.sensors.some((one) => one.status === "failed");

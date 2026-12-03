@@ -3,7 +3,7 @@ import type {
   SettleEnding,
 } from "../../../domain/analysis/findings.repository.js";
 import type { Diagnosis } from "../../../domain/diagnosis.js";
-import type { PluginEvent } from "../../../domain/plugin-event.js";
+import type { PluginEvent } from "../../../domain/plugins/plugin-event.event.js";
 import type { DeclaredMetric } from "../../../domain/reported-overlay.js";
 import { TimedEntry } from "../../../domain/run/run-record.value-object.js";
 import { MeasuredFiles } from "../../../domain/sensing/measured-files.value-object.js";
@@ -12,13 +12,13 @@ import {
   type Accumulated,
   ResultAccumulator,
 } from "../../../domain/sensing/result-accumulator.entity.js";
+import type { SensorFindings } from "../../../domain/sensing/sensor-findings.value-object.js";
 import type { PlannedSensor } from "../../../domain/sensing/sensor-plan.value-object.js";
 import type {
   RunSensorsInput,
   SenseOneInput,
 } from "../../../domain/sensing/sensor-run.value-object.js";
 import type { Sensors } from "../../../domain/sensing/sensors.port.js";
-import type { SensorFindings } from "../../../domain/sensor-findings.js";
 import type { Clock } from "../../../domain/shared/clock.port.js";
 import { PluginName } from "../../../domain/shared/plugin-name.value-object.js";
 import type {

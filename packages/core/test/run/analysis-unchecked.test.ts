@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { type LanguageRule, uncheckedKindsOf } from "../../src/index.js";
+import { type LanguageRule, UncheckedKinds } from "../../src/index.js";
+
+const uncheckedKindsOf = (rule: LanguageRule | null) =>
+  new UncheckedKinds(rule).kinds();
 
 const ALL = ["test-file", "supertype", "private-import"];
 
@@ -27,7 +30,7 @@ const ruleWith = (over: Partial<LanguageRule>): LanguageRule => ({
   ...over,
 });
 
-describe("uncheckedKindsOf", () => {
+describe("UncheckedKinds", () => {
   it("names all three kinds for a language no scanner publishes", () => {
     expect(uncheckedKindsOf(null)).toEqual(ALL);
   });

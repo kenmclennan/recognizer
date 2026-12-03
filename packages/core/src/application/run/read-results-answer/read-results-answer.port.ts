@@ -11,8 +11,8 @@ import type { Overlay } from "../../../domain/reported-overlay.js";
 import type { Repository } from "../../../domain/repository.js";
 import type { RepositoryState } from "../../../domain/run/repository-state.value-object.js";
 import type { SensorRefusal } from "../../../domain/run/run-history.entity.js";
+import type { SensorFindingsHeader } from "../../../domain/sensing/sensor-findings.value-object.js";
 import type { SuiteStanding } from "../../../domain/sensing/suite-standing.value-object.js";
-import type { SensorFindingsHeader } from "../../../domain/sensor-findings.js";
 
 export interface PluginResults {
   findings: SensorFindingsHeader | null;

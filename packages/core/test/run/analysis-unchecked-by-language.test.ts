@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type LanguageRule, uncheckedByLanguageOf } from "../../src/index.js";
+import { type LanguageRule, UncheckedLanguages } from "../../src/index.js";
 
 const SKIP = {
   directory_names: [],
@@ -34,7 +34,7 @@ function rule(name: string, over: Partial<LanguageRule> = {}): LanguageRule {
 }
 
 function byLanguage(rules: LanguageRule[]) {
-  return uncheckedByLanguageOf(rules);
+  return new UncheckedLanguages(rules).list();
 }
 
 describe("analysis descriptor unchecked kinds per language", () => {

@@ -8,7 +8,7 @@ import {
   SCAN_KEY,
   StructureChanges,
   TickedRows,
-  uncheckedKindsOf,
+  UncheckedKinds,
 } from "@recognizer/core";
 import type { IconName } from "./icons";
 import type { ResultsMode } from "./scan-freshness";
@@ -275,7 +275,7 @@ function summarize(
       const single = modules.length === 1;
 
       if (reason === "unknown") {
-        return ` ${sensor} has no result for ${changedList(modules)}: no installed scanner publishes rules for ${joinNames(languages ?? [])}, so ${single ? "its" : "their"} ${joinNames(uncheckedKindsOf(null))} findings are unknown, not clean.`;
+        return ` ${sensor} has no result for ${changedList(modules)}: no installed scanner publishes rules for ${joinNames(languages ?? [])}, so ${single ? "its" : "their"} ${joinNames(new UncheckedKinds(null).kinds())} findings are unknown, not clean.`;
       }
 
       if (reason === "unowned") {
@@ -583,8 +583,10 @@ function noResultOf(
     found.push({
       sensor: display,
       reason: entry.reason,
-      modules: entry.modules,
-      ...(entry.languages === undefined ? {} : { languages: entry.languages }),
+      modules: [...entry.modules],
+      ...(entry.languages === undefined
+        ? {}
+        : { languages: [...entry.languages] }),
     });
   }
 

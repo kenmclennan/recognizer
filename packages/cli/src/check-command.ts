@@ -18,7 +18,7 @@ import {
   SensingServices,
   SensorResultsWiring,
   type SensorStatus,
-  uncheckedKindsOf,
+  UncheckedKinds,
   type Violation,
 } from "@recognizer/core";
 import { BaselineAdapter } from "./adapters/filesystem/baseline-adapter.js";
@@ -251,7 +251,7 @@ function analysisReport(report: CheckReport) {
   };
 }
 
-function namesList(names: string[]): string {
+function namesList(names: readonly string[]): string {
   if (names.length <= 1) {
     return names.join("");
   }
@@ -265,7 +265,7 @@ function unknownLine(unknownFiles: CheckReport["unknownFiles"]): string {
   }
 
   const count = unknownFiles.files.length;
-  const kinds = namesList(uncheckedKindsOf(null));
+  const kinds = namesList(new UncheckedKinds(null).kinds());
 
   return `unknown: ${count} ${count === 1 ? "file" : "files"} in ${unknownFiles.languages.join(", ")}: no installed scanner publishes rules for them, so their ${kinds} findings are unknown, not clean\n`;
 }

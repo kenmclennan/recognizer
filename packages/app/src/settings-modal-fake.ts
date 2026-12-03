@@ -1,7 +1,6 @@
 import {
   addSection,
   CORE_KEYS,
-  comparePlugins,
   type EditOutcome,
   type KeySchema,
   KeySchemas,
@@ -27,8 +26,6 @@ export function fakeConfigHash(text: string | null): string {
 }
 
 export type { PaneDescriber, PaneSensor };
-export { comparePlugins };
-
 export type PaneSources = {
   sensors: PaneSensor[];
   describers: PaneDescriber[];

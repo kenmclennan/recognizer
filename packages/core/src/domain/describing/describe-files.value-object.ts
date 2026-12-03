@@ -21,7 +21,7 @@ export interface DescribeFilesInput {
   readonly located: LocatedDescriber;
   readonly settings: DescribingSettings;
   readonly selection: "all" | "stale";
-  readonly within: string[] | undefined;
+  readonly within: readonly string[] | undefined;
   readonly confirmAbove: number | undefined;
   readonly lock: HeldLock | null;
   readonly sink: ScanSink;
@@ -44,8 +44,8 @@ export interface FindDescriberGapsInput {
 }
 
 export type DescribeSelection =
-  | { readonly kind: "stale"; readonly within?: string[] }
-  | { readonly kind: "all"; readonly within?: string[] }
+  | { readonly kind: "stale"; readonly within?: readonly string[] }
+  | { readonly kind: "all"; readonly within?: readonly string[] }
   | { readonly kind: "names"; readonly names: string[] };
 
 export interface DescribeModulesRequest {

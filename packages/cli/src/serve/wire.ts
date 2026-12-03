@@ -151,7 +151,11 @@ export function wireOutcome(outcome: ScanOutcome): WireOutcome {
     return {
       status: "refused",
       reason: "preflight",
-      gaps: outcome.gaps.map(({ id, line, needs }) => ({ id, line, needs })),
+      gaps: outcome.gaps.map(({ id, line, needs }) => ({
+        id,
+        line,
+        needs: [...needs],
+      })),
     };
   }
 

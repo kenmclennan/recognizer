@@ -1,8 +1,8 @@
 import type { ConfigDocument } from "../configuration/config-document.entity.js";
 import type { InstalledRead } from "../plugins/installed-sensors.value-object.js";
-import type { SensorRequest } from "../sensor-request.js";
 import type { PluginLimits } from "../shared/process.port.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
+import type { SensorRequest } from "./sensor-request.value-object.js";
 import type { SensorProgram } from "./sensors.port.js";
 
 export interface SensorSelectionInput {

@@ -1,4 +1,4 @@
-import type { MissedModules } from "../missed-modules.js";
+import type { MissedModules } from "../sensing/missed-modules.value-object.js";
 import { DESCRIBE_KEY } from "./result-state.value-object.js";
 import type { PlanRow, ScanIntent } from "./scan-plan.value-object.js";
 import { type ScanTicks, TickSelection } from "./scan-ticks.value-object.js";

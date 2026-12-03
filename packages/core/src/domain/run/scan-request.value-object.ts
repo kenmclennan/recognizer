@@ -2,7 +2,10 @@ import { PluginName } from "../shared/plugin-name.value-object.js";
 
 export { InvalidRequest } from "../invalid-request.js";
 
-import type { ScopeFile, SensorRequest } from "../sensor-request.js";
+import type {
+  ScopeFile,
+  SensorRequest,
+} from "../sensing/sensor-request.value-object.js";
 
 export type ScanMode = "incremental" | "full";
 

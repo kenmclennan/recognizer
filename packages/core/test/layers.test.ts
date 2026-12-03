@@ -570,7 +570,7 @@ describe("core layers", () => {
     for (const file of [
       "run/scan-plan.value-object.ts",
       "run/scan-status.value-object.ts",
-      "sensor-request.ts",
+      "sensing/sensor-request.value-object.ts",
       "run/scan-outcome.value-object.ts",
       "run/scan-request.value-object.ts",
       "run/plan-request.value-object.ts",
@@ -583,6 +583,7 @@ describe("core layers", () => {
       "scan-request.ts",
       "scan-plan.ts",
       "scan-status.ts",
+      "sensor-request.ts",
     ]) {
       expect(existsSync(join(domain, file)), file).toBe(false);
     }

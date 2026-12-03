@@ -8,13 +8,13 @@ import type { Finding } from "../../../domain/finding.js";
 import type { Overlay } from "../../../domain/reported-overlay.js";
 import type { Repository } from "../../../domain/repository.js";
 import type { SensorCatalog } from "../../../domain/sensing/sensor-catalog.port.js";
+import type { SensorFindings } from "../../../domain/sensing/sensor-findings.value-object.js";
 import type {
   NotMeasured,
   SensorResults,
   SensorStatus,
   UnmeasuredPartNote,
 } from "../../../domain/sensing/sensor-results.value-object.js";
-import type { SensorFindings } from "../../../domain/sensor-findings.js";
 import type { Say } from "../../../domain/shared/process.port.js";
 import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 

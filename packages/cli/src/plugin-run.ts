@@ -1,12 +1,11 @@
 import {
   type CompletedRun,
-  createEventReader,
   type Diagnosis,
-  type EventReader,
   type Manifest,
   type ManifestRead,
   ManifestReaderService,
   type PluginEvent,
+  PluginEventReader,
   SensorCommand,
   type SuiteDuration,
 } from "@recognizer/core";
@@ -133,7 +132,7 @@ export function createPluginLimits(
 
 export interface PluginCall {
   options: Omit<RunOptions, "cwd">;
-  reader: EventReader;
+  reader: PluginEventReader;
   name: string;
 }
 
@@ -152,17 +151,17 @@ export function prepareCall(
       : null;
   const name = limits.nameOf(prefix, fallbackName, manifest);
   const limit = limits.limitMs(prefix, manifest);
-  const reader = createEventReader(
-    (value) => documentValidators.event(value),
-    onEvent === undefined ? undefined : (event) => onEvent(name, event),
+  const reader = new PluginEventReader(
+    documentValidators,
     () => io.awake(),
+    onEvent === undefined ? undefined : (event) => onEvent(name, event),
   );
 
   return {
     name,
     reader,
     options: {
-      onStderrLine: reader.line,
+      onStderrLine: (line) => reader.line(line),
       ...(env === undefined ? {} : { env }),
       ...(limit === undefined ? {} : { timeoutMs: limit }),
       graceMs: limits.graceMs,
@@ -207,7 +206,7 @@ export async function runPlugin(
     commit,
     output,
     call.options,
-    call.reader.keep,
+    (stderr) => call.reader.keep(stderr),
     conclude,
     reports,
     promote,

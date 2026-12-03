@@ -3,7 +3,6 @@ import { type FindingsLevel, findingsStanding } from "./finding-order.js";
 import { type FindingNote, findingsByModuleFrom } from "./finding-text.js";
 import { Folder } from "./folder.js";
 import type { Principle } from "./principles.js";
-import type { SensorFindings } from "./sensor-findings.js";
 
 export type HealthDisc = "red" | "amber" | "grey" | "green";
 
@@ -11,11 +10,11 @@ export type ModuleStanding = { disc: HealthDisc; findings: FindingNote[] };
 
 export function moduleStandings(input: {
   modules: readonly string[];
-  documents: readonly SensorFindings[];
+  documents: readonly { readonly findings: readonly Finding[] }[];
   measured: ReadonlySet<string>;
   published: readonly Principle[];
 }): Record<string, ModuleStanding> {
-  const byModule = findingsByModuleFrom([...input.documents], input.published);
+  const byModule = findingsByModuleFrom(input.documents, input.published);
   const standings: Record<string, ModuleStanding> = {};
 
   for (const id of new Set(input.modules)) {

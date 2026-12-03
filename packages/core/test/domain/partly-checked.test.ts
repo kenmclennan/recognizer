@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { type LanguageRule, partlyCheckedOf } from "../../src/index.js";
+import { type LanguageRule, PartlyCheckedFiles } from "../../src/index.js";
 import { repositoryInLanguages } from "../fakes/files-in-languages.js";
+
+const partlyCheckedOf = (
+  ...args: ConstructorParameters<typeof PartlyCheckedFiles>
+) => new PartlyCheckedFiles(...args).entries();
 
 const TEST_FILES = [
   {
@@ -32,7 +36,7 @@ const rule = (
   ...over,
 });
 
-describe("partlyCheckedOf", () => {
+describe("PartlyCheckedFiles", () => {
   const repository = repositoryInLanguages({
     "b/z.py": "python",
     "a/y.py": "python",

@@ -6,7 +6,6 @@ import type {
 } from "../../../domain/describing/describe-files.value-object.js";
 import type { DescribingSettings } from "../../../domain/describing/describing-settings.value-object.js";
 import type { LocatedDescriber } from "../../../domain/describing/located-describer.value-object.js";
-import type { Gap } from "../../../domain/gap.js";
 import { EntryOutcome } from "../../../domain/run/entry-outcome.value-object.js";
 import { Invocation } from "../../../domain/run/invocation.value-object.js";
 import type { RunLogRepository } from "../../../domain/run/run-log.repository.js";
@@ -25,6 +24,7 @@ import type {
   ScannerDiscovery,
   ScannerSetup,
 } from "../../../domain/scanning/scanners.port.js";
+import type { Gap } from "../../../domain/sensing/gap.value-object.js";
 import { InstallLines } from "../../../domain/sensing/install-lines.value-object.js";
 import type {
   CommitGapsInput,

@@ -1,5 +1,5 @@
-import type { Diagnosis } from "./diagnosis.js";
-import type { Finding } from "./finding.js";
+import type { Diagnosis } from "../diagnosis.js";
+import type { Finding } from "../finding.js";
 
 export interface UnknownFiles {
   readonly languages: readonly string[];

@@ -1,4 +1,4 @@
-import type { MissedModules } from "../missed-modules.js";
+import type { MissedModules } from "./missed-modules.value-object.js";
 
 export interface MissedStructure {
   readonly document: {
