@@ -12,11 +12,12 @@ import { fileURLToPath } from "node:url";
 import {
   AdoptScanBaselineUseCase,
   LimiterService,
+  NO_CHANGES,
+  PollScanChangesUseCase,
   RepositoryRoot,
   ScanBaseline,
   type ScanChanges,
-  ScanFactsService,
-  ScanOriginService,
+  ScanWindow,
   ScanWindowsService,
   TakeScanOriginUseCase,
 } from "@recognizer/core";
@@ -63,7 +64,7 @@ const takeScanOrigin = (
   key: string,
   dir: string,
 ) =>
-  new TakeScanOriginUseCase(new ScanOriginService(withPorts, windows)).execute(
+  new TakeScanOriginUseCase(withPorts.git, windows).execute(
     key,
     RepositoryRoot.of(dir),
   );
@@ -73,20 +74,23 @@ const adoptScanBaseline = (
   key: string,
   dir: string,
 ) =>
-  new AdoptScanBaselineUseCase(
-    new ScanOriginService(withPorts, windows),
-  ).execute(key, RepositoryRoot.of(dir));
-const scanCandidates = (
-  withPorts: typeof ports,
-  baseline: ScanBaseline,
-  dir: string,
-) =>
-  new ScanFactsService(withPorts).candidates(baseline, RepositoryRoot.of(dir));
+  new AdoptScanBaselineUseCase(withPorts.recordedScans, windows).execute(
+    key,
+    RepositoryRoot.of(dir),
+  );
 const compareScanBaseline = (
   withPorts: typeof ports,
   baseline: ScanBaseline,
   dir: string,
-) => new ScanFactsService(withPorts).compare(baseline, RepositoryRoot.of(dir));
+) => {
+  const windows = new ScanWindowsService();
+
+  windows.put(dir, ScanWindow.empty().adopting(baseline));
+
+  return new PollScanChangesUseCase(withPorts, windows)
+    .execute(dir, RepositoryRoot.of(dir))
+    .then((poll) => (poll.changed ? poll.changes : NO_CHANGES));
+};
 
 function git(dir: string, ...args: string[]): void {
   const result = spawnSync(
@@ -142,7 +146,7 @@ async function recordScan(dir: string, language: string): Promise<void> {
     [{ files: [], selection: selectionOf(scan.selection) }],
     { branch: null, commit: null },
   );
-  const paths = await scanCandidates(ports, empty, dir);
+  const paths = candidatesIn(empty, dir);
   const files = await Promise.all(
     paths.map(async (path) => ({
       path,
@@ -213,6 +217,12 @@ function filesBelow(directory: string, prefix = ""): string[] {
       ? filesBelow(join(directory, entry.name), relative)
       : [relative];
   });
+}
+
+function candidatesIn(baseline: ScanBaseline, dir: string): string[] {
+  const tree = filesBelow(dir).sort();
+
+  return baseline.candidates(tree, new Set(tree));
 }
 
 describe("ScanBaseline over a real git repository", () => {
@@ -409,7 +419,7 @@ describe("ScanBaseline over the committed fixtures", () => {
     );
 
     const [baseline] = adopt(dir);
-    const accepted = await scanCandidates(ports, baseline, dir);
+    const accepted = candidatesIn(baseline, dir);
 
     expect([...accepted].sort()).toEqual(parity[language]?.accepted);
   }

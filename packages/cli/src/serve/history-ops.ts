@@ -16,8 +16,6 @@ import {
   ReadWorkingTreeUseCase,
   RepositoryRoot,
   type ScanCacheRepository,
-  ScanFactsService,
-  ScanOriginService,
   ScanWindowsService,
   SeedScanBaselineUseCase,
   TakeScanOriginUseCase,
@@ -83,27 +81,21 @@ export class HistoryOps {
         Math.max(1, Math.min(MAX_HISTORY_READS, availableParallelism())),
       ),
     };
-    const origins = new ScanOriginService(ports, this.baselines);
-
     this.listHistory = new ListHistoryUseCase(ports);
     this.listBranches = new ListBranchesUseCase(ports);
     this.listPullRequests = new ListPullRequestsUseCase(ports);
     this.readRefFacts = new ReadRefFactsUseCase(ports);
     this.readChangeDetail = new ReadChangeDetailUseCase(ports);
     this.readWorkingTree = new ReadWorkingTreeUseCase(ports);
-    this.takeScanOrigin = new TakeScanOriginUseCase(origins);
+    this.takeScanOrigin = new TakeScanOriginUseCase(ports.git, this.baselines);
     this.clearWindow = new ClearScanOriginUseCase(this.windows);
     this.clearScanOrigin = new ClearScanOriginUseCase(this.baselines);
-    this.adoptScanBaseline = new AdoptScanBaselineUseCase(origins);
-    this.pollScanChanges = new PollScanChangesUseCase(
-      new ScanFactsService(ports),
-      this.baselines,
-    );
-    this.seedScanBaseline = new SeedScanBaselineUseCase(
+    this.adoptScanBaseline = new AdoptScanBaselineUseCase(
       ports.recordedScans,
       this.baselines,
-      origins,
     );
+    this.pollScanChanges = new PollScanChangesUseCase(ports, this.baselines);
+    this.seedScanBaseline = new SeedScanBaselineUseCase(ports, this.baselines);
     this.beginGitWatch = new BeginGitWatchUseCase(ports, this.windows);
     this.pollGitWatch = new PollGitWatchUseCase(ports, this.windows);
     this.endGitWatch = new EndGitWatchUseCase(this.windows);

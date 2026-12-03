@@ -7,6 +7,7 @@ import {
   type ExtractionSelection,
   type Git,
   LimiterService,
+  NO_CHANGES,
   PollScanChangesUseCase,
   type RecordedScan,
   type RecordedScanRepository,
@@ -14,9 +15,8 @@ import {
   RepositoryRoot,
   type ScanBaseline,
   type ScanChanges,
-  ScanFactsService,
-  ScanOriginService,
   ScanSelection,
+  ScanWindow,
   ScanWindowsService,
   SeedScanBaselineUseCase,
   TakeScanOriginUseCase,
@@ -44,7 +44,7 @@ export const takeScanOrigin = (
   key: string,
   root: string,
 ) =>
-  new TakeScanOriginUseCase(new ScanOriginService(ports, windows)).execute(
+  new TakeScanOriginUseCase(ports.git, windows).execute(
     key,
     RepositoryRoot.of(root),
   );
@@ -54,7 +54,7 @@ export const adoptScanBaseline = (
   key: string,
   root: string,
 ) =>
-  new AdoptScanBaselineUseCase(new ScanOriginService(ports, windows)).execute(
+  new AdoptScanBaselineUseCase(ports.recordedScans, windows).execute(
     key,
     RepositoryRoot.of(root),
   );
@@ -64,18 +64,17 @@ export const seedScanBaseline = (
   key: string,
   root: string,
 ) =>
-  new SeedScanBaselineUseCase(
-    ports.recordedScans,
-    windows,
-    new ScanOriginService(ports, windows),
-  ).execute(key, RepositoryRoot.of(root));
+  new SeedScanBaselineUseCase(ports, windows).execute(
+    key,
+    RepositoryRoot.of(root),
+  );
 export const pollScanChanges = (
   ports: ScanPorts,
   windows: ScanWindowsService,
   key: string,
   root: string,
 ) =>
-  new PollScanChangesUseCase(new ScanFactsService(ports), windows).execute(
+  new PollScanChangesUseCase(ports, windows).execute(
     key,
     RepositoryRoot.of(root),
   );
@@ -88,7 +87,15 @@ export const compareScanBaseline = (
   ports: ScanPorts,
   baseline: ScanBaseline,
   root: string,
-) => new ScanFactsService(ports).compare(baseline, RepositoryRoot.of(root));
+) => {
+  const windows = new ScanWindowsService();
+
+  windows.put(root, ScanWindow.empty().adopting(baseline));
+
+  return pollScanChanges(ports, windows, root, root).then((poll) =>
+    poll.changed ? poll.changes : NO_CHANGES,
+  );
+};
 
 const fixtures = resolve(
   dirname(fileURLToPath(import.meta.url)),

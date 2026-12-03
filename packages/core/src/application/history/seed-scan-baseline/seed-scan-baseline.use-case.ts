@@ -2,16 +2,20 @@ import type {
   RecordedScan,
   RecordedScanRepository,
 } from "../../../domain/history/recorded-scan.repository.js";
+import type { Git } from "../../../domain/shared/git.port.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
-import type { ScanOriginService } from "../services/scan-origin.service.js";
 import type { ScanWindowsService } from "../services/scan-windows.service.js";
 import type { SeedScanBaseline } from "./seed-scan-baseline.port.js";
 
+export interface SeedScanBaselinePorts {
+  readonly git: Git;
+  readonly recordedScans: RecordedScanRepository;
+}
+
 export class SeedScanBaselineUseCase implements SeedScanBaseline {
   constructor(
-    private readonly recordedScans: RecordedScanRepository,
+    private readonly ports: SeedScanBaselinePorts,
     private readonly windows: ScanWindowsService,
-    private readonly origins: ScanOriginService,
   ) {}
 
   execute(key: string, root: RepositoryRoot): boolean {
@@ -19,29 +23,34 @@ export class SeedScanBaselineUseCase implements SeedScanBaseline {
       return false;
     }
 
-    const listing = this.recordedScans
-      .read(root)
-      .filter((scan) => scan.files.length > 0);
+    const scans = this.ports.recordedScans.read(root);
+    const listing = scans.filter((scan) => scan.files.length > 0);
 
     if (listing.length === 0) {
       return false;
     }
 
-    this.origins.take(key, root);
+    const window = this.windows.get(key).withOrigin(this.origin(root, listing));
 
-    const window = this.windows.get(key);
-    const commit = SeedScanBaselineUseCase.scannedCommit(listing);
-
-    if (commit !== null && window.origin?.commit != null) {
-      this.windows.put(
-        key,
-        window.withOrigin({ branch: window.origin.branch, commit }),
-      );
-    }
-
-    this.origins.adopt(key, root);
+    this.windows.put(key, window.adopting(window.baselineOf(scans)));
 
     return true;
+  }
+
+  private origin(root: RepositoryRoot, listing: readonly RecordedScan[]) {
+    if (!this.ports.git.insideWorkTree(root)) {
+      return { branch: null, commit: null };
+    }
+
+    const commit = this.ports.git.commit(root);
+
+    return {
+      branch: this.ports.git.branch(root),
+      commit:
+        commit === null
+          ? null
+          : (SeedScanBaselineUseCase.scannedCommit(listing) ?? commit),
+    };
   }
 
   private static scannedCommit(scans: readonly RecordedScan[]): string | null {
