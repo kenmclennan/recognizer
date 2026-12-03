@@ -9,6 +9,7 @@ import {
   scanSync,
 } from "../../src/index.js";
 import { createFakes, scanOver } from "../fakes/container.js";
+import { CoreRunScans } from "../support/run-scans.js";
 
 const REPOSITORY = "/work/repository";
 
@@ -101,7 +102,11 @@ describe("a stopped scan's run log", () => {
       }),
     };
 
-    const ports: SyncPorts = { ...fakes, scanners };
+    const ports: SyncPorts = {
+      ...fakes,
+      scanners,
+      runScans: new CoreRunScans(),
+    };
 
     scanSync(request(), ports, () => {});
 

@@ -3,17 +3,17 @@ import {
   ScanOutcomes,
 } from "../../../domain/run/scan-outcome.value-object.js";
 import type { ScanRequest } from "../../../domain/run/scan-request.value-object.js";
+import type { RunScan } from "../run-scan/run-scan.port.js";
 import type { FlowContextService } from "./flow-context.service.js";
-import type { ScanFlowService } from "./scan-flow.service.js";
 
 export class AsyncDriverService {
-  constructor(private readonly scanFlow: ScanFlowService) {}
+  constructor(private readonly scan: RunScan) {}
 
   async drive(
     request: ScanRequest,
     ctx: FlowContextService,
   ): Promise<ScanOutcome> {
-    const flow = this.scanFlow.flow(request, ctx);
+    const flow = this.scan.flow(request, ctx);
 
     try {
       let step = flow.next();

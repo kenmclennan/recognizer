@@ -109,14 +109,14 @@ import {
   type FreshSources,
   ReadFreshStructureUseCase,
 } from "./run/read-fresh-structure/read-fresh-structure.use-case.js";
+import type {
+  RunPhases,
+  RunPorts,
+  RunScans,
+} from "./run/run-scan/run-scan.port.js";
 import { AsyncDriverService } from "./run/services/async-driver.service.js";
 import { EventQueueService } from "./run/services/event-queue.service.js";
 import { FlowContextService } from "./run/services/flow-context.service.js";
-import {
-  type RunPhases,
-  type RunPorts,
-  ScanFlowService,
-} from "./run/services/scan-flow.service.js";
 import { SyncDriverService } from "./run/services/sync-driver.service.js";
 import { DetectLanguagesUseCase } from "./scanning/detect-languages/detect-languages.use-case.js";
 import { DiscoverScannersUseCase } from "./scanning/discover-scanners/discover-scanners.use-case.js";
@@ -174,6 +174,7 @@ import { SetViewUseCase } from "./visualisation/set-view/set-view.use-case.js";
 import { ShowViewUseCase } from "./visualisation/show-view/show-view.use-case.js";
 
 interface CommonPorts {
+  runScans: RunScans;
   analysis: Analysis;
   sensors: Sensors;
   catalog: SensorCatalog;
@@ -507,7 +508,7 @@ export function createScan(ports: ScanPorts): Scan {
 
       const outcome = Promise.resolve()
         .then(() =>
-          new AsyncDriverService(new ScanFlowService(run, phases)).drive(
+          new AsyncDriverService(ports.runScans.runScan(run, phases)).drive(
             request,
             ctx,
           ),
@@ -538,7 +539,7 @@ export function scanSync(
   const ctx = new FlowContextService(false, onEvent);
 
   return new SyncDriverService(
-    new ScanFlowService(runPorts(ports), syncPhasesOver(ports)),
+    ports.runScans.runScan(runPorts(ports), syncPhasesOver(ports)),
   ).driveSync(request, ctx);
 }
 

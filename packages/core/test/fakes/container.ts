@@ -8,6 +8,7 @@ import {
   type ScanPorts,
   setupReadsOver,
 } from "../../src/index.js";
+import { CoreRunScans } from "../support/run-scans.js";
 import { FakeActiveRunRepository } from "./fake-active-run-repository.js";
 import { FakeAgentFiles } from "./fake-agent-files.js";
 import { FakeAnalysis } from "./fake-analysis.js";
@@ -241,7 +242,7 @@ export function portsOf(fakes: Fakes): ScanPorts {
     ...scan
   } = fakes;
 
-  return scan;
+  return { ...scan, runScans: new CoreRunScans() };
 }
 
 export function scanOver(fakes: Fakes): Scan {

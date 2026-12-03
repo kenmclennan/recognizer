@@ -1,4 +1,5 @@
 import ts from "typescript";
+import { baselineOf } from "./fixture-tree.js";
 import {
   APP,
   CLI,
@@ -12,6 +13,12 @@ import {
 const CORE = "packages/core/src";
 
 const BUILT_ROLES = ["UseCase", "Service"];
+
+function compositionRoots(): string[] {
+  return baselineOf("one-composition-root").exclusions.map(
+    ({ prefix }) => prefix,
+  );
+}
 
 function builtClasses(files: SourceFile[]): Set<string> {
   const names = new Set<string>();
@@ -36,6 +43,7 @@ export function useCasesAndServicesBuiltInOneRoot(
   const classes = builtClasses(
     sourceFiles(repositoryRoot, [CORE, CLI, APP, SENSOR_STRUCTURE]),
   );
+  const rootPrefixes = compositionRoots();
 
   return sorted(
     sourceFiles(repositoryRoot, roots).flatMap((file) => {
@@ -51,7 +59,9 @@ export function useCasesAndServicesBuiltInOneRoot(
         }
       });
 
-      return lines;
+      return lines.filter(
+        (line) => !rootPrefixes.some((prefix) => line.startsWith(prefix)),
+      );
     }),
   );
 }

@@ -29,16 +29,30 @@ describe("use cases and services are built only in the composition root", () => 
       ].join("\n"),
       "packages/cli/src/serve/service.ts":
         "const list = given ?? new ListBranchesUseCase(new ClockService());\n",
-      "packages/app/src/main.ts": "const measure = new MeasureService();\n",
+      "packages/app/src/explorer.ts": "const measure = new MeasureService();\n",
     });
 
     expect(useCasesAndServicesBuiltInOneRoot(root)).toEqual([
-      "packages/app/src/main.ts: new MeasureService",
+      "packages/app/src/explorer.ts: new MeasureService",
       "packages/cli/src/serve/service.ts: new ClockService",
       "packages/cli/src/serve/service.ts: new ListBranchesUseCase",
       "packages/core/src/application/compose.ts: new ClockService",
       "packages/core/src/application/compose.ts: new ListBranchesUseCase",
     ]);
+  });
+
+  it("reports nothing built in a composition root the one-composition-root baseline names as a permanent exclusion", () => {
+    const root = writeTree({
+      "packages/core/src/application/run/run-scan/run-scan.use-case.ts":
+        "export class RunScanUseCase {}\n",
+      "packages/core/src/application/services/clock.service.ts":
+        "export class ClockService {}\n",
+      "packages/cli/src/composition-root.ts":
+        "const run = new RunScanUseCase(new ClockService());\n",
+      "packages/app/src/main.ts": "const clock = new ClockService();\n",
+    });
+
+    expect(useCasesAndServicesBuiltInOneRoot(root)).toEqual([]);
   });
 
   it("reports nothing for classes passed in, classes of other roles or services declared outside the scanned source", () => {
