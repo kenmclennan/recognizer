@@ -6,7 +6,7 @@ import {
   check,
   InputError,
   parsePolicy,
-  ruleText,
+  ViolatedRuleText,
   validateScan,
 } from "../src/index.js";
 import { FIXTURE, REPO } from "./helpers.js";
@@ -123,7 +123,9 @@ describe("forbid rule", () => {
 
     expect(result.violations).toHaveLength(2);
     expect(both.violations).toHaveLength(2);
-    expect(both.violations.map((v) => ruleText(v.rule))).toEqual([
+    expect(
+      both.violations.map((v) => new ViolatedRuleText(v.rule).text()),
+    ).toEqual([
       "forbid d/* -> x/*",
       "forbid d/** -> p/**, a/**, x/**, main.py",
     ]);
@@ -153,9 +155,9 @@ describe("forbid rule", () => {
 
     expect(result.violations).toHaveLength(1);
     expect(result.violations[0]?.file).toBe("d/a.py");
-    expect(ruleText((result.violations[0] as Violation).rule)).toBe(
-      "forbid d/** -> p/**, a/**, x/**, main.py",
-    );
+    expect(
+      new ViolatedRuleText((result.violations[0] as Violation).rule).text(),
+    ).toBe("forbid d/** -> p/**, a/**, x/**, main.py");
     expect(result.violations[0]?.dependencies).toEqual([
       { to: "x/m1.py", kind: "depends", lines: [3] },
       { to: "x/m2.py", kind: "depends", lines: [7] },
@@ -314,9 +316,9 @@ describe("forbid rule forms", () => {
   it("names a list rule by its globs", () => {
     const result = run([edge("a/1.py", "c/1.py")], LIST_RULE);
 
-    expect(ruleText((result.violations[0] as Violation).rule)).toBe(
-      "forbid a/**, b/** -> c/**, d/**",
-    );
+    expect(
+      new ViolatedRuleText((result.violations[0] as Violation).rule).text(),
+    ).toBe("forbid a/**, b/** -> c/**, d/**");
   });
 
   it("never compares a module no rule names", () => {
@@ -329,28 +331,27 @@ describe("forbid rule forms", () => {
     const policy = "forbid: ['d/* -> *', 'd/* -> e/*']\n";
     const result = run([edge("d/x.py", "e/y.py")], policy);
 
-    expect(result.violations.map((v) => ruleText(v.rule))).toEqual([
-      "forbid d/* -> *",
-      "forbid d/* -> e/*",
-    ]);
+    expect(
+      result.violations.map((v) => new ViolatedRuleText(v.rule).text()),
+    ).toEqual(["forbid d/* -> *", "forbid d/* -> e/*"]);
   });
 });
 
 describe("a findings file written before the upgrade", () => {
   it("still names a level and a uses rule", () => {
     expect(
-      ruleText({
+      new ViolatedRuleText({
         type: "level",
         fromLevel: "domain",
         toLevel: "ports",
-      }),
+      }).text(),
     ).toBe("level domain -> ports");
     expect(
-      ruleText({
+      new ViolatedRuleText({
         type: "uses",
         fromComponent: "orders",
         toComponent: "billing",
-      }),
+      }).text(),
     ).toBe("uses orders -> billing");
   });
 });

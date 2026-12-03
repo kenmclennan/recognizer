@@ -1,6 +1,6 @@
 import { COMPLEXITY_LIMIT } from "../../function-length.js";
 import type { StructureSettings } from "../../structure-settings.js";
-import { Warning } from "../../warning.js";
+import { Warning } from "../warning.entity.js";
 import type { MeasuredFunction } from "./measured-function.value-object.js";
 
 export class ComplexityLimit {

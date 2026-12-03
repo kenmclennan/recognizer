@@ -8,29 +8,6 @@ packages/core/src/domain/duplication-settings.ts: DuplicationSettings.min_nodes 
 packages/core/src/domain/duplication-settings.ts: DuplicationSettings.pair_min_lines is not readonly
 packages/core/src/domain/duplication-settings.ts: DuplicationSettings.threshold is not readonly
 packages/core/src/domain/file.ts: nameOf(path: string)
-packages/core/src/domain/finding-groups.ts: FindingGroupModel.help is not readonly
-packages/core/src/domain/finding-groups.ts: FindingGroupModel.key is not readonly
-packages/core/src/domain/finding-groups.ts: FindingGroupModel.name is not readonly
-packages/core/src/domain/finding-groups.ts: FindingGroupModel.rows is not readonly
-packages/core/src/domain/finding-groups.ts: FindingGroupModel.severity is not readonly
-packages/core/src/domain/finding-groups.ts: GroupHelp.means is not readonly
-packages/core/src/domain/finding-groups.ts: GroupHelp.todo is not readonly
-packages/core/src/domain/finding-groups.ts: GroupedFinding.kind is not readonly
-packages/core/src/domain/finding-groups.ts: GroupedFinding.record is not readonly
-packages/core/src/domain/finding-groups.ts: GroupedFinding.reported is not readonly
-packages/core/src/domain/finding-groups.ts: GroupedFinding.sensor is not readonly
-packages/core/src/domain/finding-groups.ts: PublishedFindingGroup.help is not readonly
-packages/core/src/domain/finding-groups.ts: PublishedFindingGroup.key is not readonly
-packages/core/src/domain/finding-groups.ts: PublishedFindingGroup.name is not readonly
-packages/core/src/domain/finding-groups.ts: PublishedFindingGroup.pattern is not readonly
-packages/core/src/domain/finding-groups.ts: PublishedFindingGroup.sensor is not readonly
-packages/core/src/domain/finding-groups.ts: noneYet(sensor: string)
-packages/core/src/domain/finding-order.ts: FindingsStanding.level is not readonly
-packages/core/src/domain/finding-order.ts: FindingsStanding.violations is not readonly
-packages/core/src/domain/finding-text.ts: FindingNote.severity is not readonly
-packages/core/src/domain/finding-text.ts: FindingNote.text is not readonly
-packages/core/src/domain/finding-text.ts: FindingNote.why is not readonly
-packages/core/src/domain/finding.ts: touches(path: string)
 packages/core/src/domain/folder.ts: chainOf(path: string)
 packages/core/src/domain/folder.ts: constructor(path: string)
 packages/core/src/domain/folder.ts: containing(path: string)
@@ -53,13 +30,6 @@ packages/core/src/domain/language-rule.ts: hasFile(path: string)
 packages/core/src/domain/language-rule.ts: hasFile(path: string)
 packages/core/src/domain/language-rule.ts: readsDirectoriesOf(path: string)
 packages/core/src/domain/language-rule.ts: readsPath(path: string)
-packages/core/src/domain/module-standing.ts: ModuleStanding.disc is not readonly
-packages/core/src/domain/module-standing.ts: ModuleStanding.findings is not readonly
-packages/core/src/domain/module-standing.ts: SelectionStanding.count is not readonly
-packages/core/src/domain/module-standing.ts: SelectionStanding.level is not readonly
-packages/core/src/domain/module-standing.ts: SelectionStanding.violations is not readonly
-packages/core/src/domain/module-standing.ts: SelectionStandings.byPath is not readonly
-packages/core/src/domain/module-standing.ts: SelectionStandings.repository is not readonly
 packages/core/src/domain/neighbours.ts: FolderGroup.folder is not readonly
 packages/core/src/domain/neighbours.ts: FolderGroup.rows is not readonly
 packages/core/src/domain/neighbours.ts: NeighbourCounts.usedBy is not readonly
@@ -71,37 +41,13 @@ packages/core/src/domain/neighbours.ts: NeighbourRow.private is not readonly
 packages/core/src/domain/neighbours.ts: NeighbourSets.usedBy is not readonly
 packages/core/src/domain/neighbours.ts: NeighbourSets.uses is not readonly
 packages/core/src/domain/neighbours.ts: under(path: string)
-packages/core/src/domain/overlay-rules.ts: ExpectedOverlay.commit is not readonly
-packages/core/src/domain/overlay-rules.ts: ExpectedOverlay.metrics is not readonly
-packages/core/src/domain/overlay-rules.ts: ExpectedOverlay.modified is not readonly
 packages/core/src/domain/path.ts: baseName(path: string)
 packages/core/src/domain/principles.ts: Principle.citation is not readonly
 packages/core/src/domain/principles.ts: Principle.id is not readonly
 packages/core/src/domain/principles.ts: Principle.name is not readonly
-packages/core/src/domain/reported-overlay.ts: AccumulatedOverlay.metrics is not readonly
-packages/core/src/domain/reported-overlay.ts: AccumulatedOverlay.values is not readonly
-packages/core/src/domain/reported-overlay.ts: DeclaredMetric.bad is not readonly
-packages/core/src/domain/reported-overlay.ts: DeclaredMetric.granularity is not readonly
-packages/core/src/domain/reported-overlay.ts: DeclaredMetric.name is not readonly
-packages/core/src/domain/reported-overlay.ts: DeclaredMetric.type is not readonly
-packages/core/src/domain/reported-overlay.ts: MetricDeclaration.bad is not readonly
-packages/core/src/domain/reported-overlay.ts: MetricDeclaration.granularity is not readonly
-packages/core/src/domain/reported-overlay.ts: MetricDeclaration.name is not readonly
-packages/core/src/domain/reported-overlay.ts: MetricDeclaration.type is not readonly
-packages/core/src/domain/reported-overlay.ts: Overlay.commit is not readonly
-packages/core/src/domain/reported-overlay.ts: Overlay.inputs is not readonly
-packages/core/src/domain/reported-overlay.ts: Overlay.metrics is not readonly
-packages/core/src/domain/reported-overlay.ts: Overlay.modified is not readonly
-packages/core/src/domain/reported-overlay.ts: Overlay.overlay_version is not readonly
-packages/core/src/domain/reported-overlay.ts: Overlay.producer is not readonly
-packages/core/src/domain/reported-overlay.ts: Overlay.tests is not readonly
-packages/core/src/domain/reported-overlay.ts: Overlay.values is not readonly
 packages/core/src/domain/repository-text.ts: RepositoryText.hash is not readonly
 packages/core/src/domain/repository-text.ts: RepositoryText.present is not readonly
 packages/core/src/domain/repository-text.ts: RepositoryText.text is not readonly
-packages/core/src/domain/repository.ts: Group.dependencies is not readonly
-packages/core/src/domain/repository.ts: Group.file is not readonly
-packages/core/src/domain/repository.ts: Group.rule is not readonly
 packages/core/src/domain/repository.ts: dependenciesOf(path: string)
 packages/core/src/domain/repository.ts: dependentsOf(path: string)
 packages/core/src/domain/repository.ts: file(path: string)

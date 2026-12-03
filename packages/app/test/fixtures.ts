@@ -7,7 +7,7 @@ import {
   type DescriptionLines,
   Finding,
   FindSensorGapsUseCase,
-  findingGroupKey,
+  KindPattern,
   type ManifestFacts,
   MissedModulesSearch,
   measuredInputs,
@@ -405,7 +405,7 @@ function installedSensorOf(document: ManifestDocument): InstalledSensor {
     metrics: rest.metrics,
     findings: rest.findings.map((entry) => ({
       ...entry,
-      groupKey: findingGroupKey(entry.kind),
+      groupKey: new KindPattern(entry.kind).groupKey(),
     })),
     settings: rest.settings,
     ...(rest.principles === undefined ? {} : { principles: rest.principles }),

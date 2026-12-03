@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   Baseline,
   Finding,
-  folderStandings,
+  FolderStandings,
   type HealthDisc,
-  moduleStandings,
+  HealthDiscs,
+  ModuleStandings,
   type Principle,
   type SensorFindings,
   SensorResult,
-  worstDisc,
 } from "../../src/index.js";
 
 const MODULES = ["a.py", "b.py", "c.py", "d.py"];
@@ -142,19 +142,19 @@ describe("SensorResult.visible", () => {
   });
 });
 
-describe("moduleStandings", () => {
+describe("ModuleStandings", () => {
   const measured = new Set(["a.py", "b.py", "c.py"]);
   const standings = (
     findings: Finding[],
-    extra: Partial<Parameters<typeof moduleStandings>[0]> = {},
+    extra: Partial<ConstructorParameters<typeof ModuleStandings>[0]> = {},
   ) =>
-    moduleStandings({
+    new ModuleStandings({
       modules: MODULES,
       documents: [documentOf("structure", findings)],
       measured,
       published: [],
       ...extra,
-    });
+    }).byModule();
 
   it("is red for a violation, amber for a warning, green when measured and clean", () => {
     const result = standings([violation("a.py", "b.py"), warning("b.py")]);
@@ -208,7 +208,7 @@ describe("moduleStandings", () => {
   });
 
   it("lists violations before warnings, in document order across documents", () => {
-    const result = moduleStandings({
+    const result = new ModuleStandings({
       modules: MODULES,
       documents: [
         documentOf("lint", [warning("a.py", "first")]),
@@ -219,7 +219,7 @@ describe("moduleStandings", () => {
       ],
       measured,
       published: [],
-    });
+    }).byModule();
 
     expect(result["a.py"]?.findings.map((note) => note.severity)).toEqual([
       "violation",
@@ -243,18 +243,18 @@ describe("moduleStandings", () => {
 
   it("is empty with no documents and nothing measured", () => {
     expect(
-      moduleStandings({
+      new ModuleStandings({
         modules: MODULES,
         documents: [],
         measured: new Set(),
         published: [],
-      }),
+      }).byModule(),
     ).toEqual({});
   });
 });
 
-describe("worstDisc", () => {
-  it("worstDisc orders the four discs", () => {
+describe("HealthDiscs.worst", () => {
+  it("HealthDiscs.worst orders the four discs", () => {
     const cases: [HealthDisc[], HealthDisc][] = [
       [["green"], "green"],
       [["green", "grey"], "grey"],
@@ -266,21 +266,21 @@ describe("worstDisc", () => {
     ];
 
     for (const [discs, expected] of cases) {
-      expect(worstDisc(discs)).toBe(expected);
+      expect(new HealthDiscs(discs).worst()).toBe(expected);
     }
   });
 });
 
-describe("folderStandings", () => {
-  it("folderStandings rolls each folder up to its worst module", () => {
-    const folders = folderStandings({
+describe("FolderStandings", () => {
+  it("FolderStandings rolls each folder up to its worst module", () => {
+    const folders = new FolderStandings({
       modules: ["a/x.py", "a/y.py", "a/b/z.py", "c/w.py"],
       standings: {
         "a/x.py": { disc: "red", findings: [] },
         "a/y.py": { disc: "green", findings: [] },
         "a/b/z.py": { disc: "amber", findings: [] },
       },
-    });
+    }).byFolder();
 
     expect(folders).toEqual({ a: "red", "a/b": "amber", c: "grey" });
     expect(Object.keys(folders)).not.toContain("");
@@ -290,6 +290,8 @@ describe("folderStandings", () => {
     const modules: string[] = [];
 
     expect(modules).toHaveLength(0);
-    expect(folderStandings({ modules, standings: {} })).toEqual({});
+    expect(new FolderStandings({ modules, standings: {} }).byFolder()).toEqual(
+      {},
+    );
   });
 });

@@ -2,15 +2,15 @@ import { join } from "node:path";
 import {
   Baseline,
   Freshness,
+  HealthDiscs,
   MeasuredFiles,
-  moduleStandings,
+  ModuleStandings,
   Repository,
+  SelectionTally,
   type SensorFindings,
   type SensorFindingsHeader,
   SensorResult,
   SuiteStandings,
-  selectionStandings,
-  worstDisc,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { readSensorFindings } from "../src/index.js";
@@ -185,7 +185,7 @@ describe("results.read answers the files each document measured", () => {
   });
 });
 
-describe("selectionStandings over the committed structure example", () => {
+describe("SelectionTally over the committed structure example", () => {
   it("reads one violation among four records and turns the violating module's folders red", () => {
     const document = readFindingsText(
       realText(
@@ -196,17 +196,17 @@ describe("selectionStandings over the committed structure example", () => {
     const modules = [
       ...new Set(document.findings.flatMap((finding) => finding.files)),
     ];
-    const standings = moduleStandings({
+    const standings = new ModuleStandings({
       modules,
       documents: [document],
       measured: new Set(),
       published: [],
-    });
-    const result = selectionStandings({
+    }).byModule();
+    const result = new SelectionTally({
       modules,
       standings,
       visible: [document.findings],
-    });
+    }).standings();
 
     expect(result.repository).toEqual({
       count: 4,
@@ -448,7 +448,7 @@ describe("results.read answers each plugin's visible findings and each module's 
     await root.close();
   });
 
-  it("answers modules equal to moduleStandings over the same inputs", async () => {
+  it("answers modules equal to ModuleStandings over the same inputs", async () => {
     const { root, repository, structure, paths } = await scanned(["crap"]);
     const [from, to] = paths as [string, string];
 
@@ -461,12 +461,12 @@ describe("results.read answers each plugin's visible findings and each module's 
 
     expect(Object.keys(ok.modules).length).toBeGreaterThan(0);
     expect(ok.modules).toEqual(
-      moduleStandings({
+      new ModuleStandings({
         modules: paths,
         documents: [{ ...held.findings, findings: held.visible }],
         measured: new Set(held.measured),
         published: [],
-      }),
+      }).byModule(),
     );
     expect(held.visible).toEqual(
       SensorResult.of({ ...held.findings, findings: held.shown }).visible(
@@ -495,9 +495,9 @@ describe("results.read answers each plugin's visible findings and each module's 
     for (const [folder, disc] of folders) {
       expect(under(folder).length).toBeGreaterThan(0);
       expect(disc).toBe(
-        worstDisc(
+        new HealthDiscs(
           under(folder).map((path) => ok.modules[path]?.disc ?? "grey"),
-        ),
+        ).worst(),
       );
     }
 
@@ -521,11 +521,11 @@ describe("results.read answers each plugin's visible findings and each module's 
 
     expect(Object.keys(ok.selections.byPath).length).toBeGreaterThan(0);
     expect(ok.selections).toEqual(
-      selectionStandings({
+      new SelectionTally({
         modules: paths,
         standings: ok.modules,
         visible: [held.visible],
-      }),
+      }).standings(),
     );
     expect(ok.selections.repository).toEqual({
       count: 1,

@@ -1,4 +1,4 @@
-import type { Violation } from "../violation.js";
+import type { Violation } from "../analysis/violation.entity.js";
 import { Baseline } from "./baseline.entity.js";
 import type { BaselineEntry } from "./baseline-entry.value-object.js";
 import { Ranking } from "./ranking.value-object.js";

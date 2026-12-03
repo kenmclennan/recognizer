@@ -2,11 +2,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   COMPLEXITY_LIMIT,
+  DuplicatedLines,
+  DuplicationRanking,
   Finding,
-  findingsByModuleFrom,
+  FindingNotes,
   LONG_FUNCTION,
-  linesDuplicated,
-  orderDuplication,
   PluginName,
   RepositoryRoot,
   senseStructure as structureSensor,
@@ -67,10 +67,10 @@ function findingsByModule(
     BEHAVIOUR,
   );
 
-  return findingsByModuleFrom([document], []);
+  return new FindingNotes([document], []).byModule();
 }
 
-describe("findingsByModuleFrom principle text", () => {
+describe("FindingNotes principle text", () => {
   const record = (id: string, principle: string): Finding =>
     Finding.stored({
       id,
@@ -82,7 +82,7 @@ describe("findingsByModuleFrom principle text", () => {
     });
 
   it("names a registered principle and keeps an unregistered one as written", () => {
-    const found = findingsByModuleFrom(
+    const found = new FindingNotes(
       [
         {
           findings: [
@@ -93,7 +93,7 @@ describe("findingsByModuleFrom principle text", () => {
         },
       ],
       [{ id: "published-principle", name: "A published principle" }],
-    );
+    ).byModule();
 
     expect(found.get("a.py")?.map((finding) => finding.why)).toEqual([
       "Dead code",
@@ -103,7 +103,7 @@ describe("findingsByModuleFrom principle text", () => {
   });
 });
 
-describe("findingsByModuleFrom over the structure document", () => {
+describe("FindingNotes over the structure document", () => {
   it("attaches a cycle warning to every module in it", () => {
     const { scan, policy } = fixture("check-warnings");
     const found = findingsByModule(scan, policy);
@@ -154,7 +154,7 @@ describe("findingsByModuleFrom over the structure document", () => {
   });
 });
 
-describe("linesDuplicated and orderDuplication", () => {
+describe("DuplicatedLines and DuplicationRanking", () => {
   const rec = (id: string, kind: string, sizes: (number | null)[]): Finding =>
     Finding.stored({
       id,
@@ -171,8 +171,12 @@ describe("linesDuplicated and orderDuplication", () => {
     });
 
   it("sums unequal members and counts a member without lines as 0", () => {
-    expect(linesDuplicated(rec("a", "duplication", [46, 51, 57]))).toBe(154);
-    expect(linesDuplicated(rec("a", "duplication", [10, null]))).toBe(10);
+    expect(
+      new DuplicatedLines(rec("a", "duplication", [46, 51, 57])).count(),
+    ).toBe(154);
+    expect(
+      new DuplicatedLines(rec("a", "duplication", [10, null])).count(),
+    ).toBe(10);
   });
 
   it("orders duplication records in their own slots and leaves other kinds put", () => {
@@ -185,14 +189,9 @@ describe("linesDuplicated and orderDuplication", () => {
       rec("d-a", "duplication", [8, 8]),
     ];
 
-    expect(orderDuplication(records).map((one) => one.id)).toEqual([
-      "unused1",
-      "d-big",
-      "cycle1",
-      "d-a",
-      "d-b",
-      "d-small",
-    ]);
+    expect(
+      new DuplicationRanking(records).ranked().map((one) => one.id),
+    ).toEqual(["unused1", "d-big", "cycle1", "d-a", "d-b", "d-small"]);
   });
 });
 

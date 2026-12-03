@@ -1,7 +1,8 @@
 import { ModuleFolder } from "../../domain/analysis/module-folder.value-object.js";
+import { PolicyCheck } from "../../domain/analysis/policy-check.value-object.js";
+import type { PolicyRule } from "../../domain/analysis/policy-rule.value-object.js";
 import { Library } from "../../domain/dependency.js";
 import type { Member } from "../../domain/member.js";
-import type { PolicyRule } from "../../domain/policy-rule.js";
 import type { Repository } from "../../domain/repository.js";
 
 export interface FolderMetrics {
@@ -53,7 +54,7 @@ export function measureFolders(
   const seenEdges = new Set<string>();
   const edges: { from: string; to: string }[] = [];
 
-  const kept = repository.graphKeeping(policy);
+  const kept = new PolicyCheck(repository, policy).keptGraph();
 
   for (const id of kept.ids) {
     ids.add(id);

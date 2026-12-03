@@ -2,12 +2,12 @@ import {
   Baseline,
   type DocumentFreshness,
   type Finding,
+  FolderStandings,
   Freshness,
-  folderStandings,
   type HealthDisc,
   MeasuredFiles,
   type ModuleStanding,
-  moduleStandings,
+  ModuleStandings,
   type PolicyRule,
   type Principle,
   type Repository,
@@ -89,7 +89,7 @@ export function standingFor(
 ): Record<string, ModuleStanding> {
   const visible = visibleFor(documents, repository, tests, accepted);
 
-  return moduleStandings({
+  return new ModuleStandings({
     modules: modules ?? repository.files.map((file) => file.path),
     documents: documents.map((document) => ({
       ...document,
@@ -97,7 +97,7 @@ export function standingFor(
     })),
     measured: new Set(Object.values(measured).flat()),
     published,
-  });
+  }).byModule();
 }
 
 export function foldersFor(
@@ -109,7 +109,7 @@ export function foldersFor(
   modules?: readonly string[],
   tests: string | null = null,
 ): Record<string, HealthDisc> {
-  return folderStandings({
+  return new FolderStandings({
     modules: modules ?? repository.files.map((file) => file.path),
     standings: standingFor(
       repository,
@@ -120,7 +120,7 @@ export function foldersFor(
       modules,
       tests,
     ),
-  });
+  }).byFolder();
 }
 
 export function measuredFor(

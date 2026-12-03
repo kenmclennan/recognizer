@@ -2,10 +2,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   Finding,
-  groupsOf,
-  ownerOf,
+  FindingGrouping,
   type SensorFindings,
-  withEmptyGroups,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { EMPTY_CATALOG } from "../../src/finding-catalog";
@@ -48,9 +46,11 @@ function document(
 }
 
 const names = (documents: SensorFindings[], catalog = CATALOG) =>
-  groupsOf(findingRows(documents), catalog).map((group) => group.name);
+  new FindingGrouping(catalog)
+    .groupsOf(findingRows(documents))
+    .map((group) => group.name);
 
-describe("groupsOf", () => {
+describe("FindingGrouping.groupsOf", () => {
   it("orders groups by installed sensor display name and omits empty groups", () => {
     const all = [
       record("lc", "coverage"),
@@ -85,7 +85,7 @@ describe("groupsOf", () => {
         instability: 0.23,
       }),
     ]);
-    const [group] = groupsOf(findingRows([old]), CATALOG);
+    const [group] = new FindingGrouping(CATALOG).groupsOf(findingRows([old]));
 
     expect(group?.key).toBe("unknown:stable_abstractions");
     expect(group?.name).toBe("Stable abstractions");
@@ -99,7 +99,7 @@ describe("groupsOf", () => {
       record("c", "cycle"),
     ]);
     const rows = findingRows([old]);
-    const groups = groupsOf(rows, CATALOG);
+    const groups = new FindingGrouping(CATALOG).groupsOf(rows);
     const shown = groups.find(
       (one) => one.key === "unknown:stable_dependencies",
     );
@@ -124,7 +124,7 @@ describe("groupsOf", () => {
       }),
       record("c", "cycle"),
     ]);
-    const groups = groupsOf(findingRows([old]));
+    const groups = new FindingGrouping().groupsOf(findingRows([old]));
     const shown = groups.find((one) => one.key === "unknown:hub");
 
     expect(groups.map((one) => one.key)).toContain("unknown:cycle");
@@ -147,7 +147,7 @@ describe("groupsOf", () => {
       }),
     ]);
     const rows = findingRows([old]);
-    const [group] = groupsOf(rows, CATALOG);
+    const [group] = new FindingGrouping(CATALOG).groupsOf(rows);
 
     expect(group?.key).toBe("unknown:folder_cycle");
     expect(group?.rows).toHaveLength(1);
@@ -165,7 +165,7 @@ describe("groupsOf", () => {
       }),
     ]);
     const rows = findingRows([old]);
-    const [group] = groupsOf(rows, CATALOG);
+    const [group] = new FindingGrouping(CATALOG).groupsOf(rows);
 
     expect(group?.key).toBe("unknown:policy_drift");
     expect(group?.rows).toHaveLength(1);
@@ -187,11 +187,10 @@ describe("groupsOf", () => {
   });
 
   it("groups coverage records of every metric together", () => {
-    const groups = groupsOf(
+    const groups = new FindingGrouping(CATALOG).groupsOf(
       findingRows([
         document("t", [record("a", "coverage"), record("b", "coverage")]),
       ]),
-      CATALOG,
     );
 
     expect(groups).toHaveLength(1);
@@ -200,7 +199,7 @@ describe("groupsOf", () => {
   });
 
   it("gives the three installed sensors' keys in the order crap, coverage, mutation before the structure groups", () => {
-    const groups = groupsOf(
+    const groups = new FindingGrouping(CATALOG).groupsOf(
       findingRows([
         document("t", [
           record("lc", "coverage"),
@@ -209,7 +208,6 @@ describe("groupsOf", () => {
           record("or", "orphan"),
         ]),
       ]),
-      CATALOG,
     );
 
     expect(groups.map((group) => group.key)).toEqual([
@@ -221,9 +219,8 @@ describe("groupsOf", () => {
   });
 
   it("keeps the generic name and key for a kind the catalog does not know", () => {
-    const groups = groupsOf(
+    const groups = new FindingGrouping(CATALOG).groupsOf(
       findingRows([document("t", [record("x", "flaky_thing")])]),
-      CATALOG,
     );
 
     expect(groups[0]?.key).toBe("unknown:flaky_thing");
@@ -232,7 +229,7 @@ describe("groupsOf", () => {
   });
 
   it("gives the generic group to crap, mutation and coverage rows when the catalog is empty", () => {
-    const groups = groupsOf(
+    const groups = new FindingGrouping(EMPTY_CATALOG).groupsOf(
       findingRows([
         document("t", [
           record("cr", "crap"),
@@ -240,7 +237,6 @@ describe("groupsOf", () => {
           record("lc", "coverage"),
         ]),
       ]),
-      EMPTY_CATALOG,
     );
 
     expect(groups.map((group) => [group.key, group.name, group.help])).toEqual([
@@ -251,14 +247,13 @@ describe("groupsOf", () => {
   });
 
   it("gives structural kinds the generic group and no help when the catalog is empty", () => {
-    const groups = groupsOf(
+    const groups = new FindingGrouping(EMPTY_CATALOG).groupsOf(
       findingRows([
         document("structure", [
           record("rv", "rule-violation"),
           record("cy", "cycle"),
         ]),
       ]),
-      EMPTY_CATALOG,
     );
 
     expect(groups.map((group) => [group.key, group.name, group.help])).toEqual([
@@ -268,7 +263,7 @@ describe("groupsOf", () => {
   });
 
   it("marks a group red when a row is a violation and keeps rule-violation first", () => {
-    const groups = groupsOf(
+    const groups = new FindingGrouping(CATALOG).groupsOf(
       findingRows([
         document("t", [
           record("h", "orphan"),
@@ -277,7 +272,6 @@ describe("groupsOf", () => {
           record("v", "rule-violation", "violation"),
         ]),
       ]),
-      CATALOG,
     );
 
     expect(groups.map((group) => [group.name, group.severity])).toEqual([
@@ -289,17 +283,16 @@ describe("groupsOf", () => {
   });
 });
 
-describe("withEmptyGroups", () => {
+describe("FindingGrouping.withEmptyGroups", () => {
   const rows = findingRows([
     document("structure", [record("or", "orphan")]),
     document("a", [record("du", "duplication")]),
   ]);
 
   it("adds an empty group for a sensor with no current result, in panel order", () => {
-    const groups = withEmptyGroups(
-      groupsOf(rows, CATALOG),
-      (sensor) => ["crap", "mutation"].includes(sensor),
-      CATALOG,
+    const groups = new FindingGrouping(CATALOG).withEmptyGroups(
+      new FindingGrouping(CATALOG).groupsOf(rows),
+      ({ sensor }) => ["crap", "mutation"].includes(sensor),
     );
 
     expect(groups.map((group) => [group.key, group.rows.length])).toEqual([
@@ -312,10 +305,12 @@ describe("withEmptyGroups", () => {
   });
 
   it("keeps a group that already has findings and adds nothing when every sensor is current", () => {
-    const groups = groupsOf(rows, CATALOG);
+    const groups = new FindingGrouping(CATALOG).groupsOf(rows);
 
     expect(
-      withEmptyGroups(groups, () => true, CATALOG).map((g) => g.key),
+      new FindingGrouping(CATALOG)
+        .withEmptyGroups(groups, () => true)
+        .map((g) => g.key),
     ).toEqual([
       "kind:crap",
       "kind:coverage",
@@ -329,7 +324,9 @@ describe("withEmptyGroups", () => {
       "kind:complexity",
       "kind:duplication",
     ]);
-    expect(withEmptyGroups(groups, () => false, CATALOG)).toEqual(groups);
+    expect(
+      new FindingGrouping(CATALOG).withEmptyGroups(groups, () => false),
+    ).toEqual(groups);
   });
 });
 
@@ -372,30 +369,41 @@ describe("complexity group", () => {
   });
 });
 
-describe("withEmptyGroups with an empty catalog", () => {
+describe("FindingGrouping.withEmptyGroups with an empty catalog", () => {
   it("adds no group", () => {
-    const groups = withEmptyGroups([], () => true, EMPTY_CATALOG);
+    const groups = new FindingGrouping(EMPTY_CATALOG).withEmptyGroups(
+      [],
+      () => true,
+    );
 
     expect(groups.map((g) => g.key)).toEqual([]);
   });
 });
 
-describe("ownerOf", () => {
+describe("FindingGrouping.ownerOf", () => {
   it("names the structure sensor for duplication and no one for another kind", () => {
-    expect(ownerOf(CATALOG, "kind:duplication")).toBe("structure");
-    expect(ownerOf(EMPTY_CATALOG, "kind:duplication")).toBeUndefined();
-    expect(ownerOf(CATALOG, "kind:flaky_thing")).toBeUndefined();
+    expect(new FindingGrouping(CATALOG).ownerOf("kind:duplication")).toBe(
+      "structure",
+    );
+    expect(
+      new FindingGrouping(EMPTY_CATALOG).ownerOf("kind:duplication"),
+    ).toBeUndefined();
+    expect(
+      new FindingGrouping(CATALOG).ownerOf("kind:flaky_thing"),
+    ).toBeUndefined();
   });
 });
 
 describe("the structure sensor's finding groups", () => {
   const entries = CATALOG.groups.filter((one) => one.sensor === "structure");
 
-  it("is what groupsOf names, orders and explains", () => {
+  it("is what FindingGrouping.groupsOf names, orders and explains", () => {
     expect(entries).toHaveLength(8);
 
     const all = entries.map((one, index) => record(`r${index}`, one.pattern));
-    const groups = groupsOf(findingRows([document("structure", all)]), CATALOG);
+    const groups = new FindingGrouping(CATALOG).groupsOf(
+      findingRows([document("structure", all)]),
+    );
 
     expect(groups.map((g) => g.name)).toEqual(entries.map((one) => one.name));
     expect(groups.map((g) => g.help)).toEqual(entries.map((one) => one.help));
@@ -411,7 +419,7 @@ describe("the structure sensor's finding groups", () => {
       ]),
     ]);
     const byName = Object.fromEntries(
-      groupsOf(rows, CATALOG).map((g) => [g.name, g.help]),
+      new FindingGrouping(CATALOG).groupsOf(rows).map((g) => [g.name, g.help]),
     );
 
     expect(byName["Import cycle"]).not.toBeNull();

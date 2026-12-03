@@ -1,5 +1,5 @@
+import type { FindingNote } from "../../../domain/analysis/finding-text.value-object.js";
 import type { FileKind } from "../../../domain/file.js";
-import type { FindingNote } from "../../../domain/finding-text.js";
 import type { Repository } from "../../../domain/repository.js";
 
 export const MODULE_SORTS = ["id", "uses", "used-by", "findings"] as const;

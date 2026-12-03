@@ -1,5 +1,6 @@
-import { InvalidEntity } from "./invalid-entity.js";
-import type { ViolatedRule } from "./policy-rule.js";
+import { InvalidEntity } from "../invalid-entity.js";
+import { ImportText } from "./finding-text.value-object.js";
+import type { ViolatedRule } from "./policy-rule.value-object.js";
 
 export interface ViolationDependency {
   readonly to: string;
@@ -43,6 +44,12 @@ export class Violation {
     this.file = fields.file;
     this.rule = fields.rule;
     this.dependencies = fields.dependencies;
+  }
+
+  text(): string {
+    return this.dependencies
+      .map((dependency) => new ImportText(dependency).text())
+      .join("; ");
   }
 
   narrowedTo(

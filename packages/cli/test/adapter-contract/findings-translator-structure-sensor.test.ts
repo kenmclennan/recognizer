@@ -6,6 +6,7 @@ import {
   LONG_FUNCTION,
   measuredInputs,
   measuredModules,
+  PolicyCheck,
   Repository,
   senseStructure as structureSensor,
   type ViolatedRule,
@@ -348,7 +349,10 @@ describe("baseline compatibility", () => {
   it("reads the committed fixtures/check baseline against the new ids", () => {
     const { baselineText, scan, policy } = fixture("check");
     const baseline = parseBaseline(baselineText);
-    const ranked = ViolationRanking.against(scan.violations(policy), baseline);
+    const ranked = ViolationRanking.against(
+      new PolicyCheck(scan, policy).violations(),
+      baseline,
+    );
 
     expect(baseline).toHaveLength(2);
     expect(ranked.violations).toHaveLength(4);
@@ -365,7 +369,10 @@ describe("baseline compatibility", () => {
   it("reads the committed fixtures/check-warnings baseline against the new ids", () => {
     const { baselineText, scan, policy } = fixture("check-warnings");
     const baseline = parseBaseline(baselineText);
-    const ranked = ViolationRanking.against(scan.violations(policy), baseline);
+    const ranked = ViolationRanking.against(
+      new PolicyCheck(scan, policy).violations(),
+      baseline,
+    );
 
     expect(baseline).toHaveLength(1);
     expect(ranked.violations).toHaveLength(1);

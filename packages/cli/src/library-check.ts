@@ -1,5 +1,6 @@
 import {
   type Identity,
+  PolicyCheck,
   type PolicyRule,
   ViolationRanking,
 } from "@recognizer/core";
@@ -11,7 +12,7 @@ export function check(
   baseline: Identity[] | null,
 ): ViolationRanking {
   return ViolationRanking.against(
-    readScanFile(scan).violations(policy),
+    new PolicyCheck(readScanFile(scan), policy).violations(),
     baseline,
   );
 }

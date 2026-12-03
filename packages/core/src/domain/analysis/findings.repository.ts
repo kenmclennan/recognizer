@@ -1,5 +1,3 @@
-import type { Finding } from "../finding.js";
-import type { AccumulatedOverlay, Overlay } from "../reported-overlay.js";
 import type { Repository } from "../repository.js";
 import type { AccumulatedDocument } from "../run/accumulated-document.value-object.js";
 import type { Measured } from "../run/scan-plan.value-object.js";
@@ -9,7 +7,12 @@ import type { PluginName } from "../shared/plugin-name.value-object.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
 import type { RunScope } from "../shared/run-scope.value-object.js";
 import type { DocumentCommit } from "./document-commit.value-object.js";
+import type { Finding } from "./finding.entity.js";
 import type { FindingsFile } from "./findings-file.value-object.js";
+import type {
+  AccumulatedOverlay,
+  Overlay,
+} from "./reported-overlay.value-object.js";
 import type { UnitCache } from "./unit-cache.value-object.js";
 
 export type StoredFindings =

@@ -1,5 +1,6 @@
 import type { DocumentFreshness } from "../analysis/freshness.value-object.js";
-import type { PolicyRule } from "../policy-rule.js";
+import { PolicyCheck } from "../analysis/policy-check.value-object.js";
+import type { PolicyRule } from "../analysis/policy-rule.value-object.js";
 import type { Repository } from "../repository.js";
 
 export class MeasuredFiles {
@@ -10,7 +11,7 @@ export class MeasuredFiles {
 
   of(freshness: DocumentFreshness, narrowedByPolicy: boolean): string[] {
     const covered = narrowedByPolicy
-      ? new Set(this.repository.graphKeeping(this.policy).ids)
+      ? new Set(new PolicyCheck(this.repository, this.policy).keptGraph().ids)
       : null;
 
     return covered === null

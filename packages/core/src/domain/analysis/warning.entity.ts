@@ -1,11 +1,11 @@
+import { InvalidEntity } from "../invalid-entity.js";
+import { principleOf } from "../principles.js";
 import {
   Finding,
   type FindingDependency,
   type FindingMember,
   type TestImporter,
-} from "./finding.js";
-import { InvalidEntity } from "./invalid-entity.js";
-import { principleOf } from "./principles.js";
+} from "./finding.entity.js";
 
 export type WarningKind =
   | "cycle"

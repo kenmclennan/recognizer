@@ -1,9 +1,9 @@
 import {
   Baseline,
-  emptySelectionStandings,
   Finding,
   type Principle,
   Repository,
+  SelectionTally,
   type SensorFindings,
   Violation,
 } from "@recognizer/core";
@@ -72,7 +72,7 @@ function healthFor(
 
   return {
     health: computeHealth({
-      selections: emptySelectionStandings(),
+      selections: new SelectionTally().standings(),
       repository: loaded.repository,
       policy: parsedPolicy.value,
       baselineProblem: parsedBaseline.problem,
@@ -159,7 +159,7 @@ describe("computeHealth on fixtures/check", () => {
   it("a folder with no published disc shows grey", () => {
     const tree = buildTree(ids);
     const bare = computeHealth({
-      selections: emptySelectionStandings(),
+      selections: new SelectionTally().standings(),
       repository: fixtureScan("check", "scan.json", CURRENT).repository,
       policy: null,
       findings: [],
@@ -556,7 +556,7 @@ describe("hover truncation", () => {
   it("ends with and <n> more after ten findings", () => {
     const ids = Array.from({ length: 12 }, (_, index) => `d/m${index}.py`);
     const health: Health = {
-      selections: emptySelectionStandings(),
+      selections: new SelectionTally().standings(),
       documents: [],
       hidden: [],
       disc: () => "amber",
@@ -666,7 +666,7 @@ describe("computeHealth judged per file", () => {
 
   const healthOfDocument = (document: SensorFindings, tests = T) =>
     computeHealth({
-      selections: emptySelectionStandings(),
+      selections: new SelectionTally().standings(),
       repository: repositoryFrom([scan]),
       policy: null,
       findings: [document],
@@ -690,7 +690,7 @@ describe("computeHealth judged per file", () => {
     expect(document.findings.length).toBeGreaterThan(2);
 
     const health = computeHealth({
-      selections: emptySelectionStandings(),
+      selections: new SelectionTally().standings(),
       repository: repositoryFrom([scan]),
       policy: null,
       findings: [document],
@@ -742,7 +742,7 @@ describe("computeHealth judged per file", () => {
     expect(Object.values(measured).flat().length).toBeGreaterThan(0);
 
     const health = computeHealth({
-      selections: emptySelectionStandings(),
+      selections: new SelectionTally().standings(),
       repository: repositoryFrom([scan]),
       policy: null,
       findings: [],
@@ -765,7 +765,7 @@ describe("computeHealth judged per file", () => {
   it("leaves every file grey when nothing is listed measured though the inputs match", () => {
     const document = { ...crap({ "a.py": H1, "b.py": H2 }), findings: [] };
     const health = computeHealth({
-      selections: emptySelectionStandings(),
+      selections: new SelectionTally().standings(),
       repository: repositoryFrom([scan]),
       policy: null,
       findings: [document],
@@ -867,7 +867,7 @@ describe("computeHealth reads the answered standing", () => {
     const { repository } = fixtureScan("check", "scan.json", CURRENT);
     const [named, other] = repository.files.map((file) => file.path);
     const health = computeHealth({
-      selections: emptySelectionStandings(),
+      selections: new SelectionTally().standings(),
       repository,
       policy: null,
       findings: [],
@@ -885,7 +885,7 @@ describe("computeHealth reads the answered standing", () => {
     const { repository: checked } = fixtureScan("check", "scan.json", CURRENT);
     const shown = splitFor(checked, [document], null);
     const health = computeHealth({
-      selections: emptySelectionStandings(),
+      selections: new SelectionTally().standings(),
       repository: checked,
       policy: null,
       findings: [document],
@@ -906,7 +906,7 @@ describe("computeHealth reads the answered standing", () => {
     const { repository: checked } = fixtureScan("check", "scan.json", CURRENT);
     const [first, second] = document.findings;
     const health = computeHealth({
-      selections: emptySelectionStandings(),
+      selections: new SelectionTally().standings(),
       repository: checked,
       policy: null,
       findings: [document],

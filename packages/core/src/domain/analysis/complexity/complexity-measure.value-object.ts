@@ -1,4 +1,4 @@
-import type { Warning } from "../../warning.js";
+import type { Warning } from "../warning.entity.js";
 
 export class ComplexityMeasure {
   readonly warnings: readonly Warning[];

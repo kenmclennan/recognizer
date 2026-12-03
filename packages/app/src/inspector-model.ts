@@ -1,9 +1,9 @@
 import {
   type Dependency,
   File,
+  FindingGrouping,
   type FindingGroupModel,
   Folder,
-  groupsOf,
   type Member,
   type Repository,
   type SelectionStanding,
@@ -45,7 +45,7 @@ export type InspectorInputs = {
   modules: string[];
   compaction: Compaction;
   disc: (id: string) => Disc;
-  findings: (id: string) => FindingNote[];
+  findings: (id: string) => readonly FindingNote[];
   findingRows: (id: string) => FindingRow[];
   onCanvas: (id: string) => boolean;
   expanded: ReadonlySet<string>;
@@ -1149,7 +1149,7 @@ function dependencyRows(
 }
 
 function groupRows(rows: FindingRow[], inputs: InspectorInputs): Row[] {
-  return groupsOf(rows, inputs.catalog).map((group) => {
+  return new FindingGrouping(inputs.catalog).groupsOf(rows).map((group) => {
     const key = `findings:${group.key}`;
 
     return {
@@ -1199,7 +1199,7 @@ type FindingInputs = Pick<InspectorInputs, "findings" | "modules">;
 function findingsUnder(
   selection: NonNullable<Selection>,
   inputs: FindingInputs,
-): FindingNote[] {
+): readonly FindingNote[] {
   if (selection.kind === "module") {
     return inputs.findings(selection.id);
   }

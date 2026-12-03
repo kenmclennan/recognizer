@@ -1,6 +1,6 @@
-import type { Overlay } from "../reported-overlay.js";
 import type { Repository } from "../repository.js";
 import type { StoredOverlay } from "./findings.repository.js";
+import type { Overlay } from "./reported-overlay.value-object.js";
 
 export type MetricValue = number | boolean | null;
 

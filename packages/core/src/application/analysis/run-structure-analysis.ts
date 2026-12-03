@@ -5,16 +5,16 @@ import { FindingsCarry } from "../../domain/analysis/duplication/findings-carry.
 import type { GrammarRule } from "../../domain/analysis/duplication/grammar-rule.value-object.js";
 import type { FindingsRepository } from "../../domain/analysis/findings.repository.js";
 import { LanguageBehaviour } from "../../domain/analysis/language-behaviour.value-object.js";
+import type { PolicyRule } from "../../domain/analysis/policy-rule.value-object.js";
 import type { PublishedLanguages } from "../../domain/analysis/published-languages.port.js";
 import { ScannedCommit } from "../../domain/analysis/scanned-commit.value-object.js";
 import type { SourceFiles } from "../../domain/analysis/source-files.port.js";
+import type { Warning } from "../../domain/analysis/warning.entity.js";
 import type { DuplicationSettings } from "../../domain/duplication-settings.js";
-import type { PolicyRule } from "../../domain/policy-rule.js";
 import type { Repository } from "../../domain/repository.js";
 import type { Say } from "../../domain/shared/process.port.js";
 import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
 import type { StructureSettings } from "../../domain/structure-settings.js";
-import type { Warning } from "../../domain/warning.js";
 import { functionLengths } from "./long-function-findings.js";
 import type { Parsers } from "./ports/parsing.js";
 import { type StructureResult, senseStructure } from "./sense-structure.js";

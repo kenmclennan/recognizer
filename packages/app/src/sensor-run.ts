@@ -1,6 +1,5 @@
 import {
   type DocumentFreshness,
-  emptySelectionStandings,
   type Finding,
   type HealthDisc,
   type ModuleStanding,
@@ -9,6 +8,7 @@ import {
   type PublishedFindingEntry,
   type PublishedLimits,
   type SelectionStandings,
+  SelectionTally,
   type SensorFindingsHeader,
   type SensorProblem,
   type SensorRefusal,
@@ -176,7 +176,7 @@ export const inertSensors: SensorsPort = {
     documentOrder: [],
     standing: {},
     folders: {},
-    selections: emptySelectionStandings(),
+    selections: new SelectionTally().standings(),
     refusals: {},
     freshness: {},
     lastRun: null,

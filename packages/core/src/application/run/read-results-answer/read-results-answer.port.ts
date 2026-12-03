@@ -1,13 +1,13 @@
+import type { Finding } from "../../../domain/analysis/finding.entity.js";
 import type { DocumentFreshness } from "../../../domain/analysis/freshness.value-object.js";
-import type { Finding } from "../../../domain/finding.js";
 import type {
   HealthDisc,
   ModuleStanding,
   SelectionStandings,
-} from "../../../domain/module-standing.js";
-import type { PolicyRule } from "../../../domain/policy-rule.js";
+} from "../../../domain/analysis/module-standing.value-object.js";
+import type { PolicyRule } from "../../../domain/analysis/policy-rule.value-object.js";
+import type { Overlay } from "../../../domain/analysis/reported-overlay.value-object.js";
 import type { Principle } from "../../../domain/principles.js";
-import type { Overlay } from "../../../domain/reported-overlay.js";
 import type { Repository } from "../../../domain/repository.js";
 import type { RepositoryState } from "../../../domain/run/repository-state.value-object.js";
 import type { SensorRefusal } from "../../../domain/run/run-history.entity.js";

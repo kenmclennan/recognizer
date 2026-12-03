@@ -1,4 +1,4 @@
-import { PolicyRule } from "../policy-rule.js";
+import { PolicyRule } from "../analysis/policy-rule.value-object.js";
 import { PolicyGlobs } from "./policy-globs.value-object.js";
 import {
   RETIRED_POLICY_KEYS,

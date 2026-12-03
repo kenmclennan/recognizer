@@ -1,7 +1,7 @@
-import type { Finding } from "../finding.js";
 import type { SensorFindings } from "../sensing/sensor-findings.value-object.js";
 import { CommitId } from "../shared/commit-id.value-object.js";
 import { PluginName } from "../shared/plugin-name.value-object.js";
+import type { Finding } from "./finding.entity.js";
 import type { StoredFindings } from "./findings.repository.js";
 import type { Freshness, Measured } from "./freshness.value-object.js";
 import { SensorResult } from "./sensor-result.value-object.js";

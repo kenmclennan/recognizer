@@ -1,4 +1,4 @@
-import { Warning } from "../../warning.js";
+import { Warning } from "../warning.entity.js";
 import { CodePointText } from "./code-point-text.value-object.js";
 import type { DuplicationUnit } from "./duplication-unit.value-object.js";
 import { Similarity } from "./similarity.value-object.js";

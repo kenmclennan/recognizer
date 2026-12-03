@@ -1,13 +1,7 @@
-import { InvalidEntity } from "./invalid-entity.js";
-import type { ViolatedRule } from "./policy-rule.js";
-import type { Repository } from "./repository.js";
-
-export interface Citation {
-  readonly author: string;
-  readonly work: string;
-  readonly year: number;
-  readonly locator?: string;
-}
+import { InvalidEntity } from "../invalid-entity.js";
+import type { Citation } from "../principles.js";
+import type { Repository } from "../repository.js";
+import type { ViolatedRule } from "./policy-rule.value-object.js";
 
 export interface FindingDependency {
   readonly from: string;
@@ -105,9 +99,5 @@ export class Finding {
 
   with(changes: Partial<FindingFields>): Finding {
     return new Finding({ ...this, ...changes });
-  }
-
-  touches(path: string): boolean {
-    return this.files.includes(path);
   }
 }

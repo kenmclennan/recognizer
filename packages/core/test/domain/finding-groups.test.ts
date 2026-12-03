@@ -1,19 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   Finding,
-  findingGroupKey,
+  FindingGrouping,
+  FindingKind,
   type GroupedFinding,
-  groupsOf,
-  kindLabel,
-  NO_PUBLISHED_GROUPS,
-  ownerOf,
+  KindPattern,
   type PublishedFindingGroup,
   type PublishedFindingGroups,
-  publishedGroupFor,
-  withEmptyGroups,
 } from "../../src/index.js";
 
-describe("findingGroupKey", () => {
+describe("KindPattern.groupKey", () => {
   it.each([
     ["crap", "kind:crap"],
     ["mutation", "kind:mutation"],
@@ -21,7 +17,7 @@ describe("findingGroupKey", () => {
     ["a.b.<c>.d", "kind:a.b"],
     ["<x>", "kind:"],
   ])("reads %s as %s", (pattern, key) => {
-    expect(findingGroupKey(pattern)).toBe(key);
+    expect(new KindPattern(pattern).groupKey()).toBe(key);
   });
 });
 
@@ -104,12 +100,11 @@ const MIXED = [
   row("r2", "thing", "warning", { sensor: "abe" }),
 ];
 
-describe("groupsOf", () => {
+describe("FindingGrouping.groupsOf", () => {
   it("puts a reported finding in a report group named by its sensor, with no help", () => {
-    const groups = groupsOf(
-      [row("r", "thing", "warning", { sensor: "zed" })],
-      PUBLISHED,
-    );
+    const groups = new FindingGrouping(PUBLISHED).groupsOf([
+      row("r", "thing", "warning", { sensor: "zed" }),
+    ]);
 
     expect(groups.map(({ key, name, help }) => ({ key, name, help }))).toEqual([
       { key: "report:zed", name: "zed", help: null },
@@ -117,7 +112,9 @@ describe("groupsOf", () => {
   });
 
   it("orders published groups in published order, then reports in finding order, then the rest by name", () => {
-    expect(groupsOf(MIXED, PUBLISHED).map((g) => g.key)).toEqual([
+    expect(
+      new FindingGrouping(PUBLISHED).groupsOf(MIXED).map((g) => g.key),
+    ).toEqual([
       "kind:beta",
       "kind:other",
       "kind:alpha",
@@ -130,7 +127,7 @@ describe("groupsOf", () => {
   });
 
   it("gives an unpublished kind an unknown key and its label with no help", () => {
-    const groups = groupsOf(MIXED, PUBLISHED);
+    const groups = new FindingGrouping(PUBLISHED).groupsOf(MIXED);
     const byKey = (key: string) => groups.find((g) => g.key === key);
 
     expect(byKey("unknown:apple")).toMatchObject({ name: "Apple", help: null });
@@ -144,8 +141,8 @@ describe("groupsOf", () => {
     ]);
   });
 
-  it("rolls a group's severity up to violation and orders its rows by compareFindings", () => {
-    const groups = groupsOf([
+  it("rolls a group's severity up to violation and orders its rows by FindingOrder", () => {
+    const groups = new FindingGrouping().groupsOf([
       row("c2", "cycle", "warning"),
       row("c1", "cycle", "violation"),
       row("h", "orphan", "warning"),
@@ -164,10 +161,10 @@ describe("groupsOf", () => {
   });
 
   it("keeps a published group's name and help when an unpublished kind has the same kind text", () => {
-    const groups = groupsOf(
-      [row("o", "other"), row("oc", "other.churn")],
-      OTHER_ONLY,
-    );
+    const groups = new FindingGrouping(OTHER_ONLY).groupsOf([
+      row("o", "other"),
+      row("oc", "other.churn"),
+    ]);
 
     expect(
       groups.map(({ key, name, help, rows }) => ({
@@ -183,14 +180,18 @@ describe("groupsOf", () => {
   });
 });
 
-describe("withEmptyGroups", () => {
+describe("FindingGrouping.withEmptyGroups", () => {
   it("adds an empty group for each published group whose sensor has not run, once per key, in published order", () => {
-    const groups = groupsOf([row("al", "alpha")], PUBLISHED);
+    const groups = new FindingGrouping(PUBLISHED).groupsOf([
+      row("al", "alpha"),
+    ]);
     const shape = (noneYet: (sensor: string) => boolean) =>
-      withEmptyGroups(groups, noneYet, PUBLISHED).map((g) => ({
-        key: g.key,
-        rows: g.rows.length,
-      }));
+      new FindingGrouping(PUBLISHED)
+        .withEmptyGroups(groups, ({ sensor }) => noneYet(sensor))
+        .map((g) => ({
+          key: g.key,
+          rows: g.rows.length,
+        }));
 
     expect(shape((sensor) => sensor === "two" || sensor === "three")).toEqual([
       { key: "kind:other", rows: 0 },
@@ -207,22 +208,30 @@ describe("withEmptyGroups", () => {
   });
 
   it("adds nothing when every sensor has run", () => {
-    const groups = groupsOf([row("al", "alpha")], PUBLISHED);
+    const groups = new FindingGrouping(PUBLISHED).groupsOf([
+      row("al", "alpha"),
+    ]);
 
     expect(groups).toHaveLength(1);
-    expect(withEmptyGroups(groups, () => false, PUBLISHED)).toEqual(groups);
-    expect(withEmptyGroups([], () => true, NO_PUBLISHED_GROUPS)).toEqual([]);
+    expect(
+      new FindingGrouping(PUBLISHED).withEmptyGroups(groups, () => false),
+    ).toEqual(groups);
+    expect(new FindingGrouping().withEmptyGroups([], () => true)).toEqual([]);
   });
 
   it("adds the empty published group when only an unpublished kind has the same kind text", () => {
-    const groups = groupsOf([row("o", "other")], OTHER_ONLY);
+    const groups = new FindingGrouping(OTHER_ONLY).groupsOf([
+      row("o", "other"),
+    ]);
 
     expect(
-      withEmptyGroups(groups, () => true, OTHER_ONLY).map((g) => ({
-        key: g.key,
-        help: g.help,
-        rows: g.rows.length,
-      })),
+      new FindingGrouping(OTHER_ONLY)
+        .withEmptyGroups(groups, () => true)
+        .map((g) => ({
+          key: g.key,
+          help: g.help,
+          rows: g.rows.length,
+        })),
     ).toEqual([
       { key: "kind:other", help: HELP, rows: 0 },
       { key: "unknown:other", help: null, rows: 1 },
@@ -230,26 +239,27 @@ describe("withEmptyGroups", () => {
   });
 });
 
-describe("ownerOf", () => {
+describe("FindingGrouping.ownerOf", () => {
   it("names the sensor that publishes a key and no one for another key", () => {
-    expect(ownerOf(PUBLISHED, "kind:beta")).toBe("one");
-    expect(ownerOf(PUBLISHED, "kind:other")).toBe("two");
-    expect(ownerOf(PUBLISHED, "kind:zeta")).toBeUndefined();
-    expect(ownerOf(NO_PUBLISHED_GROUPS, "kind:beta")).toBeUndefined();
+    expect(new FindingGrouping(PUBLISHED).ownerOf("kind:beta")).toBe("one");
+    expect(new FindingGrouping(PUBLISHED).ownerOf("kind:other")).toBe("two");
+    expect(new FindingGrouping(PUBLISHED).ownerOf("kind:zeta")).toBeUndefined();
+    expect(new FindingGrouping().ownerOf("kind:beta")).toBeUndefined();
   });
 });
 
-describe("publishedGroupFor", () => {
+describe("FindingGrouping.groupFor", () => {
   it("takes the first group whose pattern binds every placeholder to a non-empty segment", () => {
     expect(
       ["other.churn", "other.", "other", "other.a.b"].map(
-        (kind) => publishedGroupFor(GROUPS, kind)?.sensor,
+        (kind) =>
+          new FindingGrouping({ groups: GROUPS }).groupFor(kind)?.sensor,
       ),
     ).toEqual(["two", undefined, undefined, "three"]);
   });
 });
 
-describe("kindLabel", () => {
+describe("FindingKind.label", () => {
   it.each([
     ["rule-violation", "Rule violation"],
     ["unused_exports", "Unused exports"],
@@ -257,6 +267,6 @@ describe("kindLabel", () => {
     ["--", "--"],
     ["", ""],
   ])("reads %s as %s", (kind, label) => {
-    expect(kindLabel(kind)).toBe(label);
+    expect(new FindingKind(kind).label()).toBe(label);
   });
 });

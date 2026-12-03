@@ -1,4 +1,4 @@
-import { matchKind } from "../finding-groups.js";
+import { KindPattern } from "../analysis/finding-groups.value-object.js";
 
 export type Condition =
   | { readonly has: string }
@@ -344,7 +344,7 @@ export class FindingSentence {
   ) {}
 
   render(record: SentenceRecord): string {
-    const bindings = matchKind(this.entry.kind, record.kind);
+    const bindings = new KindPattern(this.entry.kind).match(record.kind);
 
     if (bindings === null) {
       return record.summary;

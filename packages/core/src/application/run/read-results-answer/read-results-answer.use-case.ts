@@ -1,26 +1,26 @@
+import type { Finding } from "../../../domain/analysis/finding.entity.js";
 import type { FindingsRepository } from "../../../domain/analysis/findings.repository.js";
 import {
   type DocumentFreshness,
   Freshness,
 } from "../../../domain/analysis/freshness.value-object.js";
 import {
+  FolderStandings,
+  type HealthDisc,
+  type ModuleStanding,
+  ModuleStandings,
+  type SelectionStandings,
+  SelectionTally,
+} from "../../../domain/analysis/module-standing.value-object.js";
+import type { PolicyRule } from "../../../domain/analysis/policy-rule.value-object.js";
+import type { Overlay } from "../../../domain/analysis/reported-overlay.value-object.js";
+import {
   type FindingAcceptance,
   SensorResult,
 } from "../../../domain/analysis/sensor-result.value-object.js";
-import type { Finding } from "../../../domain/finding.js";
 import { Baseline } from "../../../domain/history/baseline.entity.js";
 import type { BaselineRepository } from "../../../domain/history/baseline.repository.js";
-import {
-  folderStandings,
-  type HealthDisc,
-  type ModuleStanding,
-  moduleStandings,
-  type SelectionStandings,
-  selectionStandings,
-} from "../../../domain/module-standing.js";
-import type { PolicyRule } from "../../../domain/policy-rule.js";
 import type { Principle } from "../../../domain/principles.js";
-import type { Overlay } from "../../../domain/reported-overlay.js";
 import type { Repository } from "../../../domain/repository.js";
 import { Estimate } from "../../../domain/run/estimate.value-object.js";
 import type { RepositoryState } from "../../../domain/run/repository-state.value-object.js";
@@ -156,26 +156,29 @@ export class ReadResultsAnswerUseCase implements ReadResultsAnswer {
         ? [{ ...one.findings, findings: one.visible }]
         : [];
     });
-    const modules = moduleStandings({
+    const modules = new ModuleStandings({
       modules: moduleIds,
       documents,
       measured: new Set(
         Object.values(plugins).flatMap((one) => one.measured ?? []),
       ),
       published,
-    });
+    }).byModule();
 
     return {
       revision: state.revision,
       plugins,
       documentOrder,
       modules,
-      folders: folderStandings({ modules: moduleIds, standings: modules }),
-      selections: selectionStandings({
+      folders: new FolderStandings({
+        modules: moduleIds,
+        standings: modules,
+      }).byFolder(),
+      selections: new SelectionTally({
         modules: moduleIds,
         standings: modules,
         visible: documents.map((document) => document.findings),
-      }),
+      }).standings(),
       refusals: new RunHistory(records.map(({ record }) => record)).refusals(
         this.registeredNames(),
         (name) => WorkingResult.of(state).reportedMs(name),

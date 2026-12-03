@@ -1,3 +1,4 @@
+import { PolicyCheck } from "../analysis/policy-check.value-object.js";
 import { InvalidRequest } from "../invalid-request.js";
 import type { Repository } from "../repository.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
@@ -129,7 +130,10 @@ export class PolicyRecommendations {
     let count = 0;
     let example: string | null = null;
 
-    for (const violation of this.repository.violations(rules)) {
+    for (const violation of new PolicyCheck(
+      this.repository,
+      rules,
+    ).violations()) {
       for (const one of violation.dependencies) {
         count += 1;
         example ??= `${violation.file} -> ${one.to}`;

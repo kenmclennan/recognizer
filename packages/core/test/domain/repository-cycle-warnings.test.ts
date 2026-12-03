@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { Dependency, File, Member, Repository } from "../../src/index.js";
+import {
+  Dependency,
+  File,
+  Member,
+  PolicyCheck,
+  Repository,
+} from "../../src/index.js";
 import { edge, repositoryWith } from "../fakes/dependency-of.js";
 
 describe("Repository.cycleWarnings", () => {
@@ -9,7 +15,7 @@ describe("Repository.cycleWarnings", () => {
       [edge("b.py", "a.py"), edge("a.py", "b.py")],
     );
 
-    expect(repository.cycleWarnings([])).toEqual([
+    expect(new PolicyCheck(repository, []).cycleWarnings()).toEqual([
       {
         kind: "cycle",
         id: "cycle:a.py,b.py",
@@ -32,7 +38,7 @@ describe("Repository.cycleWarnings", () => {
     );
 
     expect(repository.files).toHaveLength(3);
-    expect(repository.cycleWarnings([])).toEqual([]);
+    expect(new PolicyCheck(repository, []).cycleWarnings()).toEqual([]);
   });
 
   it("does not count a sealed type with its subtypes as a cycle", () => {
@@ -66,6 +72,6 @@ describe("Repository.cycleWarnings", () => {
     });
 
     expect(repository.files).toHaveLength(2);
-    expect(repository.cycleWarnings([])).toEqual([]);
+    expect(new PolicyCheck(repository, []).cycleWarnings()).toEqual([]);
   });
 });

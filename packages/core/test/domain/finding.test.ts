@@ -40,8 +40,8 @@ describe("Finding", () => {
       fields({ members: [{ file: "a.py", name: "f" }] }),
     );
 
-    expect(finding.touches("a.py")).toBe(true);
-    expect(finding.touches("b.py")).toBe(false);
+    expect(finding.files.includes("a.py")).toBe(true);
+    expect(finding.files.includes("b.py")).toBe(false);
   });
 
   it("about refuses a file the repository lacks", () => {

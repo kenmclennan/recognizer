@@ -1,6 +1,6 @@
-import type { Finding } from "../finding.js";
 import type { Repository } from "../repository.js";
 import type { SensorFindings } from "../sensing/sensor-findings.value-object.js";
+import type { Finding } from "./finding.entity.js";
 import { type DocumentFreshness, Freshness } from "./freshness.value-object.js";
 
 export interface FindingAcceptance {

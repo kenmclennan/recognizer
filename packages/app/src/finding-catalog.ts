@@ -1,8 +1,4 @@
-import {
-  ownerOf,
-  type PublishedFindingEntry,
-  publishedGroupFor,
-} from "@recognizer/core";
+import { FindingGrouping, type PublishedFindingEntry } from "@recognizer/core";
 import type { Sentence } from "recognizer";
 import type { InstalledSensors } from "./sensor-run";
 
@@ -42,10 +38,12 @@ export function buildCatalog(
           sensor.findings.map((entry) => groupOf(sensor.name, entry)),
         );
 
+  const grouping = new FindingGrouping({ groups });
+
   return {
     groups,
-    groupFor: (kind) => publishedGroupFor(groups, kind),
-    sensorOf: (key) => ownerOf({ groups }, key),
+    groupFor: (kind) => grouping.groupFor(kind),
+    sensorOf: (key) => grouping.ownerOf(key),
   };
 }
 

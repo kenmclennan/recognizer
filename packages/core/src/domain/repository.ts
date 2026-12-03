@@ -1,20 +1,15 @@
-import {
-  type Call,
-  type Dependency,
-  type EdgeKey,
+import type {
+  Call,
+  Dependency,
+  EdgeKey,
   Library,
-  type TestImport,
-  type UnresolvedImport,
+  TestImport,
+  UnresolvedImport,
 } from "./dependency.js";
 import type { Extraction } from "./extraction.js";
 import type { File } from "./file.js";
 import { Folder } from "./folder.js";
 import { type Breach, InvalidEntity } from "./invalid-entity.js";
-import { PolicyRule } from "./policy-rule.js";
-import { sealedGroups } from "./sealed-hierarchy.js";
-import { strongComponents } from "./strong-components.js";
-import { Violation } from "./violation.js";
-import { Warning } from "./warning.js";
 
 export interface RepositoryParts {
   readonly files?: readonly File[];
@@ -33,20 +28,6 @@ export interface FindingTargets {
     readonly name: string;
   }[];
 }
-
-export interface KeptGraph {
-  readonly edges: Dependency[];
-  readonly declarations: Dependency[];
-  readonly ids: Set<string>;
-}
-
-interface Group {
-  file: string;
-  rule: Violation["rule"];
-  dependencies: { to: string; kind: string; lines: number[] }[];
-}
-
-const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 export class Repository {
   readonly folders: readonly Folder[];
@@ -260,180 +241,5 @@ export class Repository {
 
   holdsTargetsOf(finding: FindingTargets): boolean {
     return this.missingTargetsOf(finding).length === 0;
-  }
-
-  graphKeeping(rules: readonly PolicyRule[] | null): KeptGraph {
-    const ignores = PolicyRule.ignores(rules);
-    const dropped = (id: string) =>
-      !Library.owns(id) && ignores.some((rule) => rule.ignores(id));
-
-    const ids = new Set<string>();
-
-    for (const file of this.files) {
-      if (!dropped(file.path)) {
-        ids.add(file.path);
-      }
-    }
-
-    const kept = this.dependencies.filter(
-      (edge) =>
-        edge.inferred === undefined && !dropped(edge.from) && !dropped(edge.to),
-    );
-    const edges = kept.filter((edge) => edge.countsAsEdge);
-    const declarations = kept.filter((edge) => !edge.countsAsEdge);
-
-    for (const edge of edges) {
-      ids.add(edge.from);
-
-      if (!Library.owns(edge.to)) {
-        ids.add(edge.to);
-      }
-    }
-
-    return { edges, declarations, ids };
-  }
-
-  violations(rules: readonly PolicyRule[]): Violation[] {
-    const forbids = PolicyRule.forbids(rules);
-    const { edges } = this.graphKeeping(rules);
-    const found = new Map<string, Group>();
-
-    for (const edge of edges) {
-      if (edge.from === edge.to) {
-        continue;
-      }
-
-      for (const rule of forbids) {
-        if (!rule.forbids(edge.from, edge.to)) {
-          continue;
-        }
-
-        const key = `${edge.from}\u0000forbid ${rule.pattern}`;
-        let group = found.get(key);
-
-        if (group === undefined) {
-          group = {
-            file: edge.from,
-            rule: { type: "forbid", pattern: rule.pattern },
-            dependencies: [],
-          };
-          found.set(key, group);
-        }
-
-        const existing = group.dependencies.find(
-          (one) => one.to === edge.to && one.kind === edge.kind,
-        );
-
-        if (existing) {
-          existing.lines.push(edge.line);
-        } else {
-          group.dependencies.push({
-            to: edge.to,
-            kind: edge.kind,
-            lines: [edge.line],
-          });
-        }
-      }
-    }
-
-    const textOf = (group: Group) =>
-      group.rule.type === "forbid" ? `forbid ${group.rule.pattern}` : "";
-
-    return [...found.values()]
-      .sort(
-        (a, b) =>
-          byCodeUnit(a.file, b.file) || byCodeUnit(textOf(a), textOf(b)),
-      )
-      .map(
-        (group) =>
-          new Violation({
-            file: group.file,
-            rule: group.rule,
-            dependencies: group.dependencies
-              .map((one) => ({
-                to: one.to,
-                kind: one.kind,
-                lines: [...new Set(one.lines)].sort((a, b) => a - b),
-              }))
-              .sort(
-                (a, b) => byCodeUnit(a.to, b.to) || byCodeUnit(a.kind, b.kind),
-              ),
-          }),
-      );
-  }
-
-  cycleWarnings(rules: readonly PolicyRule[]): Warning[] {
-    const { edges, ids } = this.graphKeeping(rules);
-    const internal = new Map<string, Set<string>>();
-
-    for (const id of ids) {
-      internal.set(id, new Set());
-    }
-
-    for (const edge of edges) {
-      if (edge.from === edge.to || Library.owns(edge.to)) {
-        continue;
-      }
-
-      internal.get(edge.from)?.add(edge.to);
-    }
-
-    const sorted = [...ids].sort(byCodeUnit);
-    const groups = sealedGroups(this, edges);
-    const groupOf = (id: string) => groups.get(id) ?? id;
-    const crossing = new Map<string, Set<string>>();
-    const groupSuccessors = new Map<string, Set<string>>();
-
-    for (const id of sorted) {
-      crossing.set(id, new Set());
-      groupSuccessors.set(groupOf(id), new Set());
-    }
-
-    for (const id of sorted) {
-      for (const to of internal.get(id) ?? []) {
-        if (groupOf(to) !== groupOf(id)) {
-          crossing.get(id)?.add(to);
-          groupSuccessors.get(groupOf(id))?.add(groupOf(to));
-        }
-      }
-    }
-
-    const groupIds = [...groupSuccessors.keys()].sort(byCodeUnit);
-    const successors = new Map<string, string[]>();
-
-    for (const group of groupIds) {
-      successors.set(
-        group,
-        [...(groupSuccessors.get(group) ?? [])].sort(byCodeUnit),
-      );
-    }
-
-    return strongComponents(groupIds, successors)
-      .filter((component) => component.length >= 2)
-      .map((component): Warning => {
-        const members = new Set(component);
-        const inside = sorted.flatMap((from) =>
-          members.has(groupOf(from))
-            ? [...(crossing.get(from) ?? [])]
-                .filter((to) => members.has(groupOf(to)))
-                .sort(byCodeUnit)
-                .map((to) => ({ from, to }))
-            : [],
-        );
-        const files = [
-          ...new Set(inside.flatMap((edge) => [edge.from, edge.to])),
-        ].sort(byCodeUnit);
-
-        return new Warning({
-          kind: "cycle",
-          id: `cycle:${files.join(",")}`,
-          principle: "levelization",
-          fixPattern: "break-cycle",
-          summary: `cycle of ${files.length} files: ${files.join(", ")}`,
-          files,
-          dependencies: inside,
-        });
-      })
-      .sort((a, b) => byCodeUnit(a.files[0] ?? "", b.files[0] ?? ""));
   }
 }

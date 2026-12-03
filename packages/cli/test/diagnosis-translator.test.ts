@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { readDiagnosis } from "@recognizer/core";
+import { DiagnosisReading } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { diagnosisDocumentOf, diagnosisOf } from "../src/index.js";
 import { REPO } from "./helpers.js";
@@ -54,7 +54,9 @@ describe("diagnosis translator", () => {
       "diagnosis-custom-code.json",
       "diagnosis-unmeasured.json",
     ].map((file) =>
-      readDiagnosis(read(join(FINDINGS, "valid", file)).diagnosis),
+      new DiagnosisReading(
+        read(join(FINDINGS, "valid", file)).diagnosis,
+      ).diagnosis(),
     );
 
     expect(valid.filter((one) => one === null)).toHaveLength(0);
@@ -66,7 +68,9 @@ describe("diagnosis translator", () => {
 
     for (const [file, expected] of Object.entries(invalid)) {
       expect(
-        readDiagnosis(read(join(FINDINGS, "invalid", file)).diagnosis),
+        new DiagnosisReading(
+          read(join(FINDINGS, "invalid", file)).diagnosis,
+        ).diagnosis(),
       ).toBe(expected);
     }
   });
@@ -77,18 +81,20 @@ describe("diagnosis translator", () => {
       "diagnosis-six-names.json",
     ]) {
       expect(
-        readDiagnosis(read(join(FINDINGS, "invalid", file)).diagnosis),
+        new DiagnosisReading(
+          read(join(FINDINGS, "invalid", file)).diagnosis,
+        ).diagnosis(),
       ).not.toBeNull();
     }
   });
 
   it("drops a failing count of 0 and keeps the names", () => {
     expect(
-      readDiagnosis({
+      new DiagnosisReading({
         code: "x",
         line: "y",
         failing: { count: 0, names: ["a"] },
-      }),
+      }).diagnosis(),
     ).toStrictEqual({ code: "x", line: "y", failing: { names: ["a"] } });
   });
 });

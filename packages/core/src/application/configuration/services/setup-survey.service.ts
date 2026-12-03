@@ -1,3 +1,4 @@
+import type { PolicyRule } from "../../../domain/analysis/policy-rule.value-object.js";
 import type { ConfigurationPorts } from "../../../domain/configuration/configuration-ports.port.js";
 import { GapNotes } from "../../../domain/configuration/gap-notes.value-object.js";
 import { PolicyCoverage } from "../../../domain/configuration/policy-coverage.value-object.js";
@@ -17,7 +18,6 @@ import { SurveyFixes } from "../../../domain/configuration/survey-fixes.value-ob
 import { SurveyListing } from "../../../domain/configuration/survey-listing.value-object.js";
 import { InvalidRequest } from "../../../domain/invalid-request.js";
 import type { LanguageRule } from "../../../domain/language-rule.js";
-import type { PolicyRule } from "../../../domain/policy-rule.js";
 import type { Repository } from "../../../domain/repository.js";
 import { SETUP_LISTING } from "../../../domain/shared/repository-files.port.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";

@@ -1,6 +1,10 @@
 import { readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { measureModules as analyse, PolicyRule } from "@recognizer/core";
+import {
+  measureModules as analyse,
+  PolicyCheck,
+  PolicyRule,
+} from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { run } from "../src/cli.js";
@@ -74,7 +78,7 @@ function analysed(
 
   return {
     ...analyse(repository),
-    warnings: repository.cycleWarnings([]),
+    warnings: new PolicyCheck(repository, []).cycleWarnings(),
   };
 }
 
@@ -182,7 +186,9 @@ describe("metrics", () => {
 
     expect(result.metrics.map((metric) => metric.id)).toEqual(["a", "b"]);
     expect(
-      scan.cycleWarnings([PolicyRule.of({ type: "ignore", glob: "tests/**" })]),
+      new PolicyCheck(scan, [
+        PolicyRule.of({ type: "ignore", glob: "tests/**" }),
+      ]).cycleWarnings(),
     ).toEqual([]);
   });
 });
@@ -260,7 +266,7 @@ describe("cycle warning - sealed hierarchies", () => {
     const scan = scanOf(hierarchy, hierarchyModules, 0, ["Event"]);
 
     expect(scan.edges).toHaveLength(4);
-    expect(validateScan(scan).cycleWarnings([])).toEqual([]);
+    expect(new PolicyCheck(validateScan(scan), []).cycleWarnings()).toEqual([]);
   });
 
   it("cycle warning - a real dependency of a subtype is reported alone", () => {
@@ -360,7 +366,10 @@ describe("determinism", () => {
     const forward = validateScan(scanOf(edges, modules));
     const reversed = validateScan(scanOf(edges, modules, 1));
     const both = (repository: typeof forward) =>
-      JSON.stringify([analyse(repository), repository.cycleWarnings([])]);
+      JSON.stringify([
+        analyse(repository),
+        new PolicyCheck(repository, []).cycleWarnings(),
+      ]);
 
     expect(both(reversed)).toBe(both(forward));
   });

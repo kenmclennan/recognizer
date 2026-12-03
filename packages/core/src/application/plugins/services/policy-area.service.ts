@@ -1,3 +1,4 @@
+import { PolicyRule } from "../../../domain/analysis/policy-rule.value-object.js";
 import { PolicyDocument } from "../../../domain/configuration/policy-document.entity.js";
 import { RetiredKeys } from "../../../domain/configuration/retired-keys.specification.js";
 import { PolicyProblems } from "../../../domain/plugins/policy-problems.value-object.js";
@@ -9,7 +10,6 @@ import {
   type SetupFix,
 } from "../../../domain/plugins/setup-problem.value-object.js";
 import { ShellWord } from "../../../domain/plugins/shell-word.value-object.js";
-import { PolicyRule } from "../../../domain/policy-rule.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 
 export class PolicyAreaService {

@@ -1,4 +1,4 @@
-import { emptySelectionStandings, Repository } from "@recognizer/core";
+import { Repository, SelectionTally } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { loadedUnchanged, sameStructure } from "../../src/loaded-unchanged";
 import type { Loaded } from "../../src/scan-loading";
@@ -11,7 +11,7 @@ const BASE: Loaded = {
   policy: [],
   standing: { a: { disc: "red", findings: [] } },
   folders: { a: "green" },
-  selections: emptySelectionStandings(),
+  selections: new SelectionTally().standings(),
   notices: [],
   findings: [],
   split: {},
