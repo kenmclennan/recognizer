@@ -579,6 +579,7 @@ export * from "./domain/run/stop-decision.value-object.js";
 export * from "./domain/run/structure-row-state.value-object.js";
 export * from "./domain/run/unreadable-findings.value-object.js";
 export * from "./domain/run/working-result.value-object.js";
+export * from "./domain/scanning/cached-scan.value-object.js";
 export * from "./domain/scanning/cached-scans.value-object.js";
 export * from "./domain/scanning/detected-languages.value-object.js";
 export * from "./domain/scanning/extracted-scans.value-object.js";

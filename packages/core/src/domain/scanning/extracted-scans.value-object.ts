@@ -19,14 +19,24 @@ export class ExtractedScans {
     const missing: string[] = [];
 
     for (const language of detected) {
-      const cached = failed.has(language)
-        ? null
-        : scanners.readCached(root, language);
-
-      if (cached === null) {
+      if (failed.has(language)) {
         missing.push(language);
-      } else {
-        parts.push(cached);
+
+        continue;
+      }
+
+      const read = scanners.readCached(root, language);
+
+      switch (read.kind) {
+        case "loaded":
+          parts.push(read.repository);
+          break;
+        case "absent":
+        case "stale":
+          missing.push(language);
+          break;
+        case "corrupt":
+          throw read.refusal();
       }
     }
 

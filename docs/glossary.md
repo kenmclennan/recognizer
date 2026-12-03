@@ -169,7 +169,7 @@ The words recognizer's code, docs and interface use. A term is added here before
 | Forbid rule | A policy entry whose `from` globs may not import its `to` globs, reported as a Violation per importing file. |
 | Key schema | The document an owner publishes listing the Config keys it owns, described by `schema/config-keys.schema.json` and merged by `recognizer config` and `recognizer help config`. |
 | Command table | `COMMANDS` in `packages/cli/src/commands.ts`: the one list `recognizer` dispatches from and generates its help from. |
-| Freshness | Whether the cached scans can be used: they were taken at the current commit from a clean working tree, and the scanned files still hash the same. Otherwise `recognizer scan` runs first. |
+| Freshness | Whether the cached scans can be used: they were taken at the current commit from a clean working tree, and the scanned files still hash the same. Otherwise `recognizer scan` runs first. A cached scan under an older schema version is scanned again; one that does not parse or does not match the current schema is corrupt, and a scan refuses to run over it, naming the file to remove. |
 | Scanner | A language's standalone command that emits a scan. |
 | Toolchain | The `recognizer` command and the app, versioned and installed together. Out of step: `recognizer --version` reports a version other than the app's own; the app refuses the scan and names both versions and the fix. Plugins are not part of it: each is judged by its protocol. |
 | Bundled toolchain | The folder inside the app, `Contents/Resources/toolchain/commands`, holding one entry, `recognizer`; a packaged app runs it by absolute path and never through `PATH`. |

@@ -75,8 +75,6 @@ describe("a stopped scan's run log", () => {
       discover: () => fakes.scanners.discover(),
       installedPlugins: () => fakes.scanners.installedPlugins(),
       detect: () => fakes.scanners.detect(),
-      cachedExtraction: (root: RepositoryRoot, language: string) =>
-        fakes.scanners.cachedExtraction(root, language),
       installedVersion: (scanner: string) =>
         fakes.scanners.installedVersion(scanner),
       cachedLanguages: (root: RepositoryRoot) =>

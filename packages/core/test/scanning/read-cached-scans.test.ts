@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  type CachedScan,
+  CorruptCache,
   type Extraction,
   ReadCachedScansUseCase,
   Repository,
@@ -28,8 +30,12 @@ function scanned(language: string, commit = "c1"): Repository {
   return Repository.of({ extractions: [extraction] });
 }
 
+function loaded(language: string, commit = "c1"): CachedScan {
+  return { kind: "loaded", repository: scanned(language, commit) };
+}
+
 interface Sources {
-  readCached(language: string): Repository | null;
+  readCached(language: string): CachedScan;
   commit(): string | null;
   dirtyPaths(): readonly string[] | null;
   hashOf(file: string): string | null;
@@ -41,7 +47,7 @@ function sources(overrides: Partial<Sources> = {}) {
   const hashed: string[] = [];
   const read: string[] = [];
   const given: Sources = {
-    readCached: (language) => scanned(language),
+    readCached: (language) => loaded(language),
     commit: () => "c1",
     dirtyPaths: () => [],
     hashOf: () => "ha",
@@ -76,7 +82,7 @@ describe("ReadCachedScansUseCase.stateOf", () => {
   });
 
   it("is missing when a language has no cache", () => {
-    const { made } = sources({ readCached: () => null });
+    const { made } = sources({ readCached: () => ({ kind: "absent" }) });
 
     expect(made.stateOf(ROOT, ["python"])).toEqual({
       state: "missing",
@@ -86,7 +92,7 @@ describe("ReadCachedScansUseCase.stateOf", () => {
   it("is missing when one of two languages has no cache", () => {
     const { made } = sources({
       readCached: (language) =>
-        language === "python" ? scanned("python") : null,
+        language === "python" ? loaded("python") : { kind: "absent" },
     });
 
     expect(made.stateOf(ROOT, ["python", "kotlin"])).toEqual({
@@ -94,9 +100,35 @@ describe("ReadCachedScansUseCase.stateOf", () => {
     });
   });
 
+  it("is missing when a cache is under an older schema version", () => {
+    const { made } = sources({
+      readCached: () => ({ kind: "stale", version: 1 }),
+    });
+
+    expect(made.stateOf(ROOT, ["python"])).toEqual({
+      state: "missing",
+    });
+  });
+
+  it("is corrupt, naming the cache, when one of two caches cannot be read", () => {
+    const cache = new CorruptCache(
+      ".recognizer/cache/scan.kotlin.json",
+      "Unexpected end of JSON input",
+    );
+    const { made } = sources({
+      readCached: (language) =>
+        language === "python" ? loaded("python") : cache,
+    });
+
+    expect(made.stateOf(ROOT, ["python", "kotlin"])).toEqual({
+      state: "corrupt",
+      cache,
+    });
+  });
+
   it("is stale when the commit differs", () => {
     const { made } = sources({
-      readCached: (language) => scanned(language, "old"),
+      readCached: (language) => loaded(language, "old"),
     });
 
     expect(made.stateOf(ROOT, ["python"])).toEqual({
@@ -116,7 +148,7 @@ describe("ReadCachedScansUseCase.stateOf", () => {
 
   it("is stale for a scan when the commit differs", () => {
     const { made } = sources({
-      readCached: (language) => scanned(language, "old"),
+      readCached: (language) => loaded(language, "old"),
     });
 
     expect(made.stateOf(ROOT, ["python"])).toEqual({

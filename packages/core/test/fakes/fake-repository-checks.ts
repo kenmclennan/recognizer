@@ -1,9 +1,9 @@
 import type {
+  CachedScan,
   ConfigDocumentRead,
   InstalledPlugin,
   PolicyFacts,
   PublishedKeyValues,
-  Repository,
   RepositoryChecks,
   RepositoryRoot,
   SuitesRead,
@@ -18,7 +18,7 @@ export class FakeRepositoryChecks implements RepositoryChecks {
   schemaMessageList: string[] = [];
   keyList: PublishedKeyValues = [];
   policyFactsValue: PolicyFacts = { kind: "absent" };
-  cachedScan: Repository | null = null;
+  cachedScan: CachedScan = { kind: "absent" };
   head: string | null = null;
   dirty: readonly string[] | null = [];
   readonly hashes: Record<string, string> = {};
@@ -56,7 +56,7 @@ export class FakeRepositoryChecks implements RepositoryChecks {
     return this.policyFactsValue;
   }
 
-  readCached(): Repository | null {
+  readCached(): CachedScan {
     this.scansReads += 1;
 
     return this.cachedScan;

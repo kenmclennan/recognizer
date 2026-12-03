@@ -753,7 +753,6 @@ packages/cli/src/adapters/filesystem/run-record-translator.ts: runDomainOf
 packages/cli/src/adapters/filesystem/save-repository-text.ts: saveRepositoryText
 packages/cli/src/adapters/filesystem/scan-answer-translator.ts: parseAnswer
 packages/cli/src/adapters/filesystem/scan-cache-adapter.ts: cacheFile
-packages/cli/src/adapters/filesystem/scan-cache-adapter.ts: readCachedRepository
 packages/cli/src/adapters/filesystem/scan-marker-translator.ts: parseMarker
 packages/cli/src/adapters/filesystem/scan-run-io.ts: appendedLines
 packages/cli/src/adapters/filesystem/scan-run-io.ts: awaitDescribeAnswer

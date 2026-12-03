@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  CorruptCache,
   EntryRule,
   ForbidRule,
   IgnoreRule,
@@ -145,11 +146,35 @@ describe("PolicyAreaService.read", () => {
     expect(named.read()[0]?.fix.command).toBe("recognizer scan /repo");
   });
 
+  it("reports a cache it cannot read, naming the file and the fix", () => {
+    const { repository, read } = area(rules(entry("src/**")));
+
+    repository.cachedScan = new CorruptCache(
+      ".recognizer/cache/scan.typescript.json",
+      "Unexpected end of JSON input",
+    );
+
+    expect(read()).toEqual([
+      {
+        code: "scan-stale",
+        subject: "typescript",
+        line: "the cached scan .recognizer/cache/scan.typescript.json could not be read: Unexpected end of JSON input: the policy was not compared with the code",
+        fix: {
+          text: "remove .recognizer/cache/scan.typescript.json, then run recognizer scan",
+          command: null,
+        },
+      },
+    ]);
+  });
+
   describe("uncommitted changes", () => {
     function stale(paths: string[], named = false) {
       const { repository, read } = area(rules(entry("src/**")), { named });
 
-      repository.cachedScan = scanOfFiles(["src/a.ts"]);
+      repository.cachedScan = {
+        kind: "loaded",
+        repository: scanOfFiles(["src/a.ts"]),
+      };
       repository.head = HEAD;
       repository.dirty = paths;
 
@@ -189,7 +214,10 @@ describe("PolicyAreaService.read", () => {
   it("reports an out-of-date scan with the scan command", () => {
     const { read, repository } = area(rules(entry("src/**")));
 
-    repository.cachedScan = scanOfFiles(["src/a.ts"]);
+    repository.cachedScan = {
+      kind: "loaded",
+      repository: scanOfFiles(["src/a.ts"]),
+    };
     repository.head = HEAD;
 
     expect(read()).toEqual([
@@ -206,7 +234,10 @@ describe("PolicyAreaService.read", () => {
     function current(list: PolicyRule[], named: boolean) {
       const { read, repository } = area(rules(...list), { named });
 
-      repository.cachedScan = committedScanOf(["src/a.ts"], HEAD);
+      repository.cachedScan = {
+        kind: "loaded",
+        repository: committedScanOf(["src/a.ts"], HEAD),
+      };
       repository.head = HEAD;
       repository.hashes["src/a.ts"] = "h";
 

@@ -1,13 +1,14 @@
 import { lstatSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import type {
-  Repository,
+  CachedScan,
   ScanCacheRepository,
   ScanFileText,
 } from "@recognizer/core";
-import { RepositoryRoot } from "@recognizer/core";
+import { CorruptCache, RepositoryRoot } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import type { Language } from "../../detect.js";
+import { judgeScanVersion, SCAN_SCHEMA_VERSION } from "../../scan.js";
 import { FilesystemFailure } from "./filesystem-failure.js";
 import { readRepository } from "./scan-translator.js";
 
@@ -49,19 +50,67 @@ export function cacheFile(root: string, language: Language): string {
   return join(root, CACHE, `scan.${language}.json`);
 }
 
-export function readCachedRepository(
-  io: Io,
-  root: string,
-  language: Language,
-): Repository | null {
-  try {
-    return readRepository([
-      {
-        language,
-        document: JSON.parse(io.readFile(cacheFile(root, language))),
-      },
-    ]);
-  } catch {
-    return null;
+export class CachedScanFile {
+  constructor(private readonly io: Io) {}
+
+  read(root: string, language: Language): CachedScan {
+    const path = cacheFile(root, language);
+    const file = relative(root, path);
+    let text: string;
+
+    try {
+      text = this.io.readFile(path);
+    } catch (error) {
+      if (FilesystemFailure.of(error).isAbsentPath()) {
+        return { kind: "absent" };
+      }
+
+      return new CorruptCache(file, this.messageOf(error));
+    }
+
+    let document: unknown;
+
+    try {
+      document = JSON.parse(text);
+    } catch (error) {
+      return new CorruptCache(file, this.messageOf(error));
+    }
+
+    const version = (document as { schema_version?: unknown } | null)
+      ?.schema_version;
+
+    if (
+      typeof version === "number" &&
+      Number.isInteger(version) &&
+      judgeScanVersion(version) === "broken"
+    ) {
+      return { kind: "stale", version };
+    }
+
+    if (
+      typeof version === "number" &&
+      Number.isInteger(version) &&
+      judgeScanVersion(version) === "newer"
+    ) {
+      return new CorruptCache(
+        file,
+        `it has schema_version ${version}, newer than the ${SCAN_SCHEMA_VERSION} this recognizer reads`,
+      );
+    }
+
+    try {
+      return {
+        kind: "loaded",
+        repository: readRepository([{ language, document }]),
+      };
+    } catch (error) {
+      return new CorruptCache(file, this.messageOf(error));
+    }
+  }
+
+  private messageOf(error: unknown): string {
+    const text = error instanceof Error ? error.message : String(error);
+
+    return text.split("\n").join("; ");
   }
 }

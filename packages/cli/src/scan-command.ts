@@ -3,8 +3,8 @@ import type { ConfigRead } from "./config-parse.js";
 import { scanMain, scanSyncMain } from "./scan-main.js";
 
 export {
+  CachedScanFile,
   cacheFile,
-  readCachedRepository,
 } from "./adapters/filesystem/scan-cache-adapter.js";
 export type { ExtractInput } from "./adapters/plugins/scanners-adapter.js";
 

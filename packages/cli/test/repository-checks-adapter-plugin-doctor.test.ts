@@ -71,7 +71,7 @@ function repositoryChecksOf(
         parsed: parsedPolicy(text),
       };
     },
-    readCached: () => null,
+    readCached: () => ({ kind: "absent" }),
     currentHash: () => null,
     commit: () => null,
     dirtyPaths: () => null,

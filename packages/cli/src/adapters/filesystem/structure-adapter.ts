@@ -5,11 +5,7 @@ import type { Io } from "../../cli.js";
 import type { Language } from "../../detect.js";
 import { ensureCacheIgnore } from "./cache-ignore.js";
 import { FilesystemFailure } from "./filesystem-failure.js";
-import {
-  CACHE,
-  cacheFile,
-  readCachedRepository,
-} from "./scan-cache-adapter.js";
+import { CACHE, CachedScanFile, cacheFile } from "./scan-cache-adapter.js";
 import { scanFileText } from "./scan-translator.js";
 
 export class StructureAdapter implements StructureRepository {
@@ -71,20 +67,30 @@ export class StructureAdapter implements StructureRepository {
       return Repository.empty;
     }
 
-    return Repository.join(
-      names
-        .map((name) => /^scan\.(.+)\.json$/.exec(name)?.[1])
-        .filter((language): language is string => language !== undefined)
-        .sort()
-        .flatMap((language) => {
-          const cached = readCachedRepository(
-            this.io,
-            root,
-            language as Language,
-          );
+    const languages = names
+      .map((name) => /^scan\.(.+)\.json$/.exec(name)?.[1])
+      .filter((language): language is string => language !== undefined)
+      .sort();
+    const parts: Repository[] = [];
 
-          return cached === null ? [] : [cached];
-        }),
-    );
+    for (const language of languages) {
+      const cached = new CachedScanFile(this.io).read(
+        root,
+        language as Language,
+      );
+
+      switch (cached.kind) {
+        case "loaded":
+          parts.push(cached.repository);
+          break;
+        case "absent":
+        case "stale":
+          break;
+        case "corrupt":
+          throw cached.refusal();
+      }
+    }
+
+    return Repository.join(parts);
   }
 }

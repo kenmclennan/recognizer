@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import {
+  type CachedScan,
   type ExtractCall,
-  type Extraction,
   type ExtractResult,
   type InstalledPlugin,
   type PluginEvent,
@@ -23,8 +23,8 @@ import { refusesScanVersion, SCAN_SCHEMA_VERSION } from "../../scan.js";
 import { buildArgs, languageRulesOf } from "../../scanners.js";
 import {
   CACHE,
+  CachedScanFile,
   cacheFile,
-  readCachedRepository,
 } from "../filesystem/scan-cache-adapter.js";
 import { readRepository } from "../filesystem/scan-translator.js";
 import { installedScanners } from "./installed-scanners.js";
@@ -274,13 +274,6 @@ class ScannerQueriesAdapter implements ScannerQueries {
     return plugin;
   }
 
-  cachedExtraction(root: RepositoryRoot, language: string): Extraction | null {
-    return (
-      readCachedRepository(this.io, root.value, language)?.extractions[0] ??
-      null
-    );
-  }
-
   installedVersion(scanner: string): string | null {
     return installedVersion(this.io, this.pluginNamed(scanner));
   }
@@ -304,8 +297,8 @@ class ScannerQueriesAdapter implements ScannerQueries {
       .sort();
   }
 
-  readCached(root: RepositoryRoot, language: string): Repository | null {
-    return readCachedRepository(this.io, root.value, language);
+  readCached(root: RepositoryRoot, language: string): CachedScan {
+    return new CachedScanFile(this.io).read(root.value, language);
   }
 
   scanFile(root: RepositoryRoot, language: string): string {

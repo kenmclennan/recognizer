@@ -3,7 +3,6 @@ packages/cli/src/adapters/filesystem/findings-adapter.ts: FindingsAdapter.readSt
 packages/cli/src/adapters/filesystem/findings-files.ts: storedFindings
 packages/cli/src/adapters/filesystem/recorded-scans-adapter.ts: recordedOf
 packages/cli/src/adapters/filesystem/run-log-adapter.ts: RunLogAdapter.recent
-packages/cli/src/adapters/filesystem/scan-cache-adapter.ts: readCachedRepository
 packages/cli/src/cli.ts: nodeIo.hashFile
 packages/cli/src/cli.ts: nodeIo.modified
 packages/cli/src/module-source.ts: readSource

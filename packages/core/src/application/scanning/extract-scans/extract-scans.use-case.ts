@@ -1,4 +1,6 @@
+import type { Extraction } from "../../../domain/extraction.js";
 import { ScannerClaims } from "../../../domain/plugins/scanner-claims.value-object.js";
+import type { CachedScan } from "../../../domain/scanning/cached-scan.value-object.js";
 import { ExtractedScans } from "../../../domain/scanning/extracted-scans.value-object.js";
 import type {
   ExtractOutcome,
@@ -32,13 +34,25 @@ export class ExtractScansUseCase implements ExtractScans {
       detected,
       input.named,
     );
+    const cached = detected.map((language) => ({
+      language,
+      read: scanners.readCached(root, language),
+    }));
+    const corrupt = cached.flatMap(({ language, read }) =>
+      read.kind === "corrupt" ? [read.gap(language)] : [],
+    );
+
+    if (corrupt.length > 0) {
+      return { stopped: false, refused: corrupt };
+    }
+
     const rule = ExtractionRule.of({
       force: input.force,
       commit,
       dirty: modified === true,
-      languages: detected.map((language) => ({
+      languages: cached.map(({ language, read }) => ({
         language,
-        cached: scanners.cachedExtraction(root, language),
+        cached: this.extractionOf(read),
       })),
     });
     const decision =
@@ -164,5 +178,17 @@ export class ExtractScansUseCase implements ExtractScans {
     }
 
     return ExtractedScans.read(root, detected, failed, scanners).outcome();
+  }
+
+  private extractionOf(read: CachedScan): Extraction | null {
+    switch (read.kind) {
+      case "loaded":
+        return read.repository.extractions[0] ?? null;
+      case "absent":
+      case "stale":
+        return null;
+      case "corrupt":
+        throw read.refusal();
+    }
   }
 }
