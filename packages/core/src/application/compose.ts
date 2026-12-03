@@ -4,6 +4,9 @@ import type {
   SetupReads,
 } from "../domain/configuration/configuration-ports.port.js";
 import type { PolicyRepository } from "../domain/configuration/policy.repository.js";
+import type { Confirm } from "../domain/describing/confirm.port.js";
+import type { Describer } from "../domain/describing/describer.port.js";
+import type { ResponsibilitiesRepository } from "../domain/describing/responsibilities.repository.js";
 import type { FindingsRepository } from "../domain/findings-repository.js";
 import type { BaselineRepository } from "../domain/history/baseline.repository.js";
 import type { LanguageRule } from "../domain/language-rule.js";
@@ -70,20 +73,17 @@ import type { TrySetupInput } from "./configuration/try-setup/try-setup.port.js"
 import { TrySetupUseCase } from "./configuration/try-setup/try-setup.use-case.js";
 import type { WriteConfigEditsRequest } from "./configuration/write-config-edits/write-config-edits.port.js";
 import { WriteConfigEditsUseCase } from "./configuration/write-config-edits/write-config-edits.use-case.js";
-import { checkDescriptions } from "./describing/check-descriptions.js";
-import { describeFiles } from "./describing/describe-files.js";
-import { describeModules } from "./describing/describe-modules.js";
-import { describeRecorded } from "./describing/describe-recorded.js";
-import { describingSettings } from "./describing/describing-settings.js";
-import { findDescribeGap } from "./describing/find-describe-gap.js";
-import { findDescriberGaps } from "./describing/find-describer-gaps.js";
-import type { DescribingPorts } from "./describing/internal/describing-ports.js";
-import { isDescriberRegistered } from "./describing/is-describer-registered.js";
-import { locateDescriber } from "./describing/locate-describer.js";
-import type { Confirm } from "./describing/ports/confirm.js";
-import type { Describer } from "./describing/ports/describer.js";
-import { readDescriber } from "./describing/read-describer.js";
-import { readResponsibility } from "./describing/read-responsibility.js";
+import { CheckDescriptionsUseCase } from "./describing/check-descriptions/check-descriptions.use-case.js";
+import { DescribeFilesUseCase } from "./describing/describe-files/describe-files.use-case.js";
+import { DescribeModulesUseCase } from "./describing/describe-modules/describe-modules.use-case.js";
+import { DescribeRecordedUseCase } from "./describing/describe-recorded/describe-recorded.use-case.js";
+import { FindDescribeGapUseCase } from "./describing/find-describe-gap/find-describe-gap.use-case.js";
+import { FindDescriberGapsUseCase } from "./describing/find-describer-gaps/find-describer-gaps.use-case.js";
+import { IsDescriberRegisteredUseCase } from "./describing/is-describer-registered/is-describer-registered.use-case.js";
+import { LocateDescriberUseCase } from "./describing/locate-describer/locate-describer.use-case.js";
+import { ReadDescriberUseCase } from "./describing/read-describer/read-describer.use-case.js";
+import { ReadDescribingSettingsUseCase } from "./describing/read-describing-settings/read-describing-settings.use-case.js";
+import { ReadResponsibilityUseCase } from "./describing/read-responsibility/read-responsibility.use-case.js";
 import { DiagnoseSetupUseCase } from "./plugins/diagnose-setup/diagnose-setup.use-case.js";
 import { DiscoverPluginsUseCase } from "./plugins/discover-plugins/discover-plugins.use-case.js";
 import { type FreshSources, freshStructure } from "./run/fresh-structure.js";
@@ -150,7 +150,7 @@ interface CommonPorts {
   catalog: SensorCatalog;
   files: SelectionFiles;
   describer: Describer;
-  responsibilities: DescribingPorts["responsibilities"];
+  responsibilities: ResponsibilitiesRepository;
   git: Git;
   structure: StructureRepository;
   findings: FindingsRepository;
@@ -202,12 +202,11 @@ function bindDecisions(
     files: ports.files,
     findings: ports.findings,
   };
-  const describing: DescribingPorts = {
+  const describing = {
     describer: ports.describer,
     confirm: ports.confirm,
     clock: ports.clock,
     responsibilities: ports.responsibilities,
-    runLog: ports.runLog,
   };
 
   return {
@@ -217,7 +216,10 @@ function bindDecisions(
       new ReadScannerSetupUseCase(scanning.config).read(root),
     readRunConfig: (root, skipRetired) =>
       readRunConfig(sensing, root, skipRetired),
-    locateDescriber: (root) => locateDescriber(describing, root),
+    locateDescriber: (root) =>
+      new LocateDescriberUseCase(ports.describer).locate(
+        RepositoryRoot.of(root),
+      ),
     selectSensors: (input) => selectSensors(sensing, input),
     planSensors: (input) => planSensors(sensing, input),
     detectLanguages: (input) =>
@@ -225,13 +227,19 @@ function bindDecisions(
     findLanguageGaps: (detected) =>
       new FindLanguageGapsUseCase().find(detected),
     describingSettings: (describer, root) =>
-      describingSettings(describing, describer, root),
+      new ReadDescribingSettingsUseCase(ports.describer).read(
+        describer,
+        RepositoryRoot.of(root),
+      ),
     findCommitGaps: (input) => findCommitGaps(input),
-    findDescriberGaps: (input) => findDescriberGaps(describing, input),
+    findDescriberGaps: (input) =>
+      new FindDescriberGapsUseCase(ports.describer).find(input),
     findProgramGaps: (input) => findProgramGaps(sensing, input),
-    isDescriberRegistered,
+    isDescriberRegistered: (located) =>
+      new IsDescriberRegisteredUseCase().isRegistered(located),
     findReadinessGaps: (input) => findReadinessGaps(sensing, input),
-    describeFiles: (input) => describeFiles(describing, input),
+    describeFiles: (input) =>
+      new DescribeFilesUseCase(describing).describe(input),
     runSensors: (input) => runSensors(sensing, input),
   };
 }
@@ -239,7 +247,7 @@ function bindDecisions(
 export interface PlanningPorts {
   structure: Pick<StructureRepository, "read">;
   describer: Pick<Describer, "locate">;
-  responsibilities: Parameters<typeof findDescribeGap>[0]["responsibilities"];
+  responsibilities: Pick<ResponsibilitiesRepository, "read">;
   findings: Pick<
     FindingsRepository,
     "measuredOf" | "readAll" | "readStructure"
@@ -282,7 +290,8 @@ function planPhasesOver(ports: PlanningPorts): PlanPhases {
       ports.structure.read(root).files.map(({ path }) => path),
     findSensorGaps: (root, rows, modules, edited, added) =>
       findSensorGaps(ports, root, rows, modules, edited, added),
-    findDescribeGap: (root, modules) => findDescribeGap(ports, root, modules),
+    findDescribeGap: (root, modules) =>
+      new FindDescribeGapUseCase(ports).find(RepositoryRoot.of(root), modules),
     findMissedModules: (root, rows, found) =>
       findMissedModules(ports, root, rows, found),
     ...(ports.liveRows === undefined
@@ -291,21 +300,22 @@ function planPhasesOver(ports: PlanningPorts): PlanPhases {
   };
 }
 
+export interface DescribingPorts {
+  describer: Describer;
+  confirm: Confirm;
+  clock: Clock;
+  responsibilities: ResponsibilitiesRepository;
+  runLog: RunLogRepository;
+}
+
 export function describingOver(ports: DescribingPorts) {
   return {
-    describeModules: (request: Parameters<typeof describeModules>[1]) =>
-      describeModules(ports, request),
-    describeRecorded: (request: Parameters<typeof describeRecorded>[1]) =>
-      describeRecorded(ports, request),
-    checkDescriptions: (request: Parameters<typeof checkDescriptions>[1]) =>
-      checkDescriptions(ports, request),
-    readDescriber: (root: string) => readDescriber(ports, root),
-    describingSettings: (
-      describer: Parameters<typeof describingSettings>[1],
-      root: string,
-    ) => describingSettings(ports, describer, root),
-    readResponsibility: (request: Parameters<typeof readResponsibility>[1]) =>
-      readResponsibility(ports, request),
+    describeModules: new DescribeModulesUseCase(ports),
+    describeRecorded: new DescribeRecordedUseCase(ports),
+    checkDescriptions: new CheckDescriptionsUseCase(ports),
+    readDescriber: new ReadDescriberUseCase(ports.describer),
+    describingSettings: new ReadDescribingSettingsUseCase(ports.describer),
+    readResponsibility: new ReadResponsibilityUseCase(ports),
   };
 }
 

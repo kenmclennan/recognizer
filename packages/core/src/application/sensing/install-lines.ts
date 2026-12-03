@@ -1,5 +1,5 @@
+import type { LocatedDescriber } from "../../domain/describing/located-describer.value-object.js";
 import { SensorCommand } from "../../domain/plugins/sensor-command.value-object.js";
-import type { LocatedDescriber } from "../describing/locate-describer.js";
 import type { SensorSelection } from "./ports/sensors.js";
 
 export function installLines(

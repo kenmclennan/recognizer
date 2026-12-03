@@ -274,12 +274,9 @@ describe("core layers", () => {
 
   it("ports sit in the subdomain the design names", () => {
     const named = [
-      "describing/ports/describer.ts",
-      "describing/ports/confirm.ts",
       "analysis/ports/analysis.ts",
       "analysis/ports/published-languages.ts",
       "sensing/ports/sensors.ts",
-      "describing/ports/describer-ref.ts",
       "run/ports/scan.ts",
     ];
     const domainNamed = [
@@ -289,6 +286,8 @@ describe("core layers", () => {
       "configuration/setup-scan.port.ts",
       "configuration/config-keys.port.ts",
       "configuration/config-schema.port.ts",
+      "describing/describer.port.ts",
+      "describing/confirm.port.ts",
     ];
 
     for (const folder of [...SUBDOMAINS, "services"]) {
@@ -317,7 +316,7 @@ describe("core layers", () => {
 
   it("the describer port has no describe(call member", () => {
     const text = readFileSync(
-      join(application, "describing/ports/describer.ts"),
+      join(domain, "describing/describer.port.ts"),
       "utf8",
     );
 

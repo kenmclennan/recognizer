@@ -2,6 +2,7 @@ import {
   type ConfigurationPorts,
   createScan,
   type PluginPorts,
+  ReadDescriptionLinesUseCase,
   type RepositoryStateDependencies,
   type Scan,
   type ScanPorts,
@@ -243,7 +244,7 @@ export function repositoryStateDependenciesOf(
     policy: fakes.policy,
     baseline: fakes.baseline,
     responsibilities: fakes.responsibilities,
-    describer: fakes.describer,
+    descriptions: new ReadDescriptionLinesUseCase(fakes),
     currentTests: fakes.currentTests,
     clock: fakes.clock,
   };

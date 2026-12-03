@@ -1,9 +1,11 @@
-import type {
-  DescribeModulesRequest,
-  DescribingPorts,
-  Repository,
-  Responsibilities,
-  RunEntry,
+import {
+  type DescribeModulesRequest,
+  DescriberRef,
+  type DescribingPorts,
+  type Repository,
+  RepositoryRoot,
+  type Responsibilities,
+  type RunEntry,
 } from "../../src/index.js";
 import { FakeClock } from "../fakes/fake-clock.js";
 import { FakeConfirm } from "../fakes/fake-confirm.js";
@@ -14,6 +16,8 @@ import { PRICES } from "../fakes/prices.js";
 import { repositoryOf } from "../fakes/repository-of.js";
 
 export const ROOT = "/work/describing";
+
+export const AT = RepositoryRoot.of(ROOT);
 
 export class DescribingWorld {
   readonly describer = new FakeDescriber();
@@ -47,7 +51,7 @@ export class DescribingWorld {
   }
 
   line(id: string, over: { sourceHash?: string; version?: string } = {}): void {
-    const held = this.responsibilities.read(ROOT);
+    const held = this.responsibilities.read(AT);
 
     held.set(id, {
       line: `line of ${id}`,
@@ -55,11 +59,15 @@ export class DescribingWorld {
       describer: this.describer.command,
       version: over.version ?? this.describer.version,
     });
-    this.responsibilities.write(ROOT, held);
+    this.responsibilities.write(AT, held);
+  }
+
+  describerRef(): DescriberRef {
+    return new DescriberRef(this.describer.command, this.describer.version);
   }
 
   lines(): Responsibilities {
-    return this.responsibilities.read(ROOT);
+    return this.responsibilities.read(AT);
   }
 
   request(
@@ -67,13 +75,9 @@ export class DescribingWorld {
     over: Partial<DescribeModulesRequest> = {},
   ): DescribeModulesRequest {
     return {
-      root: ROOT,
+      root: AT,
       repository,
-      describer: {
-        describerRef: true,
-        command: this.describer.command,
-        version: this.describer.version,
-      },
+      describer: this.describerRef(),
       selection: { kind: "stale" },
       values: { model: "opus" },
       concurrentRuns: 1,

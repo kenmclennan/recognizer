@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { readResponsibilityStates } from "../../src/index.js";
+import { ReadResponsibilityStatesUseCase } from "../../src/index.js";
 import { createFakes } from "../fakes/container.js";
-import { DescribingWorld, ROOT } from "./describing-world.js";
+import { AT, DescribingWorld, ROOT } from "./describing-world.js";
 
 const COMMAND = ["node", "describe.js"];
 
@@ -14,15 +14,12 @@ function setup(ids: string[] = ["a.py"]) {
   structure.save(ROOT, "python", world.repository(...ids));
 
   const states = (modules: string[] = ids) =>
-    readResponsibilityStates(
-      {
-        structure,
-        describer: world.describer,
-        responsibilities: world.responsibilities,
-        config,
-      },
-      { root: ROOT, modules },
-    ).states;
+    new ReadResponsibilityStatesUseCase({
+      structure,
+      describer: world.describer,
+      responsibilities: world.responsibilities,
+      config,
+    }).read({ root: AT, modules }).states;
 
   return { world, structure, config, states };
 }
@@ -36,7 +33,7 @@ function entryOf(
     command?: readonly string[];
   } = {},
 ) {
-  const held = world.responsibilities.read(ROOT);
+  const held = world.responsibilities.read(AT);
 
   held.set(id, {
     line: "Places orders.",
@@ -44,10 +41,10 @@ function entryOf(
     describer: over.command ?? COMMAND,
     version: over.version ?? "v1",
   });
-  world.responsibilities.write(ROOT, held);
+  world.responsibilities.write(AT, held);
 }
 
-describe("responsibilityStates", () => {
+describe("ReadResponsibilityStatesUseCase", () => {
   it("is current while source, describer and version match", () => {
     const { world, states } = setup();
 
@@ -169,15 +166,12 @@ describe("responsibilityStates", () => {
 
     world.responsibilities.modified.set(ROOT, 42);
 
-    const view = readResponsibilityStates(
-      {
-        structure,
-        describer: world.describer,
-        responsibilities: world.responsibilities,
-        config,
-      },
-      { root: ROOT, modules: [] },
-    );
+    const view = new ReadResponsibilityStatesUseCase({
+      structure,
+      describer: world.describer,
+      responsibilities: world.responsibilities,
+      config,
+    }).read({ root: AT, modules: [] });
 
     expect(view.describedAtMs).toBe(42);
     expect(states()).toBeDefined();
@@ -189,15 +183,12 @@ describe("responsibilityStates", () => {
     world.responsibilities.modified.set(ROOT, 1234);
     config.invalid = ["x"];
 
-    const view = readResponsibilityStates(
-      {
-        structure,
-        describer: world.describer,
-        responsibilities: world.responsibilities,
-        config,
-      },
-      { root: ROOT, modules: ["a.py"] },
-    );
+    const view = new ReadResponsibilityStatesUseCase({
+      structure,
+      describer: world.describer,
+      responsibilities: world.responsibilities,
+      config,
+    }).read({ root: AT, modules: ["a.py"] });
 
     expect(view.describedAtMs).toBe(1234);
     expect(view.states["a.py"]).toEqual({
@@ -207,7 +198,7 @@ describe("responsibilityStates", () => {
   });
 });
 
-describe("responsibilityStates and the model", () => {
+describe("ReadResponsibilityStatesUseCase and the model", () => {
   const withVersion = (
     recorded: string,
     current: string,
@@ -266,7 +257,7 @@ describe("responsibilityStates and the model", () => {
   });
 });
 
-describe("responsibilityStates with the describer in effect", () => {
+describe("ReadResponsibilityStatesUseCase with the describer in effect", () => {
   const command = ["quill-describe", "--model", "{model}", "{request}"];
 
   it("treats a line written by the fallback as current when no config describer exists", () => {

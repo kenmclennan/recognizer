@@ -1,10 +1,10 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { CoreSettings, type DescriberRef } from "@recognizer/core";
+import { CoreSettings, DescriberRef, RepositoryRoot } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
 import { type Io, nodeIo } from "../../src/cli.js";
-import { describingFor } from "../../src/describing-container.js";
+import { DescribingContainer } from "../../src/describing-container.js";
 import { REPO } from "../helpers.js";
 
 function ioFor(directory: string, home = "/home/someone"): Io {
@@ -23,21 +23,18 @@ function configIn(directory: string): string {
   return join(directory, "config.json");
 }
 
-const DESCRIBER: DescriberRef = {
-  describerRef: true,
-  version: "1",
-  command: [
+const DESCRIBER = new DescriberRef(
+  [
     "node",
     join(REPO, "packages/cli/test/fixtures/fake-describer.mjs"),
     "run",
     "{request}",
   ],
-};
+  "1",
+);
 
-const BARE: DescriberRef = {
-  describerRef: true,
-  version: "1",
-  command: [
+const BARE = new DescriberRef(
+  [
     "node",
     join(REPO, "packages/cli/test/fixtures/fake-describer-no-model.mjs"),
     "run",
@@ -45,14 +42,15 @@ const BARE: DescriberRef = {
     "{model}",
     "{request}",
   ],
-};
+  "1",
+);
 
 const batch = CoreSettings.machine().setting("describing.batch_size");
 
 function read(directory: string, describer = DESCRIBER) {
-  return describingFor(ioFor(directory)).describingSettings(
+  return new DescribingContainer(ioFor(directory)).describingSettings(
     describer,
-    directory,
+    RepositoryRoot.of(directory),
   );
 }
 

@@ -144,14 +144,6 @@ packages/core/src/domain/coupling-metrics.ts: CouplingRow.id is not readonly
 packages/core/src/domain/coupling-metrics.ts: CouplingRow.kind is not readonly
 packages/core/src/domain/coupling-metrics.ts: Declared.name is not readonly
 packages/core/src/domain/coupling-metrics.ts: Declared.values is not readonly
-packages/core/src/domain/describing/describe-run.ts: DescribeRun.#failuresInARow is not readonly
-packages/core/src/domain/describing/describe-run.ts: DescribeRun.#stopped is not readonly
-packages/core/src/domain/describing/responsibilities-repository.ts: StampedResponsibilities.modifiedAtMs is not readonly
-packages/core/src/domain/describing/responsibilities-repository.ts: StampedResponsibilities.responsibilities is not readonly
-packages/core/src/domain/describing/responsibilities-repository.ts: hash(root: string)
-packages/core/src/domain/describing/responsibilities-repository.ts: read(root: string)
-packages/core/src/domain/describing/responsibilities-repository.ts: readWithTime(root: string)
-packages/core/src/domain/describing/responsibilities-repository.ts: write(root: string)
 packages/core/src/domain/duplication-settings.ts: DuplicationSettings.min_lines is not readonly
 packages/core/src/domain/duplication-settings.ts: DuplicationSettings.min_nodes is not readonly
 packages/core/src/domain/duplication-settings.ts: DuplicationSettings.pair_min_lines is not readonly

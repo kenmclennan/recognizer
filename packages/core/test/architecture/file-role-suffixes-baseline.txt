@@ -105,26 +105,6 @@ packages/core/src/application/analysis/show-module.ts: not a .use-case.ts, .port
 packages/core/src/application/analysis/tests-hash.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/analysis/unused-exports-findings.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/compose.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/describing/check-descriptions.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/describing/describe-files.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/describing/describe-gap.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/describing/describe-modules.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/describing/describe-recorded.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/describing/describing-settings.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/describing/find-describe-gap.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/describing/find-describer-gaps.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/describing/internal/describing-ports.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/describing/internal/subjects.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/describing/internal/valid-config.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/describing/is-describer-registered.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/describing/locate-describer.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/describing/ports/confirm.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/describing/ports/describer-ref.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/describing/ports/describer.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/describing/read-describer.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/describing/read-description-lines.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/describing/read-responsibility-states.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/describing/read-responsibility.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/run/clear-sensor-results.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/run/fresh-structure.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/run/hold-repository-state.ts: not a .use-case.ts, .port.ts or .service.ts
@@ -191,13 +171,6 @@ packages/core/src/domain/analysis/unknown-files.ts: no domain role suffix
 packages/core/src/domain/checkpoint-replaces.ts: no domain role suffix
 packages/core/src/domain/coupling-metrics.ts: no domain role suffix
 packages/core/src/domain/dependency.ts: no domain role suffix
-packages/core/src/domain/describing/describe-projection.ts: no domain role suffix
-packages/core/src/domain/describing/describe-request.ts: no domain role suffix
-packages/core/src/domain/describing/describe-run.ts: no domain role suffix
-packages/core/src/domain/describing/responsibilities-repository.ts: no domain role suffix
-packages/core/src/domain/describing/responsibilities.ts: no domain role suffix
-packages/core/src/domain/describing/responsibility.ts: no domain role suffix
-packages/core/src/domain/describing/unset-placeholder.ts: no domain role suffix
 packages/core/src/domain/diagnosis.ts: no domain role suffix
 packages/core/src/domain/duplication-settings.ts: no domain role suffix
 packages/core/src/domain/extraction.ts: no domain role suffix

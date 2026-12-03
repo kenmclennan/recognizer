@@ -18,7 +18,7 @@ import {
 import {
   type Config,
   comparePlugins,
-  describeGap,
+  DescribeGap,
   type KeySchema,
   measuredInputs,
   type PaneDescriber,
@@ -230,7 +230,7 @@ export function planSync(
         ),
       findDescribeGap: (_root, modules) =>
         facts.describerRegistered
-          ? describeGap((id) => facts.lineKinds(id), modules).stale
+          ? DescribeGap.of((id) => facts.lineKinds(id), modules).stale
           : null,
       findMissedModules: (_root, rows, found) => {
         const { extractions } = scans;

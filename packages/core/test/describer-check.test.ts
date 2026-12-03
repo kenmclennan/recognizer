@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ProbeDescriberCheckUseCase } from "../src/application/plugins/probe-describer-check/probe-describer-check.use-case.js";
+import { DescriberCheck } from "../src/domain/describing/describer-check.value-object.js";
 import { SensorCommand } from "../src/domain/plugins/sensor-command.value-object.js";
 import { RepositoryRoot } from "../src/domain/shared/repository-root.value-object.js";
 
@@ -10,24 +10,23 @@ function recorder(result: Result) {
 
   return {
     calls,
-    run: (program: string, args: string[], cwd: string): Result => {
-      calls.push({ program, args, cwd });
+    run: (program: string, args: string[], cwd: RepositoryRoot): Result => {
+      calls.push({ program, args, cwd: cwd.value });
 
       return result;
     },
   };
 }
 
-describe("ProbeDescriberCheckUseCase.probe", () => {
+describe("DescriberCheck.probe", () => {
   it("a command with no run element is no-run and never probed", () => {
     const probe = recorder({ started: true, status: 0 });
 
     expect(
-      new ProbeDescriberCheckUseCase(probe.run).probe(RepositoryRoot.of("/r"), [
-        "program-d",
-        "--model",
-        "m",
-      ]),
+      new DescriberCheck(["program-d", "--model", "m"]).probe(
+        probe.run,
+        RepositoryRoot.of("/r"),
+      ),
     ).toEqual({ kind: "no-run" });
     expect(probe.calls).toEqual([]);
   });
@@ -36,14 +35,14 @@ describe("ProbeDescriberCheckUseCase.probe", () => {
     const probe = recorder({ started: true, status: 0 });
 
     expect(
-      new ProbeDescriberCheckUseCase(probe.run).probe(RepositoryRoot.of("/r"), [
+      new DescriberCheck([
         "d",
         "--flag",
         "{repository}",
         "run",
         "--model",
         "m",
-      ]),
+      ]).probe(probe.run, RepositoryRoot.of("/r")),
     ).toEqual({ kind: "passed" });
     expect(probe.calls).toEqual([
       { program: "d", args: ["--flag", "/r", "check"], cwd: "/r" },
@@ -54,9 +53,10 @@ describe("ProbeDescriberCheckUseCase.probe", () => {
     const command = ["d", "run"];
 
     expect(
-      new ProbeDescriberCheckUseCase(
+      new DescriberCheck(command).probe(
         recorder({ started: true, status: 3 }).run,
-      ).probe(RepositoryRoot.of("/r"), command),
+        RepositoryRoot.of("/r"),
+      ),
     ).toEqual({
       kind: "failed",
       program: "d",
@@ -65,9 +65,10 @@ describe("ProbeDescriberCheckUseCase.probe", () => {
       status: 3,
     });
     expect(
-      new ProbeDescriberCheckUseCase(
+      new DescriberCheck(command).probe(
         recorder({ started: false, status: null }).run,
-      ).probe(RepositoryRoot.of("/r"), command),
+        RepositoryRoot.of("/r"),
+      ),
     ).toMatchObject({ kind: "failed", started: false });
   });
 });

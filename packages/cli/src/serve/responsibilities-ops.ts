@@ -1,6 +1,7 @@
 import {
+  ReadResponsibilityStatesUseCase,
+  RepositoryRoot,
   type ResponsibilityStatesView,
-  readResponsibilityStates,
 } from "@recognizer/core";
 import { ConfigAdapter } from "../adapters/filesystem/config-adapter.js";
 import { ResponsibilitiesAdapter } from "../adapters/filesystem/responsibilities-adapter.js";
@@ -13,13 +14,10 @@ export function readResponsibilitiesOp(
   root: string,
   modules: string[],
 ): ResponsibilityStatesView {
-  return readResponsibilityStates(
-    {
-      structure: new StructureAdapter(io),
-      describer: new DescriberAdapter(io),
-      responsibilities: new ResponsibilitiesAdapter(io),
-      config: new ConfigAdapter(io, "all"),
-    },
-    { root, modules },
-  );
+  return new ReadResponsibilityStatesUseCase({
+    structure: new StructureAdapter(io),
+    describer: new DescriberAdapter(io),
+    responsibilities: new ResponsibilitiesAdapter(io),
+    config: new ConfigAdapter(io, "all"),
+  }).read({ root: RepositoryRoot.of(root), modules });
 }

@@ -1,13 +1,14 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import type {
-  DescribeProjection,
-  DescriberRef,
-  Repository,
+import {
+  type DescribeProjection,
+  type DescriberRef,
+  type Repository,
+  RepositoryRoot,
 } from "@recognizer/core";
 import type { Io } from "./cli.js";
 import { describeSummaryText, projectionText } from "./describe-projection.js";
-import { describingFor } from "./describing-container.js";
+import { DescribingContainer } from "./describing-container.js";
 import { InputError } from "./errors.js";
 import { freshScans } from "./freshness.js";
 import { requireBy } from "./run-log.js";
@@ -27,7 +28,7 @@ const USAGE =
   "recognizer describe [<module>... | --all | --check [<module>...]] [--repository <dir>] [--json]\n       recognizer describe --describer [--repository <dir>] [--json]";
 
 interface Loaded {
-  root: string;
+  root: RepositoryRoot;
   json: boolean;
   repository: Repository;
   describer: DescriberRef;
@@ -58,17 +59,13 @@ function load(argv: string[], io: Io): Loaded {
 
   const root = resolve(values.repository ?? ".");
   const { repository } = freshScans(io, root, []);
-  const found = describingFor(io).readDescriber(root);
+  const at = RepositoryRoot.of(root);
 
   return {
-    root,
+    root: at,
     json: values.json === true,
     repository,
-    describer: {
-      describerRef: true,
-      command: found.command,
-      version: found.version,
-    },
+    describer: new DescribingContainer(io).readDescriber(at),
     names: positionals,
     all: values.all === true,
     check: values.check === true,
@@ -83,7 +80,7 @@ function runCheck(loaded: Loaded, io: Io): number {
     counts,
     modules: rows,
     gone,
-  } = describingFor(io).checkDescriptions({
+  } = new DescribingContainer(io).checkDescriptions({
     root: loaded.root,
     repository: loaded.repository,
     describer: loaded.describer,
@@ -125,11 +122,11 @@ function runCheck(loaded: Loaded, io: Io): number {
 async function runDescribe(loaded: Loaded, io: Io): Promise<number> {
   let projection: DescribeProjection | null = null;
 
-  const { values, concurrentRuns, prices } = describingFor(
+  const { values, concurrentRuns, prices } = new DescribingContainer(
     io,
   ).describingSettings(loaded.describer, loaded.root);
 
-  const result = await describingFor(io).describeRecorded({
+  const result = await new DescribingContainer(io).describeRecorded({
     root: loaded.root,
     values,
     concurrentRuns,
@@ -195,8 +192,8 @@ function runDescriber(argv: string[], io: Io): number {
     ]);
   }
 
-  const found = describingFor(io).readDescriber(
-    resolve(values.repository ?? "."),
+  const found = new DescribingContainer(io).readDescriber(
+    RepositoryRoot.of(resolve(values.repository ?? ".")),
   );
 
   if (values.json === true) {

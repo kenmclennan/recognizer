@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { describingOver, InvalidRequest } from "../../src/index.js";
-import { DescribingWorld, ROOT } from "./describing-world.js";
+import {
+  DescriberRef,
+  InvalidRequest,
+  ReadDescribingSettingsUseCase,
+} from "../../src/index.js";
+import { AT, DescribingWorld } from "./describing-world.js";
 
 function run(world: DescribingWorld) {
   const { describer } = world.describer.locate();
 
-  return describingOver(world.ports).describingSettings(
-    describer ?? { describerRef: true, command: [], version: "" },
-    ROOT,
+  return new ReadDescribingSettingsUseCase(world.describer).read(
+    describer ?? new DescriberRef([], ""),
+    AT,
   );
 }
 
@@ -25,7 +29,7 @@ function messagesOf(action: () => unknown): string[] {
   return [];
 }
 
-describe("describingSettings", () => {
+describe("ReadDescribingSettingsUseCase", () => {
   it("refuses an unset placeholder and accepts a stored value for it", () => {
     const world = new DescribingWorld();
 

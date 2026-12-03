@@ -1,19 +1,19 @@
 import { join } from "node:path";
-import type {
-  CallResult,
-  DescribeRequest,
-  Describer,
-  DescriberRef,
-  DescribeSession,
-  DescribingSource,
-  LocatedDescriber,
-  RunningCall,
-  Say,
-} from "@recognizer/core";
 import {
-  describerInEffect,
+  type CallResult,
+  type DescribeRequest,
+  type Describer,
+  type DescriberRef,
+  type DescribeSession,
+  type DescribingSource,
+  LocatedDescriber,
   ManifestReaderService,
+  type ProbeResult,
+  type RepositoryRoot,
+  type RunningCall,
+  type Say,
   SensorCommand,
+  type SourceText,
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import { InputError } from "../../errors.js";
@@ -28,46 +28,42 @@ import { sinkIo } from "./sink-io.js";
 export class DescriberAdapter implements Describer {
   constructor(private readonly io: Io) {}
 
-  locate(root: string): LocatedDescriber {
-    const found = describerInEffect(manifestPorts(this.io));
-    let located: LocatedDescriber = { describer: null };
-
-    if (found !== null && "unreadable" in found) {
-      located = { describer: null, unreadable: found.unreadable };
-    } else if (found !== null) {
-      located = {
-        describer: {
-          describerRef: true,
-          command: found.command,
-          version: found.version,
-        },
-        install: found.install,
-      };
-    }
+  locate(root: RepositoryRoot): LocatedDescriber {
+    const ports = manifestPorts(this.io);
+    const registered = ports.registrations.entries().describer;
+    const located = LocatedDescriber.of(
+      registered?.command ?? null,
+      registered === null
+        ? null
+        : new ManifestReaderService(ports).readCommand(registered.manifest),
+    );
 
     new ResponsibilitiesAdapter(this.io).read(root);
 
     return located;
   }
 
-  probe(
-    program: string,
-    args: string[],
-    cwd: string,
-  ): { started: boolean; status: number | null } {
-    const { started, status } = this.io.run(program, args, { cwd });
+  probe(program: string, args: string[], cwd: RepositoryRoot): ProbeResult {
+    const { started, status } = this.io.run(program, args, {
+      cwd: cwd.value,
+    });
 
     return { started, status };
   }
 
-  describingSource(describer: DescriberRef, root: string): DescribingSource {
+  describingSource(
+    describer: DescriberRef,
+    root: RepositoryRoot,
+  ): DescribingSource {
     const config = new AppSettingsAdapter(this.io).load();
     const split = new SensorCommand(describer.command).splitAtRun();
     const manifest =
       split === null || split.prefix.length === 0
         ? null
         : new ManifestReaderService(manifestPorts(this.io)).readOf(
-            split.prefix.map((item) => item.split("{repository}").join(root)),
+            split.prefix.map((item) =>
+              item.split("{repository}").join(root.value),
+            ),
           );
 
     if (manifest !== null && !manifest.ok) {
@@ -81,11 +77,8 @@ export class DescriberAdapter implements Describer {
     };
   }
 
-  readSource(
-    root: string,
-    path: string,
-  ): { text: string; hash: string } | null {
-    return readSource(this.io, root, path);
+  readSource(root: RepositoryRoot, module: string): SourceText | null {
+    return readSource(this.io, root.value, module);
   }
 
   requestDocument(request: DescribeRequest): unknown {
@@ -100,8 +93,8 @@ export class DescriberAdapter implements Describer {
     };
   }
 
-  open(root: string, say: Say): DescribeSession {
-    return new Session(sinkIo(this.io, say), root);
+  open(root: RepositoryRoot, say: Say): DescribeSession {
+    return new Session(sinkIo(this.io, say), root.value);
   }
 }
 

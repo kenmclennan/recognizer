@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeRecorded } from "../../src/index.js";
+import { DescribeRecordedUseCase } from "../../src/index.js";
 import { DescribingWorld } from "./describing-world.js";
 
 const BY = "ken";
@@ -9,14 +9,14 @@ function recorded(world: DescribingWorld, ...ids: string[]) {
   const repository = world.repository(...ids);
 
   return (over: Parameters<DescribingWorld["request"]>[1] = {}) =>
-    describeRecorded(world.ports, {
+    new DescribeRecordedUseCase(world.ports).describe({
       ...world.request(repository, over),
       by: BY,
       invocation: INVOCATION,
     });
 }
 
-describe("describeRecorded", () => {
+describe("DescribeRecordedUseCase", () => {
   it("opens one record, rewrites it per entry and finishes it ok", async () => {
     const world = new DescribingWorld();
 

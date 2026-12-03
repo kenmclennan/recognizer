@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { findDescriberGaps } from "../src/application/describing/find-describer-gaps.js";
+import { FindDescriberGapsUseCase } from "../src/application/describing/find-describer-gaps/find-describer-gaps.use-case.js";
 import { findCommitGaps } from "../src/application/sensing/find-commit-gaps.js";
 import { findProgramGaps } from "../src/application/sensing/find-program-gaps.js";
 import { findReadinessGaps } from "../src/application/sensing/find-readiness-gaps.js";
 import {
   DetectedLanguages,
-  NO_DESCRIBER_REGISTERED,
+  NONE_REGISTERED,
   type PluginLimits,
+  RepositoryRoot,
   type SensorReport,
 } from "../src/index.js";
 import { createFakes, scanOver } from "./fakes/container.js";
@@ -294,8 +295,8 @@ describe("describer gaps", () => {
     describe = true,
     install: Record<string, string> = {},
   ) {
-    return findDescriberGaps(world.ports, {
-      root: "/work",
+    return new FindDescriberGapsUseCase(world.ports.describer).find({
+      root: RepositoryRoot.of("/work"),
       describe,
       located: world.fakes.describer.locate(),
       install,
@@ -313,7 +314,7 @@ describe("describer gaps", () => {
         line: "no describer is registered",
         needs: ["describe"],
         fix: {
-          text: NO_DESCRIBER_REGISTERED,
+          text: NONE_REGISTERED,
           command: null,
           cwd: "",
           env: {},

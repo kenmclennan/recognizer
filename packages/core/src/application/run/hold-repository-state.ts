@@ -1,5 +1,6 @@
 import type { ConfigRepository } from "../../domain/configuration/config.repository.js";
 import type { PolicyRepository } from "../../domain/configuration/policy.repository.js";
+import type { ResponsibilitiesRepository } from "../../domain/describing/responsibilities.repository.js";
 import { findingGroupKey } from "../../domain/finding-groups.js";
 import type {
   CommitResults,
@@ -70,11 +71,6 @@ import {
   DEFAULT_STRUCTURE_SETTINGS,
   type StructureSettings,
 } from "../../domain/structure-settings.js";
-import { readDescriptionLines } from "../describing/read-description-lines.js";
-import type {
-  ResponsibilitiesRepository,
-  ResponsibilityStatePorts,
-} from "../describing/read-responsibility-states.js";
 import { freshnessScope, sensorStale } from "../sensing/sensor-freshness.js";
 import type { CurrentTests } from "./ports/current-tests.js";
 import { workOutFreshness } from "./work-out-freshness.js";
@@ -95,7 +91,7 @@ export interface RepositoryStateDependencies {
   policy: PolicyRepository;
   baseline: BaselineRepository;
   responsibilities: ResponsibilitiesRepository;
-  describer: ResponsibilityStatePorts["describer"];
+  descriptions: { read(root: RepositoryRoot): DescriptionLines };
   currentTests: CurrentTests;
   clock: Clock;
 }
@@ -736,7 +732,7 @@ export class RepositoryStateHolder {
             );
 
       this.planInputs = [
-        this.deps.responsibilities.hash(this.root),
+        this.deps.responsibilities.digest(RepositoryRoot.of(this.root)).value,
         hashes,
       ].join(":");
     } catch {
@@ -753,7 +749,9 @@ export class RepositoryStateHolder {
       this.descriptionsKey = key;
 
       try {
-        this.descriptionLines = readDescriptionLines(this.deps, this.root);
+        this.descriptionLines = this.deps.descriptions.read(
+          RepositoryRoot.of(this.root),
+        );
       } catch {
         this.descriptionLines = { kind: "unread" };
       }

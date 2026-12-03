@@ -1,0 +1,6 @@
+import type { DescriptionLines } from "../../../domain/run/description-lines.js";
+import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
+
+export interface ReadDescriptionLines {
+  read(root: RepositoryRoot): DescriptionLines;
+}

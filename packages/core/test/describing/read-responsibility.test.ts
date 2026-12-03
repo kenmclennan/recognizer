@@ -1,27 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { readResponsibility } from "../../src/index.js";
-import { DescribingWorld, ROOT } from "./describing-world.js";
+import { ReadResponsibilityUseCase } from "../../src/index.js";
+import { AT, DescribingWorld, ROOT } from "./describing-world.js";
 
 function read(
   world: DescribingWorld,
   options: { describer?: boolean; files?: string[] } = {},
 ) {
-  return readResponsibility(world.ports, {
-    root: ROOT,
+  if (options.describer === false) {
+    world.describer.registered = false;
+  }
+
+  return new ReadResponsibilityUseCase(world.ports).read({
+    root: AT,
     repository: world.repository(...(options.files ?? ["a.py"])),
     id: "a.py",
-    describer:
-      options.describer === false
-        ? null
-        : {
-            describerRef: true,
-            command: world.describer.command,
-            version: world.describer.version,
-          },
   });
 }
 
-describe("readResponsibility", () => {
+describe("ReadResponsibilityUseCase", () => {
   it("is current when the line matches the source and the describer", () => {
     const world = new DescribingWorld();
 
@@ -48,7 +44,7 @@ describe("readResponsibility", () => {
     });
   });
 
-  it("is unchecked with the line when no describer is given", () => {
+  it("is unchecked with the line when no describer is registered", () => {
     const world = new DescribingWorld();
 
     world.line("a.py");

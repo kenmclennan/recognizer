@@ -1,6 +1,8 @@
 import {
   InvalidRequest,
+  type RepositoryRoot,
   Responsibilities,
+  ResponsibilitiesDigest,
   type ResponsibilitiesRepository,
   type Responsibility,
   type StampedResponsibilities,
@@ -25,31 +27,31 @@ export class FakeResponsibilitiesRepository
   writes = 0;
   textHash = "";
 
-  hash(): string {
-    return this.textHash;
+  digest(): ResponsibilitiesDigest {
+    return ResponsibilitiesDigest.of(this.textHash);
   }
 
-  read(root: string): Responsibilities {
-    const reason = this.invalid.get(root);
+  read(root: RepositoryRoot): Responsibilities {
+    const reason = this.invalid.get(root.value);
 
     if (reason !== undefined) {
       throw new InvalidRequest([reason]);
     }
 
-    const held = this.stored.get(root);
+    const held = this.stored.get(root.value);
 
     return held === undefined ? new Responsibilities() : copyOf(held);
   }
 
-  readWithTime(root: string): StampedResponsibilities {
+  readWithTime(root: RepositoryRoot): StampedResponsibilities {
     return {
       responsibilities: this.read(root),
-      modifiedAtMs: this.modified.get(root) ?? null,
+      modifiedAtMs: this.modified.get(root.value) ?? null,
     };
   }
 
-  write(root: string, responsibilities: Responsibilities): void {
+  write(root: RepositoryRoot, responsibilities: Responsibilities): void {
     this.writes += 1;
-    this.stored.set(root, copyOf(responsibilities));
+    this.stored.set(root.value, copyOf(responsibilities));
   }
 }

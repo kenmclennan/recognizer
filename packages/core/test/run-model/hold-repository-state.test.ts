@@ -6,6 +6,7 @@ import {
   NO_CHANGES,
   type Overlay,
   type PendingStart,
+  RepositoryRoot,
   type RepositoryState,
   RepositoryStateHolder,
   type RunReport,
@@ -566,7 +567,7 @@ describe("repository state holder", () => {
 
     const first = holder.current();
 
-    fakes.responsibilities.hash = () => {
+    fakes.responsibilities.digest = () => {
       throw new Error("unreadable");
     };
 
@@ -2608,7 +2609,7 @@ describe("repository state holder outcomes", () => {
       fakes: ReturnType<typeof createFakes>,
       sourceHash: string,
     ): void {
-      const held = fakes.responsibilities.read(ROOT);
+      const held = fakes.responsibilities.read(RepositoryRoot.of(ROOT));
 
       held.set("a.py", {
         line: "Places orders.",
@@ -2616,7 +2617,7 @@ describe("repository state holder outcomes", () => {
         describer: fakes.describer.command,
         version: fakes.describer.version,
       });
-      fakes.responsibilities.write(ROOT, held);
+      fakes.responsibilities.write(RepositoryRoot.of(ROOT), held);
     }
 
     it("descriptions are unread until the lines are read", () => {

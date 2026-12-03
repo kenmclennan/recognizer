@@ -1,4 +1,4 @@
-import { NO_DESCRIBER_REGISTERED } from "@recognizer/core";
+import { NONE_REGISTERED } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { run } from "../src/cli.js";
 import {
@@ -1442,7 +1442,7 @@ describe("recognizer scan: phases", () => {
     const { code, fake, err } = await scan(setup({ onPath: [] }), "--describe");
 
     expect(code).toBe(2);
-    expect(err).toBe(`${NO_DESCRIBER_REGISTERED}\n`);
+    expect(err).toBe(`${NONE_REGISTERED}\n`);
     expect(extractCalls(fake)).toEqual([]);
   });
 
@@ -1463,7 +1463,7 @@ describe("recognizer scan: phases", () => {
     );
 
     expect(code).toBe(2);
-    expect(err).toBe(`${NO_DESCRIBER_REGISTERED}\n`);
+    expect(err).toBe(`${NONE_REGISTERED}\n`);
     expect(
       fake.calls.filter(
         (call) =>

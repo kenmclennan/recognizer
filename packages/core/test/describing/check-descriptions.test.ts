@@ -1,21 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { checkDescriptions, InvalidRequest } from "../../src/index.js";
-import { DescribingWorld, ROOT } from "./describing-world.js";
+import { CheckDescriptionsUseCase, InvalidRequest } from "../../src/index.js";
+import { AT, DescribingWorld } from "./describing-world.js";
 
 function run(world: DescribingWorld, names: string[], ...ids: string[]) {
-  return checkDescriptions(world.ports, {
-    root: ROOT,
+  return new CheckDescriptionsUseCase(world.ports).check({
+    root: AT,
     repository: world.repository(...ids),
-    describer: {
-      describerRef: true,
-      command: world.describer.command,
-      version: world.describer.version,
-    },
+    describer: world.describerRef(),
     names,
   });
 }
 
-describe("checkDescriptions", () => {
+describe("CheckDescriptionsUseCase", () => {
   it("gives the rows and counts for current, out-of-date, missing and unreadable files", () => {
     const world = new DescribingWorld();
 
