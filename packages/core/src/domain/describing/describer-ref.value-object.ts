@@ -13,6 +13,13 @@ const RUN_PLACEHOLDERS = ["{repository}", "{module}", "{request}"];
 export type LineKindOf = "current" | "out-of-date" | "missing";
 
 export class DescriberRef {
+  static readonly RUN_WORDS: readonly string[] = [
+    "run",
+    "--model",
+    "{model}",
+    "{request}",
+  ];
+
   constructor(
     readonly command: readonly string[],
     readonly version: string,

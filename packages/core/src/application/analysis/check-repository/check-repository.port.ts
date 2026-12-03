@@ -8,13 +8,13 @@ import type {
 import type { Ranked } from "../../../domain/history/ranked.value-object.js";
 import type { PartlyChecked } from "../../../domain/plugins/partly-checked.value-object.js";
 import type { Repository } from "../../../domain/repository.js";
-import type { UnknownFiles } from "../../../domain/sensing/sensor-findings.value-object.js";
+import type { UnknownFiles } from "../../../domain/sensing/recorded-run.value-object.js";
 import type {
   NotMeasured,
   SensorResults,
   SensorStatus,
   UnmeasuredPartNote,
-} from "../../../domain/sensing/sensor-results.value-object.js";
+} from "../../../domain/sensing/sensor-results-tally.domain-service.js";
 import type { Say } from "../../../domain/shared/process.port.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 

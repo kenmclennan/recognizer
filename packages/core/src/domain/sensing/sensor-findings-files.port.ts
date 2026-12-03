@@ -3,7 +3,7 @@ import type { StoredOverlay } from "../analysis/findings.repository.js";
 import type { Repository } from "../repository.js";
 import type { Say } from "../shared/process.port.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
-import type { SensorFindings } from "./sensor-findings.value-object.js";
+import type { SensorFindings } from "./recorded-run.value-object.js";
 
 export type GatheredFindings =
   | {

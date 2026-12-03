@@ -9,9 +9,9 @@ import type { PolicyRule } from "../../../domain/analysis/policy-rule.value-obje
 import type { Overlay } from "../../../domain/analysis/reported-overlay.value-object.js";
 import type { Principle } from "../../../domain/principles.js";
 import type { Repository } from "../../../domain/repository.js";
-import type { RepositoryState } from "../../../domain/run/repository-state.value-object.js";
 import type { SensorRefusal } from "../../../domain/run/run-history.entity.js";
-import type { SensorFindingsHeader } from "../../../domain/sensing/sensor-findings.value-object.js";
+import type { RepositoryState } from "../../../domain/run/working-result.value-object.js";
+import type { SensorFindingsHeader } from "../../../domain/sensing/recorded-run.value-object.js";
 import type { SuiteStanding } from "../../../domain/sensing/suite-standing.value-object.js";
 
 export interface PluginResults {

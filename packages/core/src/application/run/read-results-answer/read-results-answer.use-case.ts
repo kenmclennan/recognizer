@@ -23,16 +23,16 @@ import type { BaselineRepository } from "../../../domain/history/baseline.reposi
 import type { Principle } from "../../../domain/principles.js";
 import type { Repository } from "../../../domain/repository.js";
 import { Estimate } from "../../../domain/run/estimate.value-object.js";
-import type { RepositoryState } from "../../../domain/run/repository-state.value-object.js";
 import {
   RunHistory,
   type SensorRefusal,
 } from "../../../domain/run/run-history.entity.js";
 import type { RunLogRepository } from "../../../domain/run/run-log.repository.js";
+import type { RepositoryState } from "../../../domain/run/working-result.value-object.js";
 import { WorkingResult } from "../../../domain/run/working-result.value-object.js";
 import { MeasuredFiles } from "../../../domain/sensing/measured-files.value-object.js";
+import type { SensorFindingsHeader } from "../../../domain/sensing/recorded-run.value-object.js";
 import type { SensorCatalog } from "../../../domain/sensing/sensor-catalog.port.js";
-import type { SensorFindingsHeader } from "../../../domain/sensing/sensor-findings.value-object.js";
 import {
   type SuiteStanding,
   SuiteStandings,

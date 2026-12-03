@@ -1,8 +1,8 @@
+import { DescribeSelection } from "../../../domain/describing/describe-selection.value-object.js";
 import type {
   DescribeFilesInput,
   DescribeOutcome,
-} from "../../../domain/describing/describe-files.value-object.js";
-import { DescribeSelection } from "../../../domain/describing/describe-selection.value-object.js";
+} from "../../../domain/describing/describer.port.js";
 import type { DescribingSettings } from "../../../domain/describing/describing-settings.value-object.js";
 import type { LocatedDescriber } from "../../../domain/describing/located-describer.value-object.js";
 import { SpendLimit } from "../../../domain/describing/spend-limit.value-object.js";
@@ -17,7 +17,7 @@ import {
 import type { ExtractResult } from "../../../domain/scanning/scanners.port.js";
 import type { Gap } from "../../../domain/sensing/gap.value-object.js";
 import { InstallLines } from "../../../domain/sensing/install-lines.value-object.js";
-import type { PlannedSensor } from "../../../domain/sensing/sensor-plan.value-object.js";
+import type { PlannedSensor } from "../../../domain/sensing/sensor-planner.domain-service.js";
 import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type { HeldLock } from "../../../domain/shared/scan-lock.port.js";
 import type { FlowContextService } from "../services/flow-context.service.js";

@@ -2,8 +2,8 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  DESCRIBER_RUN_WORDS,
   DescribePrices,
+  DescriberRef,
   type Manifest,
   Plugin,
   StoredSection,
@@ -130,10 +130,12 @@ describe("the committed registration", () => {
         { repository: "/r", commit: "c" },
         "/out",
         "req.json",
-        DESCRIBER_RUN_WORDS,
+        DescriberRef.RUN_WORDS,
       ),
     ).toEqual(["run", "--model", "haiku", "req.json"]);
-    expect(entity.noDefaultProblem("req.json", DESCRIBER_RUN_WORDS)).toBeNull();
+    expect(
+      entity.noDefaultProblem("req.json", DescriberRef.RUN_WORDS),
+    ).toBeNull();
 
     const values = StoredSection.of({ model: "sonnet" }).describerValues(
       real.settings,

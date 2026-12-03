@@ -57,6 +57,8 @@ export interface ScanRunFacts {
 
 export class ScanRun {
   static readonly VERSION = 5;
+  static readonly ACTIVE_POLL_MS = 250;
+  static readonly IDLE_POLL_MS = 1000;
 
   private constructor(readonly record: ScanRunRecord) {}
 

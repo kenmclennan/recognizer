@@ -1,10 +1,8 @@
 import { InvalidRequest } from "../../../domain/invalid-request.js";
 import type { SelectionFiles } from "../../../domain/sensing/selection-files.port.js";
-import type {
-  SensorPlan,
-  SensorPlanInput,
-} from "../../../domain/sensing/sensor-plan.value-object.js";
+import type { SensorPlan } from "../../../domain/sensing/sensor-planner.domain-service.js";
 import { SensorPlanner } from "../../../domain/sensing/sensor-planner.domain-service.js";
+import type { SensorPlanInput } from "../../../domain/sensing/sensors.port.js";
 import { SuiteSelection } from "../../../domain/sensing/suite-selection.specification.js";
 import type { PlanSensors } from "./plan-sensors.port.js";
 

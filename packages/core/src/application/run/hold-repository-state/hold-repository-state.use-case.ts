@@ -37,7 +37,6 @@ import {
   PublishedLimitRules,
   type PublishedLimits,
 } from "../../../domain/run/published-limits.value-object.js";
-import type { RepositoryState } from "../../../domain/run/repository-state.value-object.js";
 import { ResultFreshness } from "../../../domain/run/result-freshness.value-object.js";
 import {
   type ResultAt,
@@ -62,6 +61,7 @@ import {
   StructureRowStates,
 } from "../../../domain/run/structure-row-state.value-object.js";
 import { UnreadableFindings } from "../../../domain/run/unreadable-findings.value-object.js";
+import type { RepositoryState } from "../../../domain/run/working-result.value-object.js";
 import type { SensorCatalog } from "../../../domain/sensing/sensor-catalog.port.js";
 import { FreshnessScope } from "../../../domain/sensing/sensor-freshness.value-object.js";
 import {

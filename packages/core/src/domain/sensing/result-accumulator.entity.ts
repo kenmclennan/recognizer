@@ -6,11 +6,19 @@ import type {
 } from "../analysis/reported-overlay.value-object.js";
 import { InvalidEntity } from "../invalid-entity.js";
 import type { PluginEvent } from "../plugins/plugin-event.event.js";
-import type {
-  AccumulatedDocument,
-  ReportedFinding,
-} from "../run/accumulated-document.value-object.js";
 import type { RunScope } from "../shared/run-scope.value-object.js";
+
+export type ReportedFinding = Record<string, unknown> & { readonly id: string };
+
+export interface AccumulatedDocument {
+  readonly findings_version: 2;
+  readonly sensor: { readonly name: string; readonly version: string };
+  readonly commit: string;
+  readonly modified: boolean;
+  readonly settings: Record<string, unknown>;
+  readonly findings: readonly ReportedFinding[];
+  readonly [fact: string]: unknown;
+}
 
 export interface ResultAccumulatorInput {
   readonly name: string;

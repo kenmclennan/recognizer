@@ -1,6 +1,6 @@
-import type { RepositoryState } from "../../../domain/run/repository-state.value-object.js";
 import type { PendingStart } from "../../../domain/run/running-work.value-object.js";
 import type { StructureRowChanges } from "../../../domain/run/structure-row-state.value-object.js";
+import type { RepositoryState } from "../../../domain/run/working-result.value-object.js";
 
 export type StateListener = (state: RepositoryState) => void;
 

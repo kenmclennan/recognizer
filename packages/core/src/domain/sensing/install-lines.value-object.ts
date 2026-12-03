@@ -1,5 +1,5 @@
 import { SensorCommand } from "../plugins/sensor-command.value-object.js";
-import type { SensorSelection } from "./sensor-plan.value-object.js";
+import type { SensorSelection } from "./sensor-selector.domain-service.js";
 
 export interface LocatedInstall {
   readonly describer: { readonly command: readonly string[] } | null;

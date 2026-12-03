@@ -1,7 +1,7 @@
 import type { Repository } from "../../../domain/repository.js";
 import type { SensorCatalog } from "../../../domain/sensing/sensor-catalog.port.js";
 import type { SensorFindingsFiles } from "../../../domain/sensing/sensor-findings-files.port.js";
-import type { SensorResults } from "../../../domain/sensing/sensor-results.value-object.js";
+import type { SensorResults } from "../../../domain/sensing/sensor-results-tally.domain-service.js";
 import { SensorResultsTally } from "../../../domain/sensing/sensor-results-tally.domain-service.js";
 import type { Say } from "../../../domain/shared/process.port.js";
 import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";

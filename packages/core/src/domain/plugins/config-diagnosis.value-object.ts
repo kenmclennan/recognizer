@@ -3,7 +3,7 @@ import {
   type PublishedKeyValues,
 } from "../configuration/config-inspection.value-object.js";
 import { SensorsSection } from "../configuration/sensors-section.value-object.js";
-import { DESCRIBER_RUN_WORDS } from "../describing/describer-run-words.value-object.js";
+import { DescriberRef } from "../describing/describer-ref.value-object.js";
 import type {
   ConfigRegistration,
   RegisteredPlugins,
@@ -276,7 +276,7 @@ export class ConfigDiagnosis {
         subject: "describer",
         name: describer.name,
         program: describer.command[0] as string,
-        command: [...describer.command, ...DESCRIBER_RUN_WORDS],
+        command: [...describer.command, ...DescriberRef.RUN_WORDS],
         manifest: describer.manifest,
         settings: null,
         installLine: null,

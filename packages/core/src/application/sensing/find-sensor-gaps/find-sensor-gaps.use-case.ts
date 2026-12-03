@@ -2,11 +2,10 @@ import type { FindingsRepository } from "../../../domain/analysis/findings.repos
 import { Freshness } from "../../../domain/analysis/freshness.value-object.js";
 import type { SensorRow } from "../../../domain/run/scan-plan.value-object.js";
 import { FreshnessScope } from "../../../domain/sensing/sensor-freshness.value-object.js";
-import type { SensorGaps } from "../../../domain/sensing/sensor-gaps.value-object.js";
 import { PluginName } from "../../../domain/shared/plugin-name.value-object.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type { StructureRepository } from "../../../domain/structure-repository.js";
-import type { FindSensorGaps } from "./find-sensor-gaps.port.js";
+import type { FindSensorGaps, SensorGaps } from "./find-sensor-gaps.port.js";
 
 export interface FindSensorGapsPorts {
   structure: Pick<StructureRepository, "read">;

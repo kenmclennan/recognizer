@@ -1,5 +1,7 @@
-import type { FindDescriberGapsInput } from "../../../domain/describing/describe-files.value-object.js";
-import type { Describer } from "../../../domain/describing/describer.port.js";
+import type {
+  Describer,
+  FindDescriberGapsInput,
+} from "../../../domain/describing/describer.port.js";
 import { DescriberCheck } from "../../../domain/describing/describer-check.value-object.js";
 import {
   type DescriberRef,

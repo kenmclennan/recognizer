@@ -1,13 +1,38 @@
+import type { ConfigDocument } from "../configuration/config-document.entity.js";
+import type { InstalledRead } from "../plugins/installed-sensors.value-object.js";
 import { InstalledSensors } from "../plugins/installed-sensors.value-object.js";
 import { PluginProgram } from "../plugins/plugin-program.value-object.js";
 import { SensorCommand } from "../plugins/sensor-command.value-object.js";
+import type { PluginLimits } from "../shared/process.port.js";
+import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
 import type {
-  PlannedSensor,
-  SensorPlan,
-  SensorPlanRequest,
-} from "./sensor-plan.value-object.js";
+  SensorRequest,
+  SensorSelection,
+} from "./sensor-selector.domain-service.js";
 import type { SensorProgram } from "./sensors.port.js";
 import { SuiteSelection } from "./suite-selection.specification.js";
+
+export interface SensorPlanRequest {
+  readonly selection: SensorSelection;
+  readonly sense: null | "all" | SensorRequest[];
+  readonly config: ConfigDocument | null;
+  readonly suites: { readonly value: unknown } | undefined;
+  readonly modules: string | undefined;
+}
+
+export interface PlannedSensor {
+  readonly name: string;
+  readonly command: string[];
+  readonly runsTests: boolean;
+  readonly scoped: boolean;
+  readonly manifest?: string[];
+  readonly broken?: { reason: string };
+}
+
+export interface SensorPlan {
+  readonly selected: PlannedSensor[];
+  readonly chosen: Record<string, string[]>;
+}
 
 export class SensorPlanner {
   plan(input: SensorPlanRequest): SensorPlan {

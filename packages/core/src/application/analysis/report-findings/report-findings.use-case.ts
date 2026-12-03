@@ -2,7 +2,7 @@ import type { FindingsRepository } from "../../../domain/analysis/findings.repos
 import type { SensorsInEffect } from "../../../domain/analysis/sensors-in-effect.port.js";
 import { InvalidRequest } from "../../../domain/invalid-request.js";
 import { MeasuredFiles } from "../../../domain/sensing/measured-files.value-object.js";
-import type { SensorFindings } from "../../../domain/sensing/sensor-findings.value-object.js";
+import type { SensorFindings } from "../../../domain/sensing/recorded-run.value-object.js";
 import type { Clock } from "../../../domain/shared/clock.port.js";
 import type { Git } from "../../../domain/shared/git.port.js";
 import { PluginName } from "../../../domain/shared/plugin-name.value-object.js";

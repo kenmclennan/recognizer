@@ -1,5 +1,5 @@
 import type { DuplicationSettings } from "../../duplication-settings.js";
-import type { SensorFindings } from "../../sensing/sensor-findings.value-object.js";
+import type { SensorFindings } from "../../sensing/recorded-run.value-object.js";
 import type { StructureSettings } from "../../structure-settings.js";
 
 export class FindingsCarry {

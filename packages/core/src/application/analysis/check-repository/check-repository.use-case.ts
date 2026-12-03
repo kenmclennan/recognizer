@@ -17,7 +17,7 @@ import type { Repository } from "../../../domain/repository.js";
 import type {
   SensorResults,
   SensorStatus,
-} from "../../../domain/sensing/sensor-results.value-object.js";
+} from "../../../domain/sensing/sensor-results-tally.domain-service.js";
 import type { PluginName } from "../../../domain/shared/plugin-name.value-object.js";
 import type { Say } from "../../../domain/shared/process.port.js";
 import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";

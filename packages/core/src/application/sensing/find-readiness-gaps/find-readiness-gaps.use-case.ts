@@ -3,8 +3,10 @@ import {
   type Gap,
   OutsideFix,
 } from "../../../domain/sensing/gap.value-object.js";
-import type { ReadinessInput } from "../../../domain/sensing/sensor-gaps.value-object.js";
-import type { Sensors } from "../../../domain/sensing/sensors.port.js";
+import type {
+  ReadinessInput,
+  Sensors,
+} from "../../../domain/sensing/sensors.port.js";
 import type { FindReadinessGaps } from "./find-readiness-gaps.port.js";
 
 export class FindReadinessGapsUseCase implements FindReadinessGaps {

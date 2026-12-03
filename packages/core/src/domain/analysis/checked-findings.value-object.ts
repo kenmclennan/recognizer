@@ -1,7 +1,7 @@
 import { Baseline } from "../history/baseline.entity.js";
 import type { Identity } from "../history/baseline-entry.value-object.js";
 import { Candidate } from "../history/candidate.value-object.js";
-import type { SensorFindings } from "../sensing/sensor-findings.value-object.js";
+import type { SensorFindings } from "../sensing/recorded-run.value-object.js";
 import { PluginName } from "../shared/plugin-name.value-object.js";
 import type { Finding } from "./finding.entity.js";
 import { DuplicationRanking } from "./finding-text.value-object.js";

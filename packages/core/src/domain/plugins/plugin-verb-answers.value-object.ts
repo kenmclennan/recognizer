@@ -1,4 +1,4 @@
-import { DESCRIBER_RUN_WORDS } from "../describing/describer-run-words.value-object.js";
+import { DescriberRef } from "../describing/describer-ref.value-object.js";
 import type { DocumentValidators } from "./document-validators.port.js";
 import type { Plugin } from "./plugin.entity.js";
 import {
@@ -40,7 +40,7 @@ export class PluginVerbAnswers {
     request: string | undefined,
   ): VerbArguments {
     const check = new PluginCheck(name);
-    const noDefault = plugin.noDefaultProblem(request, DESCRIBER_RUN_WORDS);
+    const noDefault = plugin.noDefaultProblem(request, DescriberRef.RUN_WORDS);
 
     if (noDefault !== null) {
       return { ready: false, result: check.fail(noDefault) };
@@ -50,7 +50,7 @@ export class PluginVerbAnswers {
       target,
       outputFile,
       request,
-      DESCRIBER_RUN_WORDS,
+      DescriberRef.RUN_WORDS,
     );
 
     return args === null

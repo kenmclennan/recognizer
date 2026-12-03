@@ -1,5 +1,5 @@
 import type { RunEntry } from "../shared/run-entry.value-object.js";
-import type { PlannedSensor } from "./sensor-plan.value-object.js";
+import type { PlannedSensor } from "./sensor-planner.domain-service.js";
 
 export class BrokenSensor {
   constructor(

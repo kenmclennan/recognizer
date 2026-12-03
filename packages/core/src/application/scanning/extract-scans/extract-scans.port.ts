@@ -1,10 +1,8 @@
 import type {
-  ExtractOutcome,
-  ExtractScansInput,
-} from "../../../domain/scanning/extraction-request.value-object.js";
-import type {
   ExtractCall,
+  ExtractOutcome,
   ExtractResult,
+  ExtractScansInput,
 } from "../../../domain/scanning/scanners.port.js";
 
 export interface ExtractScans {

@@ -3,7 +3,7 @@ import {
   NO_COMMIT_FIX,
   OutsideFix,
 } from "../../../domain/sensing/gap.value-object.js";
-import type { CommitGapsInput } from "../../../domain/sensing/sensor-gaps.value-object.js";
+import type { CommitGapsInput } from "../../../domain/sensing/sensors.port.js";
 import type { FindCommitGaps } from "./find-commit-gaps.port.js";
 
 export class FindCommitGapsUseCase implements FindCommitGaps {

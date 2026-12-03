@@ -1,15 +1,40 @@
+import type { Coupling } from "../analysis/coupling-metrics.value-object.js";
 import { CouplingMetrics } from "../analysis/coupling-metrics.value-object.js";
 import type { StoredOverlay } from "../analysis/findings.repository.js";
 import { Freshness } from "../analysis/freshness.value-object.js";
 import type { Repository } from "../repository.js";
-import type { SensorFindings } from "./sensor-findings.value-object.js";
+import type { SensorFindings } from "./recorded-run.value-object.js";
 import type { StoredSensorResults } from "./sensor-findings-files.port.js";
-import type {
-  NotMeasured,
-  SensorResults,
-  SensorStatus,
-  UnmeasuredPartNote,
-} from "./sensor-results.value-object.js";
+
+export interface SensorStatus {
+  readonly name: string;
+  readonly status: "ran" | "failed" | "stale" | "missing";
+  readonly reason?: string;
+  readonly reported?: true;
+  readonly out_of_date?: number;
+  readonly measured?: false;
+}
+
+export interface NotMeasured {
+  readonly sensor: string;
+  readonly state: "missing" | "stale";
+}
+
+export interface UnmeasuredPartNote {
+  readonly sensor: string;
+  readonly part: string;
+  readonly reason: string;
+}
+
+export interface SensorResults {
+  readonly documents: SensorFindings[];
+  readonly sensors: SensorStatus[];
+  readonly notMeasured: NotMeasured[];
+  readonly unmeasuredParts: UnmeasuredPartNote[];
+  readonly measured: boolean;
+  readonly coupling: Coupling;
+  readonly hiddenKeys: Set<string>;
+}
 
 export interface SensorResultsFacts extends StoredSensorResults {
   readonly registered: readonly string[];
