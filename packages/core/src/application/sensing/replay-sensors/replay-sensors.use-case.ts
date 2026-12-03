@@ -1,9 +1,9 @@
 import type { ConfigRepository } from "../../../domain/configuration/config.repository.js";
 import { InvalidRequest } from "../../../domain/invalid-request.js";
-import type { PhaseRecorder } from "../../../domain/phase-recorder.js";
 import type { Repository } from "../../../domain/repository.js";
 import { EntryOutcome } from "../../../domain/run/entry-outcome.value-object.js";
-import type { ScanSink } from "../../../domain/scan-sink.js";
+import type { PhaseRecorder } from "../../../domain/run/phase-recorder.port.js";
+import type { ScanSink } from "../../../domain/run/scan-sink.port.js";
 import type { ScanStaging } from "../../../domain/sensing/scan-staging.port.js";
 import type { SensorCatalog } from "../../../domain/sensing/sensor-catalog.port.js";
 import type { SensorResults } from "../../../domain/sensing/sensor-results.value-object.js";

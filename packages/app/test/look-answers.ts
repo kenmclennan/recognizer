@@ -2,7 +2,7 @@ import {
   Estimate,
   type EstimateRequest,
   type ScanHistory,
-  ScanTicks,
+  TickSelection,
 } from "@recognizer/core";
 import {
   parseViewFile,
@@ -51,10 +51,9 @@ export function pageAnswers(
     switch (args.op) {
       case "scan.ticks":
         return {
-          ok: ScanTicks.afterTickChanges(
-            request.ticks as never,
+          ok: TickSelection.of(request.ticks as never).afterChanges(
             request.changes as never,
-          ),
+          ).ticks,
         };
       case "scan.estimate": {
         const history = recording.answers["scan.history"] as

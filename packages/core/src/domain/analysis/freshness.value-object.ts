@@ -1,5 +1,5 @@
 import type { Repository } from "../repository.js";
-import type { Measured } from "../scan-plan.js";
+import type { Measured } from "../run/scan-plan.value-object.js";
 import { MeasureKey } from "./measure-key.value-object.js";
 
 export type { Measured };

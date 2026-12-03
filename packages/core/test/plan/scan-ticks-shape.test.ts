@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ScanTicks } from "../../src/index.js";
+import { PluginName, type ScanTicks, TickSelection } from "../../src/index.js";
 
 function ticks(over: Partial<ScanTicks> = {}): ScanTicks {
   return {
@@ -18,29 +18,47 @@ describe("ScanTicks as plain data", () => {
     const original = ticks();
     const copy: ScanTicks = JSON.parse(JSON.stringify(original));
 
-    const result = ScanTicks.afterSuiteTick(copy, "crap", "unit", true, [
-      "unit",
-      "web",
-    ]);
+    const result = TickSelection.of(copy).afterChange({
+      kind: "suite",
+      sensor: "crap",
+      suite: "unit",
+      ticked: true,
+      suites: ["unit", "web"],
+    }).ticks;
 
     expect(result).toEqual(
-      ScanTicks.afterSuiteTick(original, "crap", "unit", true, ["unit", "web"]),
+      TickSelection.of(original).afterChange({
+        kind: "suite",
+        sensor: "crap",
+        suite: "unit",
+        ticked: true,
+        suites: ["unit", "web"],
+      }).ticks,
     );
-    expect(ScanTicks.sensorTickState(result, "crap", ["unit", "web"])).toBe(
-      "some",
-    );
+    expect(
+      TickSelection.of(result).tickState(PluginName.of("crap"), [
+        "unit",
+        "web",
+      ]),
+    ).toBe("some");
   });
 
   it("same_reference_results_are_kept", () => {
     const open = ticks({ folds: [] });
     const folded = ticks({ folds: ["crap"] });
 
-    expect(ScanTicks.afterPanelOpen(open)).toBe(open);
-    expect(ScanTicks.afterPanelOpen(folded)).not.toBe(folded);
-    expect(ScanTicks.afterPanelOpen(folded).folds).toEqual([]);
+    expect(TickSelection.of(open).afterChange({ kind: "open" }).ticks).toBe(
+      open,
+    );
+    expect(
+      TickSelection.of(folded).afterChange({ kind: "open" }).ticks,
+    ).not.toBe(folded);
+    expect(
+      TickSelection.of(folded).afterChange({ kind: "open" }).ticks.folds,
+    ).toEqual([]);
   });
 
-  it("emptySuites_is_the_old_constant", () => {
-    expect(ScanTicks.emptySuites).toEqual({ suites: {}, folds: [] });
+  it("empty_suites_is_the_old_constant", () => {
+    expect(TickSelection.EMPTY_SUITES).toEqual({ suites: {}, folds: [] });
   });
 });

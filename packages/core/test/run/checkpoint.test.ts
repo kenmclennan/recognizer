@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  alwaysReplaces,
+  Checkpoint,
   type CheckpointFacts,
-  checkpointReplaces,
-  isCheckpoint,
+  Replacement,
 } from "../../src/index.js";
 
 const complete = (measured: number): CheckpointFacts => ({
@@ -16,7 +15,7 @@ const stopped = (measured: number): CheckpointFacts => ({
   stopped: { measured },
 });
 
-describe("checkpointReplaces", () => {
+describe("a checkpoint replaces", () => {
   const rows: [string, CheckpointFacts | null, CheckpointFacts, boolean][] = [
     ["no existing output", null, partial(0), true],
     [
@@ -62,11 +61,11 @@ describe("checkpointReplaces", () => {
   ];
 
   it.each(rows)("%s", (_title, existing, incoming, expected) => {
-    expect(checkpointReplaces(existing, incoming)).toBe(expected);
+    expect(new Checkpoint(incoming).replaces(existing)).toBe(expected);
   });
 });
 
-describe("isCheckpoint", () => {
+describe("a checkpoint", () => {
   it.each<[string, CheckpointFacts, boolean]>([
     ["partial alone", partial(1), true],
     ["stopped alone", stopped(1), true],
@@ -74,17 +73,17 @@ describe("isCheckpoint", () => {
     ["counts alone", complete(1), false],
     ["an empty document", {}, false],
   ])("is decided for %s", (_title, document, expected) => {
-    expect(isCheckpoint(document)).toBe(expected);
+    expect(new Checkpoint(document).isCheckpoint()).toBe(expected);
   });
 });
 
-describe("alwaysReplaces", () => {
+describe("an unguarded replacement", () => {
   it.each<[string, CheckpointFacts | null, CheckpointFacts]>([
     ["no existing output", null, complete(1)],
     ["a stored complete 10 against an incoming 0", complete(10), complete(0)],
     ["a stored checkpoint", partial(5), complete(0)],
     ["an incoming empty document", complete(10), {}],
   ])("replaces for %s", (_title, existing, incoming) => {
-    expect(alwaysReplaces(existing, incoming)).toBe(true);
+    expect(Replacement.ALWAYS.allows(existing, incoming)).toBe(true);
   });
 });

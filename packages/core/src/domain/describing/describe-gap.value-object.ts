@@ -1,4 +1,4 @@
-import type { LineKind } from "../scan-plan.js";
+import type { LineKind } from "../run/scan-plan.value-object.js";
 
 export class DescribeGap {
   private constructor(

@@ -21,15 +21,15 @@ import { comparedSpan } from "../../domain/analysis/duplication/span.js";
 import { vocabularyOf } from "../../domain/analysis/duplication/vocabulary.js";
 import type { FindingsRepository } from "../../domain/analysis/findings.repository.js";
 import type { SourceFiles } from "../../domain/analysis/source-files.port.js";
+import {
+  type CachedUnit,
+  type CacheEntry,
+  UnitCache,
+} from "../../domain/analysis/unit-cache.value-object.js";
 import type { File } from "../../domain/file.js";
 import type { Repository } from "../../domain/repository.js";
 import type { Say } from "../../domain/shared/process.port.js";
 import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
-import {
-  type CachedUnit,
-  reusable,
-  type UnitCache,
-} from "../../domain/unit-cache.js";
 import type { Warning } from "../../domain/warning.js";
 import type { Parsers } from "./ports/parsing.js";
 
@@ -177,7 +177,7 @@ function collectUnits(
   parsers: Parsers,
   rules: readonly GrammarRule[],
   cache: UnitCache | null,
-  next: UnitCache,
+  next: Map<string, CacheEntry>,
   tally: Tally,
 ): Unit[] {
   const units: Unit[] = [];
@@ -191,10 +191,16 @@ function collectUnits(
 
     const hash = hashes.get(module.path);
     const ruleHash = ports.digest.sha1Prefix(JSON.stringify(rule));
-    const kept = cache?.[module.path];
+    const kept =
+      cache?.reusable(module, {
+        hash,
+        grammar: rule.name,
+        ruleHash,
+        settings,
+      }) ?? null;
 
-    if (cache !== null && reusable(kept, hash, rule.name, ruleHash, settings)) {
-      next[module.path] = kept;
+    if (kept !== null) {
+      next.set(module.path, kept);
       tally.reused += 1;
       units.push(...kept.units.map((one) => unitOf(module.path, one)));
 
@@ -229,14 +235,14 @@ function collectUnits(
     units.push(...found);
 
     if (cache !== null && hash !== undefined) {
-      next[module.path] = {
+      next.set(module.path, {
         hash,
         grammar: rule.name,
         rule_hash: ruleHash,
         min_lines: settings.min_lines,
         min_nodes: settings.min_nodes,
         units: found.map(cachedOf),
-      };
+      });
     }
   }
 
@@ -265,7 +271,7 @@ export function measureDuplication(
     }
   }
 
-  const next: UnitCache = {};
+  const next = new Map<string, CacheEntry>();
   const tally: Tally = { parsed: 0, reused: 0 };
   const hashes = repository.scannedHashes();
   const findings = repository.extractions.flatMap(({ language }) =>
@@ -290,7 +296,7 @@ export function measureDuplication(
   if (cache !== null) {
     const { problem } = ports.findings.writeUnitCache(
       RepositoryRoot.of(root),
-      next,
+      UnitCache.of(next),
     );
 
     if (problem !== null) {

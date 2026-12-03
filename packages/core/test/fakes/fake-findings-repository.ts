@@ -16,15 +16,14 @@ import type {
   StoredFindings,
   StoredOverlay,
   StructureOverlayInput,
-  UnitCache,
   UnitCacheRead,
   UnitCacheWrite,
 } from "../../src/index.js";
 import {
-  checkpointReplaces,
+  Checkpoint,
   FindingsFile,
-  isCheckpoint,
   PluginName,
+  UnitCache,
 } from "../../src/index.js";
 
 function overlayOf(
@@ -62,7 +61,7 @@ export class FakeFindingsRepository implements FindingsRepository {
     { document: SensorFindings; overlay: AccumulatedOverlay | null }
   >();
   readonly stamps = new Map<string, number | null>();
-  unitCache: UnitCache = {};
+  unitCache: UnitCache = UnitCache.empty();
 
   stamp(name: string, ms: number | null): void {
     this.stamps.set(name, ms);
@@ -247,7 +246,7 @@ export class FakeFindingsRepository implements FindingsRepository {
           : this.stored.get(name);
       const existing = held?.status === "read" ? held.document : null;
 
-      if (!checkpointReplaces(existing, staged.document)) {
+      if (!new Checkpoint(staged.document).replaces(existing)) {
         return "kept";
       }
     }
@@ -307,8 +306,8 @@ export class FakeFindingsRepository implements FindingsRepository {
     if (
       staged.document.sensor.name !== name ||
       staged.document.commit !== commit ||
-      !isCheckpoint(staged.document) ||
-      !checkpointReplaces(existing, staged.document)
+      !new Checkpoint(staged.document).isCheckpoint() ||
+      !new Checkpoint(staged.document).replaces(existing)
     ) {
       return "discarded";
     }

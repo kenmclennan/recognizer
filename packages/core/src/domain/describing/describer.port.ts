@@ -1,4 +1,4 @@
-import type { PluginProgress } from "../scan-event.js";
+import type { PluginProgress } from "../run/scan-event.event.js";
 import type { Say } from "../shared/process.port.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
 import type { Prices } from "./describe-prices.value-object.js";

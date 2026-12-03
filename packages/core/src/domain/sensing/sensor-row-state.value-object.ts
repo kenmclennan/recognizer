@@ -1,4 +1,4 @@
-import type { Measured } from "../scan-plan.js";
+import type { Measured } from "../run/scan-plan.value-object.js";
 import type { FreshnessScope } from "./sensor-freshness.value-object.js";
 
 export type SensorRowState = "ran" | "failed" | "off" | "stale" | "not run";

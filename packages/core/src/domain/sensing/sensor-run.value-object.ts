@@ -1,6 +1,6 @@
-import type { PhaseRecorder } from "../phase-recorder.js";
 import type { Repository } from "../repository.js";
-import type { ScanSink } from "../scan-sink.js";
+import type { PhaseRecorder } from "../run/phase-recorder.port.js";
+import type { ScanSink } from "../run/scan-sink.port.js";
 import type { ScopeFile } from "../sensor-request.js";
 import type { PluginLimits } from "../shared/process.port.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";

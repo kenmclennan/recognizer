@@ -1,4 +1,8 @@
-import { ScanTicks, type TickChange } from "@recognizer/core";
+import {
+  type ScanTicks,
+  type TickChange,
+  TickSelection,
+} from "@recognizer/core";
 import type { PlanRequest, ScanPlanView, ScanRunRecord } from "recognizer";
 import type { EstimateAnswer, EstimateRequest } from "./estimate-text";
 import type { ScanPlan } from "./scan-panel-model";
@@ -93,6 +97,6 @@ export const inertScan: ScanPort = {
     parts: [],
   }),
   changeTicks: async (ticks, changes) =>
-    ScanTicks.afterTickChanges(ticks, changes),
+    TickSelection.of(ticks).afterChanges(changes).ticks,
   onRun: () => () => {},
 };

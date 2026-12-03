@@ -1,4 +1,4 @@
-import type { DescribeProjection } from "../scan-event.js";
+import type { DescribeProjection } from "../run/scan-event.event.js";
 
 export const FIXED_INPUT_TOKENS = 900;
 export const OUTPUT_TOKENS_PER_MODULE = 80;

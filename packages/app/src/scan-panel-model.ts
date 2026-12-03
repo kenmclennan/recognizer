@@ -5,17 +5,20 @@ import {
   type DescriptionLines,
   type Diagnosis,
   type DocumentFreshness,
+  PluginName,
   type Repository,
   SuiteFold,
   type SuiteRunning,
+  TickSelection,
 } from "@recognizer/core";
-import type { PlanRequest, ScanPlanView } from "recognizer";
-import {
-  type Config,
-  type ScanIntent,
+import type {
+  Config,
+  PlanRequest,
+  ScanIntent,
+  ScanPlanView,
   ScanTicks,
-  type SuiteRef,
-  type TickState,
+  SuiteRef,
+  TickState,
 } from "recognizer";
 import {
   type EstimateAnswer,
@@ -583,9 +586,8 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
         row.state.kind !== "failed" &&
         sensorSettingsError === null
       ) {
-        const ticked = ScanTicks.sensorTickedSuites(
-          input.ticks,
-          row.key,
+        const ticked = TickSelection.of(input.ticks).tickedSuites(
+          PluginName.of(row.key),
           names,
         );
         const results = input.sensors.find(
@@ -614,7 +616,10 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
           freshness: input.freshness?.[row.key],
         });
         const summary = lookedFold(fold.summary);
-        const tick = ScanTicks.sensorTickState(input.ticks, row.key, names);
+        const tick = TickSelection.of(input.ticks).tickState(
+          PluginName.of(row.key),
+          names,
+        );
         const behind =
           row.state.kind === "out-of-date" && summary.tone === "ok";
 
@@ -630,9 +635,8 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
             suites: suiteFold
               .rows({
                 sensor: row.key,
-                ticked: ScanTicks.visibleSuiteTicks(
-                  input.ticks,
-                  row.key,
+                ticked: TickSelection.of(input.ticks).visibleSuites(
+                  PluginName.of(row.key),
                   names,
                 ),
                 locked,

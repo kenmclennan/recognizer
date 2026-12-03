@@ -1,6 +1,6 @@
 import type { Freshness } from "../analysis/freshness.value-object.js";
 import type { Repository } from "../repository.js";
-import type { Measured } from "../scan-plan.js";
+import type { Measured } from "../run/scan-plan.value-object.js";
 
 export type SensorFreshness =
   | { readonly kind: "never-run" }

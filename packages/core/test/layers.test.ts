@@ -568,8 +568,8 @@ describe("core layers", () => {
 
   it("a type read by one subdomain lives in its folder", () => {
     for (const file of [
-      "scan-plan.ts",
-      "scan-status.ts",
+      "run/scan-plan.value-object.ts",
+      "run/scan-status.value-object.ts",
       "sensor-request.ts",
       "run/scan-outcome.value-object.ts",
       "run/scan-request.value-object.ts",
@@ -578,7 +578,12 @@ describe("core layers", () => {
       expect(existsSync(join(domain, file)), file).toBe(true);
     }
 
-    for (const file of ["scan-outcome.ts", "scan-request.ts"]) {
+    for (const file of [
+      "scan-outcome.ts",
+      "scan-request.ts",
+      "scan-plan.ts",
+      "scan-status.ts",
+    ]) {
       expect(existsSync(join(domain, file)), file).toBe(false);
     }
   });

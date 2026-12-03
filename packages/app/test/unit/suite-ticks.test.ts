@@ -1,4 +1,10 @@
-import { ScanTicks, type SuiteResult, SuiteStandings } from "@recognizer/core";
+import {
+  PluginName,
+  type ScanTicks,
+  type SuiteResult,
+  SuiteStandings,
+  TickSelection,
+} from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { NO_CHANGES } from "../../src/footer-scan";
 import { NO_RUN, type PanelInput } from "../../src/scan-panel-model";
@@ -106,9 +112,14 @@ describe("suite ticks", () => {
   it("shows every suite unticked while its sensor is unticked", () => {
     const stale = ticks({ suites: { crap: entry(ALL) } });
 
-    expect(ScanTicks.visibleSuiteTicks(stale, "crap", ALL)).toEqual([]);
     expect(
-      ScanTicks.visibleSuiteTicks({ ...stale, armed: ["crap"] }, "crap", ALL),
+      TickSelection.of(stale).visibleSuites(PluginName.of("crap"), ALL),
+    ).toEqual([]);
+    expect(
+      TickSelection.of({ ...stale, armed: ["crap"] }).visibleSuites(
+        PluginName.of("crap"),
+        ALL,
+      ),
     ).toEqual(ALL);
 
     const model = panel({ ticks: stale });
@@ -122,16 +133,20 @@ describe("suite ticks", () => {
   });
 
   it("reads the sensor as some while only part of its suites are ticked", () => {
-    const next = ScanTicks.afterSuiteTick(
+    const next = TickSelection.of(
       ticks({ armed: ["crap"], suites: { crap: entry(ALL) } }),
-      "crap",
-      "unit",
-      false,
-      ALL,
-    );
+    ).afterChange({
+      kind: "suite",
+      sensor: "crap",
+      suite: "unit",
+      ticked: false,
+      suites: ALL,
+    }).ticks;
 
     expect(next.armed).toEqual(["crap"]);
-    expect(ScanTicks.sensorTickState(next, "crap", ALL)).toBe("some");
+    expect(TickSelection.of(next).tickState(PluginName.of("crap"), ALL)).toBe(
+      "some",
+    );
     expect(row(panel({ ticks: next }), "crap")?.tick).toBe("some");
   });
 });

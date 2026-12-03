@@ -1,4 +1,4 @@
-import type { ScanEvent } from "../../../domain/scan-event.js";
+import type { ScanEvent } from "../../../domain/run/scan-event.event.js";
 
 export class EventQueueService {
   private readonly items: ScanEvent[] = [];

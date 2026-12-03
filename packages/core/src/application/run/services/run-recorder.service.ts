@@ -1,10 +1,10 @@
+import { EntryOutcome } from "../../../domain/run/entry-outcome.value-object.js";
 import type {
   PhaseRecorder,
   RecordedPhase,
-} from "../../../domain/phase-recorder.js";
-import { EntryOutcome } from "../../../domain/run/entry-outcome.value-object.js";
+} from "../../../domain/run/phase-recorder.port.js";
 import type { RunLog } from "../../../domain/run/run-log.repository.js";
-import type { ScanSink } from "../../../domain/scan-sink.js";
+import type { ScanSink } from "../../../domain/run/scan-sink.port.js";
 import type {
   EventEntry,
   PhaseName,

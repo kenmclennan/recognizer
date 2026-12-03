@@ -1,4 +1,4 @@
-import { ScanIntent, type ScanPlanView } from "@recognizer/core";
+import { type ScanPlanView, TickSelection } from "@recognizer/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { collectFacts, FAKE_WORKER, here, webkit } from "../../src/look-page";
@@ -91,15 +91,15 @@ describe("the structure sensor as an ordinary row", () => {
 
   it("a ticked list names each sensor on its own", () => {
     expect(
-      ScanIntent.tickedPhases(ticksNaming(["structure"]), rows()).sense,
+      TickSelection.of(ticksNaming(["structure"])).phases(rows()).sense,
     ).toEqual(["structure"]);
     expect(
-      ScanIntent.tickedPhases(ticksNaming(["crap"]), rows()).sense,
+      TickSelection.of(ticksNaming(["crap"])).phases(rows()).sense,
     ).toEqual(["crap"]);
     expect(
-      ScanIntent.tickedPhases(ticksNaming(["structure", "crap"]), rows()).sense,
+      TickSelection.of(ticksNaming(["structure", "crap"])).phases(rows()).sense,
     ).toEqual(["structure", "crap"]);
-    expect(ScanIntent.tickedPhases(ticksNaming([]), rows()).sense).toEqual([]);
+    expect(TickSelection.of(ticksNaming([])).phases(rows()).sense).toEqual([]);
   });
 });
 

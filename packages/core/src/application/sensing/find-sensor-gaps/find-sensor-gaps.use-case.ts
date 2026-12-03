@@ -1,6 +1,6 @@
 import type { FindingsRepository } from "../../../domain/analysis/findings.repository.js";
 import { Freshness } from "../../../domain/analysis/freshness.value-object.js";
-import type { SensorRow } from "../../../domain/scan-plan.js";
+import type { SensorRow } from "../../../domain/run/scan-plan.value-object.js";
 import { FreshnessScope } from "../../../domain/sensing/sensor-freshness.value-object.js";
 import type { SensorGaps } from "../../../domain/sensing/sensor-gaps.value-object.js";
 import { PluginName } from "../../../domain/shared/plugin-name.value-object.js";

@@ -15,7 +15,7 @@ import type { ResponsibilitiesRepository } from "../../../domain/describing/resp
 import { InvalidRequest } from "../../../domain/invalid-request.js";
 import { Neighbours } from "../../../domain/neighbours.js";
 import { TimedEntry } from "../../../domain/run/run-record.value-object.js";
-import type { DescribeResult } from "../../../domain/scan-event.js";
+import type { DescribeResult } from "../../../domain/run/scan-event.event.js";
 import type { Clock } from "../../../domain/shared/clock.port.js";
 
 export interface DescribeModulesPorts {

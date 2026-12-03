@@ -1,8 +1,8 @@
-import type { ScanEvent } from "../scan-event.js";
-import type { ScanStatus } from "../scan-status.js";
 import type { PlanRequest, ScanPlanView } from "./plan-request.value-object.js";
+import type { ScanEvent } from "./scan-event.event.js";
 import type { ScanOutcome } from "./scan-outcome.value-object.js";
 import type { ScanRequest } from "./scan-request.value-object.js";
+import type { ScanStatus } from "./scan-status.value-object.js";
 
 export interface RunningScan {
   readonly events: AsyncIterable<ScanEvent>;

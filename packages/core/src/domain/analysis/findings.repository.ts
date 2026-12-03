@@ -1,16 +1,16 @@
-import type { AccumulatedDocument } from "../accumulated-document.js";
 import type { Finding } from "../finding.js";
 import type { AccumulatedOverlay, Overlay } from "../reported-overlay.js";
 import type { Repository } from "../repository.js";
-import type { Measured } from "../scan-plan.js";
+import type { AccumulatedDocument } from "../run/accumulated-document.value-object.js";
+import type { Measured } from "../run/scan-plan.value-object.js";
 import type { SensorFindings } from "../sensor-findings.js";
 import type { CommitId } from "../shared/commit-id.value-object.js";
 import type { PluginName } from "../shared/plugin-name.value-object.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
 import type { RunScope } from "../shared/run-scope.value-object.js";
-import type { UnitCache } from "../unit-cache.js";
 import type { DocumentCommit } from "./document-commit.value-object.js";
 import type { FindingsFile } from "./findings-file.value-object.js";
+import type { UnitCache } from "./unit-cache.value-object.js";
 
 export type StoredFindings =
   | { name: string; status: "read"; document: SensorFindings }

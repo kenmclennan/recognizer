@@ -1,11 +1,12 @@
-import { type Diagnosis, type RunView, SuiteStandings } from "@recognizer/core";
-import type { ScanRunRecord } from "recognizer";
 import {
-  Estimate,
-  type NamedRunRecord,
-  type ScanHistory,
-  ScanIntent,
-} from "recognizer";
+  type Diagnosis,
+  type PlanRow,
+  type RunView,
+  SuiteStandings,
+  TickSelection,
+} from "@recognizer/core";
+import type { ScanRunRecord } from "recognizer";
+import { Estimate, type NamedRunRecord, type ScanHistory } from "recognizer";
 import { describe, expect, it } from "vitest";
 import type { ScanState } from "../../src/footer-scan";
 import { NO_CHANGES } from "../../src/footer-scan";
@@ -1144,11 +1145,8 @@ describe("scanPanel ticks", () => {
   });
 });
 
-function phasesFor(
-  ticks: ScanTicks,
-  rows: Parameters<typeof ScanIntent.tickedPhases>[1],
-) {
-  const phases = ScanIntent.tickedPhases(ticks, rows);
+function phasesFor(ticks: ScanTicks, rows: PlanRow[]) {
+  const phases = TickSelection.of(ticks).phases(rows);
 
   return {
     plan: {

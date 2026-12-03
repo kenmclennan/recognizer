@@ -1,5 +1,5 @@
 import { type Gap, outside } from "../gap.js";
-import type { ScanSink } from "../scan-sink.js";
+import type { ScanSink } from "../run/scan-sink.port.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
 
 export interface DetectLanguagesInput {

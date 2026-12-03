@@ -1,7 +1,3 @@
-import type {
-  AccumulatedDocument,
-  ReportedFinding,
-} from "../accumulated-document.js";
 import { InvalidEntity } from "../invalid-entity.js";
 import { OverlayRules } from "../overlay-rules.js";
 import type { PluginEvent } from "../plugin-event.js";
@@ -9,6 +5,10 @@ import type {
   AccumulatedOverlay,
   DeclaredMetric,
 } from "../reported-overlay.js";
+import type {
+  AccumulatedDocument,
+  ReportedFinding,
+} from "../run/accumulated-document.value-object.js";
 import type { RunScope } from "../shared/run-scope.value-object.js";
 
 export interface ResultAccumulatorInput {
@@ -264,6 +264,21 @@ export class ResultAccumulator {
     };
     const unsettled = this.tail() || settled === null;
     const progress = this.progress();
+    const extra: Record<string, unknown> = {};
+
+    for (const key of FACT_KEYS) {
+      if (facts[key] !== undefined) {
+        extra[key] = facts[key];
+      }
+    }
+
+    if (unsettled && extra.stopped === undefined) {
+      extra.partial = {
+        measured: progress?.done ?? 0,
+        total: progress?.total ?? this.startTotal() ?? 0,
+      };
+    }
+
     const document: AccumulatedDocument = {
       findings_version: 2,
       sensor: { name: this.input.name, version: this.input.version },
@@ -273,20 +288,8 @@ export class ResultAccumulator {
       findings: [...this.findings.values()].sort((a, b) =>
         a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
       ),
+      ...extra,
     };
-
-    for (const key of FACT_KEYS) {
-      if (facts[key] !== undefined) {
-        document[key] = facts[key];
-      }
-    }
-
-    if (unsettled && document.stopped === undefined) {
-      document.partial = {
-        measured: progress?.done ?? 0,
-        total: progress?.total ?? this.startTotal() ?? 0,
-      };
-    }
 
     const values: AccumulatedOverlay["values"] = {};
 
@@ -317,9 +320,15 @@ export class ResultAccumulator {
         | { measured: number; total: number }
         | undefined;
 
-      document.partial = {
-        measured: counts?.measured ?? progress?.done ?? 0,
-        total: counts?.total ?? progress?.total ?? this.startTotal() ?? 0,
+      return {
+        ...rendered,
+        document: {
+          ...document,
+          partial: {
+            measured: counts?.measured ?? progress?.done ?? 0,
+            total: counts?.total ?? progress?.total ?? this.startTotal() ?? 0,
+          },
+        },
       };
     }
 

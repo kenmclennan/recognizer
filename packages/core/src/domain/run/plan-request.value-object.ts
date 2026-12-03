@@ -1,7 +1,7 @@
 import type { MissedModules } from "../missed-modules.js";
-import { type PlanRow, ScanIntent } from "../scan-plan.js";
-import type { ScanTicks } from "../scan-ticks.js";
 import { DESCRIBE_KEY } from "./result-state.value-object.js";
+import type { PlanRow, ScanIntent } from "./scan-plan.value-object.js";
+import { type ScanTicks, TickSelection } from "./scan-ticks.value-object.js";
 
 export type PlanMode = "bring" | "rescan";
 
@@ -90,7 +90,7 @@ export class ScanPlans {
     const { rows, facts, all } = this;
     const scopedNames = this.scopedNames();
     const { mode, ticks, scope, changed, added = [] } = request;
-    const phases = ScanIntent.tickedPhases(ticks, rows);
+    const phases = TickSelection.of(ticks).phases(rows);
     const order = scope ?? all;
     const seen = this.recorded();
 
@@ -102,7 +102,7 @@ export class ScanPlans {
         describeAll: true,
         sense: phases.sense,
         modules: scope !== null && any ? scope : null,
-        suites: ScanIntent.suitesForSense(phases.sense, phases.suites),
+        suites: phases.suitesFor(phases.sense),
       };
 
       return {
@@ -154,7 +154,7 @@ export class ScanPlans {
       describeAll: false,
       sense,
       modules: planModules,
-      suites: ScanIntent.suitesForSense(sense, phases.suites),
+      suites: phases.suitesFor(sense),
     };
     const anyGap = [...facts.gaps.values()].some((ids) => ids.length > 0);
 

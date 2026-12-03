@@ -30,11 +30,11 @@ import type {
 } from "../domain/run/plan-request.value-object.js";
 import type { RunLogRepository } from "../domain/run/run-log.repository.js";
 import type { RunningScan, Scan } from "../domain/run/scan.port.js";
+import type { ScanEvent } from "../domain/run/scan-event.event.js";
 import type { ScanOutcome } from "../domain/run/scan-outcome.value-object.js";
+import type { SensorRow } from "../domain/run/scan-plan.value-object.js";
 import type { ScanRequest } from "../domain/run/scan-request.value-object.js";
 import type { LiveRowFacts } from "../domain/run/settled-missed-modules.value-object.js";
-import type { ScanEvent } from "../domain/scan-event.js";
-import type { SensorRow } from "../domain/scan-plan.js";
 import type {
   ScannerQueries,
   Scanners,

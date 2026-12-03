@@ -3,9 +3,9 @@ import type {
   PhaseName,
   RunEntry,
   RunPhase,
-} from "./shared/run-entry.value-object.js";
+} from "../shared/run-entry.value-object.js";
 
-export type RecordedPhase = RunPhase & { phase: PhaseName };
+export type RecordedPhase = RunPhase & { readonly phase: PhaseName };
 
 export interface PhaseRecorder {
   start(phase: PhaseName): RecordedPhase;

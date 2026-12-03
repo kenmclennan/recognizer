@@ -1,7 +1,10 @@
-import type { PhaseRecorder } from "../phase-recorder.js";
 import type { Repository } from "../repository.js";
-import type { DescribeProjection, PluginProgress } from "../scan-event.js";
-import type { ScanSink } from "../scan-sink.js";
+import type { PhaseRecorder } from "../run/phase-recorder.port.js";
+import type {
+  DescribeProjection,
+  PluginProgress,
+} from "../run/scan-event.event.js";
+import type { ScanSink } from "../run/scan-sink.port.js";
 import type { Say } from "../shared/process.port.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
 import type { RunEntry } from "../shared/run-entry.value-object.js";

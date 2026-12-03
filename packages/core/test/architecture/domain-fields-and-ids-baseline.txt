@@ -1,9 +1,3 @@
-packages/core/src/domain/accumulated-document.ts: AccumulatedDocument.commit is not readonly
-packages/core/src/domain/accumulated-document.ts: AccumulatedDocument.findings is not readonly
-packages/core/src/domain/accumulated-document.ts: AccumulatedDocument.findings_version is not readonly
-packages/core/src/domain/accumulated-document.ts: AccumulatedDocument.modified is not readonly
-packages/core/src/domain/accumulated-document.ts: AccumulatedDocument.sensor is not readonly
-packages/core/src/domain/accumulated-document.ts: AccumulatedDocument.settings is not readonly
 packages/core/src/domain/analysis/duplication/findings.ts: Unit.endIndex is not readonly
 packages/core/src/domain/analysis/duplication/findings.ts: Unit.endLine is not readonly
 packages/core/src/domain/analysis/duplication/findings.ts: Unit.file is not readonly
@@ -260,57 +254,6 @@ packages/core/src/domain/repository.ts: file(path: string)
 packages/core/src/domain/repository.ts: filesAt(path: string)
 packages/core/src/domain/repository.ts: folder(path: string)
 packages/core/src/domain/repository.ts: hasFile(path: string)
-packages/core/src/domain/scan-event.ts: DescribeProjection.cost_usd is not readonly
-packages/core/src/domain/scan-event.ts: DescribeProjection.input_tokens is not readonly
-packages/core/src/domain/scan-event.ts: DescribeProjection.model is not readonly
-packages/core/src/domain/scan-event.ts: DescribeProjection.modules is not readonly
-packages/core/src/domain/scan-event.ts: DescribeProjection.output_tokens is not readonly
-packages/core/src/domain/scan-event.ts: DescribeResult.current is not readonly
-packages/core/src/domain/scan-event.ts: DescribeResult.described is not readonly
-packages/core/src/domain/scan-event.ts: DescribeResult.failed is not readonly
-packages/core/src/domain/scan-event.ts: DescribeResult.pruned is not readonly
-packages/core/src/domain/scan-event.ts: DescribeResult.stopped is not readonly
-packages/core/src/domain/scan-event.ts: DescribeStop.cause is not readonly
-packages/core/src/domain/scan-event.ts: DescribeStop.described is not readonly
-packages/core/src/domain/scan-event.ts: DescribeStop.module is not readonly
-packages/core/src/domain/scan-event.ts: DescribeStop.not_described is not readonly
-packages/core/src/domain/scan-event.ts: DescribeStop.reason is not readonly
-packages/core/src/domain/scan-event.ts: DescribeStop.threshold is not readonly
-packages/core/src/domain/scan-event.ts: SummaryPhase.entries is not readonly
-packages/core/src/domain/scan-event.ts: SummaryPhase.phase is not readonly
-packages/core/src/domain/scan-plan.ts: Measured.inputs is not readonly
-packages/core/src/domain/scan-plan.ts: Measured.tests is not readonly
-packages/core/src/domain/scan-plan.ts: ScanIntent.describe is not readonly
-packages/core/src/domain/scan-plan.ts: ScanIntent.describeAll is not readonly
-packages/core/src/domain/scan-plan.ts: ScanIntent.modules is not readonly
-packages/core/src/domain/scan-plan.ts: ScanIntent.sense is not readonly
-packages/core/src/domain/scan-plan.ts: ScanIntent.suites is not readonly
-packages/core/src/domain/scan-plan.ts: SensorRow.display is not readonly
-packages/core/src/domain/scan-plan.ts: SensorRow.name is not readonly
-packages/core/src/domain/scan-plan.ts: SensorRow.registered is not readonly
-packages/core/src/domain/scan-plan.ts: SensorRow.runsTests is not readonly
-packages/core/src/domain/scan-plan.ts: SensorRow.scoped is not readonly
-packages/core/src/domain/scan-plan.ts: SensorRow.suites is not readonly
-packages/core/src/domain/scan-plan.ts: SuiteRef.language is not readonly
-packages/core/src/domain/scan-plan.ts: SuiteRef.name is not readonly
-packages/core/src/domain/scan-sink.ts: ScanSink.say is not readonly
-packages/core/src/domain/scan-ticks.ts: ScanTicks.armed is not readonly
-packages/core/src/domain/scan-ticks.ts: ScanTicks.describe is not readonly
-packages/core/src/domain/scan-ticks.ts: ScanTicks.folds is not readonly
-packages/core/src/domain/scan-ticks.ts: ScanTicks.onlyView is not readonly
-packages/core/src/domain/scan-ticks.ts: ScanTicks.suites is not readonly
-packages/core/src/domain/scan-ticks.ts: ScanTicks.ticked is not readonly
-packages/core/src/domain/scan-ticks.ts: SuiteTickEntry.known is not readonly
-packages/core/src/domain/scan-ticks.ts: SuiteTickEntry.ticked is not readonly
-packages/core/src/domain/scan-ticks.ts: afterFoldToggle(sensor: string)
-packages/core/src/domain/scan-ticks.ts: afterSensorTick(sensor: string)
-packages/core/src/domain/scan-ticks.ts: afterSuiteTick(sensor: string)
-packages/core/src/domain/scan-ticks.ts: sensorTickState(sensor: string)
-packages/core/src/domain/scan-ticks.ts: sensorTickedSuites(sensor: string)
-packages/core/src/domain/scan-ticks.ts: suiteIsTicked(sensor: string)
-packages/core/src/domain/scan-ticks.ts: tickedSuites(sensor: string)
-packages/core/src/domain/scan-ticks.ts: visibleSuiteTicks(sensor: string)
-packages/core/src/domain/scan-ticks.ts: withSuites(sensor: string)
 packages/core/src/domain/sensor-request.ts: ScopeFile.file is not readonly
 packages/core/src/domain/sensor-request.ts: ScopeFile.names is not readonly
 packages/core/src/domain/sensor-request.ts: SensorRequest.name is not readonly
@@ -328,16 +271,3 @@ packages/core/src/domain/structure-settings.ts: StructureSettings.warnings is no
 packages/core/src/domain/unchecked-kinds.ts: LanguageUnchecked.display is not readonly
 packages/core/src/domain/unchecked-kinds.ts: LanguageUnchecked.language is not readonly
 packages/core/src/domain/unchecked-kinds.ts: LanguageUnchecked.unchecked is not readonly
-packages/core/src/domain/unit-cache.ts: CacheEntry.grammar is not readonly
-packages/core/src/domain/unit-cache.ts: CacheEntry.hash is not readonly
-packages/core/src/domain/unit-cache.ts: CacheEntry.min_lines is not readonly
-packages/core/src/domain/unit-cache.ts: CacheEntry.min_nodes is not readonly
-packages/core/src/domain/unit-cache.ts: CacheEntry.rule_hash is not readonly
-packages/core/src/domain/unit-cache.ts: CacheEntry.units is not readonly
-packages/core/src/domain/unit-cache.ts: CachedUnit.endIndex is not readonly
-packages/core/src/domain/unit-cache.ts: CachedUnit.endLine is not readonly
-packages/core/src/domain/unit-cache.ts: CachedUnit.fingerprints is not readonly
-packages/core/src/domain/unit-cache.ts: CachedUnit.floorLines is not readonly
-packages/core/src/domain/unit-cache.ts: CachedUnit.qualified is not readonly
-packages/core/src/domain/unit-cache.ts: CachedUnit.startIndex is not readonly
-packages/core/src/domain/unit-cache.ts: CachedUnit.startLine is not readonly
