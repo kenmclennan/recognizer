@@ -92,7 +92,6 @@ packages/cli/src/serve/history-ops.ts: new ForgeAdapter
 packages/cli/src/serve/history-ops.ts: new GitAdapter
 packages/cli/src/serve/history-ops.ts: new RecordedScansAdapter
 packages/cli/src/serve/history-ops.ts: new RepositoryFilesAdapter
-packages/cli/src/serve/history-ops.ts: new WorkTreeAdapter (?? fallback)
 packages/cli/src/serve/inputs-ops.ts: new BaselineAdapter
 packages/cli/src/serve/inputs-ops.ts: new ConfigAdapter
 packages/cli/src/serve/inputs-ops.ts: new PolicyAdapter

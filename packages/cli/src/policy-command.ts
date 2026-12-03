@@ -2,7 +2,10 @@ import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { KeySchemas, POLICY_KEYS, RepositoryRoot } from "@recognizer/core";
 import type { Io } from "./cli.js";
-import { ConfigurationComposition } from "./configuration-composition.js";
+import {
+  ConfigurationComposition,
+  UnavailableSetupScan,
+} from "./configuration-composition.js";
 import { asInputError, InputError } from "./errors.js";
 import {
   type KeyedCommand,
@@ -29,9 +32,13 @@ function rootOf(repository: string | undefined): string {
 }
 
 function runMigrate(values: { repository?: string }, io: Io): number {
-  const outcome = new ConfigurationComposition(io).useCases().migratePolicy({
-    root: RepositoryRoot.of(rootOf(values.repository)),
-  });
+  const outcome = new ConfigurationComposition(io, {
+    scan: new UnavailableSetupScan(),
+  })
+    .useCases()
+    .migratePolicy({
+      root: RepositoryRoot.of(rootOf(values.repository)),
+    });
 
   if (outcome.status === "missing") {
     io.stderr(`recognizer policy: ${outcome.reason}\n`);
@@ -70,11 +77,13 @@ function runAddForbid(
   }
 
   const outcome = asInputError(() =>
-    new ConfigurationComposition(io).useCases().addForbid({
-      root: RepositoryRoot.of(rootOf(values.repository)),
-      from,
-      to,
-    }),
+    new ConfigurationComposition(io, { scan: new UnavailableSetupScan() })
+      .useCases()
+      .addForbid({
+        root: RepositoryRoot.of(rootOf(values.repository)),
+        from,
+        to,
+      }),
   );
 
   if (outcome.status === "invalid-yaml") {

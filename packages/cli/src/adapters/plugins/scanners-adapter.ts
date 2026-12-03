@@ -105,7 +105,7 @@ export interface ExtractInput {
   commit: string | null;
   modified: boolean | null;
   limits: ReturnType<typeof createPluginLimits>;
-  onEvent?: (name: string, event: PluginEvent) => void;
+  onEvent: (name: string, event: PluginEvent) => void;
 }
 
 interface Prepared {

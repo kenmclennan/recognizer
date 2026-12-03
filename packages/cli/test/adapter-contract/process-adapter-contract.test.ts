@@ -2,7 +2,7 @@ import type { ProcessControl } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { ProcessAdapter } from "../../src/adapters/plugins/process-adapter.js";
 import { nodeIo } from "../../src/cli.js";
-import { StopScope } from "../../src/stop-scope.js";
+import { StopScope, UnrefTimers } from "../../src/stop-scope.js";
 import { FakeProcess } from "../support/index.js";
 
 function suite(
@@ -42,7 +42,7 @@ suite("Process contract (fake)", () => {
 });
 
 suite("Process contract (real adapter)", () => {
-  const scope = new StopScope();
+  const scope = new StopScope(false, new UnrefTimers().after);
 
   return {
     process: new ProcessAdapter(nodeIo(scope), () => []),

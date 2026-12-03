@@ -1,7 +1,8 @@
 import type { Io } from "../../src/cli.js";
 import { errorText } from "../../src/errors.js";
-import { HistoryOps } from "../../src/serve/history-ops.js";
+import type { HistoryOps } from "../../src/serve/history-ops.js";
 import { quiet } from "../../src/serve/quiet.js";
+import { DiskHistoryOps } from "./disk-history-ops.js";
 
 export const historyIo: { current: Io | null } = { current: null };
 
@@ -13,7 +14,7 @@ export class InProcessHistoryChannel {
       throw new Error("no history io is installed");
     }
 
-    this.ops ??= new HistoryOps(quiet(historyIo.current));
+    this.ops ??= new DiskHistoryOps(quiet(historyIo.current));
 
     try {
       return await this.ops.run(op, args);

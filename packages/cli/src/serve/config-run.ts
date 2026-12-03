@@ -5,7 +5,10 @@ import {
   RepositoryRoot,
 } from "@recognizer/core";
 import type { Io } from "../cli.js";
-import { ConfigurationComposition } from "../configuration-composition.js";
+import {
+  ConfigurationComposition,
+  UnavailableSetupScan,
+} from "../configuration-composition.js";
 import { ArgsError, text } from "./wire.js";
 
 const OPS = ["set", "unset", "add-section"];
@@ -37,7 +40,11 @@ function editsOf(args: Record<string, unknown>): ConfigEdit[] {
 }
 
 export function configKeys(io: Io): unknown {
-  const read = new ConfigurationComposition(io).useCases().readKeySchema();
+  const read = new ConfigurationComposition(io, {
+    scan: new UnavailableSetupScan(),
+  })
+    .useCases()
+    .readKeySchema();
 
   return read.status === "ok"
     ? { status: "ok", schema: read.schema }
@@ -58,11 +65,15 @@ export function configWrite(io: Io, args: Record<string, unknown>): unknown {
   }
 
   try {
-    return new ConfigurationComposition(io).useCases().writeConfigEdits({
-      root: RepositoryRoot.of(root),
-      edits,
-      baseHash: args.baseHash,
-    });
+    return new ConfigurationComposition(io, {
+      scan: new UnavailableSetupScan(),
+    })
+      .useCases()
+      .writeConfigEdits({
+        root: RepositoryRoot.of(root),
+        edits,
+        baseHash: args.baseHash,
+      });
   } catch (error) {
     if (error instanceof InvalidRequest) {
       return {

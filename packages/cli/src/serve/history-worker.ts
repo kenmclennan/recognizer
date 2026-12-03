@@ -1,11 +1,15 @@
 import { parentPort } from "node:worker_threads";
 import { nodeIo } from "../cli.js";
+import { CompositionRoot } from "../composition-root.js";
 import { errorText } from "../errors.js";
 import { processScope } from "../stop-scope.js";
 import { HistoryOps } from "./history-ops.js";
 import { quiet } from "./quiet.js";
 
-const ops = new HistoryOps(quiet(nodeIo(processScope)));
+const ops = new HistoryOps(
+  quiet(nodeIo(processScope)),
+  new CompositionRoot().historyReads(),
+);
 
 parentPort?.on(
   "message",

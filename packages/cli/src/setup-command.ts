@@ -22,7 +22,10 @@ import { RunLogAdapter } from "./adapters/filesystem/run-log-adapter.js";
 import { ScanDocumentsAdapter } from "./adapters/filesystem/scan-documents-adapter.js";
 import { installedScanners } from "./adapters/plugins/installed-scanners.js";
 import { type Io, onStop } from "./cli.js";
-import { ConfigurationComposition } from "./configuration-composition.js";
+import {
+  ConfigurationComposition,
+  UnavailableSetupScan,
+} from "./configuration-composition.js";
 import { detectLanguages } from "./detect.js";
 import { InputError } from "./errors.js";
 import { askedBy } from "./run-log.js";
@@ -159,7 +162,9 @@ export async function runApply(
   const { stop, release } = stopFor();
 
   try {
-    const outcome = await new ConfigurationComposition(io)
+    const outcome = await new ConfigurationComposition(io, {
+      scan: new UnavailableSetupScan(),
+    })
       .useCases()
       .applySetup({
         root: RepositoryRoot.of(root),
@@ -204,12 +209,16 @@ export async function runTry(
   const { stop, release } = stopFor();
 
   try {
-    const outcome = await new ConfigurationComposition(io).useCases().trySetup({
-      root: RepositoryRoot.of(root),
-      changes,
-      stop,
-      onEvent: emit,
-    });
+    const outcome = await new ConfigurationComposition(io, {
+      scan: new UnavailableSetupScan(),
+    })
+      .useCases()
+      .trySetup({
+        root: RepositoryRoot.of(root),
+        changes,
+        stop,
+        onEvent: emit,
+      });
 
     if (outcome.status === "refused") {
       throw new InputError([outcome.reason.trimEnd()]);
@@ -240,7 +249,9 @@ export async function runSetup(argv: string[], io: Io): Promise<number> {
   }
 
   const root = resolve(given ?? ".");
-  const configuration = new ConfigurationComposition(io).useCases();
+  const configuration = new ConfigurationComposition(io, {
+    scan: new UnavailableSetupScan(),
+  }).useCases();
   const scanOf = (file: string | undefined) =>
     file === undefined ? {} : { scan: readScan(io, file) };
 

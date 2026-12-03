@@ -8,7 +8,10 @@ import {
   RepositoryRoot,
 } from "@recognizer/core";
 import type { Io } from "./cli.js";
-import { ConfigurationComposition } from "./configuration-composition.js";
+import {
+  ConfigurationComposition,
+  UnavailableSetupScan,
+} from "./configuration-composition.js";
 import { asInputError, InputError } from "./errors.js";
 
 export interface KeyedCommand {
@@ -88,7 +91,11 @@ function printSchema(
     throw new InputError(command.usage);
   }
 
-  const read = new ConfigurationComposition(io).useCases().readKeySchema();
+  const read = new ConfigurationComposition(io, {
+    scan: new UnavailableSetupScan(),
+  })
+    .useCases()
+    .readKeySchema();
 
   if (read.status === "not-answering") {
     for (const line of read.lines) {
@@ -153,13 +160,15 @@ export function runKeyed(
   }
 
   const outcome = asInputError(() =>
-    new ConfigurationComposition(io).useCases().editKey({
-      subject: command.noun,
-      root: RepositoryRoot.of(resolve(values.repository ?? ".")),
-      verb,
-      key: first ?? "",
-      ...(second === undefined ? {} : { value: second }),
-    }),
+    new ConfigurationComposition(io, { scan: new UnavailableSetupScan() })
+      .useCases()
+      .editKey({
+        subject: command.noun,
+        root: RepositoryRoot.of(resolve(values.repository ?? ".")),
+        verb,
+        key: first ?? "",
+        ...(second === undefined ? {} : { value: second }),
+      }),
   );
 
   return printOutcome(command, io, verb, outcome);

@@ -6,6 +6,10 @@ import type {
 } from "@recognizer/core";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import { FakeScratch } from "../../../core/test/fakes/fake-scratch.js";
+import {
+  type HistoryCalls,
+  HistoryChannel,
+} from "../../src/serve/history-channel.js";
 import { Service, type ServiceOptions } from "../../src/serve/service.js";
 import type { Polls } from "../../src/serve/watch.js";
 import { FakeIo, type FakeIoOptions } from "./fake-io.js";
@@ -16,7 +20,7 @@ export type Line = Record<string, any>;
 
 export interface ServeRootOptions extends FakeIoOptions {
   polls?: Polls;
-  history?: ServiceOptions["history"];
+  history?: (op: string, args: Record<string, unknown>) => Promise<unknown>;
   repositories?: FakeRepositories;
   adapters?: {
     git?: Git;
@@ -46,6 +50,27 @@ const REAL_YIELD_MS = 5;
 const REAL_CEILING_MS = 30_000;
 
 export const SENT_SIGNALS: string[] = [];
+
+class OverriddenHistory implements HistoryCalls {
+  private readonly channel = new HistoryChannel();
+
+  constructor(
+    private readonly own: (
+      op: string,
+      args: Record<string, unknown>,
+    ) => Promise<unknown>,
+  ) {}
+
+  async call(op: string, args: Record<string, unknown>): Promise<unknown> {
+    const answer = await this.own(op, args);
+
+    return answer === undefined ? this.channel.call(op, args) : answer;
+  }
+
+  close(): Promise<void> {
+    return this.channel.close();
+  }
+}
 
 export function inertSignals(
   sent: string[],
@@ -82,7 +107,10 @@ export function serveRoot(options: ServeRootOptions = {}): ServeRoot {
     base: () => io,
     scoped: (scope) => io.withScope(scope),
     polls: options.polls,
-    history: options.history,
+    history:
+      options.history === undefined
+        ? new HistoryChannel()
+        : new OverriddenHistory(options.history),
     signals: options.signals ?? inertSignals(SENT_SIGNALS),
     backstopMs: options.backstopMs,
     adapters: {
