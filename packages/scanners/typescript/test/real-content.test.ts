@@ -118,7 +118,6 @@ describe("scanning check/", () => {
       "node:url",
       "node:util",
       "node:worker_threads",
-      "web-tree-sitter",
       "yaml",
     ]);
     expect(

@@ -60,9 +60,6 @@ packages/cli/src/scan-container.ts: new DescriberAdapter
 packages/cli/src/scan-container.ts: new DigestAdapter
 packages/cli/src/scan-container.ts: new FindingsAdapter
 packages/cli/src/scan-container.ts: new GitAdapter
-packages/cli/src/scan-container.ts: new GrammarRulesAdapter
-packages/cli/src/scan-container.ts: new GrammarRulesAdapter
-packages/cli/src/scan-container.ts: new ParsingAdapter
 packages/cli/src/scan-container.ts: new PolicyAdapter
 packages/cli/src/scan-container.ts: new ProcessAdapter
 packages/cli/src/scan-container.ts: new ProcessAdapter

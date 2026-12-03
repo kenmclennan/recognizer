@@ -7,7 +7,9 @@
     "recognizer-sense-structure": "dist/bin.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "grammars/*.wasm",
+    "grammars/PROVENANCE.json"
   ],
   "engines": {
     "node": ">=22"
@@ -21,7 +23,8 @@
   },
   "dependencies": {
     "@recognizer/core": "*",
-    "recognizer": "*"
+    "recognizer": "*",
+    "web-tree-sitter": "0.25.10"
   },
   "devDependencies": {
     "ajv": "^8.20.0",

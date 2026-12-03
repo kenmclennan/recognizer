@@ -24,13 +24,6 @@ describe("archiveEntries", () => {
     expect(archiveEntries(closure)).toEqual([
       "node_modules/recognizer/package.json",
       "node_modules/@recognizer/core/package.json",
-      "node_modules/recognizer/grammars/python.wasm",
-      "node_modules/recognizer/grammars/typescript.wasm",
-      "node_modules/recognizer/grammars/tsx.wasm",
-      "node_modules/recognizer/grammars/kotlin.wasm",
-      "node_modules/recognizer/grammars/rust.wasm",
-      "node_modules/recognizer/grammars/csharp.wasm",
-      "node_modules/recognizer/grammars/PROVENANCE.json",
       "node_modules/ajv/package.json",
       "node_modules/yaml/package.json",
       "commands/recognizer",
@@ -108,11 +101,6 @@ describe("verifyArchive", () => {
     ],
     ["the recognizer link", "commands/recognizer\n", /commands\/recognizer/],
     ["the notices file", "THIRD-PARTY-NOTICES.md\n", /THIRD-PARTY-NOTICES\.md/],
-    [
-      "a vendored source grammar",
-      "node_modules/recognizer/grammars/kotlin.wasm\n",
-      /grammars\/kotlin\.wasm/,
-    ],
     [
       "a closure package",
       "node_modules/yaml/package.json\n",

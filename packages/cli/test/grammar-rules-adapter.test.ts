@@ -1,6 +1,6 @@
 import { InstalledPlugin, type Manifest } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { GrammarRulesAdapter } from "../src/adapters/plugins/grammar-rules-adapter.js";
+import { GrammarRulesAdapter } from "../../sensor-structure/src/adapters/grammar-rules-adapter.js";
 
 function grammar(name: string, vocabulary?: object) {
   return {

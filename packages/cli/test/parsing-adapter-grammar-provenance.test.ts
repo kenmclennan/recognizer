@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { GRAMMAR_DIRECTORY } from "../src/adapters/filesystem/parsing-adapter.js";
+import { GRAMMAR_DIRECTORY } from "../../sensor-structure/src/adapters/parsing-adapter.js";
 import { GRAMMAR_RULES } from "./duplication-helpers.js";
 
 interface Provenance {

@@ -89,7 +89,6 @@ describe("scanSync", () => {
       events.filter((event) => event.type === "entry").length,
     ).toBeGreaterThan(0);
     expect(events.filter((event) => event.type === "analysis")).toEqual([]);
-    expect(fakes.parsing.loaded).toEqual([]);
     expect(fakes.findings.overlays).toEqual([]);
   });
 

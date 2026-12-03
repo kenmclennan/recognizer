@@ -6,9 +6,9 @@ import { GrammarCatalogue } from "../../../domain/analysis/duplication/grammar-c
 import type { GrammarRule } from "../../../domain/analysis/duplication/grammar-rule.value-object.js";
 import { RankedFindings } from "../../../domain/analysis/duplication/ranked-findings.value-object.js";
 import { SourceFileName } from "../../../domain/analysis/duplication/source-file-name.value-object.js";
+import type { Parsers } from "../../../domain/analysis/duplication/syntax.port.js";
 import { Utf8Source } from "../../../domain/analysis/duplication/utf8-source.value-object.js";
 import type { FindingsRepository } from "../../../domain/analysis/findings.repository.js";
-import type { Parsers } from "../../../domain/analysis/parsing.port.js";
 import type { SourceFiles } from "../../../domain/analysis/source-files.port.js";
 import {
   type CacheEntry,

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { closureWorkspaces } from "./build-plugin.mjs";
 import {
   assertNoInstallScripts,
   closureFromLock,
@@ -40,7 +41,7 @@ describe("closureFromLock", () => {
     expect(() => closureFromLock(broken, ["app"])).toThrow(/ghost/);
   });
 
-  it("returns exactly today's eight packages for the real lockfile", () => {
+  it("returns exactly today's seven packages for the real lockfile", () => {
     const real = JSON.parse(
       readFileSync(new URL("../../package-lock.json", import.meta.url), "utf8"),
     );
@@ -57,7 +58,6 @@ describe("closureFromLock", () => {
       ["node_modules/json-schema-traverse", "1.0.0"],
       ["node_modules/require-from-string", "2.0.2"],
       ["node_modules/typescript", "5.9.3"],
-      ["node_modules/web-tree-sitter", "0.25.10"],
       ["node_modules/yaml", "2.9.1"],
     ]);
   });
@@ -68,11 +68,26 @@ describe("closureFromLock per unit", () => {
     readFileSync(new URL("../../package-lock.json", import.meta.url), "utf8"),
   );
 
-  it("holds the CLI's seven packages by default, without typescript", () => {
+  it("holds the CLI's six packages by default, without typescript", () => {
     const names = [...closureFromLock(real).keys()];
 
-    expect(names).toHaveLength(7);
+    expect(names).toHaveLength(6);
     expect(names).not.toContain("node_modules/typescript");
+    expect(names).not.toContain("node_modules/web-tree-sitter");
+  });
+
+  it("holds web-tree-sitter for the structure sensor's archive", () => {
+    const names = [
+      ...closureFromLock(
+        real,
+        closureWorkspaces({
+          unit: "sense-structure",
+          folder: "packages/sensor-structure",
+        }),
+      ).keys(),
+    ];
+
+    expect(names).toContain("node_modules/web-tree-sitter");
   });
 
   it("holds only typescript for the typescript scanner and nothing for the describer", () => {

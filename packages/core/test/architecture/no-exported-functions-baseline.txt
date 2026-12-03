@@ -431,7 +431,6 @@ packages/cli/src/adapters/filesystem/findings-translator.ts: readSensorFindings
 packages/cli/src/adapters/filesystem/findings-translator.ts: sensorFindingsDocument
 packages/cli/src/adapters/filesystem/findings-translator.ts: sensorFindingsOf
 packages/cli/src/adapters/filesystem/findings-translator.ts: sensorFindingsOfReport
-packages/cli/src/adapters/filesystem/parsing-adapter.ts: loadParsers
 packages/cli/src/adapters/filesystem/plugin-registrations-adapter.ts: registrationFolders
 packages/cli/src/adapters/filesystem/policy-translator.ts: parsePolicy
 packages/cli/src/adapters/filesystem/progress-translator.ts: markerFactsOf

@@ -8,10 +8,7 @@ import {
   SourceFileName,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import {
-  GRAMMAR_DIRECTORY,
-  loadParsers,
-} from "../src/adapters/filesystem/parsing-adapter.js";
+import { ParsingAdapter } from "../../sensor-structure/src/adapters/parsing-adapter.js";
 import { EQUIVALENCE, GRAMMAR_RULES, readJson } from "./duplication-helpers.js";
 import { REPO } from "./helpers.js";
 
@@ -70,9 +67,8 @@ describe("function finding and identity against the Python goldens", () => {
       const golden = readJson<Row[]>(
         `${EQUIVALENCE}/functions.${language}.json`,
       );
-      const parsers = await loadParsers(
+      const parsers = await new ParsingAdapter().loadParsers(
         grammarsOf(language),
-        GRAMMAR_DIRECTORY,
       );
       const items: [string, string, number][] = [];
 

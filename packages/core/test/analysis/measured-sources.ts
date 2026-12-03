@@ -11,7 +11,6 @@ import {
   type Say,
 } from "../../src/index.js";
 import { createFakes, type Fakes } from "../fakes/container.js";
-import { FakeParsing } from "../fakes/fake-parsing.js";
 import { FIXTURE_LANGUAGES } from "../fakes/fixture-languages.js";
 
 export const ROOT = "/repo";
@@ -26,7 +25,7 @@ const REPO = (() => {
   return directory;
 })();
 
-const GRAMMARS = join(REPO, "packages", "cli", "grammars");
+const GRAMMARS = join(REPO, "packages", "sensor-structure", "grammars");
 
 const LANGUAGE_BY_SUFFIX: Record<string, string> = {
   ".py": "python",
@@ -179,9 +178,7 @@ async function loadGrammars(grammars: readonly Grammar[]): Promise<Parsers> {
 }
 
 export async function allParsers(): Promise<Parsers> {
-  const parsing = new FakeParsing();
-
-  parsing.parsers = await loadGrammars([
+  return loadGrammars([
     "python",
     "typescript",
     "tsx",
@@ -189,6 +186,4 @@ export async function allParsers(): Promise<Parsers> {
     "rust",
     "csharp",
   ]);
-
-  return parsing.loadParsers([...parsing.parsers.keys()]);
 }

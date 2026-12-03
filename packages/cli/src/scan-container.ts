@@ -7,7 +7,6 @@ import {
 } from "@recognizer/core";
 import { ConfigAdapter } from "./adapters/filesystem/config-adapter.js";
 import { FindingsAdapter } from "./adapters/filesystem/findings-adapter.js";
-import { ParsingAdapter } from "./adapters/filesystem/parsing-adapter.js";
 import { PolicyAdapter } from "./adapters/filesystem/policy-adapter.js";
 import { RepositoryFilesAdapter } from "./adapters/filesystem/repository-files-adapter.js";
 import { ResponsibilitiesAdapter } from "./adapters/filesystem/responsibilities-adapter.js";
@@ -17,7 +16,6 @@ import { SourceFilesAdapter } from "./adapters/filesystem/source-files-adapter.j
 import { StructureAdapter } from "./adapters/filesystem/structure-adapter.js";
 import { GitAdapter } from "./adapters/git/git-adapter.js";
 import { DescriberAdapter } from "./adapters/plugins/describer-adapter.js";
-import { GrammarRulesAdapter } from "./adapters/plugins/grammar-rules-adapter.js";
 import { ProcessAdapter } from "./adapters/plugins/process-adapter.js";
 import { PublishedLanguagesAdapter } from "./adapters/plugins/published-languages-adapter.js";
 import {
@@ -62,8 +60,6 @@ export function scanPorts(io: Io, read: ConfigRead): ScanPorts {
     source: new SourceFilesAdapter(io),
     repositoryFiles: new RepositoryFilesAdapter(io),
     digest: new DigestAdapter(),
-    parsing: new ParsingAdapter(),
-    grammarRules: new GrammarRulesAdapter(() => scanners.installedPlugins()),
     languages: new PublishedLanguagesAdapter(() => discovered(scanners)),
     testReports: new TestReportsAdapter(io),
   };
@@ -76,7 +72,6 @@ export function syncScanPorts(io: Io, read: ConfigRead): SyncPorts {
     ...scanPorts(io, read),
     scanners,
     process: new ProcessAdapter(io, () => scanners.installedPlugins()),
-    grammarRules: new GrammarRulesAdapter(() => scanners.installedPlugins()),
     languages: new PublishedLanguagesAdapter(() => discovered(scanners)),
   };
 }

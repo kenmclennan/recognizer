@@ -21,7 +21,7 @@ const GRAMMARS = join(
   "..",
   "..",
   "..",
-  "cli",
+  "sensor-structure",
   "grammars",
 );
 

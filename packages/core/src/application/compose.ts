@@ -2,8 +2,6 @@ import type { Analysis } from "../domain/analysis/analysis.port.js";
 import { CheckFlags } from "../domain/analysis/check-flags.value-object.js";
 import type { Digest } from "../domain/analysis/digest.port.js";
 import type { FindingsRepository } from "../domain/analysis/findings.repository.js";
-import type { GrammarRules } from "../domain/analysis/grammar-rules.port.js";
-import type { Parsing } from "../domain/analysis/parsing.port.js";
 import type { PublishedLanguages } from "../domain/analysis/published-languages.port.js";
 import type { SourceFiles } from "../domain/analysis/source-files.port.js";
 import type { TestReports } from "../domain/analysis/test-reports.port.js";
@@ -180,8 +178,6 @@ interface CommonPorts {
   source: SourceFiles;
   repositoryFiles: RepositoryFiles;
   digest: Digest;
-  parsing: Parsing;
-  grammarRules: GrammarRules;
   languages: PublishedLanguages;
   testReports: TestReports;
 }

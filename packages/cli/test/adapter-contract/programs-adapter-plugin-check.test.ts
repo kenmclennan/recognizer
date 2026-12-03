@@ -91,7 +91,6 @@ describe("recognizer plugin check", () => {
       "ok    sentences",
       "ok    placeholders",
       "ok    limits",
-      "ok    grammars",
       "ok    check-verb  declares no check",
       "ok    guide-verb",
       "ok    run-verb",
@@ -109,7 +108,7 @@ describe("recognizer plugin check", () => {
       join(FIXTURES, "conforming/recognizer-scan-conforming"),
     );
     expect(json.manifest.name).toBe("conforming");
-    expect(json.results).toHaveLength(15);
+    expect(json.results).toHaveLength(14);
   });
 
   it("fails starts for a command that exits 1", async () => {
