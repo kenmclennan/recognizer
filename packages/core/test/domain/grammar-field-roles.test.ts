@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   bodyOf,
-  cyclomaticComplexity,
   type FieldRoles,
+  FunctionBody,
   findFunctions,
   type GrammarRule,
   isTrivialShape,
@@ -317,7 +317,7 @@ const CASES: [Role, RoleCase][] = [
     "operator",
     {
       published: () =>
-        cyclomaticComplexity(
+        new FunctionBody(
           build({
             type: "fn",
             children: [
@@ -330,9 +330,9 @@ const CASES: [Role, RoleCase][] = [
           }),
           ruleWith(TOY_FIELDS),
           new Set(),
-        ),
+        ).cyclomaticComplexity(),
       absent: () =>
-        cyclomaticComplexity(
+        new FunctionBody(
           build({
             type: "fn",
             children: [
@@ -345,7 +345,7 @@ const CASES: [Role, RoleCase][] = [
           }),
           ruleWith(without("operator")),
           new Set(),
-        ),
+        ).cyclomaticComplexity(),
       expected: [2, 1],
     },
   ],

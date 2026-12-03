@@ -1,11 +1,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import {
+  ComplexityLimit,
+  ComplexityScope,
   DEFAULT_STRUCTURE_SETTINGS,
   grammarFor,
-  measureComplexity,
-  measureSource,
+  ModuleSource,
   type Parsers,
+  RepositoryRoot,
 } from "@recognizer/core";
 import { beforeAll, describe, expect, it } from "vitest";
 import { analysisPortsOf, sayOf } from "../analysis-ports.js";
@@ -75,7 +77,9 @@ describe("the count against the C.R.A.P. corpus", () => {
         continue;
       }
 
-      for (const fn of measureSource(module, text, rule, parsers)) {
+      for (const fn of new ModuleSource(module, text, rule).functions(
+        parsers,
+      )) {
         counted.set(fn.identity, fn.complexity);
       }
     }
@@ -104,17 +108,18 @@ describe("the findings against the thresholds corpus", () => {
       join(base, "expected.json"),
     ).planted;
     const { fake, scans } = measuredSources(texts);
-    const findings = measureComplexity(
-      analysisPortsOf(fake.io).source,
-      sayOf(fake.io),
-      ROOT,
+    const findings = new ComplexityScope(
       scans,
       null,
-      DEFAULT_STRUCTURE_SETTINGS,
-      parsers,
       GRAMMAR_RULES,
       BEHAVIOUR,
-    );
+    ).measure(
+      analysisPortsOf(fake.io).source,
+      RepositoryRoot.of(ROOT),
+      sayOf(fake.io),
+      parsers,
+      new ComplexityLimit(DEFAULT_STRUCTURE_SETTINGS),
+    ).warnings;
     const bare = (id: string) => id.replace(/::(?:[^:]*\.)?/, "::");
     const expected = planted
       .filter((one) => one.complexity > 10)

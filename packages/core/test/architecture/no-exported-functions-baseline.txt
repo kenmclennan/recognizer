@@ -679,9 +679,6 @@ packages/cli/src/window-commands.ts: socketPath
 packages/cli/src/window-commands.ts: windowOrFail
 packages/core/src/application/analysis/long-function-findings.ts: functionLengths
 packages/core/src/application/analysis/long-function-findings.ts: longFunctionWarnings
-packages/core/src/application/analysis/measure-complexity.ts: measureComplexity
-packages/core/src/application/analysis/measure-complexity.ts: measureComplexityValues
-packages/core/src/application/analysis/measure-complexity.ts: measureSource
 packages/core/src/application/analysis/measure-duplication.ts: decode
 packages/core/src/application/analysis/measure-duplication.ts: measureDuplication
 packages/core/src/application/analysis/measure-duplication.ts: unitsInSource
@@ -710,7 +707,6 @@ packages/core/src/application/compose.ts: scanSync
 packages/core/src/application/compose.ts: setupReadsOver
 packages/core/src/application/compose.ts: visualisationFresh
 packages/core/src/application/compose.ts: visualisationOver
-packages/core/src/domain/analysis/complexity/count.ts: cyclomaticComplexity
 packages/core/src/domain/analysis/duplication/carry.ts: carryMeasured
 packages/core/src/domain/analysis/duplication/findings.ts: families
 packages/core/src/domain/analysis/duplication/findings.ts: findingFor
