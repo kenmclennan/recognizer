@@ -1,31 +1,168 @@
+import { ScannerClaims } from "../../../domain/plugins/scanner-claims.value-object.js";
+import { ExtractedScans } from "../../../domain/scanning/extracted-scans.value-object.js";
 import type {
   ExtractOutcome,
   ExtractScansInput,
 } from "../../../domain/scanning/extraction-request.value-object.js";
-import type { Scanners } from "../../../domain/scanning/scanners.port.js";
-import {
-  type ExtractionPorts,
-  ExtractionProcessService,
-} from "../services/extraction-process.service.js";
+import { ExtractionRule } from "../../../domain/scanning/extraction-rule.specification.js";
+import { ScannerProtocol } from "../../../domain/scanning/scanner-protocol.value-object.js";
+import { ScannerRefusal } from "../../../domain/scanning/scanner-refusal.value-object.js";
+import type {
+  ExtractCall,
+  ExtractResult,
+  ScannerQueries,
+} from "../../../domain/scanning/scanners.port.js";
+import type { StructureRepository } from "../../../domain/structure-repository.js";
 import type { ExtractScans } from "./extract-scans.port.js";
 
+export interface ExtractionPorts {
+  scanners: ScannerQueries;
+  structure: StructureRepository;
+}
+
 export class ExtractScansUseCase implements ExtractScans {
-  private readonly process: ExtractionProcessService;
+  constructor(private readonly ports: ExtractionPorts) {}
 
-  constructor(
-    private readonly ports: ExtractionPorts & { scanners: Scanners },
-  ) {
-    this.process = new ExtractionProcessService(ports);
-  }
+  *extract(
+    input: ExtractScansInput,
+  ): Generator<ExtractCall, ExtractOutcome, ExtractResult> {
+    const { scanners, structure } = this.ports;
+    const { root, commit, modified, detected, limits, sink, recorder } = input;
+    const choices = new ScannerClaims(scanners.installedPlugins()).choices(
+      detected,
+      input.named,
+    );
+    const rule = ExtractionRule.of({
+      force: input.force,
+      commit,
+      dirty: modified === true,
+      languages: detected.map((language) => ({
+        language,
+        cached: scanners.cachedExtraction(root, language),
+      })),
+    });
+    const decision =
+      rule.precheck() ??
+      rule.conclude(
+        new Map(
+          [...choices].map(([language, choice]) => [
+            language,
+            choice.ok ? scanners.installedVersion(choice.scanner.name) : null,
+          ]),
+        ),
+      );
+    const extract = recorder.start("extract");
 
-  async extract(input: ExtractScansInput): Promise<ExtractOutcome> {
-    const steps = this.process.steps(input);
-    let step = steps.next();
+    sink.emit({
+      type: "phase",
+      phase: "extract",
+      detail: decision.run
+        ? {
+            state: "run",
+            commit,
+            reason: decision.reason,
+            languages: detected,
+          }
+        : { state: "current", commit: decision.commit },
+    });
 
-    while (!step.done) {
-      step = steps.next(await this.ports.scanners.extract(step.value));
+    if (!decision.run) {
+      sink.human("stdout", `scans current at ${decision.commit}\n`);
     }
 
-    return step.value;
+    for (const language of scanners.cachedLanguages(root)) {
+      if (detected.includes(language)) {
+        continue;
+      }
+
+      const file = scanners.scanFile(root, language);
+
+      if (structure.discard(root.value, language)) {
+        recorder.removed(file);
+        sink.say(
+          "stderr",
+          `${language}: removed stale ${root.relative(file)}\n`,
+        );
+      }
+    }
+
+    const noted = new Set<string>();
+    const failed = new Set<string>();
+
+    for (const [language, choice] of choices) {
+      const shown = root.relative(scanners.scanFile(root, language));
+
+      if (!decision.run) {
+        continue;
+      }
+
+      let scanned: ExtractResult;
+
+      if (!choice.ok) {
+        scanned = new ScannerRefusal(
+          language,
+          choice.reason,
+          choice.message,
+        ).result();
+      } else {
+        const outcome = ScannerProtocol.of(
+          choice.scanner,
+          scanners.currentProtocol(),
+        ).outcome();
+
+        if (!outcome.run) {
+          scanned = new ScannerRefusal(
+            language,
+            outcome.reason,
+            outcome.message,
+          ).result();
+        } else {
+          if (outcome.note !== null && !noted.has(choice.scanner.name)) {
+            noted.add(choice.scanner.name);
+            sink.say("stderr", outcome.note);
+          }
+
+          scanned = yield {
+            root,
+            language,
+            scanner: choice.scanner.name,
+            commit,
+            modified,
+            limits,
+            onEvent: (name, data) => {
+              sink.emit({ type: "plugin", phase: "extract", name, data });
+            },
+            say: sink.say,
+          };
+        }
+      }
+
+      if (sink.stopped) {
+        return { stopped: true };
+      }
+
+      if (scanned.ok) {
+        structure.save(root.value, language, scanned.repository);
+        recorder.entry(
+          extract,
+          scanned.entry,
+          { modules: scanned.modules, edges: scanned.edges },
+          shown,
+        );
+
+        continue;
+      }
+
+      sink.say(
+        "stderr",
+        `${language}: ${scanned.reason} - ${scanned.message}\n`,
+      );
+
+      failed.add(language);
+
+      recorder.entry(extract, scanned.entry);
+    }
+
+    return ExtractedScans.read(root, detected, failed, scanners).outcome();
   }
 }

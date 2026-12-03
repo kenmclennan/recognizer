@@ -1,11 +1,14 @@
 import {
-  type DescribeModulesRequest,
+  type DescribeFilesInput,
   DescriberRef,
+  DescribeSelection,
+  type DescribeWatcher,
   type DescribingPorts,
   type Repository,
   RepositoryRoot,
   type Responsibilities,
   type RunEntry,
+  SpendLimit,
 } from "../../src/index.js";
 import { FakeClock } from "../fakes/fake-clock.js";
 import { FakeConfirm } from "../fakes/fake-confirm.js";
@@ -72,22 +75,30 @@ export class DescribingWorld {
 
   request(
     repository: Repository,
-    over: Partial<DescribeModulesRequest> = {},
-  ): DescribeModulesRequest {
+    over: Partial<DescribeFilesInput> = {},
+    watching: Partial<DescribeWatcher> = {},
+  ): DescribeFilesInput {
     return {
       root: AT,
       repository,
       describer: this.describerRef(),
-      selection: { kind: "stale" },
+      selection: DescribeSelection.stale(),
       values: { model: "opus" },
       concurrentRuns: 1,
       prices: PRICES,
-      confirm: async () => true,
-      onProjection: () => {},
-      onStart: () => {},
-      onEntry: (entry) => this.entries.push(entry),
-      onEvent: () => {},
-      say: (_stream, text) => this.said.push(text),
+      spendLimit: SpendLimit.none(),
+      lock: null,
+      record: null,
+      watcher: {
+        projected: () => {},
+        asking: async () => {},
+        answered: () => {},
+        started: () => {},
+        entry: (entry) => this.entries.push(entry),
+        event: () => {},
+        say: (_stream, text) => this.said.push(text),
+        ...watching,
+      },
       ...over,
     };
   }

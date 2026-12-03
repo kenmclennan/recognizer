@@ -90,8 +90,6 @@ import type { WriteConfigEditsRequest } from "./configuration/write-config-edits
 import { WriteConfigEditsUseCase } from "./configuration/write-config-edits/write-config-edits.use-case.js";
 import { CheckDescriptionsUseCase } from "./describing/check-descriptions/check-descriptions.use-case.js";
 import { DescribeFilesUseCase } from "./describing/describe-files/describe-files.use-case.js";
-import { DescribeModulesUseCase } from "./describing/describe-modules/describe-modules.use-case.js";
-import { DescribeRecordedUseCase } from "./describing/describe-recorded/describe-recorded.use-case.js";
 import { FindDescribeGapUseCase } from "./describing/find-describe-gap/find-describe-gap.use-case.js";
 import { FindDescriberGapsUseCase } from "./describing/find-describer-gaps/find-describer-gaps.use-case.js";
 import { IsDescriberRegisteredUseCase } from "./describing/is-describer-registered/is-describer-registered.use-case.js";
@@ -120,12 +118,13 @@ import { FlowContextService } from "./run/services/flow-context.service.js";
 import { SyncDriverService } from "./run/services/sync-driver.service.js";
 import { DetectLanguagesUseCase } from "./scanning/detect-languages/detect-languages.use-case.js";
 import { DiscoverScannersUseCase } from "./scanning/discover-scanners/discover-scanners.use-case.js";
-import { ExtractScansUseCase } from "./scanning/extract-scans/extract-scans.use-case.js";
-import { ExtractScansSyncUseCase } from "./scanning/extract-scans-sync/extract-scans-sync.use-case.js";
+import {
+  type ExtractionPorts,
+  ExtractScansUseCase,
+} from "./scanning/extract-scans/extract-scans.use-case.js";
 import { FindLanguageGapsUseCase } from "./scanning/find-language-gaps/find-language-gaps.use-case.js";
 import { ReadCachedScansUseCase } from "./scanning/read-cached-scans/read-cached-scans.use-case.js";
 import { ReadScannerSetupUseCase } from "./scanning/read-scanner-setup/read-scanner-setup.use-case.js";
-import type { ExtractionPorts } from "./scanning/services/extraction-process.service.js";
 import { FindCommitGapsUseCase } from "./sensing/find-commit-gaps/find-commit-gaps.use-case.js";
 import { FindMissedModulesUseCase } from "./sensing/find-missed-modules/find-missed-modules.use-case.js";
 import { FindProgramGapsUseCase } from "./sensing/find-program-gaps/find-program-gaps.use-case.js";
@@ -301,22 +300,16 @@ export class SensorResultsWiring {
 }
 
 function bindDecisions(
-  ports: CommonPorts,
-  scanning: ExtractionPorts,
-): Omit<RunPhases, "extractScans"> {
+  ports: CommonPorts & ExtractionPorts,
+): Omit<RunPhases, "runScanner"> {
   const sensing = new SensingServices(ports);
-  const describing = {
-    describer: ports.describer,
-    confirm: ports.confirm,
-    clock: ports.clock,
-    responsibilities: ports.responsibilities,
-  };
+  const describing = describingOver(ports);
 
   return {
     discoverScanners: () =>
-      new DiscoverScannersUseCase(scanning.scanners).discover(),
+      new DiscoverScannersUseCase(ports.scanners).discover(),
     readScannerSetup: (root) =>
-      new ReadScannerSetupUseCase(scanning.config).read(root),
+      new ReadScannerSetupUseCase(ports.config).read(root),
     readRunConfig: (root, skipRetired) =>
       new ReadRunConfigUseCase(ports.config).read(
         RepositoryRoot.of(root),
@@ -330,7 +323,7 @@ function bindDecisions(
       new SelectSensorsUseCase(ports.catalog).select(input),
     planSensors: (input) => new PlanSensorsUseCase(ports.files).plan(input),
     detectLanguages: (input) =>
-      new DetectLanguagesUseCase(scanning.scanners).detect(input),
+      new DetectLanguagesUseCase(ports.scanners).detect(input),
     findLanguageGaps: (detected) =>
       new FindLanguageGapsUseCase().find(detected),
     describingSettings: (describer, root) =>
@@ -347,8 +340,8 @@ function bindDecisions(
       new IsDescriberRegisteredUseCase().isRegistered(located),
     findReadinessGaps: (input) =>
       new FindReadinessGapsUseCase(ports.sensors).find(input),
-    describeFiles: (input) =>
-      new DescribeFilesUseCase(describing).describe(input),
+    extractScans: (input) => new ExtractScansUseCase(ports).extract(input),
+    describeFiles: (input) => describing.describeFiles.describe(input),
     runSensors: (input) => new RunSensorsUseCase(sensing.running).run(input),
   };
 }
@@ -432,8 +425,7 @@ export interface DescribingPorts {
 
 export function describingOver(ports: DescribingPorts) {
   return {
-    describeModules: new DescribeModulesUseCase(ports),
-    describeRecorded: new DescribeRecordedUseCase(ports),
+    describeFiles: new DescribeFilesUseCase(ports),
     checkDescriptions: new CheckDescriptionsUseCase(ports),
     readDescriber: new ReadDescriberUseCase(ports.describer),
     describingSettings: new ReadDescribingSettingsUseCase(ports.describer),
@@ -451,29 +443,16 @@ export function createPlanner(
 }
 
 function phasesOver(ports: ScanPorts): RunPhases {
-  const scanning = {
-    scanners: ports.scanners,
-    structure: ports.structure,
-    config: ports.config,
-  };
-
   return {
-    ...bindDecisions(ports, scanning),
-    extractScans: (input) => new ExtractScansUseCase(scanning).extract(input),
+    ...bindDecisions(ports),
+    runScanner: (call) => ports.scanners.extract(call),
   };
 }
 
 function syncPhasesOver(ports: SyncPorts): RunPhases {
-  const scanning = {
-    scanners: ports.scanners,
-    structure: ports.structure,
-    config: ports.config,
-  };
-
   return {
-    ...bindDecisions(ports, scanning),
-    extractScans: (input) =>
-      new ExtractScansSyncUseCase(scanning).extract(input),
+    ...bindDecisions(ports),
+    runScanner: (call) => ports.scanners.extract(call),
   };
 }
 

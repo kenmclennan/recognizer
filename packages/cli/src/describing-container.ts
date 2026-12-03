@@ -1,7 +1,6 @@
 import {
   type CheckDescriptionsRequest,
-  type DescribeModulesRequest,
-  type DescribeRecordedRequest,
+  type DescribeFilesInput,
   type DescriberRef,
   describingOver,
   type ReadResponsibilityRequest,
@@ -48,19 +47,9 @@ export class DescribingContainer {
     return asInputError(() => this.core.checkDescriptions.check(request));
   }
 
-  async describeRecorded(request: DescribeRecordedRequest) {
+  async describeFiles(input: DescribeFilesInput) {
     try {
-      return await this.core.describeRecorded.describe(request);
-    } catch (error) {
-      return asInputError(() => {
-        throw error;
-      });
-    }
-  }
-
-  async describeModules(request: DescribeModulesRequest) {
-    try {
-      return await this.core.describeModules.describe(request);
+      return await this.core.describeFiles.describe(input);
     } catch (error) {
       return asInputError(() => {
         throw error;

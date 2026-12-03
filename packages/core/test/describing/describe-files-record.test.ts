@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { DescribeRecordedUseCase } from "../../src/index.js";
+import {
+  DescribeFilesUseCase,
+  DescribeSelection,
+  SpendLimit,
+} from "../../src/index.js";
 import { DescribingWorld } from "./describing-world.js";
 
 const BY = "ken";
@@ -8,15 +12,20 @@ const INVOCATION = ["describe", "--by", "ken"];
 function recorded(world: DescribingWorld, ...ids: string[]) {
   const repository = world.repository(...ids);
 
-  return (over: Parameters<DescribingWorld["request"]>[1] = {}) =>
-    new DescribeRecordedUseCase(world.ports).describe({
-      ...world.request(repository, over),
-      by: BY,
-      invocation: INVOCATION,
-    });
+  return (
+    over: Parameters<DescribingWorld["request"]>[1] = {},
+    watching: Parameters<DescribingWorld["request"]>[2] = {},
+  ) =>
+    new DescribeFilesUseCase(world.ports).describe(
+      world.request(
+        repository,
+        { record: { by: BY, invocation: INVOCATION }, ...over },
+        watching,
+      ),
+    );
 }
 
-describe("DescribeRecordedUseCase", () => {
+describe("DescribeFilesUseCase run record", () => {
   it("opens one record, rewrites it per entry and finishes it ok", async () => {
     const world = new DescribingWorld();
 
@@ -49,13 +58,14 @@ describe("DescribeRecordedUseCase", () => {
     expect(none.described).toEqual([]);
 
     const refused = new DescribingWorld();
+
+    refused.confirm.answer = false;
+
     const result = await recorded(
       refused,
       "a",
       "b",
-    )({
-      confirm: async () => false,
-    });
+    )({ spendLimit: SpendLimit.of(0) });
 
     expect(refused.runLog.describeRuns).toEqual([]);
     expect(result.described).toEqual([]);
@@ -119,11 +129,14 @@ describe("DescribeRecordedUseCase", () => {
         world,
         "a",
         "b",
-      )({
-        onEntry: () => {
-          throw new Error("boom-entry");
+      )(
+        {},
+        {
+          entry: () => {
+            throw new Error("boom-entry");
+          },
         },
-      }),
+      ),
     ).rejects.toThrow("boom-entry");
 
     const run = world.runLog.describeRuns[0]!;
@@ -140,11 +153,14 @@ describe("DescribeRecordedUseCase", () => {
         world,
         "a",
         "b",
-      )({
-        onStart: () => {
-          throw new Error("boom-start");
+      )(
+        {},
+        {
+          started: () => {
+            throw new Error("boom-start");
+          },
         },
-      }),
+      ),
     ).rejects.toThrow("boom-start");
 
     const run = world.runLog.describeRuns[0]!;
@@ -163,7 +179,7 @@ describe("DescribeRecordedUseCase", () => {
         "a",
         "b",
       )({
-        selection: { kind: "names", names: ["nope"] },
+        selection: DescribeSelection.named(["nope"]),
       }),
     ).rejects.toThrow();
 
@@ -180,11 +196,14 @@ describe("DescribeRecordedUseCase", () => {
         world,
         "a",
         "b",
-      )({
-        onEntry: () => {
-          throw new Error("boom-entry");
+      )(
+        {},
+        {
+          entry: () => {
+            throw new Error("boom-entry");
+          },
         },
-      }),
+      ),
     ).rejects.toThrow("boom-entry");
   });
 });

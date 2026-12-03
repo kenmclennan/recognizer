@@ -11,6 +11,12 @@ export class RepositoryRoot {
     return this.value === other.value;
   }
 
+  relative(file: string): string {
+    const prefix = this.value.endsWith("/") ? this.value : `${this.value}/`;
+
+    return file.startsWith(prefix) ? file.slice(prefix.length) : file;
+  }
+
   toString(): string {
     return this.value;
   }
