@@ -119,6 +119,8 @@ import {
 import { FindLanguageGapsUseCase } from "./scanning/find-language-gaps/find-language-gaps.use-case.js";
 import { ReadCachedScansUseCase } from "./scanning/read-cached-scans/read-cached-scans.use-case.js";
 import { ReadScannerSetupUseCase } from "./scanning/read-scanner-setup/read-scanner-setup.use-case.js";
+import type { ChooseCheckLanguages } from "./sensing/choose-check-languages/choose-check-languages.port.js";
+import type { ChooseCheckLanguagesPorts } from "./sensing/choose-check-languages/choose-check-languages.use-case.js";
 import { FindCommitGapsUseCase } from "./sensing/find-commit-gaps/find-commit-gaps.use-case.js";
 import { FindMissedModulesUseCase } from "./sensing/find-missed-modules/find-missed-modules.use-case.js";
 import { FindProgramGapsUseCase } from "./sensing/find-program-gaps/find-program-gaps.use-case.js";
@@ -158,8 +160,12 @@ import type { MemoisedComparisonsService } from "./visualisation/services/memois
 import { SetViewUseCase } from "./visualisation/set-view/set-view.use-case.js";
 import { ShowViewUseCase } from "./visualisation/show-view/show-view.use-case.js";
 
+export interface ScanRoots extends RunScans {
+  checkLanguages(ports: ChooseCheckLanguagesPorts): ChooseCheckLanguages;
+}
+
 interface CommonPorts {
-  runScans: RunScans;
+  runScans: ScanRoots;
   analysis: Analysis;
   sensors: Sensors;
   catalog: SensorCatalog;
@@ -278,6 +284,8 @@ function bindDecisions(
       new FindProgramGapsUseCase(ports.sensors).find(input),
     isDescriberRegistered: (located) =>
       new IsDescriberRegisteredUseCase().isRegistered(located),
+    chooseCheckLanguages: (root, detected) =>
+      ports.runScans.checkLanguages(ports).choose(root, detected),
     findReadinessGaps: (input) =>
       new FindReadinessGapsUseCase(ports.sensors).find(input),
     extractScans: (input) => new ExtractScansUseCase(ports).extract(input),

@@ -22,6 +22,7 @@ import type {
   ScannerDiscovery,
   ScannerSetup,
 } from "../../../domain/scanning/scanners.port.js";
+import type { CheckLanguages } from "../../../domain/sensing/check-languages.value-object.js";
 import type { Gap } from "../../../domain/sensing/gap.value-object.js";
 import type { SensorPlan } from "../../../domain/sensing/sensor-planner.domain-service.js";
 import type { SensorSelection } from "../../../domain/sensing/sensor-selector.domain-service.js";
@@ -62,6 +63,10 @@ export interface RunPhases {
   findDescriberGaps(input: FindDescriberGapsInput): Gap[];
   findProgramGaps(input: ProgramGapsInput): Gap[];
   isDescriberRegistered(located: LocatedDescriber): boolean;
+  chooseCheckLanguages(
+    root: RepositoryRoot,
+    detected: readonly string[],
+  ): CheckLanguages;
   findReadinessGaps(input: ReadinessInput): Gap[];
   extractScans(
     input: ExtractScansInput,

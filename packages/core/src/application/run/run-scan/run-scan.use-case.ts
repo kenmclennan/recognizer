@@ -152,6 +152,9 @@ export class RunScanUseCase implements RunScan {
         scanners: discovery.scanners,
         sink: ctx,
       });
+
+      taken?.detected(detected);
+
       const runLog =
         detected.length > 0 || wantsConfig
           ? runLogs.open(
@@ -271,7 +274,7 @@ export class RunScanUseCase implements RunScan {
           commit,
           sensors: ticked,
           limits,
-          languages: detected,
+          languages: phases.chooseCheckLanguages(root, detected),
         }),
       ];
 

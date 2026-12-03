@@ -21,11 +21,12 @@
     "gaps",
     "failure",
     "commit",
-    "ran"
+    "ran",
+    "languages"
   ],
   "properties": {
     "version": {
-      "const": 5
+      "const": 6
     },
     "run_id": {
       "type": "string",
@@ -200,6 +201,21 @@
               "measure",
               "sense"
             ]
+          }
+        }
+      ]
+    },
+    "languages": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
           }
         }
       ]
