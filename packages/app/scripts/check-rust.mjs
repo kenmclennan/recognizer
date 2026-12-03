@@ -29,7 +29,7 @@ function run(command, args, cwd = root) {
 }
 
 if (process.env.RECOGNIZER_SKIP_RUST) {
-  process.stdout.write("check:rust SKIPPED: no Rust input changed\n");
+  process.stdout.write("check:rust SKIPPED: RECOGNIZER_SKIP_RUST is set\n");
   process.exit(0);
 }
 

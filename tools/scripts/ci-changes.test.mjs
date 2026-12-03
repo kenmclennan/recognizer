@@ -97,12 +97,22 @@ describe("ci-changes", () => {
     }
   });
 
-  it("gates the app check's Rust step on the changes job", () => {
+  it("runs the app check on a hosted runner and only the Rust job on macOS, gated on the changes job", () => {
     const jobs = parse(
       readFileSync(`${ROOT}.github/workflows/app.yml`, "utf8"),
     ).jobs;
 
     expect(jobs.changes["runs-on"]).toBe("ubuntu-latest");
+    expect(jobs.check["runs-on"]).toBe("ubuntu-latest");
     expect(jobs.check.needs).toContain("changes");
+    expect(jobs.rust["runs-on"]).toEqual(["self-hosted", "macOS", "ARM64"]);
+    expect(jobs.rust.needs).toContain("changes");
+    expect(jobs.rust.if).toBe("needs.changes.outputs.rust == 'true'");
+
+    const selfHosted = Object.entries(jobs)
+      .filter(([, job]) => job["runs-on"] !== "ubuntu-latest")
+      .map(([name]) => name);
+
+    expect(selfHosted).toEqual(["rust"]);
   });
 });
