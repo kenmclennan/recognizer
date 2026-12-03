@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { Language, Parser } from "web-tree-sitter";
 import {
   DEFAULT_STRUCTURE_SETTINGS,
+  DuplicationMeasuringService,
   Finding,
   type GrammarRule,
   MeasuredFiles,
@@ -14,6 +15,7 @@ import {
   RunStructureAnalysisUseCase,
   type SensorFindings,
   STRUCTURE_SENSOR_VERSION,
+  StructureMeasuringService,
 } from "../../src/index.js";
 import { createFakes } from "../fakes/container.js";
 import { FIXTURE_LANGUAGES } from "../fakes/fixture-languages.js";
@@ -114,7 +116,13 @@ describe("runStructureAnalysis", () => {
       storedWithDuplication(repository),
     );
 
-    const carried = new RunStructureAnalysisUseCase(ports).run({
+    const carried = new RunStructureAnalysisUseCase(
+      ports,
+      new StructureMeasuringService(
+        ports,
+        new DuplicationMeasuringService(ports),
+      ),
+    ).run({
       ...input,
       parsers: null,
     });
@@ -128,7 +136,13 @@ describe("runStructureAnalysis", () => {
     ]);
     expect(fakes.findings.overlays).toHaveLength(0);
 
-    const measured = new RunStructureAnalysisUseCase(ports).run({
+    const measured = new RunStructureAnalysisUseCase(
+      ports,
+      new StructureMeasuringService(
+        ports,
+        new DuplicationMeasuringService(ports),
+      ),
+    ).run({
       ...input,
       parsers: await pythonParsers(),
     });

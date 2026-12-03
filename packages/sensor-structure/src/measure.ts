@@ -3,24 +3,19 @@ import {
   LanguageBehaviour,
   LongFunctionFindings,
   PluginName,
+  type PublishedLanguages,
   RepositoryRoot,
   type SensorFindings,
   SourceFileName,
-  StructureMeasuringService,
-  UnitCache,
+  type StructureMeasuringService,
   type UnmeasuredPart,
 } from "@recognizer/core";
 import {
-  DigestAdapter,
   duplicatedLines,
-  installedScannerPlugins,
   loadStructureInputs,
-  nodeIo,
-  PublishedLanguagesAdapter,
-  SourceFilesAdapter,
 } from "recognizer/sensor-library";
-import { GrammarRulesAdapter } from "./adapters/grammar-rules-adapter.js";
-import { ParsingAdapter } from "./adapters/parsing-adapter.js";
+import type { GrammarRules } from "./domain/grammar-rules.port.js";
+import type { Parsing } from "./domain/parsing.port.js";
 import { NAME } from "./manifest.js";
 import { type OverlayValues, overlayInputs, overlayValues } from "./overlay.js";
 import type { SensorSettings } from "./settings.js";
@@ -37,70 +32,70 @@ export interface Measured {
   error: string | null;
 }
 
-export async function measure(
-  root: string,
-  settings: SensorSettings,
-): Promise<Measured> {
-  const { repository, policy } = loadStructureInputs(root);
-  const rules = new GrammarRulesAdapter(installedScannerPlugins).rules();
-  const catalogue = new GrammarCatalogue(rules);
-  const wanted = [
-    ...new Set(
-      repository.files.flatMap((file) => {
-        const rule = catalogue.ruleFor(new SourceFileName(file.path));
+export interface StructureSensorParts {
+  readonly grammarRules: GrammarRules;
+  readonly parsing: Parsing;
+  readonly languages: PublishedLanguages;
+  readonly measuring: StructureMeasuringService;
+}
 
-        return rule === null ? [] : [rule.name];
-      }),
-    ),
-  ];
-  const parsers = await new ParsingAdapter().loadParsers(wanted);
-  const measured = new StructureMeasuringService({
-    findings: {
-      readUnitCache: () => ({ cache: UnitCache.empty(), problem: null }),
-      writeUnitCache: () => ({ problem: null }),
-    },
-    source: new SourceFilesAdapter(nodeIo()),
-    digest: new DigestAdapter(),
-    languages: new PublishedLanguagesAdapter(installedScannerPlugins),
-  }).measure({
-    say: () => {},
-    root: RepositoryRoot.of(root),
-    repository,
-    policy,
-    settings: settings.structure,
-    parsers,
-    rules,
-    sensor: PluginName.of(NAME),
-  });
+export class StructureSensor {
+  constructor(private readonly parts: StructureSensorParts) {}
 
-  const behaviour = new LanguageBehaviour(
-    new PublishedLanguagesAdapter(installedScannerPlugins).rules(),
-  );
-  const values = overlayValues({
-    complexity: measured.complexityValues,
-    functionLength: new LongFunctionFindings(
+  async measure(root: string, settings: SensorSettings): Promise<Measured> {
+    const { repository, policy } = loadStructureInputs(root);
+    const rules = this.parts.grammarRules.rules();
+    const catalogue = new GrammarCatalogue(rules);
+    const wanted = [
+      ...new Set(
+        repository.files.flatMap((file) => {
+          const rule = catalogue.ruleFor(new SourceFileName(file.path));
+
+          return rule === null ? [] : [rule.name];
+        }),
+      ),
+    ];
+    const parsers = await this.parts.parsing.loadParsers(wanted);
+    const measured = this.parts.measuring.measure({
+      say: () => {},
+      root: RepositoryRoot.of(root),
       repository,
       policy,
-      behaviour,
-    ).lengths(),
-    duplication:
-      measured.duplicationWarnings === null
-        ? null
-        : duplicatedLines(
-            measured.duplicationWarnings.map((warning) => warning.toFinding()),
-          ),
-    modules: measured.sensed.metrics,
-    folders: measured.sensed.folder_metrics,
-  });
+      settings: settings.structure,
+      parsers,
+      rules,
+      sensor: PluginName.of(NAME),
+    });
 
-  return {
-    document: measured.error === null ? measured.sensed.document : null,
-    commit: measured.commit,
-    modified: measured.modified,
-    files: repository.files.length,
-    values,
-    overlayInputs: overlayInputs(repository, values),
-    unmeasuredParts: unmeasuredPartsOf(settings.structure),
-    error: measured.error,
-  };
+    const behaviour = new LanguageBehaviour(this.parts.languages.rules());
+    const values = overlayValues({
+      complexity: measured.complexityValues,
+      functionLength: new LongFunctionFindings(
+        repository,
+        policy,
+        behaviour,
+      ).lengths(),
+      duplication:
+        measured.duplicationWarnings === null
+          ? null
+          : duplicatedLines(
+              measured.duplicationWarnings.map((warning) =>
+                warning.toFinding(),
+              ),
+            ),
+      modules: measured.sensed.metrics,
+      folders: measured.sensed.folder_metrics,
+    });
+
+    return {
+      document: measured.error === null ? measured.sensed.document : null,
+      commit: measured.commit,
+      modified: measured.modified,
+      files: repository.files.length,
+      values,
+      overlayInputs: overlayInputs(repository, values),
+      unmeasuredParts: unmeasuredPartsOf(settings.structure),
+      error: measured.error,
+    };
+  }
 }

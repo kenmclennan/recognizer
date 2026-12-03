@@ -3,7 +3,6 @@ packages/sensor-structure/src/manifest.ts: manifestText
 packages/sensor-structure/src/manifest.ts: overlayMetrics
 packages/sensor-structure/src/manifest.ts: packageVersion
 packages/sensor-structure/src/manifest.ts: scope
-packages/sensor-structure/src/measure.ts: measure
 packages/sensor-structure/src/overlay.ts: moduleOfKey
 packages/sensor-structure/src/overlay.ts: overlayDocument
 packages/sensor-structure/src/overlay.ts: overlayInputs

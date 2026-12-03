@@ -8,6 +8,7 @@ import {
   sensorFindingsDocument,
   validateFindings,
 } from "recognizer/sensor-library";
+import { CompositionRoot } from "./composition-root.js";
 import { ScannerGrammars } from "./domain/scanner-grammars.value-object.js";
 import {
   manifestText,
@@ -16,7 +17,6 @@ import {
   PROGRAM,
   packageVersion,
 } from "./manifest.js";
-import { measure } from "./measure.js";
 import { overlayDocument } from "./overlay.js";
 import { declaredSentenceOf } from "./sentences.js";
 import { parseSettings, UsageError } from "./settings.js";
@@ -119,7 +119,9 @@ async function run(args: string[]): Promise<number> {
 
   emit({ event: "start", total: state.total, unit: UNIT });
 
-  const measured = await measure(repository, sensed);
+  const measured = await new CompositionRoot()
+    .structureSensor()
+    .measure(repository, sensed);
 
   if (measured.error !== null || measured.document === null) {
     process.stderr.write(`${measured.error ?? "no findings"}\n`);

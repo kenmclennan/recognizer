@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { Language, Parser } from "web-tree-sitter";
 import {
   DEFAULT_STRUCTURE_SETTINGS,
+  DuplicationMeasuringService,
   type GrammarRule,
   type Parsers,
   PluginName,
@@ -89,10 +90,17 @@ describe("measureStructure", () => {
       languages: fakes.languages,
     };
 
-    const measured = new StructureMeasuringService(ports).measure(
-      inputOf(parsers),
-    );
-    const run = new RunStructureAnalysisUseCase(ports).run(inputOf(parsers));
+    const measured = new StructureMeasuringService(
+      ports,
+      new DuplicationMeasuringService(ports),
+    ).measure(inputOf(parsers));
+    const run = new RunStructureAnalysisUseCase(
+      ports,
+      new StructureMeasuringService(
+        ports,
+        new DuplicationMeasuringService(ports),
+      ),
+    ).run(inputOf(parsers));
 
     expect(measured.error).toBeNull();
     expect(measured.sensed.document).toEqual(run.sensed.document);
@@ -128,12 +136,16 @@ describe("measureStructure", () => {
       },
     );
 
-    const measured = new StructureMeasuringService({
+    const ports = {
       findings,
       source: fakes.source,
       digest: fakes.digest,
       languages: fakes.languages,
-    }).measure(inputOf(parsers));
+    };
+    const measured = new StructureMeasuringService(
+      ports,
+      new DuplicationMeasuringService(ports),
+    ).measure(inputOf(parsers));
 
     expect(measured.error).toBeNull();
     expect(calls.every((call) => call.endsWith("UnitCache"))).toBe(true);

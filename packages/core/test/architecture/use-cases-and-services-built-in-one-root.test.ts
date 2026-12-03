@@ -55,6 +55,23 @@ describe("use cases and services are built only in the composition root", () => 
     expect(useCasesAndServicesBuiltInOneRoot(root)).toEqual([]);
   });
 
+  it("reports nothing built in the structure sensor's composition root, and a build anywhere else in the sensor", () => {
+    const root = writeTree({
+      "packages/core/src/application/analysis/services/structure-measuring.service.ts":
+        "export class StructureMeasuringService {}\n",
+      "packages/sensor-structure/src/composition-root.ts":
+        "const measuring = new StructureMeasuringService();\n",
+      "packages/sensor-structure/src/measure.ts":
+        "const measuring = new StructureMeasuringService();\n",
+    });
+
+    expect(useCasesAndServicesBuiltInOneRoot(root, [SENSOR_STRUCTURE])).toEqual(
+      [
+        "packages/sensor-structure/src/measure.ts: new StructureMeasuringService",
+      ],
+    );
+  });
+
   it("reports nothing for classes passed in, classes of other roles or services declared outside the scanned source", () => {
     const root = writeTree({
       "packages/core/src/application/services/clock.service.ts":

@@ -60,13 +60,15 @@ async function find(
   const { fake, scans: listed } = measuredSources(files);
   const findings = new DuplicationMeasuringService(
     analysisPortsOf(fake.io),
-    sayOf(fake.io),
-    await allParsers(),
-    GRAMMAR_RULES,
-  ).measure(RepositoryRoot.of(ROOT), scans ?? listed, {
-    ...DEFAULT_DUPLICATION_SETTINGS,
-    ...overrides,
-  });
+  ).measure(
+    { say: sayOf(fake.io), parsers: await allParsers(), rules: GRAMMAR_RULES },
+    RepositoryRoot.of(ROOT),
+    scans ?? listed,
+    {
+      ...DEFAULT_DUPLICATION_SETTINGS,
+      ...overrides,
+    },
+  );
 
   return { findings, err: fake.err() };
 }

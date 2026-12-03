@@ -67,8 +67,6 @@ packages/cli/src/serve/settings-panes.ts: new DiscoverPluginsUseCase
 packages/cli/src/serve/view-change-ops.ts: new ReadChangeRangeUseCase
 packages/cli/src/serve/view-change-ops.ts: new ReadScansAtCommitUseCase
 packages/cli/src/serve/working-tree-watch.ts: new ReadWorkingTreeUseCase
-packages/core/src/application/analysis/run-structure-analysis/run-structure-analysis.use-case.ts: new StructureMeasuringService
-packages/core/src/application/analysis/services/structure-measuring.service.ts: new DuplicationMeasuringService
 packages/core/src/application/compose.ts: new AddForbidUseCase
 packages/core/src/application/compose.ts: new AddToViewUseCase
 packages/core/src/application/compose.ts: new ApplySetupUseCase

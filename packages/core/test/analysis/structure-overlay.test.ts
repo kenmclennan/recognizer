@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   DEFAULT_STRUCTURE_SETTINGS,
+  DuplicationMeasuringService,
   type Finding,
   GrammarCatalogue,
   type GrammarRule,
@@ -11,6 +12,7 @@ import {
   RepositoryRoot,
   RunStructureAnalysisUseCase,
   SourceFileName,
+  StructureMeasuringService,
   type StructureSettings,
 } from "../../src/index.js";
 import {
@@ -67,7 +69,13 @@ function sense(
   members: Record<string, Member[]> = {},
 ) {
   const { fakes, scans, say } = measuredSources(files, members);
-  const run = new RunStructureAnalysisUseCase(fakes).run({
+  const run = new RunStructureAnalysisUseCase(
+    fakes,
+    new StructureMeasuringService(
+      fakes,
+      new DuplicationMeasuringService(fakes),
+    ),
+  ).run({
     say,
     root: RepositoryRoot.of(ROOT),
     repository: scans,

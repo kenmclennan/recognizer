@@ -39,10 +39,9 @@ async function measure(
 ) {
   return new DuplicationMeasuringService(
     analysisPortsOf(setup.fake.io),
-    sayOf(setup.fake.io),
-    await allParsers(),
-    rules,
   ).measure(
+    { say: sayOf(setup.fake.io), parsers: await allParsers(), rules: rules },
+
     RepositoryRoot.of(ROOT),
     hashed(setup.scans, setup.fake),
     settings,

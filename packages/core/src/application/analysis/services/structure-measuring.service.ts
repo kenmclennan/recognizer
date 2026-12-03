@@ -20,7 +20,7 @@ import type { PluginName } from "../../../domain/shared/plugin-name.value-object
 import type { Say } from "../../../domain/shared/process.port.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type { StructureSettings } from "../../../domain/structure-settings.js";
-import { DuplicationMeasuringService } from "./duplication-measuring.service.js";
+import type { DuplicationMeasuringService } from "./duplication-measuring.service.js";
 
 export interface StructureMeasuringPorts {
   readonly findings: Pick<
@@ -53,7 +53,10 @@ export interface StructureMeasurement {
 }
 
 export class StructureMeasuringService {
-  constructor(private readonly ports: StructureMeasuringPorts) {}
+  constructor(
+    private readonly ports: StructureMeasuringPorts,
+    private readonly duplication: DuplicationMeasuringService,
+  ) {}
 
   measure(
     input: StructureAnalysisInput & { readonly parsers: Parsers },
@@ -86,12 +89,8 @@ export class StructureMeasuringService {
       "duplication",
       settings.duplication !== false,
       () =>
-        new DuplicationMeasuringService(
-          this.ports,
-          say,
-          parsers,
-          rules,
-        ).measure(
+        this.duplication.measure(
+          { say, parsers, rules },
           root,
           repository,
           settings.duplication as DuplicationSettings,

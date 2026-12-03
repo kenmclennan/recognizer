@@ -5,6 +5,8 @@ import { parse } from "yaml";
 import {
   addedEntries,
   baselinePaths,
+  binSources,
+  compositionRootsBeside,
   entryCount,
   grownBaselines,
 } from "./architecture-baselines-shrink.mjs";
@@ -82,6 +84,70 @@ describe("architecture baselines only shrink", () => {
       `${PATH} grew from 2 to 3 entries`,
       `${PATH} adds an entry absent at the base: ${exclusion}`,
     ]);
+  });
+
+  it("passes an added permanent exclusion for a composition root beside a declared bin entry point", () => {
+    const roots = compositionRootsBeside(
+      binSources([
+        {
+          directory: "packages/sensor-structure",
+          bin: { "recognizer-sense-structure": "dist/bin.js" },
+        },
+      ]),
+    );
+    const base = text(A, "# Permanent exclusions", "# violation prefix|reason");
+    const head = text(
+      A,
+      "# Permanent exclusions",
+      "# violation prefix|reason",
+      "packages/sensor-structure/src/composition-root.ts:|the sensor's composition root",
+    );
+
+    expect(roots).toEqual([
+      "packages/sensor-structure/src/composition-root.ts",
+    ]);
+    expect(grownBaselines([{ path: PATH, base, head }], roots)).toEqual([]);
+  });
+
+  it("fails an added permanent exclusion for a composition root no bin entry point sits beside, one without a reason, or one above the marker", () => {
+    const roots = ["packages/sensor-structure/src/composition-root.ts"];
+    const base = text(A, "# Permanent exclusions");
+    const elsewhere = "packages/core/src/composition-root.ts:|core's root";
+    const bare = "packages/sensor-structure/src/composition-root.ts:|";
+    const above =
+      "packages/sensor-structure/src/composition-root.ts:|above the marker";
+
+    expect(
+      grownBaselines(
+        [
+          {
+            path: PATH,
+            base,
+            head: text(A, "# Permanent exclusions", elsewhere),
+          },
+          { path: PATH, base, head: text(A, "# Permanent exclusions", bare) },
+          { path: PATH, base, head: text(A, above, "# Permanent exclusions") },
+        ],
+        roots,
+      ),
+    ).toEqual([
+      `${PATH} grew from 1 to 2 entries`,
+      `${PATH} adds an entry absent at the base: ${elsewhere}`,
+      `${PATH} grew from 1 to 2 entries`,
+      `${PATH} adds an entry absent at the base: ${bare}`,
+      `${PATH} grew from 1 to 2 entries`,
+      `${PATH} adds an entry absent at the base: ${above}`,
+    ]);
+  });
+
+  it("finds the source of each declared bin entry point, in its own source folder", () => {
+    expect(
+      binSources([
+        { directory: "packages/cli", bin: { recognizer: "dist/bin.js" } },
+        { directory: "packages/tool", bin: "./dist/cli/main.js" },
+        { directory: "packages/core", bin: undefined },
+      ]),
+    ).toEqual(["packages/cli/src/bin.ts", "packages/tool/src/cli/main.ts"]);
   });
 
   it("passes a line moved from the permanent exclusions to the entries", () => {

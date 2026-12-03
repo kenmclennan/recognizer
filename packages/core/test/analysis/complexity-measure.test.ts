@@ -1,11 +1,13 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   DEFAULT_STRUCTURE_SETTINGS,
+  DuplicationMeasuringService,
   IgnoreRule,
   type Parsers,
   PluginName,
   RepositoryRoot,
   RunStructureAnalysisUseCase,
+  StructureMeasuringService,
   type StructureSettings,
 } from "../../src/index.js";
 import {
@@ -41,7 +43,13 @@ function sense(
     duplication: false,
     ...overrides,
   };
-  const run = new RunStructureAnalysisUseCase(fakes).run({
+  const run = new RunStructureAnalysisUseCase(
+    fakes,
+    new StructureMeasuringService(
+      fakes,
+      new DuplicationMeasuringService(fakes),
+    ),
+  ).run({
     say,
     root: RepositoryRoot.of(ROOT),
     repository: scans,
@@ -213,7 +221,13 @@ describe("a failure in one measure", () => {
     const partial = new Map(
       [...parsers].filter(([grammar]) => grammar !== "python"),
     );
-    const run = new RunStructureAnalysisUseCase(fakes).run({
+    const run = new RunStructureAnalysisUseCase(
+      fakes,
+      new StructureMeasuringService(
+        fakes,
+        new DuplicationMeasuringService(fakes),
+      ),
+    ).run({
       say,
       root: RepositoryRoot.of(ROOT),
       repository: scans,
@@ -250,7 +264,13 @@ describe("a failure in one measure", () => {
       return readBytes(root, path);
     };
 
-    const run = new RunStructureAnalysisUseCase(fakes).run({
+    const run = new RunStructureAnalysisUseCase(
+      fakes,
+      new StructureMeasuringService(
+        fakes,
+        new DuplicationMeasuringService(fakes),
+      ),
+    ).run({
       say,
       root: RepositoryRoot.of(ROOT),
       repository: scans,
