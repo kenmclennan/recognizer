@@ -1,3 +1,6 @@
+import type { InstalledPlugin } from "../plugins/installed-plugin.entity.js";
+import type { InstalledScannerReads } from "../plugins/installed-scanner-reads.value-object.js";
+import type { PluginFacts } from "../plugins/plugin-manifest.value-object.js";
 import type { Repository } from "../repository.js";
 import type { PhaseRecorder } from "../run/phase-recorder.port.js";
 import type { PluginProgress } from "../run/scan-event.event.js";
@@ -14,6 +17,7 @@ export interface ExtractScansInput {
   readonly commit: string | null;
   readonly modified: boolean | null;
   readonly detected: string[];
+  readonly scanners: readonly InstalledScanner[];
   readonly named: Record<string, string>;
   readonly limits: PluginLimits;
   readonly sink: ScanSink;
@@ -32,7 +36,7 @@ export type ExtractOutcome =
 export interface ExtractCall {
   readonly root: RepositoryRoot;
   readonly language: string;
-  readonly scanner: string;
+  readonly scanner: InstalledScanner;
   readonly commit: string | null;
   readonly modified: boolean | null;
   readonly limits: PluginLimits;
@@ -62,6 +66,7 @@ export interface InstalledScanner {
 
 export interface ScannerDiscovery {
   readonly installed: number;
+  readonly scanners: readonly InstalledPlugin[];
 }
 
 export interface ScannerSetup {
@@ -69,10 +74,10 @@ export interface ScannerSetup {
 }
 
 export interface ScannerQueries {
-  discover(): ScannerDiscovery;
-  installedPlugins(): InstalledScanner[];
-  detect(root: RepositoryRoot): string[];
-  installedVersion(scanner: string): string | null;
+  installedReads(): InstalledScannerReads;
+  pluginFacts(): PluginFacts;
+  detect(root: RepositoryRoot, scanners: readonly InstalledScanner[]): string[];
+  installedVersion(scanner: InstalledScanner): string | null;
   cachedLanguages(root: RepositoryRoot): string[];
   readCached(root: RepositoryRoot, language: string): CachedScan;
   scanFile(root: RepositoryRoot, language: string): string;

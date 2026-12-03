@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   type ExtractResult,
+  type InstalledScanner,
   type RepositoryRoot,
   type RunningScan,
   type ScanRequest,
@@ -72,10 +73,10 @@ describe("a stopped scan's run log", () => {
   it("with_no_lock_held_the_run_log_has_no_run_id", () => {
     const fakes = world();
     const scanners: SyncScanners = {
-      discover: () => fakes.scanners.discover(),
-      installedPlugins: () => fakes.scanners.installedPlugins(),
+      installedReads: () => fakes.scanners.installedReads(),
+      pluginFacts: () => fakes.scanners.pluginFacts(),
       detect: () => fakes.scanners.detect(),
-      installedVersion: (scanner: string) =>
+      installedVersion: (scanner: InstalledScanner) =>
         fakes.scanners.installedVersion(scanner),
       cachedLanguages: (root: RepositoryRoot) =>
         fakes.scanners.cachedLanguages(root),

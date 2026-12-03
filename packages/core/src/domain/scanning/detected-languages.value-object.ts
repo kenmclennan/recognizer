@@ -1,10 +1,11 @@
 import type { ScanSink } from "../run/scan-sink.port.js";
 import { type Gap, OutsideFix } from "../sensing/gap.value-object.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
+import type { InstalledScanner } from "./scanners.port.js";
 
 export interface DetectLanguagesInput {
   readonly root: RepositoryRoot;
-  readonly installed: number;
+  readonly scanners: readonly InstalledScanner[];
   readonly sink: ScanSink;
 }
 

@@ -1,6 +1,5 @@
 import {
   createScan,
-  type InstalledPlugin,
   type Scan,
   type ScanPorts,
   type SyncPorts,
@@ -17,7 +16,6 @@ import { StructureAdapter } from "./adapters/filesystem/structure-adapter.js";
 import { GitAdapter } from "./adapters/git/git-adapter.js";
 import { DescriberAdapter } from "./adapters/plugins/describer-adapter.js";
 import { ProcessAdapter } from "./adapters/plugins/process-adapter.js";
-import { PublishedLanguagesAdapter } from "./adapters/plugins/published-languages-adapter.js";
 import {
   ScannersAdapter,
   SyncScannersAdapter,
@@ -32,6 +30,7 @@ import { ConfirmAdapter } from "./adapters/terminal/confirm-adapter.js";
 import type { Io } from "./cli.js";
 import { CompositionRoot } from "./composition-root.js";
 import type { ConfigRead } from "./config-parse.js";
+import { installedLanguages } from "./published-languages.js";
 
 export function scanPorts(io: Io, read: ConfigRead): ScanPorts {
   const scanners = new ScannersAdapter(io);
@@ -56,11 +55,11 @@ export function scanPorts(io: Io, read: ConfigRead): ScanPorts {
     lock: new ScanLockAdapter(io),
     confirm: new ConfirmAdapter(io),
     clock: new ClockAdapter(io),
-    process: new ProcessAdapter(io, () => scanners.installedPlugins()),
+    process: new ProcessAdapter(io, () => scanners.knownManifests()),
     source: new SourceFilesAdapter(io),
     repositoryFiles: new RepositoryFilesAdapter(io),
     digest: new DigestAdapter(),
-    languages: new PublishedLanguagesAdapter(() => discovered(scanners)),
+    languages: installedLanguages(io),
     testReports: new TestReportsAdapter(io),
   };
 }
@@ -71,21 +70,11 @@ export function syncScanPorts(io: Io, read: ConfigRead): SyncPorts {
   return {
     ...scanPorts(io, read),
     scanners,
-    process: new ProcessAdapter(io, () => scanners.installedPlugins()),
-    languages: new PublishedLanguagesAdapter(() => discovered(scanners)),
+    process: new ProcessAdapter(io, () => scanners.knownManifests()),
+    languages: installedLanguages(io),
   };
 }
 
 export function createScanContainer(io: Io, read: ConfigRead): Scan {
   return createScan(scanPorts(io, read));
-}
-
-function discovered(
-  scanners: ScannersAdapter | SyncScannersAdapter,
-): InstalledPlugin[] {
-  if (scanners.installedPlugins().length === 0) {
-    scanners.discover();
-  }
-
-  return scanners.installedPlugins();
 }

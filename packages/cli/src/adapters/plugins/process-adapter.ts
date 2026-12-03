@@ -1,5 +1,5 @@
 import type {
-  InstalledPlugin,
+  KnownManifest,
   PluginLimits,
   ProcessControl,
   RepositoryRoot,
@@ -11,7 +11,7 @@ import { processScope } from "../../stop-scope.js";
 export class ProcessAdapter implements ProcessControl {
   constructor(
     private readonly io: Io,
-    private readonly plugins: () => InstalledPlugin[],
+    private readonly plugins: () => readonly KnownManifest[],
   ) {}
 
   limits(repository: RepositoryRoot): PluginLimits {

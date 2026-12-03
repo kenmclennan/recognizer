@@ -1014,7 +1014,6 @@ packages/cli/src/run-log.ts: requireBy
 packages/cli/src/scan-command.ts: runScan
 packages/cli/src/scan-command.ts: runScanSync
 packages/cli/src/scan-container.ts: createScanContainer
-packages/cli/src/scan-container.ts: discovered
 packages/cli/src/scan-container.ts: scanPorts
 packages/cli/src/scan-container.ts: syncScanPorts
 packages/cli/src/scan-main.ts: exitOf

@@ -28,8 +28,8 @@ function request(overrides: Partial<ScanRequest> = {}): ScanRequest {
 function syncOver(fakes: ReturnType<typeof createFakes>) {
   const extracted: ExtractCall[] = [];
   const scanners: SyncScanners = {
-    discover: () => fakes.scanners.discover(),
-    installedPlugins: () => fakes.scanners.installedPlugins(),
+    installedReads: () => fakes.scanners.installedReads(),
+    pluginFacts: () => fakes.scanners.pluginFacts(),
     detect: () => fakes.scanners.detect(),
     installedVersion: (scanner) => fakes.scanners.installedVersion(scanner),
     cachedLanguages: (root) => fakes.scanners.cachedLanguages(root),
