@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import type { FileStamp, RepositoryRoot, WorkTree } from "@recognizer/core";
+import { FilesystemFailure } from "./filesystem-failure.js";
 
 export class WorkTreeAdapter implements WorkTree {
   async isFile(root: RepositoryRoot, relative: string): Promise<boolean> {
@@ -58,7 +59,11 @@ export class WorkTreeAdapter implements WorkTree {
       entries = await readdir(join(root.value, relative), {
         withFileTypes: true,
       });
-    } catch {
+    } catch (error) {
+      if (!FilesystemFailure.of(error).isAbsentPath()) {
+        throw error;
+      }
+
       return [];
     }
 

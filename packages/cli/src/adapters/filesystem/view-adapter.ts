@@ -9,6 +9,7 @@ import {
   type ViewRepository,
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
+import { FilesystemFailure } from "./filesystem-failure.js";
 import { readViewText, serialiseView } from "./view-translator.js";
 
 export class ViewAdapter implements ViewRepository {
@@ -28,7 +29,11 @@ export class ViewAdapter implements ViewRepository {
 
           return name === null ? [] : [name];
         });
-    } catch {
+    } catch (error) {
+      if (!FilesystemFailure.of(error).isAbsentPath()) {
+        throw error;
+      }
+
       return [];
     }
   }

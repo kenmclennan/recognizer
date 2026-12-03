@@ -8,6 +8,7 @@ import type {
 import { RepositoryRoot } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import type { Language } from "../../detect.js";
+import { FilesystemFailure } from "./filesystem-failure.js";
 import { readRepository } from "./scan-translator.js";
 
 export const CACHE = join(RepositoryRoot.FOLDER, "cache");
@@ -20,7 +21,11 @@ export class ScanCacheAdapter implements ScanCacheRepository {
 
     try {
       names = readdirSync(join(root, CACHE));
-    } catch {
+    } catch (error) {
+      if (!FilesystemFailure.of(error).isAbsentPath()) {
+        throw error;
+      }
+
       return [];
     }
 

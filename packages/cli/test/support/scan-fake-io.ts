@@ -623,7 +623,9 @@ export function fakeIo(options: FakeOptions = {}): Fake {
       }
 
       if (!isDirectory(path)) {
-        throw new Error(`ENOTDIR: ${path}`);
+        const code = files.has(path) ? "ENOTDIR" : "ENOENT";
+
+        throw Object.assign(new Error(`${code}: ${path}`), { code });
       }
 
       return children(path);

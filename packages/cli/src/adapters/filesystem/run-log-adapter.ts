@@ -21,6 +21,7 @@ import {
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import { validateRunRecord } from "../../log-document.js";
+import { FilesystemFailure } from "./filesystem-failure.js";
 import {
   logDirectory,
   openPhasedRunLog,
@@ -152,7 +153,11 @@ export class RunLogAdapter implements RunLogRepository {
         .sort()
         .reverse()
         .slice(0, RUN_LOG_KEEP);
-    } catch {
+    } catch (error) {
+      if (!FilesystemFailure.of(error).isAbsentPath()) {
+        throw error;
+      }
+
       return [];
     }
 
@@ -221,7 +226,11 @@ export class RunLogAdapter implements RunLogRepository {
   private names(root: string): string[] {
     try {
       return this.io.readDir(logDirectory(root)).map((entry) => entry.name);
-    } catch {
+    } catch (error) {
+      if (!FilesystemFailure.of(error).isAbsentPath()) {
+        throw error;
+      }
+
       return [];
     }
   }
