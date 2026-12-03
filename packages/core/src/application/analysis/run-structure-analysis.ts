@@ -1,3 +1,5 @@
+import { ComplexityLimit } from "../../domain/analysis/complexity/complexity-limit.value-object.js";
+import { ComplexityScope } from "../../domain/analysis/complexity/complexity-scope.value-object.js";
 import type { Digest } from "../../domain/analysis/digest.port.js";
 import { carryMeasured } from "../../domain/analysis/duplication/carry.js";
 import type { DuplicationSettings } from "../../domain/analysis/duplication/findings.js";
@@ -14,7 +16,6 @@ import { RepositoryRoot } from "../../domain/shared/repository-root.value-object
 import type { StructureSettings } from "../../domain/structure-settings.js";
 import type { Warning } from "../../domain/warning.js";
 import { functionLengths } from "./long-function-findings.js";
-import { measureComplexityValues } from "./measure-complexity.js";
 import {
   type MeasurePorts,
   measureDuplication,
@@ -106,21 +107,22 @@ export function measureStructure(
     "complexity",
     settings.warnings.complexity,
     (loaded) => {
-      const measured = measureComplexityValues(
-        ports.source,
-        say,
-        root,
+      const measured = new ComplexityScope(
         repository,
         policy,
-        settings,
-        loaded,
         rules,
         behaviour,
+      ).measure(
+        ports.source,
+        RepositoryRoot.of(root),
+        say,
+        loaded,
+        new ComplexityLimit(settings),
       );
 
       complexityValues = measured.values;
 
-      return measured.warnings;
+      return [...measured.warnings];
     },
   );
 

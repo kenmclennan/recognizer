@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   comparedSpan,
-  cyclomaticComplexity,
+  FunctionBody,
   findFunctions,
   type GrammarRule,
   type SpanRule,
@@ -166,13 +166,15 @@ describe("complexity driven by a rule", () => {
       },
     };
 
-    expect(cyclomaticComplexity(body, operators, new Set())).toBe(4);
     expect(
-      cyclomaticComplexity(
+      new FunctionBody(body, operators, new Set()).cyclomaticComplexity(),
+    ).toBe(4);
+    expect(
+      new FunctionBody(
         body,
         { ...operators, boolean_operators: [] },
         new Set(),
-      ),
+      ).cyclomaticComplexity(),
     ).toBe(3);
   });
 });

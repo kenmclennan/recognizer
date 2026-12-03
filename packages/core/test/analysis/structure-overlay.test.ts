@@ -5,7 +5,7 @@ import {
   type GrammarRule,
   grammarFor,
   Member,
-  measureSource,
+  ModuleSource,
   type Parsers,
   runStructureAnalysis,
   type StructureSettings,
@@ -188,7 +188,7 @@ describe("the structural analysis overlay", () => {
     const source = readFixture(`fixtures/duplication/sample/${path}`);
     const { overlay } = sense({ [path]: source });
     const rule = grammarFor(path, GRAMMAR_RULES) as GrammarRule;
-    const functions = measureSource(path, source, rule, parsers);
+    const functions = new ModuleSource(path, source, rule).functions(parsers);
 
     expect(functions.length).toBeGreaterThan(0);
     expect(Object.keys(overlay?.values.complexity ?? {})).toHaveLength(
