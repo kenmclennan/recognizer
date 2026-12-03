@@ -1,0 +1,3 @@
+packages/sensor-structure/src/measure.ts: new StructureMeasuringService
+# Permanent exclusions
+# violation prefix|reason
