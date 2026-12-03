@@ -1,8 +1,9 @@
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Grammar, Parsers } from "@recognizer/core";
 import type { Parser } from "web-tree-sitter";
+import type { Grammar } from "../domain/measurement/duplication/grammar-rule.port.js";
+import type { Parsers } from "../domain/measurement/duplication/syntax.port.js";
 import type { Parsing } from "../domain/parsing.port.js";
 
 export const GRAMMAR_DIRECTORY = join(

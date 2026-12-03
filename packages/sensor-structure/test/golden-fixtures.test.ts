@@ -11,12 +11,12 @@ import {
   type ReportedNew,
   type Repository,
   type SentenceRecord,
-  StructureSensing,
   ViolationRanking,
 } from "@recognizer/core";
 import { parseBaseline, parsePolicy, readRepository } from "recognizer";
 import { sensorFindingsDocument } from "recognizer/sensor-library";
 import { describe, expect, it } from "vitest";
+import { StructureSensing } from "../src/domain/measurement/structure/structure-sensing.value-object.js";
 import { declaredSentenceOf } from "../src/sentences.js";
 import { REPO } from "./helpers.js";
 

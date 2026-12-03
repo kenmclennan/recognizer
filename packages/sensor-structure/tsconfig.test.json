@@ -3,7 +3,10 @@
   "compilerOptions": {
     "noEmit": true,
     "incremental": false,
-    "rootDir": "."
+    "rootDir": "../..",
+    "paths": {
+      "@recognizer/core": ["../core/src/index.ts"]
+    }
   },
   "include": ["src", "test"]
 }

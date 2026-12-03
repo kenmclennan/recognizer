@@ -1,4 +1,3 @@
-packages/core/src/domain/analysis/duplication/grammar-rule.value-object.ts: exports no class
 packages/core/src/domain/analysis/reported-overlay.value-object.ts: exports no class
 packages/core/src/domain/configuration/keyed-nodes.value-object.ts: exports no class
 packages/core/src/domain/configuration/node-kind.value-object.ts: exports no class
