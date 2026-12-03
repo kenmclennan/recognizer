@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
-import {
-  realTreeComparison,
-  WORKED_EXAMPLE,
-  writeTree,
-} from "./fixture-tree.js";
-import { noEmptyAnswerOnFailedRead } from "./no-empty-answer-on-failed-read.js";
+import { FixtureTree, RealTree, WORKED_EXAMPLE } from "./fixture-tree.js";
+import { NoEmptyAnswerOnFailedRead } from "./no-empty-answer-on-failed-read.js";
 import { SENSOR_STRUCTURE } from "./source-tree.js";
 
 describe("no catch block answers a failed read or parse with an empty value", () => {
   it("reports nothing in the worked example, which catches nothing", () => {
-    expect(noEmptyAnswerOnFailedRead(writeTree(WORKED_EXAMPLE))).toEqual([]);
+    expect(
+      new NoEmptyAnswerOnFailedRead(
+        new FixtureTree(WORKED_EXAMPLE).root,
+      ).violations(),
+    ).toEqual([]);
   });
 
   it("reports each catch after a read or parse that returns null, undefined, false, an empty object, list or string, by its owner", () => {
-    const root = writeTree({
+    const root = new FixtureTree({
       "packages/cli/src/adapters/filesystem/state-adapter.ts": [
         "export class StateAdapter {",
         "  load(text: string): unknown {",
@@ -70,9 +70,9 @@ describe("no catch block answers a failed read or parse with an empty value", ()
         "}",
         "",
       ].join("\n"),
-    });
+    }).root;
 
-    expect(noEmptyAnswerOnFailedRead(root)).toEqual([
+    expect(new NoEmptyAnswerOnFailedRead(root).violations()).toEqual([
       "packages/app/src/settings-source.ts: label",
       "packages/app/src/settings-source.ts: settings",
       "packages/cli/src/adapters/filesystem/state-adapter.ts: StateAdapter.load",
@@ -83,7 +83,7 @@ describe("no catch block answers a failed read or parse with an empty value", ()
   });
 
   it("reports nothing for a catch that rethrows, raises a failure, answers a value, returns nothing, or follows no read", () => {
-    const root = writeTree({
+    const root = new FixtureTree({
       "packages/cli/src/adapters/filesystem/state-adapter.ts": [
         "export class StateAdapter {",
         "  absent(read: () => string): string | null {",
@@ -135,25 +135,25 @@ describe("no catch block answers a failed read or parse with an empty value", ()
         "}",
         "",
       ].join("\n"),
-    });
+    }).root;
 
-    expect(noEmptyAnswerOnFailedRead(root)).toEqual([]);
+    expect(new NoEmptyAnswerOnFailedRead(root).violations()).toEqual([]);
   });
 
   it("the real tree matches its baseline", () => {
     expect(
-      realTreeComparison(
-        "no-empty-answer-on-failed-read",
-        noEmptyAnswerOnFailedRead,
+      new RealTree().comparison("no-empty-answer-on-failed-read", (root) =>
+        new NoEmptyAnswerOnFailedRead(root).violations(),
       ),
     ).toEqual({ unlisted: [], stale: [] });
   });
 
   it("the structure sensor's tree matches its baseline", () => {
     expect(
-      realTreeComparison(
+      new RealTree().comparison(
         "no-empty-answer-on-failed-read-sensor-structure",
-        (root) => noEmptyAnswerOnFailedRead(root, [SENSOR_STRUCTURE]),
+        (root) =>
+          new NoEmptyAnswerOnFailedRead(root, [SENSOR_STRUCTURE]).violations(),
       ),
     ).toEqual({ unlisted: [], stale: [] });
   });

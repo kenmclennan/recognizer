@@ -1,104 +1,112 @@
 import ts from "typescript";
-import {
-  hasModifier,
-  isExported,
-  SCANNED_ROOTS,
-  sorted,
-  sourceFiles,
-} from "./source-tree.js";
+import { Lines, SCANNED_ROOTS, SourceTree, SyntaxNode } from "./source-tree.js";
 
-function isFunctionValue(expression: ts.Expression | undefined): boolean {
-  if (expression === undefined) {
-    return false;
+export class NoExportedFunctions {
+  constructor(
+    private readonly repositoryRoot: string,
+    private readonly roots: string[] = SCANNED_ROOTS,
+  ) {}
+
+  violations(): string[] {
+    return new Lines(
+      new SourceTree(this.repositoryRoot)
+        .files(this.roots)
+        .flatMap((file) =>
+          this.exportedFunctions(file.tree).map(
+            (name) => `${file.path}: ${name}`,
+          ),
+        ),
+    ).sorted();
   }
 
-  let inner = expression;
+  private isFunctionValue(expression: ts.Expression | undefined): boolean {
+    if (expression === undefined) {
+      return false;
+    }
 
-  while (ts.isParenthesizedExpression(inner)) {
-    inner = inner.expression;
+    let inner = expression;
+
+    while (ts.isParenthesizedExpression(inner)) {
+      inner = inner.expression;
+    }
+
+    return ts.isArrowFunction(inner) || ts.isFunctionExpression(inner);
   }
 
-  return ts.isArrowFunction(inner) || ts.isFunctionExpression(inner);
-}
+  private localFunctions(tree: ts.SourceFile): Set<string> {
+    const names = new Set<string>();
 
-function localFunctions(tree: ts.SourceFile): Set<string> {
-  const names = new Set<string>();
+    for (const statement of tree.statements) {
+      if (new SyntaxNode(statement).isExported()) {
+        continue;
+      }
 
-  for (const statement of tree.statements) {
-    if (isExported(statement)) {
-      continue;
-    }
+      if (ts.isFunctionDeclaration(statement) && statement.name) {
+        names.add(statement.name.text);
+      }
 
-    if (ts.isFunctionDeclaration(statement) && statement.name) {
-      names.add(statement.name.text);
-    }
-
-    if (ts.isVariableStatement(statement)) {
-      for (const declaration of statement.declarationList.declarations) {
-        if (
-          ts.isIdentifier(declaration.name) &&
-          isFunctionValue(declaration.initializer)
-        ) {
-          names.add(declaration.name.text);
+      if (ts.isVariableStatement(statement)) {
+        for (const declaration of statement.declarationList.declarations) {
+          if (
+            ts.isIdentifier(declaration.name) &&
+            this.isFunctionValue(declaration.initializer)
+          ) {
+            names.add(declaration.name.text);
+          }
         }
       }
     }
+
+    return names;
   }
 
-  return names;
-}
+  private exportedFunctions(tree: ts.SourceFile): string[] {
+    const local = this.localFunctions(tree);
 
-function exportedFunctions(tree: ts.SourceFile): string[] {
-  const local = localFunctions(tree);
+    return tree.statements.flatMap((statement) => {
+      if (
+        ts.isFunctionDeclaration(statement) &&
+        new SyntaxNode(statement).isExported()
+      ) {
+        return new SyntaxNode(statement).has(ts.SyntaxKind.DefaultKeyword)
+          ? ["default"]
+          : [statement.name?.text ?? "default"];
+      }
 
-  return tree.statements.flatMap((statement) => {
-    if (ts.isFunctionDeclaration(statement) && isExported(statement)) {
-      return hasModifier(statement, ts.SyntaxKind.DefaultKeyword)
-        ? ["default"]
-        : [statement.name?.text ?? "default"];
-    }
+      if (
+        ts.isVariableStatement(statement) &&
+        new SyntaxNode(statement).isExported()
+      ) {
+        return statement.declarationList.declarations.flatMap((declaration) =>
+          ts.isIdentifier(declaration.name) &&
+          this.isFunctionValue(declaration.initializer)
+            ? [declaration.name.text]
+            : [],
+        );
+      }
 
-    if (ts.isVariableStatement(statement) && isExported(statement)) {
-      return statement.declarationList.declarations.flatMap((declaration) =>
-        ts.isIdentifier(declaration.name) &&
-        isFunctionValue(declaration.initializer)
-          ? [declaration.name.text]
-          : [],
-      );
-    }
+      if (
+        ts.isExportAssignment(statement) &&
+        !statement.isExportEquals &&
+        this.isFunctionValue(statement.expression)
+      ) {
+        return ["default"];
+      }
 
-    if (
-      ts.isExportAssignment(statement) &&
-      !statement.isExportEquals &&
-      isFunctionValue(statement.expression)
-    ) {
-      return ["default"];
-    }
+      if (
+        ts.isExportDeclaration(statement) &&
+        statement.moduleSpecifier === undefined &&
+        statement.exportClause !== undefined &&
+        ts.isNamedExports(statement.exportClause)
+      ) {
+        return statement.exportClause.elements.flatMap((element) =>
+          local.has((element.propertyName ?? element.name).getText())
+            ? [element.name.getText()]
+            : [],
+        );
+      }
 
-    if (
-      ts.isExportDeclaration(statement) &&
-      statement.moduleSpecifier === undefined &&
-      statement.exportClause !== undefined &&
-      ts.isNamedExports(statement.exportClause)
-    ) {
-      return statement.exportClause.elements.flatMap((element) =>
-        local.has((element.propertyName ?? element.name).getText())
-          ? [element.name.getText()]
-          : [],
-      );
-    }
-
-    return [];
-  });
-}
-
-export function noExportedFunctions(
-  repositoryRoot: string,
-  roots: string[] = SCANNED_ROOTS,
-): string[] {
-  return sorted(
-    sourceFiles(repositoryRoot, roots).flatMap((file) =>
-      exportedFunctions(file.tree).map((name) => `${file.path}: ${name}`),
-    ),
-  );
+      return [];
+    });
+  }
 }

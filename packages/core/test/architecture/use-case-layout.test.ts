@@ -1,18 +1,16 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  realTreeComparison,
-  WORKED_EXAMPLE,
-  writeTree,
-} from "./fixture-tree.js";
-import { useCaseLayout } from "./use-case-layout.js";
+import { FixtureTree, RealTree, WORKED_EXAMPLE } from "./fixture-tree.js";
+import { UseCaseLayout } from "./use-case-layout.js";
 
 const APPLICATION = "packages/core/src/application";
 
 describe("the application layout is use-case folders and services folders", () => {
   it("reports the worked example's misplaced folders and files, a misnamed service file and a service without its class", () => {
-    expect(useCaseLayout(writeTree(WORKED_EXAMPLE))).toEqual([
+    expect(
+      new UseCaseLayout(new FixtureTree(WORKED_EXAMPLE).root).violations(),
+    ).toEqual([
       `${APPLICATION}/history/internal: folder holds no internal.use-case.ts`,
       `${APPLICATION}/history/read-log: folder holds no read-log.port.ts`,
       `${APPLICATION}/history/services/stamp.service.ts: exports no class StampService`,
@@ -21,7 +19,7 @@ describe("the application layout is use-case folders and services folders", () =
   });
 
   it("reports files outside use-case folders and strays inside them", () => {
-    const root = writeTree({
+    const root = new FixtureTree({
       [`${APPLICATION}/compose.ts`]: "export class Compose {}\n",
       [`${APPLICATION}/history/log.ts`]: "export class Log {}\n",
       [`${APPLICATION}/history/read-log/read-log.use-case.ts`]:
@@ -32,9 +30,9 @@ describe("the application layout is use-case folders and services folders", () =
       [`${APPLICATION}/history/read-log/nested/x.ts`]: "export {};\n",
       [`${APPLICATION}/history/services/nested/x.service.ts`]:
         "export class XService {}\n",
-    });
+    }).root;
 
-    expect(useCaseLayout(root)).toEqual([
+    expect(new UseCaseLayout(root).violations()).toEqual([
       `${APPLICATION}/compose.ts: not inside a subdomain`,
       `${APPLICATION}/history/log.ts: not inside a use-case folder`,
       `${APPLICATION}/history/read-log/helper.ts: not the folder's use case or port`,
@@ -56,17 +54,21 @@ describe("the application layout is use-case folders and services folders", () =
       [`${APPLICATION}/services/retry-policy.service.ts`]:
         "export class RetryPolicyService {}\n",
     };
-    const root = writeTree(files);
+    const root = new FixtureTree(files).root;
 
     for (const path of Object.keys(files)) {
       expect(existsSync(join(root, path))).toBe(true);
     }
 
-    expect(useCaseLayout(root)).toEqual([]);
+    expect(new UseCaseLayout(root).violations()).toEqual([]);
   });
 
   it("the real tree matches its baseline", () => {
-    expect(realTreeComparison("use-case-layout", useCaseLayout)).toEqual({
+    expect(
+      new RealTree().comparison("use-case-layout", (root) =>
+        new UseCaseLayout(root).violations(),
+      ),
+    ).toEqual({
       unlisted: [],
       stale: [],
     });

@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
-import {
-  realTreeComparison,
-  WORKED_EXAMPLE,
-  writeTree,
-} from "./fixture-tree.js";
-import { noStaticOnlyClasses } from "./no-static-only-classes.js";
+import { FixtureTree, RealTree, WORKED_EXAMPLE } from "./fixture-tree.js";
+import { NoStaticOnlyClasses } from "./no-static-only-classes.js";
 import { SENSOR_STRUCTURE } from "./source-tree.js";
 
 describe("no exported class whose members are all static", () => {
   it("reports nothing in the worked example, whose classes are empty or have instance methods", () => {
-    expect(noStaticOnlyClasses(writeTree(WORKED_EXAMPLE))).toEqual([]);
+    expect(
+      new NoStaticOnlyClasses(
+        new FixtureTree(WORKED_EXAMPLE).root,
+      ).violations(),
+    ).toEqual([]);
   });
 
   it("reports exported classes of static members only, in core, the CLI and the app", () => {
-    const root = writeTree({
+    const root = new FixtureTree({
       "packages/core/src/index.ts": [
         "export class Paths {",
         "  static join(a: string, b: string) {",
@@ -50,9 +50,9 @@ describe("no exported class whose members are all static", () => {
         "}",
         "",
       ].join("\n"),
-    });
+    }).root;
 
-    expect(noStaticOnlyClasses(root)).toEqual([
+    expect(new NoStaticOnlyClasses(root).violations()).toEqual([
       "packages/app/src/keys.ts: default",
       "packages/cli/src/format.ts: Format",
       "packages/cli/src/format.ts: Listed",
@@ -61,7 +61,7 @@ describe("no exported class whose members are all static", () => {
   });
 
   it("reports nothing for static factories beside instance behaviour, stateful constructors, subclasses or unexported classes", () => {
-    const root = writeTree({
+    const root = new FixtureTree({
       "packages/core/src/domain/shared/commit-id.value-object.ts": [
         "export class CommitId {",
         "  private constructor(readonly value: string) {}",
@@ -95,21 +95,25 @@ describe("no exported class whose members are all static", () => {
         "}",
         "",
       ].join("\n"),
-    });
+    }).root;
 
-    expect(noStaticOnlyClasses(root)).toEqual([]);
+    expect(new NoStaticOnlyClasses(root).violations()).toEqual([]);
   });
 
   it("the real tree matches its baseline", () => {
     expect(
-      realTreeComparison("no-static-only-classes", noStaticOnlyClasses),
+      new RealTree().comparison("no-static-only-classes", (root) =>
+        new NoStaticOnlyClasses(root).violations(),
+      ),
     ).toEqual({ unlisted: [], stale: [] });
   });
 
   it("the structure sensor's tree matches its baseline", () => {
     expect(
-      realTreeComparison("no-static-only-classes-sensor-structure", (root) =>
-        noStaticOnlyClasses(root, [SENSOR_STRUCTURE]),
+      new RealTree().comparison(
+        "no-static-only-classes-sensor-structure",
+        (root) =>
+          new NoStaticOnlyClasses(root, [SENSOR_STRUCTURE]).violations(),
       ),
     ).toEqual({ unlisted: [], stale: [] });
   });

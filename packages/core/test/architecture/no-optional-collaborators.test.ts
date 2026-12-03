@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  FixtureTree,
   REPOSITORY,
-  realTreeComparison,
+  RealTree,
   WORKED_EXAMPLE,
-  writeTree,
 } from "./fixture-tree.js";
-import { noOptionalCollaborators } from "./no-optional-collaborators.js";
+import { NoOptionalCollaborators } from "./no-optional-collaborators.js";
 import { SENSOR_STRUCTURE } from "./source-tree.js";
 
 const PORT = "packages/core/src/domain/describing/describer.port.ts";
@@ -14,11 +14,15 @@ const SERVICE =
 
 describe("no optional or defaulted collaborator", () => {
   it("reports nothing in the worked example, whose optional values sit outside constructors, ports and requests", () => {
-    expect(noOptionalCollaborators(writeTree(WORKED_EXAMPLE))).toEqual([]);
+    expect(
+      new NoOptionalCollaborators(
+        new FixtureTree(WORKED_EXAMPLE).root,
+      ).violations(),
+    ).toEqual([]);
   });
 
   it("reports optional and defaulted collaborators in constructors, ports bags, inputs, requests and port methods", () => {
-    const root = writeTree({
+    const root = new FixtureTree({
       [PORT]: [
         "export interface Describer {",
         "  open(root: string, say?: Say): Session;",
@@ -46,9 +50,9 @@ describe("no optional or defaulted collaborator", () => {
         "}",
         "",
       ].join("\n"),
-    });
+    }).root;
 
-    expect(noOptionalCollaborators(root)).toEqual([
+    expect(new NoOptionalCollaborators(root).violations()).toEqual([
       `${SERVICE}: DescribePorts clock is optional: ClockPort | undefined`,
       `${SERVICE}: DescribePorts describer is optional: Describer`,
       `${SERVICE}: DescribeRequest confirm is optional: (cost: number) => Promise<boolean>`,
@@ -61,7 +65,7 @@ describe("no optional or defaulted collaborator", () => {
   });
 
   it("reports nothing for required or nullable collaborators, optional plain data, or optional values outside the checked places", () => {
-    const root = writeTree({
+    const root = new FixtureTree({
       [PORT]: [
         "export interface Describer {",
         "  open(root: string, lock: Lock | null, limit?: number): Session;",
@@ -88,18 +92,22 @@ describe("no optional or defaulted collaborator", () => {
         "export type Say = (text: string) => void;",
         "",
       ].join("\n"),
-    });
+    }).root;
 
-    expect(noOptionalCollaborators(root)).toEqual([]);
+    expect(new NoOptionalCollaborators(root).violations()).toEqual([]);
   });
 
   it("the real tree matches its baseline", () => {
     expect(
-      realTreeComparison("no-optional-collaborators", noOptionalCollaborators),
+      new RealTree().comparison("no-optional-collaborators", (root) =>
+        new NoOptionalCollaborators(root).violations(),
+      ),
     ).toEqual({ unlisted: [], stale: [] });
   });
 
   it("the structure sensor's tree has none", () => {
-    expect(noOptionalCollaborators(REPOSITORY, [SENSOR_STRUCTURE])).toEqual([]);
+    expect(
+      new NoOptionalCollaborators(REPOSITORY, [SENSOR_STRUCTURE]).violations(),
+    ).toEqual([]);
   });
 });

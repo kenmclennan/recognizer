@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { realTreeComparison, writeTree } from "./fixture-tree.js";
+import { FixtureTree, RealTree } from "./fixture-tree.js";
 import { ReadonlyCollections } from "./readonly-collections.js";
 
 describe("a readonly domain field holds a readonly collection", () => {
   it("reports readonly fields typed as a mutable Array, Map, Set, Record or index signature, in core, the CLI, the app and the structure sensor", () => {
-    const root = writeTree({
+    const root = new FixtureTree({
       "packages/core/src/domain/run/run.entity.ts": [
         "export class Run {",
         "  readonly steps: string[];",
@@ -21,7 +21,7 @@ describe("a readonly domain field holds a readonly collection", () => {
         "export class Panel {\n  readonly rows: { [key: string]: number };\n}\n",
       "packages/sensor-structure/src/domain/limit.ts":
         "export class Limit {\n  readonly values: (number)[];\n}\n",
-    });
+    }).root;
 
     expect(new ReadonlyCollections(root).violations()).toEqual([
       "packages/app/src/panel.entity.ts: Panel.rows is a readonly field holding a mutable index signature",
@@ -35,7 +35,7 @@ describe("a readonly domain field holds a readonly collection", () => {
   });
 
   it("reports nothing for readonly collections, mutable fields, nested types or files outside the domain", () => {
-    const root = writeTree({
+    const root = new FixtureTree({
       "packages/core/src/domain/run/run.entity.ts": [
         "export class Run {",
         "  readonly steps: readonly string[];",
@@ -54,14 +54,14 @@ describe("a readonly domain field holds a readonly collection", () => {
         "export class StartUseCase {\n  readonly steps: string[] = [];\n}\n",
       "packages/cli/src/serve/watch.ts":
         "export class Watch {\n  readonly seen: Set<string> = new Set();\n}\n",
-    });
+    }).root;
 
     expect(new ReadonlyCollections(root).violations()).toEqual([]);
   });
 
   it("the real tree matches its baseline", () => {
     expect(
-      realTreeComparison("readonly-collections", (repositoryRoot) =>
+      new RealTree().comparison("readonly-collections", (repositoryRoot) =>
         new ReadonlyCollections(repositoryRoot).violations(),
       ),
     ).toEqual({ unlisted: [], stale: [] });
