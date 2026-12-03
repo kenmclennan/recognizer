@@ -23,8 +23,16 @@ const MARKER = markerPath(ROOT);
 const PROGRESS = progressPath(ROOT);
 const EXAMPLES = join(REPO, "schema/scan-marker-examples");
 const OTHER_PID = 4242;
+const OLDER = readdirSync(join(EXAMPLES, "invalid")).filter((file) =>
+  file.startsWith("version-"),
+);
+const INVALID = readdirSync(join(EXAMPLES, "invalid")).filter(
+  (file) => !OLDER.includes(file),
+);
 
-function markerFor(changes: Partial<ScanRunRecord> = {}): string {
+function markerFor(
+  changes: Partial<Record<keyof ScanRunRecord, unknown>> = {},
+): string {
   return JSON.stringify({
     version: 5,
     run_id: "11111111-2222-3333-4444-555555555555",
@@ -152,6 +160,43 @@ describe("scan marker: refusal", () => {
     expect(code).toBe(2);
     expect(fake.err()).toContain(`${MARKER} is not JSON`);
     expect(fake.files.get(MARKER)).toBe("not json");
+  });
+
+  it("fails naming a current-version marker that does not match its schema and says to remove it", async () => {
+    const marker = markerFor({ phase: "unknown" });
+    const { code, fake } = await scan({
+      files: { [MARKER]: marker },
+      alivePids: [OTHER_PID],
+    });
+
+    expect(code).toBe(2);
+    expect(fake.err()).toContain(
+      `${MARKER} does not match the scan marker schema; remove it, then scan again`,
+    );
+    expect(fake.files.get(MARKER)).toBe(marker);
+  });
+
+  it("fails on a marker that claims a newer version", async () => {
+    const marker = markerFor({ version: 6 });
+    const { code, fake } = await scan({ files: { [MARKER]: marker } });
+
+    expect(code).toBe(2);
+    expect(fake.files.get(MARKER)).toBe(marker);
+  });
+
+  it("replaces a well-formed marker from an older version while its process is alive", async () => {
+    let during: ScanRunRecord | null = null;
+    const programs = observing((files) => {
+      during = parseMarker(files.get(MARKER) ?? "");
+    });
+    const { code } = await scan({
+      files: { [MARKER]: markerFor({ version: 4 }), [PROGRESS]: "old\n" },
+      alivePids: [OTHER_PID],
+      programs,
+    });
+
+    expect(code).toBe(0);
+    expect(during).toMatchObject({ version: 5, pid: FAKE_PID });
   });
 
   it("serialises scans started in sequence", async () => {
@@ -668,10 +713,16 @@ describe("scan marker: examples", () => {
     expect(parseMarker(text)).toEqual(written);
   });
 
-  it.each(readdirSync(join(EXAMPLES, "invalid")))("rejects %s", (file) => {
+  it.each(INVALID)("rejects %s", (file) => {
     expect(() =>
       parseMarker(readFileSync(join(EXAMPLES, "invalid", file), "utf8")),
     ).toThrow("the scan marker does not match the scan marker schema");
+  });
+
+  it.each(OLDER)("reads %s as stale", (file) => {
+    expect(
+      parseMarker(readFileSync(join(EXAMPLES, "invalid", file), "utf8")),
+    ).toBeNull();
   });
 });
 
@@ -702,7 +753,7 @@ describe("the guarded readRun", () => {
     return child.pid;
   }
 
-  it("every valid example run parses and every invalid one is rejected", () => {
+  it("every valid example run parses, every older version reads stale and every other invalid one is rejected", () => {
     const valid = readdirSync(join(EXAMPLES, "valid"));
     const invalid = readdirSync(join(EXAMPLES, "invalid"));
 
@@ -728,10 +779,15 @@ describe("the guarded readRun", () => {
       "running",
       "stopped",
     ]);
-    for (const file of invalid) {
+    for (const file of INVALID) {
       expect(() =>
         parseMarker(readFileSync(join(EXAMPLES, "invalid", file), "utf8")),
       ).toThrow();
+    }
+    for (const file of OLDER) {
+      expect(
+        parseMarker(readFileSync(join(EXAMPLES, "invalid", file), "utf8")),
+      ).toBeNull();
     }
   });
 

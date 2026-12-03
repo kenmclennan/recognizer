@@ -121,6 +121,29 @@ describe("scan lock adapter", () => {
     acquired.lock.release();
   });
 
+  it("answer fails naming an existing answer file that is not JSON and leaves it in place", () => {
+    const root = makeTempDir("scan-lock-answer-");
+    const adapter = new ScanLockAdapter(nodeIo());
+    const acquired = adapter.acquire(RepositoryRoot.of(root), {
+      sensors: [],
+      describe: false,
+    });
+
+    if (!acquired.ok) {
+      throw new Error("not acquired");
+    }
+
+    acquired.lock.running();
+    writeFileSync(answerPath(root), "{");
+
+    expect(() => adapter.answer(root, true)).toThrow(
+      `${answerPath(root)} is not JSON`,
+    );
+    expect(readFileSync(answerPath(root), "utf8")).toBe("{");
+
+    acquired.lock.release();
+  });
+
   it("status reports no scan when the marker's pid is alive but started after the run", () => {
     const root = makeTempDir("scan-lock-recycled-");
     const adapter = new ScanLockAdapter(nodeIo());

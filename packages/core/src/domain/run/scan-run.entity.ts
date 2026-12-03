@@ -56,6 +56,8 @@ export interface ScanRunFacts {
 }
 
 export class ScanRun {
+  static readonly VERSION = 5;
+
   private constructor(readonly record: ScanRunRecord) {}
 
   static of(record: ScanRunRecord): ScanRun {
@@ -64,7 +66,7 @@ export class ScanRun {
 
   static open(facts: ScanRunFacts): ScanRun {
     return new ScanRun({
-      version: 5,
+      version: ScanRun.VERSION,
       run_id: facts.runId,
       pid: facts.pid,
       pgid: facts.pgid,
