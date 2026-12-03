@@ -9,6 +9,7 @@ import {
 } from "../src/index.js";
 import { createFakes } from "./fakes/container.js";
 import { repositoryOf } from "./fakes/repository-of.js";
+import { CoreRunScans } from "./support/run-scans.js";
 
 const REPOSITORY = "/work/repository";
 
@@ -77,8 +78,10 @@ function run(fakes: ReturnType<typeof createFakes>, mode: ScanRequest["mode"]) {
   };
   const events: ScanEvent[] = [];
 
-  scanSync(request({ mode }), { ...fakes, scanners }, (event) =>
-    events.push(event),
+  scanSync(
+    request({ mode }),
+    { ...fakes, scanners, runScans: new CoreRunScans() },
+    (event) => events.push(event),
   );
 
   return events.find(

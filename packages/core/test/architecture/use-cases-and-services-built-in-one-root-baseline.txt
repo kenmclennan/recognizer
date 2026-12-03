@@ -153,8 +153,6 @@ packages/core/src/application/compose.ts: new ReportFindingsUseCase
 packages/core/src/application/compose.ts: new RuleViewUseCase
 packages/core/src/application/compose.ts: new RunSensorsUseCase
 packages/core/src/application/compose.ts: new SaveViewUseCase
-packages/core/src/application/compose.ts: new ScanFlowService
-packages/core/src/application/compose.ts: new ScanFlowService
 packages/core/src/application/compose.ts: new SelectSensorsUseCase
 packages/core/src/application/compose.ts: new SensorPlanningService
 packages/core/src/application/compose.ts: new SensorResultsService
@@ -200,7 +198,6 @@ packages/core/src/application/plugins/register-plugin/register-plugin.use-case.t
 packages/core/src/application/plugins/select-sensors-to-check/select-sensors-to-check.use-case.ts: new ManifestReaderService
 packages/core/src/application/plugins/services/plugin-discovery.service.ts: new ManifestReaderService
 packages/core/src/application/plugins/services/sensor-checks.service.ts: new ManifestReaderService
-packages/core/src/application/run/services/scan-flow.service.ts: new RunRecorderService
 packages/core/src/application/scanning/extract-scans-sync/extract-scans-sync.use-case.ts: new ExtractionProcessService
 packages/core/src/application/scanning/extract-scans/extract-scans.use-case.ts: new ExtractionProcessService
 packages/core/src/application/services/installed-sensors.service.ts: new ManifestReaderService

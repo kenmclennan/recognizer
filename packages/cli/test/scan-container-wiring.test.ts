@@ -17,6 +17,7 @@ import { SensorsAdapter } from "../src/adapters/plugins/sensors-adapter.js";
 import { TestReportsAdapter } from "../src/adapters/plugins/test-reports-adapter.js";
 import { ClockAdapter } from "../src/adapters/system/clock-adapter.js";
 import { ConfirmAdapter } from "../src/adapters/terminal/confirm-adapter.js";
+import { CompositionRoot } from "../src/composition-root.js";
 import { InputError } from "../src/errors.js";
 import { runScan, runScanSync } from "../src/scan-command.js";
 import { scanPorts, syncScanPorts } from "../src/scan-container.js";
@@ -48,6 +49,7 @@ describe("scan container", () => {
     expect(ports.clock).toBeInstanceOf(ClockAdapter);
     expect(ports.process).toBeInstanceOf(ProcessAdapter);
     expect(ports.testReports).toBeInstanceOf(TestReportsAdapter);
+    expect(ports.runScans).toBeInstanceOf(CompositionRoot);
     expect(Object.keys(ports).sort()).toEqual([
       "analysis",
       "catalog",
@@ -68,6 +70,7 @@ describe("scan container", () => {
       "repositoryFiles",
       "responsibilities",
       "runLog",
+      "runScans",
       "scanners",
       "sensors",
       "source",

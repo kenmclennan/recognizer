@@ -9,6 +9,7 @@ import {
 } from "../src/index.js";
 import { createFakes } from "./fakes/container.js";
 import { repositoryOf } from "./fakes/repository-of.js";
+import { CoreRunScans } from "./support/run-scans.js";
 
 const REPOSITORY = "/work/repository";
 
@@ -62,7 +63,10 @@ function syncOver(fakes: ReturnType<typeof createFakes>) {
     },
   };
 
-  return { ports: { ...fakes, scanners }, extracted };
+  return {
+    ports: { ...fakes, scanners, runScans: new CoreRunScans() },
+    extracted,
+  };
 }
 
 describe("scanSync", () => {

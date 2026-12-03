@@ -160,6 +160,9 @@ export * from "./application/run/read-fresh-structure/read-fresh-structure.port.
 export * from "./application/run/read-fresh-structure/read-fresh-structure.use-case.js";
 export * from "./application/run/read-results-answer/read-results-answer.port.js";
 export * from "./application/run/read-results-answer/read-results-answer.use-case.js";
+export * from "./application/run/run-scan/run-scan.port.js";
+export * from "./application/run/run-scan/run-scan.use-case.js";
+export * from "./application/run/services/run-recorder.service.js";
 export * from "./application/run/services/scan-run-hold.service.js";
 export * from "./application/scanning/read-cached-scans/read-cached-scans.port.js";
 export * from "./application/scanning/read-cached-scans/read-cached-scans.use-case.js";

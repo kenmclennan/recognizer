@@ -32,6 +32,7 @@ import { ClockAdapter } from "./adapters/system/clock-adapter.js";
 import { DigestAdapter } from "./adapters/system/digest-adapter.js";
 import { ConfirmAdapter } from "./adapters/terminal/confirm-adapter.js";
 import type { Io } from "./cli.js";
+import { CompositionRoot } from "./composition-root.js";
 import type { ConfigRead } from "./config-parse.js";
 
 export function scanPorts(io: Io, read: ConfigRead): ScanPorts {
@@ -40,6 +41,7 @@ export function scanPorts(io: Io, read: ConfigRead): ScanPorts {
   const sensors = new SensorsAdapter(io, findings);
 
   return {
+    runScans: new CompositionRoot(),
     scanners,
     analysis: sensors,
     sensors,
