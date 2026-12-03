@@ -82,6 +82,7 @@ export class DescribingWorld {
       values: { model: "opus" },
       concurrentRuns: 1,
       prices: PRICES,
+      confirm: async () => true,
       onEntry: (entry) => this.entries.push(entry),
       say: (_stream, text) => this.said.push(text),
       ...over,

@@ -13,7 +13,7 @@ import {
 } from "./manifest-reader.service.js";
 
 export interface InstalledSensorsPorts extends ManifestReaderPorts {
-  readonly registrations?: PluginRegistrations;
+  readonly registrations: PluginRegistrations;
 }
 
 export class InstalledSensorsService {

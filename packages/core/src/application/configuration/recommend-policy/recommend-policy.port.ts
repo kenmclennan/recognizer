@@ -9,7 +9,7 @@ export interface RecommendPolicyInput {
   schema: string;
   onLine: (line: string) => void;
   environment?: Readonly<Record<string, string>>;
-  stop?: SetupStop;
+  stop: SetupStop;
 }
 
 export interface RecommendPolicy {

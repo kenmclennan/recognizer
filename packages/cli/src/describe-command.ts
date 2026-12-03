@@ -142,6 +142,7 @@ async function runDescribe(loaded: Loaded, io: Io): Promise<number> {
     invocation: loaded.argv,
     say: (stream, text) =>
       stream === "stdout" ? io.stdout(text) : io.stderr(text),
+    confirm: async () => true,
     onProjection: (one) => {
       projection = one;
 

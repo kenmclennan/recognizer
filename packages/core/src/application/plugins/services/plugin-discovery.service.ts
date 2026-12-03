@@ -14,7 +14,7 @@ import {
 } from "../../services/manifest-reader.service.js";
 
 export interface PluginDiscoveryPorts extends ManifestReaderPorts {
-  readonly registrations?: PluginRegistrations;
+  readonly registrations: PluginRegistrations;
 }
 
 export class PluginDiscoveryService {
@@ -31,9 +31,9 @@ export class PluginDiscoveryService {
   }
 
   private registeredOfKind(kind: PluginKind): RegisteredPlugin[] {
-    return (this.ports.registrations?.entries().plugins ?? []).filter(
-      (entry) => entry.kind === kind,
-    );
+    return this.ports.registrations
+      .entries()
+      .plugins.filter((entry) => entry.kind === kind);
   }
 
   private discoverRegistered(
