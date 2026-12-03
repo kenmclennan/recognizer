@@ -49,9 +49,6 @@ export * from "./application/configuration/record-recent-view/record-recent-view
 export * from "./application/configuration/record-recent-view/record-recent-view.use-case.js";
 export * from "./application/configuration/services/setup-run.service.js";
 export * from "./application/configuration/services/setup-snapshot.service.js";
-export * from "./application/configuration/services/setup-survey.service.js";
-export * from "./application/configuration/survey-setup/survey-setup.port.js";
-export * from "./application/configuration/survey-setup/survey-setup.use-case.js";
 export * from "./application/configuration/try-setup/try-setup.port.js";
 export * from "./application/configuration/try-setup/try-setup.use-case.js";
 export * from "./application/configuration/uninstall-agent-files/uninstall-agent-files.port.js";

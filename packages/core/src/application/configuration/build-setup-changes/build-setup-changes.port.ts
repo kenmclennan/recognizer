@@ -3,17 +3,12 @@ import type {
   SetupChoices,
 } from "../../../domain/configuration/setup-changes.value-object.js";
 import type { Survey } from "../../../domain/configuration/setup-survey.value-object.js";
-import type { Repository } from "../../../domain/repository.js";
-import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 
 export interface BuildSetupChangesInput {
-  root: RepositoryRoot;
+  survey: Survey;
   choices: SetupChoices;
-  scan?: Repository;
 }
 
 export interface BuildSetupChanges {
-  execute(
-    input: BuildSetupChangesInput,
-  ): Promise<{ survey: Survey; built: BuiltChanges }>;
+  execute(input: BuildSetupChangesInput): BuiltChanges;
 }

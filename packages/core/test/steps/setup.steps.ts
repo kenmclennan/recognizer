@@ -4,11 +4,11 @@ import { RepositoryRoot } from "../../src/domain/shared/repository-root.value-ob
 import {
   ApplySetupUseCase,
   NoStop,
+  ReadSetupUseCase,
   Rehearsal,
   SetupChanges,
   type SetupRunOutcome,
   type Survey,
-  SurveySetupUseCase,
   TrySetupUseCase,
 } from "../../src/index.js";
 import {
@@ -102,9 +102,14 @@ Given(
 When("the repository is surveyed", async function (this: ScanWorld) {
   const held = state(this);
 
-  held.survey = await new SurveySetupUseCase(surveyWorld(held).ports).execute({
+  const read = await new ReadSetupUseCase(surveyWorld(held).ports).execute({
     root: RepositoryRoot.of(ROOT),
+    extract: false,
+    onLine: () => {},
   });
+
+  assert.equal(read.status, "ok");
+  held.survey = read.status === "ok" ? read.survey : null;
 });
 
 Then(

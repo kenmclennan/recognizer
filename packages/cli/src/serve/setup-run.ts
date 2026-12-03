@@ -222,8 +222,21 @@ export async function runSetupAction(
       });
     }
 
-    const { survey, built } = await configuration.buildSetupChanges({
+    const read = await configuration.readSetup({
       root: RepositoryRoot.of(root),
+      extract: false,
+      onLine: () => {},
+    });
+
+    if (read.status !== "ok") {
+      control.stop.settled();
+
+      return failure(action, read.reason);
+    }
+
+    const survey = read.survey;
+    const built = configuration.buildSetupChanges({
+      survey,
       choices: choicesOf(args),
     });
     const onEvent = (event: unknown) => emit(JSON.stringify(event));

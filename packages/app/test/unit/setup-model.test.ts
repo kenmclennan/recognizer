@@ -3,7 +3,6 @@ import {
   ReadSetupUseCase,
   Rehearsal,
   RepositoryRoot,
-  SurveySetupUseCase,
 } from "@recognizer/core";
 import {
   type ApplyEvent,
@@ -1052,9 +1051,17 @@ describe("a rerun of Setup on a configured repository", () => {
   } as unknown as ConfigurationPorts;
 
   it("lists the installed describer enabled with no mark and plans no change for it", async () => {
-    const survey = await new SurveySetupUseCase(ports).execute({
+    const read = await new ReadSetupUseCase(ports).execute({
       root: RepositoryRoot.of("/repo"),
+      extract: false,
+      onLine: () => {},
     });
+
+    if (read.status !== "ok") {
+      throw new Error(read.reason);
+    }
+
+    const survey = read.survey;
     const offered = survey.checks.find((check) => check.id === "claude");
 
     expect(offered?.mark).toBeNull();
