@@ -1,8 +1,11 @@
 import {
   CheckedFinding,
+  type Digest,
   FindingsFileReading,
   type FindingsRepository,
+  Freshness,
   type GatheredFindings,
+  type Measured,
   PluginName,
   type Repository,
   type RepositoryRoot,
@@ -10,11 +13,13 @@ import {
   type SensorFindingsFiles,
   SensorResultsTally,
   type StoredSensorResults,
+  type TestHashes,
   TestsDigest,
-  type TestsDigestPorts,
 } from "@recognizer/core";
 
-export interface SensorFindingsFilesPorts extends TestsDigestPorts {
+export interface SensorFindingsFilesPorts {
+  readonly testHashes: TestHashes;
+  readonly digest: Digest;
   readonly findings: Pick<
     FindingsRepository,
     "readAll" | "readOverlays" | "builtInSensor"
@@ -30,8 +35,20 @@ export class SensorFindingsFilesAdapter implements SensorFindingsFiles {
     repository: Repository,
     allowed: string[],
   ): StoredSensorResults {
-    const digest = new TestsDigest(this.ports);
-    const gathered = this.findings(say, root, repository, allowed, digest);
+    let tests: TestsDigest | undefined;
+    const testsDigest = (): TestsDigest => {
+      tests ??= TestsDigest.over(
+        this.ports.testHashes.read(root, repository.scannedHashes()),
+        this.ports.digest,
+      );
+
+      return tests;
+    };
+    const gathered = this.findings(say, root, allowed, (measured) =>
+      measured.tests === undefined
+        ? new Freshness(repository)
+        : new Freshness(repository, testsDigest().value()),
+    );
     const overlays = this.ports.findings.readOverlays(root);
 
     return {
@@ -39,21 +56,20 @@ export class SensorFindingsFilesAdapter implements SensorFindingsFiles {
       hiddenKeys: this.hiddenKeys(gathered),
       overlays,
       tests: new SensorResultsTally().needsTests(overlays)
-        ? digest.current(root, repository)
-        : null,
+        ? testsDigest()
+        : TestsDigest.NONE,
     };
   }
 
   private findings(
     say: Say,
     root: RepositoryRoot,
-    repository: Repository,
     allowed: string[],
-    digest: TestsDigest,
+    freshnessOf: (measured: Measured) => Freshness,
   ): GatheredFindings[] {
     const reading = new FindingsFileReading(
       this.ports.findings.builtInSensor(),
-      digest.freshnessFor(root, repository),
+      freshnessOf,
       { skip: [], allowed },
     );
     const outcomes = reading.outcomes(this.ports.findings.readAll(root));

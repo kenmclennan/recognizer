@@ -1,5 +1,6 @@
 import type { FindingsRepository } from "../../../domain/analysis/findings.repository.js";
 import { Freshness } from "../../../domain/analysis/freshness.value-object.js";
+import type { TestsDigest } from "../../../domain/analysis/tests-digest.value-object.js";
 import type { SensorRow } from "../../../domain/run/scan-plan.value-object.js";
 import { FreshnessScope } from "../../../domain/sensing/sensor-freshness.value-object.js";
 import { PluginName } from "../../../domain/shared/plugin-name.value-object.js";
@@ -10,7 +11,7 @@ import type { FindSensorGaps, SensorGaps } from "./find-sensor-gaps.port.js";
 export interface FindSensorGapsPorts {
   structure: Pick<StructureRepository, "read">;
   findings: Pick<FindingsRepository, "measuredOf">;
-  tests: { current(root: string): string | null };
+  tests: { current(root: string): TestsDigest };
 }
 
 export class FindSensorGapsUseCase implements FindSensorGaps {
@@ -31,7 +32,7 @@ export class FindSensorGapsUseCase implements FindSensorGaps {
         found: this.ports.findings.measuredOf(root, PluginName.of(row.name)),
       }));
     const digest = measured.some(({ found }) => found?.tests !== undefined)
-      ? this.ports.tests.current(root.value)
+      ? this.ports.tests.current(root.value).value()
       : null;
     const scope = FreshnessScope.of(
       modules,

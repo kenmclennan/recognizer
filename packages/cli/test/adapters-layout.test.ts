@@ -21,6 +21,7 @@ const expected: Record<string, string[]> = {
     "filesystem-failure.ts",
     "filesystem-policy-documents-adapter.ts",
     "filesystem-sensor-findings-files-adapter.ts",
+    "filesystem-test-hashes-adapter.ts",
     "findings-adapter.ts",
     "findings-document-types.ts",
     "findings-files.ts",

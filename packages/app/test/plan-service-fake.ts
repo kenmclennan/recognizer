@@ -6,6 +6,7 @@ import {
   Repository,
   Responsibilities,
   type SensorFindings,
+  TestsDigest,
   type UnknownFiles,
 } from "@recognizer/core";
 import type {
@@ -110,7 +111,10 @@ export function planReads(data: LoadedPlanData) {
                 : { unknownFiles: data.structure.unknownFiles }),
             }),
     },
-    tests: { current: () => data.tests },
+    tests: {
+      current: () =>
+        data.tests === null ? TestsDigest.NONE : TestsDigest.of(data.tests),
+    },
     sensors: { registered: () => data.sensors },
     liveRows: new NoLiveRows(),
   };

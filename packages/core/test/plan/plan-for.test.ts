@@ -15,10 +15,13 @@ function seedTests(planned: PlanWorld, hash: string): string {
   planned.fakes.repositoryFiles.listed = [...MODULES, TEST_FILE];
   planned.fakes.source.hashes.set(`${PLAN_REPOSITORY}/${TEST_FILE}`, hash);
 
-  return new TestsDigest(planned.fakes).hashOf(
-    RepositoryRoot.of(PLAN_REPOSITORY),
-    new Map(),
-  ) as string;
+  return TestsDigest.over(
+    planned.fakes.testHashes.read(
+      RepositoryRoot.of(PLAN_REPOSITORY),
+      new Map(),
+    ),
+    planned.fakes.digest,
+  ).value() as string;
 }
 
 const T1 = seedTests(new PlanWorld(), "v1");

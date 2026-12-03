@@ -2,13 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   Finding,
   FindingsFileReading,
+  Freshness,
   PluginName,
-  RepositoryRoot,
   type SensorFindings,
-  TestsDigest,
 } from "../../src/index.js";
 import { createFakes } from "../fakes/container.js";
-import { breaching, ROOT } from "./analysis-world.js";
+import { breaching } from "./analysis-world.js";
 
 function world() {
   const fakes = createFakes();
@@ -16,10 +15,7 @@ function world() {
   const gather = (scope: { skip: string[]; allowed: string[] }) => {
     const reading = new FindingsFileReading(
       PluginName.of("structure"),
-      new TestsDigest(fakes).freshnessFor(
-        RepositoryRoot.of(ROOT),
-        breaching("abc"),
-      ),
+      () => new Freshness(breaching("abc")),
       scope,
     );
     const outcomes = reading.outcomes(fakes.findings.readAll());

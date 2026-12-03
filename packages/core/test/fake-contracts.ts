@@ -235,6 +235,16 @@ export const FAKE_CONTRACTS: FakeContract[] = [
     ],
   },
   {
+    fake: "packages/core/test/fakes/fake-test-hashes.ts",
+    fakeName: "FakeTestHashes",
+    adapter:
+      "packages/cli/src/adapters/filesystem/filesystem-test-hashes-adapter.ts",
+    adapterName: "TestHashesAdapter",
+    proofs: [
+      "packages/cli/test/adapter-contract/test-hashes-adapter-contract.test.ts",
+    ],
+  },
+  {
     fake: "packages/core/test/fakes/fake-setup-surveys.ts",
     fakeName: "FakeSetupSurveys",
     adapter: "packages/cli/src/adapters/memory/memory-setup-surveys-adapter.ts",

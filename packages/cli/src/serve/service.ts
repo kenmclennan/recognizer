@@ -43,21 +43,17 @@ import {
   type StopOwner,
   type StructureRepository,
   TestsDigest,
-  type TestsDigestPorts,
   ViewRange,
 } from "@recognizer/core";
 import { ActiveRunAdapter } from "../adapters/filesystem/active-run-adapter.js";
 import { BaselineAdapter } from "../adapters/filesystem/baseline-adapter.js";
-import { RepositoryFilesAdapter } from "../adapters/filesystem/repository-files-adapter.js";
 import { ResponsibilitiesAdapter } from "../adapters/filesystem/responsibilities-adapter.js";
 import { ScanLockAdapter } from "../adapters/filesystem/scan-lock-adapter.js";
-import { SourceFilesAdapter } from "../adapters/filesystem/source-files-adapter.js";
 import {
   parseViewFile,
   serialiseView,
   validateView,
 } from "../adapters/filesystem/view-translator.js";
-import { TestReportsAdapter } from "../adapters/plugins/test-reports-adapter.js";
 import { ClockAdapter } from "../adapters/system/clock-adapter.js";
 import { DigestAdapter } from "../adapters/system/digest-adapter.js";
 import type { Io } from "../cli.js";
@@ -152,19 +148,6 @@ interface Started {
   running: RunningScan;
 }
 
-function testsHashPortsOf(
-  io: Io,
-  languages: PublishedLanguages,
-): TestsDigestPorts {
-  return {
-    source: new SourceFilesAdapter(io),
-    repositoryFiles: new RepositoryFilesAdapter(io),
-    digest: new DigestAdapter(),
-    testReports: new TestReportsAdapter(io),
-    languages,
-  };
-}
-
 export class Service {
   private readonly started = new Map<string, Started>();
   private readonly watches = new Map<string, () => void>();
@@ -184,6 +167,7 @@ export class Service {
   }
 
   private readonly backstops = new StopBackstops();
+  private readonly digest = new DigestAdapter();
   private readonly repositories: RepositoryChannel;
   private readonly findings: FindingsRepository;
   private readonly structure: StructureRepository;
@@ -243,12 +227,10 @@ export class Service {
           }),
           currentTests: {
             digest: (root) =>
-              new TestsDigest(
-                testsHashPortsOf(
-                  this.shared,
-                  readableInstalledLanguages(this.shared),
-                ),
-              ).currentDigest(root),
+              this.currentTestsDigest(
+                root,
+                readableInstalledLanguages(this.shared),
+              ),
           },
           clock: new ClockAdapter(this.shared),
         };
@@ -775,12 +757,32 @@ export class Service {
     });
   }
 
+  private currentTestsDigest(
+    root: RepositoryRoot,
+    languages: PublishedLanguages,
+  ): TestsDigest {
+    const hashes = new CompositionRoot().testHashes(this.shared, languages);
+
+    return hashes.published()
+      ? TestsDigest.over(hashes.read(root, new Map()), this.digest)
+      : TestsDigest.NONE;
+  }
+
   private testsHash(args: Record<string, unknown>): string | null {
     const repository = resolve(text(args, "repository"));
+    const digest = TestsDigest.over(
+      new CompositionRoot()
+        .testHashes(this.shared, installedLanguages(this.shared))
+        .read(RepositoryRoot.of(repository), knownHashes(args, "known")),
+      this.digest,
+    );
+    const unknown = digest.notMeasuredReason();
 
-    return new TestsDigest(
-      testsHashPortsOf(this.shared, installedLanguages(this.shared)),
-    ).hashOf(RepositoryRoot.of(repository), knownHashes(args, "known"));
+    if (unknown !== null) {
+      throw new Error(unknown);
+    }
+
+    return digest.value();
   }
 
   private answer(args: Record<string, unknown>): void {
