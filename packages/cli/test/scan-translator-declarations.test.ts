@@ -1,10 +1,10 @@
 import {
   DEFAULT_STRUCTURE_SETTINGS,
   orphanWarnings,
+  senseStructure as structureSensor,
   unusedExportsWarnings,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { structureSensor } from "../src/index.js";
 import { BEHAVIOUR } from "./language-behaviour-fixture.js";
 import { validatedRepository as validateScan } from "./repository-from.js";
 

@@ -8,7 +8,6 @@ import {
   checkRepositoryFresh,
   type Finding,
   InvalidRequest,
-  PluginName,
   PolicyPath,
   type Ranked,
   type ReportedViolation,
@@ -19,7 +18,6 @@ import {
   SensingServices,
   SensorResultsWiring,
   type SensorStatus,
-  STRUCTURE_SENSOR_NAME,
   uncheckedKindsOf,
   type Violation,
 } from "@recognizer/core";
@@ -360,7 +358,7 @@ async function executeScanReplay(
       languages: ports.languages,
       results: { read: () => replayed.results },
       baselines: ports.baselines,
-      builtInSensor: PluginName.of(STRUCTURE_SENSOR_NAME),
+      builtInSensor: ports.findings.builtInSensor(),
     }).report(
       {
         policy: rules,

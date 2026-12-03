@@ -9,7 +9,7 @@ import {
   FindingsFile,
   type FindingsRepository,
   type Measured,
-  type PluginName,
+  PluginName,
   type ReportedFindings,
   RepositoryRoot,
   type RunScope,
@@ -120,6 +120,10 @@ export class FindingsAdapter implements FindingsRepository {
 
   readOverlays(root: RepositoryRoot): StoredOverlay[] {
     return readStoredOverlays(this.io, root.value);
+  }
+
+  builtInSensor(): PluginName {
+    return PluginName.of("structure");
   }
 
   readStructure(root: RepositoryRoot): SensorFindings | null {

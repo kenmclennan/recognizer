@@ -1,12 +1,12 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { COMPLEXITY_LIMIT, LONG_FUNCTION } from "@recognizer/core";
-import { describe, expect, it } from "vitest";
 import {
-  parsePolicy,
-  type StructureSettings,
-  structureSensor,
-} from "../src/index.js";
+  COMPLEXITY_LIMIT,
+  LONG_FUNCTION,
+  senseStructure as structureSensor,
+} from "@recognizer/core";
+import { describe, expect, it } from "vitest";
+import { parsePolicy, type StructureSettings } from "../src/index.js";
 import { REPO } from "./helpers.js";
 import { BEHAVIOUR } from "./language-behaviour-fixture.js";
 import { repositoryFrom } from "./repository-from.js";
