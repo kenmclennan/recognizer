@@ -143,7 +143,7 @@ export function fakeSetup(options: Partial<FakeSetup> = {}): FakeSetup {
 
       return fake.surveyRead;
     },
-    async recommend(_prompt, _schema, onLine) {
+    async recommend(_survey, onLine) {
       fake.calls.push("recommend");
 
       for (const line of fake.progress) {

@@ -1,5 +1,5 @@
 export interface AssistantAllow {
-  readonly tools: string[];
+  readonly readsRepository: boolean;
   readonly commands: { command: string; anyArguments: boolean }[];
 }
 

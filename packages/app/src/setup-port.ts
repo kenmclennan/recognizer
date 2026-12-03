@@ -53,8 +53,7 @@ export type SetupPort = {
     onLine: (line: SetupLine) => void,
   ): Promise<SetupSurveyRead>;
   recommend(
-    prompt: string,
-    schema: unknown,
+    survey: Survey,
     onLine: (line: string) => void,
   ): Promise<RecommendRead>;
   apply(

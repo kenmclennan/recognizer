@@ -371,7 +371,7 @@ export * from "./domain/configuration/policy-file.entity.js";
 export * from "./domain/configuration/policy-globs.value-object.js";
 export * from "./domain/configuration/policy-keys.value-object.js";
 export * from "./domain/configuration/policy-path.value-object.js";
-export * from "./domain/configuration/policy-recommendation-prompt.value-object.js";
+export * from "./domain/configuration/policy-recommendation-request.value-object.js";
 export * from "./domain/configuration/policy-recommendations.value-object.js";
 export * from "./domain/configuration/proposed-card.value-object.js";
 export * from "./domain/configuration/published-keys.value-object.js";

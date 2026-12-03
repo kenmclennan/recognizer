@@ -1,16 +1,14 @@
-import {
-  type ApplyEvent,
-  type DroppedRunner,
-  type PlannedChange,
-  POLICY_RECOMMENDATION_PROMPT,
-  POLICY_RECOMMENDATION_SCHEMA,
-  type PolicyCard,
-  type Recommendation,
-  type SetupChoices,
-  type SetupProblem,
-  type Survey,
-  type SurveyRunner,
-  type TryEvent,
+import type {
+  ApplyEvent,
+  DroppedRunner,
+  PlannedChange,
+  PolicyCard,
+  Recommendation,
+  SetupChoices,
+  SetupProblem,
+  Survey,
+  SurveyRunner,
+  TryEvent,
 } from "recognizer";
 import type { DoctorRead, SetupPort, SetupPreview } from "./setup-port";
 import {
@@ -638,24 +636,18 @@ export function createSetupController(deps: SetupDeps): SetupController {
         decisions: {},
       }));
 
-      const survey = state.survey;
-      const prompt = `${POLICY_RECOMMENDATION_PROMPT}\n\nThe setup survey of this repository:\n\n${JSON.stringify(survey, null, 2)}\n`;
-
       try {
-        const result = await deps.port.recommend(
-          prompt,
-          POLICY_RECOMMENDATION_SCHEMA,
-          (line) =>
-            edit((wizard) =>
-              wizard.policy.kind === "running"
-                ? {
-                    policy: {
-                      kind: "running",
-                      lines: [...wizard.policy.lines, line],
-                    },
-                  }
-                : {},
-            ),
+        const result = await deps.port.recommend(state.survey, (line) =>
+          edit((wizard) =>
+            wizard.policy.kind === "running"
+              ? {
+                  policy: {
+                    kind: "running",
+                    lines: [...wizard.policy.lines, line],
+                  },
+                }
+              : {},
+          ),
         );
 
         if (result.status === "proposal") {

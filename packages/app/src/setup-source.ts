@@ -36,13 +36,12 @@ export class SetupSource implements SetupPort {
   }
 
   recommend(
-    prompt: string,
-    schema: unknown,
+    survey: Survey,
     onLine: (line: string) => void,
   ): Promise<RecommendRead> {
     return this.start<RecommendRead>(
       "recommend",
-      { prompt, schema },
+      { survey },
       this.lines(onLine),
     );
   }

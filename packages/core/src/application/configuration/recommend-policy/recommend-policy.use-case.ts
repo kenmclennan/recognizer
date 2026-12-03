@@ -1,9 +1,9 @@
-import type { AssistantAllow } from "../../../domain/configuration/assistant.port.js";
 import {
   AssistantOutcome,
   type RecommendOutcome,
 } from "../../../domain/configuration/assistant-outcome.value-object.js";
 import type { ConfigurationPorts } from "../../../domain/configuration/configuration-ports.port.js";
+import { PolicyRecommendationRequest } from "../../../domain/configuration/policy-recommendation-request.value-object.js";
 import { PolicyRecommendations } from "../../../domain/configuration/policy-recommendations.value-object.js";
 import { SETUP_ASSISTANT_TEXT } from "../../../domain/configuration/setup-assistant-text.value-object.js";
 import { Repository } from "../../../domain/repository.js";
@@ -15,18 +15,6 @@ import type {
 } from "./recommend-policy.port.js";
 
 export class RecommendPolicyUseCase implements RecommendPolicy {
-  private static readonly ALLOW: AssistantAllow = {
-    tools: ["Read", "Glob", "Grep"],
-    commands: [
-      { command: "recognizer help", anyArguments: true },
-      { command: "recognizer plugins", anyArguments: true },
-      { command: "recognizer doctor", anyArguments: true },
-      { command: "recognizer scan --extract", anyArguments: false },
-      { command: "recognizer uses", anyArguments: true },
-      { command: "recognizer used-by", anyArguments: true },
-    ],
-  };
-
   constructor(private readonly ports: ConfigurationPorts) {}
 
   async execute(input: RecommendPolicyInput): Promise<RecommendOutcome> {
@@ -41,12 +29,13 @@ export class RecommendPolicyUseCase implements RecommendPolicy {
       };
     }
 
+    const request = PolicyRecommendationRequest.about(input.survey);
     const running = ports.assistant.ask({
       root: input.root.value,
       model: input.model,
-      prompt: input.prompt,
-      schema: input.schema,
-      allow: RecommendPolicyUseCase.ALLOW,
+      prompt: request.prompt(),
+      schema: request.schema(),
+      allow: request.allow(),
       ...(input.environment === undefined
         ? {}
         : { environment: input.environment }),

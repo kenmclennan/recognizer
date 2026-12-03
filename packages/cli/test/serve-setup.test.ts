@@ -10,6 +10,16 @@ import { writeStubSurveyPlugin } from "./stub-survey-plugin.js";
 
 const TIMEOUT = scaledTimeout(60_000);
 
+const LOOM = JSON.parse(
+  readFileSync(
+    new URL(
+      "../../../schema/setup-survey-examples/valid/loom.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
+
 const RESULT =
   '{"type":"result","subtype":"success","is_error":false,"duration_ms":5,"total_cost_usd":0.1,"structured_output":{"entries":[]}}';
 
@@ -168,12 +178,13 @@ describe("serve setup", () => {
   );
 
   it(
-    "a recommend runs the claude the request's environment names, in the service's process group",
+    "a recommend runs the claude the request's environment names, in the service's process group, with a prompt built from the survey",
     async () => {
       const scratch = makeTempDir("serve-setup-group-");
       const group = join(scratch, "group");
+      const prompt = join(scratch, "prompt");
       const claude = claudeDirectory(
-        `cat > /dev/null\nps -o pgid= -p $$ > '${group}'\necho '${RESULT}'`,
+        `cat > '${prompt}'\nps -o pgid= -p $$ > '${group}'\necho '${RESULT}'`,
       );
       const serve = new Serve(pluginDirectory());
 
@@ -182,8 +193,7 @@ describe("serve setup", () => {
           repository: repository(),
           action: "recommend",
           model: "sonnet",
-          prompt: "p",
-          schema: { type: "object" },
+          survey: LOOM,
           environment: pathWith(claude),
         });
         const id = reply.ok as string;
@@ -203,6 +213,9 @@ describe("serve setup", () => {
           .trim();
 
         expect(readFileSync(group, "utf8").trim()).toBe(servicePgid);
+        expect(readFileSync(prompt, "utf8")).toContain(
+          JSON.stringify(LOOM, null, 2),
+        );
       } finally {
         await serve.close();
       }
@@ -223,8 +236,7 @@ describe("serve setup", () => {
           repository: repository(),
           action: "recommend",
           model: "sonnet",
-          prompt: "p",
-          schema: { type: "object" },
+          survey: LOOM,
           environment: pathWith(),
         });
         const id = reply.ok as string;
@@ -255,8 +267,7 @@ describe("serve setup", () => {
           repository: repository(),
           action: "recommend",
           model: "sonnet",
-          prompt: "p",
-          schema: "{}",
+          survey: LOOM,
           environment: pathWith(claude),
         });
         const id = reply.ok as string;
