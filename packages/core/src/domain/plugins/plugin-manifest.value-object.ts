@@ -51,6 +51,7 @@ export interface Manifest {
   readonly placeholders?: Record<string, PlaceholderDeclaration>;
   readonly reports_tests?: boolean;
   readonly scoped?: boolean;
+  readonly narrowed_by_policy?: boolean;
   readonly planned_work?: { readonly verb: string };
   readonly setup_survey?: { readonly order: number };
   readonly log_path?: string;

@@ -81,6 +81,7 @@ function request(over: Partial<ResultsRequest> = {}): ResultsRequest {
     structure: STRUCTURE,
     tests: null,
     policy: null,
+    narrowedByPolicy: [],
     published: [],
     ...over,
   };

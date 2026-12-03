@@ -373,6 +373,7 @@ export function manifest() {
     principles: PRINCIPLES,
     runs_tests: false,
     scoped: false,
+    narrowed_by_policy: true,
   };
 }
 

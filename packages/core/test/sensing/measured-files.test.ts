@@ -28,7 +28,7 @@ function edge(from: string, to: string): Dependency {
 describe("MeasuredFiles.of", () => {
   const scan = repositoryOf(HASHES, FILES);
 
-  it("returns a non-structure sensor's current list exactly, in order", () => {
+  it("returns an unnarrowed sensor's current list exactly, in order", () => {
     const freshness = documentFreshness(
       scan,
       { inputs: { "c.py": "hc", "a.py": "ha", "b.py": "old" } },
@@ -36,39 +36,36 @@ describe("MeasuredFiles.of", () => {
     );
 
     expect(freshness.current).toEqual(["a.py", "c.py"]);
-    expect(new MeasuredFiles(scan, IGNORE_B).of("crap", freshness)).toEqual([
+    expect(new MeasuredFiles(scan, IGNORE_B).of(freshness, false)).toEqual([
       "a.py",
       "c.py",
     ]);
   });
 
-  it("narrows the structure sensor by the policy", () => {
+  it("narrows a sensor narrowed by policy to the modules the policy keeps", () => {
     const freshness = documentFreshness(scan, ALL, null);
     const covered = measuredModules(scan, IGNORE_B);
 
     expect(covered.size).toBeGreaterThan(0);
     expect(covered.size).toBeLessThan(freshness.current.length);
-    expect(
-      new MeasuredFiles(scan, IGNORE_B).of("structure", freshness),
-    ).toEqual(["a.py", "c.py"]);
+    expect(new MeasuredFiles(scan, IGNORE_B).of(freshness, true)).toEqual([
+      "a.py",
+      "c.py",
+    ]);
   });
 
-  it("returns all current files for the structure sensor with no policy", () => {
+  it("returns all current files for a sensor narrowed by policy when there is no policy", () => {
     const freshness = documentFreshness(scan, ALL, null);
 
-    expect(new MeasuredFiles(scan, null).of("structure", freshness)).toEqual(
-      FILES,
-    );
+    expect(new MeasuredFiles(scan, null).of(freshness, true)).toEqual(FILES);
   });
 
   it("returns nothing for a document with no inputs", () => {
     const freshness = documentFreshness(scan, {}, null);
 
     expect(freshness.valid).toBe(false);
-    expect(new MeasuredFiles(scan, null).of("structure", freshness)).toEqual(
-      [],
-    );
-    expect(new MeasuredFiles(scan, null).of("crap", freshness)).toEqual([]);
+    expect(new MeasuredFiles(scan, null).of(freshness, true)).toEqual([]);
+    expect(new MeasuredFiles(scan, null).of(freshness, false)).toEqual([]);
   });
 
   it("returns only the current file of a mixed document", () => {
@@ -78,12 +75,10 @@ describe("MeasuredFiles.of", () => {
       null,
     );
 
-    expect(new MeasuredFiles(scan, null).of("crap", freshness)).toEqual([
+    expect(new MeasuredFiles(scan, null).of(freshness, false)).toEqual([
       "a.py",
     ]);
-    expect(new MeasuredFiles(scan, null).of("structure", freshness)).toEqual([
-      "a.py",
-    ]);
+    expect(new MeasuredFiles(scan, null).of(freshness, true)).toEqual(["a.py"]);
   });
 
   it("never returns an edge target that is not a scanned file", () => {
@@ -95,8 +90,6 @@ describe("MeasuredFiles.of", () => {
     const freshness = documentFreshness(base, ALL, null);
 
     expect(measuredModules(linked, null).has("ghost.py")).toBe(true);
-    expect(new MeasuredFiles(linked, null).of("structure", freshness)).toEqual(
-      FILES,
-    );
+    expect(new MeasuredFiles(linked, null).of(freshness, true)).toEqual(FILES);
   });
 });

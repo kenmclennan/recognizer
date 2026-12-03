@@ -136,12 +136,12 @@ export function measuredFor(
     const name = document.sensor.name;
 
     measured[name] = new MeasuredFiles(repository, policy).of(
-      name,
       documentFreshness(
         repository,
         measuredOfDocument(document).measured ?? {},
         tests,
       ),
+      name === "structure",
     );
   }
 

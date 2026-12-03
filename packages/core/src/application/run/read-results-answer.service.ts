@@ -77,6 +77,7 @@ export interface ResultsRequest {
   structure: Repository;
   tests: string | null;
   policy: readonly PolicyRule[] | null;
+  narrowedByPolicy: readonly string[];
   published: readonly Principle[];
 }
 
@@ -92,7 +93,15 @@ export class ReadResultsAnswerService {
   }
 
   answer(request: ResultsRequest): ResultsAnswer {
-    const { root, state, structure, tests, policy, published } = request;
+    const {
+      root,
+      state,
+      structure,
+      tests,
+      policy,
+      narrowedByPolicy,
+      published,
+    } = request;
     const plugins: Record<string, PluginResults> = {};
     const entry = (name: string): PluginResults => {
       plugins[name] ??= {
@@ -137,8 +146,8 @@ export class ReadResultsAnswerService {
         held.freshness = result.freshness(structure, tests);
 
         held.measured = new MeasuredFiles(structure, policy).of(
-          one.name,
           held.freshness,
+          narrowedByPolicy.includes(one.name),
         );
 
         const judge = buildFreshness(structure, tests);

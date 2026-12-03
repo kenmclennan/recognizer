@@ -447,6 +447,9 @@ export class Service {
       }
       case "results.read": {
         const repository = resolve(text(args, "repository"));
+        const sensors = new DiscoverPluginsUseCase(
+          manifestPorts(this.shared),
+        ).discover(["sensor"]).plugins;
 
         reply(
           new ReadResultsAnswerService(this.results).answer({
@@ -455,11 +458,10 @@ export class Service {
             structure: this.structureOf(repository),
             tests: optionalText(args, "tests"),
             policy: readPolicy(this.shared, repository),
-            published: PublishedPrinciples.of(
-              new DiscoverPluginsUseCase(manifestPorts(this.shared)).discover([
-                "sensor",
-              ]).plugins,
-            ).merged(),
+            narrowedByPolicy: sensors
+              .filter((sensor) => sensor.narrowsByPolicy())
+              .map((sensor) => sensor.name),
+            published: PublishedPrinciples.of(sensors).merged(),
           }),
         );
 
