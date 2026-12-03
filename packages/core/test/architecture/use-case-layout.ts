@@ -3,122 +3,131 @@ import { join } from "node:path";
 import ts from "typescript";
 import {
   APPLICATION,
-  entriesOf,
   type FolderEntry,
-  isExported,
-  pascalCase,
-  sorted,
+  KebabName,
+  Lines,
+  SourceTree,
+  SyntaxNode,
 } from "./source-tree.js";
 
 const SERVICES = "services";
+
 const SERVICE_SUFFIX = ".service.ts";
 
-function exportsDeclaration(
-  repositoryRoot: string,
-  path: string,
-  name: string,
-  matches: (statement: ts.Statement) => boolean,
-): boolean {
-  const tree = ts.createSourceFile(
-    path,
-    readFileSync(join(repositoryRoot, path), "utf8"),
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS,
-  );
+export class UseCaseLayout {
+  constructor(private readonly repositoryRoot: string) {}
 
-  return tree.statements.some(
-    (statement) =>
-      matches(statement) &&
-      isExported(statement) &&
-      (statement as ts.ClassDeclaration | ts.InterfaceDeclaration).name
-        ?.text === name,
-  );
-}
+  violations(): string[] {
+    return new Lines(
+      new SourceTree(this.repositoryRoot)
+        .entriesOf(APPLICATION)
+        .flatMap((entry) => {
+          if (!entry.folder) {
+            return [`${entry.path}: not inside a subdomain`];
+          }
 
-function servicesFolder(repositoryRoot: string, folder: string): string[] {
-  return entriesOf(repositoryRoot, folder).flatMap((entry) => {
-    if (entry.folder || !entry.name.endsWith(SERVICE_SUFFIX)) {
-      return [`${entry.path}: not a .service.ts`];
-    }
-
-    const service = `${pascalCase(entry.name.slice(0, -SERVICE_SUFFIX.length))}Service`;
-
-    return exportsDeclaration(
-      repositoryRoot,
-      entry.path,
-      service,
-      ts.isClassDeclaration,
-    )
-      ? []
-      : [`${entry.path}: exports no class ${service}`];
-  });
-}
-
-function useCaseFolder(repositoryRoot: string, folder: FolderEntry): string[] {
-  const entries = entriesOf(repositoryRoot, folder.path);
-  const useCase = `${folder.name}.use-case.ts`;
-  const port = `${folder.name}.port.ts`;
-
-  if (!entries.some((entry) => !entry.folder && entry.name === useCase)) {
-    return [`${folder.path}: folder holds no ${useCase}`];
+          return entry.name === SERVICES
+            ? this.servicesFolder(entry.path)
+            : this.subdomainFolder(entry.path);
+        }),
+    ).sorted();
   }
 
-  const name = pascalCase(folder.name);
-  const hasPort = entries.some((entry) => !entry.folder && entry.name === port);
+  private exportsDeclaration(
+    path: string,
+    name: string,
+    matches: (statement: ts.Statement) => boolean,
+  ): boolean {
+    const tree = ts.createSourceFile(
+      path,
+      readFileSync(join(this.repositoryRoot, path), "utf8"),
+      ts.ScriptTarget.Latest,
+      true,
+      ts.ScriptKind.TS,
+    );
 
-  return [
-    ...(hasPort ? [] : [`${folder.path}: folder holds no ${port}`]),
-    ...entries.flatMap((entry) => {
-      if (entry.folder || (entry.name !== useCase && entry.name !== port)) {
-        return [`${entry.path}: not the folder's use case or port`];
-      }
+    return tree.statements.some(
+      (statement) =>
+        matches(statement) &&
+        new SyntaxNode(statement).isExported() &&
+        (statement as ts.ClassDeclaration | ts.InterfaceDeclaration).name
+          ?.text === name,
+    );
+  }
 
-      if (entry.name === useCase) {
-        return exportsDeclaration(
-          repositoryRoot,
+  private servicesFolder(folder: string): string[] {
+    return new SourceTree(this.repositoryRoot)
+      .entriesOf(folder)
+      .flatMap((entry) => {
+        if (entry.folder || !entry.name.endsWith(SERVICE_SUFFIX)) {
+          return [`${entry.path}: not a .service.ts`];
+        }
+
+        const service = `${new KebabName(entry.name.slice(0, -SERVICE_SUFFIX.length)).pascalCase()}Service`;
+
+        return this.exportsDeclaration(
           entry.path,
-          `${name}UseCase`,
+          service,
           ts.isClassDeclaration,
         )
           ? []
-          : [`${entry.path}: exports no class ${name}UseCase`];
-      }
+          : [`${entry.path}: exports no class ${service}`];
+      });
+  }
 
-      return exportsDeclaration(
-        repositoryRoot,
-        entry.path,
-        name,
-        ts.isInterfaceDeclaration,
-      )
-        ? []
-        : [`${entry.path}: exports no interface ${name}`];
-    }),
-  ];
-}
+  private useCaseFolder(folder: FolderEntry): string[] {
+    const entries = new SourceTree(this.repositoryRoot).entriesOf(folder.path);
+    const useCase = `${folder.name}.use-case.ts`;
+    const port = `${folder.name}.port.ts`;
 
-function subdomainFolder(repositoryRoot: string, folder: string): string[] {
-  return entriesOf(repositoryRoot, folder).flatMap((entry) => {
-    if (!entry.folder) {
-      return [`${entry.path}: not inside a use-case folder`];
+    if (!entries.some((entry) => !entry.folder && entry.name === useCase)) {
+      return [`${folder.path}: folder holds no ${useCase}`];
     }
 
-    return entry.name === SERVICES
-      ? servicesFolder(repositoryRoot, entry.path)
-      : useCaseFolder(repositoryRoot, entry);
-  });
-}
+    const name = new KebabName(folder.name).pascalCase();
+    const hasPort = entries.some(
+      (entry) => !entry.folder && entry.name === port,
+    );
 
-export function useCaseLayout(repositoryRoot: string): string[] {
-  return sorted(
-    entriesOf(repositoryRoot, APPLICATION).flatMap((entry) => {
-      if (!entry.folder) {
-        return [`${entry.path}: not inside a subdomain`];
-      }
+    return [
+      ...(hasPort ? [] : [`${folder.path}: folder holds no ${port}`]),
+      ...entries.flatMap((entry) => {
+        if (entry.folder || (entry.name !== useCase && entry.name !== port)) {
+          return [`${entry.path}: not the folder's use case or port`];
+        }
 
-      return entry.name === SERVICES
-        ? servicesFolder(repositoryRoot, entry.path)
-        : subdomainFolder(repositoryRoot, entry.path);
-    }),
-  );
+        if (entry.name === useCase) {
+          return this.exportsDeclaration(
+            entry.path,
+            `${name}UseCase`,
+            ts.isClassDeclaration,
+          )
+            ? []
+            : [`${entry.path}: exports no class ${name}UseCase`];
+        }
+
+        return this.exportsDeclaration(
+          entry.path,
+          name,
+          ts.isInterfaceDeclaration,
+        )
+          ? []
+          : [`${entry.path}: exports no interface ${name}`];
+      }),
+    ];
+  }
+
+  private subdomainFolder(folder: string): string[] {
+    return new SourceTree(this.repositoryRoot)
+      .entriesOf(folder)
+      .flatMap((entry) => {
+        if (!entry.folder) {
+          return [`${entry.path}: not inside a use-case folder`];
+        }
+
+        return entry.name === SERVICES
+          ? this.servicesFolder(entry.path)
+          : this.useCaseFolder(entry);
+      });
+  }
 }

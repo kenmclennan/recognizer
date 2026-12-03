@@ -8,28 +8,36 @@ export const REPOSITORY = fileURLToPath(
   new URL("../../../../", import.meta.url),
 );
 
-export function writeTree(files: Record<string, string>): string {
-  const root = makeTempDir("architecture-");
+export class FixtureTree {
+  readonly root: string;
 
-  for (const [path, text] of Object.entries(files)) {
-    mkdirSync(dirname(join(root, path)), { recursive: true });
-    writeFileSync(join(root, path), text);
+  constructor(files: Record<string, string>) {
+    this.root = makeTempDir("architecture-");
+
+    for (const [path, text] of Object.entries(files)) {
+      mkdirSync(dirname(join(this.root, path)), { recursive: true });
+      writeFileSync(join(this.root, path), text);
+    }
+  }
+}
+
+export class RealTree {
+  comparison(
+    slug: string,
+    rule: (repositoryRoot: string) => string[],
+  ): Comparison {
+    return this.baseline(slug).compare(rule(REPOSITORY));
   }
 
-  return root;
-}
-
-export function realTreeComparison(
-  slug: string,
-  rule: (repositoryRoot: string) => string[],
-): Comparison {
-  return baselineOf(slug).compare(rule(REPOSITORY));
-}
-
-export function baselineOf(slug: string): Baseline {
-  return Baseline.read(
-    join(REPOSITORY, "packages/core/test/architecture", `${slug}-baseline.txt`),
-  );
+  baseline(slug: string): Baseline {
+    return Baseline.read(
+      join(
+        REPOSITORY,
+        "packages/core/test/architecture",
+        `${slug}-baseline.txt`,
+      ),
+    );
+  }
 }
 
 export const WORKED_EXAMPLE: Record<string, string> = {

@@ -1,28 +1,28 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { FixtureTree, RealTree, WORKED_EXAMPLE } from "./fixture-tree.js";
 import {
-  realTreeComparison,
-  WORKED_EXAMPLE,
-  writeTree,
-} from "./fixture-tree.js";
-import {
-  repositoriesTakeDomainTypes,
-  repositoriesTakeTypedValues,
+  RepositoriesTakeDomainTypes,
+  RepositoriesTakeTypedValues,
 } from "./repositories-take-domain-types.js";
 
 const PATH = "packages/core/src/domain/run/scan.repository.ts";
 
 describe("repository interfaces take and return domain types", () => {
   it("reports the worked example's raw-string parameter and return", () => {
-    expect(repositoriesTakeDomainTypes(writeTree(WORKED_EXAMPLE))).toEqual([
+    expect(
+      new RepositoriesTakeDomainTypes(
+        new FixtureTree(WORKED_EXAMPLE).root,
+      ).violations(),
+    ).toEqual([
       "packages/core/src/domain/run/folder-name.ts: ScanRepository.load returns Promise<string>",
       "packages/core/src/domain/run/folder-name.ts: ScanRepository.load takes root: string",
     ]);
   });
 
   it("reports string lists, function-typed properties and absent-or-string returns", () => {
-    const root = writeTree({
+    const root = new FixtureTree({
       [PATH]: [
         "export interface ScanRepository {",
         "  list(paths: string[]): Promise<string | undefined>;",
@@ -30,9 +30,9 @@ describe("repository interfaces take and return domain types", () => {
         "}",
         "",
       ].join("\n"),
-    });
+    }).root;
 
-    expect(repositoriesTakeDomainTypes(root)).toEqual([
+    expect(new RepositoriesTakeDomainTypes(root).violations()).toEqual([
       `${PATH}: ScanRepository.list returns Promise<string or undefined>`,
       `${PATH}: ScanRepository.list takes paths: string[]`,
       `${PATH}: ScanRepository.name returns string or null`,
@@ -40,7 +40,7 @@ describe("repository interfaces take and return domain types", () => {
   });
 
   it("reports nothing for domain types and for interfaces that are not repositories", () => {
-    const root = writeTree({
+    const root = new FixtureTree({
       [PATH]: [
         "export interface ScanRepository {",
         "  load(root: RepositoryRoot): Promise<Scan>;",
@@ -50,17 +50,16 @@ describe("repository interfaces take and return domain types", () => {
         "export interface Notes { name(text: string): string }",
         "",
       ].join("\n"),
-    });
+    }).root;
 
     expect(existsSync(join(root, PATH))).toBe(true);
-    expect(repositoriesTakeDomainTypes(root)).toEqual([]);
+    expect(new RepositoriesTakeDomainTypes(root).violations()).toEqual([]);
   });
 
   it("the real tree matches its baseline", () => {
     expect(
-      realTreeComparison(
-        "repositories-take-domain-types",
-        repositoriesTakeDomainTypes,
+      new RealTree().comparison("repositories-take-domain-types", (root) =>
+        new RepositoriesTakeDomainTypes(root).violations(),
       ),
     ).toEqual({ unlisted: [], stale: [] });
   });
@@ -68,11 +67,15 @@ describe("repository interfaces take and return domain types", () => {
 
 describe("repository interfaces take and return typed values", () => {
   it("reports nothing in the worked example, whose repository uses strings and domain types", () => {
-    expect(repositoriesTakeTypedValues(writeTree(WORKED_EXAMPLE))).toEqual([]);
+    expect(
+      new RepositoriesTakeTypedValues(
+        new FixtureTree(WORKED_EXAMPLE).root,
+      ).violations(),
+    ).toEqual([]);
   });
 
   it("reports unknown, any, object and Record parameters and returns, also inside promises, lists and unions", () => {
-    const root = writeTree({
+    const root = new FixtureTree({
       [PATH]: [
         "export interface ScanRepository {",
         "  load(): unknown;",
@@ -83,9 +86,9 @@ describe("repository interfaces take and return typed values", () => {
         "}",
         "",
       ].join("\n"),
-    });
+    }).root;
 
-    expect(repositoriesTakeTypedValues(root)).toEqual([
+    expect(new RepositoriesTakeTypedValues(root).violations()).toEqual([
       `${PATH}: ScanRepository.load returns unknown`,
       `${PATH}: ScanRepository.merged returns { ok: true } & Record<string, unknown>`,
       `${PATH}: ScanRepository.raw returns Array<unknown>`,
@@ -97,16 +100,16 @@ describe("repository interfaces take and return typed values", () => {
   });
 
   it("reports repositories in the CLI, the app and the structure sensor too", () => {
-    const root = writeTree({
+    const root = new FixtureTree({
       "packages/cli/src/adapters/store.ts":
         "export interface StoreRepository { load(): unknown }\n",
       "packages/app/src/store.ts":
         "export interface StoreRepository { load(): unknown }\n",
       "packages/sensor-structure/src/store.ts":
         "export interface StoreRepository { load(): unknown }\n",
-    });
+    }).root;
 
-    expect(repositoriesTakeTypedValues(root)).toEqual([
+    expect(new RepositoriesTakeTypedValues(root).violations()).toEqual([
       "packages/app/src/store.ts: StoreRepository.load returns unknown",
       "packages/cli/src/adapters/store.ts: StoreRepository.load returns unknown",
       "packages/sensor-structure/src/store.ts: StoreRepository.load returns unknown",
@@ -114,7 +117,7 @@ describe("repository interfaces take and return typed values", () => {
   });
 
   it("reports nothing for domain types, strings, inline shapes and interfaces that are not repositories", () => {
-    const root = writeTree({
+    const root = new FixtureTree({
       [PATH]: [
         "export interface ScanRepository {",
         "  load(root: RepositoryRoot): Promise<Scan | null>;",
@@ -124,16 +127,16 @@ describe("repository interfaces take and return typed values", () => {
         "export interface Notes { read(): Record<string, unknown> }",
         "",
       ].join("\n"),
-    });
+    }).root;
 
-    expect(repositoriesTakeTypedValues(root)).toEqual([]);
+    expect(new RepositoriesTakeTypedValues(root).violations()).toEqual([]);
   });
 
   it("the real tree matches its baseline", () => {
     expect(
-      realTreeComparison(
+      new RealTree().comparison(
         "repositories-take-domain-types-untyped",
-        repositoriesTakeTypedValues,
+        (root) => new RepositoriesTakeTypedValues(root).violations(),
       ),
     ).toEqual({ unlisted: [], stale: [] });
   });

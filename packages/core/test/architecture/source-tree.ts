@@ -22,82 +22,101 @@ export type FolderEntry = {
   folder: boolean;
 };
 
-export function entriesOf(repositoryRoot: string, path: string): FolderEntry[] {
-  const absolute = join(repositoryRoot, path);
+export class SourceTree {
+  constructor(readonly root: string) {}
 
-  if (!existsSync(absolute) || !statSync(absolute).isDirectory()) {
-    return [];
-  }
+  entriesOf(path: string): FolderEntry[] {
+    const absolute = join(this.root, path);
 
-  return readdirSync(absolute, { withFileTypes: true })
-    .map((entry) => ({
-      name: entry.name,
-      path: posix.join(path, entry.name),
-      folder: entry.isDirectory(),
-    }))
-    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
-}
-
-function scannedPathsUnder(repositoryRoot: string, path: string): string[] {
-  return entriesOf(repositoryRoot, path).flatMap((entry) => {
-    if (entry.folder) {
-      return scannedPathsUnder(repositoryRoot, entry.path);
+    if (!existsSync(absolute) || !statSync(absolute).isDirectory()) {
+      return [];
     }
 
-    return isScanned(entry.name) ? [entry.path] : [];
-  });
-}
+    return readdirSync(absolute, { withFileTypes: true })
+      .map((entry) => ({
+        name: entry.name,
+        path: posix.join(path, entry.name),
+        folder: entry.isDirectory(),
+      }))
+      .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  }
 
-function isScanned(name: string): boolean {
-  return name.endsWith(".ts") && !name.endsWith(".d.ts");
-}
-
-export function isUnder(path: string, root: string): boolean {
-  return path.startsWith(`${root}/`);
-}
-
-export function sourceFiles(
-  repositoryRoot: string,
-  roots: string[] = SCANNED_ROOTS,
-): SourceFile[] {
-  return roots
-    .flatMap((root) => scannedPathsUnder(repositoryRoot, root))
-    .map((path) => ({
-      path,
-      tree: ts.createSourceFile(
+  files(roots: readonly string[] = SCANNED_ROOTS): SourceFile[] {
+    return roots
+      .flatMap((root) => this.scannedPathsUnder(root))
+      .map((path) => ({
         path,
-        readFileSync(join(repositoryRoot, path), "utf8"),
-        ts.ScriptTarget.Latest,
-        true,
-        ts.ScriptKind.TS,
-      ),
-    }));
+        tree: ts.createSourceFile(
+          path,
+          readFileSync(join(this.root, path), "utf8"),
+          ts.ScriptTarget.Latest,
+          true,
+          ts.ScriptKind.TS,
+        ),
+      }));
+  }
+
+  private scannedPathsUnder(path: string): string[] {
+    return this.entriesOf(path).flatMap((entry) => {
+      if (entry.folder) {
+        return this.scannedPathsUnder(entry.path);
+      }
+
+      return this.isScanned(entry.name) ? [entry.path] : [];
+    });
+  }
+
+  private isScanned(name: string): boolean {
+    return name.endsWith(".ts") && !name.endsWith(".d.ts");
+  }
 }
 
-export function eachNode(node: ts.Node, visit: (node: ts.Node) => void): void {
-  visit(node);
-  ts.forEachChild(node, (child) => eachNode(child, visit));
+export class TreePath {
+  constructor(readonly text: string) {}
+
+  isUnder(root: string): boolean {
+    return this.text.startsWith(`${root}/`);
+  }
 }
 
-export function hasModifier(node: ts.Node, kind: ts.SyntaxKind): boolean {
-  return (
-    ts.canHaveModifiers(node) &&
-    (ts.getModifiers(node) ?? []).some((modifier) => modifier.kind === kind)
-  );
+export class SyntaxNode {
+  constructor(readonly node: ts.Node) {}
+
+  each(visit: (node: ts.Node) => void): void {
+    visit(this.node);
+    ts.forEachChild(this.node, (child) => new SyntaxNode(child).each(visit));
+  }
+
+  has(kind: ts.SyntaxKind): boolean {
+    return (
+      ts.canHaveModifiers(this.node) &&
+      (ts.getModifiers(this.node) ?? []).some(
+        (modifier) => modifier.kind === kind,
+      )
+    );
+  }
+
+  isExported(): boolean {
+    return this.has(ts.SyntaxKind.ExportKeyword);
+  }
 }
 
-export function isExported(node: ts.Node): boolean {
-  return hasModifier(node, ts.SyntaxKind.ExportKeyword);
+export class KebabName {
+  constructor(readonly text: string) {}
+
+  pascalCase(): string {
+    return this.text
+      .split("-")
+      .filter((part) => part !== "")
+      .map((part) => part[0]?.toUpperCase() + part.slice(1))
+      .join("");
+  }
 }
 
-export function pascalCase(kebab: string): string {
-  return kebab
-    .split("-")
-    .filter((part) => part !== "")
-    .map((part) => part[0]?.toUpperCase() + part.slice(1))
-    .join("");
-}
+export class Lines {
+  constructor(readonly lines: readonly string[]) {}
 
-export function sorted(lines: string[]): string[] {
-  return [...lines].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  sorted(): string[] {
+    return [...this.lines].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  }
 }
