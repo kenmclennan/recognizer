@@ -215,7 +215,6 @@ packages/core/src/domain/run/scan-plan.ts: no domain role suffix
 packages/core/src/domain/run/scan-request.ts: no domain role suffix
 packages/core/src/domain/run/scan-run-record.ts: no domain role suffix
 packages/core/src/domain/run/sensor-registry.ts: no domain role suffix
-packages/core/src/domain/run/sensor-row-state.ts: no domain role suffix
 packages/core/src/domain/run/settled-missed-modules.ts: no domain role suffix
 packages/core/src/domain/run/stop-decision.ts: no domain role suffix
 packages/core/src/domain/run/structure-row-state.ts: no domain role suffix

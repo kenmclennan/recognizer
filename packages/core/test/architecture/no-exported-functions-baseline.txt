@@ -281,8 +281,6 @@ packages/app/src/scroll-memory.ts: readScroll
 packages/app/src/scroll-memory.ts: restorePanelScroll
 packages/app/src/scroll-memory.ts: restoreScroll
 packages/app/src/selection-bar-view.ts: buildSelectionBar
-packages/app/src/sensor-run.ts: senseRepository
-packages/app/src/sensor-run.ts: withSensors
 packages/app/src/sensors-source.ts: createSensorsSource
 packages/app/src/settings-modal-fake.ts: fakeConfigHash
 packages/app/src/settings-modal-fake.ts: fakeSettingsModal
@@ -901,7 +899,6 @@ packages/core/src/domain/run/scan-run-record.ts: markRunning
 packages/core/src/domain/run/scan-run-record.ts: markSettledKilled
 packages/core/src/domain/run/scan-run-record.ts: markStopped
 packages/core/src/domain/run/scan-run-record.ts: openRun
-packages/core/src/domain/run/sensor-row-state.ts: sensorRowStateOf
 packages/core/src/domain/run/settled-missed-modules.ts: settledMissedModules
 packages/core/src/domain/run/stop-decision.ts: backstopStep
 packages/core/src/domain/run/stop-decision.ts: decideStop

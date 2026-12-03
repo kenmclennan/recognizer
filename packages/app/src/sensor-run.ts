@@ -1,5 +1,4 @@
 import {
-  type Diagnosis,
   type DocumentFreshness,
   emptySelectionStandings,
   type Finding,
@@ -11,33 +10,21 @@ import {
   type PublishedLimits,
   type SelectionStandings,
   type SensorFindingsHeader,
+  type SensorProblem,
+  type SensorRefusal,
   type SensorRowState,
+  type SensorRunStatus,
+  SensorStatusBoard,
   type SuiteStanding,
 } from "@recognizer/core";
 import type { Config, Overlay } from "recognizer";
 import type { PlannedWork } from "./estimate-text";
-import type { Loaded, LoadedScan } from "./scan-loading";
+import type { Loaded } from "./scan-loading";
 import { scansCommit } from "./scans-commit";
 
-export type SensorStatus = {
-  name: string;
-  status: "ran" | "failed" | "off" | "stale" | "not run";
-  reason?: string;
-  findings?: number;
-  modifiedMs?: number | null;
-  reported?: { at: string; commit: string };
-  notMeasured?: string[];
-  commit?: string;
-  modified?: boolean;
-  stopped?: { measured: number; total: number };
-  partial?: { measured: number; total: number };
-  diagnosis?: Diagnosis;
-  refusal?: Refusal;
-  measured?: { inputs?: Record<string, string>; tests?: string };
-  suites?: readonly SuiteStanding[];
-};
+export type SensorStatus = SensorRunStatus;
 
-export type Refusal = { reason: string; diagnosis?: Diagnosis; at: number };
+export type Refusal = SensorRefusal;
 
 export type FindingsFiles = {
   files: {
@@ -159,6 +146,7 @@ export type SensorsPort = {
   inputs(): Promise<SensorInputs>;
   sensorList(): Promise<InstalledSensors>;
   rows(): Promise<Record<string, SensorRowState>>;
+  held(): Promise<string[]>;
   unreadable(): Promise<Record<string, string>>;
   rereadSensors(): Promise<void>;
   describer(): Promise<DescriberInEffect>;
@@ -201,6 +189,7 @@ export const inertSensors: SensorsPort = {
     reason: "the installed sensors are not available",
   }),
   rows: async () => ({}),
+  held: async () => [],
   unreadable: async () => ({}),
   rereadSensors: async () => {},
   describer: async () => ({
@@ -210,190 +199,85 @@ export const inertSensors: SensorsPort = {
   plannedWork: async () => null,
 };
 
-export type SensorRun = {
-  statuses: SensorStatus[];
-};
-
 export { scansCommit };
 
-export async function senseRepository(
-  _scans: LoadedScan[],
-  inputs: Pick<
-    SensorInputs,
-    | "config"
-    | "configProblem"
-    | "configDisplayName"
-    | "policyDisplayName"
-    | "policyProblem"
-    | "registeredSensors"
-  >,
-  port: Pick<SensorsPort, "readResults">,
-  rows: Record<string, SensorRowState>,
-  unreadable: Record<string, string> = {},
-): Promise<SensorRun> {
-  const statuses: SensorStatus[] = [];
+export class SensorLoading {
+  constructor(private readonly port: SensorsPort) {}
 
-  if (inputs.configProblem !== null) {
-    statuses.push({
-      name: inputs.configDisplayName,
-      status: "failed",
-      reason: inputs.configProblem,
-    });
-  }
-
-  if (inputs.policyProblem !== null) {
-    statuses.push({
-      name: inputs.policyDisplayName,
-      status: "failed",
-      reason: inputs.policyProblem,
-    });
-  }
-
-  const read = (await port.readResults()).findings;
-  const registered = inputs.registeredSensors;
-
-  const failed = Object.entries(rows)
-    .filter(
-      ([name, state]) =>
-        state === "failed" && !read.files.some((file) => file.name === name),
-    )
-    .map(([name]) => name);
-
-  for (const name of failed) {
-    statuses.push({
-      name,
-      status: "failed",
-      reason:
-        read.refused.find((one) => one.name === name)?.reason ??
-        unreadable[name] ??
-        "could not be read",
-    });
-  }
-
-  for (const file of read.files) {
-    try {
-      const document = file.document;
-
-      statuses.push({
+  async load(loaded: Loaded): Promise<Loaded> {
+    const inputs = await this.port.inputs();
+    const tests = await this.port.readTestsHash({}).catch(() => null);
+    const stored = await this.port.readResults(tests);
+    const board = new SensorStatusBoard({
+      problems: this.problems(inputs),
+      rows: await this.port.rows().catch(() => ({})),
+      held: await this.port.held().catch(() => []),
+      files: stored.findings.files.map((file) => ({
         name: file.name,
-        status: rows[file.name] === "stale" ? "stale" : "ran",
-        measured: {
-          ...(document.inputs !== undefined ? { inputs: document.inputs } : {}),
-          ...(document.tests !== undefined ? { tests: document.tests } : {}),
-        },
-        findings: file.shown.length + file.hidden.length,
+        document: file.document,
         modifiedMs: file.modifiedMs ?? null,
-        commit: document.commit,
-        ...(document.stopped !== undefined
-          ? { stopped: document.stopped }
-          : {}),
-        ...(document.partial !== undefined
-          ? { partial: document.partial }
-          : {}),
-        ...(document.diagnosis !== undefined
-          ? { diagnosis: document.diagnosis }
-          : {}),
-        ...(file.suites != null ? { suites: file.suites } : {}),
-        ...(document.reportedAt !== undefined && !registered.includes(file.name)
-          ? { reported: { at: document.reportedAt, commit: document.commit } }
-          : {}),
-      });
-    } catch (error) {
-      statuses.push({
-        name: file.name,
-        status: "failed",
-        reason: (error as Error).message,
-      });
+        findings: file.shown.length + file.hidden.length,
+        suites: file.suites ?? null,
+      })),
+      refused: stored.findings.refused,
+      unreadable: await this.port.unreadable().catch(() => ({})),
+      registered: inputs.registeredSensors,
+      refusals: stored.refusals,
+    });
+
+    return {
+      ...loaded,
+      policy: inputs.policy,
+      baselineProblem: inputs.baselineProblem,
+      standing: stored.standing,
+      folders: stored.folders,
+      selections: stored.selections,
+      findings: this.findings(stored),
+      sensors: board.statuses(),
+      overlays: stored.overlays.files,
+      overlaysUnreadable: stored.overlays.refused,
+      tests,
+      freshness: stored.freshness,
+      split: this.split(stored.findings.files),
+      measured: this.measured(stored.findings.files),
+      lastRun: stored.lastRun,
+    };
+  }
+
+  private problems(inputs: SensorInputs): SensorProblem[] {
+    return [
+      { name: inputs.configDisplayName, reason: inputs.configProblem },
+      { name: inputs.policyDisplayName, reason: inputs.policyProblem },
+    ].flatMap(({ name, reason }) =>
+      reason === null ? [] : [{ name, reason }],
+    );
+  }
+
+  private split(files: FindingsFiles["files"]): Loaded["split"] {
+    const split: Loaded["split"] = {};
+
+    for (const { name, shown, hidden, visible } of files) {
+      split[name] = { shown, hidden, visible };
     }
+
+    return split;
   }
 
-  for (const [name, state] of Object.entries(rows)) {
-    if (state === "not run" && !statuses.some((one) => one.name === name)) {
-      statuses.push({ name, status: "not run" });
+  private measured(files: FindingsFiles["files"]): Loaded["measured"] {
+    const measured: Loaded["measured"] = {};
+
+    for (const { name, measured: ids } of files) {
+      measured[name] = ids;
     }
+
+    return measured;
   }
 
-  for (const [name, state] of Object.entries(rows)) {
-    if (state === "off" && !statuses.some((one) => one.name === name)) {
-      statuses.push({ name, status: "off" });
-    }
+  private findings(stored: StoredResults): SensorFindingsHeader[] {
+    return stored.documentOrder.flatMap((name) => {
+      const file = stored.findings.files.find((one) => one.name === name);
+
+      return file === undefined ? [] : [file.document];
+    });
   }
-
-  for (const name of registered) {
-    if (!statuses.some((status) => status.name === name)) {
-      statuses.push({ name, status: "not run" });
-    }
-  }
-
-  return { statuses };
-}
-
-function splitOf(files: FindingsFiles["files"]): Loaded["split"] {
-  const split: Loaded["split"] = {};
-
-  for (const { name, shown, hidden, visible } of files) {
-    split[name] = { shown, hidden, visible };
-  }
-
-  return split;
-}
-
-function measuredOf(files: FindingsFiles["files"]): Loaded["measured"] {
-  const measured: Loaded["measured"] = {};
-
-  for (const { name, measured: ids } of files) {
-    measured[name] = ids;
-  }
-
-  return measured;
-}
-
-function findingsOf(stored: StoredResults): SensorFindingsHeader[] {
-  return stored.documentOrder.flatMap((name) => {
-    const file = stored.findings.files.find((one) => one.name === name);
-
-    return file === undefined ? [] : [file.document];
-  });
-}
-
-export async function withSensors(
-  loaded: Loaded,
-  port: SensorsPort,
-): Promise<Loaded> {
-  const inputs = await port.inputs();
-  const tests = await port.readTestsHash({}).catch(() => null);
-  const stored = await port.readResults(tests);
-  const rows = await port.rows().catch(() => ({}));
-  const unreadable = await port.unreadable().catch(() => ({}));
-  const run = await senseRepository(
-    loaded.scans,
-    inputs,
-    { readResults: async () => stored },
-    rows,
-    unreadable,
-  );
-  const overlays = stored.overlays;
-  const refusals = stored.refusals;
-
-  return {
-    ...loaded,
-    policy: inputs.policy,
-    baselineProblem: inputs.baselineProblem,
-    standing: stored.standing,
-    folders: stored.folders,
-    selections: stored.selections,
-    findings: findingsOf(stored),
-    sensors: run.statuses.map((status) =>
-      status.status !== "failed" && refusals[status.name] !== undefined
-        ? { ...status, refusal: refusals[status.name] }
-        : status,
-    ),
-    overlays: overlays.files,
-    overlaysUnreadable: overlays.refused,
-    tests,
-    freshness: stored.freshness,
-    split: splitOf(stored.findings.files),
-    measured: measuredOf(stored.findings.files),
-    lastRun: stored.lastRun,
-  };
 }

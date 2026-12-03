@@ -1,7 +1,7 @@
 import type { MissedModules } from "../missed-modules.js";
+import type { SensorRowState } from "../sensing/sensor-row-state.value-object.js";
 import type { PluginOutcome } from "./plugin-outcome.js";
 import type { RunView } from "./run.js";
-import type { SensorRowState } from "./sensor-row-state.js";
 
 export interface LiveRowFacts {
   run: Pick<RunView, "plugins"> | null;

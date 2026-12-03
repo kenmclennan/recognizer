@@ -52,19 +52,11 @@ export function createSensorsSource(deps: SensorsSourceDeps): SensorsPort {
       };
     },
     sensorList: async () => installedSensorsOf(await deps.state.latest()),
-    rows: async () => {
-      const state = await deps.state.latest();
-      const read = (await deps.results.readResults(null)).plugins;
-
-      return Object.fromEntries(
-        Object.entries(state.rows).filter(
-          ([name, row]) =>
-            row !== "stale" ||
-            (state.results[name]?.results.length ?? 0) > 0 ||
-            read[name]?.findings == null,
-        ),
-      );
-    },
+    rows: async () => (await deps.state.latest()).rows,
+    held: async () =>
+      Object.entries((await deps.state.latest()).results)
+        .filter(([, held]) => held.results.length > 0)
+        .map(([name]) => name),
     unreadable: async () => unreadableReasonsOf(await deps.state.latest()),
     rereadSensors: async () => {
       coreReply<null>(

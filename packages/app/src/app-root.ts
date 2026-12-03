@@ -23,7 +23,7 @@ import { openProgressModel, STOPPED_MODEL } from "./scan-open-model";
 import type { OpenActions, OpenView } from "./scan-open-view";
 import { rowSensors } from "./scan-panel-model";
 import { scanSource, setScanRepository } from "./scan-source";
-import { withSensors } from "./sensor-run";
+import { SensorLoading } from "./sensor-run";
 import { createSensorsSource } from "./sensors-source";
 import { settingsModalSource } from "./settings-modal-source";
 import type { SettingsModal, SettingsModalDeps } from "./settings-modal-view";
@@ -162,7 +162,8 @@ export function composeApp(
     results: repositoryStateSource,
   });
 
-  const sensed = (loaded: Loaded) => withSensors(loaded, sensorsSource);
+  const sensorLoading = new SensorLoading(sensorsSource);
+  const sensed = (loaded: Loaded) => sensorLoading.load(loaded);
 
   function setScanState(
     next: { origin: ScanOrigin; scanning: string | null } | null,

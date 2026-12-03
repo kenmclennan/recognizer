@@ -708,11 +708,6 @@ packages/core/src/domain/run/sensor-registry.ts: RegistryEntry.reason is not rea
 packages/core/src/domain/run/sensor-registry.ts: RegistryEntry.registered is not readonly
 packages/core/src/domain/run/sensor-registry.ts: SensorRegistryView.catalog is not readonly
 packages/core/src/domain/run/sensor-registry.ts: SensorRegistryView.entries is not readonly
-packages/core/src/domain/run/sensor-row-state.ts: SensorRowFacts.read is not readonly
-packages/core/src/domain/run/sensor-row-state.ts: SensorRowFacts.registered is not readonly
-packages/core/src/domain/run/sensor-row-state.ts: SensorRowFacts.scanned is not readonly
-packages/core/src/domain/run/sensor-row-state.ts: SensorRowFacts.stale is not readonly
-packages/core/src/domain/run/sensor-row-state.ts: SensorRowFacts.unreadable is not readonly
 packages/core/src/domain/run/settled-missed-modules.ts: LiveRowFacts.outcomes is not readonly
 packages/core/src/domain/run/settled-missed-modules.ts: LiveRowFacts.rows is not readonly
 packages/core/src/domain/run/settled-missed-modules.ts: LiveRowFacts.run is not readonly
