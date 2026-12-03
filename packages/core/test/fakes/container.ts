@@ -35,6 +35,7 @@ import { FakeKeyOwners } from "./fake-key-owners.js";
 import { FakeKeyedText } from "./fake-keyed-text.js";
 import { FakeParsing } from "./fake-parsing.js";
 import { FakePluginCommands } from "./fake-plugin-commands.js";
+import { FakePluginManifests } from "./fake-plugin-manifests.js";
 import { FakePluginPrograms } from "./fake-plugin-programs.js";
 import { FakePluginRegistrations } from "./fake-plugin-registrations.js";
 import { FakePluginTemplates } from "./fake-plugin-templates.js";
@@ -114,6 +115,7 @@ export interface Fakes {
   windows: FakeWindows;
   programs: FakePrograms;
   pluginCommands: FakePluginCommands;
+  pluginManifests: FakePluginManifests;
   pluginPrograms: FakePluginPrograms;
   sampleRepositories: FakeSampleRepositories;
   documentValidators: FakeDocumentValidators;
@@ -147,6 +149,8 @@ export function createFakes(commit: string | null = "c0ffee"): Fakes {
   const pluginRegistrations = new FakePluginRegistrations();
   const scratch = new FakeScratch();
   const programs = new FakePrograms();
+  const pluginCommands = new FakePluginCommands(programs);
+  const documentValidators = new FakeDocumentValidators();
 
   sensors.findings = findings;
 
@@ -192,10 +196,14 @@ export function createFakes(commit: string | null = "c0ffee"): Fakes {
     views: new FakeViewRepository(),
     windows: new FakeWindows(),
     programs,
-    pluginCommands: new FakePluginCommands(programs),
+    pluginCommands,
+    pluginManifests: new FakePluginManifests(
+      pluginCommands,
+      documentValidators,
+    ),
     pluginPrograms: new FakePluginPrograms(programs),
     sampleRepositories: new FakeSampleRepositories(),
-    documentValidators: new FakeDocumentValidators(),
+    documentValidators,
     checkSandbox: new FakeCheckSandbox(),
     pluginRegistrations,
     pluginTemplates: new FakePluginTemplates(),
@@ -225,6 +233,7 @@ export function portsOf(fakes: Fakes): ScanPorts {
     windows,
     programs,
     pluginCommands,
+    pluginManifests,
     pluginPrograms,
     sampleRepositories,
     documentValidators,
@@ -277,6 +286,7 @@ export function pluginPortsOf(fakes: Fakes): PluginPorts {
   return {
     programs: fakes.programs,
     commands: fakes.pluginCommands,
+    manifests: fakes.pluginManifests,
     located: fakes.pluginPrograms,
     samples: fakes.sampleRepositories,
     validators: fakes.documentValidators,

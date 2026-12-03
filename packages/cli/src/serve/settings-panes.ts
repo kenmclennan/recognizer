@@ -1,9 +1,9 @@
 import {
   CORE_KEYS,
   DiscoverPluginsUseCase,
-  InstalledSensorsService,
   KeySchemas,
   type PaneDescriber,
+  RegisteredPluginSet,
   SettingsPanes,
 } from "@recognizer/core";
 import { KeyOwnersAdapter } from "../adapters/plugins/key-owners-adapter.js";
@@ -13,7 +13,9 @@ import { manifestPorts } from "../manifest-ports.js";
 export function settingsPanesReply(io: Io): unknown {
   try {
     const ports = manifestPorts(io);
-    const installed = new InstalledSensorsService(ports).read();
+    const installed = new RegisteredPluginSet(
+      ports.registrations.entries().plugins,
+    ).installedSensors((words) => ports.manifests.readCommand(words));
     const describers: PaneDescriber[] = new DiscoverPluginsUseCase(ports)
       .discover(["describer"])
       .plugins.map((plugin) => ({

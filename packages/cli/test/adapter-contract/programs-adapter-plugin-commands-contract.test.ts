@@ -7,6 +7,7 @@ import { FakePluginCommands } from "../../../core/test/fakes/fake-plugin-command
 import { FakePrograms } from "../../../core/test/fakes/fake-programs.js";
 import { ProgramsAdapter } from "../../src/adapters/plugins/programs-adapter.js";
 import { nodeIo } from "../../src/cli.js";
+import { documentValidators } from "../../src/manifest-ports.js";
 
 interface Subject {
   readonly commands: PluginCommands;
@@ -93,7 +94,7 @@ suite("PluginCommands contract (real adapter)", () => {
   });
 
   return {
-    commands: new ProgramsAdapter(nodeIo()),
+    commands: new ProgramsAdapter(nodeIo(), documentValidators),
     echo,
     cwd,
   };

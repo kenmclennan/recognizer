@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   DiscoverPluginsUseCase,
-  InstalledSensorsService,
   type PluginKind,
   PluginProgram,
+  RegisteredPluginSet,
   Registration,
   SensorRegistrations,
 } from "../../src/index.js";
@@ -192,7 +192,10 @@ describe("installed sensors with registrations", () => {
     register("sensor", "alpha");
     register("sensor", "beta");
 
-    const read = new InstalledSensorsService(ports()).read();
+    const own = ports();
+    const read = new RegisteredPluginSet(
+      own.registrations.entries().plugins,
+    ).installedSensors((words) => own.manifests.readCommand(words));
 
     expect(read.sensors.map((sensor) => sensor.name)).toEqual([
       "alpha",

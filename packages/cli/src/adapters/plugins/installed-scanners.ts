@@ -1,5 +1,5 @@
 import { isAbsolute } from "node:path";
-import { type Discovery, Plugin, RegisteredPluginSet } from "@recognizer/core";
+import { type Discovery, RegisteredPluginSet } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import { manifestPorts } from "../../manifest-ports.js";
 
@@ -33,12 +33,7 @@ export function installedScanners(io: Io): Discovery {
   }
 
   const discovery = new RegisteredPluginSet(registered).discover(
-    (words) =>
-      Plugin.interpret(
-        words.join(" "),
-        ports.programs.manifest(words),
-        ports.validators,
-      ),
+    (words) => ports.manifests.readCommand(words),
     ports.validators.facts,
     ["scanner"],
   );

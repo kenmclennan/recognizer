@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ManifestReaderService, PluginProtocol } from "@recognizer/core";
+import { PluginProtocol } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import type { Io } from "../src/cli.js";
 import { manifestPorts } from "../src/manifest-ports.js";
@@ -13,7 +13,7 @@ const CURRENT_PROTOCOL = documentValidators.facts.protocol;
 const validateManifest = (value: unknown) => documentValidators.manifest(value);
 
 const readManifest = (io: Io, command: string) =>
-  new ManifestReaderService(manifestPorts(io)).read(command);
+  manifestPorts(io).manifests.readProgram([command]);
 
 const judgeProtocol = (
   manifest: { protocol: number },

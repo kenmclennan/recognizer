@@ -1,7 +1,11 @@
 import {
+  type DocumentValidators,
   joinPath,
   MANIFEST_TIMEOUT_MS,
+  type ManifestRead,
+  ManifestReply,
   type PluginCommands,
+  type PluginManifests,
   type PluginPrograms,
   type ProgramOnPath,
   type ProgramRun,
@@ -15,7 +19,12 @@ import {
 import type { Io } from "../../cli.js";
 
 export class ProgramsAdapter
-  implements Programs, PluginCommands, PluginPrograms, SampleRepositories
+  implements
+    Programs,
+    PluginCommands,
+    PluginManifests,
+    PluginPrograms,
+    SampleRepositories
 {
   private static readonly SAMPLE_STEPS = [
     ["init", "-q"],
@@ -23,7 +32,10 @@ export class ProgramsAdapter
     ["commit", "-q", "-m", "sample"],
   ];
 
-  constructor(private readonly io: Io) {}
+  constructor(
+    private readonly io: Io,
+    private readonly validators: DocumentValidators,
+  ) {}
 
   private directories(): string[] {
     return (this.io.env("PATH") ?? "").split(":").filter((one) => one !== "");
@@ -112,6 +124,19 @@ export class ProgramsAdapter
       timeoutMs: MANIFEST_TIMEOUT_MS,
       ...(cwd === undefined ? {} : { cwd }),
     });
+  }
+
+  readProgram(prefix: readonly string[]): ManifestRead {
+    return new ManifestReply(
+      prefix.join(" "),
+      this.manifest([...prefix, "manifest"]),
+    ).read(this.validators);
+  }
+
+  readCommand(words: readonly string[]): ManifestRead {
+    return new ManifestReply(words.join(" "), this.manifest(words)).read(
+      this.validators,
+    );
   }
 
   check(words: readonly string[], options: ProgramRunOptions): ProgramRun {

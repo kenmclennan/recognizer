@@ -7,6 +7,7 @@ import { FakePluginPrograms } from "../../../core/test/fakes/fake-plugin-program
 import { FakePrograms } from "../../../core/test/fakes/fake-programs.js";
 import { ProgramsAdapter } from "../../src/adapters/plugins/programs-adapter.js";
 import { nodeIo } from "../../src/cli.js";
+import { documentValidators } from "../../src/manifest-ports.js";
 
 interface Subject {
   readonly programs: PluginPrograms;
@@ -57,10 +58,13 @@ suite("PluginPrograms contract (real adapter)", () => {
   const io = nodeIo();
 
   return {
-    programs: new ProgramsAdapter({
-      ...io,
-      env: (name) => (name === "PATH" ? directory : io.env(name)),
-    }),
+    programs: new ProgramsAdapter(
+      {
+        ...io,
+        env: (name) => (name === "PATH" ? directory : io.env(name)),
+      },
+      documentValidators,
+    ),
     directory,
   };
 });

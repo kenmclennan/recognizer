@@ -20,6 +20,7 @@ import { AssistantAdapter } from "./adapters/system/assistant-adapter.js";
 import { ClockAdapter } from "./adapters/system/clock-adapter.js";
 import { type Io, packageVersion } from "./cli.js";
 import { environmentIo } from "./environment-io.js";
+import { documentValidators } from "./manifest-ports.js";
 import { pluginPorts } from "./plugins-container.js";
 
 export interface ConfigurationOptions {
@@ -59,7 +60,7 @@ export class ConfigurationComposition {
       keyOwners: new KeyOwnersAdapter(own),
       config: new ConfigAdapter(own, "all"),
       policy: new PolicyAdapter(own),
-      programs: new ProgramsAdapter(own),
+      programs: new ProgramsAdapter(own, documentValidators),
       lock: new ScanLockAdapter(own),
       clock: new ClockAdapter(own),
       reads: setupReadsOver({

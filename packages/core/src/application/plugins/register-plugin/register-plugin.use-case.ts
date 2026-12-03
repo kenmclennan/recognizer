@@ -2,7 +2,6 @@ import { InvalidRequest } from "../../../domain/invalid-request.js";
 import type { PluginPorts } from "../../../domain/plugins/plugin-ports.port.js";
 import { PluginProgram } from "../../../domain/plugins/plugin-program.value-object.js";
 import { PluginProtocol } from "../../../domain/plugins/plugin-protocol.value-object.js";
-import { ManifestReaderService } from "../../services/manifest-reader.service.js";
 import type {
   RegisterPlugin,
   RegisterPluginRequest,
@@ -11,7 +10,7 @@ import type {
 
 export type RegisterPluginPorts = Pick<
   PluginPorts,
-  "programs" | "located" | "validators" | "registrations"
+  "manifests" | "located" | "validators" | "registrations"
 >;
 
 export class RegisterPluginUseCase implements RegisterPlugin {
@@ -19,7 +18,7 @@ export class RegisterPluginUseCase implements RegisterPlugin {
 
   register(request: RegisterPluginRequest): RegisterPluginResult {
     const path = this.locate(request.program);
-    const read = new ManifestReaderService(this.ports).read(path);
+    const read = this.ports.manifests.readProgram([path]);
 
     if (!read.ok) {
       return { status: "failed", message: read.reason };

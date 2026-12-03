@@ -9,7 +9,7 @@ import {
   InstalledSensors,
   RegisteredSensors,
 } from "../../../domain/plugins/installed-sensors.value-object.js";
-import { Plugin } from "../../../domain/plugins/plugin.entity.js";
+import { ManifestReply } from "../../../domain/plugins/manifest-reply.value-object.js";
 import type {
   PluginFact,
   PluginSpec,
@@ -19,7 +19,6 @@ import type { PluginPorts } from "../../../domain/plugins/plugin-ports.port.js";
 import { PluginProgram } from "../../../domain/plugins/plugin-program.value-object.js";
 import { PluginProtocol } from "../../../domain/plugins/plugin-protocol.value-object.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
-import { ManifestReaderService } from "../../services/manifest-reader.service.js";
 import { ConfigAreaService } from "../services/config-area.service.js";
 import { DescriberCheckService } from "../services/describer-check.service.js";
 import { PluginDiscoveryService } from "../services/plugin-discovery.service.js";
@@ -31,6 +30,7 @@ export type DiagnoseSetupPorts = Pick<
   PluginPorts,
   | "programs"
   | "commands"
+  | "manifests"
   | "located"
   | "validators"
   | "repository"
@@ -95,7 +95,9 @@ export class DiagnoseSetupUseCase implements DiagnoseSetup {
       return { status: "missing" };
     }
 
-    const read = Plugin.interpret(words.join(" "), run, this.ports.validators);
+    const read = new ManifestReply(words.join(" "), run).read(
+      this.ports.validators,
+    );
 
     return read.ok
       ? { status: "read", read }
@@ -195,7 +197,7 @@ export class DiagnoseSetupUseCase implements DiagnoseSetup {
       }
 
       const path = joinPath(entry.directory, entry.name);
-      const read = new ManifestReaderService(this.ports).read(path);
+      const read = this.ports.manifests.readProgram([path]);
 
       found.push({
         kind: program.kind,

@@ -179,6 +179,15 @@ export const FAKE_CONTRACTS: FakeContract[] = [
     ],
   },
   {
+    fake: "packages/core/test/fakes/fake-plugin-manifests.ts",
+    fakeName: "FakePluginManifests",
+    adapter: "packages/cli/src/adapters/plugins/programs-adapter.ts",
+    adapterName: "ProgramsAdapter",
+    proofs: [
+      "packages/cli/test/adapter-contract/programs-adapter-plugin-manifests-contract.test.ts",
+    ],
+  },
+  {
     fake: "packages/core/test/fakes/fake-plugin-programs.ts",
     fakeName: "FakePluginPrograms",
     adapter: "packages/cli/src/adapters/plugins/programs-adapter.ts",

@@ -12,8 +12,6 @@ import type { PluginEvents } from "./plugin-events.value-object.js";
 import {
   type LeftDocument,
   type Manifest,
-  type ManifestRead,
-  type ManifestReader,
   type ManifestRun,
   OPEN_RUN_LIMIT_MS,
   type PluginKind,
@@ -45,39 +43,6 @@ export class Plugin {
 
   get name(): string {
     return this.manifest.name;
-  }
-
-  static interpret(
-    command: string,
-    run: ManifestRun,
-    reader: ManifestReader,
-  ): ManifestRead {
-    if (!run.started) {
-      return { ok: false, reason: `${command} could not be started` };
-    }
-
-    if (run.timedOut === true) {
-      return { ok: false, reason: `${command} manifest timed out` };
-    }
-
-    if (run.status !== 0) {
-      return {
-        ok: false,
-        reason: `${command} manifest exited ${run.status ?? "without a status"}`,
-      };
-    }
-
-    const read = reader.parse(run.stdout);
-
-    if (!read.parsed) {
-      return { ok: false, reason: `${command} manifest did not print JSON` };
-    }
-
-    const problem = reader.manifest(read.document);
-
-    return problem === null
-      ? { ok: true, manifest: read.document as Manifest }
-      : { ok: false, reason: `${command} manifest: ${problem}` };
   }
 
   declaresCheck(): boolean {

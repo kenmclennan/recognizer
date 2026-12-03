@@ -7,7 +7,6 @@ import {
   type DescribeSession,
   type DescribingSource,
   LocatedDescriber,
-  ManifestReaderService,
   type ProbeResult,
   type RepositoryRoot,
   type RunningCall,
@@ -35,7 +34,7 @@ export class DescriberAdapter implements Describer {
       registered?.command ?? null,
       registered === null
         ? null
-        : new ManifestReaderService(ports).readCommand(registered.manifest),
+        : ports.manifests.readCommand(registered.manifest),
     );
 
     new ResponsibilitiesAdapter(this.io).read(root);
@@ -60,7 +59,7 @@ export class DescriberAdapter implements Describer {
     const manifest =
       split === null || split.prefix.length === 0
         ? null
-        : new ManifestReaderService(manifestPorts(this.io)).readOf(
+        : manifestPorts(this.io).manifests.readProgram(
             split.prefix.map((item) =>
               item.split("{repository}").join(root.value),
             ),

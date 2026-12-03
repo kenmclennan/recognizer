@@ -3,7 +3,6 @@ import {
   type Diagnosis,
   type Manifest,
   type ManifestRead,
-  ManifestReaderService,
   type PluginEvent,
   PluginEventReader,
   SensorCommand,
@@ -56,7 +55,7 @@ export function createPluginLimits(
       return known;
     }
 
-    const read = new ManifestReaderService(manifestPorts(io)).readOf(filled);
+    const read = manifestPorts(io).manifests.readProgram(filled);
 
     reads.set(key, read);
 
@@ -74,9 +73,7 @@ export function createPluginLimits(
       return known;
     }
 
-    const read = new ManifestReaderService(manifestPorts(io)).readCommand(
-      filled,
-    );
+    const read = manifestPorts(io).manifests.readCommand(filled);
 
     commandReads.set(key, read);
 
