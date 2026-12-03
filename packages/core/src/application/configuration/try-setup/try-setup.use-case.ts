@@ -1,4 +1,5 @@
 import type { ConfigurationPorts } from "../../../domain/configuration/configuration-ports.port.js";
+import { ReadinessAnswer } from "../../../domain/configuration/readiness-answer.value-object.js";
 import type { PlannedChange } from "../../../domain/configuration/setup-changes.value-object.js";
 import type { SetupRunOutcome } from "../../../domain/configuration/setup-event.event.js";
 import type { RunningSetupProgram } from "../../../domain/configuration/setup-programs.port.js";
@@ -12,26 +13,8 @@ import type {
   TrySetupInput,
 } from "./try-setup.port.js";
 
-interface Gap {
-  suite: string | null;
-  line: string;
-  output?: string;
-}
-
 export class TrySetupUseCase implements TrySetup {
   constructor(private readonly ports: ConfigurationPorts) {}
-
-  private gapsOf(text: string): Gap[] | null {
-    try {
-      const parsed = this.ports.json.parse(text) as {
-        sensors?: { gaps?: Gap[] }[];
-      };
-
-      return (parsed.sensors ?? []).flatMap((sensor) => sensor.gaps ?? []);
-    } catch {
-      return null;
-    }
-  }
 
   async execute(
     input: TrySetupInput,
@@ -125,39 +108,19 @@ export class TrySetupUseCase implements TrySetup {
         return finish(false);
       }
 
-      const gaps = check.started ? this.gapsOf(check.stdout) : null;
-      let ok = check.started && gaps !== null && check.status === 0;
+      const answer = check.started
+        ? ReadinessAnswer.of(ports.json, check.stdout)
+        : ReadinessAnswer.unanswered();
+      let ok = check.started && answer.answered() && check.status === 0;
 
       for (const name of names) {
-        const own =
-          gaps === null
-            ? ["the readiness check gave no answer"]
-            : [
-                ...new Set(
-                  gaps
-                    .filter((gap) => gap.suite === name)
-                    .map((gap) => gap.line),
-                ),
-              ];
+        const own = answer.linesFor(name);
 
         if (own.length > 0) {
           ok = false;
         }
 
-        const output =
-          gaps === null
-            ? []
-            : [
-                ...new Set(
-                  gaps
-                    .filter((gap) => gap.suite === name)
-                    .flatMap((gap) =>
-                      gap.output === undefined || gap.output === ""
-                        ? []
-                        : [gap.output],
-                    ),
-                ),
-              ];
+        const output = answer.outputsFor(name);
 
         onEvent({
           event: "runner",

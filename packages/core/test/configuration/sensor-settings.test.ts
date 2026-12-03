@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SensorSettings } from "../../src/domain/configuration/config.entity.js";
+import { InvalidEntity } from "../../src/domain/invalid-entity.js";
 import { PluginProgram } from "../../src/domain/plugins/plugin-program.value-object.js";
 
 describe("sensorSettingsOf", () => {
@@ -35,7 +36,7 @@ describe("sensorSettingsOf", () => {
     expect(SensorSettings.of(config, "crap", JSON).values()).toEqual({});
   });
 
-  it("gives no settings when the settings value is not JSON", () => {
+  it("reports a settings value that is not JSON rather than giving no settings", () => {
     const config = {
       sensors: {
         crap: {
@@ -48,7 +49,9 @@ describe("sensorSettingsOf", () => {
       },
     };
 
-    expect(SensorSettings.of(config, "crap", JSON).values()).toEqual({});
+    expect(() => SensorSettings.of(config, "crap", JSON).values()).toThrow(
+      InvalidEntity,
+    );
   });
 
   it("gives no settings when the settings value is an array", () => {

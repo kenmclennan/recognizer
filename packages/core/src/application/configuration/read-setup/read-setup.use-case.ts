@@ -35,15 +35,7 @@ export class ReadSetupUseCase implements ReadSetup {
   constructor(private readonly ports: ConfigurationPorts) {}
 
   private translated(scanLine: string): string | null {
-    let value: unknown;
-
-    try {
-      value = this.ports.json.parse(scanLine);
-    } catch {
-      return null;
-    }
-
-    return SetupProgress.of(value).line();
+    return SetupProgress.of(this.ports.json.parse(scanLine)).line();
   }
 
   private policyRules(root: RepositoryRoot): readonly PolicyRule[] | null {

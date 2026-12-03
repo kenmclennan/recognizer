@@ -1,11 +1,16 @@
-import type { Config } from "../../../domain/configuration/config.entity.js";
+import {
+  type Config,
+  SensorSettings,
+} from "../../../domain/configuration/config.entity.js";
 import { ConfigInspection } from "../../../domain/configuration/config-inspection.value-object.js";
 import {
   type ConfigRead,
   ConfigReads,
 } from "../../../domain/configuration/config-read.value-object.js";
 import type { ConfigSchema } from "../../../domain/configuration/config-schema.port.js";
+import type { JsonText } from "../../../domain/configuration/json-text.port.js";
 import { SensorsSection } from "../../../domain/configuration/sensors-section.value-object.js";
+import { InvalidEntity } from "../../../domain/invalid-entity.js";
 import {
   ExpandedConfig,
   SensorShortForms,
@@ -17,7 +22,9 @@ import type {
 } from "./accept-config.port.js";
 
 export class AcceptConfigUseCase implements AcceptConfig {
-  constructor(private readonly ports: { configSchema: ConfigSchema }) {}
+  constructor(
+    private readonly ports: { configSchema: ConfigSchema; json: JsonText },
+  ) {}
 
   private static isPlainObject(
     value: unknown,
@@ -75,6 +82,33 @@ export class AcceptConfigUseCase implements AcceptConfig {
     };
   }
 
+  private unreadableSettings(document: unknown): string[] {
+    if (
+      !AcceptConfigUseCase.isPlainObject(document) ||
+      !AcceptConfigUseCase.isPlainObject(document.sensors)
+    ) {
+      return [];
+    }
+
+    for (const name of Object.keys(document.sensors)) {
+      try {
+        SensorSettings.of(
+          document as { sensors: Record<string, unknown> },
+          name,
+          this.ports.json,
+        ).values();
+      } catch (error) {
+        if (error instanceof InvalidEntity) {
+          return [error.message];
+        }
+
+        throw error;
+      }
+    }
+
+    return [];
+  }
+
   execute(
     document: unknown,
     read: ConfigRead,
@@ -129,6 +163,12 @@ export class AcceptConfigUseCase implements AcceptConfig {
 
     if (duplicate.length > 0) {
       return { status: "refused", messages: duplicate };
+    }
+
+    const unreadable = this.unreadableSettings(current);
+
+    if (unreadable.length > 0) {
+      return { status: "refused", messages: unreadable };
     }
 
     return {

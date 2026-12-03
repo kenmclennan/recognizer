@@ -15,6 +15,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { FilesystemFailure } from "./adapters/filesystem/filesystem-failure.js";
 import { COMMANDS } from "./commands.js";
 import { errorText, InputError } from "./errors.js";
 import { commandHelp, shortHelp } from "./help.js";
@@ -394,8 +395,12 @@ export function nodeIo(scope: StopScope = processScope): Io {
     hashFile: (path) => {
       try {
         return createHash("sha256").update(readFileSync(path)).digest("hex");
-      } catch {
-        return null;
+      } catch (error) {
+        if (FilesystemFailure.of(error).isAbsentFile()) {
+          return null;
+        }
+
+        throw error;
       }
     },
     writeFile: (path, content, mode) => {
@@ -415,8 +420,12 @@ export function nodeIo(scope: StopScope = processScope): Io {
     modified: (path) => {
       try {
         return statSync(path).mtimeMs;
-      } catch {
-        return null;
+      } catch (error) {
+        if (FilesystemFailure.of(error).isAbsentPath()) {
+          return null;
+        }
+
+        throw error;
       }
     },
     remove: (path) => rmSync(path, { force: true }),

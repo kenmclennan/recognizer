@@ -16,8 +16,12 @@ export class FakeSetupScan implements SetupScan {
   ): Promise<SetupScanOutcome> {
     this.calls.push(root.value);
 
-    for (const line of this.lines) {
-      onLine(line);
+    try {
+      for (const line of this.lines) {
+        onLine(line);
+      }
+    } catch (error) {
+      return Promise.resolve({ ok: false, reason: (error as Error).message });
     }
 
     this.onExtract();

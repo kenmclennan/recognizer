@@ -1,3 +1,4 @@
+import { InvalidEntity } from "../invalid-entity.js";
 import { PluginProgram } from "../plugins/plugin-program.value-object.js";
 import type { JsonText } from "./json-text.port.js";
 import { SensorConfigEntry } from "./sensor-config-entry.value-object.js";
@@ -70,13 +71,19 @@ export class SensorSettings {
       return {};
     }
 
-    try {
-      const parsed: unknown = this.json.parse(text);
+    let parsed: unknown;
 
-      return SensorSettings.isPlainObject(parsed) ? parsed : {};
+    try {
+      parsed = this.json.parse(text);
     } catch {
-      return {};
+      throw new InvalidEntity(
+        "sensor settings",
+        `the --settings value in the ${this.program} command is not JSON`,
+        text,
+      );
     }
+
+    return SensorSettings.isPlainObject(parsed) ? parsed : {};
   }
 
   private static isPlainObject(
