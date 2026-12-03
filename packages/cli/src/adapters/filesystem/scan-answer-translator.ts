@@ -15,11 +15,15 @@ export function parseAnswer(
   try {
     value = JSON.parse(text);
   } catch (error) {
-    throw new Error(`${source} is not JSON: ${(error as Error).message}`);
+    throw new Error(
+      `${source} is not JSON: ${(error as Error).message}; remove it`,
+    );
   }
 
   if (!validate(value)) {
-    throw new Error(`${source} does not match the describe answer schema`);
+    throw new Error(
+      `${source} does not match the describe answer schema; remove it`,
+    );
   }
 
   return value as unknown as DescribeAnswer;

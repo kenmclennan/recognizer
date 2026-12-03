@@ -458,6 +458,17 @@ const CASES: Case[] = [
   },
   {
     member: "createExclusive",
+    title: "leaves only the created file in its folder",
+    run: (s, at) => {
+      expect(s.io.createExclusive(at("m/x.txt"), "one")).toBe(true);
+      expect(s.io.createExclusive(at("m/x.txt"), "two")).toBe(false);
+      expect(s.io.readDir(at("m")).map((entry) => entry.name)).toEqual([
+        "x.txt",
+      ]);
+    },
+  },
+  {
+    member: "createExclusive",
     title: "returns false for a directory and leaves it a directory",
     run: (s, at) => {
       s.io.writeFile(at("d/x.txt"), "x");

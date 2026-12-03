@@ -1,8 +1,9 @@
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   appendFileSync,
   existsSync,
+  linkSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -536,8 +537,12 @@ export function nodeIo(scope: StopScope = processScope): Io {
     createExclusive: (path, content) => {
       mkdirSync(dirname(path), { recursive: true });
 
+      const temporary = `${path}.${process.pid}.${randomUUID()}.tmp`;
+
+      writeFileSync(temporary, content, { flag: "wx" });
+
       try {
-        writeFileSync(path, content, { flag: "wx" });
+        linkSync(temporary, path);
 
         return true;
       } catch (error) {
@@ -546,6 +551,8 @@ export function nodeIo(scope: StopScope = processScope): Io {
         }
 
         throw error;
+      } finally {
+        rmSync(temporary, { force: true });
       }
     },
     append: (path, content) => {

@@ -21,6 +21,8 @@ import {
 import { fileLine } from "../../scan-wire.js";
 import { processScope } from "../../stop-scope.js";
 import { ensureCacheIgnore } from "./cache-ignore.js";
+import { FilesystemFailure } from "./filesystem-failure.js";
+import { parseAnswer } from "./scan-answer-translator.js";
 import {
   awaitDescribeAnswer,
   readLiveMarker,
@@ -138,20 +140,8 @@ export class ScanLockAdapter implements ScanLock {
 
     const path = answerPath(root);
 
-    if (this.io.exists(path)) {
-      try {
-        const existing = JSON.parse(this.io.readFile(path)) as {
-          run_id?: unknown;
-        };
-
-        if (existing.run_id === run.run_id) {
-          throw new Error("this scan was already answered");
-        }
-      } catch (error) {
-        if ((error as Error).message === "this scan was already answered") {
-          throw error;
-        }
-      }
+    if (this.filedRunId(path) === run.run_id) {
+      throw new Error("this scan was already answered");
     }
 
     const temporary = `${join(dirname(path), ANSWER_FILE)}.${process.pid}.tmp`;
@@ -163,5 +153,25 @@ export class ScanLockAdapter implements ScanLock {
       `${JSON.stringify({ version: 1, run_id: run.run_id, describe })}\n`,
     );
     this.io.rename(temporary, path);
+  }
+
+  private filedRunId(path: string): string | null {
+    if (!this.io.exists(path)) {
+      return null;
+    }
+
+    let text: string;
+
+    try {
+      text = this.io.readFile(path);
+    } catch (error) {
+      if (!FilesystemFailure.of(error).isAbsentPath()) {
+        throw error;
+      }
+
+      return null;
+    }
+
+    return parseAnswer(text, path).run_id;
   }
 }

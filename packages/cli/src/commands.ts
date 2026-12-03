@@ -214,7 +214,7 @@ export const COMMANDS: Command[] = [
       {
         code: 2,
         meaning:
-          "bad input - an unknown sensor name, --sense with no sensors registered, more than one repository, an empty --by, --modules without --describe or --sense or with an unreadable or malformed file, --suites without --sense, --ignore-retired-config with --describe or --sense, or an unknown flag",
+          "bad input - an unknown sensor name, --sense with no sensors registered, more than one repository, an empty --by, --modules without --describe or --sense or with an unreadable or malformed file, --suites without --sense, --ignore-retired-config with --describe or --sense, an unknown flag, or a scan marker (.recognizer/cache/scan-running.json) or describe answer (.recognizer/cache/scan-running.answer.json) that does not parse or does not match its schema; stderr names the file to remove before scanning again",
       },
       {
         code: 3,

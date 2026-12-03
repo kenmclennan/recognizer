@@ -33,12 +33,16 @@ export class ActiveRunAdapter implements ActiveRunRepository {
       return { kind: "none" };
     }
 
-    let record: ScanRunRecord;
+    let record: ScanRunRecord | null;
 
     try {
       record = parseMarker(this.io.readFile(path), path);
     } catch (error) {
       return { kind: "unreadable", reason: errorText(error) };
+    }
+
+    if (record === null) {
+      return { kind: "none" };
     }
 
     const offset =
