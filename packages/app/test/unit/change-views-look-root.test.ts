@@ -30,7 +30,7 @@ const HARNESS = (recording: unknown) => `${PRELUDE(recording)}
     noted: make({ notes: [{ module: "p/a.py", text: "x", by: "Ken" }] }),
   }, {
     "main..feat": range([]),
-    "main..old": range([], { headCommit: "0ld001", merged: true }),
+    "main..old": range([], { headCommit: "01d0012", merged: true }),
     "main..ghost": range([], { headCommit: null }),
   });
   click(panel.q(".rail-views"));

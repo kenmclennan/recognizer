@@ -17,6 +17,7 @@ import {
   type RunScan,
   type RunScans,
   RunScanUseCase,
+  type Scan,
   type ScanCacheRepository,
   type ScanSink,
   type ScanWindowRepository,
@@ -58,17 +59,24 @@ export class CompositionRoot implements RunScans, RunRecorders {
   historicalScans(ports: {
     readonly git: Pick<Git, "archive">;
     readonly scratch: Scratch;
-    readonly scan: HistoricalScan;
+    readonly scan: Pick<Scan, "start">;
     readonly cache: ScanCacheRepository;
     readonly limiter: LimiterService;
   }): HistoricalScanRepository {
     return new GitHistoricalScanAdapter(
       ports.git,
       ports.scratch,
-      ports.scan,
+      this.historicalScan(ports.scan),
       ports.cache,
       ports.limiter,
     );
+  }
+
+  private historicalScan(scan: Pick<Scan, "start">): HistoricalScan {
+    return {
+      start: (request) =>
+        scan.start({ ...request, repository: request.repository.value }),
+    };
   }
 
   historyReads(): HistoryAdapters {

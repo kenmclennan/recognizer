@@ -1,3 +1,5 @@
+import type { GitRef } from "../shared/git-ref.value-object.js";
+
 export type ChangeKind =
   | { kind: "commit"; sha: string }
   | { kind: "branch"; name: string }
@@ -28,9 +30,9 @@ export class ChangeName {
     return new ChangeName(`${older} to ${newer}`);
   }
 
-  kind(head: string): ChangeKind {
+  kind(head: GitRef): ChangeKind {
     if (/^commit ([0-9a-f]+)$/i.test(this.value)) {
-      return { kind: "commit", sha: head };
+      return { kind: "commit", sha: head.value };
     }
 
     const pull = /^pull request #(\d+)$/.exec(this.value);
@@ -42,8 +44,8 @@ export class ChangeName {
     const branch = /^branch (.+)$/.exec(this.value);
 
     if (branch !== null) {
-      return branch[1] === head
-        ? { kind: "branch", name: head }
+      return branch[1] === head.value
+        ? { kind: "branch", name: head.value }
         : { kind: "other" };
     }
 

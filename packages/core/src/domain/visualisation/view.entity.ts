@@ -1,6 +1,7 @@
 import { InvalidRequest } from "../invalid-request.js";
 import { Neighbours } from "../neighbours.js";
 import type { Repository } from "../repository.js";
+import { GitRef } from "../shared/git-ref.value-object.js";
 import { type ChangeKind, ChangeName } from "./change-name.value-object.js";
 import { type ChangeFacts, StaleReason } from "./stale-reason.value-object.js";
 import { ViewNotes } from "./view-notes.value-object.js";
@@ -166,7 +167,7 @@ export class View implements ViewFields {
         change.kind ??
         (change.name === undefined
           ? { kind: "other" }
-          : ChangeName.of(change.name).kind(change.head)),
+          : ChangeName.of(change.name).kind(GitRef.of(change.head))),
     };
   }
 
@@ -591,14 +592,17 @@ export class View implements ViewFields {
     if (facts !== null && this.change !== undefined) {
       if (facts.headCommit === null) {
         reasons.push(
-          StaleReason.of({ kind: "head-missing", head: this.change.head }),
+          StaleReason.of({
+            kind: "head-missing",
+            head: GitRef.of(this.change.head),
+          }),
         );
       } else if (facts.merged) {
         reasons.push(
           StaleReason.of({
             kind: "merged",
-            head: this.change.head,
-            base: this.change.base,
+            head: GitRef.of(this.change.head),
+            base: GitRef.of(this.change.base),
           }),
         );
       }

@@ -1,5 +1,4 @@
 import { InvalidRequest } from "../../../domain/invalid-request.js";
-import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import { ViewName } from "../../../domain/visualisation/view-name.value-object.js";
 import type {
   RemoveView,
@@ -13,7 +12,7 @@ export class RemoveViewUseCase implements RemoveView {
 
   execute(request: RemoveViewRequest): ViewRemoved {
     const name = ViewName.of(request.name);
-    const root = RepositoryRoot.of(request.root);
+    const root = request.root;
 
     if (!this.ports.views.exists(root, name)) {
       throw new InvalidRequest([`no such view: ${name.value}`]);

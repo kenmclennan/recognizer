@@ -8,7 +8,7 @@ const HARNESS = (recording: unknown) => `${PRELUDE(recording)}
 (async () => {
   const change = await mount({ chg: make({ change: { base: "main", head: "feat" } }) }, {
     "main..feat": range([{ status: "M", path: "p/a.py" }, { status: "A", path: "p/b.py" }, { status: "D", path: "p/gone.py" }, { status: "A", path: "p/zz.py" }]),
-  }, { base999: [BASE_DOCUMENT] });
+  }, { ba5e999: [BASE_DOCUMENT] });
   await openFirst(change);
   facts.change = {
     boxes: change.all(".box").map((b) => [b.dataset.id, markOf(b)]),
@@ -50,13 +50,13 @@ const HARNESS = (recording: unknown) => `${PRELUDE(recording)}
 
   const headless = await mount({ chg: make({ change: { base: "main", head: "feat" } }) }, {
     "main..feat": range([{ status: "M", path: "p/a.py" }]),
-  }, { base999: [BASE_DOCUMENT] }, { feed01: "head checkout failed" });
+  }, { ba5e999: [BASE_DOCUMENT] }, { feed012: "head checkout failed" });
   await openFirst(headless);
   facts.headUnreadable = { footer: headless.count(), boxes: headless.all(".box").map((b) => b.dataset.id) };
 
   const unreadable = await mount({ chg: make({ change: { base: "main", head: "feat" } }) }, {
     "main..feat": range([{ status: "M", path: "p/a.py" }, { status: "D", path: "p/gone.py" }]),
-  }, {}, { base999: "config is broken" });
+  }, {}, { ba5e999: "config is broken" });
   await openFirst(unreadable);
   facts.unreadable = { footer: unreadable.count() };
 

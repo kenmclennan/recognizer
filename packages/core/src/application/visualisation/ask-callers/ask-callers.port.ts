@@ -3,7 +3,7 @@ import type { RepositoryRoot } from "../../../domain/shared/repository-root.valu
 import type { Caller } from "../../../domain/visualisation/caller-index.value-object.js";
 
 export interface AskCallersRequest {
-  readonly root: string;
+  readonly root: RepositoryRoot;
   readonly module: string;
   readonly name: string;
 }

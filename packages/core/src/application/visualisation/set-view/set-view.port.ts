@@ -5,7 +5,7 @@ import type { ViewRepository } from "../../../domain/visualisation/view.reposito
 import type { ViewMutation } from "../../../domain/visualisation/view-edit.value-object.js";
 
 export interface SetViewRequest {
-  readonly root: string;
+  readonly root: RepositoryRoot;
   readonly name: string | undefined;
   readonly change: string | undefined;
   readonly title: string | undefined;

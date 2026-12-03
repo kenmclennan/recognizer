@@ -4,7 +4,7 @@ import type { ViewRepository } from "../../../domain/visualisation/view.reposito
 import type { ViewMutation } from "../../../domain/visualisation/view-edit.value-object.js";
 
 export interface AddToViewRequest {
-  readonly root: string;
+  readonly root: RepositoryRoot;
   readonly name: string | undefined;
   readonly paths: string[];
   readonly change: string | undefined;

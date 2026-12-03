@@ -58,22 +58,22 @@ const documentOf = (
   modified: false,
 });
 
-export const BASE_DOCUMENT = documentOf("base999", [...IDS, "p/gone.py"], EDGE);
+export const BASE_DOCUMENT = documentOf("ba5e999", [...IDS, "p/gone.py"], EDGE);
 
 const UNION_SELECTION = { ...SELECTION, skip_directory_names: ["tests"] };
 
 export const UNION_DOCUMENTS = {
-  feed01: [
+  feed012: [
     documentOf(
-      "feed01",
+      "feed012",
       ["p/a.py", "p/b.py", "p/added.py", "p/new.py"],
       { ...EDGE, from: "p/added.py", to: "p/a.py" },
       UNION_SELECTION,
     ),
   ],
-  base999: [
+  ba5e999: [
     documentOf(
-      "base999",
+      "ba5e999",
       ["p/a.py", "p/b.py", "p/gone.py", "p/old.py"],
       { ...EDGE, from: "p/gone.py", to: "p/a.py" },
       UNION_SELECTION,
@@ -141,6 +141,6 @@ const legendRows = (m) => m.all(".canvas-legend .change-legend-row").filter((r) 
 const openLegend = (m) => click(m.all("button").find((b) => b.textContent === "Legend"));
 const markOf = (b) => b.classList.contains("mark-added") ? "added" : b.classList.contains("mark-modified") ? "modified" : b.classList.contains("mark-renamed") ? "renamed" : b.classList.contains("mark-removed") ? "removed" : "";
 const openFirst = async (m) => { click(m.q(".view-list")); click(m.q(".view-item")); await tick(3); };
-const range = (changes, extra = {}) => ({ baseCommit: "base999", headCommit: "feed01", merged: false, changes, ...extra });
+const range = (changes, extra = {}) => ({ baseCommit: "ba5e999", headCommit: "feed012", merged: false, changes, ...extra });
 
 `;

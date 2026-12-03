@@ -11,17 +11,17 @@ export class ReadChangeRangeUseCase implements ReadChangeRange {
       return null;
     }
 
-    const baseCommit = this.git.resolveRef(root, range.base);
-    const headCommit = this.git.resolveRef(root, range.head);
+    const { baseCommit, headCommit, merged } = range.facts(root, this.git);
 
     if (baseCommit === null || headCommit === null) {
       return { baseCommit, headCommit, merged: false, changes: [] };
     }
 
-    const merged =
-      headCommit !== baseCommit &&
-      this.git.isAncestor(root, headCommit, baseCommit);
-    const changes = this.git.nameStatus(root, baseCommit, headCommit);
+    const changes = this.git.nameStatus(
+      root,
+      baseCommit.value,
+      headCommit.value,
+    );
 
     return changes === null
       ? null

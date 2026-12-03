@@ -1,4 +1,3 @@
-import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import { ViewName } from "../../../domain/visualisation/view-name.value-object.js";
 import type {
   ShowView,
@@ -12,7 +11,7 @@ export class ShowViewUseCase implements ShowView {
 
   execute(request: ShowViewRequest): ViewShown {
     const name = ViewName.of(request.name);
-    const root = RepositoryRoot.of(request.root);
+    const root = request.root;
     const view = this.ports.views.get(root, name);
     const repository = this.ports.freshRepository(root);
     const resolved = view.resolve(repository);

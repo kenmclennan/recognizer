@@ -1,13 +1,17 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import type { NeighbourRow, PathStep } from "@recognizer/core";
+import {
+  type NeighbourRow,
+  type PathStep,
+  RepositoryRoot,
+} from "@recognizer/core";
 import type { Io } from "./cli.js";
 import { InputError } from "./errors.js";
 import { visualisationFor } from "./visualisation-container.js";
 
 interface Question {
   io: Io;
-  root: string;
+  root: RepositoryRoot;
   json: boolean;
   positionals: string[];
 }
@@ -30,7 +34,7 @@ function load(argv: string[], io: Io, usage: string, arity: number): Question {
 
   return {
     io,
-    root: resolve(values.repository ?? "."),
+    root: RepositoryRoot.of(resolve(values.repository ?? ".")),
     json: values.json === true,
     positionals,
   };

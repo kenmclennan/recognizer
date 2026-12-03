@@ -9,7 +9,7 @@ import type {
 import type { ViewRepository } from "../../../domain/visualisation/view.repository.js";
 
 export interface CheckViewsRequest {
-  readonly root: string;
+  readonly root: RepositoryRoot;
   readonly name: string | undefined;
   readonly fix: boolean;
 }

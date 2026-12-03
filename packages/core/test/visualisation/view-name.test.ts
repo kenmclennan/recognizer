@@ -2,7 +2,12 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { InvalidRequest, ShowViewUseCase, ViewName } from "../../src/index.js";
+import {
+  InvalidRequest,
+  RepositoryRoot,
+  ShowViewUseCase,
+  ViewName,
+} from "../../src/index.js";
 import { VisualisationWorld } from "./world.js";
 
 const root = join(
@@ -44,7 +49,10 @@ describe("ViewName", () => {
     const world = new VisualisationWorld();
 
     expect(() =>
-      new ShowViewUseCase(world.ports).execute({ root: "/r", name: "-bad" }),
+      new ShowViewUseCase(world.ports).execute({
+        root: RepositoryRoot.of("/r"),
+        name: "-bad",
+      }),
     ).toThrow(
       new InvalidRequest([
         "invalid view name: -bad (letters, digits, - and _, starting with a letter or digit, at most 64)",

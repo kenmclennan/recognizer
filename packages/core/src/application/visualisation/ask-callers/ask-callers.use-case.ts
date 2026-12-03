@@ -1,6 +1,5 @@
 import { InvalidRequest } from "../../../domain/invalid-request.js";
 import { Neighbours } from "../../../domain/neighbours.js";
-import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import { CallerIndex } from "../../../domain/visualisation/caller-index.value-object.js";
 import type {
   AskCallers,
@@ -13,9 +12,7 @@ export class AskCallersUseCase implements AskCallers {
   constructor(private readonly ports: AskCallersPorts) {}
 
   execute(request: AskCallersRequest): CallersAnswer {
-    const repository = this.ports.freshRepository(
-      RepositoryRoot.of(request.root),
-    );
+    const repository = this.ports.freshRepository(request.root);
 
     if (!Neighbours.moduleNames(repository).includes(request.module)) {
       throw new InvalidRequest([`no such file: ${request.module}`]);

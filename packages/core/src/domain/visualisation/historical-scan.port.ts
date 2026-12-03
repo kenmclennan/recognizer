@@ -1,5 +1,7 @@
+import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
+
 export interface HistoricalScanRequest {
-  readonly repository: string;
+  readonly repository: RepositoryRoot;
   readonly mode: "incremental";
   readonly sensors: null;
   readonly describe: false;

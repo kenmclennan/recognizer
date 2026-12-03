@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { CreateViewUseCase, InvalidRequest } from "../../src/index.js";
+import {
+  CreateViewUseCase,
+  InvalidRequest,
+  RepositoryRoot,
+} from "../../src/index.js";
 import { repositoryWith, VisualisationWorld, viewOf } from "./world.js";
 
 const request = {
-  root: "/r",
+  root: RepositoryRoot.of("/r"),
   name: "v",
   description: "d",
   change: undefined,

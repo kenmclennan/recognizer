@@ -1,4 +1,4 @@
-import { View } from "@recognizer/core";
+import { CommitId, View } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { parseViewFile } from "../../../cli/src/adapters/filesystem/view-translator";
 import {
@@ -28,7 +28,14 @@ const text = (extra: Record<string, unknown>, module = "a.py") =>
 describe("viewsPanelModel", () => {
   it("puts live views first by name and stale ones apart with reasons", () => {
     const facts = new Map([
-      ["merged", { headCommit: "h", baseCommit: "b", merged: true }],
+      [
+        "merged",
+        {
+          headCommit: CommitId.of("1".repeat(40)),
+          baseCommit: CommitId.of("2".repeat(40)),
+          merged: true,
+        },
+      ],
     ]);
     const model = viewsPanelModel(
       [

@@ -2,7 +2,7 @@ import { InvalidRequest } from "../../../domain/invalid-request.js";
 import { Neighbours } from "../../../domain/neighbours.js";
 import type { Repository } from "../../../domain/repository.js";
 import { CommitId } from "../../../domain/shared/commit-id.value-object.js";
-import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
+import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type { View } from "../../../domain/visualisation/view.entity.js";
 import { ViewName } from "../../../domain/visualisation/view-name.value-object.js";
 import { ViewRange } from "../../../domain/visualisation/view-range.value-object.js";
@@ -18,7 +18,7 @@ export class CheckViewsUseCase implements CheckViews {
   constructor(private readonly ports: CheckViewsPorts) {}
 
   execute(request: CheckViewsRequest): CheckedView[] {
-    const root = RepositoryRoot.of(request.root);
+    const root = request.root;
     const existing = this.ports.views.names(root);
     const requested = request.name;
     const names = requested === undefined ? existing : [ViewName.of(requested)];
@@ -37,28 +37,27 @@ export class CheckViewsUseCase implements CheckViews {
     const repository = this.ports.freshRepository(root);
     const known = new Set(Neighbours.moduleNames(repository));
     const renameCache = new Map<string, ReadonlyMap<string, string>>();
-    const renamesSince = (commit: string): ReadonlyMap<string, string> => {
-      const cached = renameCache.get(commit);
+    const renamesSince = (commit: CommitId): ReadonlyMap<string, string> => {
+      const cached = renameCache.get(commit.value);
 
       if (cached !== undefined) {
         return cached;
       }
 
-      const id = CommitId.parse(commit);
-      const renames =
-        id === null
-          ? new Map<string, string>()
-          : this.ports.git.renamesSince(root, id);
+      const renames = this.ports.git.renamesSince(root, commit);
 
-      renameCache.set(commit, renames);
+      renameCache.set(commit.value, renames);
 
       return renames;
     };
-    const annotate = (current: View): CheckedStep[] =>
-      current.resolve(repository).unresolved.map((u) => {
+    const annotate = (current: View): CheckedStep[] => {
+      const commit =
+        current.commit === null ? null : CommitId.parse(current.commit);
+
+      return current.resolve(repository).unresolved.map((u) => {
         const renamed =
-          u.kind === "pick" && current.commit !== null
-            ? renamesSince(current.commit).get(u.path)
+          u.kind === "pick" && commit !== null
+            ? renamesSince(commit).get(u.path)
             : undefined;
 
         return {
@@ -67,6 +66,7 @@ export class CheckViewsUseCase implements CheckViews {
             renamed !== undefined && known.has(renamed) ? renamed : null,
         };
       });
+    };
 
     return names.map((name) =>
       this.check(root, name, repository, request.fix, annotate),

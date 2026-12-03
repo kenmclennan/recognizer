@@ -1,7 +1,6 @@
 import { InvalidRequest } from "../../../domain/invalid-request.js";
 import { Neighbours } from "../../../domain/neighbours.js";
 import type { Repository } from "../../../domain/repository.js";
-import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import { ProposedChange } from "../../../domain/visualisation/proposed-change.value-object.js";
 import { ScanContents } from "../../../domain/visualisation/scan-contents.specification.js";
 import type {
@@ -23,7 +22,7 @@ export class AddToViewUseCase implements AddToView {
   constructor(private readonly ports: AddToViewPorts) {}
 
   execute(request: AddToViewRequest): ViewMutation {
-    const root = RepositoryRoot.of(request.root);
+    const root = request.root;
     const name = ViewName.of(request.name);
     const view = this.ports.views.get(root, name);
     const repository = this.ports.freshRepository(root);

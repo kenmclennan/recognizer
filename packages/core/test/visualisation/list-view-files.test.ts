@@ -14,7 +14,7 @@ describe("listViewFiles", () => {
     world.views.views.set("a", viewOf([{ kind: "pick", module: "a.py" }]));
 
     const listing = new ListViewFilesUseCase(world.ports).execute({
-      root: "/r",
+      root: RepositoryRoot.of("/r"),
     });
 
     expect(listing.views.map((view) => view.name)).toEqual(["a", "b"]);
@@ -34,7 +34,9 @@ describe("listViewFiles", () => {
     world.views.texts.set("broken", "{ nope");
 
     expect(
-      new ListViewFilesUseCase(world.ports).execute({ root: "/r" }),
+      new ListViewFilesUseCase(world.ports).execute({
+        root: RepositoryRoot.of("/r"),
+      }),
     ).toEqual({
       views: [{ name: "broken", text: "{ nope" }],
       refused: [],
@@ -59,7 +61,7 @@ describe("listViewFiles", () => {
     };
 
     const listing = new ListViewFilesUseCase(world.ports).execute({
-      root: "/r",
+      root: RepositoryRoot.of("/r"),
     });
 
     expect(listing.views.map((view) => view.name)).toEqual(["a", "c"]);
@@ -71,7 +73,9 @@ describe("listViewFiles", () => {
     const world = new VisualisationWorld();
 
     expect(
-      new ListViewFilesUseCase(world.ports).execute({ root: "/r" }),
+      new ListViewFilesUseCase(world.ports).execute({
+        root: RepositoryRoot.of("/r"),
+      }),
     ).toEqual({
       views: [],
       refused: [],
@@ -88,7 +92,7 @@ describe("listViewFiles", () => {
     };
 
     const listing = new ListViewFilesUseCase(world.ports).execute({
-      root: "/r",
+      root: RepositoryRoot.of("/r"),
     });
 
     expect(listing.views).toEqual([]);
