@@ -16,4 +16,8 @@ export class FilesystemFailure {
       typeof this.code === "string" && FilesystemFailure.ABSENT.has(this.code)
     );
   }
+
+  isAbsentFile(): boolean {
+    return this.isAbsentPath() || this.code === "EISDIR";
+  }
 }

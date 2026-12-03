@@ -1,9 +1,0 @@
-packages/cli/src/cli.ts: nodeIo.hashFile
-packages/cli/src/cli.ts: nodeIo.modified
-packages/cli/src/module-source.ts: readSource
-packages/core/src/application/configuration/read-setup/read-setup.use-case.ts: ReadSetupUseCase.translated
-packages/core/src/application/configuration/try-setup/try-setup.use-case.ts: TrySetupUseCase.gapsOf
-packages/core/src/application/plugins/scaffold-plugin/scaffold-plugin.use-case.ts: ScaffoldPluginUseCase.firstEntry
-packages/core/src/application/run/hold-repository-state/hold-repository-state.use-case.ts: HoldRepositoryStateUseCase.readOverlays
-packages/core/src/application/run/hold-repository-state/hold-repository-state.use-case.ts: HoldRepositoryStateUseCase.structureOf
-packages/core/src/domain/configuration/config.entity.ts: SensorSettings.settingsInCommand

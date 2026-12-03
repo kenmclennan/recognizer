@@ -169,14 +169,14 @@ describe("functionLimits", () => {
     ]);
   });
 
-  it("falls back to null limits for unparseable settings and for config text that is not valid", () => {
-    const broken = parseConfig(
-      "sensors:\n  crap:\n    command: [recognizer-sense-crap, --settings, '{nope']\n",
+  it("never reaches the limits with unparseable settings, because the config is refused", () => {
+    expect(() =>
+      parseConfig(
+        "sensors:\n  crap:\n    command: [recognizer-sense-crap, --settings, '{nope']\n",
+      ),
+    ).toThrow(
+      "the --settings value in the recognizer-sense-crap command is not JSON",
     );
-
-    expect(
-      functionLimits(broken, REAL, publishedLimitsOf(broken)).cells,
-    ).toEqual(cellsOf(null));
   });
 
   it("colours only strictly past a limit, so a value equal to it has no tone", () => {

@@ -138,7 +138,6 @@ describe("readSetup scan line translation", () => {
   it("every other line is dropped and never reaches onLine", async () => {
     expect(
       await translated([
-        "not json",
         scan({ event: "preflight", state: "ok" }),
         scan({ event: "phase", phase: "describe", total: 3 }),
         scan({
@@ -154,5 +153,22 @@ describe("readSetup scan line translation", () => {
     ).toEqual([
       { event: "language", name: "rust", state: "done", files: null },
     ]);
+  });
+});
+
+describe("readSetup over a scan line that is not JSON", () => {
+  it("reports the setup read as unavailable rather than dropping the line", async () => {
+    const world = worldOf();
+
+    world.fakes.setupScan.lines = ["not json"];
+
+    const read = await new ReadSetupUseCase(world.ports).execute({
+      root: RepositoryRoot.of(ROOT),
+      parts: "survey-and-doctor",
+      extract: true,
+      onLine: () => {},
+    });
+
+    expect(read.status).toBe("unavailable");
   });
 });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PluginProgram } from "../../src/domain/plugins/plugin-program.value-object.js";
 import {
   AcceptConfigUseCase,
   ConfigInspection,
@@ -16,7 +17,7 @@ function accept(
   options: ConfigOptions = {},
   configSchema = new FakeConfigSchema(),
 ) {
-  return new AcceptConfigUseCase({ configSchema }).execute(
+  return new AcceptConfigUseCase({ configSchema, json: JSON }).execute(
     document,
     read,
     options,
@@ -251,5 +252,29 @@ describe("acceptConfig", () => {
         }).expanded(),
       },
     });
+  });
+});
+
+describe("acceptConfig over a sensor command's settings", () => {
+  it("refuses a --settings value that is not JSON, naming the command", () => {
+    const program = new PluginProgram("sensor", "crap").text();
+
+    expect(
+      refusalOf({
+        sensors: { crap: { command: [program, "--settings", "{nope"] } },
+      }),
+    ).toEqual([
+      `sensor settings: the --settings value in the ${program} command is not JSON: "{nope"`,
+    ]);
+  });
+
+  it("accepts a --settings value that is a JSON object", () => {
+    const program = new PluginProgram("sensor", "crap").text();
+
+    expect(
+      accept({
+        sensors: { crap: { command: [program, "--settings", '{"a":1}'] } },
+      }).status,
+    ).toBe("accepted");
   });
 });
