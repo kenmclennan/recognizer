@@ -1,4 +1,5 @@
 import {
+  GitRef,
   type RangeMembers,
   ReadRangeMembersUseCase,
   RepositoryRoot,
@@ -17,7 +18,7 @@ function rangeMembers(
 ): Promise<RangeMembers> {
   return new ReadRangeMembersUseCase(w.ports).execute(
     RepositoryRoot.of("/r"),
-    ViewRange.between(base, head) as ViewRange,
+    ViewRange.between(GitRef.parse(base), GitRef.parse(head)) as ViewRange,
   );
 }
 
@@ -97,7 +98,9 @@ describe("rangeMembers", () => {
   it("refuses an option-shaped ref and a ref git does not know", async () => {
     const w = world();
 
-    expect(ViewRange.between("--x", "topic")).toBeNull();
+    expect(
+      ViewRange.between(GitRef.parse("--x"), GitRef.parse("topic")),
+    ).toBeNull();
     expect(await rangeMembers(w, "main", "ghost")).toEqual({
       ok: false,
       reason: "not a commit in this repository: ghost",

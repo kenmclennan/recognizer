@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { InvalidRequest, RenameViewUseCase } from "../../src/index.js";
+import {
+  InvalidRequest,
+  RenameViewUseCase,
+  RepositoryRoot,
+} from "../../src/index.js";
 import { VisualisationWorld, viewOf } from "./world.js";
 
 function worldWith(...names: string[]): VisualisationWorld {
@@ -34,7 +38,7 @@ describe("renameView", () => {
 
     expect(
       new RenameViewUseCase(world.ports).execute({
-        root: "/r",
+        root: RepositoryRoot.of("/r"),
         from: "old",
         to: "new",
       }),
@@ -53,7 +57,7 @@ describe("renameView", () => {
     expect(
       messageOf(() =>
         new RenameViewUseCase(world.ports).execute({
-          root: "/r",
+          root: RepositoryRoot.of("/r"),
           from: "old",
           to: "new",
         }),
@@ -68,7 +72,7 @@ describe("renameView", () => {
     expect(
       messageOf(() =>
         new RenameViewUseCase(world.ports).execute({
-          root: "/r",
+          root: RepositoryRoot.of("/r"),
           from: "old",
           to: "new",
         }),
@@ -83,7 +87,7 @@ describe("renameView", () => {
     expect(
       messageOf(() =>
         new RenameViewUseCase(world.ports).execute({
-          root: "/r",
+          root: RepositoryRoot.of("/r"),
           from: "../old",
           to: "new",
         }),
@@ -92,7 +96,7 @@ describe("renameView", () => {
     expect(
       messageOf(() =>
         new RenameViewUseCase(world.ports).execute({
-          root: "/r",
+          root: RepositoryRoot.of("/r"),
           from: "old",
           to: "a/b",
         }),
@@ -108,7 +112,7 @@ describe("renameView", () => {
     expect(
       messageOf(() =>
         new RenameViewUseCase(world.ports).execute({
-          root: "/r",
+          root: RepositoryRoot.of("/r"),
           from: "same",
           to: "same",
         }),

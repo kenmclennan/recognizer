@@ -1,5 +1,4 @@
 import { Repository } from "../../../domain/repository.js";
-import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import { ViewRange } from "../../../domain/visualisation/view-range.value-object.js";
 import type {
   ListViews,
@@ -12,7 +11,7 @@ export class ListViewsUseCase implements ListViews {
   constructor(private readonly ports: ListViewsPorts) {}
 
   execute(request: ListViewsRequest): ViewListing[] {
-    const root = RepositoryRoot.of(request.root);
+    const root = request.root;
     const listed = this.ports.views.names(root);
     const repository =
       listed.length === 0 ? Repository.empty : this.ports.freshRepository(root);

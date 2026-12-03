@@ -72,7 +72,7 @@ export class GitHistoricalScanAdapter implements HistoricalScanRepository {
     folder: string,
   ): Promise<{ outcome: HistoricalScanOutcome; stderr: string }> {
     const running = this.scan.start({
-      repository: folder,
+      repository: RepositoryRoot.of(folder),
       mode: "incremental",
       sensors: null,
       describe: false,

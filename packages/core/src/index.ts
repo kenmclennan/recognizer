@@ -619,6 +619,7 @@ export * from "./domain/shared/commit-file.value-object.js";
 export * from "./domain/shared/commit-id.value-object.js";
 export * from "./domain/shared/config-key.value-object.js";
 export * from "./domain/shared/git.port.js";
+export * from "./domain/shared/git-ref.value-object.js";
 export * from "./domain/shared/plugin-name.value-object.js";
 export * from "./domain/shared/process.port.js";
 export * from "./domain/shared/repository-files.port.js";

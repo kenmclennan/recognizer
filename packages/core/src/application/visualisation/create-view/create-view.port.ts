@@ -6,7 +6,7 @@ import type { ViewMutation } from "../../../domain/visualisation/view-edit.value
 import type { Windows } from "../../../domain/visualisation/windows.port.js";
 
 export interface CreateViewRequest {
-  readonly root: string;
+  readonly root: RepositoryRoot;
   readonly name: string | undefined;
   readonly description: string | undefined;
   readonly change: string | undefined;

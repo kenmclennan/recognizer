@@ -1,6 +1,5 @@
 import { InvalidRequest } from "../../../domain/invalid-request.js";
 import type { Repository } from "../../../domain/repository.js";
-import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import { View } from "../../../domain/visualisation/view.entity.js";
 import {
   ViewEdit,
@@ -19,7 +18,7 @@ export class RemoveFromViewUseCase implements RemoveFromView {
   constructor(private readonly ports: RemoveFromViewPorts) {}
 
   execute(request: RemoveFromViewRequest): ViewMutation {
-    const root = RepositoryRoot.of(request.root);
+    const root = request.root;
     const name = ViewName.of(request.name);
     const view = this.ports.views.get(root, name);
     const repository = this.ports.freshRepository(root);

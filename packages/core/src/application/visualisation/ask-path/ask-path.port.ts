@@ -3,7 +3,7 @@ import type { Repository } from "../../../domain/repository.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 
 export interface AskPathRequest {
-  readonly root: string;
+  readonly root: RepositoryRoot;
   readonly from: string;
   readonly to: string;
 }

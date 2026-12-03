@@ -546,7 +546,7 @@ export interface VisualisationBase {
 
 export function visualisationFresh(
   ports: FreshPorts & VisualisationBase,
-  request: (root: string) => FreshRequest,
+  request: (root: RepositoryRoot) => FreshRequest,
 ): VisualisationPorts {
   return {
     views: ports.views,
@@ -554,7 +554,7 @@ export function visualisationFresh(
     changes: ports.changes,
     windows: ports.windows,
     freshRepository: (root) =>
-      freshScansOver(ports, request(root.value), root).repository,
+      freshScansOver(ports, request(root), root).repository,
   };
 }
 

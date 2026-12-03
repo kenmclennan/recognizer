@@ -1,6 +1,9 @@
+import type { CommitId } from "../shared/commit-id.value-object.js";
+import type { GitRef } from "../shared/git-ref.value-object.js";
+
 export type StaleReasonFields =
-  | { readonly kind: "merged"; readonly head: string; readonly base: string }
-  | { readonly kind: "head-missing"; readonly head: string }
+  | { readonly kind: "merged"; readonly head: GitRef; readonly base: GitRef }
+  | { readonly kind: "head-missing"; readonly head: GitRef }
   | {
       readonly kind: "pick-unresolved";
       readonly step: number;
@@ -8,15 +11,15 @@ export type StaleReasonFields =
     };
 
 export interface ChangeFacts {
-  readonly headCommit: string | null;
-  readonly baseCommit: string | null;
+  readonly headCommit: CommitId | null;
+  readonly baseCommit: CommitId | null;
   readonly merged: boolean;
 }
 
 export class StaleReason {
   declare readonly kind: StaleReasonFields["kind"];
-  declare readonly head?: string;
-  declare readonly base?: string;
+  declare readonly head?: GitRef;
+  declare readonly base?: GitRef;
   declare readonly step?: number;
   declare readonly path?: string;
 

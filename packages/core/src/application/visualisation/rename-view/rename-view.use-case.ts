@@ -1,5 +1,4 @@
 import { InvalidRequest } from "../../../domain/invalid-request.js";
-import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import { ViewName } from "../../../domain/visualisation/view-name.value-object.js";
 import type {
   RenameView,
@@ -14,7 +13,7 @@ export class RenameViewUseCase implements RenameView {
   execute(request: RenameViewRequest): ViewRenamed {
     const from = ViewName.of(request.from);
     const to = ViewName.of(request.to);
-    const root = RepositoryRoot.of(request.root);
+    const root = request.root;
 
     if (!this.ports.views.exists(root, from)) {
       throw new InvalidRequest([`no such view: ${from.value}`]);

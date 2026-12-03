@@ -6,7 +6,6 @@ packages/core/src/application/analysis/run-structure-analysis/run-structure-anal
 packages/core/src/application/analysis/services/structure-measuring.service.ts: StructureMeasurement commit: string | null
 packages/core/src/application/compose.ts: PlanningPorts.tests.current root: string
 packages/core/src/application/compose.ts: reportFindingsFresh.request root: string
-packages/core/src/application/compose.ts: visualisationFresh.request root: string
 packages/core/src/application/plugins/check-plugin/check-plugin.use-case.ts: PluginWorkspace commit: string
 packages/core/src/application/plugins/check-plugin/check-plugin.use-case.ts: PluginWorkspace repository: string
 packages/core/src/application/scanning/read-scanner-setup/read-scanner-setup.port.ts: ReadScannerSetup.read root: string
@@ -16,35 +15,7 @@ packages/core/src/application/sensing/read-sensor-results/read-sensor-results.po
 packages/core/src/application/sensing/read-sensor-results/read-sensor-results.use-case.ts: ReadSensorResultsUseCase.read root: string
 packages/core/src/application/sensing/replay-sensors/replay-sensors.use-case.ts: ReplaySensorsUseCase.results root: string
 packages/core/src/application/sensing/services/sensor-run.service.ts: SenseOneInput commit: string
-packages/core/src/application/visualisation/add-to-view/add-to-view.port.ts: AddToViewRequest root: string
-packages/core/src/application/visualisation/ask-callers/ask-callers.port.ts: AskCallersRequest root: string
-packages/core/src/application/visualisation/ask-path/ask-path.port.ts: AskPathRequest root: string
-packages/core/src/application/visualisation/ask-used-by/ask-used-by.port.ts: AskUsedByRequest root: string
-packages/core/src/application/visualisation/ask-uses/ask-uses.port.ts: AskUsesRequest root: string
-packages/core/src/application/visualisation/change-view/change-view.port.ts: ChangeViewRequest root: string
-packages/core/src/application/visualisation/check-views/check-views.port.ts: CheckViewsRequest root: string
-packages/core/src/application/visualisation/check-views/check-views.use-case.ts: CheckViewsUseCase.execute.renamesSince commit: string
-packages/core/src/application/visualisation/create-view/create-view.port.ts: CreateViewRequest root: string
-packages/core/src/application/visualisation/diff-view/diff-view.port.ts: DiffViewRequest root: string
-packages/core/src/application/visualisation/diff-view/diff-view.port.ts: ViewDiffed baseCommit: string
-packages/core/src/application/visualisation/diff-view/diff-view.port.ts: ViewDiffed headCommit: string
-packages/core/src/application/visualisation/focus-view/focus-view.port.ts: FocusViewRequest root: string
-packages/core/src/application/visualisation/fold-view/fold-view.port.ts: FoldViewRequest root: string
-packages/core/src/application/visualisation/list-view-files/list-view-files.port.ts: ListViewFilesRequest root: string
-packages/core/src/application/visualisation/list-views/list-views.port.ts: ListViewsRequest root: string
 packages/core/src/application/visualisation/list-views/list-views.port.ts: ViewListing commit: string | null
-packages/core/src/application/visualisation/look-up-view/look-up-view.port.ts: LookUpViewRequest root: string
-packages/core/src/application/visualisation/note-view/note-view.port.ts: NoteViewRequest root: string
-packages/core/src/application/visualisation/read-change-range/read-change-range.port.ts: ChangeRange baseCommit: string | null
-packages/core/src/application/visualisation/read-change-range/read-change-range.port.ts: ChangeRange headCommit: string | null
-packages/core/src/application/visualisation/remove-from-view/remove-from-view.port.ts: RemoveFromViewRequest root: string
-packages/core/src/application/visualisation/remove-view/remove-view.port.ts: RemoveViewRequest root: string
-packages/core/src/application/visualisation/rename-view/rename-view.port.ts: RenameViewRequest root: string
-packages/core/src/application/visualisation/reorder-view-notes/reorder-view-notes.port.ts: ReorderViewNotesRequest root: string
-packages/core/src/application/visualisation/rule-view/rule-view.port.ts: RuleViewRequest root: string
-packages/core/src/application/visualisation/save-view/save-view.port.ts: SaveViewRequest root: string
-packages/core/src/application/visualisation/set-view/set-view.port.ts: SetViewRequest root: string
-packages/core/src/application/visualisation/show-view/show-view.port.ts: ShowViewRequest root: string
 packages/core/src/domain/analysis/findings.repository.ts: CommitResults commit: string
 packages/core/src/domain/analysis/findings.repository.ts: FindingsRepository.documentOfAccumulated.expected commit: string
 packages/core/src/domain/analysis/findings.repository.ts: ReportedFindings commit: string
@@ -118,17 +89,6 @@ packages/core/src/domain/structure-repository.ts: StructureRepository.exists roo
 packages/core/src/domain/structure-repository.ts: StructureRepository.read root: string
 packages/core/src/domain/structure-repository.ts: StructureRepository.save root: string
 packages/core/src/domain/visualisation/change-name.value-object.ts: ChangeKind sha: string
-packages/core/src/domain/visualisation/change-name.value-object.ts: ChangeName.kind head: string
-packages/core/src/domain/visualisation/historical-scan.port.ts: HistoricalScanRequest repository: string
-packages/core/src/domain/visualisation/stale-reason.value-object.ts: ChangeFacts baseCommit: string | null
-packages/core/src/domain/visualisation/stale-reason.value-object.ts: ChangeFacts headCommit: string | null
-packages/core/src/domain/visualisation/stale-reason.value-object.ts: StaleReason head: string
-packages/core/src/domain/visualisation/stale-reason.value-object.ts: StaleReasonFields head: string
-packages/core/src/domain/visualisation/stale-reason.value-object.ts: StaleReasonFields head: string
-packages/core/src/domain/visualisation/view-name.value-object.ts: ViewName.cutBack head: string
-packages/core/src/domain/visualisation/view-range.value-object.ts: ViewRange.between head: string
-packages/core/src/domain/visualisation/view-range.value-object.ts: ViewRange.constructor head: string
-packages/core/src/domain/visualisation/view-range.value-object.ts: ViewRange.of.change head: string
 packages/core/src/domain/visualisation/view.entity.ts: View commit: string | null
 packages/core/src/domain/visualisation/view.entity.ts: View.refreshed commit: string | null
 packages/core/src/domain/visualisation/view.entity.ts: ViewChangeInput head: string

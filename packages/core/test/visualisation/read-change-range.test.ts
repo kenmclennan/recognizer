@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   type ChangeRange,
+  CommitId,
+  GitRef,
   ReadChangeRangeUseCase,
   RepositoryRoot,
   ViewRange,
@@ -17,7 +19,7 @@ function readChangeRange(
 ): ChangeRange | null {
   return new ReadChangeRangeUseCase(fake).execute(
     RepositoryRoot.of("/r"),
-    ViewRange.between(base, head) as ViewRange,
+    ViewRange.between(GitRef.parse(base), GitRef.parse(head)) as ViewRange,
   );
 }
 
@@ -40,8 +42,8 @@ describe("readChangeRange", () => {
     ]);
 
     expect(readChangeRange(fake, "main", "topic")).toEqual({
-      baseCommit: BASE,
-      headCommit: HEAD,
+      baseCommit: CommitId.of(BASE),
+      headCommit: CommitId.of(HEAD),
       merged: false,
       changes: [
         { status: "R", path: "new.ts", from: "old.ts" },
@@ -77,8 +79,8 @@ describe("readChangeRange", () => {
     fake.diffs.set(`${BASE}...${BASE}`, []);
 
     expect(readChangeRange(fake, "main", "same")).toEqual({
-      baseCommit: BASE,
-      headCommit: BASE,
+      baseCommit: CommitId.of(BASE),
+      headCommit: CommitId.of(BASE),
       merged: false,
       changes: [],
     });
@@ -86,22 +88,26 @@ describe("readChangeRange", () => {
 
   it("an unknown head or base gives its commit as null and no changes", () => {
     expect(readChangeRange(git(), "main", "ghost")).toEqual({
-      baseCommit: BASE,
+      baseCommit: CommitId.of(BASE),
       headCommit: null,
       merged: false,
       changes: [],
     });
     expect(readChangeRange(git(), "ghost", "topic")).toEqual({
       baseCommit: null,
-      headCommit: HEAD,
+      headCommit: CommitId.of(HEAD),
       merged: false,
       changes: [],
     });
   });
 
   it("option-shaped refs never become a range to read", () => {
-    expect(ViewRange.between("--output=x", "topic")).toBeNull();
-    expect(ViewRange.between("main", "a..b")).toBeNull();
+    expect(
+      ViewRange.between(GitRef.parse("--output=x"), GitRef.parse("topic")),
+    ).toBeNull();
+    expect(
+      ViewRange.between(GitRef.parse("main"), GitRef.parse("a..b")),
+    ).toBeNull();
   });
 
   it("a folder outside git returns null", () => {

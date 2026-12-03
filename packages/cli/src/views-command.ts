@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
   type CheckedView,
+  RepositoryRoot,
   type ResolvedView,
   View,
   type ViewMutation,
@@ -101,7 +102,7 @@ const USAGE: Record<Subcommand, string> = {
 
 interface Context {
   io: Io;
-  root: string;
+  root: RepositoryRoot;
   json: boolean;
   values: Record<string, string | boolean | undefined>;
   positionals: string[];
@@ -152,7 +153,9 @@ function context(subcommand: Subcommand, argv: string[], io: Io): Context {
 
   return {
     io,
-    root: resolve((values.repository as string | undefined) ?? "."),
+    root: RepositoryRoot.of(
+      resolve((values.repository as string | undefined) ?? "."),
+    ),
     json: values.json === true,
     values,
     positionals,
@@ -436,7 +439,7 @@ function runDiff(argv: string[], io: Io): number {
       unmatched,
     },
     [
-      `${diffed.view}: ${range} (${diffed.baseCommit.slice(0, 7)}..${diffed.headCommit.slice(0, 7)})`,
+      `${diffed.view}: ${range} (${diffed.baseCommit.short()}..${diffed.headCommit.short()})`,
       modules.length === 0
         ? "no changed files"
         : `${plural(modules.length, "changed file")}:`,

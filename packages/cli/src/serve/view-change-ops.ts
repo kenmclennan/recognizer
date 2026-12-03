@@ -1,5 +1,6 @@
 import {
   CommitId,
+  GitRef,
   type HistoricalPorts,
   type MarkedFile,
   ReadChangeRangeUseCase,
@@ -131,7 +132,7 @@ export async function viewDrawn(
   head: string,
   present: Repository,
 ): Promise<DrawnAnswer> {
-  const asked = ViewRange.between(base, head);
+  const asked = ViewRange.between(GitRef.parse(base), GitRef.parse(head));
   const range =
     asked === null
       ? null
@@ -153,8 +154,8 @@ export async function viewDrawn(
       ? Promise.resolve({ ok: true, value: present })
       : settled(readScans(documents, ports, root, commit));
   const [headRead, baseRead, marked] = await Promise.all([
-    at(range.headCommit),
-    at(range.baseCommit),
+    at(range.headCommit.value),
+    at(range.baseCommit.value),
     rangeMarks(documents, ports, root, range, present),
   ]);
 

@@ -8,6 +8,7 @@ import {
   Age,
   type ChangeFacts,
   type ChangeKind,
+  CommitId,
   type DescribeAsk,
   type DescribeHalt,
   type DescriptionLines,
@@ -1833,8 +1834,14 @@ export function showExplorer(
           range === null
             ? null
             : {
-                headCommit: range.headCommit,
-                baseCommit: range.baseCommit,
+                headCommit:
+                  range.headCommit === null
+                    ? null
+                    : CommitId.parse(range.headCommit),
+                baseCommit:
+                  range.baseCommit === null
+                    ? null
+                    : CommitId.parse(range.baseCommit),
                 merged: range.merged,
               },
         );

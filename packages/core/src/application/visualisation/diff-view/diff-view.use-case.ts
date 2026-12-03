@@ -1,5 +1,4 @@
 import { RequestRefused } from "../../../domain/request-refused.js";
-import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import { ViewName } from "../../../domain/visualisation/view-name.value-object.js";
 import { ViewRange } from "../../../domain/visualisation/view-range.value-object.js";
 import type {
@@ -14,7 +13,7 @@ export class DiffViewUseCase implements DiffView {
 
   execute(request: DiffViewRequest): ViewDiffed {
     const name = ViewName.of(request.name);
-    const root = RepositoryRoot.of(request.root);
+    const root = request.root;
     const view = this.ports.views.get(root, name);
 
     if (view.change === undefined) {
@@ -40,7 +39,7 @@ export class DiffViewUseCase implements DiffView {
     const base =
       repository.extractions.length > 0 &&
       repository.extractions.every(
-        (extraction) => extraction.commit === facts.baseCommit,
+        (extraction) => extraction.commit === facts.baseCommit?.value,
       )
         ? repository
         : null;

@@ -1,4 +1,3 @@
-import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type {
   ListViewFiles,
   ListViewFilesPorts,
@@ -11,7 +10,7 @@ export class ListViewFilesUseCase implements ListViewFiles {
   constructor(private readonly ports: ListViewFilesPorts) {}
 
   execute(request: ListViewFilesRequest): ViewFileListing {
-    const root = RepositoryRoot.of(request.root);
+    const root = request.root;
     const views: ViewFileText[] = [];
     const refused: string[] = [];
 

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { InvalidRequest, SaveViewUseCase } from "../../src/index.js";
+import {
+  InvalidRequest,
+  RepositoryRoot,
+  SaveViewUseCase,
+} from "../../src/index.js";
 import { VisualisationWorld, viewOf } from "./world.js";
 
 describe("saveView", () => {
@@ -9,7 +13,7 @@ describe("saveView", () => {
 
     expect(
       new SaveViewUseCase(world.ports).execute({
-        root: "/r",
+        root: RepositoryRoot.of("/r"),
         name: "mine",
         view,
       }),
@@ -26,7 +30,7 @@ describe("saveView", () => {
 
     expect(() =>
       new SaveViewUseCase(world.ports).execute({
-        root: "/r",
+        root: RepositoryRoot.of("/r"),
         name: "../x",
         view,
       }),
@@ -40,12 +44,12 @@ describe("saveView", () => {
     const second = viewOf([{ kind: "pick", module: "b.py" }]);
 
     new SaveViewUseCase(world.ports).execute({
-      root: "/r",
+      root: RepositoryRoot.of("/r"),
       name: "mine",
       view: first,
     });
     new SaveViewUseCase(world.ports).execute({
-      root: "/r",
+      root: RepositoryRoot.of("/r"),
       name: "mine",
       view: second,
     });

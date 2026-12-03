@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LookUpViewUseCase } from "../../src/index.js";
+import { LookUpViewUseCase, RepositoryRoot } from "../../src/index.js";
 import { VisualisationWorld, viewOf } from "./world.js";
 
 describe("lookUpView", () => {
@@ -20,7 +20,7 @@ describe("lookUpView", () => {
 
     expect(
       new LookUpViewUseCase(world.ports).execute({
-        root: "/r",
+        root: RepositoryRoot.of("/r"),
         name: "overview",
       }),
     ).toEqual({
@@ -28,13 +28,19 @@ describe("lookUpView", () => {
       exists: true,
     });
     expect(
-      new LookUpViewUseCase(world.ports).execute({ root: "/r", name: "gone" }),
+      new LookUpViewUseCase(world.ports).execute({
+        root: RepositoryRoot.of("/r"),
+        name: "gone",
+      }),
     ).toEqual({
       valid: true,
       exists: false,
     });
     expect(
-      new LookUpViewUseCase(world.ports).execute({ root: "/r", name: "../x" }),
+      new LookUpViewUseCase(world.ports).execute({
+        root: RepositoryRoot.of("/r"),
+        name: "../x",
+      }),
     ).toEqual({
       valid: false,
       exists: false,

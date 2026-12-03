@@ -1,4 +1,3 @@
-import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import { ViewName } from "../../../domain/visualisation/view-name.value-object.js";
 import type {
   LookUpView,
@@ -19,7 +18,7 @@ export class LookUpViewUseCase implements LookUpView {
 
     return {
       valid: true,
-      exists: this.ports.views.exists(RepositoryRoot.of(request.root), name),
+      exists: this.ports.views.exists(request.root, name),
     };
   }
 }

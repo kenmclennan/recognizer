@@ -1,5 +1,5 @@
 import { InvalidRequest } from "../../../domain/invalid-request.js";
-import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
+import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type {
   View,
   ViewChange,
@@ -17,7 +17,7 @@ export class SetViewUseCase implements SetView {
 
   execute(request: SetViewRequest): ViewMutation {
     const { change: changeFlag, description } = request;
-    const root = RepositoryRoot.of(request.root);
+    const root = request.root;
 
     if (request.plan && request.noPlan) {
       throw new InvalidRequest(["--plan and --no-plan cannot be combined"]);
