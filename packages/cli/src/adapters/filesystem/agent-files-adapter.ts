@@ -1,5 +1,10 @@
 import { join } from "node:path";
-import { type AgentFiles, InvalidRequest } from "@recognizer/core";
+import {
+  AgentDenyRules,
+  type AgentFiles,
+  InvalidRequest,
+  type ProtectedPaths,
+} from "@recognizer/core";
 import type { Io } from "../../cli.js";
 
 export class AgentFilesAdapter implements AgentFiles {
@@ -21,6 +26,13 @@ export class AgentFilesAdapter implements AgentFiles {
 
   skillPath(folder: string): string {
     return join(this.folder, "skills", folder, "SKILL.md");
+  }
+
+  denyRules(paths: ProtectedPaths): AgentDenyRules {
+    return new AgentDenyRules(
+      paths.closed().flatMap((glob) => [`Read(${glob})`, `Edit(${glob})`]),
+      paths.reopened().flatMap((glob) => [`Read(!${glob})`, `Edit(!${glob})`]),
+    );
   }
 
   readSettings(): string | null {

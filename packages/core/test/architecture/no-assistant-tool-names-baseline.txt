@@ -1,4 +1,0 @@
-packages/core/src/domain/configuration/agent-deny-rules.specification.ts: Edit
-packages/core/src/domain/configuration/agent-deny-rules.specification.ts: Edit
-packages/core/src/domain/configuration/agent-deny-rules.specification.ts: Read
-packages/core/src/domain/configuration/agent-deny-rules.specification.ts: Read

@@ -366,6 +366,7 @@ export * from "./domain/configuration/policy-path.value-object.js";
 export * from "./domain/configuration/policy-recommendation-request.value-object.js";
 export * from "./domain/configuration/policy-recommendations.value-object.js";
 export * from "./domain/configuration/proposed-card.value-object.js";
+export * from "./domain/configuration/protected-paths.value-object.js";
 export * from "./domain/configuration/published-keys.value-object.js";
 export * from "./domain/configuration/recent-folders.repository.js";
 export * from "./domain/configuration/recent-folders.value-object.js";
