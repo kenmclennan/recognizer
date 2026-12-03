@@ -28,7 +28,7 @@ export class ExtractScansUseCase implements ExtractScans {
   ): Generator<ExtractCall, ExtractOutcome, ExtractResult> {
     const { scanners, structure } = this.ports;
     const { root, commit, modified, detected, limits, sink, recorder } = input;
-    const choices = new ScannerClaims(scanners.installedPlugins()).choices(
+    const choices = new ScannerClaims(input.scanners).choices(
       detected,
       input.named,
     );
@@ -59,7 +59,7 @@ export class ExtractScansUseCase implements ExtractScans {
         new Map(
           [...choices].map(([language, choice]) => [
             language,
-            choice.ok ? scanners.installedVersion(choice.scanner.name) : null,
+            choice.ok ? scanners.installedVersion(choice.scanner) : null,
           ]),
         ),
       );
@@ -137,7 +137,7 @@ export class ExtractScansUseCase implements ExtractScans {
           scanned = yield {
             root,
             language,
-            scanner: choice.scanner.name,
+            scanner: choice.scanner,
             commit,
             modified,
             limits,

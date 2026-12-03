@@ -33,6 +33,7 @@ import type { ScanRequest } from "../domain/run/scan-request.value-object.js";
 import type { LiveRowFacts } from "../domain/run/settled-missed-modules.value-object.js";
 import { CachedScans } from "../domain/scanning/cached-scans.value-object.js";
 import type {
+  ScannerDiscovery,
   ScannerQueries,
   Scanners,
   SyncScanners,
@@ -211,6 +212,19 @@ export interface SensingServicePorts {
   clock: Clock;
 }
 
+export class ScanningUseCases {
+  constructor(
+    private readonly scanners: Pick<
+      ScannerQueries,
+      "installedReads" | "pluginFacts"
+    >,
+  ) {}
+
+  discover(): ScannerDiscovery {
+    return new DiscoverScannersUseCase(this.scanners).discover();
+  }
+}
+
 export class SensingServices {
   readonly running: SensorRunService;
 
@@ -241,8 +255,7 @@ function bindDecisions(
   const describing = describingOver(ports);
 
   return {
-    discoverScanners: () =>
-      new DiscoverScannersUseCase(ports.scanners).discover(),
+    discoverScanners: () => new ScanningUseCases(ports.scanners).discover(),
     readScannerSetup: (root) =>
       new ReadScannerSetupUseCase(ports.config).read(root),
     readRunConfig: (root, skipRetired) =>
@@ -456,11 +469,11 @@ function freshSources(ports: FreshPorts, request: FreshRequest): FreshSources {
     validateConfig: (root) => {
       ports.config.run(RepositoryRoot.of(root), false);
     },
-    detect: (root) => {
-      ports.scanners.discover();
-
-      return ports.scanners.detect(RepositoryRoot.of(root));
-    },
+    detect: (root) =>
+      ports.scanners.detect(
+        RepositoryRoot.of(root),
+        new ScanningUseCases(ports.scanners).discover().scanners,
+      ),
     readCached: (root, language) =>
       ports.scanners.readCached(RepositoryRoot.of(root), language),
     currentScans: (root, languages) => {
@@ -650,20 +663,15 @@ export function setupReadsOver({
   scanners,
 }: SetupReadsSources): SetupReads {
   return {
-    languageRules: () => {
-      scanners.discover();
-
-      return scanners
-        .installedPlugins()
-        .flatMap(
+    languageRules: () =>
+      new ScanningUseCases(scanners)
+        .discover()
+        .scanners.flatMap(
           (scanner) => (scanner.manifest.languages ?? []) as LanguageRule[],
-        );
-    },
+        ),
     cachedScans: (root) => {
-      scanners.discover();
-
       const parts = scanners
-        .detect(root)
+        .detect(root, new ScanningUseCases(scanners).discover().scanners)
         .map((language) => scanners.readCached(root, language));
 
       return parts.length > 0 ? CachedScans.of(parts).repository() : null;

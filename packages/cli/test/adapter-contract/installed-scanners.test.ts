@@ -165,7 +165,7 @@ describe("installed scanners cache", () => {
     expect(manifestRuns()).toBeGreaterThan(after);
   });
 
-  it("scanners_adapter_discover_shares_the_cache", () => {
+  it("scanners_adapter_installed_reads_shares_the_cache", () => {
     const { io, manifestRuns, register } = world();
 
     register("alpha");
@@ -173,7 +173,9 @@ describe("installed scanners cache", () => {
 
     const after = manifestRuns();
 
-    expect(new ScannersAdapter(io).discover()).toEqual({ installed: 1 });
+    expect(
+      new ScannersAdapter(io).installedReads().registered.map((p) => p.name),
+    ).toEqual(["alpha"]);
     expect(manifestRuns()).toBe(after);
   });
 

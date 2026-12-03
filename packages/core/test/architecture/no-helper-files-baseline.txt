@@ -27,7 +27,6 @@ packages/cli/src/adapters/filesystem/save-repository-text.ts: declares no class,
 packages/cli/src/adapters/filesystem/scan-marker-translator.ts: declares no class, interface or type
 packages/cli/src/adapters/filesystem/scan-run-paths.ts: declares no class, interface or type
 packages/cli/src/adapters/filesystem/scan-ticks-translator.ts: declares no class, interface or type
-packages/cli/src/adapters/plugins/installed-scanners.ts: declares no class, interface or type
 packages/cli/src/adapters/plugins/sink-io.ts: declares no class, interface or type
 packages/cli/src/agent-guide.ts: declares no class, interface or type
 packages/cli/src/agents-command.ts: declares no class, interface or type

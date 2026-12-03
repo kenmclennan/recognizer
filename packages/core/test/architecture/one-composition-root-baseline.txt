@@ -63,8 +63,6 @@ packages/cli/src/scan-container.ts: new GitAdapter
 packages/cli/src/scan-container.ts: new PolicyAdapter
 packages/cli/src/scan-container.ts: new ProcessAdapter
 packages/cli/src/scan-container.ts: new ProcessAdapter
-packages/cli/src/scan-container.ts: new PublishedLanguagesAdapter
-packages/cli/src/scan-container.ts: new PublishedLanguagesAdapter
 packages/cli/src/scan-container.ts: new RepositoryFilesAdapter
 packages/cli/src/scan-container.ts: new ResponsibilitiesAdapter
 packages/cli/src/scan-container.ts: new RunLogAdapter

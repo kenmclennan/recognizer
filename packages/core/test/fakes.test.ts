@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   CommitId,
+  DiscoverScannersUseCase,
+  type InstalledScanner,
   PluginName,
   Repository,
   RepositoryRoot,
@@ -252,10 +254,12 @@ describe("fakes", () => {
     });
     fakes.structure.save("/repo", "alpha", repositoryOf({}, [], "alpha"));
 
+    const scanner = new DiscoverScannersUseCase(fakes.scanners).discover()
+      .scanners[0] as InstalledScanner;
     const result = await fakes.scanners.extract({
       root: RepositoryRoot.of("/repo"),
       language: "alpha",
-      scanner: "alpha-scanner",
+      scanner,
       commit: "c",
       modified: false,
       limits: { pluginLimits: true },
@@ -274,7 +278,7 @@ describe("fakes", () => {
     await fakes.scanners.extract({
       root: RepositoryRoot.of("/repo"),
       language: "alpha",
-      scanner: "alpha-scanner",
+      scanner,
       commit: "c",
       modified: false,
       limits: { pluginLimits: true },

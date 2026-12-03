@@ -3,8 +3,11 @@ import {
   type CachedScan,
   type ExtractCall,
   type ExtractResult,
-  type InstalledPlugin,
+  type InstalledScanner,
+  type InstalledScannerReads,
+  type KnownManifest,
   type PluginEvent,
+  type PluginFacts,
   PluginName,
   type PluginProgress,
   type Repository,
@@ -27,7 +30,7 @@ import {
   cacheFile,
 } from "../filesystem/scan-cache-adapter.js";
 import { readRepository } from "../filesystem/scan-translator.js";
-import { installedScanners } from "./installed-scanners.js";
+import { InstalledScannerManifests } from "./installed-scanners.js";
 import { sinkIo } from "./sink-io.js";
 
 const SCAN_FILE = new RegExp(`^scan\\.(${PluginName.BODY})\\.json$`);
@@ -100,7 +103,7 @@ interface Scanned {
 export interface ExtractInput {
   io: Io;
   language: Language;
-  scanner: InstalledPlugin;
+  scanner: InstalledScanner;
   root: string;
   commit: string | null;
   modified: boolean | null;
@@ -110,7 +113,7 @@ export interface ExtractInput {
 
 interface Prepared {
   language: string;
-  scanner: InstalledPlugin;
+  scanner: InstalledScanner;
   command: string;
   args: string[];
   output: string;
@@ -218,7 +221,7 @@ async function runScannerAsync(input: ExtractInput): Promise<Scanned> {
   }
 }
 
-function installedVersion(io: Io, scanner: InstalledPlugin): string | null {
+function installedVersion(io: Io, scanner: InstalledScanner): string | null {
   const result = io.run(scanner.command, ["--version"]);
 
   return result.started && result.status === 0 ? result.stdout.trim() : null;
@@ -246,36 +249,33 @@ function resultOf(language: string, scanned: Scanned): ExtractResult {
 }
 
 class ScannerQueriesAdapter implements ScannerQueries {
-  protected plugins: InstalledPlugin[] = [];
+  private lastReads: InstalledScannerReads | null = null;
 
   constructor(protected readonly io: Io) {}
 
-  installedPlugins(): InstalledPlugin[] {
-    return this.plugins;
+  installedReads(): InstalledScannerReads {
+    this.lastReads = new InstalledScannerManifests(this.io).reads();
+
+    return this.lastReads;
   }
 
-  discover(): { installed: number } {
-    this.plugins = installedScanners(this.io).plugins;
-
-    return { installed: this.plugins.length };
+  pluginFacts(): PluginFacts {
+    return documentValidators.facts;
   }
 
-  detect(root: RepositoryRoot): string[] {
-    return detectLanguages(this.io, root.value, languageRulesOf(this.plugins));
+  knownManifests(): KnownManifest[] {
+    return this.lastReads?.known() ?? [];
   }
 
-  private pluginNamed(name: string): InstalledPlugin {
-    const plugin = this.plugins.find((one) => one.name === name);
-
-    if (plugin === undefined) {
-      throw new Error(`no discovered scanner is named ${name}`);
-    }
-
-    return plugin;
+  detect(
+    root: RepositoryRoot,
+    scanners: readonly InstalledScanner[],
+  ): string[] {
+    return detectLanguages(this.io, root.value, languageRulesOf(scanners));
   }
 
-  installedVersion(scanner: string): string | null {
-    return installedVersion(this.io, this.pluginNamed(scanner));
+  installedVersion(scanner: InstalledScanner): string | null {
+    return installedVersion(this.io, scanner);
   }
 
   cachedLanguages(root: RepositoryRoot): string[] {
@@ -317,7 +317,7 @@ class ScannerQueriesAdapter implements ScannerQueries {
     return {
       io: sinkIo(this.io, call.say),
       language: call.language,
-      scanner: this.pluginNamed(call.scanner),
+      scanner: call.scanner,
       root: call.root.value,
       commit: call.commit,
       modified: call.modified,

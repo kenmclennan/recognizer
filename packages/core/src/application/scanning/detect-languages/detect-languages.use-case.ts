@@ -8,11 +8,11 @@ import type { DetectLanguages } from "./detect-languages.port.js";
 export class DetectLanguagesUseCase implements DetectLanguages {
   constructor(private readonly scanners: ScannerQueries) {}
 
-  detect({ root, installed, sink }: DetectLanguagesInput): string[] {
-    const detected = this.scanners.detect(root);
+  detect({ root, scanners, sink }: DetectLanguagesInput): string[] {
+    const detected = this.scanners.detect(root, scanners);
 
     if (DetectedLanguages.of(detected).isEmpty()) {
-      if (installed === 0) {
+      if (scanners.length === 0) {
         sink.say(
           "stderr",
           "no scanner is installed: recognizer plugins lists what is installed\n",

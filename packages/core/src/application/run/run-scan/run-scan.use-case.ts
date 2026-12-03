@@ -146,7 +146,7 @@ export class RunScanUseCase implements RunScan {
         commit === null ? null : git.dirty(RepositoryRoot.of(root));
       const detected = phases.detectLanguages({
         root: RepositoryRoot.of(root),
-        installed: discovery.installed,
+        scanners: discovery.scanners,
         sink: ctx,
       });
       const runLog =
@@ -232,6 +232,7 @@ export class RunScanUseCase implements RunScan {
         commit,
         modified,
         detected,
+        scanners: discovery.scanners,
         named,
         limits,
         sink: ctx,

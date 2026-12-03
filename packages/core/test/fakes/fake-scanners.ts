@@ -3,6 +3,8 @@ import {
   type ExtractCall,
   type ExtractResult,
   type InstalledScanner,
+  InstalledScannerReads,
+  type PluginFacts,
   Repository,
   type RepositoryRoot,
   type RunEntry,
@@ -49,28 +51,55 @@ export class FakeScanners implements Scanners {
     this.log = log;
   }
 
-  discover(): { installed: number } {
-    return { installed: this.languages.size };
+  installedReads(): InstalledScannerReads {
+    const invented = new Map(this.languages);
+
+    return InstalledScannerReads.read(
+      [...invented.keys()].map((language) => ({
+        kind: "scanner",
+        name: language,
+        command: [`${language}-scanner`],
+        manifest: [`${language}-scanner`, "manifest"],
+        source: "user",
+      })),
+      ([command]) => {
+        const language = (command as string).slice(0, -"-scanner".length);
+
+        return {
+          ok: true,
+          manifest: {
+            kind: "scanner",
+            name: language,
+            display: language,
+            version: "0",
+            protocol: invented.get(language)?.protocol ?? 7,
+            install: `install ${language}`,
+            check: false,
+            long_running: false,
+            units: [],
+            settings: [],
+            languages: [{ name: language }],
+          },
+        };
+      },
+    );
   }
 
-  installedPlugins(): InstalledScanner[] {
-    return [...this.languages].map(([language, invented]) => ({
-      name: language,
-      command: `${language}-scanner`,
-      manifest: {
-        languages: [{ name: language }],
-        protocol: invented.protocol ?? 7,
-        install: `install ${language}`,
-      },
-    }));
+  pluginFacts(): PluginFacts {
+    return {
+      protocol: 7,
+      scanSchemaVersion: 1,
+      scanBreakingVersions: [],
+      findingsVersion: 1,
+    };
   }
 
   detect(): string[] {
     return [...this.languages.keys()];
   }
 
-  installedVersion(scanner: string): string | null {
-    this.versionProbes.push(scanner);
+  installedVersion(scanner: InstalledScanner): string | null {
+    this.versionProbes.push(scanner.name);
 
     return "0";
   }
@@ -130,7 +159,7 @@ export class FakeScanners implements Scanners {
 
   extract(call: ExtractCall): Promise<ExtractResult> {
     this.extracted.push(call.language);
-    this.extractedWith.push(call.scanner);
+    this.extractedWith.push(call.scanner.name);
     this.log.push(`extract:${call.language}`);
 
     const invented = this.languages.get(call.language) as InventedLanguage;

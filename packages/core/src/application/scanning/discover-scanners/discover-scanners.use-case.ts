@@ -1,3 +1,4 @@
+import { RegisteredPluginSet } from "../../../domain/plugins/registered-plugin-set.value-object.js";
 import type {
   ScannerDiscovery,
   ScannerQueries,
@@ -5,9 +6,21 @@ import type {
 import type { DiscoverScanners } from "./discover-scanners.port.js";
 
 export class DiscoverScannersUseCase implements DiscoverScanners {
-  constructor(private readonly scanners: ScannerQueries) {}
+  constructor(
+    private readonly scanners: Pick<
+      ScannerQueries,
+      "installedReads" | "pluginFacts"
+    >,
+  ) {}
 
   discover(): ScannerDiscovery {
-    return this.scanners.discover();
+    const reads = this.scanners.installedReads();
+    const { plugins } = new RegisteredPluginSet(reads.registered).discover(
+      reads.reader(),
+      this.scanners.pluginFacts(),
+      ["scanner"],
+    );
+
+    return { installed: plugins.length, scanners: plugins };
   }
 }
