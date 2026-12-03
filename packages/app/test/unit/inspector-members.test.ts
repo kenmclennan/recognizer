@@ -8,6 +8,7 @@ import {
   type InspectorInputs,
   type InspectorMembers,
   inspectorContent,
+  NoMembers,
 } from "../../src/inspector-model";
 import type { MemberMarkWord } from "../../src/member-mark";
 import {
@@ -72,6 +73,7 @@ function cards(
     metrics: [],
     metricsOn: false,
     limits: DEFAULT_LIMITS,
+    proposed: () => null,
     members: {
       mark: (_module, key) => marks[key] ?? null,
       planned: () => [],
@@ -225,7 +227,7 @@ describe("member marks in the inspector contents", () => {
     expect(cart?.hidden).toBe("");
   });
 
-  it("draws no mark without a members input", () => {
+  it("draws no mark when no members are held", () => {
     const rows = inspectorContent(
       { kind: "module", id: ID },
       {
@@ -247,6 +249,8 @@ describe("member marks in the inspector contents", () => {
         metrics: [],
         metricsOn: false,
         limits: DEFAULT_LIMITS,
+        proposed: () => null,
+        members: new NoMembers(),
       },
     ).rows;
 
@@ -368,6 +372,7 @@ describe("member marks in the inspector contents", () => {
         metrics: [],
         metricsOn: false,
         limits: DEFAULT_LIMITS,
+        proposed: () => null,
         members: {
           mark: () => null,
           planned: () => [],

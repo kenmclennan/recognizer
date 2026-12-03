@@ -15,6 +15,7 @@ function registryIo(entries: RegisteredEntry[]): Io {
   const prefix = "recognizer-sense-";
 
   return {
+    modified: () => null,
     env: (name: string) => env[name],
     exists: (path: string) =>
       path === REGISTRY_FOLDER || Object.hasOwn(files, path),

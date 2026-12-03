@@ -48,6 +48,7 @@ describe("fakes", () => {
                 "configuration/configuration-ports.port.ts",
                 "configuration/json-text.port.ts",
                 "configuration/setup-stop.port.ts",
+                "run/live-rows.port.ts",
                 "plugins/plugin-ports.port.ts",
                 "run/phase-recorder.port.ts",
                 "run/scan-sink.port.ts",

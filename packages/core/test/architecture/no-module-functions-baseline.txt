@@ -104,7 +104,6 @@ packages/app/src/finding-card.ts: isMemberFinding
 packages/app/src/finding-card.ts: subjectOf
 packages/app/src/finding-catalog.ts: buildCatalog
 packages/app/src/finding-catalog.ts: groupOf
-packages/app/src/finding-focus.ts: identity
 packages/app/src/finding-focus.ts: keepsFocus
 packages/app/src/finding-sentence.ts: sentenceOf
 packages/app/src/finding-sentence.ts: shortName
@@ -375,8 +374,6 @@ packages/app/src/row-view.ts: buildCheckbox
 packages/app/src/row-view.ts: buildEye
 packages/app/src/row-view.ts: buildRow
 packages/app/src/row-view.ts: setCheckState
-packages/app/src/run-snapshot-fake.ts: begun
-packages/app/src/run-snapshot-fake.ts: fakeRunSnapshot
 packages/app/src/scan-freshness.ts: freshnessMessage
 packages/app/src/scan-freshness.ts: joinNames
 packages/app/src/scan-freshness.ts: plannedRun
@@ -1194,7 +1191,6 @@ packages/core/src/application/compose.ts: createScan
 packages/core/src/application/compose.ts: describingOver
 packages/core/src/application/compose.ts: freshScansOver
 packages/core/src/application/compose.ts: freshSources
-packages/core/src/application/compose.ts: liveFactsOf
 packages/core/src/application/compose.ts: phasesOver
 packages/core/src/application/compose.ts: planPhasesOver
 packages/core/src/application/compose.ts: planningOver

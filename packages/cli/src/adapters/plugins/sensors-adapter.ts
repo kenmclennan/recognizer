@@ -96,9 +96,7 @@ export class SensorsAdapter implements Sensors, Analysis {
         ),
       name,
       call.onEvent,
-      call.env,
       call.reporting,
-      call.manifest,
       () => {
         this.findings.promote(
           call.root,
@@ -107,6 +105,8 @@ export class SensorsAdapter implements Sensors, Analysis {
           DocumentCommit.of(commit),
         );
       },
+      call.env,
+      call.manifest,
     );
   }
 }

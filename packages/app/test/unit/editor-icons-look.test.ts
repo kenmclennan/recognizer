@@ -44,6 +44,7 @@ const scan = { modules: [{ id: "p/m.py", kind: "module" }, { id: "p/q.py", kind:
 const inputs = {
   scans: repositoryFrom([scan]), modules: scan.modules.map((m) => m.id), compaction: compactFolders(repositoryFrom([scan]).folders), disc: () => "green", findings: () => [], onCanvas: () => true,
   expanded: new Set(), tab: "contents", counts: () => ({ uses: 0, usedBy: 0 }), noteRows: () => [], canAddNote: false, filter: "", responsibility: () => ({ state: { kind: "missing" }, failure: null }),
+  members: { mark: () => null, planned: () => [], start: () => null, note: () => null, whole: () => null }, proposed: () => null,
 };
 const inspectorActions = { open() {}, close() {}, setTab() {}, toggleFold() {}, openFile() {}, hover() {}, putOnCanvas() {}, takeOff() {}, pickName() {}, setFilter() {}, openInEditor: (target) => calls.push("inspector:" + target.kind + ":" + target.id) };
 const inspect = (selection) => {

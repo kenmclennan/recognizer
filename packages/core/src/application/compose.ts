@@ -20,6 +20,7 @@ import type { LanguageRule } from "../domain/language-rule.js";
 import type { PluginPorts } from "../domain/plugins/plugin-ports.port.js";
 import { RegisteredPluginSet } from "../domain/plugins/registered-plugin-set.value-object.js";
 import type { Repository } from "../domain/repository.js";
+import type { LiveRows } from "../domain/run/live-rows.port.js";
 import type {
   PlanRequest,
   ScanPlanView,
@@ -30,7 +31,6 @@ import type { ScanEvent } from "../domain/run/scan-event.event.js";
 import type { ScanOutcome } from "../domain/run/scan-outcome.value-object.js";
 import type { SensorRow } from "../domain/run/scan-plan.value-object.js";
 import type { ScanRequest } from "../domain/run/scan-request.value-object.js";
-import type { LiveRowFacts } from "../domain/run/settled-missed-modules.value-object.js";
 import { CachedScans } from "../domain/scanning/cached-scans.value-object.js";
 import type {
   ScannerDiscovery,
@@ -185,7 +185,7 @@ interface CommonPorts {
 
 export interface ScanPorts extends CommonPorts {
   scanners: Scanners;
-  liveRows?: { facts(root: RepositoryRoot): LiveRowFacts };
+  liveRows: LiveRows;
 }
 
 export interface SyncPorts extends CommonPorts {
@@ -296,13 +296,10 @@ export interface PlanningPorts {
   >;
   tests: { current(root: string): string | null };
   sensors: { registered(root: RepositoryRoot): SensorRow[] };
-  liveRows?: { facts(root: RepositoryRoot): LiveRowFacts };
+  liveRows: LiveRows;
 }
 
-function planningOver(
-  ports: CommonPorts,
-  live?: { facts(root: RepositoryRoot): LiveRowFacts },
-): PlanningPorts {
+function planningOver(ports: CommonPorts, liveRows: LiveRows): PlanningPorts {
   return {
     structure: ports.structure,
     describer: ports.describer,
@@ -316,14 +313,8 @@ function planningOver(
       registered: (root) =>
         new ReadSensorRowsUseCase(ports.config, ports.catalog).read(root),
     },
-    ...(live === undefined ? {} : { liveRows: live }),
+    liveRows,
   };
-}
-
-function liveFactsOf(live: {
-  facts(root: RepositoryRoot): LiveRowFacts;
-}): (root: RepositoryRoot) => LiveRowFacts {
-  return (root) => live.facts(root);
 }
 
 function planPhasesOver(ports: PlanningPorts): PlanPhases {
@@ -337,9 +328,7 @@ function planPhasesOver(ports: PlanningPorts): PlanPhases {
       new FindDescribeGapUseCase(ports).find(root, modules),
     findMissedModules: (root, rows, found) =>
       new FindMissedModulesUseCase(ports).find(root, rows, found),
-    ...(ports.liveRows === undefined
-      ? {}
-      : { liveRowFacts: liveFactsOf(ports.liveRows) }),
+    liveRowFacts: (root) => ports.liveRows.facts(root),
   };
 }
 

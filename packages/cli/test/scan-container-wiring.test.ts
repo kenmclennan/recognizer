@@ -1,4 +1,4 @@
-import type { ScanOutcome } from "@recognizer/core";
+import { NoLiveRows, type ScanOutcome } from "@recognizer/core";
 import { describe, expect, it, vi } from "vitest";
 import { ConfigAdapter } from "../src/adapters/filesystem/config-adapter.js";
 import { FindingsAdapter } from "../src/adapters/filesystem/findings-adapter.js";
@@ -50,6 +50,7 @@ describe("scan container", () => {
     expect(ports.process).toBeInstanceOf(ProcessAdapter);
     expect(ports.testReports).toBeInstanceOf(TestReportsAdapter);
     expect(ports.runScans).toBeInstanceOf(CompositionRoot);
+    expect(ports.liveRows).toBeInstanceOf(NoLiveRows);
     expect(Object.keys(ports).sort()).toEqual([
       "analysis",
       "catalog",
@@ -62,6 +63,7 @@ describe("scan container", () => {
       "findings",
       "git",
       "languages",
+      "liveRows",
       "lock",
       "policy",
       "process",

@@ -507,6 +507,7 @@ export function fakeIo(options: FakeOptions = {}): Fake {
   let waited = 0;
 
   const io: Io = {
+    modified: () => null,
     stamp: (path) => {
       const content = files.get(path);
 

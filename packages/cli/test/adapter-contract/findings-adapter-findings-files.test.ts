@@ -1288,7 +1288,6 @@ it("modifiedMs agrees between the adapter and the fake", () => {
   const adapter = new FindingsAdapter({
     modified: (path: string) => times.get(path) ?? null,
   } as unknown as Io);
-  const bare = new FindingsAdapter({} as unknown as Io);
   const fake = new FakeFindingsRepository();
 
   fake.stamp("structure", 1234.9);
@@ -1307,9 +1306,6 @@ it("modifiedMs agrees between the adapter and the fake", () => {
     fake.modifiedMs(RepositoryRoot.of(ROOT), PluginName.of("absent")),
   ).toBeNull();
 
-  expect(
-    bare.modifiedMs(RepositoryRoot.of(ROOT), PluginName.of("structure")),
-  ).toBeNull();
   expect(
     new FakeFindingsRepository().modifiedMs(
       RepositoryRoot.of(ROOT),

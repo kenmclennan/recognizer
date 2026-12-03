@@ -69,8 +69,7 @@ export class PluginRegistrationsAdapter implements PluginRegistrations {
           path,
           fileName: entry.name,
           text,
-          modified:
-            this.io.modified === undefined ? null : this.io.modified(path),
+          modified: this.io.modified(path),
         };
       });
   }

@@ -29,6 +29,7 @@ const inputs = {
   scans: repositoryFrom([scan]), modules: ids, compaction: compactFolders(repositoryFrom([scan]).folders), disc: () => "green", findings: () => [], findingRows: () => [], onCanvas: () => false,
   expanded: new Set(), showPrivate: true, tab: "dependencies", counts: () => ({ uses: 2, usedBy: 0 }), filter: "", followed: null, metrics: [],
   responsibility: (id) => ({ state: lineOf(id), failure: null }),
+  members: { mark: () => null, planned: () => [], start: () => null, note: () => null, whole: () => null }, proposed: () => null,
 };
 const actions = { open() {}, close() {}, setTab() {}, toggleFold() {}, openFile() {}, hover() {}, putOnCanvas() {}, takeOff() {}, pickName() {}, setFilter() {}, openInEditor() {}, setShowPrivate() {}, follow() {}, focusedFinding: () => null, moduleAbsent: () => false };
 

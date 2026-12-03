@@ -57,6 +57,7 @@ const inputs = {
   responsibility: () => ({ state: { kind: "missing" }, failure: null }),
   metricsOn: false,
   limits: DEFAULT_LIMITS,
+  members: { mark: () => null, planned: () => [], start: () => null, note: () => null, whole: () => null }, proposed: () => null,
   metrics: [
     { key: "t/complexity", label: "complexity", short: "cc", title: "Complexity", granularity: "member", type: "count", bad: "high", overlay: "t", stale: false, max: 12, values: { "p/m.py::C.go": 12, "p/m.py::f": 1 } },
     { key: "t/coverage", label: "coverage", short: "cov", title: "Coverage", granularity: "member", type: "ratio", bad: "low", overlay: "t", stale: false, max: 1, values: { "p/m.py::C.go": 0.5 } },

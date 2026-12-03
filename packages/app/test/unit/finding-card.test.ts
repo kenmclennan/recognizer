@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cardOf, isAbsent } from "../../src/finding-card";
+import { EMPTY_CATALOG } from "../../src/finding-catalog";
 import { findingRows } from "../../src/findings-order";
 import { structureCatalog } from "../fixtures";
 import {
@@ -39,6 +40,7 @@ describe("cardOf subject", () => {
         kind: "orphan",
         evidence: { modules: ["app/adapters/audit.py"] },
       }),
+      EMPTY_CATALOG,
     );
 
     expect([card.name, card.folder]).toEqual(["audit.py", "app/adapters"]);
@@ -46,8 +48,10 @@ describe("cardOf subject", () => {
 
   it("leaves the folder empty for a top-level module", () => {
     expect(
-      cardOf(rowOf({ kind: "orphan", evidence: { modules: ["main.py"] } }))
-        .folder,
+      cardOf(
+        rowOf({ kind: "orphan", evidence: { modules: ["main.py"] } }),
+        EMPTY_CATALOG,
+      ).folder,
     ).toBe("");
   });
 
@@ -60,6 +64,7 @@ describe("cardOf subject", () => {
           members: [{ module: "src/footer.py", name: "StatusBar.report" }],
         },
       }),
+      EMPTY_CATALOG,
     );
 
     expect([card.name, card.folder]).toEqual(["StatusBar.report", "src"]);
@@ -78,6 +83,7 @@ describe("cardOf rows", () => {
           ],
         },
       }),
+      EMPTY_CATALOG,
     );
 
     expect(card.rows).toEqual([
@@ -101,6 +107,7 @@ describe("cardOf rows", () => {
           ],
         },
       }),
+      EMPTY_CATALOG,
     );
 
     expect(card.rows).toEqual([
@@ -122,6 +129,7 @@ describe("cardOf rows", () => {
           ],
         },
       }),
+      EMPTY_CATALOG,
     );
 
     expect(card.rows.map((row) => row.kind)).toEqual(["member", "member"]);
@@ -202,6 +210,7 @@ describe("isAbsent", () => {
         edges: [{ from: "a/x.py", to: "b/y.py" }],
       },
     }),
+    EMPTY_CATALOG,
   );
   const folded = (id: string) => (id.startsWith("c/") ? "c" : id);
   const boxes = new Set(["a/x.py", "c"]);
@@ -240,6 +249,7 @@ describe("cardOf unused_exports test rows", () => {
           })),
         },
       }),
+      EMPTY_CATALOG,
     );
 
   it("adds one sorted test row per file with the marked names it imports", () => {
@@ -299,6 +309,7 @@ describe("cardOf private_imports", () => {
           ],
         },
       }),
+      EMPTY_CATALOG,
     );
 
     expect([card.name, card.folder]).toEqual(["store.py", "app"]);
@@ -331,6 +342,7 @@ describe("cardOf long_function", () => {
           measures: { lines: 34, limit: 20 },
         },
       }),
+      EMPTY_CATALOG,
     );
 
     expect(card.name).toBe("Store.save");

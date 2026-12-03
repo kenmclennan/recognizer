@@ -1,6 +1,7 @@
 import {
   type ConfigurationPorts,
   createScan,
+  NoLiveRows,
   type PluginPorts,
   ReadDescriptionLinesUseCase,
   type RepositoryRoot,
@@ -268,7 +269,7 @@ export function portsOf(fakes: Fakes): ScanPorts {
     ...scan
   } = fakes;
 
-  return { ...scan, runScans: new CoreRunScans() };
+  return { ...scan, runScans: new CoreRunScans(), liveRows: new NoLiveRows() };
 }
 
 export function scanOver(fakes: Fakes): Scan {

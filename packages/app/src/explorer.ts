@@ -123,6 +123,7 @@ import {
   type InspectorMembers,
   type InspectorTab,
   inspectorContent,
+  NoMembers,
   shortMetric,
 } from "./inspector-model";
 import { buildInspectorView, type InspectorActions } from "./inspector-view";
@@ -1526,7 +1527,7 @@ export function showExplorer(
     return value;
   }
 
-  function currentMembers(): InspectorMembers | undefined {
+  function currentMembers(): InspectorMembers {
     const plan = currentPlan();
 
     if (plan !== null) {
@@ -1551,7 +1552,7 @@ export function showExplorer(
     const info = changeInfo;
 
     if (info === null || info.state !== "ok" || info.name !== openView) {
-      return undefined;
+      return new NoMembers();
     }
 
     const found = loadedMembers(info.members);

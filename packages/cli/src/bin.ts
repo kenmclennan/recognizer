@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { run, stopEverything } from "./cli.js";
+import { nodeIo, run, stopEverything } from "./cli.js";
 
 for (const [signal, code] of [
   ["SIGINT", 130],
@@ -10,4 +10,4 @@ for (const [signal, code] of [
   });
 }
 
-process.exitCode = await run(process.argv.slice(2));
+process.exitCode = await run(process.argv.slice(2), nodeIo());

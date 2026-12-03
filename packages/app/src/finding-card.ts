@@ -1,5 +1,5 @@
 import { type Finding, Folder } from "@recognizer/core";
-import { EMPTY_CATALOG, type FindingCatalog } from "./finding-catalog";
+import type { FindingCatalog } from "./finding-catalog";
 import { sentenceOf, shortName } from "./finding-sentence";
 import type { FindingRow } from "./findings-order";
 
@@ -47,10 +47,7 @@ function subjectOf(row: FindingRow): { name: string; folder: string } {
   return { name: shortName(module), folder: Folder.containing(module) };
 }
 
-export function cardOf(
-  row: FindingRow,
-  catalog: FindingCatalog = EMPTY_CATALOG,
-): CardModel {
+export function cardOf(row: FindingRow, catalog: FindingCatalog): CardModel {
   const { record } = row;
   const subject = subjectOf(row);
   const rows: CardRowModel[] = [];

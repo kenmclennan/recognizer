@@ -267,7 +267,7 @@ function prune(io: Io, root: string): void {
       )
       .map((entry) => ({
         name: entry.name,
-        at: io.modified?.(join(commitsFolder(root), entry.name)) ?? 0,
+        at: io.modified(join(commitsFolder(root), entry.name)) ?? 0,
       }));
   } catch {
     return;

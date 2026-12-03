@@ -543,6 +543,7 @@ export * from "./domain/run/idle-phases.value-object.js";
 export * from "./domain/run/instant.value-object.js";
 export * from "./domain/run/invocation.value-object.js";
 export * from "./domain/run/killed-run-settlement.value-object.js";
+export * from "./domain/run/live-rows.port.js";
 export * from "./domain/run/phase-recorder.port.js";
 export * from "./domain/run/plan-request.value-object.js";
 export * from "./domain/run/plugin-outcome.value-object.js";

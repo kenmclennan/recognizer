@@ -127,7 +127,7 @@ export function endedAtFor(
   root: string,
   record: ScanRunRecord,
 ): string {
-  const modified = io.modified?.(progressPath(root)) ?? null;
+  const modified = io.modified(progressPath(root));
 
   return modified === null
     ? record.started_at

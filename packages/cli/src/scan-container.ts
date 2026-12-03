@@ -1,5 +1,6 @@
 import {
   createScan,
+  NoLiveRows,
   type Scan,
   type ScanPorts,
   type SyncPorts,
@@ -61,6 +62,7 @@ export function scanPorts(io: Io, read: ConfigRead): ScanPorts {
     digest: new DigestAdapter(),
     languages: installedLanguages(io),
     testReports: new TestReportsAdapter(io),
+    liveRows: new NoLiveRows(),
   };
 }
 
