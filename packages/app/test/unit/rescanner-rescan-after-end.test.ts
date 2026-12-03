@@ -1,4 +1,4 @@
-import { IDLE_POLL_MS } from "recognizer";
+import { ScanRun } from "@recognizer/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { typescriptScanner } from "../../../cli/test/support/index";
 import { disposeRoots, untilHolds } from "../app-harness";
@@ -114,7 +114,7 @@ describe("a rescan asked for after a run ended", () => {
     host.run(null);
     adopting.open();
 
-    await root.service.signal(IDLE_POLL_MS);
+    await root.service.signal(ScanRun.IDLE_POLL_MS);
 
     await reaches(
       root,

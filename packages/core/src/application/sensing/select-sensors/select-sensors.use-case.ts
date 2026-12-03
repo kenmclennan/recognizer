@@ -1,9 +1,7 @@
 import type { SensorCatalog } from "../../../domain/sensing/sensor-catalog.port.js";
-import type {
-  SensorSelection,
-  SensorSelectionInput,
-} from "../../../domain/sensing/sensor-plan.value-object.js";
+import type { SensorSelection } from "../../../domain/sensing/sensor-selector.domain-service.js";
 import { SensorSelector } from "../../../domain/sensing/sensor-selector.domain-service.js";
+import type { SensorSelectionInput } from "../../../domain/sensing/sensors.port.js";
 import type { SelectSensors } from "./select-sensors.port.js";
 
 export class SelectSensorsUseCase implements SelectSensors {

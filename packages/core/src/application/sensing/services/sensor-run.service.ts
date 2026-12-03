@@ -1,24 +1,39 @@
 import type { FindingsRepository } from "../../../domain/analysis/findings.repository.js";
 import type { PluginEvent } from "../../../domain/plugins/plugin-event.event.js";
+import type { Repository } from "../../../domain/repository.js";
+import type { PhaseRecorder } from "../../../domain/run/phase-recorder.port.js";
+import type { ScanSink } from "../../../domain/run/scan-sink.port.js";
 import { BrokenSensor } from "../../../domain/sensing/broken-sensor.value-object.js";
 import { DeclaredMetrics } from "../../../domain/sensing/declared-metrics.value-object.js";
 import { MeasuredFiles } from "../../../domain/sensing/measured-files.value-object.js";
+import type { SensorFindings } from "../../../domain/sensing/recorded-run.value-object.js";
 import { RecordedRun } from "../../../domain/sensing/recorded-run.value-object.js";
 import {
   type Accumulated,
   ResultAccumulator,
 } from "../../../domain/sensing/result-accumulator.entity.js";
 import { SensorEnding } from "../../../domain/sensing/sensor-ending.value-object.js";
-import type { SensorFindings } from "../../../domain/sensing/sensor-findings.value-object.js";
-import type { PlannedSensor } from "../../../domain/sensing/sensor-plan.value-object.js";
+import type { PlannedSensor } from "../../../domain/sensing/sensor-planner.domain-service.js";
 import type {
   RunSensorsInput,
-  SenseOneInput,
-} from "../../../domain/sensing/sensor-run.value-object.js";
-import type { Sensors } from "../../../domain/sensing/sensors.port.js";
+  Sensors,
+} from "../../../domain/sensing/sensors.port.js";
 import type { Clock } from "../../../domain/shared/clock.port.js";
 import { PluginName } from "../../../domain/shared/plugin-name.value-object.js";
+import type { PluginLimits } from "../../../domain/shared/process.port.js";
+import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type { RunEntry } from "../../../domain/shared/run-entry.value-object.js";
+import type { RunScope } from "../../../domain/shared/run-scope.value-object.js";
+
+export interface SenseOneInput {
+  readonly root: RepositoryRoot;
+  readonly commit: string;
+  readonly runScope: RunScope;
+  readonly modified: boolean | null;
+  readonly repository: Repository;
+  readonly limits: PluginLimits;
+  readonly sink: ScanSink;
+}
 
 const REPORTING_ENV = { RECOGNIZER_PROTOCOL: "4" };
 

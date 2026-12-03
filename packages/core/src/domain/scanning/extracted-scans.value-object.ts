@@ -1,7 +1,6 @@
 import { Repository } from "../repository.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
-import type { ExtractOutcome } from "./extraction-request.value-object.js";
-import type { ScannerQueries } from "./scanners.port.js";
+import type { ExtractOutcome, ScannerQueries } from "./scanners.port.js";
 
 export class ExtractedScans {
   private constructor(

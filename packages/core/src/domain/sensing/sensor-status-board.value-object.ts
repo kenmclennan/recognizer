@@ -1,6 +1,6 @@
 import type { Diagnosis } from "../analysis/diagnosis.value-object.js";
 import type { SensorRefusal } from "../run/run-history.entity.js";
-import type { SensorFindingsHeader } from "./sensor-findings.value-object.js";
+import type { SensorFindingsHeader } from "./recorded-run.value-object.js";
 import type { SensorRowState } from "./sensor-row-state.value-object.js";
 import type { SuiteStanding } from "./suite-standing.value-object.js";
 

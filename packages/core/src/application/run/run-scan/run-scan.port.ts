@@ -2,7 +2,7 @@ import type { ConfigDocument } from "../../../domain/configuration/config-docume
 import type {
   DescribeFilesInput,
   FindDescriberGapsInput,
-} from "../../../domain/describing/describe-files.value-object.js";
+} from "../../../domain/describing/describer.port.js";
 import type { DescribingSettings } from "../../../domain/describing/describing-settings.value-object.js";
 import type { LocatedDescriber } from "../../../domain/describing/located-describer.value-object.js";
 import type {
@@ -15,28 +15,24 @@ import type { ScanRequest } from "../../../domain/run/scan-request.value-object.
 import type { ScanSink } from "../../../domain/run/scan-sink.port.js";
 import type { DetectLanguagesInput } from "../../../domain/scanning/detected-languages.value-object.js";
 import type {
-  ExtractOutcome,
-  ExtractScansInput,
-} from "../../../domain/scanning/extraction-request.value-object.js";
-import type {
   ExtractCall,
+  ExtractOutcome,
   ExtractResult,
+  ExtractScansInput,
   ScannerDiscovery,
   ScannerSetup,
 } from "../../../domain/scanning/scanners.port.js";
 import type { Gap } from "../../../domain/sensing/gap.value-object.js";
+import type { SensorPlan } from "../../../domain/sensing/sensor-planner.domain-service.js";
+import type { SensorSelection } from "../../../domain/sensing/sensor-selector.domain-service.js";
 import type {
   CommitGapsInput,
   ProgramGapsInput,
   ReadinessInput,
-} from "../../../domain/sensing/sensor-gaps.value-object.js";
-import type {
-  SensorPlan,
+  RunSensorsInput,
   SensorPlanInput,
-  SensorSelection,
   SensorSelectionInput,
-} from "../../../domain/sensing/sensor-plan.value-object.js";
-import type { RunSensorsInput } from "../../../domain/sensing/sensor-run.value-object.js";
+} from "../../../domain/sensing/sensors.port.js";
 import type { Clock } from "../../../domain/shared/clock.port.js";
 import type { Git } from "../../../domain/shared/git.port.js";
 import type { ProcessControl } from "../../../domain/shared/process.port.js";

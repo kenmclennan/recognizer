@@ -1,5 +1,5 @@
 import type { StructureSettings } from "../structure-settings.js";
-import type { SensorFindingsHeader } from "./sensor-findings.value-object.js";
+import type { SensorFindingsHeader } from "./recorded-run.value-object.js";
 
 export class MeasuredMetrics {
   constructor(private readonly document: SensorFindingsHeader) {}

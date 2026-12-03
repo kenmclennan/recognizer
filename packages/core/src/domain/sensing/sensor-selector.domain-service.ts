@@ -1,17 +1,28 @@
 import type { ConfigDocument } from "../configuration/config-document.entity.js";
+import type { InstalledRead } from "../plugins/installed-sensors.value-object.js";
 import {
   InstalledSensors,
   type RegisteredRead,
   type SensorInEffect,
 } from "../plugins/installed-sensors.value-object.js";
 import { SensorCommand } from "../plugins/sensor-command.value-object.js";
+import type { PluginLimits } from "../shared/process.port.js";
+import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
 import {
   type RegisteredSensor,
   SensorChoice,
 } from "./sensor-choice.specification.js";
-import type { SensorSelection } from "./sensor-plan.value-object.js";
-import type { SensorRequest } from "./sensor-request.value-object.js";
 import type { SensorProgram } from "./sensors.port.js";
+
+export interface SensorSelection {
+  readonly selected: SensorProgram[];
+  readonly installed: InstalledRead;
+}
+
+export interface SensorRequest {
+  readonly name: string;
+  readonly suites?: readonly string[];
+}
 
 export class SensorSelector {
   registered(

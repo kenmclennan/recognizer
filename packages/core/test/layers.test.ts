@@ -564,7 +564,7 @@ describe("core layers", () => {
     for (const file of [
       "run/scan-plan.value-object.ts",
       "run/scan-status.value-object.ts",
-      "sensing/sensor-request.value-object.ts",
+      "sensing/sensor-selector.domain-service.ts",
       "run/scan-outcome.value-object.ts",
       "run/scan-request.value-object.ts",
       "run/plan-request.value-object.ts",

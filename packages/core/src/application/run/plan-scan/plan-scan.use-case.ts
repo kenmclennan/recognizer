@@ -7,7 +7,7 @@ import { DESCRIBE_KEY } from "../../../domain/run/result-state.value-object.js";
 import type { SensorRow } from "../../../domain/run/scan-plan.value-object.js";
 import type { LiveRowFacts } from "../../../domain/run/settled-missed-modules.value-object.js";
 import { SettledMissedModules } from "../../../domain/run/settled-missed-modules.value-object.js";
-import type { MissedModules } from "../../../domain/sensing/missed-modules.value-object.js";
+import type { MissedModules } from "../../../domain/sensing/missed-modules-search.value-object.js";
 import type { PlanScan } from "./plan-scan.port.js";
 
 export interface PlanPhases {

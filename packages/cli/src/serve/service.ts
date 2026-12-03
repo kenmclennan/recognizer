@@ -106,7 +106,6 @@ import {
 import { changeTicks } from "./ticks-ops.js";
 import { viewDrawn, viewStalenessOp } from "./view-change-ops.js";
 import {
-  ACTIVE_POLL_MS,
   DEFAULT_POLLS,
   newWatchState,
   type Polls,
@@ -972,7 +971,10 @@ export class Service {
   backstopsSettled(): Promise<void> {
     let cancel: (() => void) | undefined;
     const bound = new Promise<void>((resolve) => {
-      cancel = this.shared.after(this.backstopMs + ACTIVE_POLL_MS, resolve);
+      cancel = this.shared.after(
+        this.backstopMs + ScanRun.ACTIVE_POLL_MS,
+        resolve,
+      );
     });
 
     return Promise.race([this.backstops.settled(), bound]).finally(() => {

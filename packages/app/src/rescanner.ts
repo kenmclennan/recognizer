@@ -8,14 +8,10 @@ import {
   RunChanges,
   type RunningWork,
   type RunView,
+  ScanRun,
   TickSelection,
 } from "@recognizer/core";
-import {
-  IDLE_POLL_MS,
-  IdlePhases,
-  type ScanRunRecord,
-  type ScanTicks,
-} from "recognizer";
+import { IdlePhases, type ScanRunRecord, type ScanTicks } from "recognizer";
 import type { ScanOrigin } from "./footer-scan";
 import { loadedUnchanged, sameStructure } from "./loaded-unchanged";
 import type { MessageAction, MessageInput } from "./message-tray";
@@ -1230,7 +1226,7 @@ export function createRescanner<Carried>(
       };
 
       runViewWaiters.push(check);
-      ports.wait(IDLE_POLL_MS).then(finish, finish);
+      ports.wait(ScanRun.IDLE_POLL_MS).then(finish, finish);
     });
   }
 

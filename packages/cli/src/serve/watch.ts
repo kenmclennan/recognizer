@@ -1,9 +1,7 @@
-import { ACTIVE_POLL_MS, IDLE_POLL_MS, ScanRun } from "@recognizer/core";
+import { ScanRun } from "@recognizer/core";
 import { ActiveRunAdapter } from "../adapters/filesystem/active-run-adapter.js";
 import type { Io } from "../cli.js";
 import type { ScanRunRecord } from "../scan-marker.js";
-
-export { ACTIVE_POLL_MS, IDLE_POLL_MS };
 
 export type WatchItem = { run: ScanRunRecord | null } | { line: string };
 
@@ -23,8 +21,8 @@ export interface Polls {
 }
 
 export const DEFAULT_POLLS: Polls = {
-  activeMs: ACTIVE_POLL_MS,
-  idleMs: IDLE_POLL_MS,
+  activeMs: ScanRun.ACTIVE_POLL_MS,
+  idleMs: ScanRun.IDLE_POLL_MS,
 };
 
 export function pollInterval(

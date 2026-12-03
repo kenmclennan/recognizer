@@ -1,16 +1,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { ScanRun } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { parseStart } from "../src/serve/start-request.js";
-import {
-  ACTIVE_POLL_MS,
-  IDLE_POLL_MS,
-  newWatchState,
-  pollInterval,
-  watchTick,
-} from "../src/serve/watch.js";
+import { newWatchState, pollInterval, watchTick } from "../src/serve/watch.js";
 import { parseRequest } from "../src/serve/wire.js";
 import { REPO } from "./helpers.js";
 import {
@@ -151,16 +146,16 @@ describe("recognizer serve: the watch", () => {
   it("a_watch_poll_runs_every_quarter_second_while_a_scan_is_active_and_every_second_otherwise", () => {
     const state = newWatchState();
 
-    expect(pollInterval(state)).toBe(IDLE_POLL_MS);
+    expect(pollInterval(state)).toBe(ScanRun.IDLE_POLL_MS);
 
     const io = new FakeIo();
     const repository = running(io);
 
     watchTick(io, repository, state);
 
-    expect(pollInterval(state)).toBe(ACTIVE_POLL_MS);
-    expect(ACTIVE_POLL_MS).toBe(250);
-    expect(IDLE_POLL_MS).toBe(1000);
+    expect(pollInterval(state)).toBe(ScanRun.ACTIVE_POLL_MS);
+    expect(ScanRun.ACTIVE_POLL_MS).toBe(250);
+    expect(ScanRun.IDLE_POLL_MS).toBe(1000);
   });
 
   it("a_watch_replays_a_new_run_id_from_the_start", () => {
@@ -882,7 +877,7 @@ describe("recognizer serve: the watch, in process", () => {
     const before = root.lines.length;
 
     plantMarkerIn(root.io.files, repository, { pid: root.io.pid() });
-    await root.advance(IDLE_POLL_MS * 2);
+    await root.advance(ScanRun.IDLE_POLL_MS * 2);
 
     expect(root.lines.length).toBe(before);
 

@@ -1,14 +1,16 @@
 import type { FindingsRepository } from "../../../domain/analysis/findings.repository.js";
 import type { SensorRow } from "../../../domain/run/scan-plan.value-object.js";
-import type { MissedModules } from "../../../domain/sensing/missed-modules.value-object.js";
+import type { MissedModules } from "../../../domain/sensing/missed-modules-search.value-object.js";
 import {
   MissedModulesSearch,
   type MissedSensor,
 } from "../../../domain/sensing/missed-modules-search.value-object.js";
-import type { SensorGapsFound } from "../../../domain/sensing/sensor-gaps.value-object.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type { StructureRepository } from "../../../domain/structure-repository.js";
-import type { FindMissedModules } from "./find-missed-modules.port.js";
+import type {
+  FindMissedModules,
+  SensorGapsFound,
+} from "./find-missed-modules.port.js";
 
 export interface FindMissedModulesPorts {
   structure: Pick<StructureRepository, "read">;

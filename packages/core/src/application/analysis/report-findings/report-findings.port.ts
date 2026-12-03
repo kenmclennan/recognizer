@@ -1,5 +1,5 @@
 import type { Repository } from "../../../domain/repository.js";
-import type { SensorFindings } from "../../../domain/sensing/sensor-findings.value-object.js";
+import type { SensorFindings } from "../../../domain/sensing/recorded-run.value-object.js";
 
 export interface ReportRequest {
   root: string;

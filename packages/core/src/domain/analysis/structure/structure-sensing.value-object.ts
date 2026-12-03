@@ -2,7 +2,7 @@ import { ViolationId } from "../../history/violation-id.value-object.js";
 import { principleOf } from "../../principles.js";
 import type { Repository } from "../../repository.js";
 import { MeasuredFiles } from "../../sensing/measured-files.value-object.js";
-import type { SensorFindings } from "../../sensing/sensor-findings.value-object.js";
+import type { SensorFindings } from "../../sensing/recorded-run.value-object.js";
 import type { PluginName } from "../../shared/plugin-name.value-object.js";
 import {
   STRUCTURE_SENSOR_VERSION,

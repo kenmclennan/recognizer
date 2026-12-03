@@ -1,4 +1,4 @@
-import { IDLE_POLL_MS } from "recognizer";
+import { ScanRun } from "@recognizer/core";
 import { describe, expect, it, vi } from "vitest";
 import { scaledTimeout } from "../../../../tools/scripts/pool-scale.mjs";
 import {
@@ -517,7 +517,7 @@ describe("createRescanner", () => {
         "alpha failed: no coverage",
         "Scan failed - alpha: no coverage",
       ]);
-      expect(root.waits.requested()).toEqual([IDLE_POLL_MS]);
+      expect(root.waits.requested()).toEqual([ScanRun.IDLE_POLL_MS]);
     });
 
     it("posts the end message once and the sensor line after it when the run view never arrives", async () => {
@@ -529,7 +529,7 @@ describe("createRescanner", () => {
         endTexts(root).length > 0 ? true : undefined,
       );
 
-      expect(root.waits.requested()).toEqual([IDLE_POLL_MS]);
+      expect(root.waits.requested()).toEqual([ScanRun.IDLE_POLL_MS]);
       expect(endTexts(root)).toEqual(["Scan failed - alpha: no coverage"]);
 
       held.release();

@@ -1,7 +1,7 @@
 import type {
   SensorFindings,
   UnknownFiles,
-} from "../../sensing/sensor-findings.value-object.js";
+} from "../../sensing/recorded-run.value-object.js";
 import {
   STRUCTURE_SENSOR_VERSION,
   type StructureSettings,

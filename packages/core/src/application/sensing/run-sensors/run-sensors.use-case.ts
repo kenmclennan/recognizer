@@ -1,4 +1,4 @@
-import type { RunSensorsInput } from "../../../domain/sensing/sensor-run.value-object.js";
+import type { RunSensorsInput } from "../../../domain/sensing/sensors.port.js";
 import type { SensorRunService } from "../services/sensor-run.service.js";
 import type { RunSensors } from "./run-sensors.port.js";
 

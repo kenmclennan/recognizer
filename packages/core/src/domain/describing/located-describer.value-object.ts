@@ -1,6 +1,5 @@
 import type { ManifestRead } from "../plugins/plugin-manifest.value-object.js";
 import { DescriberRef } from "./describer-ref.value-object.js";
-import { DESCRIBER_RUN_WORDS } from "./describer-run-words.value-object.js";
 
 export class LocatedDescriber {
   constructor(
@@ -30,7 +29,7 @@ export class LocatedDescriber {
 
     return new LocatedDescriber(
       new DescriberRef(
-        [...command, ...DESCRIBER_RUN_WORDS],
+        [...command, ...DescriberRef.RUN_WORDS],
         manifest.manifest.prompt_version,
       ),
       undefined,

@@ -2,16 +2,14 @@ import type { Extraction } from "../../../domain/extraction.js";
 import { ScannerClaims } from "../../../domain/plugins/scanner-claims.value-object.js";
 import type { CachedScan } from "../../../domain/scanning/cached-scan.value-object.js";
 import { ExtractedScans } from "../../../domain/scanning/extracted-scans.value-object.js";
-import type {
-  ExtractOutcome,
-  ExtractScansInput,
-} from "../../../domain/scanning/extraction-request.value-object.js";
 import { ExtractionRule } from "../../../domain/scanning/extraction-rule.specification.js";
 import { ScannerProtocol } from "../../../domain/scanning/scanner-protocol.value-object.js";
 import { ScannerRefusal } from "../../../domain/scanning/scanner-refusal.value-object.js";
 import type {
   ExtractCall,
+  ExtractOutcome,
   ExtractResult,
+  ExtractScansInput,
   ScannerQueries,
 } from "../../../domain/scanning/scanners.port.js";
 import type { StructureRepository } from "../../../domain/structure-repository.js";

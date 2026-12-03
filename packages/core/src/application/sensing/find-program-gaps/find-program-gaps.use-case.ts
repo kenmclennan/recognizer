@@ -2,8 +2,10 @@ import {
   type Gap,
   InstallAdvice,
 } from "../../../domain/sensing/gap.value-object.js";
-import type { ProgramGapsInput } from "../../../domain/sensing/sensor-gaps.value-object.js";
-import type { Sensors } from "../../../domain/sensing/sensors.port.js";
+import type {
+  ProgramGapsInput,
+  Sensors,
+} from "../../../domain/sensing/sensors.port.js";
 import type { FindProgramGaps } from "./find-program-gaps.port.js";
 
 export class FindProgramGapsUseCase implements FindProgramGaps {

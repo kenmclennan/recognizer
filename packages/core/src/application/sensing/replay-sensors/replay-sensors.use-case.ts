@@ -8,7 +8,7 @@ import type { ScanStaging } from "../../../domain/sensing/scan-staging.port.js";
 import type { SensorCatalog } from "../../../domain/sensing/sensor-catalog.port.js";
 import type { SensorFindingsFiles } from "../../../domain/sensing/sensor-findings-files.port.js";
 import { SensorPlanner } from "../../../domain/sensing/sensor-planner.domain-service.js";
-import type { SensorResults } from "../../../domain/sensing/sensor-results.value-object.js";
+import type { SensorResults } from "../../../domain/sensing/sensor-results-tally.domain-service.js";
 import { SensorResultsTally } from "../../../domain/sensing/sensor-results-tally.domain-service.js";
 import { SensorSelector } from "../../../domain/sensing/sensor-selector.domain-service.js";
 import type {

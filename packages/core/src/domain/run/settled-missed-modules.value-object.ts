@@ -1,4 +1,4 @@
-import type { MissedModules } from "../sensing/missed-modules.value-object.js";
+import type { MissedModules } from "../sensing/missed-modules-search.value-object.js";
 import type { SensorRowState } from "../sensing/sensor-row-state.value-object.js";
 import type { PluginOutcome } from "./plugin-outcome.value-object.js";
 import type { RunView } from "./run.entity.js";
