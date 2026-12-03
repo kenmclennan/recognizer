@@ -366,30 +366,28 @@ export function createRescanner<Carried>(
     return settling;
   }
 
+  async function readCached(): Promise<
+    { scanned: Loaded } | { unreadable: string }
+  > {
+    try {
+      return { scanned: ports.load(await ports.port.readCache()) };
+    } catch (error) {
+      return { unreadable: String(error) };
+    }
+  }
+
+  function blockSettle(reason: string) {
+    if (settleBlockedRunId === null || settleBlockedRunId !== begunRunId) {
+      settleBlockedRunId = begunRunId;
+      ports.blocked(reason);
+    }
+  }
+
   async function settleOnce(): Promise<boolean> {
     try {
-      if (adoptedThisScan) {
-        return true;
-      }
-
-      const scanned = ports.load(await ports.port.readCache());
-
-      if (
-        keepStructure &&
-        ports.hasExplorer() &&
-        (scanned.scans.length === 0 || sameStructure(applied, scanned))
-      ) {
-        return false;
-      }
-
-      await claimAdoption(scanned);
-
-      return true;
+      return await settleOnCache();
     } catch (error) {
-      if (settleBlockedRunId === null || settleBlockedRunId !== begunRunId) {
-        settleBlockedRunId = begunRunId;
-        ports.blocked(String(error));
-      }
+      blockSettle(String(error));
 
       return false;
     } finally {
@@ -397,22 +395,64 @@ export function createRescanner<Carried>(
     }
   }
 
+  async function settleOnCache(): Promise<boolean> {
+    if (adoptedThisScan) {
+      return true;
+    }
+
+    const cached = await readCached();
+
+    if ("unreadable" in cached) {
+      blockSettle(cached.unreadable);
+
+      return false;
+    }
+
+    const { scanned } = cached;
+
+    if (
+      keepStructure &&
+      ports.hasExplorer() &&
+      (scanned.scans.length === 0 || sameStructure(applied, scanned))
+    ) {
+      return false;
+    }
+
+    await claimAdoption(scanned);
+
+    return true;
+  }
+
   async function openFromCache(): Promise<boolean> {
     if (ports.hasExplorer() || adoptedThisScan) {
       return false;
     }
 
+    const cached = await readCached();
+
+    if ("unreadable" in cached) {
+      ports.post({
+        kind: "error",
+        text: `The last scan could not be read: ${cached.unreadable}`,
+      });
+
+      return false;
+    }
+
+    if (cached.scanned.scans.length === 0) {
+      return false;
+    }
+
     try {
-      const cached = ports.load(await ports.port.readCache());
-
-      if (cached.scans.length === 0) {
-        return false;
-      }
-
-      await claimAdoption(cached);
+      await claimAdoption(cached.scanned);
 
       return true;
-    } catch {
+    } catch (error) {
+      ports.post({
+        kind: "error",
+        text: `The last scan could not be opened: ${String(error)}`,
+      });
+
       return false;
     }
   }
