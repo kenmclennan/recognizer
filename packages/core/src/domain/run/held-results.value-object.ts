@@ -1,4 +1,4 @@
-import { buildFreshness } from "../freshness.js";
+import { Freshness } from "../analysis/freshness.value-object.js";
 import type { Repository } from "../repository.js";
 import { FreshnessScope } from "../sensing/sensor-freshness.value-object.js";
 import { ResultFreshness } from "./result-freshness.value-object.js";
@@ -52,7 +52,7 @@ export class HeldResults {
     const known = FreshnessScope.of(
       [...hashes.keys()],
       structure,
-      buildFreshness(
+      new Freshness(
         structure,
         currentTests ?? held?.result.testsDigest ?? null,
       ),

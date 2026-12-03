@@ -4,6 +4,7 @@ import {
   DEFAULT_STRUCTURE_SETTINGS,
   type PolicyRule,
   type Repository,
+  type RepositoryRoot,
   type Say,
   type StructureSettings,
 } from "../../src/index.js";
@@ -18,7 +19,7 @@ export class FakeAnalysis implements Analysis {
   }
 
   reportPolicyProblems(
-    _root: string,
+    _root: RepositoryRoot,
     _repository: Repository,
     _rules: readonly PolicyRule[] | null,
     _say: Say,

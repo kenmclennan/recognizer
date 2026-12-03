@@ -1,5 +1,4 @@
 import {
-  loadResults,
   type Repository,
   type SensorResults,
   SensorResultsWiring,
@@ -18,20 +17,20 @@ export function loadFindings(
   root: string,
   repository: Repository,
 ): SensorResults {
-  return loadResults(
-    {
-      results: new SensorResultsWiring({
-        catalog: new SensorCatalogAdapter(io),
-        findings: new FindingsAdapter(io),
-        source: new SourceFilesAdapter(io),
-        repositoryFiles: new RepositoryFilesAdapter(io),
-        digest: new DigestAdapter(),
-        testReports: new TestReportsAdapter(io),
-        languages: installedLanguages(io),
-      }).reader(),
-    },
-    (stream, text) => (stream === "stdout" ? io.stdout(text) : io.stderr(text)),
-    root,
-    repository,
-  );
+  return new SensorResultsWiring({
+    catalog: new SensorCatalogAdapter(io),
+    findings: new FindingsAdapter(io),
+    source: new SourceFilesAdapter(io),
+    repositoryFiles: new RepositoryFilesAdapter(io),
+    digest: new DigestAdapter(),
+    testReports: new TestReportsAdapter(io),
+    languages: installedLanguages(io),
+  })
+    .reader()
+    .read(
+      (stream, text) =>
+        stream === "stdout" ? io.stdout(text) : io.stderr(text),
+      root,
+      repository,
+    );
 }

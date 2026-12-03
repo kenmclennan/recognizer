@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { currentTestsHash, freshnessFor, Repository } from "@recognizer/core";
+import { Repository, RepositoryRoot, TestsDigest } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
 import { type Io, nodeIo } from "../../src/cli.js";
@@ -68,10 +68,13 @@ function repository(): string {
   return root;
 }
 
-describe("currentTestsHash", () => {
+describe("TestsDigest.current", () => {
   it("reproduces the worked example digest", () => {
     expect(
-      currentTestsHash(stubbed().ports, repository(), Repository.empty),
+      new TestsDigest(stubbed().ports).current(
+        RepositoryRoot.of(repository()),
+        Repository.empty,
+      ),
     ).toBe(WORKED);
   });
 
@@ -84,9 +87,12 @@ describe("currentTestsHash", () => {
     cpSync(FIXTURE, root, { recursive: true });
     execFileSync("git", ["-C", root, "init", "-q"]);
 
-    expect(currentTestsHash(stubbed(rust).ports, root, Repository.empty)).toBe(
-      EXPECTED.digest,
-    );
+    expect(
+      new TestsDigest(stubbed(rust).ports).current(
+        RepositoryRoot.of(root),
+        Repository.empty,
+      ),
+    ).toBe(EXPECTED.digest);
   });
 
   it("changes when a test file is edited", () => {
@@ -94,9 +100,12 @@ describe("currentTestsHash", () => {
 
     writeFileSync(join(root, "tests/a.py"), "changed");
 
-    expect(currentTestsHash(stubbed().ports, root, Repository.empty)).not.toBe(
-      WORKED,
-    );
+    expect(
+      new TestsDigest(stubbed().ports).current(
+        RepositoryRoot.of(root),
+        Repository.empty,
+      ),
+    ).not.toBe(WORKED);
   });
 
   it("orders paths by UTF-8 bytes, as the sensors and the app do", () => {
@@ -112,16 +121,20 @@ describe("currentTestsHash", () => {
 
     execFileSync("git", ["-C", root, "init", "-q"]);
 
-    expect(currentTestsHash(stubbed().ports, root, Repository.empty)).toBe(
-      "9ca05192c8d29e058594e8b9e90288c94ad179315ab6b649529d9d09c4623d06",
-    );
+    expect(
+      new TestsDigest(stubbed().ports).current(
+        RepositoryRoot.of(root),
+        Repository.empty,
+      ),
+    ).toBe("9ca05192c8d29e058594e8b9e90288c94ad179315ab6b649529d9d09c4623d06");
   });
 
   it("is null when the folder cannot be listed at all", () => {
     expect(
-      currentTestsHash(
-        stubbed().ports,
-        join(makeTempDir("recognizer-tests-hash-"), "missing"),
+      new TestsDigest(stubbed().ports).current(
+        RepositoryRoot.of(
+          join(makeTempDir("recognizer-tests-hash-"), "missing"),
+        ),
         Repository.empty,
       ),
     ).toBeNull();

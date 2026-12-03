@@ -7,6 +7,8 @@ import {
   LONG_FUNCTION,
   linesDuplicated,
   orderDuplication,
+  PluginName,
+  RepositoryRoot,
   senseStructure as structureSensor,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
@@ -203,7 +205,10 @@ describe("loadFindings with a stored structure document", () => {
   const scan = JSON.parse(
     readFileSync(join(REPO, "fixtures/check/scan.json"), "utf8"),
   );
-  const stored = new FakeFindingsRepository().findingsPath(ROOT, "structure");
+  const stored = new FakeFindingsRepository().findingsPath(
+    RepositoryRoot.of(ROOT),
+    PluginName.of("structure"),
+  ).value;
 
   it("loadFindings reads only: nothing stored gives no document, a not measured line and no write", () => {
     const fake = fakeIo({ commit: COMMIT });

@@ -1,7 +1,7 @@
+import type { FindingAcceptance } from "../analysis/sensor-result.value-object.js";
 import type { Finding } from "../finding.js";
 import { importText } from "../finding-text.js";
 import { InvalidRequest } from "../invalid-request.js";
-import type { FindingAcceptance } from "../sensor-result.js";
 import type { Violation } from "../violation.js";
 import type {
   BaselineEntry,

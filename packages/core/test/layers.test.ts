@@ -273,11 +273,9 @@ describe("core layers", () => {
   });
 
   it("ports sit in the subdomain the design names", () => {
-    const named = [
-      "analysis/ports/analysis.ts",
-      "analysis/ports/published-languages.ts",
-    ];
     const domainNamed = [
+      "analysis/analysis.port.ts",
+      "analysis/published-languages.port.ts",
       "run/scan.port.ts",
       "configuration/setup-files.port.ts",
       "configuration/survey-plugins.port.ts",
@@ -291,10 +289,6 @@ describe("core layers", () => {
 
     for (const folder of [...SUBDOMAINS, "services"]) {
       expect(existsSync(join(application, folder))).toBe(true);
-    }
-
-    for (const port of named) {
-      expect(existsSync(join(application, port)), port).toBe(true);
     }
 
     expect(existsSync(join(domain, "scanning/scanners.port.ts"))).toBe(true);
@@ -408,8 +402,8 @@ describe("core layers", () => {
     ).toBe(false);
     expect(
       baselinedUseCaseImport(
-        "analysis/report-findings.ts",
-        "./sensors-in-effect.js",
+        "analysis/sense-structure.ts",
+        "./orphan-findings.js",
       ),
     ).toBe(true);
     expect(

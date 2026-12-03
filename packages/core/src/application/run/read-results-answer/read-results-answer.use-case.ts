@@ -1,9 +1,13 @@
-import type { Finding } from "../../../domain/finding.js";
-import type { FindingsRepository } from "../../../domain/findings-repository.js";
+import type { FindingsRepository } from "../../../domain/analysis/findings.repository.js";
 import {
-  buildFreshness,
   type DocumentFreshness,
-} from "../../../domain/freshness.js";
+  Freshness,
+} from "../../../domain/analysis/freshness.value-object.js";
+import {
+  type FindingAcceptance,
+  SensorResult,
+} from "../../../domain/analysis/sensor-result.value-object.js";
+import type { Finding } from "../../../domain/finding.js";
 import { Baseline } from "../../../domain/history/baseline.entity.js";
 import type { BaselineRepository } from "../../../domain/history/baseline.repository.js";
 import {
@@ -33,10 +37,6 @@ import {
   SuiteStandings,
 } from "../../../domain/sensing/suite-standing.value-object.js";
 import type { SensorFindingsHeader } from "../../../domain/sensor-findings.js";
-import {
-  type FindingAcceptance,
-  SensorResult,
-} from "../../../domain/sensor-result.js";
 import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type {
   PluginResults,
@@ -102,7 +102,7 @@ export class ReadResultsAnswerUseCase implements ReadResultsAnswer {
       accepted = Baseline.accepting(new Set());
     }
 
-    for (const one of this.ports.findings.readAll(root)) {
+    for (const one of this.ports.findings.readAll(RepositoryRoot.of(root))) {
       const held = entry(one.name);
 
       if (one.status === "invalid") {
@@ -121,7 +121,7 @@ export class ReadResultsAnswerUseCase implements ReadResultsAnswer {
           narrowedByPolicy.includes(one.name),
         );
 
-        const judge = buildFreshness(structure, tests);
+        const judge = new Freshness(structure, tests);
         const split = result.split(judge);
 
         held.shown = split.shown;
@@ -131,7 +131,9 @@ export class ReadResultsAnswerUseCase implements ReadResultsAnswer {
       }
     }
 
-    for (const one of this.ports.findings.readOverlays(root)) {
+    for (const one of this.ports.findings.readOverlays(
+      RepositoryRoot.of(root),
+    )) {
       const held = entry(one.name);
 
       if (one.status === "read") {

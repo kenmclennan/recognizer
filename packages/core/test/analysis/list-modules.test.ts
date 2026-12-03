@@ -4,7 +4,7 @@ import {
   File,
   type FileKind,
   type FindingNote,
-  listModules,
+  ListModulesUseCase,
   type ModuleQuery,
   Repository,
 } from "../../src/index.js";
@@ -71,7 +71,7 @@ function ids(rows: { id: string }[]) {
 
 describe("listModules", () => {
   it("lists every module in id order with the total", () => {
-    const listing = listModules(world(), findings, query());
+    const listing = new ListModulesUseCase().list(world(), findings, query());
 
     expect(listing.total).toBe(3);
     expect(listing.rows).toEqual([
@@ -87,14 +87,18 @@ describe("listModules", () => {
     ["app//", ["app/a.py", "app/b.py"]],
     ["ap", []],
   ])("filters by folder %s and keeps the total", (folder, expected) => {
-    const listing = listModules(world(), findings, query({ folder }));
+    const listing = new ListModulesUseCase().list(
+      world(),
+      findings,
+      query({ folder }),
+    );
 
     expect(ids(listing.rows)).toEqual(expected);
     expect(listing.total).toBe(3);
   });
 
   it("keeps only modules with findings", () => {
-    const listing = listModules(
+    const listing = new ListModulesUseCase().list(
       world(),
       findings,
       query({ withFindings: true }),
@@ -105,7 +109,9 @@ describe("listModules", () => {
 
   it("filters by bounds, inclusive of the bound", () => {
     const run = (overrides: Partial<ModuleQuery>) =>
-      ids(listModules(world(), findings, query(overrides)).rows);
+      ids(
+        new ListModulesUseCase().list(world(), findings, query(overrides)).rows,
+      );
 
     expect(run({ minUses: 1 })).toEqual(["app/a.py", "app/b.py"]);
     expect(run({ minUsedBy: 1 })).toEqual(["app/b.py", "lib/c.py"]);
@@ -123,7 +129,9 @@ describe("listModules", () => {
       ["a.py", [note()]],
     ]);
     const run = (sort: ModuleQuery["sort"]) =>
-      ids(listModules(repository, tied, query({ sort })).rows);
+      ids(
+        new ListModulesUseCase().list(repository, tied, query({ sort })).rows,
+      );
 
     expect(run("uses")).toEqual(["m.py", "z.py", "a.py", "t.py"]);
     expect(run("used-by")).toEqual(["t.py", "a.py", "m.py", "z.py"]);
@@ -135,15 +143,16 @@ describe("listModules", () => {
       files: [fileOf("a.py"), fileOf("B.py")],
     });
 
-    expect(ids(listModules(repository, new Map(), query()).rows)).toEqual([
-      "B.py",
-      "a.py",
-    ]);
+    expect(
+      ids(new ListModulesUseCase().list(repository, new Map(), query()).rows),
+    ).toEqual(["B.py", "a.py"]);
   });
 
   it("reverses after sorting and limits after reversing", () => {
     const run = (overrides: Partial<ModuleQuery>) =>
-      ids(listModules(world(), findings, query(overrides)).rows);
+      ids(
+        new ListModulesUseCase().list(world(), findings, query(overrides)).rows,
+      );
 
     expect(run({ reverse: true })).toEqual([
       "lib/c.py",
@@ -159,7 +168,11 @@ describe("listModules", () => {
     const repository = Repository.of({
       files: [fileOf("a.py"), fileOf("b.proto", "interface", "protobuf")],
     });
-    const rows = listModules(repository, new Map(), query()).rows;
+    const rows = new ListModulesUseCase().list(
+      repository,
+      new Map(),
+      query(),
+    ).rows;
 
     expect(rows.map((row) => row.kind)).toEqual(["source", "interface"]);
   });
@@ -170,8 +183,8 @@ describe("listModules", () => {
     });
 
     expect(repository.filesAt("x.py")).toHaveLength(2);
-    expect(ids(listModules(repository, new Map(), query()).rows)).toEqual([
-      "x.py",
-    ]);
+    expect(
+      ids(new ListModulesUseCase().list(repository, new Map(), query()).rows),
+    ).toEqual(["x.py"]);
   });
 });

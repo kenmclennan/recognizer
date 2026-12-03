@@ -52,7 +52,7 @@ export async function measure(
     {
       findings: {
         readUnitCache: () => ({ cache: {}, problem: null }),
-        writeUnitCache: () => null,
+        writeUnitCache: () => ({ problem: null }),
       },
       source: new SourceFilesAdapter(nodeIo()),
       digest: new DigestAdapter(),

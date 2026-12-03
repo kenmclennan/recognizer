@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   Finding,
-  gatherFindingsFiles,
+  FindingsFileReading,
+  PluginName,
+  RepositoryRoot,
   type SensorFindings,
+  STRUCTURE_SENSOR_NAME,
+  TestsDigest,
 } from "../../src/index.js";
 import { createFakes } from "../fakes/container.js";
 import { breaching, ROOT } from "./analysis-world.js";
@@ -10,16 +14,27 @@ import { breaching, ROOT } from "./analysis-world.js";
 function world() {
   const fakes = createFakes();
   const said: string[] = [];
-  const gather = (scope: { skip: string[]; allowed: string[] }) =>
-    gatherFindingsFiles(
-      fakes,
-      (_stream, text) => {
-        said.push(text);
-      },
-      ROOT,
-      breaching("abc"),
+  const gather = (scope: { skip: string[]; allowed: string[] }) => {
+    const reading = new FindingsFileReading(
+      PluginName.of(STRUCTURE_SENSOR_NAME),
+      new TestsDigest(fakes).freshnessFor(
+        RepositoryRoot.of(ROOT),
+        breaching("abc"),
+      ),
       scope,
     );
+    const outcomes = reading.outcomes(fakes.findings.readAll());
+
+    for (const outcome of outcomes) {
+      const notice = reading.notice(outcome);
+
+      if (notice !== null) {
+        said.push(notice);
+      }
+    }
+
+    return outcomes;
+  };
 
   return { fakes, said, gather };
 }
@@ -58,7 +73,7 @@ function store(
   fakes.findings.stored.set(name, { name, status: "read", document });
 }
 
-describe("gatherFindingsFiles", () => {
+describe("FindingsFileReading.notice", () => {
   it("returns a current registered file as read and says nothing", () => {
     const { fakes, said, gather } = world();
 

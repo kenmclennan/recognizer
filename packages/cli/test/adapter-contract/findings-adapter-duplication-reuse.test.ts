@@ -5,6 +5,7 @@ import {
   type GrammarRule,
   measureDuplication,
   Repository,
+  RepositoryRoot,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { unitCachePath } from "../../src/adapters/filesystem/findings-adapter.js";
@@ -142,7 +143,9 @@ describe("reusing results for unchanged files", () => {
     );
 
     expect(
-      analysisPortsOf(setup.fake.io).findings.readUnitCache(ROOT).cache,
+      analysisPortsOf(setup.fake.io).findings.readUnitCache(
+        RepositoryRoot.of(ROOT),
+      ).cache,
     ).toEqual({});
 
     await measure(setup);
@@ -169,7 +172,9 @@ describe("reusing results for unchanged files", () => {
     );
 
     expect(
-      analysisPortsOf(setup.fake.io).findings.readUnitCache(ROOT).cache,
+      analysisPortsOf(setup.fake.io).findings.readUnitCache(
+        RepositoryRoot.of(ROOT),
+      ).cache,
     ).toEqual({});
 
     await measure(setup);

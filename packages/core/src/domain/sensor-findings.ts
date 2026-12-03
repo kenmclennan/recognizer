@@ -1,6 +1,10 @@
 import type { Diagnosis } from "./diagnosis.js";
 import type { Finding } from "./finding.js";
-import type { UnknownFiles } from "./unknown-files.js";
+
+export interface UnknownFiles {
+  readonly languages: readonly string[];
+  readonly files: readonly string[];
+}
 
 export type SuiteStatus = "ok" | "failed" | "partial" | "never";
 

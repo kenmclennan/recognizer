@@ -108,7 +108,7 @@ describe("measureStructure", () => {
         writeUnitCache: () => {
           calls.push("writeUnitCache");
 
-          return null;
+          return { problem: null };
         },
       },
       {

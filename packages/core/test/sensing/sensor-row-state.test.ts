@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildFreshness,
+  Freshness,
   FreshnessScope,
   type Measured,
   SensorRowFacts,
@@ -13,7 +13,7 @@ function scopeOver(hashes: Record<string, string>) {
   return FreshnessScope.of(
     Object.keys(hashes),
     repository,
-    buildFreshness(repository, null),
+    new Freshness(repository, null),
   );
 }
 

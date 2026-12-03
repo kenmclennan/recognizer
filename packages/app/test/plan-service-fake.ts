@@ -85,8 +85,8 @@ export function planReads(data: LoadedPlanData) {
       },
     },
     findings: {
-      measuredOf: (_root: string, sensor: string) =>
-        data.measured[sensor] ?? null,
+      measuredOf: (_root: unknown, sensor: { value: string }) =>
+        data.measured[sensor.value] ?? null,
       readAll: () =>
         Object.entries(data.documents).map(([name, lists]) => ({
           name,

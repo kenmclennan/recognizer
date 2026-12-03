@@ -1,12 +1,16 @@
 import type {
   AccumulatedDocument,
   AccumulatedOverlay,
+  CommitId,
   CommitResults,
   CompletedRun,
+  DocumentCommit,
   FindingsRepository,
   Measured,
   Overlay,
+  PluginName,
   ReportedFindings,
+  RepositoryRoot,
   RunScope,
   SensorFindings,
   SettleEnding,
@@ -15,8 +19,13 @@ import type {
   StructureOverlayInput,
   UnitCache,
   UnitCacheRead,
+  UnitCacheWrite,
 } from "../../src/index.js";
-import { checkpointReplaces, isCheckpoint } from "../../src/index.js";
+import {
+  checkpointReplaces,
+  FindingsFile,
+  isCheckpoint,
+} from "../../src/index.js";
 
 function overlayOf(
   findings: SensorFindings,
@@ -59,8 +68,8 @@ export class FakeFindingsRepository implements FindingsRepository {
     this.stamps.set(name, ms);
   }
 
-  modifiedMs(_root: string, sensor: string): number | null {
-    const held = this.stamps.get(sensor);
+  modifiedMs(_root: RepositoryRoot, sensor: PluginName): number | null {
+    const held = this.stamps.get(sensor.value);
 
     return held === undefined || held === null ? null : Math.floor(held);
   }
@@ -88,24 +97,30 @@ export class FakeFindingsRepository implements FindingsRepository {
     this.stored.set(name, { name, status: "invalid", reason });
   }
 
-  findingsPath(root: string, sensor: string, scope?: RunScope): string {
-    return scope?.kind === "commit"
-      ? `${root}/.recognizer/cache/commits/${scope.commit}/findings/${sensor}.json`
-      : `${root}/.recognizer/cache/findings/${sensor}.json`;
+  findingsPath(
+    root: RepositoryRoot,
+    sensor: PluginName,
+    scope?: RunScope,
+  ): FindingsFile {
+    return FindingsFile.of(
+      scope?.kind === "commit"
+        ? `${root.value}/.recognizer/cache/commits/${scope.commit}/findings/${sensor.value}.json`
+        : `${root.value}/.recognizer/cache/findings/${sensor.value}.json`,
+    );
   }
 
-  readDocument(_root: string, sensor: string): SensorFindings {
-    const held = this.stored.get(sensor);
+  readDocument(_root: RepositoryRoot, sensor: PluginName): SensorFindings {
+    const held = this.stored.get(sensor.value);
 
     if (held?.status !== "read") {
-      throw new Error(`no findings document for ${sensor}`);
+      throw new Error(`no findings document for ${sensor.value}`);
     }
 
     return held.document;
   }
 
-  measuredOf(root: string, sensor: string): Measured | null {
-    return this.measured.get(`${root}::${sensor}`) ?? null;
+  measuredOf(root: RepositoryRoot, sensor: PluginName): Measured | null {
+    return this.measured.get(`${root.value}::${sensor.value}`) ?? null;
   }
 
   discardAnalysis(): void {}
@@ -128,7 +143,7 @@ export class FakeFindingsRepository implements FindingsRepository {
     return held?.status === "read" ? held.document : null;
   }
 
-  save(_root: string, document: SensorFindings): void {
+  save(_root: RepositoryRoot, document: SensorFindings): void {
     this.saved.push(document);
     this.stored.set(document.sensor.name, {
       name: document.sensor.name,
@@ -137,23 +152,26 @@ export class FakeFindingsRepository implements FindingsRepository {
     });
   }
 
-  remove(_root: string, sensor: string): void {
-    this.removed.push(sensor);
-    this.stored.delete(sensor);
-    this.storedOverlays.delete(sensor);
+  remove(_root: RepositoryRoot, sensor: PluginName): void {
+    this.removed.push(sensor.value);
+    this.stored.delete(sensor.value);
+    this.storedOverlays.delete(sensor.value);
   }
 
   readUnitCache(): UnitCacheRead {
     return { cache: this.unitCache, problem: null };
   }
 
-  writeUnitCache(_root: string, cache: UnitCache): string | null {
+  writeUnitCache(_root: RepositoryRoot, cache: UnitCache): UnitCacheWrite {
     this.unitCache = cache;
 
-    return null;
+    return { problem: null };
   }
 
-  saveStructureOverlay(_root: string, input: StructureOverlayInput): void {
+  saveStructureOverlay(
+    _root: RepositoryRoot,
+    input: StructureOverlayInput,
+  ): void {
     this.overlays.push(input);
   }
 
@@ -163,7 +181,7 @@ export class FakeFindingsRepository implements FindingsRepository {
       commit: report.commit,
       modified: report.modified,
       settings: {},
-      reportedAt: report.reportedAt,
+      reportedAt: new Date(report.reportedAt).toISOString(),
       findings: [],
       inputs: report.inputs,
     };
@@ -191,7 +209,7 @@ export class FakeFindingsRepository implements FindingsRepository {
   }
 
   stage(
-    _root: string,
+    _root: RepositoryRoot,
     scope: RunScope,
     document: SensorFindings,
     overlay: AccumulatedOverlay | null,
@@ -203,11 +221,12 @@ export class FakeFindingsRepository implements FindingsRepository {
   }
 
   settle(
-    _root: string,
+    _root: RepositoryRoot,
     scope: RunScope,
-    name: string,
+    plugin: PluginName,
     ending: SettleEnding,
   ): "replaced" | "kept" {
+    const name = plugin.value;
     const key = `${scopeKey(scope)}::${name}`;
     const staged = this.staged.get(key);
 
@@ -259,11 +278,13 @@ export class FakeFindingsRepository implements FindingsRepository {
   }
 
   promote(
-    _root: string,
+    _root: RepositoryRoot,
     scope: RunScope,
-    name: string,
-    commit: string,
+    plugin: PluginName,
+    at: DocumentCommit,
   ): "promoted" | "discarded" | "absent" {
+    const name = plugin.value;
+    const commit = at.value;
     const key = `${scopeKey(scope)}::${name}`;
     const staged = this.staged.get(key);
 
@@ -318,11 +339,13 @@ export class FakeFindingsRepository implements FindingsRepository {
   }
 
   conclude(
-    _root: string,
+    _root: RepositoryRoot,
     scope: RunScope,
-    name: string,
-    commit: string,
+    plugin: PluginName,
+    at: DocumentCommit,
   ): CompletedRun {
+    const name = plugin.value;
+    const commit = at.value;
     const key = `${scopeKey(scope)}::${name}`;
     const staged = this.staged.get(key);
 
@@ -371,8 +394,8 @@ export class FakeFindingsRepository implements FindingsRepository {
       }));
   }
 
-  removeCommit(_root: string, commit: string): void {
-    this.commits.delete(commit);
+  removeCommit(_root: RepositoryRoot, commit: CommitId): void {
+    this.commits.delete(commit.value);
   }
 }
 

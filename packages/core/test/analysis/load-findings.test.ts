@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   Finding,
-  type LoadFindingsPorts,
-  loadFindings,
   measuredInputs,
   type SensorFindings,
   SensorResultsWiring,
@@ -13,18 +11,15 @@ import { breaching, ROOT } from "./analysis-world.js";
 function world() {
   const fakes = createFakes();
   const said: string[] = [];
-  const ports: LoadFindingsPorts = {
-    results: new SensorResultsWiring(fakes).reader(),
-  };
+  const reader = new SensorResultsWiring(fakes).reader();
   const load = (commit: string | null) =>
-    loadFindings(
-      ports,
+    reader.read(
       (_stream, text) => {
         said.push(text);
       },
       ROOT,
       breaching(commit),
-    );
+    ).documents;
 
   return { fakes, said, load };
 }
@@ -49,8 +44,8 @@ function held(name: string, commit: string | null): SensorFindings {
   };
 }
 
-describe("loadFindings", () => {
-  it("loadFindings reads stored documents and writes nothing", () => {
+describe("readSensorResults documents", () => {
+  it("reads stored documents and writes nothing", () => {
     const { fakes, said, load } = world();
 
     fakes.catalog.named.push("structure");

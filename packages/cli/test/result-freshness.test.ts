@@ -7,7 +7,7 @@ import {
   SensorResult,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { buildFreshness, moduleOf } from "../src/result-freshness.js";
+import { Freshness, MeasureKey } from "../src/result-freshness.js";
 import { repositoryFrom } from "./repository-from.js";
 
 const H0 = "0".repeat(64);
@@ -30,7 +30,7 @@ const KEYS = ["a.py::f", "b.py::g"];
 
 describe("the worked example", () => {
   it("counts 1 of 2 when b.py was edited", () => {
-    const freshness = buildFreshness(SCAN, T);
+    const freshness = new Freshness(SCAN, T);
     const measured = { inputs: { "a.py": H1, "b.py": H0 }, tests: T };
 
     expect(freshness.current(measured, "a.py")).toBe(true);
@@ -44,7 +44,7 @@ describe("the worked example", () => {
   it("counts 0 of 2 when every hash matches", () => {
     const measured = { inputs: { "a.py": H1, "b.py": H2 }, tests: T };
 
-    expect(buildFreshness(SCAN, T).counts(measured, KEYS)).toEqual({
+    expect(new Freshness(SCAN, T).counts(measured, KEYS)).toEqual({
       outOfDate: 0,
       total: 2,
     });
@@ -53,7 +53,7 @@ describe("the worked example", () => {
   it("counts 2 of 2 when both files were edited", () => {
     const measured = { inputs: { "a.py": H0, "b.py": H0 }, tests: T };
 
-    expect(buildFreshness(SCAN, T).counts(measured, KEYS)).toEqual({
+    expect(new Freshness(SCAN, T).counts(measured, KEYS)).toEqual({
       outOfDate: 2,
       total: 2,
     });
@@ -62,16 +62,16 @@ describe("the worked example", () => {
   it("counts 2 of 2 after a test edit though both file hashes match", () => {
     const measured = { inputs: { "a.py": H1, "b.py": H2 }, tests: T };
 
-    expect(buildFreshness(SCAN, T2).counts(measured, KEYS)).toEqual({
+    expect(new Freshness(SCAN, T2).counts(measured, KEYS)).toEqual({
       outOfDate: 2,
       total: 2,
     });
   });
 });
 
-describe("buildFreshness", () => {
+describe("Freshness", () => {
   it("treats a file with no inputs as out of date everywhere", () => {
-    const freshness = buildFreshness(SCAN, T);
+    const freshness = new Freshness(SCAN, T);
 
     expect(freshness.current({}, "a.py")).toBe(false);
     expect(freshness.valid({})).toBe(false);
@@ -81,23 +81,23 @@ describe("buildFreshness", () => {
   it("is out of date when tests are recorded and the current hash is unknown", () => {
     const measured = { inputs: { "a.py": H1 }, tests: T };
 
-    expect(buildFreshness(SCAN, null).current(measured, "a.py")).toBe(false);
+    expect(new Freshness(SCAN, null).current(measured, "a.py")).toBe(false);
   });
 
   it("is current when no tests are recorded whatever the current hash", () => {
     expect(
-      buildFreshness(SCAN, null).current({ inputs: { "a.py": H1 } }, "a.py"),
+      new Freshness(SCAN, null).current({ inputs: { "a.py": H1 } }, "a.py"),
     ).toBe(true);
   });
 
   it("counts a module no scan lists in neither side", () => {
     const measured = { inputs: { "a.py": H1, "gone.py": H1 } };
 
-    expect(buildFreshness(SCAN, null).counts(measured, [])).toEqual({
+    expect(new Freshness(SCAN, null).counts(measured, [])).toEqual({
       outOfDate: 0,
       total: 1,
     });
-    expect(buildFreshness(SCAN, null).counts({}, ["gone.py::f"])).toEqual({
+    expect(new Freshness(SCAN, null).counts({}, ["gone.py::f"])).toEqual({
       outOfDate: 0,
       total: 0,
     });
@@ -107,11 +107,11 @@ describe("buildFreshness", () => {
     const scan = scanOf({ "a.py": H1 });
     const measured = { inputs: { "x.py": H1 } };
 
-    expect(buildFreshness(scan, null).current(measured, "x.py")).toBe(false);
+    expect(new Freshness(scan, null).current(measured, "x.py")).toBe(false);
   });
 
   it("enables a group one short of all out of date and not at all", () => {
-    const freshness = buildFreshness(SCAN, null);
+    const freshness = new Freshness(SCAN, null);
     const some = freshness.counts({ inputs: { "a.py": H1, "b.py": H0 } }, []);
     const all = freshness.counts({ inputs: { "a.py": H0, "b.py": H0 } }, []);
 
@@ -120,7 +120,7 @@ describe("buildFreshness", () => {
   });
 
   it("finds a module's hash in any loaded scan", () => {
-    const freshness = buildFreshness(
+    const freshness = new Freshness(
       Repository.join([scanOf({ "a.py": H1 }), scanOf({ "c.ts": H2 })]),
       null,
     );
@@ -129,9 +129,9 @@ describe("buildFreshness", () => {
   });
 
   it("resolves a member key to its module", () => {
-    expect(moduleOf("a.py::f")).toBe("a.py");
-    expect(moduleOf("a.py")).toBe("a.py");
-    expect(buildFreshness(SCAN, null).moduleOf("b.py::g")).toBe("b.py");
+    expect(new MeasureKey("a.py::f").module()).toBe("a.py");
+    expect(new MeasureKey("a.py").module()).toBe("a.py");
+    expect(new Freshness(SCAN, null).moduleOf("b.py::g")).toBe("b.py");
   });
 });
 
@@ -143,7 +143,7 @@ describe("the committed sample scan", () => {
       "fixtures/mutation/sample/scan.python.json",
     );
     const scan = repositoryFrom(JSON.parse(readFileSync(path, "utf8")));
-    const freshness = buildFreshness(scan, null);
+    const freshness = new Freshness(scan, null);
 
     expect(
       freshness.current({ inputs: { "app/rules.py": H0 } }, "app/rules.py"),
@@ -189,7 +189,7 @@ describe("SensorResult.split", () => {
   it("splits current from hidden by the modules each finding names", () => {
     const split = SensorResult.of(
       documentOf({ inputs: { "a.py": H1, "b.py": H0 }, tests: T }),
-    ).split(buildFreshness(SCAN, T));
+    ).split(new Freshness(SCAN, T));
 
     expect(ids(split.shown)).toEqual(["a", "none"]);
     expect(ids(split.hidden)).toEqual(["b", "ab"]);
@@ -198,16 +198,14 @@ describe("SensorResult.split", () => {
   it("hides every finding when the tests hash differs", () => {
     const split = SensorResult.of(
       documentOf({ inputs: { "a.py": H1, "b.py": H0 }, tests: T }),
-    ).split(buildFreshness(SCAN, T2));
+    ).split(new Freshness(SCAN, T2));
 
     expect(split.shown).toEqual([]);
     expect(split.hidden).toHaveLength(4);
   });
 
   it("hides every finding when the document has no inputs", () => {
-    const split = SensorResult.of(documentOf({})).split(
-      buildFreshness(SCAN, T),
-    );
+    const split = SensorResult.of(documentOf({})).split(new Freshness(SCAN, T));
 
     expect(split.shown).toEqual([]);
     expect(split.hidden).toHaveLength(4);
@@ -216,7 +214,7 @@ describe("SensorResult.split", () => {
   it("hides nothing when every input matches", () => {
     const split = SensorResult.of(
       documentOf({ inputs: { "a.py": H1, "b.py": H2 }, tests: T }),
-    ).split(buildFreshness(SCAN, T));
+    ).split(new Freshness(SCAN, T));
 
     expect(split.hidden).toEqual([]);
     expect(split.shown).toHaveLength(4);

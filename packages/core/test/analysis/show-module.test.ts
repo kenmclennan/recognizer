@@ -5,7 +5,7 @@ import {
   Member,
   Neighbours,
   Repository,
-  showModule,
+  ShowModuleUseCase,
 } from "../../src/index.js";
 
 function edge(from: string, to: string, kind: "depends" | "declares") {
@@ -62,7 +62,7 @@ function world(extra: Member[] = []) {
 
 describe("showModule", () => {
   it("hides non-exported members and private fields and methods, counting each", () => {
-    const shown = showModule(world(), "pkg/m.py", false);
+    const shown = new ShowModuleUseCase().show(world(), "pkg/m.py", false);
 
     expect(shown?.members.map((one) => one.member.name)).toEqual([
       "Box",
@@ -79,7 +79,7 @@ describe("showModule", () => {
   });
 
   it("shows everything with private", () => {
-    const shown = showModule(world(), "pkg/m.py", true);
+    const shown = new ShowModuleUseCase().show(world(), "pkg/m.py", true);
 
     expect(shown?.members.map((one) => one.member.name)).toEqual([
       "Box",
@@ -92,7 +92,7 @@ describe("showModule", () => {
   });
 
   it("keeps a stated visibility and falls back by export", () => {
-    const shown = showModule(
+    const shown = new ShowModuleUseCase().show(
       world([
         new Member({ name: "P", exported: true, visibility: "protected" }),
       ]),
@@ -110,7 +110,7 @@ describe("showModule", () => {
 
   it("holds only this module's counted edges and its counts", () => {
     const repository = world();
-    const shown = showModule(repository, "pkg/m.py", false);
+    const shown = new ShowModuleUseCase().show(repository, "pkg/m.py", false);
     const counts = Neighbours.moduleCounts(
       Neighbours.neighbourSets(
         repository.dependencies.filter((one) => one.countsAsEdge),
@@ -128,7 +128,9 @@ describe("showModule", () => {
   });
 
   it("returns undefined for a non-module and a folder", () => {
-    expect(showModule(world(), "pkg/nope.py", false)).toBeUndefined();
-    expect(showModule(world(), "pkg", false)).toBeUndefined();
+    expect(
+      new ShowModuleUseCase().show(world(), "pkg/nope.py", false),
+    ).toBeUndefined();
+    expect(new ShowModuleUseCase().show(world(), "pkg", false)).toBeUndefined();
   });
 });

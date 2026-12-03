@@ -1,11 +1,15 @@
 import {
-  type CheckPorts,
+  type CheckReport,
+  type CheckRepositoryPorts,
+  CheckRepositoryUseCase,
   type CheckRequest,
+  PluginName,
   type PolicyRule,
   Repository,
   PolicyRule as Rule,
   type Say,
   SensorResultsWiring,
+  STRUCTURE_SENSOR_NAME,
 } from "../../src/index.js";
 import { createFakes, type Fakes } from "../fakes/container.js";
 import { edge, repositoryWith } from "../fakes/dependency-of.js";
@@ -37,6 +41,17 @@ export function breaching(commit: string | null = null): Repository {
   });
 }
 
+export type CheckPorts = CheckRepositoryPorts;
+
+export function checkRepository(
+  ports: CheckPorts,
+  say: Say,
+  request: CheckRequest,
+  repository: Repository,
+): CheckReport {
+  return new CheckRepositoryUseCase(ports).check(say, request, repository);
+}
+
 export function checkPortsOf(fakes: Fakes): CheckPorts {
   return {
     analysis: fakes.analysis,
@@ -44,6 +59,7 @@ export function checkPortsOf(fakes: Fakes): CheckPorts {
     baselines: fakes.baseline,
     languages: fakes.languages,
     results: new SensorResultsWiring(fakes).reader(),
+    builtInSensor: PluginName.of(STRUCTURE_SENSOR_NAME),
   };
 }
 

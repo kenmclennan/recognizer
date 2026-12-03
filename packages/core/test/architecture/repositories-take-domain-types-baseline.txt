@@ -1,35 +1,3 @@
-packages/core/src/domain/findings-repository.ts: FindingsRepository.conclude takes commit: string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.conclude takes name: string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.conclude takes root: string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.discardAnalysis takes root: string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.findingsPath returns string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.findingsPath takes root: string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.findingsPath takes sensor: string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.measuredOf takes root: string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.measuredOf takes sensor: string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.modifiedMs takes root: string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.modifiedMs takes sensor: string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.promote takes commit: string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.promote takes name: string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.promote takes root: string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.readAll takes root: string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.readCommits takes root: string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.readDocument takes root: string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.readDocument takes sensor: string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.readOverlays takes root: string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.readStructure takes root: string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.readUnitCache takes root: string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.remove takes root: string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.remove takes sensor: string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.removeCommit takes commit: string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.removeCommit takes root: string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.save takes root: string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.saveStructureOverlay takes root: string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.settle takes name: string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.settle takes root: string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.stage takes root: string
-packages/core/src/domain/findings-repository.ts: FindingsRepository.writeUnitCache returns string or null
-packages/core/src/domain/findings-repository.ts: FindingsRepository.writeUnitCache takes root: string
 packages/core/src/domain/structure-repository.ts: StructureRepository.discard takes language: string
 packages/core/src/domain/structure-repository.ts: StructureRepository.discard takes root: string
 packages/core/src/domain/structure-repository.ts: StructureRepository.exists takes root: string

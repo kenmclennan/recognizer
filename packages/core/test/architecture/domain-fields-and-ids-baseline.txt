@@ -127,23 +127,11 @@ packages/core/src/domain/analysis/duplication/normalise.ts: Frame.remaining is n
 packages/core/src/domain/analysis/duplication/normalise.ts: Frame.type is not readonly
 packages/core/src/domain/analysis/duplication/span.ts: ComparedSpan.lines is not readonly
 packages/core/src/domain/analysis/duplication/span.ts: ComparedSpan.node is not readonly
-packages/core/src/domain/analysis/language-behaviour.ts: CompiledTestRule.basenamePatterns is not readonly
-packages/core/src/domain/analysis/language-behaviour.ts: CompiledTestRule.directoryNames is not readonly
-packages/core/src/domain/analysis/language-behaviour.ts: CompiledTestRule.directorySuffixes is not readonly
-packages/core/src/domain/analysis/language-behaviour.ts: CompiledTestRule.extensions is not readonly
-packages/core/src/domain/analysis/language-behaviour.ts: CompiledTestRule.stemSuffixes is not readonly
-packages/core/src/domain/analysis/language-behaviour.ts: isTestFile(path: string)
 packages/core/src/domain/analysis/stored-structure.ts: StoredStructureContext.commit is not readonly
 packages/core/src/domain/analysis/stored-structure.ts: StoredStructureContext.settings is not readonly
 packages/core/src/domain/analysis/stored-structure.ts: StoredStructureContext.unknownFiles is not readonly
 packages/core/src/domain/analysis/test-importers.ts: TestOnlyName.name is not readonly
 packages/core/src/domain/analysis/test-importers.ts: TestOnlyName.testFiles is not readonly
-packages/core/src/domain/coupling-metrics.ts: Coupling.folders is not readonly
-packages/core/src/domain/coupling-metrics.ts: Coupling.modules is not readonly
-packages/core/src/domain/coupling-metrics.ts: CouplingRow.id is not readonly
-packages/core/src/domain/coupling-metrics.ts: CouplingRow.kind is not readonly
-packages/core/src/domain/coupling-metrics.ts: Declared.name is not readonly
-packages/core/src/domain/coupling-metrics.ts: Declared.values is not readonly
 packages/core/src/domain/duplication-settings.ts: DuplicationSettings.min_lines is not readonly
 packages/core/src/domain/duplication-settings.ts: DuplicationSettings.min_nodes is not readonly
 packages/core/src/domain/duplication-settings.ts: DuplicationSettings.pair_min_lines is not readonly
@@ -172,60 +160,10 @@ packages/core/src/domain/finding-text.ts: FindingNote.severity is not readonly
 packages/core/src/domain/finding-text.ts: FindingNote.text is not readonly
 packages/core/src/domain/finding-text.ts: FindingNote.why is not readonly
 packages/core/src/domain/finding.ts: touches(path: string)
-packages/core/src/domain/findings-repository.ts: CommitResults.commit is not readonly
-packages/core/src/domain/findings-repository.ts: CommitResults.overlays is not readonly
-packages/core/src/domain/findings-repository.ts: CommitResults.stored is not readonly
-packages/core/src/domain/findings-repository.ts: ReportedFindings.commit is not readonly
-packages/core/src/domain/findings-repository.ts: ReportedFindings.findings is not readonly
-packages/core/src/domain/findings-repository.ts: ReportedFindings.inputs is not readonly
-packages/core/src/domain/findings-repository.ts: ReportedFindings.modified is not readonly
-packages/core/src/domain/findings-repository.ts: ReportedFindings.name is not readonly
-packages/core/src/domain/findings-repository.ts: ReportedFindings.reportedAt is not readonly
-packages/core/src/domain/findings-repository.ts: ReportedFindings.version is not readonly
-packages/core/src/domain/findings-repository.ts: StructureOverlayInput.commit is not readonly
-packages/core/src/domain/findings-repository.ts: StructureOverlayInput.complexity is not readonly
-packages/core/src/domain/findings-repository.ts: StructureOverlayInput.duplication is not readonly
-packages/core/src/domain/findings-repository.ts: StructureOverlayInput.functionLength is not readonly
-packages/core/src/domain/findings-repository.ts: StructureOverlayInput.modified is not readonly
-packages/core/src/domain/findings-repository.ts: StructureOverlayInput.repository is not readonly
-packages/core/src/domain/findings-repository.ts: UnitCacheRead.cache is not readonly
-packages/core/src/domain/findings-repository.ts: UnitCacheRead.problem is not readonly
-packages/core/src/domain/findings-repository.ts: conclude(commit: string)
-packages/core/src/domain/findings-repository.ts: conclude(root: string)
-packages/core/src/domain/findings-repository.ts: discardAnalysis(root: string)
-packages/core/src/domain/findings-repository.ts: findingsPath(root: string)
-packages/core/src/domain/findings-repository.ts: findingsPath(sensor: string)
-packages/core/src/domain/findings-repository.ts: measuredOf(root: string)
-packages/core/src/domain/findings-repository.ts: measuredOf(sensor: string)
-packages/core/src/domain/findings-repository.ts: modifiedMs(root: string)
-packages/core/src/domain/findings-repository.ts: modifiedMs(sensor: string)
-packages/core/src/domain/findings-repository.ts: promote(commit: string)
-packages/core/src/domain/findings-repository.ts: promote(root: string)
-packages/core/src/domain/findings-repository.ts: readAll(root: string)
-packages/core/src/domain/findings-repository.ts: readCommits(root: string)
-packages/core/src/domain/findings-repository.ts: readDocument(root: string)
-packages/core/src/domain/findings-repository.ts: readDocument(sensor: string)
-packages/core/src/domain/findings-repository.ts: readOverlays(root: string)
-packages/core/src/domain/findings-repository.ts: readStructure(root: string)
-packages/core/src/domain/findings-repository.ts: readUnitCache(root: string)
-packages/core/src/domain/findings-repository.ts: remove(root: string)
-packages/core/src/domain/findings-repository.ts: remove(sensor: string)
-packages/core/src/domain/findings-repository.ts: removeCommit(commit: string)
-packages/core/src/domain/findings-repository.ts: removeCommit(root: string)
-packages/core/src/domain/findings-repository.ts: save(root: string)
-packages/core/src/domain/findings-repository.ts: saveStructureOverlay(root: string)
-packages/core/src/domain/findings-repository.ts: settle(root: string)
-packages/core/src/domain/findings-repository.ts: stage(root: string)
-packages/core/src/domain/findings-repository.ts: writeUnitCache(root: string)
 packages/core/src/domain/folder.ts: chainOf(path: string)
 packages/core/src/domain/folder.ts: constructor(path: string)
 packages/core/src/domain/folder.ts: containing(path: string)
 packages/core/src/domain/folder.ts: parentPath(path: string)
-packages/core/src/domain/freshness.ts: DocumentFreshness.current is not readonly
-packages/core/src/domain/freshness.ts: DocumentFreshness.outOfDate is not readonly
-packages/core/src/domain/freshness.ts: DocumentFreshness.recorded is not readonly
-packages/core/src/domain/freshness.ts: DocumentFreshness.stale is not readonly
-packages/core/src/domain/freshness.ts: DocumentFreshness.valid is not readonly
 packages/core/src/domain/gap.ts: Fix.command is not readonly
 packages/core/src/domain/gap.ts: Fix.cwd is not readonly
 packages/core/src/domain/gap.ts: Fix.env is not readonly

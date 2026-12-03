@@ -216,10 +216,9 @@ export {
   validateResponsibilities,
 } from "./responsibilities.js";
 export {
-  buildFreshness,
-  type Freshness,
+  Freshness,
   type Measured,
-  moduleOf,
+  MeasureKey,
 } from "./result-freshness.js";
 export type { RunEntry, RunPhase, RunRecord } from "./run-log.js";
 export {

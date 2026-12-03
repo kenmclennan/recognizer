@@ -1,4 +1,4 @@
-import { type DocumentFreshness, measuredWithin } from "../freshness.js";
+import type { DocumentFreshness } from "../analysis/freshness.value-object.js";
 import type { PolicyRule } from "../policy-rule.js";
 import type { Repository } from "../repository.js";
 
@@ -9,12 +9,13 @@ export class MeasuredFiles {
   ) {}
 
   of(freshness: DocumentFreshness, narrowedByPolicy: boolean): string[] {
-    return measuredWithin(
-      freshness,
-      narrowedByPolicy
-        ? new Set(this.repository.graphKeeping(this.policy).ids)
-        : null,
-    );
+    const covered = narrowedByPolicy
+      ? new Set(this.repository.graphKeeping(this.policy).ids)
+      : null;
+
+    return covered === null
+      ? [...freshness.current]
+      : freshness.current.filter((file) => covered.has(file));
   }
 
   inputs(): Record<string, string> {

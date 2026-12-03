@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { testsHashOf } from "../../src/index.js";
+import { RepositoryRoot, TestsDigest } from "../../src/index.js";
 import { PLAN_REPOSITORY, PlanWorld, ticksOf } from "../fakes/plan-world.js";
 import { repositoryFromFacts } from "../fakes/repository-of.js";
 
@@ -70,7 +70,10 @@ describe("a plan over committed content", () => {
     const inputs = Object.fromEntries(
       scan.files.map(({ path, hash }) => [path, hash ?? ""]),
     );
-    const digest = testsHashOf(planned.fakes, PLAN_REPOSITORY, new Map());
+    const digest = new TestsDigest(planned.fakes).hashOf(
+      RepositoryRoot.of(PLAN_REPOSITORY),
+      new Map(),
+    );
     const ticks = ticksOf({ ticked: ["crap"], armed: [] });
 
     planned.measure("crap", { inputs, tests: digest as string });

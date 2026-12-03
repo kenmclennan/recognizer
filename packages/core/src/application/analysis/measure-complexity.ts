@@ -5,16 +5,17 @@ import {
   grammarFor,
 } from "../../domain/analysis/duplication/grammars.js";
 import { assignIdentities } from "../../domain/analysis/duplication/identity.js";
-import type { LanguageBehaviour } from "../../domain/analysis/language-behaviour.js";
+import type { LanguageBehaviour } from "../../domain/analysis/language-behaviour.value-object.js";
+import type { SourceFiles } from "../../domain/analysis/source-files.port.js";
 import { COMPLEXITY_LIMIT } from "../../domain/function-length.js";
 import type { PolicyRule } from "../../domain/policy-rule.js";
 import type { Repository } from "../../domain/repository.js";
 import type { Say } from "../../domain/shared/process.port.js";
+import { RepositoryRoot } from "../../domain/shared/repository-root.value-object.js";
 import type { StructureSettings } from "../../domain/structure-settings.js";
 import { Warning } from "../../domain/warning.js";
 import { decode } from "./measure-duplication.js";
 import type { Parsers } from "./ports/parsing.js";
-import type { SourceFiles } from "./ports/source-files.js";
 
 export interface MeasuredFunction {
   identity: string;
@@ -139,7 +140,7 @@ export function measureComplexityValues(
     let bytes: Uint8Array;
 
     try {
-      bytes = source.readBytes(root, module.path);
+      bytes = source.readBytes(RepositoryRoot.of(root), module.path);
     } catch {
       continue;
     }

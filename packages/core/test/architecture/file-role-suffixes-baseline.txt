@@ -75,34 +75,17 @@ packages/cli/src/adapters/system/digest-adapter.ts: not named after its technolo
 packages/cli/src/adapters/system/scratch-adapter.ts: not named after its technology (system)
 packages/cli/src/adapters/system/windows-adapter.ts: not named after its technology (system)
 packages/cli/src/adapters/terminal/confirm-adapter.ts: not named after its technology (terminal)
-packages/core/src/application/analysis/check-findings.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/analysis/check-repository.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/analysis/check-violations.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/analysis/find-matches.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/analysis/gather-findings-files.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/analysis/list-modules.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/analysis/load-findings.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/analysis/long-function-findings.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/analysis/measure-complexity.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/analysis/measure-duplication.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/analysis/measure-folders.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/analysis/measure-modules.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/analysis/orphan-findings.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/analysis/ports/analysis.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/analysis/ports/digest.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/analysis/ports/grammar-rules.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/analysis/ports/parsing.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/analysis/ports/published-languages.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/analysis/ports/source-files.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/analysis/ports/test-reports.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/analysis/private-imports-findings.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/analysis/read-findings-files.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/analysis/report-findings.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/analysis/run-structure-analysis.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/analysis/sense-structure.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/analysis/sensors-in-effect.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/analysis/show-module.ts: not a .use-case.ts, .port.ts or .service.ts
-packages/core/src/application/analysis/tests-hash.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/analysis/unused-exports-findings.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/application/compose.ts: not a .use-case.ts, .port.ts or .service.ts
 packages/core/src/domain/accumulated-document.ts: no domain role suffix
@@ -120,15 +103,9 @@ packages/core/src/domain/analysis/duplication/span.ts: no domain role suffix
 packages/core/src/domain/analysis/duplication/syntax.ts: no domain role suffix
 packages/core/src/domain/analysis/duplication/vocabulary.ts: no domain role suffix
 packages/core/src/domain/analysis/entry-points.ts: no domain role suffix
-packages/core/src/domain/analysis/folder-of.ts: no domain role suffix
-packages/core/src/domain/analysis/language-behaviour.ts: no domain role suffix
-packages/core/src/domain/analysis/scans-commit.ts: no domain role suffix
 packages/core/src/domain/analysis/stored-structure.ts: no domain role suffix
 packages/core/src/domain/analysis/test-importers.ts: no domain role suffix
-packages/core/src/domain/analysis/tests-hash/bytes.ts: no domain role suffix
-packages/core/src/domain/analysis/unknown-files.ts: no domain role suffix
 packages/core/src/domain/checkpoint-replaces.ts: no domain role suffix
-packages/core/src/domain/coupling-metrics.ts: no domain role suffix
 packages/core/src/domain/dependency.ts: no domain role suffix
 packages/core/src/domain/diagnosis.ts: no domain role suffix
 packages/core/src/domain/duplication-settings.ts: no domain role suffix
@@ -138,9 +115,7 @@ packages/core/src/domain/finding-groups.ts: no domain role suffix
 packages/core/src/domain/finding-order.ts: no domain role suffix
 packages/core/src/domain/finding-text.ts: no domain role suffix
 packages/core/src/domain/finding.ts: no domain role suffix
-packages/core/src/domain/findings-repository.ts: no domain role suffix
 packages/core/src/domain/folder.ts: no domain role suffix
-packages/core/src/domain/freshness.ts: no domain role suffix
 packages/core/src/domain/function-length.ts: no domain role suffix
 packages/core/src/domain/gap.ts: no domain role suffix
 packages/core/src/domain/glob.ts: no domain role suffix
@@ -174,13 +149,11 @@ packages/core/src/domain/sealed-hierarchy.ts: no domain role suffix
 packages/core/src/domain/sensor-findings.ts: no domain role suffix
 packages/core/src/domain/sensor-program.ts: no domain role suffix
 packages/core/src/domain/sensor-request.ts: no domain role suffix
-packages/core/src/domain/sensor-result.ts: no domain role suffix
 packages/core/src/domain/strong-components.ts: no domain role suffix
 packages/core/src/domain/structure-repository.ts: no domain role suffix
 packages/core/src/domain/structure-settings.ts: no domain role suffix
 packages/core/src/domain/unchecked-kinds.ts: no domain role suffix
 packages/core/src/domain/unit-cache.ts: no domain role suffix
-packages/core/src/domain/unknown-files.ts: no domain role suffix
 packages/core/src/domain/unmeasured-metrics.ts: no domain role suffix
 packages/core/src/domain/violation.ts: no domain role suffix
 packages/core/src/domain/warning.ts: no domain role suffix

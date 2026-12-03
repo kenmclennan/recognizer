@@ -1,7 +1,3 @@
-packages/core/src/application/analysis/check-findings.ts
-packages/core/src/application/analysis/check-findings.ts
-packages/core/src/application/analysis/read-findings-files.ts
-packages/core/src/application/analysis/report-findings.ts
 packages/core/src/application/analysis/sense-structure.ts
 packages/core/src/domain/configuration/retired-keys.specification.ts
 packages/core/src/domain/configuration/retired-keys.specification.ts

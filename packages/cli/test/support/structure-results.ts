@@ -65,7 +65,7 @@ export function arrangeStructure(
   );
   const findings = new FindingsAdapter(io);
 
-  findings.save(root, sensed.document);
+  findings.save(RepositoryRoot.of(root), sensed.document);
   const declare = (
     name: string,
     granularity: "module" | "member" | "folder",

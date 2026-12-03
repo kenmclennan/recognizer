@@ -1,8 +1,9 @@
-import type { FindingsRepository } from "../../../domain/findings-repository.js";
-import { buildFreshness } from "../../../domain/freshness.js";
+import type { FindingsRepository } from "../../../domain/analysis/findings.repository.js";
+import { Freshness } from "../../../domain/analysis/freshness.value-object.js";
 import type { SensorRow } from "../../../domain/scan-plan.js";
 import { FreshnessScope } from "../../../domain/sensing/sensor-freshness.value-object.js";
 import type { SensorGaps } from "../../../domain/sensing/sensor-gaps.value-object.js";
+import { PluginName } from "../../../domain/shared/plugin-name.value-object.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type { StructureRepository } from "../../../domain/structure-repository.js";
 import type { FindSensorGaps } from "./find-sensor-gaps.port.js";
@@ -28,7 +29,7 @@ export class FindSensorGapsUseCase implements FindSensorGaps {
       .filter(({ registered }) => registered)
       .map((row) => ({
         row,
-        found: this.ports.findings.measuredOf(root.value, row.name),
+        found: this.ports.findings.measuredOf(root, PluginName.of(row.name)),
       }));
     const digest = measured.some(({ found }) => found?.tests !== undefined)
       ? this.ports.tests.current(root.value)
@@ -36,7 +37,7 @@ export class FindSensorGapsUseCase implements FindSensorGaps {
     const scope = FreshnessScope.of(
       modules,
       repository,
-      buildFreshness(repository, digest),
+      new Freshness(repository, digest),
       edited,
       added,
     );

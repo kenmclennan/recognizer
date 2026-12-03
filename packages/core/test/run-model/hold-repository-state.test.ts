@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  CommitId,
   DEFAULT_STRUCTURE_SETTINGS,
   type DescriptionLines,
   type FindingEntry,
@@ -89,7 +90,10 @@ describe("repository state holder", () => {
     holder.refresh();
     fakes.active.report(started("tally"));
     holder.refresh();
-    fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+    fakes.findings.save(
+      RepositoryRoot.of(ROOT),
+      findingsOf("tally", { "a.py": "h1" }),
+    );
     fakes.active.report(ended("tally"), started("margin"));
     holder.refresh();
     fakes.active.report({
@@ -174,7 +178,10 @@ describe("repository state holder", () => {
     const fakes = fakesWith(...SENSORS);
     const holder = holderOver(fakes);
 
-    fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+    fakes.findings.save(
+      RepositoryRoot.of(ROOT),
+      findingsOf("tally", { "a.py": "h1" }),
+    );
     fakes.active.start({ sensors: SENSORS, phase: "running" });
     holder.refresh();
 
@@ -252,7 +259,10 @@ describe("repository state holder", () => {
     const fakes = fakesWith(...SENSORS);
     const old = holderOver(fakes);
 
-    fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+    fakes.findings.save(
+      RepositoryRoot.of(ROOT),
+      findingsOf("tally", { "a.py": "h1" }),
+    );
     fakes.active.start({ sensors: SENSORS, phase: "running" });
     fakes.active.report(started("tally"), ended("tally"), started("margin"));
     old.refresh();
@@ -356,7 +366,10 @@ describe("repository state holder", () => {
     const fakes = fakesWith(...SENSORS);
     const holder = holderOver(fakes);
 
-    fakes.findings.save(ROOT, findingsOf("margin", { "a.py": "h1" }));
+    fakes.findings.save(
+      RepositoryRoot.of(ROOT),
+      findingsOf("margin", { "a.py": "h1" }),
+    );
     holder.refresh();
 
     const before = holder.current();
@@ -426,7 +439,10 @@ describe("repository state holder", () => {
     const fakes = fakesWith("tally");
     const holder = holderOver(fakes);
 
-    fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+    fakes.findings.save(
+      RepositoryRoot.of(ROOT),
+      findingsOf("tally", { "a.py": "h1" }),
+    );
 
     const saved = fakes.findings.saved.length;
 
@@ -583,7 +599,7 @@ describe("repository state holder", () => {
 
     fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
     fakes.findings.save(
-      ROOT,
+      RepositoryRoot.of(ROOT),
       findingsOf("tally", { "a.py": "h1" }, { tests: "t1" }),
     );
     fakes.currentTests.held = "t1";
@@ -603,7 +619,7 @@ describe("repository state holder", () => {
 
     fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h2" }));
     fakes.findings.save(
-      ROOT,
+      RepositoryRoot.of(ROOT),
       findingsOf(
         "tally",
         { "a.py": "h1" },
@@ -616,7 +632,7 @@ describe("repository state holder", () => {
     expect(holder.current().freshness.tally?.state).toBe("stale");
 
     fakes.findings.save(
-      ROOT,
+      RepositoryRoot.of(ROOT),
       findingsOf(
         "tally",
         { "a.py": "h2" },
@@ -635,7 +651,7 @@ describe("repository state holder", () => {
 
     fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
     fakes.findings.save(
-      ROOT,
+      RepositoryRoot.of(ROOT),
       findingsOf(
         "tally",
         { "a.py": "h1" },
@@ -667,7 +683,7 @@ describe("repository state holder", () => {
 
     fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
     fakes.findings.save(
-      ROOT,
+      RepositoryRoot.of(ROOT),
       findingsOf("tally", { "a.py": "h1" }, { tests: "t1" }),
     );
     fakes.currentTests.held = "t1";
@@ -690,7 +706,7 @@ describe("repository state holder", () => {
 
     fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
     fakes.findings.save(
-      ROOT,
+      RepositoryRoot.of(ROOT),
       findingsOf("tally", { "a.py": "h1" }, { tests: "t1" }),
     );
     fakes.currentTests.held = "t1";
@@ -715,7 +731,7 @@ describe("repository state holder", () => {
 
     fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
     fakes.findings.save(
-      ROOT,
+      RepositoryRoot.of(ROOT),
       findingsOf("tally", { "a.py": "h1" }, { tests: "t1" }),
     );
     fakes.currentTests.held = null;
@@ -730,7 +746,7 @@ describe("repository state holder", () => {
 
     fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
     fakes.findings.save(
-      ROOT,
+      RepositoryRoot.of(ROOT),
       findingsOf("tally", { "a.py": "h1" }, { tests: "t1" }),
     );
     fakes.currentTests.held = "t1";
@@ -751,8 +767,14 @@ describe("repository state holder", () => {
     const fakes = fakesWith("tally", "margin");
     const holder = holderOver(fakes);
 
-    fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
-    fakes.findings.save(ROOT, findingsOf("margin", { "a.py": "h1" }));
+    fakes.findings.save(
+      RepositoryRoot.of(ROOT),
+      findingsOf("tally", { "a.py": "h1" }),
+    );
+    fakes.findings.save(
+      RepositoryRoot.of(ROOT),
+      findingsOf("margin", { "a.py": "h1" }),
+    );
     fakes.findings.storedOverlays.set("tally", {
       name: "tally",
       status: "read",
@@ -788,7 +810,10 @@ describe("repository state holder", () => {
     const fakes = fakesWith("tally");
     const holder = holderOver(fakes);
 
-    fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+    fakes.findings.save(
+      RepositoryRoot.of(ROOT),
+      findingsOf("tally", { "a.py": "h1" }),
+    );
     fakes.findings.storedOverlays.set("tally", {
       name: "tally",
       status: "refused",
@@ -889,7 +914,7 @@ describe("repository state holder", () => {
     const fakes = fakesWith("tally", "structure");
     const holder = holderOver(fakes);
 
-    fakes.findings.save(ROOT, findingsOf("structure", {}));
+    fakes.findings.save(RepositoryRoot.of(ROOT), findingsOf("structure", {}));
     holder.refresh();
 
     const state = holder.current();
@@ -906,7 +931,10 @@ describe("repository state holder", () => {
     const fakes = fakesWith("tally", "structure");
     const holder = holderOver(fakes);
 
-    fakes.findings.save(ROOT, findingsOf("structure", { "a.py": "h1" }));
+    fakes.findings.save(
+      RepositoryRoot.of(ROOT),
+      findingsOf("structure", { "a.py": "h1" }),
+    );
     holder.refresh();
 
     const state = holder.current();
@@ -927,7 +955,7 @@ describe("repository state holder", () => {
 
     expect(holder.current().rows.structure).toBe("failed");
 
-    fakes.findings.save(ROOT, findingsOf("structure", {}));
+    fakes.findings.save(RepositoryRoot.of(ROOT), findingsOf("structure", {}));
     holder.refresh();
 
     expect(holder.current().rows.structure).toBe("ran");
@@ -1104,7 +1132,7 @@ describe("repository state holder", () => {
     fakes.active.report(started("tally"));
     holder.refresh();
     fakes.findings.save(
-      ROOT,
+      RepositoryRoot.of(ROOT),
       findingsOf("tally", { "a.py": "h1" }, { reportedAt: undefined }),
     );
     fakes.active.report(ended("tally"));
@@ -1130,7 +1158,10 @@ describe("repository state holder", () => {
     const holder = holderOver(fakes);
     const commit = "b".repeat(40);
 
-    fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+    fakes.findings.save(
+      RepositoryRoot.of(ROOT),
+      findingsOf("tally", { "a.py": "h1" }),
+    );
     fakes.findings.holdCommit(commit, {
       name: "tally",
       status: "read",
@@ -1152,7 +1183,10 @@ describe("repository state holder", () => {
     const holder = holderOver(fakes);
     const commit = "b".repeat(40);
 
-    fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+    fakes.findings.save(
+      RepositoryRoot.of(ROOT),
+      findingsOf("tally", { "a.py": "h1" }),
+    );
     fakes.findings.holdCommit(commit, {
       name: "tally",
       status: "read",
@@ -1162,7 +1196,7 @@ describe("repository state holder", () => {
 
     expect(holder.current().results.tally?.results).toHaveLength(2);
 
-    fakes.findings.removeCommit(ROOT, commit);
+    fakes.findings.removeCommit(RepositoryRoot.of(ROOT), CommitId.of(commit));
     holder.refresh();
 
     expect(holder.current().results.tally?.results).toHaveLength(1);
@@ -1173,7 +1207,10 @@ describe("repository state holder", () => {
     const holder = holderOver(fakes);
     const commit = "b".repeat(40);
 
-    fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+    fakes.findings.save(
+      RepositoryRoot.of(ROOT),
+      findingsOf("tally", { "a.py": "h1" }),
+    );
     holder.refresh();
 
     const before = holder.current().results.tally?.results ?? [];
@@ -1677,7 +1714,10 @@ describe("repository state holder installed facts", () => {
       const holder = holderOver(fakes);
 
       fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
-      fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+      fakes.findings.save(
+        RepositoryRoot.of(ROOT),
+        findingsOf("tally", { "a.py": "h1" }),
+      );
       holder.refresh();
 
       const ran = holder.current();
@@ -1688,7 +1728,10 @@ describe("repository state holder installed facts", () => {
 
       expect(holder.current().revision).toBe(ran.revision);
 
-      fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h0" }));
+      fakes.findings.save(
+        RepositoryRoot.of(ROOT),
+        findingsOf("tally", { "a.py": "h0" }),
+      );
       holder.refresh();
 
       expect(holder.current().rows.tally).toBe("stale");
@@ -1705,7 +1748,10 @@ describe("repository state holder installed facts", () => {
         structureOf({ "a.py": "h1", "b.py": "h2" }),
       );
       names.forEach((name, index) => {
-        fakes.findings.save(ROOT, findingsOf(name, measured[index] ?? {}));
+        fakes.findings.save(
+          RepositoryRoot.of(ROOT),
+          findingsOf(name, measured[index] ?? {}),
+        );
       });
       holder.refresh();
       holder.scanAdopted();
@@ -1888,7 +1934,10 @@ describe("repository state holder installed facts", () => {
       const holder = holderOver(fakes);
 
       fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
-      fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+      fakes.findings.save(
+        RepositoryRoot.of(ROOT),
+        findingsOf("tally", { "a.py": "h1" }),
+      );
       fakes.active.start({ sensors: ["tally"], phase: "running" });
       fakes.active.report(started("tally"), ended("tally"));
       holder.refresh();
@@ -1927,7 +1976,7 @@ describe("repository state holder installed facts", () => {
       expect(holder.current().rows.structure).toBe("failed");
       expect(holder.current().revision).toBe(before + 1);
 
-      fakes.findings.save(ROOT, findingsOf("structure", {}));
+      fakes.findings.save(RepositoryRoot.of(ROOT), findingsOf("structure", {}));
       holder.refresh();
 
       expect(holder.current().rows.structure).toBe("ran");
@@ -1940,7 +1989,10 @@ describe("repository state holder installed facts", () => {
       fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
       fakes.findings.invalidate("structure");
       fakes.findings.invalidate("tally");
-      fakes.findings.save(ROOT, findingsOf("margin", { "a.py": "h1" }));
+      fakes.findings.save(
+        RepositoryRoot.of(ROOT),
+        findingsOf("margin", { "a.py": "h1" }),
+      );
       holder.refresh();
 
       expect(holder.current().rows).toEqual({
@@ -1980,7 +2032,10 @@ describe("repository state holder installed facts", () => {
       const holder = holderOver(fakes);
 
       fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
-      fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+      fakes.findings.save(
+        RepositoryRoot.of(ROOT),
+        findingsOf("tally", { "a.py": "h1" }),
+      );
       fakes.findings.storedOverlays.set("tally", {
         name: "tally",
         status: "invalid",
@@ -2008,7 +2063,10 @@ describe("repository state holder installed facts", () => {
       expect(holder.current().rows.tally).toBe("not run");
 
       fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
-      fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+      fakes.findings.save(
+        RepositoryRoot.of(ROOT),
+        findingsOf("tally", { "a.py": "h1" }),
+      );
       holder.refresh();
 
       expect(holder.current().rows.tally).toBe("ran");
@@ -2019,12 +2077,18 @@ describe("repository state holder installed facts", () => {
       const holder = holderOver(fakes);
 
       fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
-      fakes.findings.save(ROOT, findingsOf("older", { "a.py": "h1" }));
+      fakes.findings.save(
+        RepositoryRoot.of(ROOT),
+        findingsOf("older", { "a.py": "h1" }),
+      );
       holder.refresh();
 
       expect(holder.current().rows.older).toBe("ran");
 
-      fakes.findings.save(ROOT, findingsOf("older", { "a.py": "h0" }));
+      fakes.findings.save(
+        RepositoryRoot.of(ROOT),
+        findingsOf("older", { "a.py": "h0" }),
+      );
       holder.refresh();
 
       expect(holder.current().rows.older).toBe("stale");
@@ -2052,7 +2116,10 @@ describe("repository state holder installed facts", () => {
         "python",
         structureOf({ "a.py": "h1", "b.py": "h2" }),
       );
-      fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+      fakes.findings.save(
+        RepositoryRoot.of(ROOT),
+        findingsOf("tally", { "a.py": "h1" }),
+      );
       holder.refresh();
 
       const state = holder.current();
@@ -2069,8 +2136,14 @@ describe("repository state holder installed facts", () => {
       fakes.catalog.sensorsInEffect = () =>
         real().filter(({ name }) => name !== "spare");
       fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
-      fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
-      fakes.findings.save(ROOT, findingsOf("margin", { "a.py": "h0" }));
+      fakes.findings.save(
+        RepositoryRoot.of(ROOT),
+        findingsOf("tally", { "a.py": "h1" }),
+      );
+      fakes.findings.save(
+        RepositoryRoot.of(ROOT),
+        findingsOf("margin", { "a.py": "h0" }),
+      );
       fakes.findings.invalidate("ledger");
       holder.refresh();
 
@@ -2091,7 +2164,10 @@ describe("an unreadable findings file is judged once", () => {
     const holder = holderOver(fakes);
 
     fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
-    fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+    fakes.findings.save(
+      RepositoryRoot.of(ROOT),
+      findingsOf("tally", { "a.py": "h1" }),
+    );
     holder.refresh();
 
     return { fakes, holder };
@@ -2115,7 +2191,10 @@ describe("an unreadable findings file is judged once", () => {
 
     fakes.findings.invalidate("tally");
     holder.refresh();
-    fakes.findings.save(ROOT, findingsOf("tally", { "a.py": "h1" }));
+    fakes.findings.save(
+      RepositoryRoot.of(ROOT),
+      findingsOf("tally", { "a.py": "h1" }),
+    );
     holder.refresh();
 
     expect(holder.current().rows.tally).toBe("ran");
@@ -2139,9 +2218,18 @@ describe("an unreadable findings file is judged once", () => {
     const at = "c".repeat(40);
 
     fakes.structure.save(ROOT, "python", structureOf({ "a.py": "h1" }));
-    fakes.findings.save(ROOT, findingsOf("held", { "a.py": "h1" }));
-    fakes.findings.save(ROOT, findingsOf("over", { "a.py": "h1" }));
-    fakes.findings.save(ROOT, findingsOf("plain", { "a.py": "h1" }));
+    fakes.findings.save(
+      RepositoryRoot.of(ROOT),
+      findingsOf("held", { "a.py": "h1" }),
+    );
+    fakes.findings.save(
+      RepositoryRoot.of(ROOT),
+      findingsOf("over", { "a.py": "h1" }),
+    );
+    fakes.findings.save(
+      RepositoryRoot.of(ROOT),
+      findingsOf("plain", { "a.py": "h1" }),
+    );
     holder.refresh();
 
     fakes.findings.invalidate("bare");

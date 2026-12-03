@@ -1,4 +1,4 @@
-import type { TestReports } from "@recognizer/core";
+import type { RepositoryRoot, TestReports } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import validate from "../../generated/tests-answer-validator.js";
 import { manifestPorts } from "../../manifest-ports.js";
@@ -30,7 +30,7 @@ export class TestReportsAdapter implements TestReports {
     private readonly timeoutMs: number = TESTS_REPORT_TIMEOUT_MS,
   ) {}
 
-  entries(root: string): Map<string, string> | null {
+  entries(root: RepositoryRoot): Map<string, string> | null {
     const ports = manifestPorts(this.io);
     const asked = installedScanners(this.io).plugins.filter(
       (plugin) => plugin.manifest.reports_tests === true,
@@ -38,7 +38,7 @@ export class TestReportsAdapter implements TestReports {
     const merged = new Map<string, string>();
 
     for (const plugin of asked) {
-      const run = ports.programs.run(plugin.command, ["tests", root], {
+      const run = ports.programs.run(plugin.command, ["tests", root.value], {
         timeoutMs: this.timeoutMs,
       });
 

@@ -1,5 +1,5 @@
 import { isEntryPoint } from "../../domain/analysis/entry-points.js";
-import type { LanguageBehaviour } from "../../domain/analysis/language-behaviour.js";
+import type { LanguageBehaviour } from "../../domain/analysis/language-behaviour.value-object.js";
 import {
   libraryApiHint,
   testImportersOf,

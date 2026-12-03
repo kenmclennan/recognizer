@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { File, findMatches, Member, Repository } from "../../src/index.js";
+import {
+  File,
+  FindMatchesUseCase,
+  Member,
+  Repository,
+} from "../../src/index.js";
 
 function fileOf(path: string, members: Member[] = [], language = "python") {
   return new File({
@@ -33,7 +38,7 @@ function shop(): Repository {
 
 describe("findMatches", () => {
   it("returns files and members that match the text", () => {
-    const found = findMatches(shop(), "order");
+    const found = new FindMatchesUseCase().find(shop(), "order");
 
     expect(found.files).toEqual([
       { path: "shop/domain/order.py", kind: "source" },
@@ -48,11 +53,16 @@ describe("findMatches", () => {
   });
 
   it("is case-insensitive", () => {
-    expect(findMatches(shop(), "ORDER")).toEqual(findMatches(shop(), "order"));
+    expect(new FindMatchesUseCase().find(shop(), "ORDER")).toEqual(
+      new FindMatchesUseCase().find(shop(), "order"),
+    );
   });
 
   it("returns empty lists when nothing matches", () => {
-    expect(findMatches(shop(), "zzzz")).toEqual({ files: [], members: [] });
+    expect(new FindMatchesUseCase().find(shop(), "zzzz")).toEqual({
+      files: [],
+      members: [],
+    });
   });
 
   it("first path wins when one path is held in several languages", () => {
@@ -65,10 +75,12 @@ describe("findMatches", () => {
 
     expect(repository.filesAt("a/x.py")).toHaveLength(2);
 
-    const found = findMatches(repository, "hit");
+    const found = new FindMatchesUseCase().find(repository, "hit");
 
     expect(found.members.map(({ name }) => name)).toEqual(["first_hit"]);
-    expect(findMatches(repository, "a/x").files).toHaveLength(1);
+    expect(new FindMatchesUseCase().find(repository, "a/x").files).toHaveLength(
+      1,
+    );
   });
 
   it("sort keys order files by code unit", () => {
@@ -77,7 +89,9 @@ describe("findMatches", () => {
     });
 
     expect(
-      findMatches(repository, ".py").files.map(({ path }) => path),
+      new FindMatchesUseCase()
+        .find(repository, ".py")
+        .files.map(({ path }) => path),
     ).toEqual(["B.py", "a.py"]);
   });
 
@@ -87,7 +101,9 @@ describe("findMatches", () => {
     });
 
     expect(
-      findMatches(repository, ".py").files.map(({ path }) => path),
+      new FindMatchesUseCase()
+        .find(repository, ".py")
+        .files.map(({ path }) => path),
     ).toEqual(["a.py", "b.py"]);
   });
 
@@ -104,12 +120,14 @@ describe("findMatches", () => {
     });
 
     expect(
-      findMatches(repository, "m_").members.map(({ name }) => name),
+      new FindMatchesUseCase()
+        .find(repository, "m_")
+        .members.map(({ name }) => name),
     ).toEqual(["m_none", "m_five", "m_five_again", "m_twenty"]);
   });
 
   it("returns every file and member for empty text", () => {
-    const found = findMatches(shop(), "");
+    const found = new FindMatchesUseCase().find(shop(), "");
 
     expect(found.files).toHaveLength(3);
     expect(found.members).toHaveLength(4);

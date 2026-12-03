@@ -1,4 +1,4 @@
-import type { LanguageBehaviour } from "../../domain/analysis/language-behaviour.js";
+import type { LanguageBehaviour } from "../../domain/analysis/language-behaviour.value-object.js";
 import { Library } from "../../domain/dependency.js";
 import type { FindingMember } from "../../domain/finding.js";
 import type { Member } from "../../domain/member.js";

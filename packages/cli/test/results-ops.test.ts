@@ -1,8 +1,7 @@
 import { join } from "node:path";
 import {
   Baseline,
-  buildFreshness,
-  documentFreshness,
+  Freshness,
   MeasuredFiles,
   moduleStandings,
   Repository,
@@ -57,9 +56,9 @@ describe("results.read answers each document's freshness and split", () => {
       ...(document.inputs === undefined ? {} : { inputs: document.inputs }),
       ...(document.tests === undefined ? {} : { tests: document.tests }),
     };
-    const freshness = documentFreshness(Repository.empty, measured, TESTS);
+    const freshness = new Freshness(Repository.empty, TESTS).of(measured);
     const split = SensorResult.of(document).split(
-      buildFreshness(Repository.empty, TESTS),
+      new Freshness(Repository.empty, TESTS),
     );
 
     expect(document.findings.length).toBeGreaterThan(0);

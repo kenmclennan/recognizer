@@ -1,5 +1,5 @@
 import { Age } from "@recognizer/core";
-import { moduleOf, type Overlay } from "recognizer";
+import { MeasureKey, type Overlay } from "recognizer";
 import {
   type FreshnessModel,
   type ResultRow,
@@ -333,7 +333,7 @@ function keepCurrent(
     metrics: group.metrics.map((metric) => {
       const values = Object.fromEntries(
         Object.entries(metric.values).filter(([key]) => {
-          const id = moduleOf(key);
+          const id = new MeasureKey(key).module();
 
           return (
             stale !== undefined && freshness.modules.has(id) && !stale.has(id)

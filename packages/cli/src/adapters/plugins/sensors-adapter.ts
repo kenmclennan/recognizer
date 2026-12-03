@@ -3,9 +3,11 @@ import {
   type Analysis,
   CheckSensorsUseCase,
   type ConfigDocument,
+  DocumentCommit,
   type FindingsRepository,
   type ManifestRead,
   type PluginLimits,
+  PluginName,
   type PolicyRule,
   type Repository,
   type RepositoryRoot,
@@ -67,7 +69,7 @@ export class SensorsAdapter implements Sensors, Analysis {
   }
 
   reportPolicyProblems(
-    root: string,
+    at: RepositoryRoot,
     repository: Repository,
     rules: readonly PolicyRule[] | null,
     say: Say,
@@ -75,7 +77,7 @@ export class SensorsAdapter implements Sensors, Analysis {
   ): void {
     warnPolicyProblems(
       (text) => say("stderr", text),
-      file ?? relative(root, policyFile(root)),
+      file ?? relative(at.value, policyFile(at.value)),
       repository,
       rules,
     );
@@ -95,14 +97,25 @@ export class SensorsAdapter implements Sensors, Analysis {
       call.command,
       commit,
       call.output,
-      () => this.findings.conclude(call.root.value, call.scope, name, commit),
+      () =>
+        this.findings.conclude(
+          call.root,
+          call.scope,
+          PluginName.of(name),
+          DocumentCommit.of(commit),
+        ),
       name,
       call.onEvent,
       call.env,
       call.reporting,
       call.manifest,
       () => {
-        this.findings.promote(call.root.value, call.scope, name, commit);
+        this.findings.promote(
+          call.root,
+          call.scope,
+          PluginName.of(name),
+          DocumentCommit.of(commit),
+        );
       },
     );
   }

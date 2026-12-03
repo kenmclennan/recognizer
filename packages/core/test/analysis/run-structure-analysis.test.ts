@@ -9,6 +9,7 @@ import {
   measuredInputs,
   type Parsers,
   type Repository,
+  RepositoryRoot,
   runStructureAnalysis,
   type SensorFindings,
   STRUCTURE_SENSOR_VERSION,
@@ -106,7 +107,10 @@ describe("runStructureAnalysis", () => {
 
     fakes.source.files.set(`${ROOT}/a/x.py`, "import b.y\n");
     fakes.source.files.set(`${ROOT}/b/y.py`, "x = 1\n");
-    fakes.findings.save(ROOT, storedWithDuplication(repository));
+    fakes.findings.save(
+      RepositoryRoot.of(ROOT),
+      storedWithDuplication(repository),
+    );
 
     const carried = runStructureAnalysis(ports, { ...input, parsers: null });
 

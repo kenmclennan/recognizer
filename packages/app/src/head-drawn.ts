@@ -1,6 +1,6 @@
 import { Repository } from "@recognizer/core";
 import type { MarkedFile, MemberMarkKind } from "recognizer";
-import { moduleOf } from "recognizer";
+import { MeasureKey } from "recognizer";
 
 export type { MarkedFile, MemberMarkKind };
 
@@ -107,7 +107,7 @@ export function withoutDrawn(
   const metrics: MetricDescriptor[] = model.metrics.map((metric) => {
     const values = Object.fromEntries(
       Object.entries(metric.values).filter(
-        ([key]) => !drawn.has(moduleOf(key)),
+        ([key]) => !drawn.has(new MeasureKey(key).module()),
       ),
     );
 

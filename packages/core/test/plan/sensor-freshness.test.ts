@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { buildFreshness, FreshnessScope } from "../../src/index.js";
+import { Freshness, FreshnessScope } from "../../src/index.js";
 import { repositoryFromFacts, repositoryOf } from "../fakes/repository-of.js";
 
 const scanOf = repositoryOf;
@@ -11,7 +11,7 @@ const SCAN = scanOf({ "a.py": "ha", "b.py": "hb", "c.py": "hc" }, [
   "c.py",
 ]);
 const MODULES = ["a.py", "b.py", "c.py"];
-const FRESH = buildFreshness(SCAN, "t1");
+const FRESH = new Freshness(SCAN, "t1");
 const SCOPE = FreshnessScope.of(MODULES, SCAN, FRESH);
 
 describe("FreshnessScope.freshnessOf", () => {
@@ -77,7 +77,7 @@ describe("FreshnessScope.freshnessOf", () => {
     const scope = FreshnessScope.of(
       ["a.py", "b.py"],
       scan,
-      buildFreshness(scan, "t1"),
+      new Freshness(scan, "t1"),
     );
     const measured = { inputs: { "a.py": "ha" }, tests: "t1" };
 
@@ -182,7 +182,7 @@ describe("FreshnessScope.freshnessOf on committed content", () => {
       withFunctions.map((id) => [id, hashes.get(id) as string]),
     );
     const modules = scan.files.map(({ path }) => path);
-    const scope = FreshnessScope.of(modules, scan, buildFreshness(scan, "t"));
+    const scope = FreshnessScope.of(modules, scan, new Freshness(scan, "t"));
 
     expect(scope.freshnessOf({ inputs, tests: "t" }, true)).toEqual({
       kind: "known",

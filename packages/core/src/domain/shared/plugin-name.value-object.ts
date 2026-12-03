@@ -1,3 +1,5 @@
+import { InvalidEntity } from "../invalid-entity.js";
+
 export class PluginName {
   static readonly BODY = "[a-z0-9][a-z0-9_-]*";
   static readonly PATTERN = new RegExp(`^${PluginName.BODY}$`);
@@ -17,6 +19,16 @@ export class PluginName {
 
   static parse(text: string): PluginName | null {
     return PluginName.isValid(text) ? new PluginName(text) : null;
+  }
+
+  static of(text: string): PluginName {
+    const name = PluginName.parse(text);
+
+    if (name === null) {
+      throw new InvalidEntity("PluginName", PluginName.RULE, text);
+    }
+
+    return name;
   }
 
   equals(other: PluginName): boolean {

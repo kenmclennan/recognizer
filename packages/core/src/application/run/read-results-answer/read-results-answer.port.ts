@@ -1,5 +1,5 @@
+import type { DocumentFreshness } from "../../../domain/analysis/freshness.value-object.js";
 import type { Finding } from "../../../domain/finding.js";
-import type { DocumentFreshness } from "../../../domain/freshness.js";
 import type {
   HealthDisc,
   ModuleStanding,

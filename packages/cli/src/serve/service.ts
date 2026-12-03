@@ -5,7 +5,6 @@ import {
   ClearSensorResultsUseCase,
   CommitId,
   createScan,
-  currentTestsDigest,
   DiscoverPluginsUseCase,
   type FindingsRepository,
   type Git,
@@ -40,8 +39,8 @@ import {
   SelectSensorsToCheckUseCase,
   type StopOwner,
   type StructureRepository,
-  type TestsHashPorts,
-  testsHashOf,
+  TestsDigest,
+  type TestsDigestPorts,
   ViewRange,
 } from "@recognizer/core";
 import { ActiveRunAdapter } from "../adapters/filesystem/active-run-adapter.js";
@@ -157,7 +156,7 @@ interface Started {
 function testsHashPortsOf(
   io: Io,
   languages: PublishedLanguages,
-): TestsHashPorts {
+): TestsDigestPorts {
   return {
     source: new SourceFilesAdapter(io),
     repositoryFiles: new RepositoryFilesAdapter(io),
@@ -250,13 +249,12 @@ export class Service {
           }),
           currentTests: {
             digest: (root) =>
-              currentTestsDigest(
+              new TestsDigest(
                 testsHashPortsOf(
                   this.shared,
                   readableInstalledLanguages(this.shared),
                 ),
-                root.value,
-              ),
+              ).currentDigest(root),
           },
           clock: new ClockAdapter(this.shared),
         };
@@ -791,11 +789,9 @@ export class Service {
   private testsHash(args: Record<string, unknown>): string | null {
     const repository = resolve(text(args, "repository"));
 
-    return testsHashOf(
+    return new TestsDigest(
       testsHashPortsOf(this.shared, installedLanguages(this.shared)),
-      repository,
-      knownHashes(args, "known"),
-    );
+    ).hashOf(RepositoryRoot.of(repository), knownHashes(args, "known"));
   }
 
   private answer(args: Record<string, unknown>): void {

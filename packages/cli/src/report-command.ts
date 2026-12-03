@@ -1,6 +1,10 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { reportFindingsFresh } from "@recognizer/core";
+import {
+  PluginName,
+  RepositoryRoot,
+  reportFindingsFresh,
+} from "@recognizer/core";
 import type { Io } from "./cli.js";
 import { asInputError, InputError } from "./errors.js";
 import { FreshPortsWiring } from "./fresh-ports.js";
@@ -44,7 +48,18 @@ export function runReport(argv: string[], io: Io): number {
     reportFindingsFresh(ports, {
       root,
       as: values.as,
-      findingsText: () => readSource(io, positionals[0]),
+      findingsDocument: () => {
+        const text = readSource(io, positionals[0]);
+
+        try {
+          return { ok: true, document: JSON.parse(text) };
+        } catch (error) {
+          return {
+            ok: false,
+            message: `findings are not JSON: ${(error as Error).message}`,
+          };
+        }
+      },
       scan: requestFrom([root, "--extract"], io).request,
     }),
   );
@@ -61,7 +76,10 @@ export function runReport(argv: string[], io: Io): number {
     io.stdout(
       `${JSON.stringify(
         {
-          path: ports.findings.findingsPath(root, name),
+          path: ports.findings.findingsPath(
+            RepositoryRoot.of(root),
+            PluginName.of(name),
+          ).value,
           commit,
           findings: document.findings.length,
         },

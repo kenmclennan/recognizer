@@ -2,22 +2,24 @@ import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
   type BaselineFlags,
+  CheckFlags,
   type CheckReport,
+  CheckRepositoryUseCase,
   checkRepositoryFresh,
   type Finding,
   InvalidRequest,
+  PluginName,
   PolicyPath,
   type Ranked,
   type ReportedViolation,
   type ReportedWarning,
   RepositoryRoot,
-  refuseBadBaselineFlags,
-  reportOver,
   ruleText,
   ScanLocation,
   SensingServices,
   SensorResultsWiring,
   type SensorStatus,
+  STRUCTURE_SENSOR_NAME,
   uncheckedKindsOf,
   type Violation,
 } from "@recognizer/core";
@@ -297,7 +299,7 @@ async function executeScanReplay(
     init: values["init-baseline"] === true,
   };
 
-  asInputError(() => refuseBadBaselineFlags(flags, Boolean(values.policy)));
+  asInputError(() => new CheckFlags(flags, Boolean(values.policy)).refuseBad());
 
   const read = asInputError(() =>
     new ScanDocumentsAdapter(io).file(ScanLocation.of(values.scan), {
@@ -342,7 +344,7 @@ async function executeScanReplay(
   const report = await (async () => {
     if (rules !== null && values.policy) {
       ports.analysis.reportPolicyProblems(
-        "",
+        RepositoryRoot.of(""),
         repository,
         rules,
         say,
@@ -352,8 +354,14 @@ async function executeScanReplay(
 
     const replayed = await replaying.replay(say, scan);
 
-    return reportOver(
-      ports,
+    return new CheckRepositoryUseCase({
+      analysis: ports.analysis,
+      policy: { rulesAt: () => rules ?? [] },
+      languages: ports.languages,
+      results: { read: () => replayed.results },
+      baselines: ports.baselines,
+      builtInSensor: PluginName.of(STRUCTURE_SENSOR_NAME),
+    }).report(
       {
         policy: rules,
         baselineRoot:

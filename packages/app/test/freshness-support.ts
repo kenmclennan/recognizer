@@ -1,9 +1,8 @@
 import {
   Baseline,
-  buildFreshness,
   type DocumentFreshness,
-  documentFreshness,
   type Finding,
+  Freshness,
   folderStandings,
   type HealthDisc,
   MeasuredFiles,
@@ -30,7 +29,7 @@ export function factsFor(
 
   for (const { name, measured } of entries) {
     if (measured !== undefined) {
-      facts[name] = documentFreshness(repository, measured, tests);
+      facts[name] = new Freshness(repository, tests).of(measured);
     }
   }
 
@@ -47,7 +46,7 @@ export function visibleFor(
 
   for (const document of documents) {
     visible[document.sensor.name] = SensorResult.of(document).visible(
-      buildFreshness(repository, tests),
+      new Freshness(repository, tests),
       Baseline.accepting(accepted),
     );
   }
@@ -71,7 +70,7 @@ export function splitFor(
     const name = document.sensor.name;
 
     split[name] = {
-      ...SensorResult.of(document).split(buildFreshness(repository, tests)),
+      ...SensorResult.of(document).split(new Freshness(repository, tests)),
       visible: visible[name] ?? [],
     };
   }
@@ -136,10 +135,8 @@ export function measuredFor(
     const name = document.sensor.name;
 
     measured[name] = new MeasuredFiles(repository, policy).of(
-      documentFreshness(
-        repository,
+      new Freshness(repository, tests).of(
         measuredOfDocument(document).measured ?? {},
-        tests,
       ),
       name === "structure",
     );

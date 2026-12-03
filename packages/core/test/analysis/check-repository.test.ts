@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  checkRepository,
   Finding,
   measuredInputs,
   type Overlay,
@@ -14,6 +13,7 @@ import {
   BASELINE,
   breaching,
   checkPortsOf,
+  checkRepository,
   requestOf,
   worldOf,
 } from "./analysis-world.js";

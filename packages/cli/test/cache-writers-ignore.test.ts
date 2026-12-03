@@ -45,7 +45,10 @@ const SITES: [string, (io: FakeIo) => string][] = [
   [
     "FindingsAdapter.writeUnitCache",
     (io) => {
-      expect(new FindingsAdapter(io).writeUnitCache(ROOT, {})).toBeNull();
+      expect(
+        new FindingsAdapter(io).writeUnitCache(RepositoryRoot.of(ROOT), {})
+          .problem,
+      ).toBeNull();
 
       return `${CACHE}/duplication-units.json`;
     },
@@ -53,7 +56,7 @@ const SITES: [string, (io: FakeIo) => string][] = [
   [
     "FindingsAdapter.saveStructureOverlay",
     (io) => {
-      new FindingsAdapter(io).saveStructureOverlay(ROOT, {
+      new FindingsAdapter(io).saveStructureOverlay(RepositoryRoot.of(ROOT), {
         commit: "abc",
         modified: false,
         repository: scanned(),
@@ -68,7 +71,7 @@ const SITES: [string, (io: FakeIo) => string][] = [
   [
     "FindingsAdapter.save",
     (io) => {
-      new FindingsAdapter(io).save(ROOT, FINDINGS);
+      new FindingsAdapter(io).save(RepositoryRoot.of(ROOT), FINDINGS);
 
       return `${CACHE}/findings/tally.json`;
     },
@@ -77,7 +80,7 @@ const SITES: [string, (io: FakeIo) => string][] = [
     "FindingsAdapter.stage",
     (io) => {
       new FindingsAdapter(io).stage(
-        ROOT,
+        RepositoryRoot.of(ROOT),
         { kind: "working-tree" },
         FINDINGS,
         null,

@@ -1,9 +1,8 @@
-import type { SensorFindings } from "../sensor-findings.js";
+import type { SensorFindings, UnknownFiles } from "../sensor-findings.js";
 import {
   STRUCTURE_SENSOR_VERSION,
   type StructureSettings,
 } from "../structure-settings.js";
-import type { UnknownFiles } from "../unknown-files.js";
 
 export interface StoredStructureContext {
   commit: string;
