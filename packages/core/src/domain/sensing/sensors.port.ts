@@ -38,6 +38,7 @@ export interface ReadinessInput {
   readonly commit: string | null;
   readonly sensors: readonly SensorProgram[];
   readonly limits: PluginLimits;
+  readonly languages: readonly string[];
 }
 
 export interface SensorSelectionInput {
