@@ -50,7 +50,6 @@ describe("fakes", () => {
                 "run/phase-recorder.port.ts",
                 "run/scan-sink.port.ts",
                 "run/scan.port.ts",
-                "sensing/sensor-findings-files.port.ts",
                 "visualisation/historical-scan.port.ts",
               ].includes(name),
           )
@@ -101,6 +100,7 @@ describe("fakes", () => {
       "scratch",
       "selection-files",
       "sensor-catalog",
+      "sensor-findings-files",
       "sensors",
       "sensors-in-effect",
       "setup-files",
@@ -166,6 +166,7 @@ describe("fakes", () => {
         "scanners",
         "scopeStaging",
         "scratch",
+        "sensorFindings",
         "sensors",
         "setupFiles",
         "setupScan",

@@ -7,7 +7,6 @@ import {
   PluginName,
   type Say,
   SensingServices,
-  SensorResultsWiring,
 } from "../../src/index.js";
 import { breaching } from "../analysis/analysis-world.js";
 import { createFakes } from "../fakes/container.js";
@@ -26,11 +25,7 @@ async function replayScan(
   scan: ReturnType<typeof input>,
 ): Promise<CheckReport> {
   const replayed = await new SensingServices(fakes)
-    .replay(
-      fakes.process,
-      fakes.scanStaging,
-      new SensorResultsWiring(fakes).files(),
-    )
+    .replay(fakes.process, fakes.scanStaging, fakes.sensorFindings)
     .replay(say, scan);
 
   return new CheckRepositoryUseCase({

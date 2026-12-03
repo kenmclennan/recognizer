@@ -62,6 +62,7 @@ import { FakeScopeStaging } from "./fake-scope-staging.js";
 import { FakeScratch } from "./fake-scratch.js";
 import { FakeSelectionFiles } from "./fake-selection-files.js";
 import { FakeSensorCatalog } from "./fake-sensor-catalog.js";
+import { FakeSensorFindingsFiles } from "./fake-sensor-findings-files.js";
 import { FakeSensors } from "./fake-sensors.js";
 import { FakeSetupFiles } from "./fake-setup-files.js";
 import { FakeSetupScan } from "./fake-setup-scan.js";
@@ -94,6 +95,7 @@ export interface Fakes {
   workTree: FakeWorkTree;
   structure: FakeStructureRepository;
   findings: FakeFindingsRepository;
+  sensorFindings: FakeSensorFindingsFiles;
   policy: FakePolicyRepository;
   config: FakeConfigRepository;
   runLog: FakeRunLogRepository;
@@ -151,6 +153,11 @@ export function createFakes(commit: string | null = "c0ffee"): Fakes {
   const programs = new FakePrograms();
   const pluginCommands = new FakePluginCommands(programs);
   const documentValidators = new FakeDocumentValidators();
+  const source = new FakeSourceFiles();
+  const repositoryFiles = new FakeRepositoryFiles(setupFiles);
+  const digest = new FakeDigest();
+  const languages = new FakePublishedLanguages(FIXTURE_LANGUAGES);
+  const testReports = new FakeTestReports();
 
   sensors.findings = findings;
 
@@ -176,6 +183,13 @@ export function createFakes(commit: string | null = "c0ffee"): Fakes {
     workTree: new FakeWorkTree(),
     structure,
     findings,
+    sensorFindings: new FakeSensorFindingsFiles(findings, {
+      source,
+      repositoryFiles,
+      digest,
+      testReports,
+      languages,
+    }),
     policy: new FakePolicyRepository(),
     config: new FakeConfigRepository(sensors),
     runLog: new FakeRunLogRepository(),
@@ -186,12 +200,12 @@ export function createFakes(commit: string | null = "c0ffee"): Fakes {
     clock: new FakeClock(),
     process,
     processStarts: new FakeProcessStarts(),
-    source: new FakeSourceFiles(),
-    digest: new FakeDigest(),
+    source,
+    digest,
     parsing: new FakeParsing(),
     grammarRules: new FakeGrammarRules(),
-    languages: new FakePublishedLanguages(FIXTURE_LANGUAGES),
-    testReports: new FakeTestReports(),
+    languages,
+    testReports,
     changes: new FakeChanges(),
     views: new FakeViewRepository(),
     windows: new FakeWindows(),
@@ -214,7 +228,7 @@ export function createFakes(commit: string | null = "c0ffee"): Fakes {
     scanCache: new FakeScanCache(),
     scanWindows: new FakeScanWindows<RepositoryRoot>(),
     setupFiles,
-    repositoryFiles: new FakeRepositoryFiles(setupFiles),
+    repositoryFiles,
     surveyPlugins: new FakeSurveyPlugins(),
     assistant: new FakeAssistant(),
     setupScan: new FakeSetupScan(),
@@ -253,6 +267,7 @@ export function portsOf(fakes: Fakes): ScanPorts {
     keyedText,
     keyOwners,
     processStarts,
+    sensorFindings,
     ...scan
   } = fakes;
 

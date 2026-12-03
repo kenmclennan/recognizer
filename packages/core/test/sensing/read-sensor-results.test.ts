@@ -2,16 +2,19 @@ import { describe, expect, it } from "vitest";
 import {
   Finding,
   MeasuredFiles,
+  ReadSensorResultsUseCase,
   type Repository,
   type SensorFindings,
-  SensorResultsWiring,
 } from "../../src/index.js";
 import { breaching, ROOT } from "../analysis/analysis-world.js";
 import { createFakes, type Fakes } from "../fakes/container.js";
 
 function read(fakes: Fakes, repository: Repository) {
   const said: string[] = [];
-  const results = new SensorResultsWiring(fakes).reader().read(
+  const results = new ReadSensorResultsUseCase({
+    catalog: fakes.catalog,
+    files: fakes.sensorFindings,
+  }).read(
     (_stream, text) => {
       said.push(text);
     },

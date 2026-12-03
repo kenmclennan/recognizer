@@ -1,4 +1,3 @@
-import type { FindingsRepository } from "../../../domain/analysis/findings.repository.js";
 import type { ConfigRepository } from "../../../domain/configuration/config.repository.js";
 import { InvalidRequest } from "../../../domain/invalid-request.js";
 import type { Repository } from "../../../domain/repository.js";
@@ -12,7 +11,6 @@ import { SensorPlanner } from "../../../domain/sensing/sensor-planner.domain-ser
 import type { SensorResults } from "../../../domain/sensing/sensor-results.value-object.js";
 import { SensorResultsTally } from "../../../domain/sensing/sensor-results-tally.domain-service.js";
 import { SensorSelector } from "../../../domain/sensing/sensor-selector.domain-service.js";
-import { PluginName } from "../../../domain/shared/plugin-name.value-object.js";
 import type {
   ProcessControl,
   Say,
@@ -51,7 +49,6 @@ export interface ReplaySensorsPorts {
   config: Pick<ConfigRepository, "run">;
   process: Pick<ProcessControl, "limits">;
   running: SensorRunService;
-  findings: Pick<FindingsRepository, "readOverlays">;
   files: SensorFindingsFiles;
   staging: ScanStaging;
 }
@@ -91,32 +88,19 @@ export class ReplaySensorsUseCase implements ReplaySensors {
     root: string,
     repository: Repository,
   ): SensorResults {
-    const { catalog, findings, files } = this.ports;
-    const tally = new SensorResultsTally();
-    const registered = catalog.sensorsInEffect().map(({ name }) => name);
-    const at = RepositoryRoot.of(root);
-    const gathered = files.gather(say, at, repository, registered);
-    const hiddenKeys = new Set(
-      gathered.flatMap((outcome) =>
-        outcome.status === "read"
-          ? outcome.hidden
-              .filter((record) => record.severity === "violation")
-              .flatMap((record) =>
-                files.violationKeys(PluginName.parse(outcome.name), record),
-              )
-          : [],
-      ),
-    );
-    const overlays = findings.readOverlays(at);
-    const { results, notices } = tally.tally({
-      registered,
-      gathered,
-      hiddenKeys,
-      overlays,
+    const registered = this.ports.catalog
+      .sensorsInEffect()
+      .map(({ name }) => name);
+    const stored = this.ports.files.gather(
+      say,
+      RepositoryRoot.of(root),
       repository,
-      tests: tally.needsTests(overlays)
-        ? files.testsHash(at, repository)
-        : null,
+      registered,
+    );
+    const { results, notices } = new SensorResultsTally().tally({
+      ...stored,
+      registered,
+      repository,
     });
 
     for (const notice of notices) {

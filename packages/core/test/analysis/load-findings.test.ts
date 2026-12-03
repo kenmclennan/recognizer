@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   Finding,
   MeasuredFiles,
+  ReadSensorResultsUseCase,
   type SensorFindings,
-  SensorResultsWiring,
 } from "../../src/index.js";
 import { createFakes } from "../fakes/container.js";
 import { breaching, ROOT } from "./analysis-world.js";
@@ -11,7 +11,10 @@ import { breaching, ROOT } from "./analysis-world.js";
 function world() {
   const fakes = createFakes();
   const said: string[] = [];
-  const reader = new SensorResultsWiring(fakes).reader();
+  const reader = new ReadSensorResultsUseCase({
+    catalog: fakes.catalog,
+    files: fakes.sensorFindings,
+  });
   const load = (commit: string | null) =>
     reader.read(
       (_stream, text) => {

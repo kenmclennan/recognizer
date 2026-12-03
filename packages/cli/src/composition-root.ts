@@ -3,6 +3,8 @@ import {
   type HistoricalScan,
   type HistoricalScanRepository,
   type LimiterService,
+  type ReadSensorResults,
+  ReadSensorResultsUseCase,
   type RepositoryRoot,
   type RunLog,
   type RunPhases,
@@ -16,9 +18,15 @@ import {
   type ScanSink,
   type ScanWindowRepository,
   type Scratch,
+  type SensorCatalog,
+  type SensorFindingsFiles,
   type WindowId,
   type WorkTree,
 } from "@recognizer/core";
+import {
+  SensorFindingsFilesAdapter,
+  type SensorFindingsFilesPorts,
+} from "./adapters/filesystem/filesystem-sensor-findings-files-adapter.js";
 import { ScanCacheAdapter } from "./adapters/filesystem/scan-cache-adapter.js";
 import { ScanDocumentsAdapter } from "./adapters/filesystem/scan-documents-adapter.js";
 import { WorkTreeAdapter } from "./adapters/filesystem/work-tree-adapter.js";
@@ -80,6 +88,20 @@ export class CompositionRoot implements RunScans, RunRecorders {
       documents: new ScanDocumentsAdapter(),
       staging: new ScopeStagingAdapter(io),
     };
+  }
+
+  sensorFindings(ports: SensorFindingsFilesPorts): SensorFindingsFiles {
+    return new SensorFindingsFilesAdapter(ports);
+  }
+
+  sensorResults(
+    catalog: Pick<SensorCatalog, "sensorsInEffect">,
+    ports: SensorFindingsFilesPorts,
+  ): ReadSensorResults {
+    return new ReadSensorResultsUseCase({
+      catalog,
+      files: this.sensorFindings(ports),
+    });
   }
 
   runScan(ports: RunPorts, phases: RunPhases): RunScan {
