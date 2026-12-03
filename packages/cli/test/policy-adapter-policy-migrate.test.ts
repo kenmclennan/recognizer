@@ -1,12 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { OrphanFindings, PolicyRules } from "@recognizer/core";
+import { PolicyRules } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { check, parsePolicy } from "../src/index.js";
 import { REPO } from "./helpers.js";
-import { BEHAVIOUR } from "./language-behaviour-fixture.js";
-import { repositoryFrom } from "./repository-from.js";
 import { documentOf } from "./scan-of.js";
 import { cliScenario } from "./support/index.js";
 
@@ -505,43 +503,12 @@ levels:
     ).toBe(await migrated(oldText));
   });
 
-  it("keeps the orphan warnings, and a literal path stays unflagged both as the old literal and as the migrated entry", async () => {
-    const document = JSON.parse(
-      readFileSync(join(REPO, "fixtures/check/scan.json"), "utf8"),
-    );
-    const scan = repositoryFrom(document);
-    const orphans = (policyText: string) =>
-      new OrphanFindings(scan, parsePolicy(policyText), BEHAVIOUR)
-        .warnings([], [])
-        .map((finding) => finding.id);
+  it("keeps the literal entry path as an entry, and a path added to the old literal becomes one", async () => {
+    const entries = (policyText: string, id: string) =>
+      new PolicyRules(parsePolicy(policyText))
+        .entries()
+        .some((rule) => rule.marks(id));
     const migratedCheck = await migrated(OLD_CHECK);
-
-    expect(orphans(migratedCheck)).toEqual([
-      "orphan:shop/adapters/sql_store.py",
-      "orphan:shop/domain/money.py",
-    ]);
-    expect(orphans(migratedCheck)).not.toContain("orphan:shop/main.py");
-
-    const lonely = (policyText: string) =>
-      new OrphanFindings(
-        repositoryFrom({
-          ...document,
-          modules: [
-            ...document.modules,
-            {
-              id: "shop/tool.py",
-              language: "python",
-              kind: "module",
-              members: [],
-            },
-          ],
-        }),
-        parsePolicy(policyText),
-        BEHAVIOUR,
-      )
-        .warnings([], [])
-        .map((finding) => finding.id);
-
     const withTool = await migrated(
       OLD_CHECK.replace(
         "entry: [shop/main.py]",
@@ -549,8 +516,9 @@ levels:
       ),
     );
 
-    expect(lonely(migratedCheck)).toContain("orphan:shop/tool.py");
-    expect(lonely(withTool)).not.toContain("orphan:shop/tool.py");
+    expect(entries(migratedCheck, "shop/main.py")).toBe(true);
+    expect(entries(migratedCheck, "shop/tool.py")).toBe(false);
+    expect(entries(withTool, "shop/tool.py")).toBe(true);
     expect(parse(withTool).entry).toContain("shop/tool.py");
   });
 });

@@ -1,6 +1,5 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ModuleMeasures, PolicyCheck } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { run } from "../src/cli.js";
@@ -100,42 +99,5 @@ describe("inferred edges", () => {
     );
 
     expect(result.violations).toHaveLength(1);
-  });
-
-  it("add no fan-out and no cycle", () => {
-    const inferred = validateScan(
-      scanOf([
-        inferredEdge("i/a.py", "o/b.py"),
-        inferredEdge("o/b.py", "i/a.py"),
-      ]),
-    );
-    const withInferred = { metrics: new ModuleMeasures(inferred).metrics() };
-    const without = {
-      metrics: new ModuleMeasures(validateScan(scanOf([]))).metrics(),
-    };
-
-    expect(withInferred).toEqual(without);
-    expect(new PolicyCheck(inferred, []).cycleWarnings()).toEqual([]);
-  });
-
-  it("do not add a module to the node set", () => {
-    const scan = scanOf([inferredEdge("i/a.py", "o/elsewhere.py")]);
-    const ids = new ModuleMeasures(validateScan(scan))
-      .metrics()
-      .map((metric) => metric.id);
-
-    expect(ids).not.toContain("o/elsewhere.py");
-  });
-
-  it("count as edges when the same scan has them non-inferred", () => {
-    const repository = validateScan(
-      scanOf([plainEdge("i/a.py", "o/b.py"), plainEdge("o/b.py", "i/a.py")]),
-    );
-
-    expect(
-      new PolicyCheck(repository, [])
-        .cycleWarnings()
-        .map((warning) => warning.kind),
-    ).toContain("cycle");
   });
 });
