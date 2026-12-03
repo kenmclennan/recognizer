@@ -638,10 +638,10 @@ export async function appRoot(options: AppRootOptions = {}) {
   bindBridge(rootBridge);
   vi.resetModules();
 
-  const { composeApp } = await import("../src/app-root");
+  const { composeApp, RealAppTimers } = await import("../src/app-root");
   const sources = await appSources();
   const view = recordingView(sources.editor);
-  const app = composeApp(view, sources);
+  const app = composeApp(view, sources, new RealAppTimers());
 
   const assignFolder = () => {
     folder.known = true;

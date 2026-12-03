@@ -85,7 +85,7 @@ export type RescanPorts<Carried> = {
   openLog: (path: string) => void;
   show: (target: ShowTarget) => void;
   wait: (ms: number) => Promise<void>;
-  now?: () => number;
+  now: () => number;
 };
 
 export type Rescanner = {
@@ -221,7 +221,7 @@ export function createRescanner<Carried>(
   let adoptionRunId: string | null = null;
   let adoptedAtWall: number | null = null;
   let keepStructure = false;
-  const wallNow = ports.now ?? Date.now;
+  const wallNow = ports.now;
   const openedWall = wallNow();
   let externalQueue: Promise<void> = Promise.resolve();
   let runViewWaiters: (() => void)[] = [];
