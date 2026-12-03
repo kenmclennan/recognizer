@@ -64,17 +64,19 @@ describe("recent views", () => {
     expect(Object.keys(fake.value as object)).toEqual(["/one", "/two"]);
   });
 
-  it("an unreadable views file reads as empty and is replaced on record", () => {
+  it("an unreadable views file fails to read and is not replaced on record", () => {
     const fake = new FakeRecentViews();
 
     fake.place("not json");
 
-    expect(new RecentViewsService(fake).readRecentViews("/one")).toEqual([]);
+    expect(() => new RecentViewsService(fake).readRecentViews("/one")).toThrow(
+      "not valid JSON",
+    );
+    expect(() =>
+      new RecentViewsService(fake).recordRecentView("/one", "a"),
+    ).toThrow("not valid JSON");
     expect(fake.text).toBe("not json");
-
-    new RecentViewsService(fake).recordRecentView("/one", "a");
-
-    expect(fake.value).toEqual({ "/one": ["a"] });
+    expect(fake.stores).toBe(0);
   });
 
   it("one bad folder entry reads the whole file as empty", () => {

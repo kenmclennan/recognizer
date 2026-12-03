@@ -1,26 +1,40 @@
 import { join } from "node:path";
+import { InvalidRequest } from "@recognizer/core";
 import { appConfigDir } from "../../app-settings.js";
 import type { Io } from "../../cli.js";
 import { saveRepositoryText } from "./save-repository-text.js";
 
-export function loadAppStateFile(io: Io, name: string): unknown {
-  const file = join(appConfigDir(io), name);
+export class AppStateFile {
+  constructor(
+    private readonly io: Io,
+    private readonly name: string,
+  ) {}
 
-  if (!io.exists(file)) {
-    return null;
+  load(): unknown {
+    const file = this.path();
+
+    if (!this.io.exists(file)) {
+      return null;
+    }
+
+    const text = this.io.readFile(file);
+
+    try {
+      return JSON.parse(text);
+    } catch {
+      throw new InvalidRequest([`${file} is not valid JSON; fix or remove it`]);
+    }
   }
 
-  try {
-    return JSON.parse(io.readFile(file));
-  } catch {
-    return null;
+  store(value: unknown): void {
+    saveRepositoryText(
+      this.io,
+      this.path(),
+      `${JSON.stringify(value, null, 2)}\n`,
+    );
   }
-}
 
-export function storeAppStateFile(io: Io, name: string, value: unknown): void {
-  saveRepositoryText(
-    io,
-    join(appConfigDir(io), name),
-    `${JSON.stringify(value, null, 2)}\n`,
-  );
+  private path(): string {
+    return join(appConfigDir(this.io), this.name);
+  }
 }

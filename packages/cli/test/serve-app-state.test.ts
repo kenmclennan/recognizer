@@ -90,20 +90,24 @@ describe("recognizer serve: app state", () => {
     await served.close();
   });
 
-  it("an unreadable views file reads as empty and is replaced on record", async () => {
+  it("an unreadable views file replies an error on read and record and is never overwritten", async () => {
     const served = root();
 
     served.io.files.writeFile(`${DIR}/recent-views.json`, "not json");
 
-    expect(
-      (await served.call("recent.views.read", { repository: "/r" })).ok,
-    ).toEqual({ views: [] });
+    const read = await served.call("recent.views.read", { repository: "/r" });
+    const recorded = await served.call("recent.views.record", {
+      repository: "/r",
+      name: "a",
+    });
 
-    await served.call("recent.views.record", { repository: "/r", name: "a" });
-
-    expect(
-      JSON.parse(served.io.files.readFile(`${DIR}/recent-views.json`)),
-    ).toEqual({ "/r": ["a"] });
+    expect(read.error).toBe(
+      `${DIR}/recent-views.json is not valid JSON; fix or remove it`,
+    );
+    expect(recorded.error).toBe(read.error);
+    expect(served.io.files.readFile(`${DIR}/recent-views.json`)).toBe(
+      "not json",
+    );
 
     await served.close();
   });

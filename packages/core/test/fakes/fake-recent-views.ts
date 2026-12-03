@@ -1,8 +1,9 @@
-import type { RecentViewsRepository } from "../../src/index.js";
+import { InvalidRequest, type RecentViewsRepository } from "../../src/index.js";
 
 export class FakeRecentViews implements RecentViewsRepository {
   value: unknown = null;
   text: string | null = null;
+  unreadable = false;
   stores = 0;
 
   static holding(value: unknown): FakeRecentViews {
@@ -18,18 +19,25 @@ export class FakeRecentViews implements RecentViewsRepository {
 
     try {
       this.value = JSON.parse(text);
+      this.unreadable = false;
     } catch {
       this.value = null;
+      this.unreadable = true;
     }
   }
 
   load(): unknown {
+    if (this.unreadable) {
+      throw new InvalidRequest(["the stored file is not valid JSON"]);
+    }
+
     return structuredClone(this.value);
   }
 
   store(value: Record<string, string[]>): void {
     this.value = structuredClone(value);
     this.text = null;
+    this.unreadable = false;
     this.stores += 1;
   }
 }

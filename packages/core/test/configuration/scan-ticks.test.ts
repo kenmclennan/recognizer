@@ -225,18 +225,19 @@ describe("scan ticks", () => {
     );
   });
 
-  it("a malformed file reads empty and is replaced on write", () => {
+  it("an unreadable file fails to read and is not replaced on write", () => {
     const fake = new FakeScanTicks();
 
     fake.place("not json");
 
-    expect(new HeldScanTicksService(fake).readScanTicks("/repo")).toEqual(NONE);
-
-    new HeldScanTicksService(fake).writeScanTicks("/repo", write());
-
-    expect(
-      new HeldScanTicksService(fake).readScanTicks("/repo").remembered,
-    ).toBe(true);
+    expect(() => new HeldScanTicksService(fake).readScanTicks("/repo")).toThrow(
+      "not valid JSON",
+    );
+    expect(() =>
+      new HeldScanTicksService(fake).writeScanTicks("/repo", write()),
+    ).toThrow("not valid JSON");
+    expect(fake.text).toBe("not json");
+    expect(fake.stores).toBe(0);
   });
 
   it("suite ticks and folds round trip and survive a second write of the same entry", () => {

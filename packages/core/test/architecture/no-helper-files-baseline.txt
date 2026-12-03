@@ -18,7 +18,6 @@ packages/app/src/single-flight.ts: declares no class, interface or type
 packages/app/src/spinner-view.ts: declares no class, interface or type
 packages/app/src/view-modified.ts: declares no class, interface or type
 packages/app/src/view-notes.ts: declares no class, interface or type
-packages/cli/src/adapters/filesystem/app-state-file.ts: declares no class, interface or type
 packages/cli/src/adapters/filesystem/cache-ignore.ts: declares no class, interface or type
 packages/cli/src/adapters/filesystem/config-files.ts: declares no class, interface or type
 packages/cli/src/adapters/filesystem/diagnosis-translator.ts: declares no class, interface or type
