@@ -1,10 +1,6 @@
 import { readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  measureModules as analyse,
-  PolicyCheck,
-  PolicyRule,
-} from "@recognizer/core";
+import { ModuleMeasures, PolicyCheck, PolicyRule } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { run } from "../src/cli.js";
@@ -77,7 +73,7 @@ function analysed(
   const repository = validateScan(scanOf(edges, modules, 0, sealed));
 
   return {
-    ...analyse(repository),
+    metrics: new ModuleMeasures(repository).metrics(),
     warnings: new PolicyCheck(repository, []).cycleWarnings(),
   };
 }
@@ -180,9 +176,11 @@ describe("metrics", () => {
         ["a", "b", "tests/t"],
       ),
     );
-    const result = analyse(scan, [
-      PolicyRule.of({ type: "ignore", glob: "tests/**" }),
-    ]);
+    const result = {
+      metrics: new ModuleMeasures(scan, [
+        PolicyRule.of({ type: "ignore", glob: "tests/**" }),
+      ]).metrics(),
+    };
 
     expect(result.metrics.map((metric) => metric.id)).toEqual(["a", "b"]);
     expect(
@@ -367,7 +365,7 @@ describe("determinism", () => {
     const reversed = validateScan(scanOf(edges, modules, 1));
     const both = (repository: typeof forward) =>
       JSON.stringify([
-        analyse(repository),
+        { metrics: new ModuleMeasures(repository).metrics() },
         new PolicyCheck(repository, []).cycleWarnings(),
       ]);
 

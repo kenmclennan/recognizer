@@ -3,8 +3,8 @@ import {
   DEFAULT_STRUCTURE_SETTINGS,
   type SensorFindings,
   STRUCTURE_SENSOR_VERSION,
+  StoredStructure,
   type StructureSettings,
-  storedStructureReusable,
 } from "../../src/index.js";
 
 const SETTINGS: StructureSettings = DEFAULT_STRUCTURE_SETTINGS;
@@ -29,41 +29,39 @@ function context(settings: StructureSettings = SETTINGS) {
 
 describe("storedStructureReusable", () => {
   it("is reusable when every condition holds", () => {
-    expect(storedStructureReusable(documentFor(SETTINGS), context())).toBe(
-      true,
-    );
+    expect(
+      new StoredStructure(documentFor(SETTINGS)).reusableFor(context()),
+    ).toBe(true);
   });
 
   it("is not reusable when the commit differs", () => {
-    expect(storedStructureReusable(documentFor(SETTINGS), context())).toBe(
-      true,
-    );
     expect(
-      storedStructureReusable(
+      new StoredStructure(documentFor(SETTINGS)).reusableFor(context()),
+    ).toBe(true);
+    expect(
+      new StoredStructure(
         documentFor(SETTINGS, { commit: "other" }),
-        context(),
-      ),
+      ).reusableFor(context()),
     ).toBe(false);
   });
 
   it("is not reusable when the document was written from a modified tree", () => {
-    expect(storedStructureReusable(documentFor(SETTINGS), context())).toBe(
-      true,
-    );
     expect(
-      storedStructureReusable(
+      new StoredStructure(documentFor(SETTINGS)).reusableFor(context()),
+    ).toBe(true);
+    expect(
+      new StoredStructure(
         documentFor(SETTINGS, { modified: true }),
-        context(),
-      ),
+      ).reusableFor(context()),
     ).toBe(false);
   });
 
   it("is not reusable when the unknown files differ", () => {
-    expect(storedStructureReusable(documentFor(SETTINGS), context())).toBe(
-      true,
-    );
     expect(
-      storedStructureReusable(documentFor(SETTINGS), {
+      new StoredStructure(documentFor(SETTINGS)).reusableFor(context()),
+    ).toBe(true);
+    expect(
+      new StoredStructure(documentFor(SETTINGS)).reusableFor({
         ...context(),
         unknownFiles: { total: 1, byExtension: { ".x": 1 } } as never,
       }),
@@ -71,61 +69,57 @@ describe("storedStructureReusable", () => {
   });
 
   it("is not reusable when the sensor version differs", () => {
-    expect(storedStructureReusable(documentFor(SETTINGS), context())).toBe(
-      true,
-    );
     expect(
-      storedStructureReusable(
+      new StoredStructure(documentFor(SETTINGS)).reusableFor(context()),
+    ).toBe(true);
+    expect(
+      new StoredStructure(
         documentFor(SETTINGS, {
           sensor: { name: "structure", version: "0" },
         }),
-        context(),
-      ),
+      ).reusableFor(context()),
     ).toBe(false);
   });
 
   it("is not reusable when the recorded duplication settings differ", () => {
-    expect(storedStructureReusable(documentFor(SETTINGS), context())).toBe(
-      true,
-    );
     expect(
-      storedStructureReusable(
+      new StoredStructure(documentFor(SETTINGS)).reusableFor(context()),
+    ).toBe(true);
+    expect(
+      new StoredStructure(
         documentFor(SETTINGS, {
           settings: { ...SETTINGS, duplication: { other: 1 } },
         }),
-        context(),
-      ),
+      ).reusableFor(context()),
     ).toBe(false);
   });
 
   it("is not reusable when the recorded complexity limit differs", () => {
-    expect(storedStructureReusable(documentFor(SETTINGS), context())).toBe(
-      true,
-    );
     expect(
-      storedStructureReusable(
+      new StoredStructure(documentFor(SETTINGS)).reusableFor(context()),
+    ).toBe(true);
+    expect(
+      new StoredStructure(
         documentFor(SETTINGS, {
           settings: {
             ...SETTINGS,
             complexity_limit: SETTINGS.complexity_limit + 1,
           },
         }),
-        context(),
-      ),
+      ).reusableFor(context()),
     ).toBe(false);
   });
 
   it("is not reusable when another setting differs", () => {
-    expect(storedStructureReusable(documentFor(SETTINGS), context())).toBe(
-      true,
-    );
     expect(
-      storedStructureReusable(
+      new StoredStructure(documentFor(SETTINGS)).reusableFor(context()),
+    ).toBe(true);
+    expect(
+      new StoredStructure(
         documentFor(SETTINGS, {
           settings: { ...SETTINGS, entry_points: ["x"] },
         }),
-        context(),
-      ),
+      ).reusableFor(context()),
     ).toBe(false);
   });
 
@@ -137,22 +131,22 @@ describe("storedStructureReusable", () => {
     const { complexity_limit: _limit, ...without } = { ...off };
 
     expect(
-      storedStructureReusable(
-        documentFor(off, { settings: without }),
+      new StoredStructure(documentFor(off, { settings: without })).reusableFor(
         context(off),
       ),
     ).toBe(true);
-    expect(storedStructureReusable(documentFor(off), context(off))).toBe(false);
+    expect(
+      new StoredStructure(documentFor(off)).reusableFor(context(off)),
+    ).toBe(false);
   });
 
   it("accepts a missing recorded complexity limit when complexity warnings are on", () => {
     const { complexity_limit: _limit, ...without } = { ...SETTINGS };
 
     expect(
-      storedStructureReusable(
+      new StoredStructure(
         documentFor(SETTINGS, { settings: without }),
-        context(),
-      ),
+      ).reusableFor(context()),
     ).toBe(true);
   });
 });

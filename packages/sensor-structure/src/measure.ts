@@ -1,10 +1,12 @@
 import {
-  functionLengths,
   GrammarCatalogue,
   LanguageBehaviour,
-  measureStructure,
+  LongFunctionFindings,
+  PluginName,
+  RepositoryRoot,
   type SensorFindings,
   SourceFileName,
+  StructureMeasuringService,
   UnitCache,
   type UnmeasuredPart,
 } from "@recognizer/core";
@@ -19,6 +21,7 @@ import {
   PublishedLanguagesAdapter,
   SourceFilesAdapter,
 } from "recognizer/sensor-library";
+import { NAME } from "./manifest.js";
 import { type OverlayValues, overlayInputs, overlayValues } from "./overlay.js";
 import type { SensorSettings } from "./settings.js";
 import { unmeasuredPartsOf } from "./unmeasured.js";
@@ -51,33 +54,35 @@ export async function measure(
     ),
   ];
   const parsers = await loadParsers(wanted);
-  const measured = measureStructure(
-    {
-      findings: {
-        readUnitCache: () => ({ cache: UnitCache.empty(), problem: null }),
-        writeUnitCache: () => ({ problem: null }),
-      },
-      source: new SourceFilesAdapter(nodeIo()),
-      digest: new DigestAdapter(),
-      languages: new PublishedLanguagesAdapter(installedScannerPlugins),
+  const measured = new StructureMeasuringService({
+    findings: {
+      readUnitCache: () => ({ cache: UnitCache.empty(), problem: null }),
+      writeUnitCache: () => ({ problem: null }),
     },
-    {
-      say: () => {},
-      root,
-      repository,
-      policy,
-      settings: settings.structure,
-      parsers,
-      rules,
-    },
-  );
+    source: new SourceFilesAdapter(nodeIo()),
+    digest: new DigestAdapter(),
+    languages: new PublishedLanguagesAdapter(installedScannerPlugins),
+  }).measure({
+    say: () => {},
+    root: RepositoryRoot.of(root),
+    repository,
+    policy,
+    settings: settings.structure,
+    parsers,
+    rules,
+    sensor: PluginName.of(NAME),
+  });
 
   const behaviour = new LanguageBehaviour(
     new PublishedLanguagesAdapter(installedScannerPlugins).rules(),
   );
   const values = overlayValues({
     complexity: measured.complexityValues,
-    functionLength: functionLengths(repository, policy, behaviour),
+    functionLength: new LongFunctionFindings(
+      repository,
+      policy,
+      behaviour,
+    ).lengths(),
     duplication:
       measured.duplicationWarnings === null
         ? null

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { orphanWarnings, PolicyRule } from "@recognizer/core";
+import { OrphanFindings, PolicyRule } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { check, parsePolicy } from "../src/index.js";
@@ -511,9 +511,9 @@ levels:
     );
     const scan = repositoryFrom(document);
     const orphans = (policyText: string) =>
-      orphanWarnings(scan, parsePolicy(policyText), [], [], BEHAVIOUR).map(
-        (finding) => finding.id,
-      );
+      new OrphanFindings(scan, parsePolicy(policyText), BEHAVIOUR)
+        .warnings([], [])
+        .map((finding) => finding.id);
     const migratedCheck = await migrated(OLD_CHECK);
 
     expect(orphans(migratedCheck)).toEqual([
@@ -523,7 +523,7 @@ levels:
     expect(orphans(migratedCheck)).not.toContain("orphan:shop/main.py");
 
     const lonely = (policyText: string) =>
-      orphanWarnings(
+      new OrphanFindings(
         repositoryFrom({
           ...document,
           modules: [
@@ -537,10 +537,10 @@ levels:
           ],
         }),
         parsePolicy(policyText),
-        [],
-        [],
         BEHAVIOUR,
-      ).map((finding) => finding.id);
+      )
+        .warnings([], [])
+        .map((finding) => finding.id);
 
     const withTool = await migrated(
       OLD_CHECK.replace(

@@ -6,11 +6,12 @@ import {
   DEFAULT_STRUCTURE_SETTINGS,
   Finding,
   type GrammarRule,
-  measuredInputs,
+  MeasuredFiles,
   type Parsers,
+  PluginName,
   type Repository,
   RepositoryRoot,
-  runStructureAnalysis,
+  RunStructureAnalysisUseCase,
   type SensorFindings,
   STRUCTURE_SENSOR_VERSION,
 } from "../../src/index.js";
@@ -76,7 +77,7 @@ function storedWithDuplication(repository: Repository): SensorFindings {
         files: ["a/x.py"],
       }),
     ],
-    inputs: measuredInputs(repository),
+    inputs: new MeasuredFiles(repository, null).inputs(),
   };
 }
 
@@ -98,11 +99,12 @@ describe("runStructureAnalysis", () => {
     };
     const input = {
       say: () => {},
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
       repository,
       policy: null,
       settings: DEFAULT_STRUCTURE_SETTINGS,
       rules: [PYTHON_RULE],
+      sensor: PluginName.of("structure"),
     };
 
     fakes.source.files.set(`${ROOT}/a/x.py`, "import b.y\n");
@@ -112,7 +114,10 @@ describe("runStructureAnalysis", () => {
       storedWithDuplication(repository),
     );
 
-    const carried = runStructureAnalysis(ports, { ...input, parsers: null });
+    const carried = new RunStructureAnalysisUseCase(ports).run({
+      ...input,
+      parsers: null,
+    });
 
     expect(carried.error).toBeNull();
     expect(duplicationIds(carried.sensed.document)).toEqual([
@@ -123,7 +128,7 @@ describe("runStructureAnalysis", () => {
     ]);
     expect(fakes.findings.overlays).toHaveLength(0);
 
-    const measured = runStructureAnalysis(ports, {
+    const measured = new RunStructureAnalysisUseCase(ports).run({
       ...input,
       parsers: await pythonParsers(),
     });

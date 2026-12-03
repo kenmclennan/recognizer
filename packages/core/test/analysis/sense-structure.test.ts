@@ -6,9 +6,10 @@ import {
   LanguageBehaviour,
   type LanguageRule,
   Member,
+  PluginName,
   PolicyCheck,
   Repository,
-  senseStructure,
+  StructureSensing,
   Warning,
 } from "../../src/index.js";
 import { BEHAVIOUR, FIXTURE_LANGUAGES } from "../fakes/fixture-languages.js";
@@ -27,7 +28,11 @@ function spied() {
   };
 }
 
-const CONTEXT = { commit: "", modified: false };
+const CONTEXT = {
+  sensor: PluginName.of("structure"),
+  commit: "",
+  modified: false,
+};
 
 describe("senseStructure", () => {
   afterEach(() => {
@@ -38,13 +43,12 @@ describe("senseStructure", () => {
     const repository = breaching();
     const calls = spied();
 
-    senseStructure(
+    new StructureSensing(
       repository,
       [FORBID],
       DEFAULT_STRUCTURE_SETTINGS,
-      CONTEXT,
       BEHAVIOUR,
-    );
+    ).sense(CONTEXT);
 
     expect(calls.counts()).toEqual({ violations: 1, cycleWarnings: 1 });
   });
@@ -53,16 +57,15 @@ describe("senseStructure", () => {
     const repository = breaching();
     const calls = spied();
 
-    senseStructure(
+    new StructureSensing(
       repository,
       [FORBID],
       {
         ...DEFAULT_STRUCTURE_SETTINGS,
         warnings: { ...DEFAULT_STRUCTURE_SETTINGS.warnings, cycle: false },
       },
-      CONTEXT,
       BEHAVIOUR,
-    );
+    ).sense(CONTEXT);
 
     expect(calls.counts()).toEqual({ violations: 1, cycleWarnings: 0 });
   });
@@ -121,7 +124,7 @@ describe("senseStructure", () => {
       ],
     });
 
-    const { document } = senseStructure(
+    const { document } = new StructureSensing(
       repository,
       null,
       {
@@ -131,9 +134,8 @@ describe("senseStructure", () => {
           unused_exports: true,
         },
       },
-      CONTEXT,
       BEHAVIOUR,
-    );
+    ).sense(CONTEXT);
 
     expect(document.findings.map((one) => one.id)).toEqual([
       "cycle:cyc_a.py,cyc_b.py",
@@ -164,13 +166,12 @@ describe("senseStructure", () => {
       warning("second"),
     ]);
 
-    const { document } = senseStructure(
+    const { document } = new StructureSensing(
       repository,
       null,
       DEFAULT_STRUCTURE_SETTINGS,
-      CONTEXT,
       BEHAVIOUR,
-    );
+    ).sense(CONTEXT);
     const kept = document.findings.filter((one) => one.id === "cycle:a.py");
 
     expect(kept.map((one) => one.summary)).toEqual(["first"]);
@@ -183,13 +184,12 @@ describe("senseStructure unknown files", () => {
     repositoryOf({ "a/x.swift": "h1", "b/y.swift": "h2" }, [], "swift");
 
   it("records the files of an unpublished language", () => {
-    const { document } = senseStructure(
+    const { document } = new StructureSensing(
       swiftScan(),
       null,
       settings,
-      CONTEXT,
       BEHAVIOUR,
-    );
+    ).sense(CONTEXT);
 
     expect(document.unknownFiles).toEqual({
       languages: ["swift"],
@@ -202,13 +202,12 @@ describe("senseStructure unknown files", () => {
       ...FIXTURE_LANGUAGES,
       { ...(FIXTURE_LANGUAGES[0] as LanguageRule), name: "swift" },
     ]);
-    const { document } = senseStructure(
+    const { document } = new StructureSensing(
       swiftScan(),
       null,
       settings,
-      CONTEXT,
       published,
-    );
+    ).sense(CONTEXT);
 
     expect(document).not.toHaveProperty("unknownFiles");
   });
@@ -218,20 +217,18 @@ describe("senseStructure unknown files", () => {
       ...FIXTURE_LANGUAGES,
       { ...(FIXTURE_LANGUAGES[0] as LanguageRule), name: "swift" },
     ]);
-    const without = senseStructure(
+    const without = new StructureSensing(
       swiftScan(),
       null,
       settings,
-      CONTEXT,
       BEHAVIOUR,
-    ).document;
-    const withRule = senseStructure(
+    ).sense(CONTEXT).document;
+    const withRule = new StructureSensing(
       swiftScan(),
       null,
       settings,
-      CONTEXT,
       published,
-    ).document;
+    ).sense(CONTEXT).document;
 
     expect(without.unknownFiles).toBeDefined();
     expect(without.findings.map((one) => one.id)).toEqual(

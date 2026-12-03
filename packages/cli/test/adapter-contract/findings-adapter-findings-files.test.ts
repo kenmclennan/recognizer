@@ -14,7 +14,6 @@ import {
   RepositoryRoot,
   type RunScope,
   type SensorFindings,
-  STRUCTURE_SENSOR_NAME,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
@@ -95,7 +94,7 @@ function read(
   tests: string | null = null,
 ) {
   return new FindingsFileReading(
-    PluginName.of(STRUCTURE_SENSOR_NAME),
+    PluginName.of("structure"),
     () => new Freshness(SCAN, tests),
     {
       skip: [],
@@ -253,7 +252,7 @@ describe("FindingsFileReading tolerates a stored thresholds.complexity record", 
     const file = findingsFile(ROOT, name);
 
     return new FindingsFileReading(
-      PluginName.of(STRUCTURE_SENSOR_NAME),
+      PluginName.of("structure"),
       () => new Freshness(SCAN, null),
       {
         skip: [],

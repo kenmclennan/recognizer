@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { measureModules as analyse, PolicyCheck } from "@recognizer/core";
+import { ModuleMeasures, PolicyCheck } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { run } from "../src/cli.js";
@@ -109,8 +109,10 @@ describe("inferred edges", () => {
         inferredEdge("o/b.py", "i/a.py"),
       ]),
     );
-    const withInferred = analyse(inferred);
-    const without = analyse(validateScan(scanOf([])));
+    const withInferred = { metrics: new ModuleMeasures(inferred).metrics() };
+    const without = {
+      metrics: new ModuleMeasures(validateScan(scanOf([]))).metrics(),
+    };
 
     expect(withInferred).toEqual(without);
     expect(new PolicyCheck(inferred, []).cycleWarnings()).toEqual([]);
@@ -118,7 +120,9 @@ describe("inferred edges", () => {
 
   it("do not add a module to the node set", () => {
     const scan = scanOf([inferredEdge("i/a.py", "o/elsewhere.py")]);
-    const ids = analyse(validateScan(scan)).metrics.map((metric) => metric.id);
+    const ids = new ModuleMeasures(validateScan(scan))
+      .metrics()
+      .map((metric) => metric.id);
 
     expect(ids).not.toContain("o/elsewhere.py");
   });

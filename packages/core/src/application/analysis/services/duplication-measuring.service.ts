@@ -8,6 +8,7 @@ import { RankedFindings } from "../../../domain/analysis/duplication/ranked-find
 import { SourceFileName } from "../../../domain/analysis/duplication/source-file-name.value-object.js";
 import { Utf8Source } from "../../../domain/analysis/duplication/utf8-source.value-object.js";
 import type { FindingsRepository } from "../../../domain/analysis/findings.repository.js";
+import type { Parsers } from "../../../domain/analysis/parsing.port.js";
 import type { SourceFiles } from "../../../domain/analysis/source-files.port.js";
 import {
   type CacheEntry,
@@ -19,7 +20,6 @@ import type { File } from "../../../domain/file.js";
 import type { Repository } from "../../../domain/repository.js";
 import type { Say } from "../../../domain/shared/process.port.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
-import type { Parsers } from "../ports/parsing.js";
 
 export interface MeasurePorts {
   readonly source: SourceFiles;

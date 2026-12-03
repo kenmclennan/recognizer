@@ -1,5 +1,5 @@
 import {
-  measuredInputs,
+  MeasuredFiles,
   PluginName,
   Repository,
   RepositoryRoot,
@@ -503,6 +503,8 @@ describe("runSensors recording inputs", () => {
       ),
     );
 
-    expect(document.inputs).toEqual(measuredInputs(Repository.empty));
+    expect(document.inputs).toEqual(
+      new MeasuredFiles(Repository.empty, null).inputs(),
+    );
   });
 });

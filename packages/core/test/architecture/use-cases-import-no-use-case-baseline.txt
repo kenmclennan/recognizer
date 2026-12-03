@@ -1,8 +1,0 @@
-packages/core/src/application/analysis/run-structure-analysis.ts: imports packages/core/src/application/analysis/long-function-findings.ts
-packages/core/src/application/analysis/run-structure-analysis.ts: imports packages/core/src/application/analysis/sense-structure.ts
-packages/core/src/application/analysis/sense-structure.ts: imports packages/core/src/application/analysis/long-function-findings.ts
-packages/core/src/application/analysis/sense-structure.ts: imports packages/core/src/application/analysis/measure-folders.ts
-packages/core/src/application/analysis/sense-structure.ts: imports packages/core/src/application/analysis/measure-modules.ts
-packages/core/src/application/analysis/sense-structure.ts: imports packages/core/src/application/analysis/orphan-findings.ts
-packages/core/src/application/analysis/sense-structure.ts: imports packages/core/src/application/analysis/private-imports-findings.ts
-packages/core/src/application/analysis/sense-structure.ts: imports packages/core/src/application/analysis/unused-exports-findings.ts

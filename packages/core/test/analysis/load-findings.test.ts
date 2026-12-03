@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   Finding,
-  measuredInputs,
+  MeasuredFiles,
   type SensorFindings,
   SensorResultsWiring,
 } from "../../src/index.js";
@@ -40,7 +40,7 @@ function held(name: string, commit: string | null): SensorFindings {
         files: ["a/x.py"],
       }),
     ],
-    inputs: measuredInputs(breaching(commit)),
+    inputs: new MeasuredFiles(breaching(commit), null).inputs(),
   };
 }
 

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { privateImportsWarnings } from "../src/application/analysis/private-imports-findings.js";
 import {
   Dependency,
   File,
   LanguageBehaviour,
   type LanguageRule,
   Member,
-  orphanWarnings,
+  OrphanFindings,
+  PrivateImportFindings,
   Repository,
 } from "../src/index.js";
 import { repositoryWith } from "./fakes/dependency-of.js";
@@ -52,11 +52,11 @@ function repositoryExporting(exported: boolean): Repository {
 
 describe("private imports through a supertype edge", () => {
   it("a private base class imported only as a base still raises the finding", () => {
-    const findings = privateImportsWarnings(
+    const findings = new PrivateImportFindings(
       repositoryExporting(false),
       null,
       BEHAVIOUR,
-    );
+    ).warnings();
 
     expect(findings).toHaveLength(1);
     expect(findings[0]?.kind).toBe("private_imports");
@@ -67,7 +67,11 @@ describe("private imports through a supertype edge", () => {
 
   it("an exported base class raises no finding", () => {
     expect(
-      privateImportsWarnings(repositoryExporting(true), null, BEHAVIOUR),
+      new PrivateImportFindings(
+        repositoryExporting(true),
+        null,
+        BEHAVIOUR,
+      ).warnings(),
     ).toEqual([]);
   });
 });
@@ -137,7 +141,11 @@ describe("a scan holding a language that publishes a flag and one that does not"
   }
 
   it("private-imports findings name only the language that publishes the flag", () => {
-    const findings = privateImportsWarnings(mixed(), null, behaviour);
+    const findings = new PrivateImportFindings(
+      mixed(),
+      null,
+      behaviour,
+    ).warnings();
 
     expect(findings.map((one) => one.id)).toEqual(["private_imports:a.yes"]);
   });
@@ -161,13 +169,9 @@ describe("a scan holding a language that publishes a flag and one that does not"
         supertype("a.no", "b.no", "no"),
       ],
     });
-    const found = orphanWarnings(
-      repository,
-      null,
-      ["b.yes", "b.no"],
-      [],
-      behaviour,
-    ).map((one) => one.id);
+    const found = new OrphanFindings(repository, null, behaviour)
+      .warnings(["b.yes", "b.no"], [])
+      .map((one) => one.id);
 
     expect(found).toEqual(["orphan:a.no"]);
   });

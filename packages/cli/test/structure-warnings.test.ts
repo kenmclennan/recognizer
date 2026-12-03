@@ -5,14 +5,15 @@ import {
   DEFAULT_STRUCTURE_SETTINGS,
   describeSettings,
   File,
-  longFunctionWarnings,
-  orphanWarnings,
+  LongFunctionFindings,
+  OrphanFindings,
+  PluginName,
+  PrivateImportFindings,
   principleOf,
-  privateImportsWarnings,
   Repository,
+  StructureSensing,
   type StructureSettings,
-  senseStructure as structureSensor,
-  unusedExportsWarnings,
+  UnusedExportFindings,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { parseConfig } from "../src/config-parse.js";
@@ -37,7 +38,11 @@ import { documentOf, scanOf } from "./scan-of.js";
 const validateScan = (document: unknown) =>
   repositoryFrom(validateDocument(document));
 
-const CONTEXT = { commit: "abc", modified: false };
+const CONTEXT = {
+  sensor: PluginName.of("structure"),
+  commit: "abc",
+  modified: false,
+};
 
 function ids(findings: readonly { id: string }[]) {
   return findings.map((finding) => finding.id);
@@ -51,13 +56,11 @@ describe("orphan", () => {
     edges: [string, string][] = [],
   ) =>
     ids(
-      orphanWarnings(
+      new OrphanFindings(
         scanOf(edges, modules),
         policy === null ? null : parsePolicy(policy),
-        entryPoints,
-        [],
         BEHAVIOUR,
-      ),
+      ).warnings(entryPoints, []),
     );
 
   it("reports a plain file nothing imports", () => {
@@ -65,20 +68,16 @@ describe("orphan", () => {
   });
 
   it("skips a file the scan flags as an entry point", () => {
-    const flagged = orphanWarnings(
+    const flagged = new OrphanFindings(
       scanOf([], ["app/run.py", "app/plain.py"], ["app/run.py"]),
       null,
-      [],
-      [],
       BEHAVIOUR,
-    );
-    const unflagged = orphanWarnings(
+    ).warnings([], []);
+    const unflagged = new OrphanFindings(
       scanOf([], ["app/run.py"]),
       null,
-      [],
-      [],
       BEHAVIOUR,
-    );
+    ).warnings([], []);
 
     expect(ids(flagged)).toEqual(["orphan:app/plain.py"]);
     expect(ids(unflagged)).toEqual(["orphan:app/run.py"]);
@@ -95,13 +94,11 @@ describe("orphan", () => {
   });
 
   it("describes the finding", () => {
-    const [finding] = orphanWarnings(
+    const [finding] = new OrphanFindings(
       scanOf([], ["app/plain.py"]),
       null,
-      [],
-      [],
       BEHAVIOUR,
-    );
+    ).warnings([], []);
 
     expect(finding?.toFinding()).toMatchObject({
       kind: "orphan",
@@ -159,8 +156,11 @@ describe("orphan", () => {
       ["orphan:app/index.ts"],
     );
     expect(
-      orphanWarnings(scanOf([], ["app/index.ts"]), null, [], [], BEHAVIOUR)[0]
-        ?.summary,
+      new OrphanFindings(
+        scanOf([], ["app/index.ts"]),
+        null,
+        BEHAVIOUR,
+      ).warnings([], [])[0]?.summary,
     ).toMatch(/entry_points$/);
   });
 
@@ -209,13 +209,11 @@ describe("orphan actual_of", () => {
     policy: string | null = null,
   ) =>
     ids(
-      orphanWarnings(
+      new OrphanFindings(
         scanWith(edges, modules, actualOf),
         policy === null ? null : parsePolicy(policy),
-        [],
-        [],
         BEHAVIOUR,
-      ),
+      ).warnings([], []),
     );
 
   it("reaches an actual file whose expect file is imported", () => {
@@ -283,13 +281,11 @@ describe("orphan actual_of", () => {
   });
 
   it("ends the summary of every orphan with the library hint", () => {
-    const kt = orphanWarnings(
+    const kt = new OrphanFindings(
       scanOf([], ["a/M.kt", "a/N.cs", "a/p.py"]),
       null,
-      [],
-      [],
       BEHAVIOUR,
-    );
+    ).warnings([], []);
     const hint =
       "; a library can list its public API in warnings.orphan.entry_points";
 
@@ -335,7 +331,7 @@ describe("orphan over Kotlin dependency injection", () => {
   const orphans = (
     scan: ReturnType<typeof injected>,
     annotations: string[] = [],
-  ) => ids(orphanWarnings(scan, null, [], annotations, BEHAVIOUR));
+  ) => ids(new OrphanFindings(scan, null, BEHAVIOUR).warnings([], annotations));
 
   const WIRED: Edge[] = [
     ["UserController.kt", "GetUserPort.kt", "depends"],
@@ -494,13 +490,12 @@ describe("structure settings", () => {
   });
 
   it("records settings in key order", () => {
-    const { document } = structureSensor(
+    const { document } = new StructureSensing(
       scanOf([], ["a.py"]),
       null,
       DEFAULT_STRUCTURE_SETTINGS,
-      CONTEXT,
       BEHAVIOUR,
-    );
+    ).sense(CONTEXT);
 
     expect(JSON.stringify(document.settings)).toBe(
       '{"entry_points":[],"entry_annotations":[],"warnings":{"cycle":true,"orphan":true,"unused_exports":false,"private_imports":true,"long_function":true,"complexity":true},"long_function_limit":20}',
@@ -534,8 +529,8 @@ describe("structure settings", () => {
       const policy = parsePolicy("forbid:\n  - a/** -> gone/**\n");
       const run = (settings: StructureSettings) =>
         ids(
-          structureSensor(scan, policy, settings, CONTEXT, BEHAVIOUR).document
-            .findings,
+          new StructureSensing(scan, policy, settings, BEHAVIOUR).sense(CONTEXT)
+            .document.findings,
         );
       const all = run(DEFAULT_STRUCTURE_SETTINGS);
       const off = run({
@@ -609,13 +604,12 @@ describe("the removed hub keys", () => {
   });
 
   it("carries neither key in the defaults, the description or the document", () => {
-    const { document } = structureSensor(
+    const { document } = new StructureSensing(
       scanOf([], ["a.py"]),
       null,
       DEFAULT_STRUCTURE_SETTINGS,
-      CONTEXT,
       BEHAVIOUR,
-    );
+    ).sense(CONTEXT);
     const settings = document.settings as {
       warnings: Record<string, unknown>;
     };
@@ -685,13 +679,12 @@ describe("the removed policy_drift warning", () => {
       ["app/domain/a.py", "app/misc/m.py"],
     );
     const policy = parsePolicy("entry:\n  - app/domain/**\n  - app/ports/**\n");
-    const { document } = structureSensor(
+    const { document } = new StructureSensing(
       scan,
       policy,
       DEFAULT_STRUCTURE_SETTINGS,
-      CONTEXT,
       BEHAVIOUR,
-    );
+    ).sense(CONTEXT);
     const warnings = (document.settings as { warnings: object }).warnings;
 
     expect(new PolicyProblems(scan, policy).found().length).toBeGreaterThan(0);
@@ -738,13 +731,12 @@ describe("fixtures/check-warnings", () => {
     const policy = parsePolicy(
       readFileSync(join(dir, ".recognizer/policy.yaml"), "utf8"),
     );
-    const { document } = structureSensor(
+    const { document } = new StructureSensing(
       scan,
       policy,
       DEFAULT_STRUCTURE_SETTINGS,
-      CONTEXT,
       BEHAVIOUR,
-    );
+    ).sense(CONTEXT);
     const found = ids(document.findings).filter((id) =>
       id.startsWith("orphan:"),
     );
@@ -762,13 +754,12 @@ describe("retired stable_abstractions finding", () => {
   const scan = foldersOf(WORKED, WORKED_EDGES);
 
   it("reports none on the worked example and keeps the folder numbers", () => {
-    const { document, folder_metrics } = structureSensor(
+    const { document, folder_metrics } = new StructureSensing(
       scan,
       null,
       DEFAULT_STRUCTURE_SETTINGS,
-      CONTEXT,
       BEHAVIOUR,
-    );
+    ).sense(CONTEXT);
 
     expect(
       document.findings.filter(
@@ -802,7 +793,7 @@ describe("switches for the package metric warnings", () => {
   );
 
   const run = (on: boolean) =>
-    structureSensor(
+    new StructureSensing(
       scan,
       null,
       {
@@ -816,9 +807,8 @@ describe("switches for the package metric warnings", () => {
           complexity: false,
         },
       },
-      CONTEXT,
       BEHAVIOUR,
-    );
+    ).sense(CONTEXT);
 
   it("keeps folder metrics whatever the switches say", () => {
     const both = run(true);
@@ -875,13 +865,12 @@ describe("the removed stable dependencies keys", () => {
   });
 
   it("carries none of the three in the defaults, the description or the document", () => {
-    const { document } = structureSensor(
+    const { document } = new StructureSensing(
       scanOf([], ["a.py"]),
       null,
       DEFAULT_STRUCTURE_SETTINGS,
-      CONTEXT,
       BEHAVIOUR,
-    );
+    ).sense(CONTEXT);
     const settings = document.settings as Record<string, unknown>;
     const text = JSON.stringify([
       DEFAULT_STRUCTURE_SETTINGS,
@@ -905,13 +894,12 @@ describe("real committed content", () => {
     const policy = parsePolicy(
       readFileSync(join(dir, ".recognizer", "policy.yaml"), "utf8"),
     );
-    const result = structureSensor(
+    const result = new StructureSensing(
       scan,
       policy,
       DEFAULT_STRUCTURE_SETTINGS,
-      CONTEXT,
       BEHAVIOUR,
-    );
+    ).sense(CONTEXT);
 
     expect(
       result.folder_metrics.map(
@@ -1075,12 +1063,11 @@ function unusedOf(
   policyYaml: string | null = null,
   calls: UnusedCall[] = [],
 ) {
-  const found = unusedExportsWarnings(
+  const found = new UnusedExportFindings(
     unusedScan(modules, edges, calls),
     policyYaml === null ? null : parsePolicy(policyYaml),
-    entryPoints,
     BEHAVIOUR,
-  );
+  ).warnings(entryPoints);
 
   return Object.fromEntries(
     found.map((finding) => [
@@ -1099,12 +1086,11 @@ function unusedWithTests(
   id = "a/m.py",
   language = "python",
 ) {
-  const found = unusedExportsWarnings(
+  const found = new UnusedExportFindings(
     unusedScan([{ id, exports }], [], [], testImports, language),
     null,
-    [],
     BEHAVIOUR,
-  );
+  ).warnings([]);
 
   return found[0] as NonNullable<(typeof found)[number]>;
 }
@@ -1158,7 +1144,7 @@ describe("unused_exports test-only names", () => {
   });
 
   it("leaves a name used by a non-test file unlisted even when a test imports it", () => {
-    const found = unusedExportsWarnings(
+    const found = new UnusedExportFindings(
       unusedScan(
         [
           { id: "a/m.py", exports: ["a", "b"] },
@@ -1169,9 +1155,8 @@ describe("unused_exports test-only names", () => {
         [imp("t/test_a.py", ["a", "b"])],
       ),
       null,
-      [],
       BEHAVIOUR,
-    );
+    ).warnings([]);
 
     expect(
       found[0]?.members?.map((member) => [member.name, member.testFiles]),
@@ -1220,7 +1205,7 @@ describe("unused_exports test-only names", () => {
         ),
       ),
     );
-    const found = unusedExportsWarnings(scan, null, [], BEHAVIOUR);
+    const found = new UnusedExportFindings(scan, null, BEHAVIOUR).warnings([]);
     const members = found.flatMap((finding) => finding.members ?? []);
     const used = (name: string, names: readonly string[]) =>
       names.includes(name) || names.includes(name.split(".", 1)[0] as string);
@@ -1254,18 +1239,16 @@ describe("unused_exports test-only names", () => {
       readFileSync(join(REPO, "fixtures/python/expected-scan.json"), "utf8"),
     );
     const { test_imports: _dropped, ...stripped } = raw;
-    const withTests = unusedExportsWarnings(
+    const withTests = new UnusedExportFindings(
       validateScan(raw),
       null,
-      [],
       BEHAVIOUR,
-    );
-    const without = unusedExportsWarnings(
+    ).warnings([]);
+    const without = new UnusedExportFindings(
       validateScan(stripped),
       null,
-      [],
       BEHAVIOUR,
-    );
+    ).warnings([]);
 
     expect(withTests).toEqual(without);
   });
@@ -1478,7 +1461,7 @@ describe("unused_exports", () => {
   });
 
   it("lists only the unused name of a partly used file", () => {
-    const found = unusedExportsWarnings(
+    const found = new UnusedExportFindings(
       unusedScan(
         [
           { id: "shop/a.py", exports: ["a", "b", "c"] },
@@ -1490,9 +1473,8 @@ describe("unused_exports", () => {
         ],
       ),
       null,
-      [],
       BEHAVIOUR,
-    );
+    ).warnings([]);
 
     expect(ids(found)).toEqual([
       "unused_exports:shop/a.py",
@@ -1517,12 +1499,11 @@ describe("unused_exports", () => {
       ),
     ).toEqual({});
 
-    const [finding] = unusedExportsWarnings(
+    const [finding] = new UnusedExportFindings(
       unusedScan([{ id: "shop/a.py", exports: ["c", "a", "b"] }]),
       null,
-      [],
       BEHAVIOUR,
-    );
+    ).warnings([]);
 
     expect(finding?.summary).toBe(
       "shop/a.py exports 3 names no other file imports: a, b, c",
@@ -1652,18 +1633,16 @@ describe("unused_exports", () => {
   });
 
   it("gives a file the file and lines, and a package neither", () => {
-    const [module] = unusedExportsWarnings(
+    const [module] = new UnusedExportFindings(
       unusedScan([{ id: "shop/a.py", exports: ["a"] }]),
       null,
-      [],
       BEHAVIOUR,
-    );
-    const [pkg] = unusedExportsWarnings(
+    ).warnings([]);
+    const [pkg] = new UnusedExportFindings(
       unusedScan([{ id: "app/domain", kind: "package", exports: ["Zed"] }]),
       null,
-      [],
       BEHAVIOUR,
-    );
+    ).warnings([]);
 
     expect(module?.toFinding()).toMatchObject({
       id: "unused_exports:shop/a.py",
@@ -1684,15 +1663,14 @@ describe("unused_exports", () => {
   });
 
   it("sorts findings by id", () => {
-    const found = unusedExportsWarnings(
+    const found = new UnusedExportFindings(
       unusedScan([
         { id: "shop/z.py", exports: ["z"] },
         { id: "shop/a.py", exports: ["a"] },
       ]),
       null,
-      [],
       BEHAVIOUR,
-    );
+    ).warnings([]);
 
     expect(ids(found)).toEqual([
       "unused_exports:shop/a.py",
@@ -1744,14 +1722,13 @@ describe("unused_exports", () => {
 
   it("is off by default and on when switched", () => {
     const scan = unusedScan([{ id: "shop/a.py", exports: ["a"] }]);
-    const off = structureSensor(
+    const off = new StructureSensing(
       scan,
       null,
       DEFAULT_STRUCTURE_SETTINGS,
-      CONTEXT,
       BEHAVIOUR,
-    );
-    const on = structureSensor(
+    ).sense(CONTEXT);
+    const on = new StructureSensing(
       scan,
       null,
       {
@@ -1761,9 +1738,8 @@ describe("unused_exports", () => {
           unused_exports: true,
         },
       },
-      CONTEXT,
       BEHAVIOUR,
-    );
+    ).sense(CONTEXT);
 
     expect(ids(off.document.findings)).not.toContain(
       "unused_exports:shop/a.py",
@@ -1850,7 +1826,9 @@ describe("unused_exports", () => {
           ),
         ),
       );
-      const found = unusedExportsWarnings(scan, null, [], BEHAVIOUR);
+      const found = new UnusedExportFindings(scan, null, BEHAVIOUR).warnings(
+        [],
+      );
 
       expect(
         Object.fromEntries(
@@ -1954,11 +1932,11 @@ describe("private_imports", () => {
     edges: PrivateEdge[],
     policy: string | null = null,
   ) =>
-    privateImportsWarnings(
+    new PrivateImportFindings(
       privateScan(modules, edges),
       policy === null ? null : parsePolicy(policy),
       BEHAVIOUR,
-    );
+    ).warnings();
 
   const importer = (id = "app/store.py"): PrivateModule => ({
     id,
@@ -2160,14 +2138,13 @@ describe("private_imports", () => {
       [owner([{ name: "_a", exported: false }]), importer()],
       [{ from: "app/store.py", to: "lib/shared.py", names: ["_a"] }],
     );
-    const on = structureSensor(
+    const on = new StructureSensing(
       scan,
       null,
       DEFAULT_STRUCTURE_SETTINGS,
-      CONTEXT,
       BEHAVIOUR,
-    );
-    const off = structureSensor(
+    ).sense(CONTEXT);
+    const off = new StructureSensing(
       scan,
       null,
       {
@@ -2178,9 +2155,8 @@ describe("private_imports", () => {
           long_function: false,
         },
       },
-      CONTEXT,
       BEHAVIOUR,
-    );
+    ).sense(CONTEXT);
 
     expect(ids(on.document.findings)).toContain("private_imports:app/store.py");
     expect(ids(off.document.findings)).not.toContain(
@@ -2238,13 +2214,13 @@ describe("private_imports", () => {
 
   it("measures the committed fixture scans", () => {
     const run = (path: string) =>
-      privateImportsWarnings(
+      new PrivateImportFindings(
         validateScan(
           JSON.parse(readFileSync(join(REPO, "fixtures", path), "utf8")),
         ),
         null,
         BEHAVIOUR,
-      );
+      ).warnings();
     const python = run("python/expected-scan.json");
 
     expect(ids(python)).toEqual([
@@ -2336,14 +2312,16 @@ describe("long_function", () => {
     });
 
   const found = (modules: Mod[], policy: string | null = null) =>
-    longFunctionWarnings(
+    new LongFunctionFindings(
       scanWith(modules),
       policy === null ? null : parsePolicy(policy),
       BEHAVIOUR,
-    );
+    ).warnings();
 
   const foundAt = (modules: Mod[], limit: number) =>
-    longFunctionWarnings(scanWith(modules), null, BEHAVIOUR, limit);
+    new LongFunctionFindings(scanWith(modules), null, BEHAVIOUR).warnings(
+      limit,
+    );
 
   const span = (name: string, line: number, end_line: number): Fn => ({
     name,
@@ -2598,14 +2576,13 @@ describe("long_function", () => {
     const scan = scanWith([
       { id: "lib/store.py", functions: [span("a", 1, 40)] },
     ]);
-    const on = structureSensor(
+    const on = new StructureSensing(
       scan,
       null,
       DEFAULT_STRUCTURE_SETTINGS,
-      CONTEXT,
       BEHAVIOUR,
-    );
-    const off = structureSensor(
+    ).sense(CONTEXT);
+    const off = new StructureSensing(
       scan,
       null,
       {
@@ -2615,9 +2592,8 @@ describe("long_function", () => {
           long_function: false,
         },
       },
-      CONTEXT,
       BEHAVIOUR,
-    );
+    ).sense(CONTEXT);
     const resolve = (yaml: string) =>
       (resolveStructureSettings(parseConfig(yaml)) as StructureSettings)
         .warnings.long_function;
@@ -2702,7 +2678,10 @@ describe("long_function", () => {
 
       withFunctions += measured.length > 0 ? 1 : 0;
       expect(Math.max(0, ...measured), path).toBeLessThan(21);
-      expect(longFunctionWarnings(scan, null, BEHAVIOUR), path).toEqual([]);
+      expect(
+        new LongFunctionFindings(scan, null, BEHAVIOUR).warnings(),
+        path,
+      ).toEqual([]);
     }
 
     expect(withFunctions).toBeGreaterThanOrEqual(paths.length - 1);

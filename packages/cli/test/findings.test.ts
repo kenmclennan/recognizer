@@ -9,7 +9,7 @@ import {
   LONG_FUNCTION,
   PluginName,
   RepositoryRoot,
-  senseStructure as structureSensor,
+  StructureSensing,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { FakeFindingsRepository } from "../../core/test/fakes/fake-findings-repository.js";
@@ -45,7 +45,7 @@ function findingsByModule(
   scans: ReturnType<typeof validateScan>,
   policy: ReturnType<typeof parsePolicy> | null,
 ) {
-  const { document } = structureSensor(
+  const { document } = new StructureSensing(
     scans,
     policy,
     {
@@ -63,9 +63,12 @@ function findingsByModule(
       long_function_limit: LONG_FUNCTION,
       complexity_limit: COMPLEXITY_LIMIT,
     },
-    { commit: "abc", modified: false },
     BEHAVIOUR,
-  );
+  ).sense({
+    sensor: PluginName.of("structure"),
+    commit: "abc",
+    modified: false,
+  });
 
   return new FindingNotes([document], []).byModule();
 }

@@ -4,7 +4,7 @@ import {
   Baseline,
   Finding,
   Freshness,
-  measuredInputs,
+  MeasuredFiles,
   type Overlay,
   type ReadResultsAnswerPorts,
   ReadResultsAnswerUseCase,
@@ -114,7 +114,7 @@ function documentOf(name: string): SensorFindings {
     settings: {},
     findings: [violation()],
     suites: [],
-    inputs: measuredInputs(STRUCTURE),
+    inputs: new MeasuredFiles(STRUCTURE, null).inputs(),
   };
 }
 
@@ -159,7 +159,9 @@ describe("readResultsAnswer", () => {
     expect(Object.hasOwn(held?.findings ?? {}, "findings")).toBe(false);
     expect(Object.hasOwn(held?.findings ?? {}, "suites")).toBe(false);
     expect(held?.freshness).toEqual(
-      new Freshness(STRUCTURE, null).of({ inputs: measuredInputs(STRUCTURE) }),
+      new Freshness(STRUCTURE, null).of({
+        inputs: new MeasuredFiles(STRUCTURE, null).inputs(),
+      }),
     );
     expect(held?.shown).toEqual(split.shown);
     expect(held?.hidden).toEqual(split.hidden);

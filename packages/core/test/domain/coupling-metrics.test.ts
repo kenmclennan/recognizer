@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CouplingMetrics,
-  measuredInputs,
+  MeasuredFiles,
   type Overlay,
   type Repository,
   type StoredOverlay,
@@ -33,7 +33,7 @@ function overlayOf(
         bad: "high" as const,
       })),
       values,
-      inputs: measuredInputs(repository()),
+      inputs: new MeasuredFiles(repository(), null).inputs(),
       ...over,
     },
   };

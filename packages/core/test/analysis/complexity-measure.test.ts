@@ -3,7 +3,9 @@ import {
   DEFAULT_STRUCTURE_SETTINGS,
   IgnoreRule,
   type Parsers,
-  runStructureAnalysis,
+  PluginName,
+  RepositoryRoot,
+  RunStructureAnalysisUseCase,
   type StructureSettings,
 } from "../../src/index.js";
 import {
@@ -39,14 +41,15 @@ function sense(
     duplication: false,
     ...overrides,
   };
-  const run = runStructureAnalysis(fakes, {
+  const run = new RunStructureAnalysisUseCase(fakes).run({
     say,
-    root: ROOT,
+    root: RepositoryRoot.of(ROOT),
     repository: scans,
     policy: ignore === null ? null : [new IgnoreRule({ glob: ignore })],
     settings: settings,
     parsers: parsers,
     rules: GRAMMAR_RULES,
+    sensor: PluginName.of("structure"),
   });
 
   return {
@@ -210,14 +213,15 @@ describe("a failure in one measure", () => {
     const partial = new Map(
       [...parsers].filter(([grammar]) => grammar !== "python"),
     );
-    const run = runStructureAnalysis(fakes, {
+    const run = new RunStructureAnalysisUseCase(fakes).run({
       say,
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
       repository: scans,
       policy: null,
       settings: DEFAULT_STRUCTURE_SETTINGS,
       parsers: partial,
       rules: GRAMMAR_RULES,
+      sensor: PluginName.of("structure"),
     });
 
     expect(run.error).toMatch(/^complexity: /);
@@ -246,14 +250,15 @@ describe("a failure in one measure", () => {
       return readBytes(root, path);
     };
 
-    const run = runStructureAnalysis(fakes, {
+    const run = new RunStructureAnalysisUseCase(fakes).run({
       say,
-      root: ROOT,
+      root: RepositoryRoot.of(ROOT),
       repository: scans,
       policy: null,
       settings: DEFAULT_STRUCTURE_SETTINGS,
       parsers,
       rules: GRAMMAR_RULES,
+      sensor: PluginName.of("structure"),
     });
 
     expect(

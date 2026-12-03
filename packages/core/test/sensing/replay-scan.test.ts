@@ -3,12 +3,11 @@ import {
   type CheckReport,
   CheckRepositoryUseCase,
   InvalidRequest,
-  measuredInputs,
+  MeasuredFiles,
   PluginName,
   type Say,
   SensingServices,
   SensorResultsWiring,
-  STRUCTURE_SENSOR_NAME,
 } from "../../src/index.js";
 import { breaching } from "../analysis/analysis-world.js";
 import { createFakes } from "../fakes/container.js";
@@ -40,7 +39,7 @@ async function replayScan(
     languages: fakes.languages,
     results: { read: () => replayed.results },
     baselines: fakes.baseline,
-    builtInSensor: PluginName.of(STRUCTURE_SENSOR_NAME),
+    builtInSensor: PluginName.of("structure"),
   }).report(
     {
       policy: null,
@@ -126,7 +125,7 @@ describe("replayScan", () => {
     });
     fakes.sensors.scripted.set("plain", {
       document: {
-        inputs: measuredInputs(given.repository),
+        inputs: new MeasuredFiles(given.repository, null).inputs(),
         unmeasuredParts: [{ part: "one", reason: "r" }],
       },
       spawned: { reason: "it broke", status: 1 },

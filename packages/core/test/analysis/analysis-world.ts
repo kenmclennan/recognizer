@@ -9,7 +9,6 @@ import {
   PolicyRule as Rule,
   type Say,
   SensorResultsWiring,
-  STRUCTURE_SENSOR_NAME,
 } from "../../src/index.js";
 import { createFakes, type Fakes } from "../fakes/container.js";
 import { edge, repositoryWith } from "../fakes/dependency-of.js";
@@ -59,7 +58,7 @@ export function checkPortsOf(fakes: Fakes): CheckPorts {
     baselines: fakes.baseline,
     languages: fakes.languages,
     results: new SensorResultsWiring(fakes).reader(),
-    builtInSensor: PluginName.of(STRUCTURE_SENSOR_NAME),
+    builtInSensor: PluginName.of("structure"),
   };
 }
 

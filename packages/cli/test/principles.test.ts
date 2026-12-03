@@ -4,7 +4,7 @@ import {
   PRINCIPLES,
   principleName,
   principleOf,
-  violationPrinciple,
+  ViolationPrinciple,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { REPO } from "./helpers.js";
@@ -120,15 +120,19 @@ describe("the principle a rule violation cites", () => {
   const forbid = { type: "forbid", pattern: "* -> *" } as const;
 
   it("is the Dependency Inversion Principle when any rule is a level", () => {
-    expect(violationPrinciple([level])).toBe("dependency-inversion-principle");
-    expect(violationPrinciple([uses, level])).toBe(
+    expect(new ViolationPrinciple([level]).name()).toBe(
+      "dependency-inversion-principle",
+    );
+    expect(new ViolationPrinciple([uses, level]).name()).toBe(
       "dependency-inversion-principle",
     );
   });
 
   it("is the repository policy when every rule is uses or forbid", () => {
-    expect(violationPrinciple([uses])).toBe("repository-policy");
-    expect(violationPrinciple([uses, forbid])).toBe("repository-policy");
+    expect(new ViolationPrinciple([uses]).name()).toBe("repository-policy");
+    expect(new ViolationPrinciple([uses, forbid]).name()).toBe(
+      "repository-policy",
+    );
   });
 });
 

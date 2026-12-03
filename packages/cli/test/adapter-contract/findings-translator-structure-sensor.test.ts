@@ -4,11 +4,11 @@ import {
   COMPLEXITY_LIMIT,
   DEFAULT_STRUCTURE_SETTINGS,
   LONG_FUNCTION,
-  measuredInputs,
-  measuredModules,
+  MeasuredFiles,
+  PluginName,
   PolicyCheck,
   Repository,
-  senseStructure as structureSensor,
+  StructureSensing,
   type ViolatedRule,
   ViolationId,
   ViolationRanking,
@@ -26,7 +26,11 @@ import { BEHAVIOUR } from "../language-behaviour-fixture.js";
 import { repositoryFrom } from "../repository-from.js";
 
 const EXAMPLES = join(REPO, "schema/findings-examples");
-const CONTEXT = { commit: "abc", modified: false };
+const CONTEXT = {
+  sensor: PluginName.of("structure"),
+  commit: "abc",
+  modified: false,
+};
 
 function violationOfExpected(one: { from: string; rule: ViolatedRule }) {
   return ViolationId.ofViolation({ file: one.from, rule: one.rule }).value;
@@ -47,7 +51,7 @@ function fixture(name: string) {
 function sense(name: string, cycle = true) {
   const { scan, policy } = fixture(name);
 
-  return structureSensor(
+  return new StructureSensing(
     scan,
     policy,
     {
@@ -65,9 +69,8 @@ function sense(name: string, cycle = true) {
       long_function_limit: LONG_FUNCTION,
       complexity_limit: COMPLEXITY_LIMIT,
     },
-    CONTEXT,
     BEHAVIOUR,
-  );
+  ).sense(CONTEXT);
 }
 
 describe("findings schema examples", () => {
@@ -126,13 +129,8 @@ describe("structureSensor ids", () => {
     const { scan, policy } = fixture("check-warnings");
     const other = Repository.of({ ...scan, files: [...scan.files].reverse() });
     const ids = (scans: typeof scan) =>
-      structureSensor(
-        scans,
-        policy,
-        DEFAULT_STRUCTURE_SETTINGS,
-        CONTEXT,
-        BEHAVIOUR,
-      )
+      new StructureSensing(scans, policy, DEFAULT_STRUCTURE_SETTINGS, BEHAVIOUR)
+        .sense(CONTEXT)
         .document.findings.filter((f) => f.kind === "cycle")
         .map((f) => f.id);
 
@@ -154,13 +152,12 @@ describe("structureSensor ids", () => {
       testImports: [{ from: "tests/test_x.py", to }],
     });
     const run = (scans: typeof scan) =>
-      structureSensor(
+      new StructureSensing(
         scans,
         policy,
         DEFAULT_STRUCTURE_SETTINGS,
-        CONTEXT,
         BEHAVIOUR,
-      ).document.findings;
+      ).sense(CONTEXT).document.findings;
     const other = (findings: ReturnType<typeof run>) =>
       findings.filter((f) => f.kind !== "orphan");
 
@@ -266,13 +263,12 @@ describe("grouped violation records", () => {
       foreign: [],
     });
     const policy = parsePolicy("forbid:\n  - d/** -> x/**\n");
-    const document = structureSensor(
+    const document = new StructureSensing(
       scan,
       policy,
       DEFAULT_STRUCTURE_SETTINGS,
-      CONTEXT,
       BEHAVIOUR,
-    ).document;
+    ).sense(CONTEXT).document;
     const found = document.findings.filter((f) => f.kind === "rule-violation");
     const rule = { type: "forbid", pattern: "d/** -> x/**" };
 
@@ -390,11 +386,11 @@ describe("baseline compatibility", () => {
   );
 });
 
-describe("measuredModules", () => {
+describe("the modules the structure sensor measures", () => {
   it("lists the modules the sensor measures, leaving out an ignored one", () => {
     const { scan, policy } = fixture("check");
-    const withPolicy = measuredModules(scan, policy);
-    const without = measuredModules(scan, null);
+    const withPolicy = new PolicyCheck(scan, policy).keptGraph().ids;
+    const without = new PolicyCheck(scan, null).keptGraph().ids;
 
     expect(withPolicy.has("shop/main.py")).toBe(true);
     expect(withPolicy.has("tests/test_order.py")).toBe(false);
@@ -403,15 +399,14 @@ describe("measuredModules", () => {
 
   it("equals the ids of the metrics the sensor reports", () => {
     const { scan, policy } = fixture("check");
-    const { metrics } = structureSensor(
+    const { metrics } = new StructureSensing(
       scan,
       policy,
       DEFAULT_STRUCTURE_SETTINGS,
-      CONTEXT,
       BEHAVIOUR,
-    );
+    ).sense(CONTEXT);
 
-    expect([...measuredModules(scan, policy)].sort()).toEqual(
+    expect([...new PolicyCheck(scan, policy).keptGraph().ids].sort()).toEqual(
       metrics.map((metric) => metric.id).sort(),
     );
   });
@@ -425,12 +420,13 @@ describe("structure sensor inputs", () => {
     });
 
   it("maps each hashed module to the scan's hash and omits one with no files entry", () => {
-    const inputs = measuredInputs(
+    const inputs = new MeasuredFiles(
       scanWith([
         { path: "b.py", hash: "b".repeat(64) },
         { path: "a.py", hash: "a".repeat(64) },
       ]),
-    );
+      null,
+    ).inputs();
 
     expect(inputs).toEqual({
       "a.py": "a".repeat(64),

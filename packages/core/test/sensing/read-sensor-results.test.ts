@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   Finding,
-  measuredInputs,
+  MeasuredFiles,
   type Repository,
   type SensorFindings,
   SensorResultsWiring,
@@ -38,7 +38,7 @@ function document(name: string, repository: Repository): SensorFindings {
         files: ["a/x.py"],
       }),
     ],
-    inputs: measuredInputs(repository),
+    inputs: new MeasuredFiles(repository, null).inputs(),
   };
 }
 

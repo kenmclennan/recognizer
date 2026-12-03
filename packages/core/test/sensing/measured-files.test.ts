@@ -4,7 +4,7 @@ import {
   Freshness,
   IgnoreRule,
   MeasuredFiles,
-  measuredModules,
+  PolicyCheck,
   Repository,
 } from "../../src/index.js";
 import { repositoryOf } from "../fakes/repository-of.js";
@@ -42,7 +42,7 @@ describe("MeasuredFiles.of", () => {
 
   it("narrows a sensor narrowed by policy to the modules the policy keeps", () => {
     const freshness = new Freshness(scan, null).of(ALL);
-    const covered = measuredModules(scan, IGNORE_B);
+    const covered = new PolicyCheck(scan, IGNORE_B).keptGraph().ids;
 
     expect(covered.size).toBeGreaterThan(0);
     expect(covered.size).toBeLessThan(freshness.current.length);
@@ -85,7 +85,9 @@ describe("MeasuredFiles.of", () => {
     });
     const freshness = new Freshness(base, null).of(ALL);
 
-    expect(measuredModules(linked, null).has("ghost.py")).toBe(true);
+    expect(new PolicyCheck(linked, null).keptGraph().ids.has("ghost.py")).toBe(
+      true,
+    );
     expect(new MeasuredFiles(linked, null).of(freshness, true)).toEqual(FILES);
   });
 });
