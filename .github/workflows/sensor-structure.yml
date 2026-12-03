@@ -8,6 +8,9 @@ on:
       - packages/cli/**
       - packages/scanners/python/**
       - packages/scanners/typescript/**
+      - fixtures/check/**
+      - fixtures/check-warnings/**
+      - fixtures/plugins/languages.json
       - fixtures/structure/plugin-parity/**
       - fixtures/structure/plugin-parity-expected/**
       - fixtures/structure/plugin-parity-reference/**
