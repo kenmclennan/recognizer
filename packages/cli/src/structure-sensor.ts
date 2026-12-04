@@ -1,7 +1,6 @@
 import {
   DEFAULT_DUPLICATION_SETTINGS,
   DEFAULT_STRUCTURE_SETTINGS,
-  SensorSettings,
   type StructureSettings,
 } from "@recognizer/core";
 import type { Config, StructureSettingsInput } from "./config-parse.js";
@@ -9,11 +8,9 @@ import type { Config, StructureSettingsInput } from "./config-parse.js";
 export function resolveStructureSettings(
   config: Config | null,
 ): StructureSettings | "off" {
-  const given = SensorSettings.of(
-    config as { sensors?: Record<string, unknown> } | null,
-    "structure",
-    JSON,
-  ).values() as StructureSettingsInput;
+  const given = (
+    config === null ? {} : config.sensorSettings("structure", JSON)
+  ) as StructureSettingsInput;
 
   const defaults = DEFAULT_STRUCTURE_SETTINGS.warnings;
   const orphan = given.warnings?.orphan ?? true;

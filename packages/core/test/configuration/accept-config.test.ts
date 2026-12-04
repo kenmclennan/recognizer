@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 import { PluginProgram } from "../../src/domain/plugins/plugin-program.value-object.js";
 import {
   AcceptConfigUseCase,
+  Config,
   ConfigInspection,
   type ConfigOptions,
   type ConfigRead,
-  SensorSettings,
+  type ConfigSections,
   SensorShortForms,
   SensorsSection,
 } from "../../src/index.js";
@@ -57,7 +58,7 @@ describe("acceptConfig", () => {
 
     expect(accept({ overlays: 1, bogus: 2 }, [], {}, configSchema)).toEqual({
       status: "accepted",
-      config: {},
+      config: Config.empty(),
     });
     expect(configSchema.checked).toEqual([]);
   });
@@ -155,7 +156,7 @@ describe("acceptConfig", () => {
   it("accepts a legacy structure off", () => {
     expect(accept({ sensors: { structure: "off" } })).toEqual({
       status: "accepted",
-      config: { sensors: { structure: "off" } },
+      config: Config.of({ sensors: { structure: "off" } }),
     });
   });
 
@@ -167,7 +168,7 @@ describe("acceptConfig", () => {
     expect(outcome.status).toBe("accepted");
     expect(
       outcome.status === "accepted"
-        ? SensorSettings.of(outcome.config, "structure", JSON).values()
+        ? outcome.config.sensorSettings("structure", JSON)
         : outcome,
     ).toEqual({ huge_function_limit: 60 });
   });
@@ -245,12 +246,12 @@ describe("acceptConfig", () => {
       }),
     ).toEqual({
       status: "accepted",
-      config: {
+      config: Config.of({
         scanners: { csharp: "csharp-alt" },
         sensors: new SensorShortForms({
           crap: { coverage_limit: 0.7 },
-        }).expanded(),
-      },
+        }).expanded() as ConfigSections["sensors"],
+      }),
     });
   });
 });

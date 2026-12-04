@@ -356,7 +356,7 @@ describe("core layers", () => {
 
     for (const file of [
       "repository",
-      "configuration/config-document.entity",
+      "configuration/config-document.value-object",
       "analysis/policy-rule.value-object",
     ]) {
       expect(existsSync(join(source, "domain", `${file}.ts`)), file).toBe(true);

@@ -21,11 +21,6 @@ packages/core/src/domain/analysis/unit-cache.value-object.ts: UnitCache.entries 
 packages/core/src/domain/configuration/assistant.port.ts: AssistantAllow.commands is a readonly field holding a mutable Array
 packages/core/src/domain/configuration/command-words.value-object.ts: CommandWords.argv is a readonly field holding a mutable Array
 packages/core/src/domain/configuration/config-inspection.value-object.ts: EmptySection.path is a readonly field holding a mutable Array
-packages/core/src/domain/configuration/config.entity.ts: Config.scanners is a readonly field holding a mutable Record
-packages/core/src/domain/configuration/config.entity.ts: Config.sensors is a readonly field holding a mutable Record
-packages/core/src/domain/configuration/config.entity.ts: Config.tests is a readonly field holding a mutable Array
-packages/core/src/domain/configuration/config.entity.ts: SensorRegistration.command is a readonly field holding a mutable Array
-packages/core/src/domain/configuration/config.entity.ts: TestSuite.env is a readonly field holding a mutable Record
 packages/core/src/domain/configuration/config.repository.ts: RegisteredScanners.scanners is a readonly field holding a mutable Record
 packages/core/src/domain/configuration/config.repository.ts: SetupDocument.document is a readonly field holding a mutable Record
 packages/core/src/domain/configuration/core-settings.value-object.ts: CorePane.settings is a readonly field holding a mutable Array

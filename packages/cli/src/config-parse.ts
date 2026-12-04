@@ -1,6 +1,6 @@
 import {
   AcceptConfigUseCase,
-  type Config,
+  Config,
   type ConfigOptions,
   type ConfigRead,
   ConfigReads,
@@ -57,7 +57,7 @@ export function parseConfig(
   options: ConfigOptions = {},
 ): Config {
   if (!ConfigReads.of(read).readsAnyConfig()) {
-    return {};
+    return Config.empty();
   }
 
   let document: unknown;

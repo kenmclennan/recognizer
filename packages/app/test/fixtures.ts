@@ -19,7 +19,8 @@ import {
   TestsDigest,
 } from "@recognizer/core";
 import {
-  type Config,
+  type ConfigWire,
+  ConfigWireMapping,
   DescribeGap,
   type KeySchema,
   type PaneDescriber,
@@ -348,13 +349,17 @@ export function plannedRun(
   return plannedFromView(model, mode, view, rows);
 }
 
-export function configOf(text: string | null): Config | null {
+export function wiredConfigOf(text: string): ConfigWire {
+  return new ConfigWireMapping(parseConfig(text)).wire();
+}
+
+export function configOf(text: string | null): ConfigWire | null {
   if (text === null) {
     return null;
   }
 
   try {
-    return parseConfig(text);
+    return wiredConfigOf(text);
   } catch {
     return null;
   }
@@ -560,8 +565,10 @@ export function descriptionsOf(
   };
 }
 
-export function publishedLimitsOf(config: Config | null): PublishedLimits {
-  return PublishedLimitRules.of(resolveStructureSettings(config)).limits();
+export function publishedLimitsOf(text: string | null): PublishedLimits {
+  return PublishedLimitRules.of(
+    resolveStructureSettings(text === null ? null : parseConfig(text)),
+  ).limits();
 }
 
 const STRUCTURAL_ANALYSIS_FACTS: ManifestFacts = {

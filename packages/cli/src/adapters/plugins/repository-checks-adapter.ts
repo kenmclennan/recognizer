@@ -11,7 +11,7 @@ import {
 } from "@recognizer/core";
 import { parse } from "yaml";
 import type { Io } from "../../cli.js";
-import { SensorSettings, schemaMessages } from "../../config-parse.js";
+import { schemaMessages } from "../../config-parse.js";
 import { detectLanguages } from "../../detect.js";
 import { errorText } from "../../errors.js";
 import { languageRulesOf } from "../../scanners.js";
@@ -144,18 +144,19 @@ export class RepositoryChecksAdapter implements RepositoryChecks {
   }
 
   sensorSettings(root: RepositoryRoot, name: string): Record<string, unknown> {
-    return SensorSettings.of(
-      readConfig(this.io, root.value, ["sensors"]),
-      name,
-      JSON,
-    ).values();
+    return (
+      readConfig(this.io, root.value, ["sensors"])?.sensorSettings(
+        name,
+        JSON,
+      ) ?? {}
+    );
   }
 
   suites(root: RepositoryRoot): SuitesRead {
     try {
       return {
         kind: "read",
-        suites: readConfig(this.io, root.value, ["tests"])?.tests,
+        suites: readConfig(this.io, root.value, ["tests"])?.suites(),
       };
     } catch (error) {
       return { kind: "unreadable", message: errorText(error) };

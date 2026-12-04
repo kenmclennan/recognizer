@@ -1,5 +1,5 @@
 import type { Diagnosis } from "../analysis/diagnosis.value-object.js";
-import type { ConfigDocument } from "../configuration/config-document.entity.js";
+import type { ConfigDocument } from "../configuration/config-document.value-object.js";
 import type { ParsedDocument } from "../plugins/document-validators.port.js";
 import type { InstalledRead } from "../plugins/installed-sensors.value-object.js";
 import type {

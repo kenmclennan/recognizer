@@ -101,7 +101,7 @@ describe("this repository's own config", () => {
     const config = parseConfig(text);
     const document = parse(text) as Record<string, unknown>;
 
-    expect(config.tests?.length).toBe((document.tests as unknown[]).length);
+    expect(config.suites()?.length).toBe((document.tests as unknown[]).length);
     expect(Object.keys(document)).toEqual(["tests"]);
   });
 });

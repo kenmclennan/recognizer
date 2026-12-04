@@ -24,7 +24,7 @@ import {
   ViewRange,
 } from "@recognizer/core";
 import type {
-  Config,
+  ConfigWire,
   FileChange,
   MarkedFile,
   MemberMarkKind,
@@ -454,7 +454,7 @@ export function showExplorer(
     value: ChangeOverlay;
   } | null = null;
   const deletionUndos = new Set<number>();
-  let scanConfig: Config | null = null;
+  let scanConfig: ConfigWire | null = null;
   let scanConfigBroken = false;
   let scanConfigProblem: string | null = null;
   let scanRegisteredSensors: string[] = [];

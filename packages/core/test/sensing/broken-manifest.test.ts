@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PlanSensorsUseCase } from "../../src/application/sensing/plan-sensors/plan-sensors.use-case.js";
 import {
-  type Config,
+  Config,
   ConfigDocument,
   type InstalledRead,
   type PhaseRecorder,
@@ -11,6 +11,7 @@ import {
   type ScanSink,
   type SelectionFiles,
   SensorRunService,
+  type TestSuite,
 } from "../../src/index.js";
 import { createFakes } from "../fakes/container.js";
 import { repositoryOf } from "../fakes/repository-of.js";
@@ -66,7 +67,7 @@ function planFor(suitesFile: string | undefined) {
     },
     sense: "all",
     config: ConfigDocument.of(
-      { tests: [{ name: "unit" }] } as unknown as Config,
+      Config.of({ tests: [{ name: "unit" } as TestSuite] }),
       JSON,
     ),
     suitesFile,

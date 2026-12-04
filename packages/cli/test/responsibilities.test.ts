@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ExpandedConfig } from "@recognizer/core";
+import { Config, type ConfigSections, ExpandedConfig } from "@recognizer/core";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
@@ -115,7 +115,9 @@ describe("parseConfig", () => {
     const text = readFileSync(join(CONFIGS, "valid", file), "utf8");
 
     expect(parseConfig(text)).toEqual(
-      new ExpandedConfig(parse(text) ?? {}).value(),
+      Config.of(
+        new ExpandedConfig(parse(text) ?? {}).value() as ConfigSections,
+      ),
     );
   });
 
@@ -142,7 +144,7 @@ describe("parseConfig", () => {
       "utf8",
     );
 
-    expect(parseConfig(text).sensors?.crap).toEqual({
+    expect(parseConfig(text).sensors()?.crap).toEqual({
       command: [
         "recognizer-sense-crap",
         "run",
@@ -170,7 +172,7 @@ describe("parseConfig", () => {
   it("registers the short form as an ordinary sensor", () => {
     const config = parseConfig("sensors:\n  crap: {}\n");
 
-    expect(config.sensors).toEqual({
+    expect(config.sensors()).toEqual({
       crap: {
         command: [
           "recognizer-sense-crap",

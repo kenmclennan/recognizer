@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { parseConfig, SensorSettings } from "../src/config-parse.js";
+import { parseConfig } from "../src/config-parse.js";
 import { REPO } from "./helpers.js";
 
 const read = (name: string) =>
@@ -13,7 +13,7 @@ describe("the config-edit fixtures", () => {
       const before = parseConfig(read(`${shape}.yaml`));
       const after = parseConfig(read(`${shape}.added.yaml`));
 
-      expect(SensorSettings.of(after, "structure", JSON).values()).toEqual({
+      expect(after.sensorSettings("structure", JSON)).toEqual({
         duplication: {
           threshold: 0.82,
           min_lines: 4,
@@ -21,8 +21,8 @@ describe("the config-edit fixtures", () => {
           min_nodes: 20,
         },
       });
-      expect(Object.keys(after.sensors ?? {})).toEqual([
-        ...Object.keys(before.sensors ?? {}),
+      expect(Object.keys(after.sensors() ?? {})).toEqual([
+        ...Object.keys(before.sensors() ?? {}),
         "structure",
       ]);
     });

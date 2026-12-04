@@ -9,7 +9,6 @@ import {
   type Repository,
   SelectionTally,
 } from "@recognizer/core";
-import { parseConfig } from "recognizer";
 import { describe, expect, it } from "vitest";
 import { buildCatalog } from "../../src/finding-catalog";
 import { type FindingRow, findingRows } from "../../src/findings-order";
@@ -38,6 +37,7 @@ import {
   installedSensors,
   publishedLimitsOf,
   secondSensorDocument,
+  wiredConfigOf,
 } from "../fixtures";
 import { splitFor, standingFor } from "../freshness-support";
 import {
@@ -1934,7 +1934,7 @@ describe("the metrics row on a function card", () => {
 
   it("colours a cell red when its severity setting is violation", () => {
     const limits = functionLimits(
-      parseConfig("sensors:\n  crap:\n    coverage_limit: 0.7\n"),
+      wiredConfigOf("sensors:\n  crap:\n    coverage_limit: 0.7\n"),
       INSTALLED,
       publishedLimitsOf(null),
     );

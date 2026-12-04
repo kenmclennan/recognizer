@@ -4,7 +4,7 @@ import type { JsonText } from "./json-text.port.js";
 import { SensorConfigEntry } from "./sensor-config-entry.value-object.js";
 
 export interface SensorRegistration {
-  readonly command: string[];
+  readonly command: readonly string[];
 }
 
 export type SensorEntry =
@@ -18,37 +18,62 @@ export interface TestSuite {
   readonly directory: string;
   readonly command: string;
   readonly activate?: string;
-  readonly env?: Record<string, string>;
+  readonly env?: Readonly<Record<string, string>>;
   readonly runner?: string;
   [key: string]: unknown;
 }
 
-export interface Config {
-  readonly scanners?: Record<string, string>;
-  readonly sensors?: Record<string, SensorEntry>;
-  readonly tests?: TestSuite[];
+export interface ConfigSections {
+  readonly scanners?: Readonly<Record<string, string>>;
+  readonly sensors?: Readonly<Record<string, SensorEntry>>;
+  readonly tests?: readonly TestSuite[];
+}
+
+export class Config {
+  private constructor(private readonly sections: ConfigSections) {}
+
+  static of(sections: ConfigSections): Config {
+    return new Config(sections);
+  }
+
+  static empty(): Config {
+    return new Config({});
+  }
+
+  scanners(): Readonly<Record<string, string>> | undefined {
+    return this.sections.scanners;
+  }
+
+  sensors(): Readonly<Record<string, SensorEntry>> | undefined {
+    return this.sections.sensors;
+  }
+
+  suites(): readonly TestSuite[] | undefined {
+    return this.sections.tests;
+  }
+
+  sensorSettings(name: string, json: JsonText): Record<string, unknown> {
+    return SensorSettings.of(this.sections, name).values(json);
+  }
 }
 
 export class SensorSettings {
   private constructor(
     private readonly entry: unknown,
     private readonly program: string,
-    private readonly json: JsonText,
   ) {}
 
   static of(
-    config: { sensors?: Record<string, unknown> } | null,
+    config: { readonly sensors?: Readonly<Record<string, unknown>> } | null,
     name: string,
-    json: JsonText,
   ): SensorSettings {
     return new SensorSettings(
       config?.sensors?.[name],
       new PluginProgram("sensor", name).text(),
-      json,
     );
   }
 
-  values(): Record<string, unknown> {
+  values(json: JsonText): Record<string, unknown> {
     const entry = new SensorConfigEntry(this.entry);
     const mapping = entry.mapping();
 
@@ -59,11 +84,14 @@ export class SensorSettings {
     const command = entry.command();
 
     return command !== null && command[0] === this.program
-      ? this.settingsInCommand(command)
+      ? this.settingsInCommand(command, json)
       : {};
   }
 
-  private settingsInCommand(command: unknown[]): Record<string, unknown> {
+  private settingsInCommand(
+    command: unknown[],
+    json: JsonText,
+  ): Record<string, unknown> {
     const at = command.indexOf("--settings");
     const text = at === -1 ? undefined : command[at + 1];
 
@@ -74,7 +102,7 @@ export class SensorSettings {
     let parsed: unknown;
 
     try {
-      parsed = this.json.parse(text);
+      parsed = json.parse(text);
     } catch {
       throw new InvalidEntity(
         "sensor settings",

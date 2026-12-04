@@ -43,7 +43,7 @@ const withSuiteSettings = (
 function registrationsOf(
   config: Config,
 ): { name: string; command: string[]; manifest: string[] }[] {
-  return Object.entries(config.sensors ?? {}).flatMap(([name, entry]) => {
+  return Object.entries(config.sensors() ?? {}).flatMap(([name, entry]) => {
     const command = (entry as { command?: string[] }).command;
 
     return name === "structure" || command === undefined
@@ -182,7 +182,7 @@ describe("the thresholds config examples", () => {
       "sensors:\n  crap:\n    threshold: 15\n    coverage_limit: false\n",
     );
 
-    expect(config.sensors?.crap).toEqual({
+    expect(config.sensors()?.crap).toEqual({
       command: command('{"threshold":15,"coverage_limit":false}'),
     });
   });
@@ -301,7 +301,7 @@ describe("the sensor config examples", () => {
 
   it("accepts carry and max_minutes under sensors.mutation", () => {
     const config = parseConfig(example("valid/sensors-mutation-carry.yaml"));
-    const entry = config.sensors?.mutation as { command: string[] };
+    const entry = config.sensors()?.mutation as { command: string[] };
     const command = entry.command;
 
     expect(command[0]).toBe("recognizer-sense-mutation");
@@ -359,7 +359,7 @@ describe("the sensor config examples", () => {
 
   it("gives crap no default coverage", () => {
     const config = parseConfig("sensors:\n  crap: {}\n");
-    const entry = config.sensors?.crap as { command: string[] };
+    const entry = config.sensors()?.crap as { command: string[] };
     const command = entry.command;
 
     expect(command.at(-1)).toBe("{}");
@@ -380,7 +380,7 @@ describe("the sensor config examples", () => {
   });
 
   it("still parses a config without overlays", () => {
-    expect(parseConfig("sensors:\n  crap: {}\n").sensors).toBeDefined();
+    expect(parseConfig("sensors:\n  crap: {}\n").sensors()).toBeDefined();
   });
 });
 
@@ -405,7 +405,7 @@ describe("the tests list", () => {
     "valid/tests-typescript-jest.yaml",
     "valid/tests-five-languages.yaml",
   ])("accepts %s", (path) => {
-    expect(parseConfig(example(path)).tests?.length).toBeGreaterThan(0);
+    expect(parseConfig(example(path)).suites()?.length).toBeGreaterThan(0);
   });
 
   it.each([
@@ -424,14 +424,14 @@ describe("the tests list", () => {
   ])(
     "reads %s, leaving the published values to survey and the doctor",
     (path) => {
-      expect(parseConfig(example(path)).tests?.length).toBeGreaterThan(0);
+      expect(parseConfig(example(path)).suites()?.length).toBeGreaterThan(0);
     },
   );
 
   it("accepts any non-empty language, runner and coverage format", () => {
     const text = `tests:\n  - name: odd\n    language: zig\n    directory: .\n    command: x\n    runner: mocha\n    coverage:\n      path: c\n      format: tap\n`;
 
-    expect(parseConfig(text).tests?.[0]).toMatchObject({
+    expect(parseConfig(text).suites()?.[0]).toMatchObject({
       language: "zig",
       runner: "mocha",
       coverage: { format: "tap" },
@@ -477,11 +477,11 @@ describe("the tests list", () => {
     };
     const selected = selectedWithExamples(
       [...registrationsOf(config), mine],
-      config.tests,
+      config.suites(),
     );
 
-    expect(settingsOf(selected[0]).tests).toEqual(config.tests);
-    expect(settingsOf(selected[1]).tests).toEqual(config.tests);
+    expect(settingsOf(selected[0]).tests).toEqual(config.suites());
+    expect(settingsOf(selected[1]).tests).toEqual(config.suites());
     expect((selected[2] as { command: string[] }).command).toEqual([
       "mine",
       "run",
@@ -492,7 +492,7 @@ describe("the tests list", () => {
     const config = parseConfig("sensors:\n  mutation: {}\n");
     const selected = selectedWithExamples(
       registrationsOf(config),
-      config.tests,
+      config.suites(),
     );
 
     expect(settingsOf(selected[0])).toEqual({});
@@ -510,8 +510,8 @@ describe("parseConfig short form for any sensor name", () => {
       "sensors:\n  tally: {}\n  margin:\n    threshold: 3\n",
     );
 
-    expect(config.sensors?.tally).toEqual({ command: words("tally", "{}") });
-    expect(config.sensors?.margin).toEqual({
+    expect(config.sensors()?.tally).toEqual({ command: words("tally", "{}") });
+    expect(config.sensors()?.margin).toEqual({
       command: words("margin", '{"threshold":3}'),
     });
   });
@@ -521,7 +521,7 @@ describe("parseConfig short form for any sensor name", () => {
       "sensors:\n  tally:\n    command: [mine, run]\n",
     );
 
-    expect(config.sensors?.tally).toEqual({ command: ["mine", "run"] });
+    expect(config.sensors()?.tally).toEqual({ command: ["mine", "run"] });
   });
 
   it("refuses a command-less unused-exports naming its config path", () => {

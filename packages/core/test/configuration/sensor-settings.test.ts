@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { SensorSettings } from "../../src/domain/configuration/config.entity.js";
+import { SensorSettings } from "../../src/domain/configuration/config.value-object.js";
 import { InvalidEntity } from "../../src/domain/invalid-entity.js";
 import { PluginProgram } from "../../src/domain/plugins/plugin-program.value-object.js";
 
 describe("sensorSettingsOf", () => {
   it("gives no settings for a null config", () => {
-    expect(SensorSettings.of(null, "crap", JSON).values()).toEqual({});
+    expect(SensorSettings.of(null, "crap").values(JSON)).toEqual({});
   });
 
   it("reads the settings a registration carries in its command", () => {
@@ -21,7 +21,7 @@ describe("sensorSettingsOf", () => {
       },
     };
 
-    expect(SensorSettings.of(config, "crap", JSON).values()).toEqual({
+    expect(SensorSettings.of(config, "crap").values(JSON)).toEqual({
       a: 1,
     });
   });
@@ -33,7 +33,7 @@ describe("sensorSettingsOf", () => {
       },
     };
 
-    expect(SensorSettings.of(config, "crap", JSON).values()).toEqual({});
+    expect(SensorSettings.of(config, "crap").values(JSON)).toEqual({});
   });
 
   it("reports a settings value that is not JSON rather than giving no settings", () => {
@@ -49,7 +49,7 @@ describe("sensorSettingsOf", () => {
       },
     };
 
-    expect(() => SensorSettings.of(config, "crap", JSON).values()).toThrow(
+    expect(() => SensorSettings.of(config, "crap").values(JSON)).toThrow(
       InvalidEntity,
     );
   });
@@ -67,20 +67,20 @@ describe("sensorSettingsOf", () => {
       },
     };
 
-    expect(SensorSettings.of(config, "crap", JSON).values()).toEqual({});
+    expect(SensorSettings.of(config, "crap").values(JSON)).toEqual({});
   });
 
   it("returns a plain settings object as it is", () => {
     const config = { sensors: { crap: { threshold: 3 } } };
 
-    expect(SensorSettings.of(config, "crap", JSON).values()).toEqual({
+    expect(SensorSettings.of(config, "crap").values(JSON)).toEqual({
       threshold: 3,
     });
   });
 
   it("gives no settings for an entry that is off", () => {
     expect(
-      SensorSettings.of({ sensors: { crap: "off" } }, "crap", JSON).values(),
+      SensorSettings.of({ sensors: { crap: "off" } }, "crap").values(JSON),
     ).toEqual({});
   });
 });

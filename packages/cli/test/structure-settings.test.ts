@@ -1,13 +1,18 @@
-import { ExpandedConfig, type StructureSettings } from "@recognizer/core";
+import {
+  Config,
+  type ConfigSections,
+  ExpandedConfig,
+  type StructureSettings,
+} from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { resolveStructureSettings } from "../src/structure-sensor.js";
 
 describe("the structure settings", () => {
   it("resolve the complexity switch and limit like long_function", () => {
     const resolve = (text: string) => {
-      const config = {
+      const config = Config.of({
         sensors: { structure: JSON.parse(text) },
-      } as Parameters<typeof resolveStructureSettings>[0];
+      });
 
       return resolveStructureSettings(config) as StructureSettings;
     };
@@ -30,10 +35,10 @@ describe("the structure settings", () => {
       sensors: { structure: { command?: string[] } };
     };
     const fromMapping = resolveStructureSettings(
-      document as Parameters<typeof resolveStructureSettings>[0],
+      Config.of(document),
     ) as StructureSettings;
     const fromCommand = resolveStructureSettings(
-      expanded as Parameters<typeof resolveStructureSettings>[0],
+      Config.of(expanded as ConfigSections),
     ) as StructureSettings;
 
     expect(expanded.sensors.structure.command?.[0]).toBe(

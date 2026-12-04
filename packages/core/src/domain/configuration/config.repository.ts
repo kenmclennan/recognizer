@@ -1,6 +1,6 @@
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
 import type { StructureSettings } from "../structure-settings.js";
-import type { ConfigDocument } from "./config-document.entity.js";
+import type { ConfigDocument } from "./config-document.value-object.js";
 import type { ConfigFile } from "./config-file.entity.js";
 
 export interface SuiteEntry {

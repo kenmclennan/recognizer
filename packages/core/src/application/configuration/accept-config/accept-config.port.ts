@@ -1,4 +1,4 @@
-import type { Config } from "../../../domain/configuration/config.entity.js";
+import type { Config } from "../../../domain/configuration/config.value-object.js";
 import type { ConfigRead } from "../../../domain/configuration/config-read.value-object.js";
 
 export interface ConfigOptions {
