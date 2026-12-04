@@ -1,13 +1,16 @@
 import type { Repository } from "../repository.js";
 import type { SensorFindings } from "../sensing/recorded-run.value-object.js";
+import {
+  type DocumentFreshness,
+  Staleness,
+} from "../sensing/staleness.value-object.js";
 import type { Finding } from "./finding.entity.js";
-import { type DocumentFreshness, Freshness } from "./freshness.value-object.js";
 
 export interface FindingAcceptance {
   narrow(finding: Finding): Finding | null;
 }
 
-type Judge = Pick<Freshness, "valid" | "current">;
+type Judge = Pick<Staleness, "valid" | "current">;
 
 export class SensorResult {
   readonly document: SensorFindings;
@@ -21,7 +24,7 @@ export class SensorResult {
   }
 
   freshness(repository: Repository, tests: string | null): DocumentFreshness {
-    return new Freshness(repository, tests).of(this.document);
+    return new Staleness(repository, tests).of(this.document);
   }
 
   split(judge: Judge): { shown: Finding[]; hidden: Finding[] } {

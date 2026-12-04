@@ -2,7 +2,6 @@ import {
   CheckedFinding,
   type Digest,
   FindingsFileReading,
-  Freshness,
   type GatheredFindings,
   PluginName,
   type Repository,
@@ -10,6 +9,7 @@ import {
   type Say,
   type SensorFindingsFiles,
   SensorResultsTally,
+  Staleness,
   type StoredSensorResults,
   type TestHashes,
   TestsDigest,
@@ -49,8 +49,8 @@ export class FakeSensorFindingsFiles implements SensorFindingsFiles {
       builtIn,
       (measured) =>
         measured.tests === undefined
-          ? new Freshness(repository)
-          : new Freshness(repository, testsDigest().value()),
+          ? new Staleness(repository, null)
+          : new Staleness(repository, testsDigest().value()),
       { skip: [], allowed },
     );
     const gathered: GatheredFindings[] = reading.outcomes(

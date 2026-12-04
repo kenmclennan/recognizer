@@ -19,11 +19,13 @@ export interface LockRecord {
   events: ScanEvent[];
   crashed: unknown;
   failure: RunFailure | null;
+  languages: string[] | null;
 }
 
 export class FakeScanLock implements ScanLock {
   startedAt = 0;
   runId = "fake-run";
+  lastLanguages: string[] | null = null;
 
   readonly locks: LockRecord[] = [];
   private holder: LockRecord | null = null;
@@ -44,12 +46,16 @@ export class FakeScanLock implements ScanLock {
       events: [],
       crashed: null,
       failure: null,
+      languages: null,
     };
     const lock: HeldLock = {
       startedAt: this.startedAt,
       runId: this.runId,
       append: (event) => {
         record.events.push(event);
+      },
+      detected: (languages) => {
+        record.languages = [...languages];
       },
       running: () => {
         record.phase = "running";
@@ -74,6 +80,10 @@ export class FakeScanLock implements ScanLock {
     this.holder = record;
 
     return { ok: true, lock };
+  }
+
+  detectedLanguages(): readonly string[] | null {
+    return this.holder?.languages ?? this.lastLanguages;
   }
 
   status(): ScanStatus {

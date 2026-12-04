@@ -312,7 +312,7 @@ describe("scan preflight: the project stage", () => {
     }
   });
 
-  it("tells each ticked sensor's check the detected languages in RECOGNIZER_LANGUAGES", async () => {
+  it("tells each ticked sensor's check the detected languages in RECOGNIZER_LANGUAGES and no scanner choice", async () => {
     const { code, fake } = await scan(setup(""), "--sense", "mutation,crap");
     const checks = fake.calls.filter(
       (call) =>
@@ -322,8 +322,26 @@ describe("scan preflight: the project stage", () => {
 
     expect(code).toBe(0);
     expect(checks.map((call) => call.env)).toEqual([
-      { RECOGNIZER_LANGUAGES: "python" },
-      { RECOGNIZER_LANGUAGES: "python" },
+      { RECOGNIZER_LANGUAGES: "python", RECOGNIZER_SCANNERS: "" },
+      { RECOGNIZER_LANGUAGES: "python", RECOGNIZER_SCANNERS: "" },
+    ]);
+  });
+
+  it("tells each ticked sensor's check the scanner the config names for a detected language in RECOGNIZER_SCANNERS", async () => {
+    const { code, fake } = await scan(
+      setup("scanners:\n  python: python\n"),
+      "--sense",
+      "crap",
+    );
+    const checks = fake.calls.filter(
+      (call) =>
+        call.command.startsWith("recognizer-sense-") &&
+        call.args[0] === "check",
+    );
+
+    expect(code).toBe(0);
+    expect(checks.map((call) => call.env)).toEqual([
+      { RECOGNIZER_LANGUAGES: "python", RECOGNIZER_SCANNERS: "python=python" },
     ]);
   });
 

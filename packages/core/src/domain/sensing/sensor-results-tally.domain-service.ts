@@ -1,10 +1,10 @@
 import type { Coupling } from "../analysis/coupling-metrics.value-object.js";
 import { CouplingMetrics } from "../analysis/coupling-metrics.value-object.js";
 import type { StoredOverlay } from "../analysis/findings.repository.js";
-import { Freshness } from "../analysis/freshness.value-object.js";
 import type { Repository } from "../repository.js";
 import type { SensorFindings } from "./recorded-run.value-object.js";
 import type { StoredSensorResults } from "./sensor-findings-files.port.js";
+import { Staleness } from "./staleness.value-object.js";
 
 export interface SensorStatus {
   readonly name: string;
@@ -113,7 +113,7 @@ export class SensorResultsTally {
           `not measured: ${one.sensor} did not measure ${one.part}: ${one.reason}\n`,
       ),
     ];
-    const freshness = new Freshness(repository, facts.tests.value());
+    const staleness = new Staleness(repository, facts.tests.value());
     const unknown = facts.tests.notMeasuredReason();
 
     if (unknown !== null) {
@@ -132,9 +132,7 @@ export class SensorResultsTally {
           return false;
         }
 
-        const judged = freshness.of(overlay);
-
-        return judged.valid && judged.outOfDate === 0;
+        return !staleness.stale(overlay);
       },
       (line) => notices.push(line),
     ).coupling();

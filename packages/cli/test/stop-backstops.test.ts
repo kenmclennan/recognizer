@@ -57,7 +57,7 @@ function plant(phase: string, existing?: string): string {
   writeFileSync(
     markerPath(root),
     JSON.stringify({
-      version: 5,
+      version: 6,
       run_id: RUN_ID,
       pid: process.pid,
       pgid: process.pid,
@@ -74,6 +74,7 @@ function plant(phase: string, existing?: string): string {
       failure: null,
       commit: null,
       ran: phase === "finished" ? [] : null,
+      languages: null,
     }),
   );
   writeFileSync(progressPath(root), "");

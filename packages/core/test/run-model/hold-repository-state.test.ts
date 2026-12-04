@@ -1781,7 +1781,7 @@ describe("repository state holder installed facts", () => {
       moved: null,
     });
 
-    it("an_added_file_turns_the_row_and_the_freshness_stale", () => {
+    it("an_added_file_the_sensor_never_measured_leaves_the_row_and_the_freshness_current", () => {
       const holder = heldOver(["tally"], [{ "a.py": "h1" }]);
       const before = holder.current();
 
@@ -1789,9 +1789,11 @@ describe("repository state holder installed facts", () => {
 
       holder.scanChanged(added("c.py"));
 
-      expect(holder.current().rows.tally).toBe("stale");
-      expect(holder.current().freshness.tally?.state).toBe("stale");
-      expect(holder.current().freshness.tally?.outOfDate).toContain("c.py");
+      expect(holder.current().rows.tally).toBe("ran");
+      expect(holder.current().freshness.tally).toEqual({
+        state: "current",
+        outOfDate: [],
+      });
       expect(holder.current().revision).toBe(before.revision + 1);
     });
 
@@ -1819,14 +1821,14 @@ describe("repository state holder installed facts", () => {
 
       const state = holder.current();
 
-      expect(state.freshness.tally?.state).toBe("stale");
-      expect([...(state.freshness.tally?.outOfDate ?? [])].sort()).toEqual([
-        "a.py",
-        "c.py",
-      ]);
-      expect(state.freshness.other?.state).toBe("stale");
-      expect(state.freshness.other?.outOfDate).not.toContain("b.py");
-      expect(state.freshness.tally?.outOfDate).not.toContain("b.py");
+      expect(state.freshness.tally).toEqual({
+        state: "stale",
+        outOfDate: ["a.py"],
+      });
+      expect(state.freshness.other).toEqual({
+        state: "current",
+        outOfDate: [],
+      });
     });
 
     it("a_removed_added_file_turns_the_row_current_again", () => {
@@ -1854,12 +1856,15 @@ describe("repository state holder installed facts", () => {
       expect(holder.current().revision).toBe(first);
     });
 
-    it("an_added_path_sharing_a_prefix_with_a_measured_file_is_missing_not_current", () => {
+    it("an_added_path_sharing_a_prefix_with_a_measured_file_leaves_the_result_current", () => {
       const holder = heldOver(["tally"], [{ "a.py": "h1", "c.py": "h3" }]);
 
       holder.scanChanged(added("c.py", "c.pyi"));
 
-      expect(holder.current().freshness.tally?.outOfDate).toContain("c.pyi");
+      expect(holder.current().freshness.tally).toEqual({
+        state: "current",
+        outOfDate: [],
+      });
     });
 
     it("reverting_the_edit_turns_the_row_current_again", () => {
@@ -2099,7 +2104,7 @@ describe("repository state holder installed facts", () => {
       expect(holder.current().rows.older).toBe("failed");
     });
 
-    it("a_scoped_sensor_with_an_unmeasured_module_is_stale_in_both_answers", () => {
+    it("a_scoped_sensor_with_an_unmeasured_module_is_current_in_both_answers", () => {
       const fakes = createFakes();
 
       fakes.sensors.installed.set("tally", {
@@ -2124,8 +2129,8 @@ describe("repository state holder installed facts", () => {
 
       const state = holder.current();
 
-      expect(state.freshness.tally?.state).toBe("stale");
-      expect(state.rows.tally).toBe("stale");
+      expect(state.freshness.tally?.state).toBe("current");
+      expect(state.rows.tally).toBe("ran");
     });
 
     it("one_refresh_publishes_all_five_row_states", () => {

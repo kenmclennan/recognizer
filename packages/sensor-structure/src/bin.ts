@@ -225,6 +225,7 @@ async function main(args: string[]): Promise<number> {
   if (verb === "check") {
     const gaps = JudgedScanners.of(
       process.env.RECOGNIZER_LANGUAGES,
+      process.env.RECOGNIZER_SCANNERS,
       installedScannerPlugins(),
     )
       .scanners()

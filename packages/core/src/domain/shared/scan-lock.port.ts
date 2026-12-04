@@ -8,6 +8,7 @@ export interface HeldLock {
   readonly startedAt: number;
   readonly runId: string;
   append(event: ScanEvent): void;
+  detected(languages: readonly string[]): void;
   running(): void;
   refused(gaps: GapRecord[], summary: RunSummary): void;
   end(exit: number, failure: RunFailure | null, summary: RunSummary): void;
@@ -29,4 +30,5 @@ export interface LockDetails {
 export interface ScanLock {
   acquire(root: RepositoryRoot, details: LockDetails): AcquiredLock;
   status(root: RepositoryRoot): ScanStatus;
+  detectedLanguages(root: RepositoryRoot): readonly string[] | null;
 }

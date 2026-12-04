@@ -5,7 +5,6 @@ import type {
   StoredFindings,
   StoredOverlay,
 } from "../../../domain/analysis/findings.repository.js";
-import { Freshness } from "../../../domain/analysis/freshness.value-object.js";
 import type { TestsDigest } from "../../../domain/analysis/tests-digest.value-object.js";
 import type { ConfigRepository } from "../../../domain/configuration/config.repository.js";
 import type { PolicyRepository } from "../../../domain/configuration/policy.repository.js";
@@ -38,7 +37,6 @@ import {
   PublishedLimitRules,
   type PublishedLimits,
 } from "../../../domain/run/published-limits.value-object.js";
-import { ResultFreshness } from "../../../domain/run/result-freshness.value-object.js";
 import {
   type ResultAt,
   type ResultEntry,
@@ -64,11 +62,14 @@ import {
 import { UnreadableFindings } from "../../../domain/run/unreadable-findings.value-object.js";
 import type { RepositoryState } from "../../../domain/run/working-result.value-object.js";
 import type { SensorCatalog } from "../../../domain/sensing/sensor-catalog.port.js";
-import { FreshnessScope } from "../../../domain/sensing/sensor-freshness.value-object.js";
 import {
   SensorRowFacts,
   type SensorRowState,
 } from "../../../domain/sensing/sensor-row-state.value-object.js";
+import {
+  type FreshnessView,
+  Staleness,
+} from "../../../domain/sensing/staleness.value-object.js";
 import type { Clock } from "../../../domain/shared/clock.port.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type { StructureRepository } from "../../../domain/structure-repository.js";
@@ -127,7 +128,7 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
   private catalogNames: string | null = null;
   private results = ResultSet.empty();
   private readonly finishedSeen = new Set<string>();
-  private freshness = new Map<string, ResultFreshness>();
+  private freshness = new Map<string, FreshnessView>();
   private freshnessKey: string | null = null;
   private rows: Record<string, SensorRowState> = {};
   private outcomes: Record<string, PluginOutcome> = {};
@@ -825,16 +826,6 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
     ].sort();
   }
 
-  private addedPaths(): string[] {
-    return [
-      ...new Set(
-        (this.scan?.changes.files ?? [])
-          .filter((file) => file.kind === "added")
-          .map((file) => file.path),
-      ),
-    ].sort();
-  }
-
   private workOutFreshness(): void {
     if (!this.digestVerified) {
       return;
@@ -842,11 +833,9 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
 
     const currentTests = this.currentTestsDigest();
     const edited = this.editedPaths();
-    const added = this.addedPaths();
     const key = JSON.stringify([
       currentTests,
       edited,
-      added,
       this.registered,
       this.results.view(this.registered),
       this.run?.id ?? null,
@@ -871,21 +860,15 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
       return;
     }
 
-    const next = new Map<string, ResultFreshness>();
+    const next = new Map<string, FreshnessView>();
 
     for (const name of this.registered) {
-      const scoped =
-        this.registry.entries.find((entry) => entry.name === name)?.manifest
-          ?.scoped ?? false;
-
       next.set(
         name,
         new HeldResults(this.workingEntries(name)).freshness(
           structure,
-          scoped,
           currentTests,
           edited,
-          added,
         ),
       );
     }
@@ -895,7 +878,6 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
       structure ?? Repository.empty,
       currentTests,
       edited,
-      added,
     );
     this.freshnessKey = key;
   }
@@ -912,16 +894,10 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
     structure: Repository,
     currentTests: string | null,
     edited: readonly string[],
-    added: readonly string[],
   ): Record<string, SensorRowState> {
     const rows: Record<string, SensorRowState> = {};
-    const scope = FreshnessScope.of(
-      [...structure.scannedHashes().keys()],
-      structure,
-      new Freshness(structure, currentTests),
-      edited,
-      added,
-    );
+    const staleness = new Staleness(structure, currentTests, edited);
+    const scanned = structure.scannedHashes().size > 0;
     const registered = new Set(this.registered);
     const broken = new Set(this.brokenSensors().map(({ name }) => name));
     const names = new Set([
@@ -931,10 +907,6 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
 
     for (const name of [...names].sort()) {
       const stored = this.storedFacts.get(name);
-
-      const scoped =
-        this.registry.entries.find((entry) => entry.name === name)?.manifest
-          ?.scoped ?? false;
       const measured: Measured | null =
         stored === undefined || stored.unreadable === true
           ? null
@@ -947,8 +919,7 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
         registered.has(name),
         stored?.unreadable === true || broken.has(name),
         measured,
-        scoped,
-      ).stateWithin(scope);
+      ).stateWithin(staleness, scanned);
     }
 
     return rows;
@@ -964,7 +935,7 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
       freshness: Object.fromEntries(
         this.registered.map((name) => [
           name,
-          (this.freshness.get(name) ?? ResultFreshness.checking()).view(),
+          this.freshness.get(name) ?? Staleness.checking(),
         ]),
       ),
       unreadableReports: this.unreadableReports,
