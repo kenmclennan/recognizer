@@ -1,3 +1,4 @@
+import { TestsDigest } from "../analysis/tests-digest.value-object.js";
 import type { Repository } from "../repository.js";
 import {
   type FreshnessView,
@@ -41,7 +42,7 @@ export class HeldResults {
 
   freshness(
     structure: Repository | null,
-    currentTests: string | null,
+    currentTests: TestsDigest,
     edited: readonly string[] = [],
   ): FreshnessView {
     const measured = this.measured();
@@ -50,10 +51,18 @@ export class HeldResults {
       return Staleness.unscanned(measured);
     }
 
-    return new Staleness(
-      structure,
-      currentTests ?? this.latest()?.result.testsDigest ?? null,
-      edited,
-    ).view(measured);
+    return new Staleness(structure, this.judgedBy(currentTests), edited).view(
+      measured,
+    );
+  }
+
+  private judgedBy(currentTests: TestsDigest): TestsDigest {
+    if (currentTests.kind !== "none") {
+      return currentTests;
+    }
+
+    const held = this.latest()?.result.testsDigest ?? null;
+
+    return held === null ? currentTests : TestsDigest.of(held);
   }
 }

@@ -1,5 +1,3 @@
-packages/core/src/domain/configuration/key-edits.value-object.ts: KeyEdits.keyed
-packages/core/src/domain/plugins/plugin-verb-answers.value-object.ts: PluginVerbAnswers.validators
 packages/sensor-structure/src/domain/measurement/complexity/function-body.value-object.ts: FunctionBody.node
 packages/sensor-structure/src/domain/measurement/duplication/compared-span.value-object.ts: ComparedSpan.node
 packages/sensor-structure/src/domain/measurement/duplication/found-function.value-object.ts: FoundFunction.node

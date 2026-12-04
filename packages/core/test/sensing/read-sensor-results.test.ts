@@ -261,6 +261,37 @@ describe("readSensorResults", () => {
     expect(results.coupling.modules).toBeNull();
   });
 
+  it("a_findings_document_whose_test_reports_cannot_be_read_is_not_measured_with_the_reason_never_stale", () => {
+    const fakes = createFakes();
+    const repository = breaching("c0ffee");
+
+    fakes.repositoryFiles.listed = ["tests/a.py"];
+    fakes.source.hashes.set(`${ROOT}/tests/a.py`, "disk-a");
+    fakes.catalog.named.push("alpha");
+    fakes.findings.stored.set("alpha", {
+      name: "alpha",
+      status: "read",
+      document: {
+        ...document("alpha", repository),
+        tests: currentTests(fakes, repository),
+      },
+    });
+    fakes.testReports.reported = null;
+
+    const { results, said } = read(fakes, repository);
+    const reason = "test reports could not be read: the test report failed";
+
+    expect(said).toContain(`not measured: alpha: ${reason}\n`);
+    expect(said.filter((line) => line.includes("stale"))).toEqual([]);
+    expect(results.documents).toEqual([]);
+    expect(results.sensors).toEqual([
+      { name: "alpha", status: "not-measured", reason, measured: false },
+    ]);
+    expect(results.notMeasured).toEqual([
+      { sensor: "alpha", state: "not-measured", reason },
+    ]);
+  });
+
   it("an_overlay_whose_test_reports_read_and_match_is_measured", () => {
     const fakes = createFakes();
     const repository = breaching("c0ffee");

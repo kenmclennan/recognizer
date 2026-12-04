@@ -6,6 +6,7 @@ import {
   PolicyCheck,
   Repository,
   Staleness,
+  TestsDigest,
 } from "../../src/index.js";
 import { repositoryOf } from "../fakes/repository-of.js";
 
@@ -29,7 +30,7 @@ describe("MeasuredFiles.of", () => {
   const scan = repositoryOf(HASHES, FILES);
 
   it("returns an unnarrowed sensor's current list exactly, in order", () => {
-    const freshness = new Staleness(scan, null).of({
+    const freshness = new Staleness(scan, TestsDigest.NONE).of({
       inputs: { "c.py": "hc", "a.py": "ha", "b.py": "old" },
     });
 
@@ -41,7 +42,7 @@ describe("MeasuredFiles.of", () => {
   });
 
   it("narrows a sensor narrowed by policy to the modules the policy keeps", () => {
-    const freshness = new Staleness(scan, null).of(ALL);
+    const freshness = new Staleness(scan, TestsDigest.NONE).of(ALL);
     const covered = new PolicyCheck(scan, IGNORE_B).keptGraph().ids;
 
     expect(covered.size).toBeGreaterThan(0);
@@ -53,13 +54,13 @@ describe("MeasuredFiles.of", () => {
   });
 
   it("returns all current files for a sensor narrowed by policy when there is no policy", () => {
-    const freshness = new Staleness(scan, null).of(ALL);
+    const freshness = new Staleness(scan, TestsDigest.NONE).of(ALL);
 
     expect(new MeasuredFiles(scan, null).of(freshness, true)).toEqual(FILES);
   });
 
   it("returns nothing for a document with no inputs", () => {
-    const freshness = new Staleness(scan, null).of({});
+    const freshness = new Staleness(scan, TestsDigest.NONE).of({});
 
     expect(freshness.valid).toBe(false);
     expect(new MeasuredFiles(scan, null).of(freshness, true)).toEqual([]);
@@ -67,7 +68,7 @@ describe("MeasuredFiles.of", () => {
   });
 
   it("returns only the current file of a mixed document", () => {
-    const freshness = new Staleness(scan, null).of({
+    const freshness = new Staleness(scan, TestsDigest.NONE).of({
       inputs: { "a.py": "ha", "b.py": "old", "gone.py": "hg" },
     });
 
@@ -83,7 +84,7 @@ describe("MeasuredFiles.of", () => {
       files: base.files,
       dependencies: [edge("a.py", "ghost.py")],
     });
-    const freshness = new Staleness(base, null).of(ALL);
+    const freshness = new Staleness(base, TestsDigest.NONE).of(ALL);
 
     expect(new PolicyCheck(linked, null).keptGraph().ids.has("ghost.py")).toBe(
       true,

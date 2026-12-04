@@ -46,8 +46,8 @@ export class SensorFindingsFilesAdapter implements SensorFindingsFiles {
     };
     const gathered = this.findings(say, root, allowed, (measured) =>
       measured.tests === undefined
-        ? new Staleness(repository, null)
-        : new Staleness(repository, testsDigest().value()),
+        ? new Staleness(repository, TestsDigest.NONE)
+        : new Staleness(repository, testsDigest()),
     );
     const overlays = this.ports.findings.readOverlays(root);
 

@@ -96,7 +96,10 @@ export function estimateLine(
   if (known.length === 0) {
     return {
       text: failed ? FAILED_ESTIMATE_TEXT : NO_ESTIMATE_TEXT,
-      title: "",
+      title: missing
+        .filter((one) => one.basis !== null)
+        .map(missingText)
+        .join("\n"),
     };
   }
 

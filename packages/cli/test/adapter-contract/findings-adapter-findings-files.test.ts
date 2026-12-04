@@ -14,6 +14,7 @@ import {
   RepositoryRoot,
   type RunScope,
   type SensorFindings,
+  TestsDigest,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
@@ -95,7 +96,11 @@ function read(
 ) {
   return new FindingsFileReading(
     PluginName.of("structure"),
-    () => new Staleness(SCAN, tests),
+    () =>
+      new Staleness(
+        SCAN,
+        tests === null ? TestsDigest.NONE : TestsDigest.of(tests),
+      ),
     {
       skip: [],
       allowed,
@@ -253,7 +258,7 @@ describe("FindingsFileReading tolerates a stored thresholds.complexity record", 
 
     return new FindingsFileReading(
       PluginName.of("structure"),
-      () => new Staleness(SCAN, null),
+      () => new Staleness(SCAN, TestsDigest.NONE),
       {
         skip: [],
         allowed,

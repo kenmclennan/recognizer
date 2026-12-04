@@ -16,6 +16,7 @@ import {
   type SensorRunStatus,
   SensorStatusBoard,
   type SuiteStanding,
+  TestsDigest,
 } from "@recognizer/core";
 import type { ConfigWire, Overlay } from "recognizer";
 import type { PlannedWork } from "./estimate-text";
@@ -140,7 +141,7 @@ export type WorkRequest = {
 };
 
 export type SensorsPort = {
-  readResults(tests?: string | null): Promise<StoredResults>;
+  readResults(tests?: TestsDigest): Promise<StoredResults>;
   readTestsHash(known: Record<string, string>): Promise<string | null>;
   clearResults(name: string): Promise<void>;
   inputs(): Promise<SensorInputs>;
@@ -234,7 +235,7 @@ export class SensorLoading {
 
   async load(loaded: Loaded): Promise<Loaded> {
     const inputs = await this.port.inputs();
-    const tests = await this.port.readTestsHash({}).catch(() => null);
+    const tests = await this.testsDigest();
     const stored = await this.port.readResults(tests);
     const board = new SensorStatusBoard({
       problems: this.problems(inputs),
@@ -270,6 +271,18 @@ export class SensorLoading {
       measured: this.measured(stored.findings.files),
       lastRun: stored.lastRun,
     };
+  }
+
+  private async testsDigest(): Promise<TestsDigest> {
+    try {
+      const value = await this.port.readTestsHash({});
+
+      return value === null ? TestsDigest.NONE : TestsDigest.of(value);
+    } catch (error) {
+      return TestsDigest.unreadable(
+        error instanceof Error ? error.message : String(error),
+      );
+    }
   }
 
   private problems(inputs: SensorInputs): SensorProblem[] {

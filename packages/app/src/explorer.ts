@@ -3097,9 +3097,11 @@ export function showExplorer(
     }
 
     const work = plannedWork.answers(scopes);
-    const worked =
-      Object.keys(work).length === 0 ? answered : { ...answered, work };
-    const second = Object.keys(work).length === 0 ? first : scanPanel(worked);
+    const workUnavailable = plannedWork.unavailable(scopes);
+    const changed =
+      Object.keys(work).length > 0 || Object.keys(workUnavailable).length > 0;
+    const worked = changed ? { ...answered, work, workUnavailable } : answered;
+    const second = changed ? scanPanel(worked) : first;
 
     if (second.estimateRequest === null) {
       return second;

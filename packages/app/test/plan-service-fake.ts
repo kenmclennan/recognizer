@@ -156,7 +156,7 @@ export function planFactsOf(
         status === "not run" || status === "off" ? null : (measured ?? {}),
       ]),
     ),
-    tests: given.tests ?? null,
+    tests: given.tests?.value() ?? null,
     describerRegistered: given.describerRegistered,
     lineKinds: (id) => {
       const lines = given.descriptions;

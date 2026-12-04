@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { PluginVerbAnswers } from "../../src/index.js";
+import {
+  CommitId,
+  PluginVerbAnswers,
+  RepositoryRoot,
+} from "../../src/index.js";
 import { FakeDocumentValidators } from "../fakes/fake-document-validators.js";
 import { PluginVerbFactory } from "./plugin-verb-factory.js";
 
 const make = new PluginVerbFactory();
 const answers = new PluginVerbAnswers(new FakeDocumentValidators());
-const target = { repository: "repo", commit: "abc" };
 
 describe("PluginVerbAnswers", () => {
   it("judges every verb as needing a manifest when there is none", () => {
@@ -80,7 +83,8 @@ describe("PluginVerbAnswers", () => {
       answers.runArguments(
         "run-verb",
         make.describer(),
-        target,
+        RepositoryRoot.of("repo"),
+        CommitId.of("abc1234"),
         "out.json",
         undefined,
       ),
@@ -98,7 +102,8 @@ describe("PluginVerbAnswers", () => {
     const prepared = answers.runArguments(
       "run-verb",
       make.scanner(),
-      target,
+      RepositoryRoot.of("repo"),
+      CommitId.of("abc1234"),
       "out.json",
       undefined,
     );

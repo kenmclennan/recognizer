@@ -516,6 +516,50 @@ describe("scanPanel and the structure sensor's duplication check", () => {
   });
 });
 
+describe("scanPanel with test reports that cannot be read", () => {
+  it("shows a sensor whose findings record a tests digest as not measured with the reason, never out of date", () => {
+    const scans = [
+      {
+        modules: [{ id: "a.py", kind: "module", members: [] }],
+        edges: [],
+        foreign: [],
+        files: [{ path: "a.py", hash: "h1" }],
+      },
+    ] as unknown as DocScan[];
+    const stored = {
+      name: "structure",
+      status: "ran" as const,
+      commit: "c",
+      modified: false,
+      modifiedMs: NOW - MINUTE,
+      measured: { inputs: { "a.py": "h1" }, tests: "t1" },
+    };
+    const reason = "test reports could not be read: the report is not JSON";
+    const row = scanPanel(
+      input({
+        scans: repositoryFrom(scans),
+        lines: { modules: ["a.py"] },
+        sensors: [stored],
+        freshness: {
+          structure: {
+            valid: false,
+            current: [],
+            recorded: ["a.py"],
+            outOfDate: [],
+            stale: false,
+            notMeasured: reason,
+          },
+        },
+      }),
+    ).rows.find((one) => one.key === "structure");
+
+    expect(row?.state).toEqual({ kind: "not-measured", reason });
+    expect(row?.text.text).toBe("not measured");
+    expect(row?.reason).toBe(reason);
+    expect(row?.stateTitle).toContain(reason);
+  });
+});
+
 describe("scanPanel while another process scans", () => {
   const external = () =>
     scanPanel(
@@ -2479,6 +2523,22 @@ describe("scanPanel estimate line", () => {
       "About 3 min, plus C.R.A.P.: no estimate yet",
     );
     expect(model.estimate?.title).toContain("C.R.A.P.: no estimate yet");
+  });
+
+  it("names Mutation's estimate as unavailable with the reason when its planned-work call failed, never as no estimate", () => {
+    const model = panel(
+      mutating({
+        work: {},
+        workUnavailable: { mutation: "the service stopped" },
+      }),
+    );
+
+    expect(model.estimate?.text).toContain(
+      "Mutation: estimate unavailable: the service stopped",
+    );
+    expect(model.estimate?.title).toContain(
+      "Mutation: estimate unavailable: the service stopped",
+    );
   });
 
   it("changes with the scope, through the files the plan gives Mutation", () => {

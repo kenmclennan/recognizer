@@ -4,6 +4,7 @@ import {
   type SensorFindings,
   SensorResult,
   Staleness,
+  TestsDigest,
 } from "../../src/index.js";
 import { repositoryOf } from "../fakes/repository-of.js";
 
@@ -40,7 +41,9 @@ describe("SensorResult.split", () => {
     const two = findingOn("two", ["b.py"]);
     const document = documentOf([one, two], { "a.py": "ha", "b.py": "hb" });
 
-    const split = SensorResult.of(document).split(new Staleness(SCAN, null));
+    const split = SensorResult.of(document).split(
+      new Staleness(SCAN, TestsDigest.NONE),
+    );
 
     expect(split.shown.map((f) => f.id)).toEqual(["one", "two"]);
     expect(split.hidden).toEqual([]);
@@ -51,7 +54,9 @@ describe("SensorResult.split", () => {
     const two = findingOn("two", ["b.py"]);
     const document = documentOf([one, two], { "a.py": "old", "b.py": "old" });
 
-    const split = SensorResult.of(document).split(new Staleness(SCAN, null));
+    const split = SensorResult.of(document).split(
+      new Staleness(SCAN, TestsDigest.NONE),
+    );
 
     expect(split.shown).toEqual([]);
     expect(split.hidden.map((f) => f.id)).toEqual(["one", "two"]);
@@ -66,7 +71,9 @@ describe("SensorResult.split", () => {
       "b.py": "old",
     });
 
-    const split = SensorResult.of(document).split(new Staleness(SCAN, null));
+    const split = SensorResult.of(document).split(
+      new Staleness(SCAN, TestsDigest.NONE),
+    );
 
     expect(split.shown.map((f) => f.id)).toEqual(["current", "unnamed"]);
     expect(split.hidden.map((f) => f.id)).toEqual(["out-of-date"]);
@@ -76,7 +83,9 @@ describe("SensorResult.split", () => {
     const unnamed = findingOn("unnamed", []);
     const document = documentOf([unnamed], undefined);
 
-    const split = SensorResult.of(document).split(new Staleness(SCAN, null));
+    const split = SensorResult.of(document).split(
+      new Staleness(SCAN, TestsDigest.NONE),
+    );
 
     expect(split.shown).toEqual([]);
     expect(split.hidden.map((f) => f.id)).toEqual(["unnamed"]);
@@ -95,9 +104,15 @@ describe("SensorResult.freshness", () => {
     };
     const result = SensorResult.of(document);
 
-    expect(result.freshness(SCAN, "t").current).toEqual(["a.py"]);
+    expect(result.freshness(SCAN, TestsDigest.of("t")).current).toEqual([
+      "a.py",
+    ]);
 
-    for (const tests of ["t", "x", null]) {
+    for (const tests of [
+      TestsDigest.of("t"),
+      TestsDigest.of("x"),
+      TestsDigest.NONE,
+    ]) {
       expect(result.freshness(SCAN, tests)).toEqual(
         new Staleness(SCAN, tests).of({
           inputs: document.inputs,

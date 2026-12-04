@@ -13,6 +13,7 @@ import {
   type SensorFindings,
   SensorResult,
   Staleness,
+  TestsDigest,
 } from "@recognizer/core";
 
 type Measuring = {
@@ -29,7 +30,7 @@ export function factsFor(
 
   for (const { name, measured } of entries) {
     if (measured !== undefined) {
-      facts[name] = new Staleness(repository, tests).of(measured);
+      facts[name] = new Staleness(repository, digestOf(tests)).of(measured);
     }
   }
 
@@ -46,7 +47,7 @@ export function visibleFor(
 
   for (const document of documents) {
     visible[document.sensor.name] = SensorResult.of(document).visible(
-      new Staleness(repository, tests),
+      new Staleness(repository, digestOf(tests)),
       Baseline.accepting(accepted),
     );
   }
@@ -70,7 +71,9 @@ export function splitFor(
     const name = document.sensor.name;
 
     split[name] = {
-      ...SensorResult.of(document).split(new Staleness(repository, tests)),
+      ...SensorResult.of(document).split(
+        new Staleness(repository, digestOf(tests)),
+      ),
       visible: visible[name] ?? [],
     };
   }
@@ -135,7 +138,7 @@ export function measuredFor(
     const name = document.sensor.name;
 
     measured[name] = new MeasuredFiles(repository, policy).of(
-      new Staleness(repository, tests).of(
+      new Staleness(repository, digestOf(tests)).of(
         measuredOfDocument(document).measured ?? {},
       ),
       name === "structure",
@@ -157,4 +160,8 @@ export function measuredOfDocument(document: {
       ...(document.tests === undefined ? {} : { tests: document.tests }),
     },
   };
+}
+
+function digestOf(tests: string | null): TestsDigest {
+  return tests === null ? TestsDigest.NONE : TestsDigest.of(tests);
 }

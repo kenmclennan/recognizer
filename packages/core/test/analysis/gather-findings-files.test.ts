@@ -5,6 +5,7 @@ import {
   PluginName,
   type SensorFindings,
   Staleness,
+  TestsDigest,
 } from "../../src/index.js";
 import { createFakes } from "../fakes/container.js";
 import { breaching } from "./analysis-world.js";
@@ -15,7 +16,7 @@ function world() {
   const gather = (scope: { skip: string[]; allowed: string[] }) => {
     const reading = new FindingsFileReading(
       PluginName.of("structure"),
-      () => new Staleness(breaching("abc"), null),
+      () => new Staleness(breaching("abc"), TestsDigest.NONE),
       scope,
     );
     const outcomes = reading.outcomes(fakes.findings.readAll());

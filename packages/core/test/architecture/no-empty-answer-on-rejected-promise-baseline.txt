@@ -1,0 +1,16 @@
+packages/app/src/explorer.ts: showExplorer.loadChange.answer
+packages/app/src/explorer.ts: showExplorer.loadChange.fetched
+packages/app/src/explorer.ts: showExplorer.loadChange.marked
+packages/app/src/explorer.ts: showExplorer.loadDetail.found
+packages/app/src/explorer.ts: showExplorer.loadDetail.reply
+packages/app/src/explorer.ts: showExplorer.loadFacts.found
+packages/app/src/explorer.ts: showExplorer.loadRecent
+packages/app/src/explorer.ts: showExplorer.refreshFacts.range
+packages/app/src/explorer.ts: showExplorer.renamesFor
+packages/app/src/explorer.ts: showExplorer.rereadThenLoadScanConfig
+packages/app/src/look-page.ts: lookRun.waiting
+packages/app/src/sensor-run.ts: SensorLoading.load.board.held
+packages/app/src/sensor-run.ts: SensorLoading.load.board.rows
+packages/app/src/sensor-run.ts: SensorLoading.load.board.unreadable
+packages/app/src/window-state.ts: latestWins.run
+packages/cli/src/serve/view-change-ops.ts: settled

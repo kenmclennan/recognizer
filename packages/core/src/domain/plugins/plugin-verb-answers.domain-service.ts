@@ -1,4 +1,6 @@
 import { DescriberRef } from "../describing/describer-ref.value-object.js";
+import type { CommitId } from "../shared/commit-id.value-object.js";
+import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
 import type { DocumentValidators } from "./document-validators.port.js";
 import type { Plugin } from "./plugin.entity.js";
 import {
@@ -10,7 +12,7 @@ import type { LeftDocument } from "./plugin-manifest.value-object.js";
 import type { ProgramRun } from "./programs.port.js";
 
 export type VerbArguments =
-  | { readonly ready: true; readonly args: string[] }
+  | { readonly ready: true; readonly args: readonly string[] }
   | { readonly ready: false; readonly result: PluginCheckResult };
 
 export class PluginVerbAnswers {
@@ -35,7 +37,8 @@ export class PluginVerbAnswers {
   runArguments(
     name: string,
     plugin: Plugin,
-    target: { repository: string; commit: string },
+    repository: RepositoryRoot,
+    commit: CommitId,
     outputFile: string,
     request: string | undefined,
   ): VerbArguments {
@@ -47,7 +50,7 @@ export class PluginVerbAnswers {
     }
 
     const args = plugin.runArguments(
-      target,
+      { repository: repository.value, commit: commit.value },
       outputFile,
       request,
       DescriberRef.RUN_WORDS,

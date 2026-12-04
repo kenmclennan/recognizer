@@ -5,6 +5,7 @@ import {
   Plugin,
   type PluginCheckOptions,
   type PluginCheckResult,
+  PluginVerbAnswers,
   type PluginWorkspace,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
@@ -12,12 +13,18 @@ import { type Io, type RunOptions, run } from "../../src/cli.js";
 import { pluginPorts } from "../../src/plugins-container.js";
 import { capture, REPO } from "../helpers.js";
 
+const checkPlugin = (io: Io) => {
+  const ports = pluginPorts(io);
+
+  return new CheckPluginUseCase(ports, new PluginVerbAnswers(ports.validators));
+};
+
 const pluginCheck = (
   io: Io,
   command: string,
   current?: number,
   options?: PluginCheckOptions,
-) => new CheckPluginUseCase(pluginPorts(io)).check(command, current, options);
+) => checkPlugin(io).check(command, current, options);
 
 const stopResult = (
   io: Io,
@@ -25,13 +32,7 @@ const stopResult = (
   manifest: Manifest,
   workspace: PluginWorkspace,
   options: PluginCheckOptions,
-) =>
-  new CheckPluginUseCase(pluginPorts(io)).stop(
-    command,
-    new Plugin(manifest),
-    workspace,
-    options,
-  );
+) => checkPlugin(io).stop(command, new Plugin(manifest), workspace, options);
 
 const FIXTURES = join(REPO, "fixtures/plugins");
 
@@ -276,7 +277,7 @@ describe("recognizer plugin check", () => {
     const document = JSON.stringify({
       findings_version: 1,
       sensor: { name: "demo", version: "0.1.0" },
-      commit: "abc",
+      commit: "abc1234",
       modified: false,
       inputs: {},
       settings: {},
@@ -309,7 +310,7 @@ describe("recognizer plugin check", () => {
     const manifest = { kind: "sensor", name: "demo" } as Manifest;
     const workspace = {
       repository: "r",
-      commit: "abc",
+      commit: "abc1234",
       output: "o",
       cleanup: () => {},
     };
@@ -346,7 +347,7 @@ describe("recognizer plugin check", () => {
     } as unknown as Manifest;
     const workspace = {
       repository: "r",
-      commit: "abc",
+      commit: "abc1234",
       output: "o",
       cleanup: () => {},
     };

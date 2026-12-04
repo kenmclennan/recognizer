@@ -3,11 +3,15 @@ import type { InstalledSensors, SensorsPort, WorkRequest } from "./sensor-run";
 
 export type WorkScope = WorkRequest & { stamp: string };
 
-type Slot = { state: "pending" } | { state: "done"; work: PlannedWork | null };
+type Slot =
+  | { state: "pending" }
+  | { state: "done"; work: PlannedWork | null }
+  | { state: "failed"; reason: string };
 
 export type PlannedWorkCache = {
   ensure(scope: WorkScope): void;
   answers(scopes: readonly WorkScope[]): Record<string, PlannedWork>;
+  unavailable(scopes: readonly WorkScope[]): Record<string, string>;
 };
 
 export function workScopes(
@@ -87,13 +91,19 @@ export function createPlannedWork(
 
       const { stamp: _stamp, ...request } = scope;
 
-      port
-        .plannedWork(request)
-        .catch(() => null)
-        .then((work) => {
+      port.plannedWork(request).then(
+        (work) => {
           slots.set(key, { state: "done", work });
           changed();
-        });
+        },
+        (error: unknown) => {
+          slots.set(key, {
+            state: "failed",
+            reason: error instanceof Error ? error.message : String(error),
+          });
+          changed();
+        },
+      );
     },
     answers(scopes) {
       const found: Record<string, PlannedWork> = {};
@@ -103,6 +113,19 @@ export function createPlannedWork(
 
         if (slot?.state === "done" && slot.work !== null) {
           found[scope.sensor] = slot.work;
+        }
+      }
+
+      return found;
+    },
+    unavailable(scopes) {
+      const found: Record<string, string> = {};
+
+      for (const scope of scopes) {
+        const slot = slots.get(workKey(scope));
+
+        if (slot?.state === "failed") {
+          found[scope.sensor] = slot.reason;
         }
       }
 

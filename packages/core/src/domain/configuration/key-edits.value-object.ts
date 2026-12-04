@@ -27,17 +27,12 @@ export type EditOutcome =
 
 export class KeyEdits {
   private constructor(
-    private readonly keyed: KeyedText,
     private readonly text: string,
     private readonly published: PublishedKeys,
   ) {}
 
-  static of(
-    keyed: KeyedText,
-    text: string,
-    published: PublishedKeys,
-  ): KeyEdits {
-    return new KeyEdits(keyed, text, published);
+  static of(text: string, published: PublishedKeys): KeyEdits {
+    return new KeyEdits(text, published);
   }
 
   refusalSuffix(reason: string): string {
@@ -47,62 +42,67 @@ export class KeyEdits {
       : "";
   }
 
-  edit(verb: KeyVerb, key: string, value: string | undefined): EditOutcome {
+  edit(
+    keyed: KeyedText,
+    verb: KeyVerb,
+    key: string,
+    value: string | undefined,
+  ): EditOutcome {
     switch (verb) {
       case "set":
-        return this.set(key, value as string);
+        return this.set(keyed, key, value as string);
       case "add":
-        return this.add(key, value as string);
+        return this.add(keyed, key, value as string);
       case "unset":
-        return this.unset(key, value);
+        return this.unset(keyed, key, value);
       case "remove-section":
-        return this.removeSection(key);
+        return this.removeSection(keyed, key);
       default:
-        return this.addSection(key);
+        return this.addSection(keyed, key);
     }
   }
 
-  set(key: string, raw: string): EditOutcome {
-    const doc = this.document();
+  set(keyed: KeyedText, key: string, raw: string): EditOutcome {
+    const doc = this.document(keyed);
 
     return this.outcomeOf(doc, doc.set(key, raw));
   }
 
-  add(key: string, raw: string): EditOutcome {
-    const doc = this.document();
+  add(keyed: KeyedText, key: string, raw: string): EditOutcome {
+    const doc = this.document(keyed);
 
     return this.outcomeOf(doc, doc.add(key, raw));
   }
 
-  unset(key: string, raw?: string): EditOutcome {
-    const doc = this.document();
+  unset(keyed: KeyedText, key: string, raw?: string): EditOutcome {
+    const doc = this.document(keyed);
 
     return this.outcomeOf(doc, doc.unset(key, raw));
   }
 
-  removeSection(section: string): EditOutcome {
-    const doc = this.document();
+  removeSection(keyed: KeyedText, section: string): EditOutcome {
+    const doc = this.document(keyed);
 
     return this.outcomeOf(doc, doc.removeSection(section));
   }
 
-  addSection(section: string): EditOutcome {
-    const doc = this.document();
+  addSection(keyed: KeyedText, section: string): EditOutcome {
+    const doc = this.document(keyed);
 
     return this.outcomeOf(doc, doc.addSection(section));
   }
 
-  read(key: string): KeyReadOutcome {
-    return this.document().get(key);
+  read(keyed: KeyedText, key: string): KeyReadOutcome {
+    return this.document(keyed).get(key);
   }
 
-  list(): Listing {
-    return this.document().list();
+  list(keyed: KeyedText): Listing {
+    return this.document(keyed).list();
   }
 
-  private document(): KeyDocument {
+  private document(keyed: KeyedText): KeyDocument {
     return new KeyDocument(this.published, (subject) =>
-      this.keyed.open(this.text, subject),
+      keyed.open(this.text, subject),
     );
   }
 

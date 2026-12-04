@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { SensorCoverage, Staleness } from "../../src/index.js";
+import { SensorCoverage, Staleness, TestsDigest } from "../../src/index.js";
 import { repositoryOf } from "../fakes/repository-of.js";
 
 function stalenessOver(hashes: Record<string, string>, edited: string[] = []) {
-  return new Staleness(repositoryOf(hashes, []), null, edited);
+  return new Staleness(repositoryOf(hashes, []), TestsDigest.NONE, edited);
 }
 
 function coverageOver(

@@ -11,6 +11,7 @@ import {
   SensorResult,
   Staleness,
   SuiteStandings,
+  TestsDigest,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { readSensorFindings } from "../src/index.js";
@@ -56,9 +57,11 @@ describe("results.read answers each document's freshness and split", () => {
       ...(document.inputs === undefined ? {} : { inputs: document.inputs }),
       ...(document.tests === undefined ? {} : { tests: document.tests }),
     };
-    const freshness = new Staleness(Repository.empty, TESTS).of(measured);
+    const freshness = new Staleness(Repository.empty, TestsDigest.of(TESTS)).of(
+      measured,
+    );
     const split = SensorResult.of(document).split(
-      new Staleness(Repository.empty, TESTS),
+      new Staleness(Repository.empty, TestsDigest.of(TESTS)),
     );
 
     expect(document.findings.length).toBeGreaterThan(0);
@@ -71,6 +74,39 @@ describe("results.read answers each document's freshness and split", () => {
     expect(held.shown.length + held.hidden.length).toBe(
       document.findings.length,
     );
+    await root.close();
+  });
+
+  it("answers a document that records a tests digest as not measured with the reason, never stale, when the caller could not read the test reports", async () => {
+    const { root, repository } = typescriptScenario({ sensors: ["crap"] });
+    const text = JSON.stringify({
+      ...JSON.parse(
+        realText(
+          join(REPO, "schema", "findings-examples", "valid", "crap.json"),
+        ),
+      ),
+      tests: "a".repeat(64),
+    });
+
+    expect(readFindingsText(text, "crap").tests).toBeDefined();
+
+    root.io.files.writeFile(
+      `${repository}/.recognizer/cache/findings/crap.json`,
+      text,
+    );
+
+    const held = (
+      await root.call("results.read", {
+        repository,
+        testsUnreadable: "the report is not JSON",
+      })
+    ).ok.plugins.crap;
+
+    expect(held.freshness).toMatchObject({
+      stale: false,
+      outOfDate: [],
+      notMeasured: "test reports could not be read: the report is not JSON",
+    });
     await root.close();
   });
 

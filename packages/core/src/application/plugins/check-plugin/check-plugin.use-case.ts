@@ -13,8 +13,10 @@ import {
   OPEN_RUN_LIMIT_MS,
 } from "../../../domain/plugins/plugin-manifest.value-object.js";
 import type { PluginPorts } from "../../../domain/plugins/plugin-ports.port.js";
-import { PluginVerbAnswers } from "../../../domain/plugins/plugin-verb-answers.value-object.js";
+import type { PluginVerbAnswers } from "../../../domain/plugins/plugin-verb-answers.domain-service.js";
 import type { ProgramRun } from "../../../domain/plugins/programs.port.js";
+import { CommitId } from "../../../domain/shared/commit-id.value-object.js";
+import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type { CheckPlugin } from "./check-plugin.port.js";
 
 export type CheckPluginPorts = Pick<
@@ -34,11 +36,10 @@ export class CheckPluginUseCase implements CheckPlugin {
 
   private static readonly DEFAULT_GRACE_MS = 10_000;
 
-  private readonly answers: PluginVerbAnswers;
-
-  constructor(private readonly ports: CheckPluginPorts) {
-    this.answers = new PluginVerbAnswers(ports.validators);
-  }
+  constructor(
+    private readonly ports: CheckPluginPorts,
+    private readonly answers: PluginVerbAnswers,
+  ) {}
 
   async check(
     command: string,
@@ -98,7 +99,8 @@ export class CheckPluginUseCase implements CheckPlugin {
     const prepared = this.answers.runArguments(
       "stop",
       plugin,
-      workspace,
+      RepositoryRoot.of(workspace.repository),
+      CommitId.of(workspace.commit),
       outputFile,
       options.request,
     );
@@ -270,7 +272,8 @@ export class CheckPluginUseCase implements CheckPlugin {
     const prepared = this.answers.runArguments(
       "run-verb",
       plugin,
-      workspace,
+      RepositoryRoot.of(workspace.repository),
+      CommitId.of(workspace.commit),
       outputFile,
       options.request,
     );

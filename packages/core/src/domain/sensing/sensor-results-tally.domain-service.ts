@@ -8,17 +8,20 @@ import { Staleness } from "./staleness.value-object.js";
 
 export interface SensorStatus {
   readonly name: string;
-  readonly status: "ran" | "failed" | "stale" | "missing";
+  readonly status: "ran" | "failed" | "stale" | "missing" | "not-measured";
   readonly reason?: string;
   readonly reported?: true;
   readonly out_of_date?: number;
   readonly measured?: false;
 }
 
-export interface NotMeasured {
-  readonly sensor: string;
-  readonly state: "missing" | "stale";
-}
+export type NotMeasured =
+  | { readonly sensor: string; readonly state: "missing" | "stale" }
+  | {
+      readonly sensor: string;
+      readonly state: "not-measured";
+      readonly reason: string;
+    };
 
 export interface UnmeasuredPartNote {
   readonly sensor: string;
@@ -82,6 +85,13 @@ export class SensorResultsTally {
           ...(outcome.reported ? { reported: true } : {}),
           ...(valid ? {} : { measured: false as const }),
         });
+      } else if (outcome.status === "not-measured") {
+        sensors.push({
+          name: outcome.name,
+          status: "not-measured",
+          reason: outcome.reason,
+          measured: false,
+        });
       } else if (outcome.status === "invalid") {
         sensors.push({
           name: outcome.name,
@@ -97,43 +107,52 @@ export class SensorResultsTally {
       }
     }
 
-    const notMeasured: NotMeasured[] = sensors.flatMap((one) =>
-      registered.includes(one.name) &&
-      (one.status === "missing" || one.status === "stale")
+    const notMeasured: NotMeasured[] = sensors.flatMap((one): NotMeasured[] => {
+      if (!registered.includes(one.name)) {
+        return [];
+      }
+
+      if (one.status === "not-measured") {
+        return [
+          {
+            sensor: one.name,
+            state: one.status,
+            reason: one.reason ?? "",
+          },
+        ];
+      }
+
+      return one.status === "missing" || one.status === "stale"
         ? [{ sensor: one.name, state: one.status }]
-        : [],
-    );
+        : [];
+    });
     const notices = [
-      ...notMeasured.map(
-        (one) =>
-          `not measured: ${one.sensor} has no current results (${one.state}): run recognizer scan --sense ${one.sensor}\n`,
+      ...notMeasured.map((one) =>
+        one.state === "not-measured"
+          ? `not measured: ${one.sensor}: ${one.reason}\n`
+          : `not measured: ${one.sensor} has no current results (${one.state}): run recognizer scan --sense ${one.sensor}\n`,
       ),
       ...unmeasuredParts.map(
         (one) =>
           `not measured: ${one.sensor} did not measure ${one.part}: ${one.reason}\n`,
       ),
     ];
-    const staleness = new Staleness(repository, facts.tests.value());
-    const unknown = facts.tests.notMeasuredReason();
+    const staleness = new Staleness(repository, facts.tests);
 
-    if (unknown !== null) {
-      for (const one of facts.overlays) {
-        if (one.status === "read" && one.overlay.tests !== undefined) {
-          notices.push(`not measured: ${one.name} overlay: ${unknown}\n`);
-        }
+    for (const one of facts.overlays) {
+      const unknown =
+        one.status === "read" ? staleness.notMeasured(one.overlay) : null;
+
+      if (unknown !== null) {
+        notices.push(`not measured: ${one.name} overlay: ${unknown}\n`);
       }
     }
 
     const coupling = new CouplingMetrics(
       this.inOrder(facts.overlays, registered),
       repository,
-      (overlay) => {
-        if (unknown !== null && overlay.tests !== undefined) {
-          return false;
-        }
-
-        return !staleness.stale(overlay);
-      },
+      (overlay) =>
+        staleness.notMeasured(overlay) === null && !staleness.stale(overlay),
       (line) => notices.push(line),
     ).coupling();
 

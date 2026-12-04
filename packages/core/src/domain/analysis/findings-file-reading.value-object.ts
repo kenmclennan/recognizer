@@ -17,6 +17,7 @@ export type ReadOutcome =
       reported?: true;
     }
   | { name: string; status: "invalid"; reason: string }
+  | { name: string; status: "not-measured"; reason: string }
   | { name: string; status: "unregistered" };
 
 export interface FindingsScope {
@@ -46,6 +47,10 @@ export class FindingsFileReading {
 
     if (outcome.status === "invalid") {
       return `invalid ${outcome.name}: ${outcome.reason}\n`;
+    }
+
+    if (outcome.status === "not-measured") {
+      return null;
     }
 
     if (!outcome.valid) {
@@ -81,6 +86,12 @@ export class FindingsFileReading {
 
     const reported = outside ? { reported: true as const } : {};
     const freshness = this.freshnessOf(document);
+    const unknown = freshness.notMeasured(document);
+
+    if (unknown !== null) {
+      return { name, status: "not-measured", reason: unknown };
+    }
+
     const { shown, hidden } = SensorResult.of(document).split(freshness);
 
     return {

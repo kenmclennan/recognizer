@@ -2,6 +2,7 @@ import {
   Repository,
   SelectionTally,
   type SensorFindings,
+  TestsDigest,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import type { Loaded } from "../../src/scan-loading";
@@ -145,7 +146,7 @@ describe("withSensors tests hash without a listing", () => {
     sensors: [],
   };
 
-  it("is null when the port has none and when it throws", async () => {
+  it("is no tests digest when the port has none, and unreadable with the reason when it throws, never null", async () => {
     const none = await withSensors(empty, new InertSensors());
     const failed = await withSensors(
       empty,
@@ -156,8 +157,10 @@ describe("withSensors tests hash without a listing", () => {
       }),
     );
 
-    expect(none.tests).toBeNull();
-    expect(failed.tests).toBeNull();
+    expect(none.tests).toEqual(TestsDigest.NONE);
+    expect(failed.tests?.notMeasuredReason()).toBe(
+      "test reports could not be read: no git",
+    );
   });
 });
 

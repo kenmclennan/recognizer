@@ -5,7 +5,7 @@ import type {
   StoredFindings,
   StoredOverlay,
 } from "../../../domain/analysis/findings.repository.js";
-import type { TestsDigest } from "../../../domain/analysis/tests-digest.value-object.js";
+import { TestsDigest } from "../../../domain/analysis/tests-digest.value-object.js";
 import type { ConfigRepository } from "../../../domain/configuration/config.repository.js";
 import type { PolicyRepository } from "../../../domain/configuration/policy.repository.js";
 import type { ResponsibilitiesRepository } from "../../../domain/describing/responsibilities.repository.js";
@@ -138,8 +138,8 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
   private descriptionsKey: string | null = null;
   private installedReads = 0;
   private limits: PublishedLimits | null = null;
-  private testsDigest: string | null | undefined = undefined;
-  private lastGoodTestsDigest: string | null = null;
+  private testsDigest: TestsDigest | undefined = undefined;
+  private lastGoodTestsDigest: TestsDigest | null = null;
   private unknownDigestReads = 0;
   private digestChanges = 0;
   private digestVerified = true;
@@ -730,7 +730,7 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
     }
   }
 
-  private currentTestsDigest(): string | null {
+  private currentTestsDigest(): TestsDigest {
     if (this.testsDigest !== undefined) {
       return this.testsDigest;
     }
@@ -739,30 +739,34 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
 
     try {
       read = this.deps.currentTests.digest(this.root);
-    } catch {
-      return this.lastGoodTestsDigest;
+    } catch (error) {
+      return (
+        this.lastGoodTestsDigest ??
+        TestsDigest.unreadable((error as Error).message)
+      );
     }
 
     if (read.isUnreadable()) {
-      return this.lastGoodTestsDigest;
+      return this.lastGoodTestsDigest ?? read;
     }
 
-    const digest = read.value();
-
-    if (digest === null && this.unknownDigestReads < UNKNOWN_DIGEST_READS) {
+    if (
+      read.value() === null &&
+      this.unknownDigestReads < UNKNOWN_DIGEST_READS
+    ) {
       this.unknownDigestReads += 1;
 
-      return this.lastGoodTestsDigest;
+      return this.lastGoodTestsDigest ?? TestsDigest.NONE;
     }
 
-    if (digest !== this.lastGoodTestsDigest) {
+    if (read.value() !== (this.lastGoodTestsDigest?.value() ?? null)) {
       this.digestChanges += 1;
     }
 
-    this.testsDigest = digest;
-    this.lastGoodTestsDigest = digest;
+    this.testsDigest = read;
+    this.lastGoodTestsDigest = read;
 
-    return digest;
+    return read;
   }
 
   private structureOf(): Repository | null {
@@ -825,7 +829,9 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
     const currentTests = this.currentTestsDigest();
     const edited = this.editedPaths();
     const key = JSON.stringify([
-      currentTests,
+      currentTests.kind,
+      currentTests.value(),
+      currentTests.unreadableReason(),
       edited,
       this.registered,
       this.results.view(this.registered),
@@ -883,7 +889,7 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
 
   private workOutRows(
     structure: Repository,
-    currentTests: string | null,
+    currentTests: TestsDigest,
     edited: readonly string[],
   ): Record<string, SensorRowState> {
     const rows: Record<string, SensorRowState> = {};

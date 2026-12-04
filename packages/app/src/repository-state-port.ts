@@ -4,6 +4,7 @@ import type {
   PluginResults,
   RepositoryState,
   SelectionStandings,
+  TestsDigest,
 } from "@recognizer/core";
 import type { Refusal } from "./sensor-run";
 
@@ -25,6 +26,6 @@ export type ResultDocuments = {
 
 export type RepositoryStatePort = {
   watch(handler: (item: RepositoryStateItem) => void): Promise<() => void>;
-  readResults(tests?: string | null): Promise<ResultDocuments>;
+  readResults(tests?: TestsDigest): Promise<ResultDocuments>;
   clearResults(plugin: string): Promise<void>;
 };
