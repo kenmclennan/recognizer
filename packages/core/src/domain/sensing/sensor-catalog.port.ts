@@ -10,12 +10,9 @@ export interface SensorCatalog {
   installedNames(): string[];
   sensorsInEffect(): SensorInEffect[];
   unreadableFolders(): string[];
-  readInstalled(
-    names?: readonly string[],
-    limits?: PluginLimits,
-  ): InstalledRead;
+  readInstalled(names?: readonly string[]): InstalledRead;
   readRegistered(
     sensors: readonly RegisteredSensorInput[],
-    limits?: PluginLimits,
+    limits: PluginLimits,
   ): RegisteredRead;
 }

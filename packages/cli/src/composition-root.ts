@@ -1,13 +1,29 @@
+import { resolve } from "node:path";
 import {
+  AddToViewUseCase,
+  AskCallersUseCase,
+  AskPathUseCase,
+  AskUsedByUseCase,
+  AskUsesUseCase,
+  ChangeViewUseCase,
+  CheckViewsUseCase,
   type ChooseCheckLanguages,
   type ChooseCheckLanguagesPorts,
   ChooseCheckLanguagesUseCase,
+  CreateViewUseCase,
+  DiffViewUseCase,
   type DiscoverScanners,
   DiscoverScannersUseCase,
+  FocusViewUseCase,
+  FoldViewUseCase,
   type Git,
   type HistoricalScan,
   type HistoricalScanRepository,
   type LimiterService,
+  ListViewFilesUseCase,
+  ListViewsUseCase,
+  LookUpViewUseCase,
+  NoteViewUseCase,
   type PolicyDocuments,
   type PreviewSetup,
   PreviewSetupUseCase,
@@ -15,7 +31,12 @@ import {
   type ReadSensorResults,
   ReadSensorResultsUseCase,
   ReadTestReportsUseCase,
+  RemoveFromViewUseCase,
+  RemoveViewUseCase,
+  RenameViewUseCase,
+  ReorderViewNotesUseCase,
   type RepositoryRoot,
+  RuleViewUseCase,
   type RunLog,
   type RunPhases,
   type RunPorts,
@@ -23,6 +44,7 @@ import {
   type RunRecorders,
   type RunScan,
   RunScanUseCase,
+  SaveViewUseCase,
   type Scan,
   type ScanCacheRepository,
   type ScanRoots,
@@ -32,7 +54,11 @@ import {
   type SensorCatalog,
   type SensorFindingsFiles,
   type SetupSurveyRepository,
+  SetViewUseCase,
+  ShowViewUseCase,
   type TestHashes,
+  type VisualisationPorts,
+  visualisationFresh,
   type WindowId,
   type WorkTree,
 } from "@recognizer/core";
@@ -48,7 +74,9 @@ import { ScanCacheAdapter } from "./adapters/filesystem/scan-cache-adapter.js";
 import { ScanDocumentsAdapter } from "./adapters/filesystem/scan-documents-adapter.js";
 import { ScanLockAdapter } from "./adapters/filesystem/scan-lock-adapter.js";
 import { SourceFilesAdapter } from "./adapters/filesystem/source-files-adapter.js";
+import { ViewAdapter } from "./adapters/filesystem/view-adapter.js";
 import { WorkTreeAdapter } from "./adapters/filesystem/work-tree-adapter.js";
+import { ChangesAdapter } from "./adapters/git/changes-adapter.js";
 import { GitAdapter } from "./adapters/git/git-adapter.js";
 import { GitHistoricalScanAdapter } from "./adapters/git/git-historical-scan-adapter.js";
 import { MemoryScanWindowsAdapter } from "./adapters/memory/memory-scan-windows-adapter.js";
@@ -58,7 +86,11 @@ import { SyncScannersAdapter } from "./adapters/plugins/scanners-adapter.js";
 import { ScopeStagingAdapter } from "./adapters/plugins/scope-staging-adapter.js";
 import { TestReportsAdapter } from "./adapters/plugins/test-reports-adapter.js";
 import { ScratchAdapter } from "./adapters/system/scratch-adapter.js";
+import { WindowsAdapter } from "./adapters/system/windows-adapter.js";
 import type { Io } from "./cli.js";
+import { asInputError, asRefusal } from "./errors.js";
+import { FreshPortsWiring } from "./fresh-ports.js";
+import { requestFrom } from "./scan-main.js";
 import type { ServiceAdapters } from "./serve/service.js";
 
 export interface ScanWindowAdapters {
@@ -69,6 +101,69 @@ export interface ScanWindowAdapters {
 export interface HistoryAdapters extends ScanWindowAdapters {
   readonly cache: ScanCacheRepository;
   readonly workTree: WorkTree;
+}
+
+type Guarded<U extends { execute(request: never): unknown }> = (
+  request: Parameters<U["execute"]>[0],
+) => ReturnType<U["execute"]>;
+
+export class VisualisationUseCases {
+  readonly addToView: Guarded<AddToViewUseCase>;
+  readonly askCallers: Guarded<AskCallersUseCase>;
+  readonly askPath: Guarded<AskPathUseCase>;
+  readonly askUsedBy: Guarded<AskUsedByUseCase>;
+  readonly askUses: Guarded<AskUsesUseCase>;
+  readonly changeView: Guarded<ChangeViewUseCase>;
+  readonly checkViews: Guarded<CheckViewsUseCase>;
+  readonly createView: Guarded<CreateViewUseCase>;
+  readonly diffView: Guarded<DiffViewUseCase>;
+  readonly focusView: Guarded<FocusViewUseCase>;
+  readonly foldView: Guarded<FoldViewUseCase>;
+  readonly listViewFiles: Guarded<ListViewFilesUseCase>;
+  readonly listViews: Guarded<ListViewsUseCase>;
+  readonly lookUpView: Guarded<LookUpViewUseCase>;
+  readonly noteView: Guarded<NoteViewUseCase>;
+  readonly removeFromView: Guarded<RemoveFromViewUseCase>;
+  readonly removeView: Guarded<RemoveViewUseCase>;
+  readonly renameView: Guarded<RenameViewUseCase>;
+  readonly reorderViewNotes: Guarded<ReorderViewNotesUseCase>;
+  readonly ruleView: Guarded<RuleViewUseCase>;
+  readonly saveView: Guarded<SaveViewUseCase>;
+  readonly setView: Guarded<SetViewUseCase>;
+  readonly showView: Guarded<ShowViewUseCase>;
+
+  constructor(ports: VisualisationPorts) {
+    this.addToView = this.guarded(new AddToViewUseCase(ports));
+    this.askCallers = this.guarded(new AskCallersUseCase(ports));
+    this.askPath = this.guarded(new AskPathUseCase(ports));
+    this.askUsedBy = this.guarded(new AskUsedByUseCase(ports));
+    this.askUses = this.guarded(new AskUsesUseCase(ports));
+    this.changeView = this.guarded(new ChangeViewUseCase(ports));
+    this.checkViews = this.guarded(new CheckViewsUseCase(ports));
+    this.createView = this.guarded(new CreateViewUseCase(ports));
+    this.diffView = this.guarded(new DiffViewUseCase(ports));
+    this.focusView = this.guarded(new FocusViewUseCase(ports));
+    this.foldView = this.guarded(new FoldViewUseCase(ports));
+    this.listViewFiles = this.guarded(new ListViewFilesUseCase(ports));
+    this.listViews = this.guarded(new ListViewsUseCase(ports));
+    this.lookUpView = this.guarded(new LookUpViewUseCase(ports));
+    this.noteView = this.guarded(new NoteViewUseCase(ports));
+    this.removeFromView = this.guarded(new RemoveFromViewUseCase(ports));
+    this.removeView = this.guarded(new RemoveViewUseCase(ports));
+    this.renameView = this.guarded(new RenameViewUseCase(ports));
+    this.reorderViewNotes = this.guarded(new ReorderViewNotesUseCase(ports));
+    this.ruleView = this.guarded(new RuleViewUseCase(ports));
+    this.saveView = this.guarded(new SaveViewUseCase(ports));
+    this.setView = this.guarded(new SetViewUseCase(ports));
+    this.showView = this.guarded(new ShowViewUseCase(ports));
+  }
+
+  private guarded<A, R>(useCase: {
+    execute(request: A): R;
+  }): (request: A) => R {
+    return (request) =>
+      asRefusal(() => asInputError(() => useCase.execute(request)));
+  }
 }
 
 export class CompositionRoot implements ScanRoots, RunRecorders {
@@ -178,5 +273,21 @@ export class CompositionRoot implements ScanRoots, RunRecorders {
 
   recorder(sink: ScanSink, runLog: RunLog | null): RunRecorderService {
     return new RunRecorderService(sink, runLog);
+  }
+
+  visualisation(io: Io): VisualisationUseCases {
+    return new VisualisationUseCases(
+      visualisationFresh(
+        {
+          ...new FreshPortsWiring(io).ports([]),
+          views: new ViewAdapter(io),
+          changes: new ChangesAdapter(io),
+          windows: new WindowsAdapter(io),
+        },
+        (root) => ({
+          scan: requestFrom([resolve(root.value), "--extract"], io).request,
+        }),
+      ),
+    );
   }
 }

@@ -6,8 +6,8 @@ import {
   RepositoryRoot,
 } from "@recognizer/core";
 import type { Io } from "./cli.js";
+import { CompositionRoot } from "./composition-root.js";
 import { InputError } from "./errors.js";
-import { visualisationFor } from "./visualisation-container.js";
 
 interface Question {
   io: Io;
@@ -59,7 +59,7 @@ function neighbours(
     `recognizer ${command} <module> [--repository <dir>] [--json]`,
     1,
   );
-  const core = visualisationFor(io, asked.root);
+  const core = new CompositionRoot().visualisation(io);
   const request = { root: asked.root, module: asked.positionals[0] as string };
   const { module, rows, groups } =
     direction === "uses" ? core.askUses(request) : core.askUsedBy(request);
@@ -113,11 +113,13 @@ export function runCallers(argv: string[], io: Io): number {
     2,
   );
   const [module, name] = asked.positionals as [string, string];
-  const { callers, constructed } = visualisationFor(io, asked.root).askCallers({
-    root: asked.root,
-    module,
-    name,
-  });
+  const { callers, constructed } = new CompositionRoot()
+    .visualisation(io)
+    .askCallers({
+      root: asked.root,
+      module,
+      name,
+    });
 
   if (asked.json) {
     io.stdout(
@@ -155,7 +157,7 @@ export function runPath(argv: string[], io: Io): number {
     2,
   );
   const [from, to] = asked.positionals as [string, string];
-  const { steps } = visualisationFor(io, asked.root).askPath({
+  const { steps } = new CompositionRoot().visualisation(io).askPath({
     root: asked.root,
     from,
     to,

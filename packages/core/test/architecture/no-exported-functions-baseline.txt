@@ -664,7 +664,6 @@ packages/cli/src/structure-overlay.ts: buildStructureOverlay
 packages/cli/src/structure-overlay.ts: duplicatedLines
 packages/cli/src/structure-sensor.ts: resolveStructureSettings
 packages/cli/src/views-command.ts: runViews
-packages/cli/src/visualisation-container.ts: visualisationFor
 packages/cli/src/window-commands.ts: askApp
 packages/cli/src/window-commands.ts: runWindow
 packages/cli/src/window-commands.ts: runWindows
@@ -679,7 +678,6 @@ packages/core/src/application/compose.ts: reportFindingsFresh
 packages/core/src/application/compose.ts: scanSync
 packages/core/src/application/compose.ts: setupReadsOver
 packages/core/src/application/compose.ts: visualisationFresh
-packages/core/src/application/compose.ts: visualisationOver
 packages/core/src/domain/function-length.ts: bodyLength
 packages/core/src/domain/function-length.ts: functionLength
 packages/core/src/domain/function-length.ts: measuredLength

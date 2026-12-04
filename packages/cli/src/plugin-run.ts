@@ -5,6 +5,7 @@ import {
   type ManifestRead,
   type PluginEvent,
   PluginEventReader,
+  type PluginLimits,
   SensorCommand,
   type SuiteDuration,
 } from "@recognizer/core";
@@ -18,27 +19,12 @@ import {
 
 export const PLUGIN_GRACE_MS = 10_000;
 
-export interface PluginLimits {
-  readOf(prefix: string[]): ManifestRead;
-  readCommandOf(command: readonly string[]): ManifestRead;
-  manifestOf(prefix: string[]): Manifest | null;
-  limitMs(
-    prefix: string[] | null,
-    manifest?: string[] | null,
-  ): number | undefined;
-  nameOf(
-    prefix: string[] | null,
-    fallback: string,
-    manifest?: string[] | null,
-  ): string;
-}
-
 export function createPluginLimits(
   io: Io,
   root: string,
   graceMs: number = PLUGIN_GRACE_MS,
   known: readonly { command: string; manifest: Manifest }[] = [],
-): PluginLimits & { graceMs: number } {
+): PluginLimits {
   const reads = new Map<string, ManifestRead>(
     known.map(({ command, manifest }) => [
       command,
@@ -135,7 +121,7 @@ export interface PluginCall {
 
 export function prepareCall(
   io: Io,
-  limits: PluginLimits & { graceMs: number },
+  limits: PluginLimits,
   command: readonly string[],
   fallbackName: string,
   onEvent: (name: string, event: PluginEvent) => void,
@@ -174,7 +160,7 @@ export interface PluginRun extends RegisteredRun {
 
 export async function runPlugin(
   io: Io,
-  limits: PluginLimits & { graceMs: number },
+  limits: PluginLimits,
   root: string,
   command: string[],
   commit: string,

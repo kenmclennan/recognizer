@@ -31,8 +31,8 @@ export function refusesScanVersion(
 }
 
 export function validateScan(value: unknown): ScanDoc {
-  if (validate(value)) {
-    return value as unknown as ScanDoc;
+  if (validate<ScanDoc>(value)) {
+    return value;
   }
 
   const messages = (validate.errors ?? []).map(
@@ -64,7 +64,11 @@ export function validateAcceptedScan(
     return validateScan(value);
   }
 
-  validateScan({ ...(value as object), schema_version: SCAN_SCHEMA_VERSION });
-
-  return value as unknown as ScanDoc;
+  return {
+    ...validateScan({
+      ...(value as object),
+      schema_version: SCAN_SCHEMA_VERSION,
+    }),
+    schema_version: version,
+  };
 }

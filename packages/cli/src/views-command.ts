@@ -10,8 +10,11 @@ import {
   type ViewStep,
 } from "@recognizer/core";
 import type { Io } from "./cli.js";
+import {
+  CompositionRoot,
+  type VisualisationUseCases,
+} from "./composition-root.js";
 import { InputError, Refusal } from "./errors.js";
-import { visualisationFor } from "./visualisation-container.js";
 
 export const VIEW_SUBCOMMANDS = [
   "new",
@@ -190,7 +193,7 @@ function mutation(
   argv: string[],
   io: Io,
   arity: (positionals: number) => boolean,
-  run: (c: Context, core: ReturnType<typeof visualisationFor>) => ViewMutation,
+  run: (c: Context, core: VisualisationUseCases) => ViewMutation,
 ): number {
   const c = context(subcommand, argv, io);
 
@@ -198,7 +201,7 @@ function mutation(
     throw usageError(subcommand);
   }
 
-  return finishMutation(c, run(c, visualisationFor(io, c.root)));
+  return finishMutation(c, run(c, new CompositionRoot().visualisation(io)));
 }
 
 function runNew(argv: string[], io: Io): number {
@@ -210,7 +213,7 @@ function runNew(argv: string[], io: Io): number {
 
   return finishMutation(
     c,
-    visualisationFor(io, c.root).createView({
+    new CompositionRoot().visualisation(io).createView({
       root: c.root,
       name: c.positionals[0],
       description: text(c.values.description),
@@ -422,7 +425,7 @@ function runDiff(argv: string[], io: Io): number {
     throw usageError("diff");
   }
 
-  const diffed = visualisationFor(io, c.root).diffView({
+  const diffed = new CompositionRoot().visualisation(io).diffView({
     root: c.root,
     name: c.positionals[0],
   });
@@ -463,10 +466,9 @@ function runShow(argv: string[], io: Io): number {
     throw usageError("show");
   }
 
-  const { name, view, resolved, warnings } = visualisationFor(
-    io,
-    c.root,
-  ).showView({ root: c.root, name: c.positionals[0] });
+  const { name, view, resolved, warnings } = new CompositionRoot()
+    .visualisation(io)
+    .showView({ root: c.root, name: c.positionals[0] });
 
   if (c.json) {
     emit(
@@ -566,7 +568,9 @@ function runList(argv: string[], io: Io): number {
     throw usageError("list");
   }
 
-  const rows = visualisationFor(io, c.root).listViews({ root: c.root });
+  const rows = new CompositionRoot()
+    .visualisation(io)
+    .listViews({ root: c.root });
 
   emit(
     c,
@@ -635,7 +639,7 @@ function runCheck(argv: string[], io: Io): number {
     throw usageError("check");
   }
 
-  const results = visualisationFor(io, c.root).checkViews({
+  const results = new CompositionRoot().visualisation(io).checkViews({
     root: c.root,
     name: c.positionals[0],
     fix: c.values.fix === true,
@@ -664,7 +668,7 @@ function runRm(argv: string[], io: Io): number {
     throw usageError("rm");
   }
 
-  const removed = visualisationFor(io, c.root).removeView({
+  const removed = new CompositionRoot().visualisation(io).removeView({
     root: c.root,
     name: c.positionals[0],
   });

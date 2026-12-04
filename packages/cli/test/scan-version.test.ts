@@ -64,14 +64,16 @@ describe("validateAcceptedScan over an older accepted version", () => {
     const scan = scanAt(SCAN_SCHEMA_VERSION - 1);
 
     expect(scan.schema_version).not.toBe(SCAN_SCHEMA_VERSION);
-    expect(validateAcceptedScan(scan, SCAN_SCHEMA_VERSION, [])).toBe(scan);
+    expect(validateAcceptedScan(scan, SCAN_SCHEMA_VERSION, [])).toEqual(scan);
     expect(scan.schema_version).toBe(SCAN_SCHEMA_VERSION - 1);
   });
 
   it("accepts a scan one version behind an app that is one ahead of the schema", () => {
     const scan = scanAt(SCAN_SCHEMA_VERSION);
 
-    expect(validateAcceptedScan(scan, SCAN_SCHEMA_VERSION + 1, [])).toBe(scan);
+    expect(validateAcceptedScan(scan, SCAN_SCHEMA_VERSION + 1, [])).toEqual(
+      scan,
+    );
   });
 
   it("refuses an older scan whose break lies between it and the app", () => {
