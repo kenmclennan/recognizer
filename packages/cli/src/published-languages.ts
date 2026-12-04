@@ -1,14 +1,16 @@
-import { installedScanners } from "./adapters/plugins/installed-scanners.js";
 import { PublishedLanguagesAdapter } from "./adapters/plugins/published-languages-adapter.js";
 import type { Io } from "./cli.js";
+import { CompositionRoot } from "./composition-root.js";
 
 export function installedLanguages(io: Io): PublishedLanguagesAdapter {
-  return new PublishedLanguagesAdapter(() => installedScanners(io).plugins);
+  return new PublishedLanguagesAdapter(
+    () => new CompositionRoot().discoverScanners(io).discover().scanners,
+  );
 }
 
 export function readableInstalledLanguages(io: Io): PublishedLanguagesAdapter {
   return new PublishedLanguagesAdapter(() => {
-    const found = installedScanners(io);
+    const found = new CompositionRoot().discoverScanners(io).discover();
 
     if (found.unreadable.length > 0) {
       throw new Error(
@@ -16,6 +18,6 @@ export function readableInstalledLanguages(io: Io): PublishedLanguagesAdapter {
       );
     }
 
-    return found.plugins;
+    return found.scanners;
   });
 }

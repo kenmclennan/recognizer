@@ -3,11 +3,15 @@ import { join } from "node:path";
 import { Registration, RegistrationFileName } from "@recognizer/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
-import { installedScanners } from "../src/adapters/plugins/installed-scanners.js";
-import { nodeIo } from "../src/cli.js";
+import { type Io, nodeIo } from "../src/cli.js";
+import { CompositionRoot } from "../src/composition-root.js";
 import { REPO } from "./helpers.js";
 
 const saved = process.env.RECOGNIZER_PLUGIN_DIRS;
+
+function discovered(io: Io) {
+  return new CompositionRoot().discoverScanners(io).discover();
+}
 
 afterEach(() => {
   if (saved === undefined) {
@@ -46,14 +50,12 @@ describe("installed scanners cache over the real typescript scanner", () => {
         .split("\n")
         .filter((line) => line === "manifest").length;
 
-    expect(installedScanners(io).plugins.map((p) => p.name)).toEqual([
-      "typescript",
-    ]);
+    expect(discovered(io).scanners.map((p) => p.name)).toEqual(["typescript"]);
 
     const after = runs();
 
     expect(after).toBeGreaterThan(0);
-    expect(installedScanners(io).plugins).toHaveLength(1);
+    expect(discovered(io).scanners).toHaveLength(1);
     expect(runs()).toBe(after);
   });
 });
