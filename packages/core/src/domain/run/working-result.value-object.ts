@@ -3,12 +3,21 @@ import type { FreshnessView } from "../sensing/staleness.value-object.js";
 import type { DescriptionLines } from "./description-lines.value-object.js";
 import type { EarlierFailure } from "./earlier-failure.value-object.js";
 import type { PluginOutcome } from "./plugin-outcome.value-object.js";
-import type { PublishedLimits } from "./published-limits.value-object.js";
 import type { ResultEntryView, ResultsView } from "./result-set.entity.js";
 import type { RunView } from "./run.entity.js";
 import type { RunningWork } from "./running-work.value-object.js";
 import type { SensorRegistryView } from "./sensor-registry.entity.js";
 import type { StructureRowState } from "./structure-row-state.value-object.js";
+
+export interface PublishedLimits {
+  readonly longFunction: number;
+  readonly cells: readonly {
+    metric: string;
+    direction: "above" | "below";
+    value: number | null;
+    tone: "amber" | "red";
+  }[];
+}
 
 export interface RepositoryState {
   readonly repository: string;
@@ -20,7 +29,7 @@ export interface RepositoryState {
   readonly unreadableReports: number;
   readonly inputsDigest: string;
   readonly planInputsDigest: string;
-  readonly limits: PublishedLimits;
+  readonly limits: PublishedLimits | null;
   readonly rows: Readonly<Record<string, SensorRowState>>;
   readonly unreadable: Readonly<Record<string, string>>;
   readonly outcomes: Readonly<Record<string, PluginOutcome>>;

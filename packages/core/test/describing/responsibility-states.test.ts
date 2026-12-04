@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { ReadResponsibilityStatesUseCase } from "../../src/index.js";
+import {
+  ReadResponsibilityStatesUseCase,
+  RepositoryRoot,
+  ScanLanguage,
+} from "../../src/index.js";
 import { createFakes } from "../fakes/container.js";
 import { AT, DescribingWorld, ROOT } from "./describing-world.js";
 
@@ -11,7 +15,11 @@ function setup(ids: string[] = ["a.py"]) {
 
   world.describer.command = COMMAND;
   world.describer.version = "v1";
-  structure.save(ROOT, "python", world.repository(...ids));
+  structure.save(
+    RepositoryRoot.of(ROOT),
+    ScanLanguage.of("python"),
+    world.repository(...ids),
+  );
 
   const states = (modules: string[] = ids) =>
     new ReadResponsibilityStatesUseCase({
@@ -126,7 +134,11 @@ describe("ReadResponsibilityStatesUseCase", () => {
     const { world, structure, states } = setup();
 
     entryOf(world, "a.py");
-    structure.save(ROOT, "python", world.repository("other.py"));
+    structure.save(
+      RepositoryRoot.of(ROOT),
+      ScanLanguage.of("python"),
+      world.repository("other.py"),
+    );
 
     expect(states()["a.py"]).toEqual({
       kind: "out-of-date",
@@ -134,7 +146,11 @@ describe("ReadResponsibilityStatesUseCase", () => {
       reasons: ["source"],
     });
 
-    structure.save(ROOT, "python", world.repository("a.py"));
+    structure.save(
+      RepositoryRoot.of(ROOT),
+      ScanLanguage.of("python"),
+      world.repository("a.py"),
+    );
     world.describer.registered = false;
 
     expect(states()["a.py"]).toEqual({

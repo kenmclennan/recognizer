@@ -164,7 +164,6 @@ export function progressOfRun(
     senses.some((one) => PluginLifecycle.of(one).began());
   const begun =
     run.plugins.some((one) => PluginLifecycle.of(one).began()) ||
-    run.structure !== null ||
     run.logPath !== null;
   const confirmation = run.confirmation;
 

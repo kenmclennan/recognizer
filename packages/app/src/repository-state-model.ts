@@ -234,7 +234,11 @@ export function installedSensorsOf(state: RepositoryState): InstalledSensors {
     });
   }
 
-  return { status: "ok", sensors, limits: state.limits };
+  return {
+    status: "ok",
+    sensors,
+    ...(state.limits === null ? {} : { limits: state.limits }),
+  };
 }
 
 export function storedResultsOf(documents: ResultDocuments): StoredResults {

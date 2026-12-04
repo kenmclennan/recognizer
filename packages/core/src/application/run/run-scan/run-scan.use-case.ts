@@ -61,7 +61,7 @@ export class RunScanUseCase implements RunScan {
     let folderKnown = false;
 
     try {
-      if (!structure.exists(root.value)) {
+      if (!structure.exists(root)) {
         throw new InvalidRequest([
           `repository is not a directory: ${root.value}`,
         ]);

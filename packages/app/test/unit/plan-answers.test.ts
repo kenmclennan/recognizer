@@ -202,9 +202,12 @@ describe("the plan fixture and core", () => {
         },
       ],
       documents: {
-        crap: { excluded: ["a.py", "b.py", "gone.py"], unowned: ["a.py"] },
+        crap: {
+          excluded: ["a.py", "b.py", "gone.py"],
+          unowned: ["a.py"],
+          unknownFiles: { languages: ["python"], files: ["c.py"] },
+        },
       },
-      structure: { unknownFiles: { languages: ["python"], files: ["c.py"] } },
     };
     const asked = request(["c.py"]);
     const fake = planSync({ ...asked, changed: [] }, facts);

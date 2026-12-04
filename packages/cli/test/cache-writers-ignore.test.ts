@@ -1,4 +1,9 @@
-import { type MarkerFacts, RepositoryRoot, UnitCache } from "@recognizer/core";
+import {
+  type MarkerFacts,
+  RepositoryRoot,
+  ScanLanguage,
+  UnitCache,
+} from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { ActiveRunAdapter } from "../src/adapters/filesystem/active-run-adapter.js";
 import { FindingsAdapter } from "../src/adapters/filesystem/findings-adapter.js";
@@ -53,21 +58,6 @@ const SITES: [string, (io: FakeIo) => string][] = [
       ).toBeNull();
 
       return `${CACHE}/duplication-units.json`;
-    },
-  ],
-  [
-    "FindingsAdapter.saveStructureOverlay",
-    (io) => {
-      new FindingsAdapter(io).saveStructureOverlay(RepositoryRoot.of(ROOT), {
-        commit: "abc",
-        modified: false,
-        repository: scanned(),
-        complexity: null,
-        functionLength: {},
-        duplication: null,
-      });
-
-      return `${CACHE}/overlays/structure.json`;
     },
   ],
   [
@@ -145,7 +135,11 @@ const SITES: [string, (io: FakeIo) => string][] = [
   [
     "StructureAdapter.save",
     (io) => {
-      new StructureAdapter(io).save(ROOT, "python", scanned());
+      new StructureAdapter(io).save(
+        RepositoryRoot.of(ROOT),
+        ScanLanguage.of("python"),
+        scanned(),
+      );
 
       return cacheFile(ROOT, "python");
     },
@@ -175,7 +169,11 @@ describe("src/adapters cache writers leave the cache gitignore", () => {
     const io = new FakeIo();
 
     io.writeFile(IGNORE, "custom\n");
-    new StructureAdapter(io).save(ROOT, "python", scanned());
+    new StructureAdapter(io).save(
+      RepositoryRoot.of(ROOT),
+      ScanLanguage.of("python"),
+      scanned(),
+    );
 
     expect(io.readFile(IGNORE)).toBe("custom\n");
   });

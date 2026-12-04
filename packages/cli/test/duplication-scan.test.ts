@@ -46,15 +46,4 @@ describe("the scan driver and duplication", () => {
     expect(await run(["scan", ROOT], fake.io)).toBe(0);
     expect(fake.files.has(STRUCTURE)).toBe(false);
   });
-
-  it("refuses --sense duplication and names the structure sensor", async () => {
-    const fake = repository();
-
-    expect(await run(["scan", ROOT, "--sense", "duplication"], fake.io)).toBe(
-      2,
-    );
-    expect(fake.err()).toContain(
-      "duplication is not a sensor: the structure sensor checks it, set under sensors.structure.duplication",
-    );
-  });
 });

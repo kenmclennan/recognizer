@@ -542,43 +542,33 @@ describe("the adapter's findings paths and document reader", () => {
     ).toThrow();
   });
 
-  it("reads a missing measured or structure document as absent", () => {
+  it("reads a missing measured document as absent", () => {
     const { root, adapter } = adapterAt();
 
     expect(
       adapter.measuredOf(RepositoryRoot.of(root), PluginName.of("tally")),
     ).toBeNull();
-    expect(adapter.readStructure(RepositoryRoot.of(root))).toBeNull();
   });
 
   it.each([
     ["is not JSON", "{ not json"],
     ["is not findings", '{"not":"findings"}'],
   ])(
-    "fails naming a measured or structure document that %s and leaves it in place",
+    "fails naming a measured document that %s and leaves it in place",
     (_title, text) => {
       const { root, adapter } = adapterAt();
       const tally = adapter.findingsPath(
         RepositoryRoot.of(root),
         PluginName.of("tally"),
       ).value;
-      const structure = adapter.findingsPath(
-        RepositoryRoot.of(root),
-        PluginName.of("structure"),
-      ).value;
 
       mkdirSync(join(tally, ".."), { recursive: true });
       writeFileSync(tally, text);
-      writeFileSync(structure, text);
 
       expect(() =>
         adapter.measuredOf(RepositoryRoot.of(root), PluginName.of("tally")),
       ).toThrow(`${tally} is not a findings document`);
-      expect(() => adapter.readStructure(RepositoryRoot.of(root))).toThrow(
-        `${structure} is not a findings document`,
-      );
       expect(readFileSync(tally, "utf8")).toBe(text);
-      expect(readFileSync(structure, "utf8")).toBe(text);
     },
   );
 

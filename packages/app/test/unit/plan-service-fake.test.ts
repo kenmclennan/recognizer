@@ -50,7 +50,6 @@ const DATA: LoadedPlanData = {
     },
   ],
   documents: {},
-  structure: null,
 };
 
 const REQUEST: PlanRequest = {

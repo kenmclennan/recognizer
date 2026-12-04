@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { type MissedInput, MissedModulesSearch } from "../../src/index.js";
+import {
+  DocumentCommit,
+  type MissedInput,
+  MissedModulesSearch,
+  type MissedSensor,
+} from "../../src/index.js";
 
 const SCOPE = ["a.py", "b.py", "c.py"];
+const C1 = DocumentCommit.of("c1");
 
 function inputOf(over: Partial<MissedInput> = {}): MissedInput {
   return {
@@ -10,34 +16,29 @@ function inputOf(over: Partial<MissedInput> = {}): MissedInput {
     gaps: { mutation: [] },
     never: [],
     changed: [],
-    structure: {
-      document: null,
-      commit: "c1",
-      modified: false,
-      languageOf: new Map(),
-    },
+    scan: { commit: C1, modified: false, languageOf: new Map() },
     sensors: [],
     ...over,
   };
 }
 
-function structureOf(
-  unknownFiles: { languages: string[]; files: string[] } | undefined,
+const LANGUAGES = new Map([
+  ["a.swift", "swift"],
+  ["b.kt", "kotlin"],
+  ["c.py", "python"],
+]);
+
+function unknownOf(
+  files: { languages: string[]; files: string[] },
   over: { commit?: string; modified?: boolean } = {},
-): MissedInput["structure"] {
+): MissedSensor {
   return {
-    document: {
-      commit: over.commit ?? "c1",
+    name: "structure",
+    unknown: {
+      commit: DocumentCommit.of(over.commit ?? "c1"),
       modified: over.modified ?? false,
-      ...(unknownFiles === undefined ? {} : { unknownFiles }),
+      ...files,
     },
-    commit: "c1",
-    modified: false,
-    languageOf: new Map([
-      ["a.swift", "swift"],
-      ["b.kt", "kotlin"],
-      ["c.py", "python"],
-    ]),
   };
 }
 
@@ -137,11 +138,14 @@ describe("missed modules", () => {
       inputOf({
         scope: ["a.swift", "b.kt", "c.py"],
         scanned: new Set(["a.swift", "c.py"]),
-        structure: structureOf({
-          languages: ["swift", "kotlin", "python"],
-          files: ["a.swift", "b.kt", "c.py"],
-        }),
-        sensors: [{ name: "mutation", excluded: ["c.py"] }],
+        scan: { commit: C1, modified: false, languageOf: LANGUAGES },
+        sensors: [
+          unknownOf({
+            languages: ["swift", "kotlin", "python"],
+            files: ["a.swift", "b.kt", "c.py"],
+          }),
+          { name: "mutation", excluded: ["c.py"] },
+        ],
       }),
     ).found();
 
@@ -162,10 +166,8 @@ describe("missed modules", () => {
         scope: ["a.swift"],
         scanned: new Set(["a.swift"]),
         changed: ["a.swift"],
-        structure: structureOf({
-          languages: ["swift"],
-          files: ["a.swift"],
-        }),
+        scan: { commit: C1, modified: false, languageOf: LANGUAGES },
+        sensors: [unknownOf({ languages: ["swift"], files: ["a.swift"] })],
       }),
     ).found();
 
@@ -178,10 +180,8 @@ describe("missed modules", () => {
         scope: ["a.swift", "c.py"],
         scanned: new Set(["a.swift", "c.py"]),
         changed: ["c.py"],
-        structure: structureOf({
-          languages: ["swift"],
-          files: ["a.swift"],
-        }),
+        scan: { commit: C1, modified: false, languageOf: LANGUAGES },
+        sensors: [unknownOf({ languages: ["swift"], files: ["a.swift"] })],
       }),
     ).found();
 
@@ -200,10 +200,13 @@ describe("missed modules", () => {
       inputOf({
         scope: ["a.swift"],
         scanned: new Set(["a.swift"]),
-        structure: structureOf(
-          { languages: ["swift"], files: ["a.swift"] },
-          { commit: "other" },
-        ),
+        scan: { commit: C1, modified: false, languageOf: LANGUAGES },
+        sensors: [
+          unknownOf(
+            { languages: ["swift"], files: ["a.swift"] },
+            { commit: "other" },
+          ),
+        ],
       }),
     ).found();
 
@@ -215,7 +218,8 @@ describe("missed modules", () => {
       inputOf({
         scope: ["a.swift"],
         scanned: new Set(["a.swift"]),
-        structure: structureOf(undefined),
+        scan: { commit: C1, modified: false, languageOf: LANGUAGES },
+        sensors: [{ name: "structure" }],
       }),
     ).found();
 

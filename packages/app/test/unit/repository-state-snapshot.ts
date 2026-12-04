@@ -1,8 +1,4 @@
-import {
-  DEFAULT_STRUCTURE_SETTINGS,
-  PublishedLimitRules,
-  type RepositoryState,
-} from "@recognizer/core";
+import type { RepositoryState } from "@recognizer/core";
 
 export function entryOf(name: string, registered = true) {
   return {
@@ -38,7 +34,12 @@ export function snapshotOf(
     earlierFailure: null,
     inputsDigest: "d",
     planInputsDigest: "p",
-    limits: PublishedLimitRules.of(DEFAULT_STRUCTURE_SETTINGS).limits(),
+    limits: {
+      longFunction: 20,
+      cells: [
+        { metric: "complexity", direction: "above", value: 10, tone: "amber" },
+      ],
+    },
     rows: {},
     unreadable: {},
     outcomes: {},

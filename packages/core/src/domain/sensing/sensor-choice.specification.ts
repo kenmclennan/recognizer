@@ -22,12 +22,6 @@ export class SensorChoice {
   refusal(): InvalidRequest | null {
     const { names, requested } = this;
 
-    if (requested !== "all" && requested.includes("duplication")) {
-      return new InvalidRequest([
-        "duplication is not a sensor: the structure sensor checks it, set under sensors.structure.duplication",
-      ]);
-    }
-
     if (names.length === 0) {
       return new InvalidRequest([SensorChoice.NO_SENSORS_REGISTERED]);
     }

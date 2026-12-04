@@ -18,17 +18,11 @@ import {
   type SettleEnding,
   type StoredFindings,
   type StoredOverlay,
-  type StructureOverlayInput,
   UnitCache,
   type UnitCacheRead,
   type UnitCacheWrite,
 } from "@recognizer/core";
-import { type Io, packageVersion } from "../../cli.js";
-import { type Overlay, validateOverlay } from "../../overlays.js";
-import {
-  buildStructureOverlay,
-  STRUCTURE_OVERLAY_METRICS,
-} from "../../structure-overlay.js";
+import type { Io } from "../../cli.js";
 import { ensureCacheIgnore } from "./cache-ignore.js";
 import { FilesystemFailure } from "./filesystem-failure.js";
 import {
@@ -52,16 +46,6 @@ import {
 
 export function unitCachePath(root: string): string {
   return join(root, RepositoryRoot.FOLDER, "cache", "duplication-units.json");
-}
-
-function structureOverlayFile(root: string): string {
-  return join(
-    root,
-    RepositoryRoot.FOLDER,
-    "cache",
-    "overlays",
-    "structure.json",
-  );
 }
 
 export class FindingsAdapter implements FindingsRepository {
@@ -117,15 +101,6 @@ export class FindingsAdapter implements FindingsRepository {
     }
   }
 
-  discardAnalysis(root: RepositoryRoot, off: boolean): void {
-    this.io.remove(findingsFile(root.value, "duplication"));
-
-    if (off) {
-      this.io.remove(findingsFile(root.value, "structure"));
-      this.io.remove(structureOverlayFile(root.value));
-    }
-  }
-
   readAll(root: RepositoryRoot): StoredFindings[] {
     return readStoredFindings(this.io, root.value);
   }
@@ -136,27 +111,6 @@ export class FindingsAdapter implements FindingsRepository {
 
   builtInSensor(): PluginName {
     return PluginName.of("structure");
-  }
-
-  readStructure(root: RepositoryRoot): SensorFindings | null {
-    const file = findingsFile(root.value, "structure");
-    let text: string;
-
-    try {
-      text = this.io.readFile(file);
-    } catch (error) {
-      if (!FilesystemFailure.of(error).isAbsentPath()) {
-        throw error;
-      }
-
-      return null;
-    }
-
-    try {
-      return readSensorFindings(JSON.parse(text), { name: "structure" });
-    } catch (error) {
-      throw this.unparsed(file, error);
-    }
   }
 
   modifiedMs(root: RepositoryRoot, sensor: PluginName): number | null {
@@ -211,38 +165,6 @@ export class FindingsAdapter implements FindingsRepository {
       return {
         problem: `duplication: could not write the unit cache: ${(error as Error).message}\n`,
       };
-    }
-  }
-
-  saveStructureOverlay(
-    root: RepositoryRoot,
-    input: StructureOverlayInput,
-  ): void {
-    this.writeStructureOverlay(
-      root.value,
-      buildStructureOverlay({ ...input, version: packageVersion() }),
-    );
-  }
-
-  private writeStructureOverlay(root: string, overlay: Overlay): void {
-    validateOverlay(overlay, {
-      commit: overlay.commit,
-      modified: overlay.modified,
-      metrics: STRUCTURE_OVERLAY_METRICS,
-    });
-
-    const target = structureOverlayFile(root);
-    const temp = `${target}.tmp`;
-
-    ensureCacheIgnore(this.io, temp);
-
-    try {
-      this.io.writeFile(temp, `${JSON.stringify(overlay, null, 2)}\n`);
-      this.io.rename(temp, target);
-    } catch (error) {
-      this.io.remove(temp);
-
-      throw error;
     }
   }
 

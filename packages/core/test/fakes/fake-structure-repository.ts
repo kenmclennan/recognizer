@@ -1,4 +1,8 @@
-import type { StructureRepository } from "../../src/index.js";
+import type {
+  RepositoryRoot,
+  ScanLanguage,
+  StructureRepository,
+} from "../../src/index.js";
 import { Repository } from "../../src/index.js";
 
 export function cachePath(root: string, language: string): string {
@@ -18,8 +22,8 @@ export class FakeStructureRepository implements StructureRepository {
     return true;
   }
 
-  read(root: string): Repository {
-    const prefix = `${root}/.recognizer/cache/scan.`;
+  read(root: RepositoryRoot): Repository {
+    const prefix = `${root.value}/.recognizer/cache/scan.`;
 
     return Repository.join(
       [...this.scans.keys()]
@@ -29,11 +33,15 @@ export class FakeStructureRepository implements StructureRepository {
     );
   }
 
-  save(root: string, language: string, scanned: Repository): void {
-    this.scans.set(cachePath(root, language), scanned);
+  save(
+    root: RepositoryRoot,
+    language: ScanLanguage,
+    scanned: Repository,
+  ): void {
+    this.scans.set(cachePath(root.value, language.value), scanned);
   }
 
-  discard(root: string, language: string): boolean {
-    return this.scans.delete(cachePath(root, language));
+  discard(root: RepositoryRoot, language: ScanLanguage): boolean {
+    return this.scans.delete(cachePath(root.value, language.value));
   }
 }

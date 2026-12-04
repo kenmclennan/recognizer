@@ -14,7 +14,7 @@ export { PublishedLanguagesAdapter } from "./adapters/plugins/published-language
 export { DigestAdapter } from "./adapters/system/digest-adapter.js";
 export { nodeIo } from "./cli.js";
 export { validateFindings } from "./findings-document.js";
-export { duplicatedLines } from "./structure-overlay.js";
+export { DuplicatedLines } from "./structure-overlay.js";
 
 export function loadStructureInputs(root: string): {
   repository: Repository;
@@ -23,7 +23,7 @@ export function loadStructureInputs(root: string): {
   const io = nodeIo();
 
   return {
-    repository: new StructureAdapter(io).read(root),
+    repository: new StructureAdapter(io).read(RepositoryRoot.of(root)),
     policy: new PolicyAdapter(io).rules(RepositoryRoot.of(root)),
   };
 }

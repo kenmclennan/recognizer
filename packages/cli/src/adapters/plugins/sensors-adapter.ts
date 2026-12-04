@@ -1,7 +1,6 @@
 import { relative } from "node:path";
 import {
   type Analysis,
-  type ConfigDocument,
   DocumentCommit,
   type FindingsRepository,
   type ManifestRead,
@@ -17,13 +16,11 @@ import {
   type Sensors,
   type SpawnCall,
   type Spawned,
-  type StructureSettings,
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import { documentValidators, manifestPorts } from "../../manifest-ports.js";
 import { type createPluginLimits, runPlugin } from "../../plugin-run.js";
 import { warnPolicyProblems } from "../../policy-problems.js";
-import { resolveStructureSettings } from "../../structure-sensor.js";
 import { policyFile } from "../filesystem/config-files.js";
 
 type Limits = ReturnType<typeof createPluginLimits>;
@@ -51,10 +48,6 @@ export class SensorsAdapter implements Sensors, Analysis {
 
   parseCheck(text: string): ParsedDocument {
     return documentValidators.parse(text);
-  }
-
-  analysisPlan(config: ConfigDocument | null): StructureSettings | "off" {
-    return resolveStructureSettings(config?.config ?? null);
   }
 
   reportPolicyProblems(

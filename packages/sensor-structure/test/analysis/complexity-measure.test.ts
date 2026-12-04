@@ -10,6 +10,7 @@ import { RunStructureAnalysisUseCase } from "../../src/application/measurement/r
 import { DuplicationMeasuringService } from "../../src/application/measurement/services/duplication-measuring.service.js";
 import { StructureMeasuringService } from "../../src/application/measurement/services/structure-measuring.service.js";
 import type { Parsers } from "../../src/domain/measurement/duplication/syntax.port.js";
+import { FakeStructureFindings } from "../fakes/fake-structure-findings.js";
 import {
   allParsers,
   GRAMMAR_RULES,
@@ -44,7 +45,7 @@ function sense(
     ...overrides,
   };
   const run = new RunStructureAnalysisUseCase(
-    fakes,
+    { ...fakes, findings: new FakeStructureFindings(fakes.findings) },
     new StructureMeasuringService(
       fakes,
       new DuplicationMeasuringService(fakes),
@@ -222,7 +223,7 @@ describe("a failure in one measure", () => {
       [...parsers].filter(([grammar]) => grammar !== "python"),
     );
     const run = new RunStructureAnalysisUseCase(
-      fakes,
+      { ...fakes, findings: new FakeStructureFindings(fakes.findings) },
       new StructureMeasuringService(
         fakes,
         new DuplicationMeasuringService(fakes),
@@ -265,7 +266,7 @@ describe("a failure in one measure", () => {
     };
 
     const run = new RunStructureAnalysisUseCase(
-      fakes,
+      { ...fakes, findings: new FakeStructureFindings(fakes.findings) },
       new StructureMeasuringService(
         fakes,
         new DuplicationMeasuringService(fakes),
@@ -298,7 +299,7 @@ describe("a source that cannot be read or decoded", () => {
     fakes.source.readBytes = readBytes;
 
     const run = new RunStructureAnalysisUseCase(
-      fakes,
+      { ...fakes, findings: new FakeStructureFindings(fakes.findings) },
       new StructureMeasuringService(
         fakes,
         new DuplicationMeasuringService(fakes),

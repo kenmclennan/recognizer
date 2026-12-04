@@ -8,7 +8,6 @@ import {
   type Repository,
   RepositoryRoot,
   type SensorFindings,
-  STRUCTURE_SENSOR_VERSION,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { Language, Parser } from "web-tree-sitter";
@@ -20,6 +19,8 @@ import { DuplicationMeasuringService } from "../../src/application/measurement/s
 import { StructureMeasuringService } from "../../src/application/measurement/services/structure-measuring.service.js";
 import type { GrammarRule } from "../../src/domain/measurement/duplication/grammar-rule.port.js";
 import type { Parsers } from "../../src/domain/measurement/duplication/syntax.port.js";
+import { STRUCTURE_SENSOR_VERSION } from "../../src/domain/measurement/structure/structure-sensing.value-object.js";
+import { FakeStructureFindings } from "../fakes/fake-structure-findings.js";
 
 const GRAMMARS = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -99,6 +100,8 @@ describe("runStructureAnalysis", () => {
       digest: fakes.digest,
       languages: fakes.languages,
     };
+    const structureFindings = new FakeStructureFindings(fakes.findings);
+    const analysisPorts = { ...ports, findings: structureFindings };
     const input = {
       say: () => {},
       root: RepositoryRoot.of(ROOT),
@@ -117,7 +120,7 @@ describe("runStructureAnalysis", () => {
     );
 
     const carried = new RunStructureAnalysisUseCase(
-      ports,
+      analysisPorts,
       new StructureMeasuringService(
         ports,
         new DuplicationMeasuringService(ports),
@@ -131,13 +134,13 @@ describe("runStructureAnalysis", () => {
     expect(duplicationIds(carried.sensed.document)).toEqual([
       "duplication:kept",
     ]);
-    expect(duplicationIds(fakes.findings.readStructure())).toEqual([
+    expect(duplicationIds(structureFindings.readStructure())).toEqual([
       "duplication:kept",
     ]);
-    expect(fakes.findings.overlays).toHaveLength(0);
+    expect(structureFindings.overlays).toHaveLength(0);
 
     const measured = new RunStructureAnalysisUseCase(
-      ports,
+      analysisPorts,
       new StructureMeasuringService(
         ports,
         new DuplicationMeasuringService(ports),
@@ -149,7 +152,7 @@ describe("runStructureAnalysis", () => {
 
     expect(measured.error).toBeNull();
     expect(duplicationIds(measured.sensed.document)).toEqual([]);
-    expect(duplicationIds(fakes.findings.readStructure())).toEqual([]);
-    expect(fakes.findings.overlays).toHaveLength(1);
+    expect(duplicationIds(structureFindings.readStructure())).toEqual([]);
+    expect(structureFindings.overlays).toHaveLength(1);
   });
 });

@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   DEFAULT_STRUCTURE_SETTINGS,
-  describeSettings,
   File,
   PluginName,
   principleOf,
@@ -27,6 +26,7 @@ import { documentOf, scanOf } from "../../cli/test/scan-of.js";
 import { LongFunctionFindings } from "../src/domain/measurement/structure/long-function-findings.value-object.js";
 import { OrphanFindings } from "../src/domain/measurement/structure/orphan-findings.value-object.js";
 import { PrivateImportFindings } from "../src/domain/measurement/structure/private-import-findings.value-object.js";
+import { SettingsDescription } from "../src/domain/measurement/structure/settings-description.value-object.js";
 import { StructureSensing } from "../src/domain/measurement/structure/structure-sensing.value-object.js";
 import { UnusedExportFindings } from "../src/domain/measurement/structure/unused-export-findings.value-object.js";
 import {
@@ -507,12 +507,14 @@ describe("structure settings", () => {
     const base =
       "cycle on, orphan on, unused_exports off, private_imports on, long_function on, long_function_limit 20, complexity on, complexity_limit 10";
 
-    expect(describeSettings(DEFAULT_STRUCTURE_SETTINGS)).toBe(base);
+    expect(new SettingsDescription(DEFAULT_STRUCTURE_SETTINGS).text()).toBe(
+      base,
+    );
     expect(
-      describeSettings({
+      new SettingsDescription({
         ...DEFAULT_STRUCTURE_SETTINGS,
         entry_points: ["a", "b"],
-      }),
+      }).text(),
     ).toBe(`${base}, entry_points 2`);
   });
 
@@ -626,7 +628,7 @@ describe("the removed hub keys", () => {
     expect(
       JSON.stringify([
         DEFAULT_STRUCTURE_SETTINGS,
-        describeSettings(DEFAULT_STRUCTURE_SETTINGS),
+        new SettingsDescription(DEFAULT_STRUCTURE_SETTINGS).text(),
         settings,
       ]),
     ).not.toMatch(/hub/);
@@ -874,7 +876,7 @@ describe("the removed stable dependencies keys", () => {
     const settings = document.settings as Record<string, unknown>;
     const text = JSON.stringify([
       DEFAULT_STRUCTURE_SETTINGS,
-      describeSettings(DEFAULT_STRUCTURE_SETTINGS),
+      new SettingsDescription(DEFAULT_STRUCTURE_SETTINGS).text(),
       settings,
     ]);
 
@@ -1779,14 +1781,14 @@ describe("unused_exports", () => {
     const base = "cycle on, orphan on";
 
     expect(
-      describeSettings({
+      new SettingsDescription({
         ...DEFAULT_STRUCTURE_SETTINGS,
         warnings: {
           ...DEFAULT_STRUCTURE_SETTINGS.warnings,
           unused_exports: true,
         },
         entry_points: ["a"],
-      }),
+      }).text(),
     ).toBe(
       `${base}, unused_exports on, private_imports on, long_function on, long_function_limit 20, complexity on, complexity_limit 10, entry_points 1`,
     );
@@ -2178,18 +2180,18 @@ describe("private_imports", () => {
     expect(resolve("sensors:\n  structure: {}\n")).toBe(true);
     expect(resolve(warn("true"))).toBe(true);
     expect(resolve(warn("false"))).toBe(false);
-    expect(describeSettings(DEFAULT_STRUCTURE_SETTINGS)).toContain(
-      "unused_exports off, private_imports on",
-    );
     expect(
-      describeSettings({
+      new SettingsDescription(DEFAULT_STRUCTURE_SETTINGS).text(),
+    ).toContain("unused_exports off, private_imports on");
+    expect(
+      new SettingsDescription({
         ...DEFAULT_STRUCTURE_SETTINGS,
         warnings: {
           ...DEFAULT_STRUCTURE_SETTINGS.warnings,
           private_imports: false,
           long_function: false,
         },
-      }),
+      }).text(),
     ).toContain("unused_exports off, private_imports off");
   });
 
@@ -2613,17 +2615,17 @@ describe("long_function", () => {
     expect(resolve("sensors:\n  structure: {}\n")).toBe(true);
     expect(resolve(warn("true"))).toBe(true);
     expect(resolve(warn("false"))).toBe(false);
-    expect(describeSettings(DEFAULT_STRUCTURE_SETTINGS)).toContain(
-      "private_imports on, long_function on",
-    );
     expect(
-      describeSettings({
+      new SettingsDescription(DEFAULT_STRUCTURE_SETTINGS).text(),
+    ).toContain("private_imports on, long_function on");
+    expect(
+      new SettingsDescription({
         ...DEFAULT_STRUCTURE_SETTINGS,
         warnings: {
           ...DEFAULT_STRUCTURE_SETTINGS.warnings,
           long_function: false,
         },
-      }),
+      }).text(),
     ).toContain("private_imports on, long_function off");
   });
 

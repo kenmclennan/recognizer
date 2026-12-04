@@ -59,11 +59,6 @@ export interface RunConfirmation {
   readonly answer: "describe" | "skip" | null;
 }
 
-export interface RunStructure {
-  readonly state: "running" | "done" | "failed";
-  readonly files: number | null;
-}
-
 export type RunReport =
   | { kind: "running" }
   | {
@@ -116,7 +111,6 @@ export type RunReport =
   | { kind: "confirmation-asked"; ask: DescribeAsk }
   | { kind: "confirmation-answered"; describe: boolean }
   | { kind: "describe-halted"; halt: DescribeHalt }
-  | { kind: "structure"; state: RunStructure["state"]; files: number | null }
   | { kind: "logged"; logPath: string | null }
   | { kind: "ended"; end: RunEnd }
   | { kind: "unreadable" };
@@ -153,7 +147,6 @@ export interface RunView {
   readonly remaining: RunRemaining | null;
   readonly confirmation: RunConfirmation | null;
   readonly describeHalt: DescribeHalt | null;
-  readonly structure: RunStructure | null;
   readonly logPath: string | null;
 }
 
@@ -174,7 +167,6 @@ export interface RunFields {
   readonly extract?: "planned" | "current" | null;
   readonly confirmation?: RunConfirmation | null;
   readonly describeHalt?: DescribeHalt | null;
-  readonly structure?: RunStructure | null;
   readonly logPath?: string | null;
   readonly plannedMs?: PlannedEstimates;
 }
@@ -190,7 +182,6 @@ const STARTS_RUNNING: ReadonlySet<RunReport["kind"]> = new Set([
   "plugin-estimate",
   "plugin-item",
   "plugin-ended",
-  "structure",
 ]);
 
 const ENDED: readonly RunState[] = ["finished", "failed", "stopped", "refused"];
@@ -212,7 +203,6 @@ export class Run {
   readonly extract: "planned" | "current" | null;
   readonly confirmation: RunConfirmation | null;
   readonly describeHalt: DescribeHalt | null;
-  readonly structure: RunStructure | null;
   readonly logPath: string | null;
   readonly plannedMs: PlannedEstimates;
 
@@ -235,7 +225,6 @@ export class Run {
     this.extract = fields.extract ?? null;
     this.confirmation = fields.confirmation ?? null;
     this.describeHalt = fields.describeHalt ?? null;
-    this.structure = fields.structure ?? null;
     this.logPath = fields.logPath ?? null;
     this.plannedMs = fields.plannedMs ?? {};
   }
@@ -338,7 +327,6 @@ export class Run {
       extract: this.extract,
       confirmation: this.confirmation,
       describeHalt: this.describeHalt,
-      structure: this.structure,
       logPath: this.logPath,
       plannedMs: this.plannedMs,
       ...changes,
@@ -512,10 +500,6 @@ export class Run {
         return this.answered(report.describe);
       case "describe-halted":
         return this.halted(report.halt, at);
-      case "structure":
-        return this.with({
-          structure: { state: report.state, files: report.files },
-        });
       case "logged":
         return this.logged(report.logPath, at);
       case "ended":
@@ -708,7 +692,6 @@ export class Run {
             },
       describeHalt:
         this.describeHalt === null ? null : { ...this.describeHalt },
-      structure: this.structure === null ? null : { ...this.structure },
       logPath: this.logPath,
     };
   }

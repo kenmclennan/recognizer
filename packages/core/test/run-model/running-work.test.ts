@@ -45,7 +45,6 @@ function view(state: RunView["state"], plugins: PluginRunView[]): RunView {
     remaining: null,
     confirmation: null,
     describeHalt: null,
-    structure: null,
     logPath: null,
   };
 }

@@ -1,8 +1,9 @@
-import type { SensorFindings, UnknownFiles } from "@recognizer/core";
-import {
-  STRUCTURE_SENSOR_VERSION,
-  type StructureSettings,
+import type {
+  SensorFindings,
+  StructureSettings,
+  UnknownFiles,
 } from "@recognizer/core";
+import { STRUCTURE_SENSOR_VERSION } from "./structure-sensing.value-object.js";
 
 export interface StoredStructureContext {
   readonly commit: string;

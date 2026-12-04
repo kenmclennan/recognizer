@@ -17,7 +17,6 @@ packages/core/src/application/visualisation/list-views/list-views.port.ts: ViewL
 packages/core/src/domain/analysis/findings.repository.ts: CommitResults commit: string
 packages/core/src/domain/analysis/findings.repository.ts: FindingsRepository.documentOfAccumulated.expected commit: string
 packages/core/src/domain/analysis/findings.repository.ts: ReportedFindings commit: string
-packages/core/src/domain/analysis/findings.repository.ts: StructureOverlayInput commit: string
 packages/core/src/domain/analysis/overlay-rules.specification.ts: ExpectedOverlay commit: string
 packages/core/src/domain/analysis/reported-overlay.value-object.ts: Overlay commit: string
 packages/core/src/domain/configuration/assistant.port.ts: AssistantRequest root: string
@@ -63,8 +62,6 @@ packages/core/src/domain/scanning/extraction-rule.specification.ts: ExtractionDe
 packages/core/src/domain/scanning/extraction-rule.specification.ts: ExtractionFacts commit: string | null
 packages/core/src/domain/scanning/scanners.port.ts: ExtractCall commit: string | null
 packages/core/src/domain/scanning/scanners.port.ts: ExtractScansInput commit: string | null
-packages/core/src/domain/sensing/missed-modules-search.value-object.ts: MissedStructure commit: string | null
-packages/core/src/domain/sensing/missed-modules-search.value-object.ts: MissedStructure.document commit: string
 packages/core/src/domain/sensing/recorded-run.value-object.ts: SensorFindings commit: string
 packages/core/src/domain/sensing/result-accumulator.entity.ts: AccumulatedDocument commit: string
 packages/core/src/domain/sensing/result-accumulator.entity.ts: ResultAccumulatorInput commit: string
@@ -79,10 +76,6 @@ packages/core/src/domain/shared/git.port.ts: Git.diffRefs head: string
 packages/core/src/domain/shared/git.port.ts: Git.nameStatus head: string
 packages/core/src/domain/shared/run-entry.value-object.ts: RunSummary commit: string | null
 packages/core/src/domain/shared/run-scope.value-object.ts: RunScope commit: string
-packages/core/src/domain/structure-repository.ts: StructureRepository.discard root: string
-packages/core/src/domain/structure-repository.ts: StructureRepository.exists root: string
-packages/core/src/domain/structure-repository.ts: StructureRepository.read root: string
-packages/core/src/domain/structure-repository.ts: StructureRepository.save root: string
 packages/core/src/domain/visualisation/change-name.value-object.ts: ChangeKind sha: string
 packages/core/src/domain/visualisation/view.entity.ts: View commit: string | null
 packages/core/src/domain/visualisation/view.entity.ts: View.refreshed commit: string | null

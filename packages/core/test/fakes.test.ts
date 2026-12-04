@@ -9,6 +9,7 @@ import {
   PluginName,
   Repository,
   RepositoryRoot,
+  ScanLanguage,
 } from "../src/index.js";
 import { createFakes } from "./fakes/container.js";
 import { FakeFindingsRepository } from "./fakes/fake-findings-repository.js";
@@ -257,7 +258,11 @@ describe("fakes", () => {
       edges: 7,
       fails: false,
     });
-    fakes.structure.save("/repo", "alpha", repositoryOf({}, [], "alpha"));
+    fakes.structure.save(
+      RepositoryRoot.of("/repo"),
+      ScanLanguage.of("alpha"),
+      repositoryOf({}, [], "alpha"),
+    );
 
     const scanner = new DiscoverScannersUseCase(fakes.scanners).discover()
       .scanners[0] as InstalledScanner;
@@ -301,14 +306,26 @@ describe("the fake repositories read", () => {
     const python = repositoryOf({ "a.py": "ha" }, [], "python");
     const kotlin = repositoryOf({ "B.kt": "hb" }, [], "kotlin");
 
-    structure.save("/repo", "python", python);
-    structure.save("/repo", "kotlin", kotlin);
+    structure.save(
+      RepositoryRoot.of("/repo"),
+      ScanLanguage.of("python"),
+      python,
+    );
+    structure.save(
+      RepositoryRoot.of("/repo"),
+      ScanLanguage.of("kotlin"),
+      kotlin,
+    );
     findings.measured.set("/repo::crap", {
       inputs: { "a.py": "ha" },
       tests: "t",
     });
-    expect(structure.read("/repo")).toEqual(Repository.join([kotlin, python]));
-    expect(structure.read("/other")).toEqual(Repository.join([]));
+    expect(structure.read(RepositoryRoot.of("/repo"))).toEqual(
+      Repository.join([kotlin, python]),
+    );
+    expect(structure.read(RepositoryRoot.of("/other"))).toEqual(
+      Repository.join([]),
+    );
     expect(
       findings.measuredOf(RepositoryRoot.of("/repo"), PluginName.of("crap")),
     ).toEqual({
@@ -326,22 +343,34 @@ describe("the fake repositories read", () => {
   it("the fake repositories agree with the adapters on absent data", () => {
     const { structure, findings } = createFakes();
 
-    expect(structure.read("/nowhere")).toEqual(Repository.empty);
+    expect(structure.read(RepositoryRoot.of("/nowhere"))).toEqual(
+      Repository.empty,
+    );
     expect(
       findings.measuredOf(RepositoryRoot.of("/nowhere"), PluginName.of("crap")),
     ).toBeNull();
-    expect(structure.discard("/repo", "python")).toBe(false);
+    expect(
+      structure.discard(RepositoryRoot.of("/repo"), ScanLanguage.of("python")),
+    ).toBe(false);
 
-    structure.save("/repo", "python", repositoryOf({ "a.py": "h" }, []));
     structure.save(
-      "/repo",
-      "kotlin",
+      RepositoryRoot.of("/repo"),
+      ScanLanguage.of("python"),
+      repositoryOf({ "a.py": "h" }, []),
+    );
+    structure.save(
+      RepositoryRoot.of("/repo"),
+      ScanLanguage.of("kotlin"),
       repositoryOf({ "B.kt": "h" }, [], "kotlin"),
     );
 
-    expect(structure.discard("/repo", "python")).toBe(true);
+    expect(
+      structure.discard(RepositoryRoot.of("/repo"), ScanLanguage.of("python")),
+    ).toBe(true);
     expect(structure.scans.has(cachePath("/repo", "kotlin"))).toBe(true);
-    expect(structure.discard("/repo", "python")).toBe(false);
+    expect(
+      structure.discard(RepositoryRoot.of("/repo"), ScanLanguage.of("python")),
+    ).toBe(false);
   });
 
   it("FakeGit reports the configured dirty paths and null for a modified tree with none set", () => {

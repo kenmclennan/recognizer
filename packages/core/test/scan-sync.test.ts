@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   type ExtractCall,
   type ExtractResult,
+  RepositoryRoot,
   type ScanEvent,
+  ScanLanguage,
   type ScanRequest,
   type SyncScanners,
   scanSync,
@@ -41,7 +43,11 @@ function syncOver(fakes: ReturnType<typeof createFakes>) {
       const scanned = repositoryOf({ a: "", b: "", c: "" }, [], call.language);
 
       extracted.push(call);
-      fakes.structure.save(call.root.value, call.language, scanned);
+      fakes.structure.save(
+        RepositoryRoot.of(call.root.value),
+        ScanLanguage.of(call.language),
+        scanned,
+      );
       fakes.scanners.cachedAt.set(call.language, call.commit ?? "");
 
       return {
@@ -77,7 +83,6 @@ describe("scanSync", () => {
       fails: false,
     });
     fakes.config.readsSensorConfig = () => true;
-    fakes.analysis.analysis = { enabled: true };
 
     const { ports, extracted } = syncOver(fakes);
     const events: ScanEvent[] = [];
@@ -89,7 +94,6 @@ describe("scanSync", () => {
       events.filter((event) => event.type === "entry").length,
     ).toBeGreaterThan(0);
     expect(events.filter((event) => event.type === "analysis")).toEqual([]);
-    expect(fakes.findings.overlays).toEqual([]);
   });
 
   it("a synchronous scan refuses to describe", () => {
@@ -124,7 +128,6 @@ describe("scanSync run log start", () => {
       fails: false,
     });
     fakes.config.readsSensorConfig = () => true;
-    fakes.analysis.analysis = { enabled: true };
     fakes.lock.startedAt = 9_999;
 
     const { ports } = syncOver(fakes);

@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   type ExtractCall,
   type ExtractResult,
+  RepositoryRoot,
   type ScanEvent,
+  ScanLanguage,
   type ScanRequest,
   type SyncScanners,
   scanSync,
@@ -35,15 +37,14 @@ function scannedWorld(commit: string | null = "c0ffee") {
       fails: false,
     });
     fakes.structure.save(
-      REPOSITORY,
-      language,
+      RepositoryRoot.of(REPOSITORY),
+      ScanLanguage.of(language),
       repositoryOf({ a: "", b: "", c: "" }, [], language),
     );
     fakes.scanners.cachedAt.set(language, "c0ffee");
   }
 
   fakes.config.readsSensorConfig = () => true;
-  fakes.analysis.analysis = { enabled: true };
 
   return fakes;
 }

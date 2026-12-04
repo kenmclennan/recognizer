@@ -15,7 +15,6 @@ import type {
   SettleEnding,
   StoredFindings,
   StoredOverlay,
-  StructureOverlayInput,
   UnitCacheRead,
   UnitCacheWrite,
 } from "../../src/index.js";
@@ -47,7 +46,6 @@ export class FakeFindingsRepository implements FindingsRepository {
   readonly measured = new Map<string, Measured>();
   readonly stored = new Map<string, StoredFindings>();
   readonly storedOverlays = new Map<string, StoredOverlay>();
-  readonly overlays: StructureOverlayInput[] = [];
   readonly saved: SensorFindings[] = [];
   readonly removed: string[] = [];
   readonly commits = new Map<
@@ -123,8 +121,6 @@ export class FakeFindingsRepository implements FindingsRepository {
     return this.measured.get(`${root.value}::${sensor.value}`) ?? null;
   }
 
-  discardAnalysis(): void {}
-
   readAll(): StoredFindings[] {
     return [...this.stored.values()].sort((a, b) =>
       a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
@@ -139,10 +135,6 @@ export class FakeFindingsRepository implements FindingsRepository {
 
   builtInSensor(): PluginName {
     return PluginName.of("structure");
-  }
-
-  readStructure(): SensorFindings | null {
-    return this.existing({ kind: "working-tree" }, "structure");
   }
 
   save(_root: RepositoryRoot, document: SensorFindings): void {
@@ -168,13 +160,6 @@ export class FakeFindingsRepository implements FindingsRepository {
     this.unitCache = cache;
 
     return { problem: null };
-  }
-
-  saveStructureOverlay(
-    _root: RepositoryRoot,
-    input: StructureOverlayInput,
-  ): void {
-    this.overlays.push(input);
   }
 
   documentOfReport(report: ReportedFindings): SensorFindings {

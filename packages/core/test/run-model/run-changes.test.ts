@@ -58,7 +58,6 @@ function run(
           threshold: 0,
         }
       : null,
-    structure: null,
     logPath: null,
   };
 }

@@ -22,9 +22,11 @@ import {
   rowSensors,
 } from "../src/scan-panel-model";
 
-export type StoredLists = { excluded?: string[]; unowned?: string[] };
-
-export type StoredStructure = { unknownFiles?: UnknownFiles };
+export type StoredLists = {
+  excluded?: string[];
+  unowned?: string[];
+  unknownFiles?: UnknownFiles;
+};
 
 export type LoadedPlanData = {
   scans: Repository;
@@ -34,7 +36,6 @@ export type LoadedPlanData = {
   lineKinds: (id: string) => LineKind;
   sensors: SensorRow[];
   documents: Record<string, StoredLists>;
-  structure: StoredStructure | null;
 };
 
 export const NO_PLAN_DATA: LoadedPlanData = {
@@ -45,7 +46,6 @@ export const NO_PLAN_DATA: LoadedPlanData = {
   lineKinds: () => "unknown",
   sensors: [],
   documents: {},
-  structure: null,
 };
 
 export function planReads(data: LoadedPlanData) {
@@ -100,16 +100,11 @@ export function planReads(data: LoadedPlanData) {
             ...(lists.unowned === undefined
               ? {}
               : { unowned: { functions: 0, files: lists.unowned } }),
+            ...(lists.unknownFiles === undefined
+              ? {}
+              : { unknownFiles: lists.unknownFiles }),
           }),
         })),
-      readStructure: () =>
-        data.structure === null
-          ? null
-          : documentOf("structure", data.scans, {
-              ...(data.structure.unknownFiles === undefined
-                ? {}
-                : { unknownFiles: data.structure.unknownFiles }),
-            }),
     },
     tests: {
       current: () =>
@@ -151,10 +146,7 @@ export function planFactsOf(
     given.installed,
     given.registeredSensors,
   ),
-  stored: {
-    documents?: Record<string, StoredLists>;
-    structure?: StoredStructure | null;
-  } = {},
+  stored: { documents?: Record<string, StoredLists> } = {},
 ): LoadedPlanData {
   return {
     scans: given.scans ?? Repository.empty,
@@ -186,6 +178,5 @@ export function planFactsOf(
       ...(suites === undefined ? {} : { suites }),
     })),
     documents: stored.documents ?? {},
-    structure: stored.structure ?? null,
   };
 }

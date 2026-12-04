@@ -94,7 +94,6 @@ function runOf(over: RunOver, plugins?: PluginOver[]): Run {
     remaining: over.remaining ?? null,
     confirmation: null,
     describeHalt: null,
-    structure: null,
     logPath: null,
   };
 }

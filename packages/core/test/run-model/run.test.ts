@@ -57,17 +57,6 @@ describe("run", () => {
     expect(ended.state).toBe("running");
   });
 
-  it("a_structure_report_moves_a_checking_run_to_running", () => {
-    const structured = begun().apply({
-      kind: "structure",
-      state: "done",
-      files: 2,
-    });
-
-    expect(structured.state).toBe("running");
-    expect(structured.apply({ kind: "running" })).toBe(structured);
-  });
-
   it("an_ended_run_refuses_a_report", () => {
     const ended = begun().apply({
       kind: "ended",
@@ -644,15 +633,6 @@ describe("run extract and describe", () => {
         .apply(end)
         .view().confirmation,
     ).toEqual({ ask, answer: "skip" });
-  });
-
-  it("structure_is_a_run_fact", () => {
-    const run = extracting([])
-      .apply({ kind: "structure", state: "running", files: null })
-      .apply({ kind: "structure", state: "done", files: 12 });
-
-    expect(run.view().structure).toEqual({ state: "done", files: 12 });
-    expect(extracting([]).view().structure).toBeNull();
   });
 
   it("logged_sets_once_ignores_null_and_empty_and_is_refused_on_an_ended_run", () => {

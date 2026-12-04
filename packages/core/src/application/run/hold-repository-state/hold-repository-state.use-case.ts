@@ -34,10 +34,6 @@ import {
   PluginOutcomes,
 } from "../../../domain/run/plugin-outcome.value-object.js";
 import {
-  PublishedLimitRules,
-  type PublishedLimits,
-} from "../../../domain/run/published-limits.value-object.js";
-import {
   type ResultAt,
   type ResultEntry,
   ResultSet,
@@ -60,7 +56,11 @@ import {
   StructureRowStates,
 } from "../../../domain/run/structure-row-state.value-object.js";
 import { UnreadableFindings } from "../../../domain/run/unreadable-findings.value-object.js";
-import type { RepositoryState } from "../../../domain/run/working-result.value-object.js";
+import type {
+  PublishedLimits,
+  RepositoryState,
+} from "../../../domain/run/working-result.value-object.js";
+import type { StructureRepository } from "../../../domain/scanning/structure.repository.js";
 import type { SensorCatalog } from "../../../domain/sensing/sensor-catalog.port.js";
 import {
   SensorRowFacts,
@@ -72,11 +72,6 @@ import {
 } from "../../../domain/sensing/staleness.value-object.js";
 import type { Clock } from "../../../domain/shared/clock.port.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
-import type { StructureRepository } from "../../../domain/structure-repository.js";
-import {
-  DEFAULT_STRUCTURE_SETTINGS,
-  type StructureSettings,
-} from "../../../domain/structure-settings.js";
 import type {
   HoldRepositoryState,
   StateListener,
@@ -142,11 +137,7 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
   private descriptions: DescriptionLines = { kind: "unread" };
   private descriptionsKey: string | null = null;
   private installedReads = 0;
-  private limits: PublishedLimits = PublishedLimitRules.of(
-    DEFAULT_STRUCTURE_SETTINGS,
-  ).limits();
-  private structureSettings: StructureSettings | "off" =
-    DEFAULT_STRUCTURE_SETTINGS;
+  private limits: PublishedLimits | null = null;
   private testsDigest: string | null | undefined = undefined;
   private lastGoodTestsDigest: string | null = null;
   private unknownDigestReads = 0;
@@ -269,7 +260,6 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
     this.readInputs();
     this.readPlanInputs();
     this.readDescriptions();
-    this.limits = PublishedLimitRules.of(this.structureSettings).limits();
     this.workOutFreshness();
     this.publish();
   }
@@ -667,13 +657,14 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
       return;
     }
 
-    try {
-      this.structureSettings = this.deps.config.structureSettings(root);
-    } catch {
-      this.structureSettings = DEFAULT_STRUCTURE_SETTINGS;
-    }
-
     this.configHash = configHash;
+    this.limits = null;
+
+    try {
+      this.limits = this.deps.config.publishedLimits(root);
+    } catch {
+      return;
+    }
   }
 
   private readPlanInputs(): void {
@@ -775,8 +766,8 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
   }
 
   private structureOf(): Repository | null {
-    return this.deps.structure.exists(this.root.value)
-      ? this.deps.structure.read(this.root.value)
+    return this.deps.structure.exists(this.root)
+      ? this.deps.structure.read(this.root)
       : null;
   }
 

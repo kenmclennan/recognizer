@@ -16,6 +16,7 @@ import { DuplicationMeasuringService } from "../../src/application/measurement/s
 import { StructureMeasuringService } from "../../src/application/measurement/services/structure-measuring.service.js";
 import type { GrammarRule } from "../../src/domain/measurement/duplication/grammar-rule.port.js";
 import type { Parsers } from "../../src/domain/measurement/duplication/syntax.port.js";
+import { FakeStructureFindings } from "../fakes/fake-structure-findings.js";
 
 const GRAMMARS = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -95,7 +96,7 @@ describe("measureStructure", () => {
       new DuplicationMeasuringService(ports),
     ).measure(inputOf(parsers));
     const run = new RunStructureAnalysisUseCase(
-      ports,
+      { ...ports, findings: new FakeStructureFindings(fakes.findings) },
       new StructureMeasuringService(
         ports,
         new DuplicationMeasuringService(ports),
@@ -149,6 +150,5 @@ describe("measureStructure", () => {
 
     expect(measured.error).toBeNull();
     expect(calls.every((call) => call.endsWith("UnitCache"))).toBe(true);
-    expect(fakes.findings.overlays).toHaveLength(0);
   });
 });

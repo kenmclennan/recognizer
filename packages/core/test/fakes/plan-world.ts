@@ -82,7 +82,9 @@ export class PlanWorld {
 
   describeLines(kinds: Record<string, LineKind>): void {
     const { describer, responsibilities, structure } = this.fakes;
-    const hashes = structure.read(PLAN_REPOSITORY).scannedHashes();
+    const hashes = structure
+      .read(RepositoryRoot.of(PLAN_REPOSITORY))
+      .scannedHashes();
     let held = new Responsibilities();
 
     describer.registered = true;
