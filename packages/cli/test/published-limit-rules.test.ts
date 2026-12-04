@@ -1,10 +1,10 @@
-import { describe, expect, it } from "vitest";
 import {
   DEFAULT_STRUCTURE_SETTINGS,
-  PublishedLimitRules,
   type PublishedLimits,
   type StructureSettings,
-} from "../../src/index.js";
+} from "@recognizer/core";
+import { describe, expect, it } from "vitest";
+import { PublishedLimitRules } from "../src/published-limit-rules.js";
 
 const settings = (
   over: Partial<Omit<StructureSettings, "warnings">> & {

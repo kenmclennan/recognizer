@@ -729,7 +729,7 @@ export class Service {
   }
 
   private structureOf(repository: string): Repository {
-    return this.structure.read(repository);
+    return this.structure.read(RepositoryRoot.of(repository));
   }
 
   private work(args: Record<string, unknown>): unknown {

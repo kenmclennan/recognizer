@@ -1,5 +1,9 @@
 import { join } from "node:path";
-import type { StructureRepository } from "@recognizer/core";
+import type {
+  RepositoryRoot,
+  ScanLanguage,
+  StructureRepository,
+} from "@recognizer/core";
 import { Repository } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import type { Language } from "../../detect.js";
@@ -11,7 +15,9 @@ import { scanFileText } from "./scan-translator.js";
 export class StructureAdapter implements StructureRepository {
   constructor(private readonly io: Io) {}
 
-  exists(root: string): boolean {
+  exists(at: RepositoryRoot): boolean {
+    const root = at.value;
+
     try {
       this.io.readDir(root);
 
@@ -25,7 +31,14 @@ export class StructureAdapter implements StructureRepository {
     }
   }
 
-  save(root: string, language: string, scanned: Repository): void {
+  save(
+    at: RepositoryRoot,
+    scanLanguage: ScanLanguage,
+    scanned: Repository,
+  ): void {
+    const root = at.value;
+    const language = scanLanguage.value;
+
     const [only] = scanned.extractions;
 
     if (scanned.extractions.length !== 1 || only?.language !== language) {
@@ -42,7 +55,10 @@ export class StructureAdapter implements StructureRepository {
     );
   }
 
-  discard(root: string, language: string): boolean {
+  discard(at: RepositoryRoot, scanLanguage: ScanLanguage): boolean {
+    const root = at.value;
+    const language = scanLanguage.value;
+
     const path = cacheFile(root, language as Language);
 
     if (!this.io.exists(path)) {
@@ -54,7 +70,9 @@ export class StructureAdapter implements StructureRepository {
     return true;
   }
 
-  read(root: string): Repository {
+  read(at: RepositoryRoot): Repository {
+    const root = at.value;
+
     let names: string[] = [];
 
     try {

@@ -1,10 +1,4 @@
-import {
-  DEFAULT_STRUCTURE_SETTINGS,
-  type PluginRunView,
-  PublishedLimitRules,
-  type RepositoryState,
-  type RunView,
-} from "@recognizer/core";
+import type { PluginRunView, RepositoryState, RunView } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import {
   acceptRevision,
@@ -76,7 +70,6 @@ function run(
     remaining: null,
     confirmation: null,
     describeHalt: null,
-    structure: null,
     logPath: null,
   };
 }
@@ -100,7 +93,12 @@ function snapshot(
     earlierFailure: null,
     inputsDigest: "d",
     planInputsDigest: "p",
-    limits: PublishedLimitRules.of(DEFAULT_STRUCTURE_SETTINGS).limits(),
+    limits: {
+      longFunction: 20,
+      cells: [
+        { metric: "complexity", direction: "above", value: 10, tone: "amber" },
+      ],
+    },
     rows: {},
     unreadable: {},
     outcomes: {},
@@ -489,7 +487,6 @@ describe("the run card reads the snapshot's last finished run", () => {
         remaining: null,
         confirmation: null,
         describeHalt: null,
-        structure: null,
         logPath: null,
       },
     });

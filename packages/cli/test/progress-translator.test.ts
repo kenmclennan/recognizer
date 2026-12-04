@@ -373,20 +373,6 @@ describe("progress translator run facts", () => {
     ).toEqual(UNREADABLE);
   });
 
-  it("structure_run_and_done_are_reported", () => {
-    expect(report({ event: "structure", state: "run" })).toEqual({
-      kind: "structure",
-      state: "running",
-      files: null,
-    });
-    expect(report({ event: "structure", state: "done", files: 9 })).toEqual({
-      kind: "structure",
-      state: "done",
-      files: 9,
-    });
-    expect(report({ event: "structure", state: "bogus" })).toEqual(UNREADABLE);
-  });
-
   it("summary_reports_the_log_with_and_without_one", () => {
     expect(report({ event: "summary", exit: 0, log: "run-1" })).toEqual({
       kind: "logged",

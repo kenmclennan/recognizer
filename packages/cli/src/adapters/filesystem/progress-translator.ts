@@ -234,20 +234,6 @@ function stoppedReport(value: Record<string, unknown>): RunReport {
     : UNREADABLE;
 }
 
-function structureReport(value: Record<string, unknown>): RunReport {
-  if (value.state === "run") {
-    return { kind: "structure", state: "running", files: null };
-  }
-
-  return value.state === "done" || value.state === "failed"
-    ? {
-        kind: "structure",
-        state: value.state,
-        files: isCount(value.files) ? value.files : null,
-      }
-    : UNREADABLE;
-}
-
 function runFactReport(
   event: string,
   value: Record<string, unknown>,
@@ -263,8 +249,6 @@ function runFactReport(
         : UNREADABLE;
     case "stopped":
       return stoppedReport(value);
-    case "structure":
-      return structureReport(value);
     case "summary":
       return {
         kind: "logged",

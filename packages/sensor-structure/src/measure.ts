@@ -7,7 +7,7 @@ import {
   type UnmeasuredPart,
 } from "@recognizer/core";
 import {
-  duplicatedLines,
+  DuplicatedLines,
   loadStructureInputs,
 } from "recognizer/sensor-library";
 import type { StructureMeasuringService } from "./application/measurement/services/structure-measuring.service.js";
@@ -78,11 +78,11 @@ export class StructureSensor {
       duplication:
         measured.duplicationWarnings === null
           ? null
-          : duplicatedLines(
+          : new DuplicatedLines(
               measured.duplicationWarnings.map((warning) =>
                 warning.toFinding(),
               ),
-            ),
+            ).byModule(),
       modules: measured.sensed.metrics,
       folders: measured.sensed.folder_metrics,
     });

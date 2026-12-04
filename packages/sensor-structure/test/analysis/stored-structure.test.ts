@@ -1,11 +1,11 @@
 import {
   DEFAULT_STRUCTURE_SETTINGS,
   type SensorFindings,
-  STRUCTURE_SENSOR_VERSION,
   type StructureSettings,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { StoredStructure } from "../../src/domain/measurement/structure/stored-structure.value-object.js";
+import { STRUCTURE_SENSOR_VERSION } from "../../src/domain/measurement/structure/structure-sensing.value-object.js";
 
 const SETTINGS: StructureSettings = DEFAULT_STRUCTURE_SETTINGS;
 

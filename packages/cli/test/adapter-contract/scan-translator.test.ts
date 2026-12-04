@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { Repository } from "@recognizer/core";
+import { Repository, RepositoryRoot, ScanLanguage } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import {
   readRepository,
@@ -228,11 +228,11 @@ describe("scan translator", () => {
     const { io, files } = fakeIo();
     const structure = new StructureAdapter(io);
 
-    structure.save(ROOT, "python", called);
+    structure.save(RepositoryRoot.of(ROOT), ScanLanguage.of("python"), called);
 
     expect(files.has(`${ROOT}/.recognizer/cache/scan.python.json`)).toBe(true);
 
-    const back = structure.read(ROOT);
+    const back = structure.read(RepositoryRoot.of(ROOT));
 
     expect(back.files.length).toBe(2);
     expect(back.calls).toEqual(called.calls);
@@ -250,11 +250,15 @@ describe("scan translator", () => {
       readRepository([{ language: "kotlin", document: documentOf(["B.kt"]) }]),
     ]);
 
-    expect(() => structure.save(ROOT, "kotlin", python)).toThrow(
-      "cannot save kotlin: the repository holds python",
-    );
-    expect(() => structure.save(ROOT, "python", both)).toThrow(
-      "cannot save python: the repository holds python, kotlin",
-    );
+    expect(() =>
+      structure.save(
+        RepositoryRoot.of(ROOT),
+        ScanLanguage.of("kotlin"),
+        python,
+      ),
+    ).toThrow("cannot save kotlin: the repository holds python");
+    expect(() =>
+      structure.save(RepositoryRoot.of(ROOT), ScanLanguage.of("python"), both),
+    ).toThrow("cannot save python: the repository holds python, kotlin");
   });
 });

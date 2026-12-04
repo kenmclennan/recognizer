@@ -4,16 +4,20 @@ import {
   ConfigDocument,
   ConfigFile,
   type ConfigRepository,
-  DEFAULT_STRUCTURE_SETTINGS,
+  type PublishedLimits,
   type RepositoryRoot,
-  type StructureSettings,
   type TestSuite,
 } from "../../src/index.js";
 import type { FakeSensors } from "./fake-sensors.js";
 
 export class FakeConfigRepository implements ConfigRepository {
   present = true;
-  settings: StructureSettings | "off" = DEFAULT_STRUCTURE_SETTINGS;
+  limits: PublishedLimits = {
+    longFunction: 20,
+    cells: [
+      { metric: "complexity", direction: "above", value: 10, tone: "amber" },
+    ],
+  };
   sensorSettingsByName: Record<string, Record<string, unknown>> = {};
   failSensorConfig: string | null = null;
   failSettings = false;
@@ -106,11 +110,11 @@ export class FakeConfigRepository implements ConfigRepository {
     return false;
   }
 
-  structureSettings(): StructureSettings | "off" {
+  publishedLimits(): PublishedLimits {
     if (this.failSettings) {
       throw new Error("the config cannot be parsed");
     }
 
-    return this.settings;
+    return this.limits;
   }
 }

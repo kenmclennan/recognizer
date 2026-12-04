@@ -3,11 +3,11 @@ import {
   DEFAULT_DUPLICATION_SETTINGS,
   DEFAULT_STRUCTURE_SETTINGS,
   Finding,
-  MeasuredMetrics,
   type StructureSettings,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { FindingsCarry } from "../src/domain/measurement/duplication/findings-carry.value-object.js";
+import { MeasuredMetrics } from "../src/domain/measurement/duplication/measured-metrics.value-object.js";
 
 const SETTINGS: StructureSettings = DEFAULT_STRUCTURE_SETTINGS;
 

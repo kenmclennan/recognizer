@@ -9,12 +9,6 @@ export class RequestedSensors {
   from<S extends { readonly name: string }>(registered: readonly S[]): S[] {
     const requested = this.requested;
 
-    if (requested !== "all" && requested.includes("duplication")) {
-      throw new InvalidRequest([
-        "duplication is not a sensor: the structure sensor checks it, set under sensors.structure.duplication",
-      ]);
-    }
-
     if (registered.length === 0) {
       throw new InvalidRequest([NO_SENSORS_REGISTERED]);
     }

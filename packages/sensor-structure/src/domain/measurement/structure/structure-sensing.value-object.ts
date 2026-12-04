@@ -11,7 +11,6 @@ import {
   MeasuredFiles,
   PolicyCheck,
   principleOf,
-  STRUCTURE_SENSOR_VERSION,
   type StructureSettings,
   UnknownLanguageFiles,
   ViolationId,
@@ -29,6 +28,8 @@ import { OrphanFindings } from "./orphan-findings.value-object.js";
 import { PrivateImportFindings } from "./private-import-findings.value-object.js";
 import { UnusedExportFindings } from "./unused-export-findings.value-object.js";
 import { ViolationPrinciple } from "./violation-principle.value-object.js";
+
+export const STRUCTURE_SENSOR_VERSION = "23";
 
 export interface MeasuredWarnings {
   readonly duplication: readonly Warning[] | null;

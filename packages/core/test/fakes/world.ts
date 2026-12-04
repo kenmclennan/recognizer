@@ -11,7 +11,7 @@ import type {
   SensorRow,
   SensorSelection,
 } from "../../src/index.js";
-import { RepositoryRoot } from "../../src/index.js";
+import { RepositoryRoot, ScanLanguage } from "../../src/index.js";
 import { createFakes, type Fakes, scanOver } from "./container.js";
 import { PlanWorld } from "./plan-world.js";
 import { repositoryOf } from "./repository-of.js";
@@ -58,8 +58,8 @@ export class ScanWorld {
 
   cacheLanguage(language: string, commit: string): void {
     this.fakes.structure.save(
-      REPOSITORY,
-      language,
+      RepositoryRoot.of(REPOSITORY),
+      ScanLanguage.of(language),
       repositoryOf({ f0: "", f1: "", f2: "" }, [], language),
     );
     this.fakes.scanners.cachedAt.set(language, commit);

@@ -672,7 +672,6 @@ packages/cli/src/adapters/filesystem/config-files.ts: policyFile
 packages/cli/src/adapters/filesystem/config-files.ts: readConfig
 packages/cli/src/adapters/filesystem/diagnosis-translator.ts: diagnosisDocumentOf
 packages/cli/src/adapters/filesystem/diagnosis-translator.ts: diagnosisOf
-packages/cli/src/adapters/filesystem/findings-adapter.ts: structureOverlayFile
 packages/cli/src/adapters/filesystem/findings-adapter.ts: unitCachePath
 packages/cli/src/adapters/filesystem/findings-files.ts: base
 packages/cli/src/adapters/filesystem/findings-files.ts: commitsFolder
@@ -725,7 +724,6 @@ packages/cli/src/adapters/filesystem/progress-translator.ts: progressOf
 packages/cli/src/adapters/filesystem/progress-translator.ts: reportOfLine
 packages/cli/src/adapters/filesystem/progress-translator.ts: runFactReport
 packages/cli/src/adapters/filesystem/progress-translator.ts: stoppedReport
-packages/cli/src/adapters/filesystem/progress-translator.ts: structureReport
 packages/cli/src/adapters/filesystem/repository-files-adapter.ts: compareText
 packages/cli/src/adapters/filesystem/repository-files-adapter.ts: warningOf
 packages/cli/src/adapters/filesystem/repository-text.ts: readRepositoryText
@@ -1138,9 +1136,6 @@ packages/cli/src/stop-scope.ts: exited
 packages/cli/src/stop-scope.ts: gone
 packages/cli/src/stop-scope.ts: signalPid
 packages/cli/src/stop-scope.ts: wasStopped
-packages/cli/src/structure-overlay.ts: buildStructureOverlay
-packages/cli/src/structure-overlay.ts: duplicatedLines
-packages/cli/src/structure-overlay.ts: moduleOfKey
 packages/cli/src/structure-sensor.ts: resolveStructureSettings
 packages/cli/src/views-command.ts: checkLines
 packages/cli/src/views-command.ts: context
@@ -1222,7 +1217,6 @@ packages/core/src/domain/principles.ts: principleName
 packages/core/src/domain/principles.ts: principleOf
 packages/core/src/domain/sealed-hierarchy.ts: sealedGroups
 packages/core/src/domain/strong-components.ts: strongComponents
-packages/core/src/domain/structure-settings.ts: describeSettings
 # Permanent exclusions
 # violation prefix|reason
 packages/cli/src/serve/front-worker.ts:|a worker thread's entry point in the service

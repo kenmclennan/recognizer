@@ -98,13 +98,11 @@ describe("recognizer scan --sense refusals", () => {
     expect(err).not.toContain("installed sensors:");
   });
 
-  it("refuses duplication as part of structural analysis", async () => {
+  it("refuses duplication as an unknown sensor", async () => {
     const { code, err } = await scan(REGISTERED, {}, "--sense", "duplication");
 
     expect(code).toBe(2);
-    expect(err).toContain(
-      "duplication is not a sensor: the structure sensor checks it, set under sensors.structure.duplication\n",
-    );
+    expect(err).toContain("no such sensor: duplication\n");
   });
 
   it("refuses all when no sensor is registered", async () => {

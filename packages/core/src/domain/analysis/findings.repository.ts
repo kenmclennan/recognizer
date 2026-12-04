@@ -1,4 +1,3 @@
-import type { Repository } from "../repository.js";
 import type { Measured } from "../run/scan-plan.value-object.js";
 import type { SensorFindings } from "../sensing/recorded-run.value-object.js";
 import type { AccumulatedDocument } from "../sensing/result-accumulator.entity.js";
@@ -7,7 +6,6 @@ import type { PluginName } from "../shared/plugin-name.value-object.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
 import type { RunScope } from "../shared/run-scope.value-object.js";
 import type { DocumentCommit } from "./document-commit.value-object.js";
-import type { Finding } from "./finding.entity.js";
 import type { FindingsFile } from "./findings-file.value-object.js";
 import type {
   AccumulatedOverlay,
@@ -23,15 +21,6 @@ export type StoredOverlay =
   | { name: string; status: "read"; overlay: Overlay }
   | { name: string; status: "invalid"; reason: string }
   | { name: string; status: "refused"; reason: string };
-
-export interface StructureOverlayInput {
-  readonly commit: string;
-  readonly modified: boolean;
-  readonly repository: Repository;
-  readonly complexity: Record<string, number> | null;
-  readonly functionLength: Record<string, number>;
-  readonly duplication: Finding[] | null;
-}
 
 export interface UnitCacheRead {
   readonly cache: UnitCache;
@@ -73,20 +62,14 @@ export interface FindingsRepository {
   ): FindingsFile;
   readDocument(root: RepositoryRoot, sensor: PluginName): SensorFindings;
   measuredOf(root: RepositoryRoot, sensor: PluginName): Measured | null;
-  discardAnalysis(root: RepositoryRoot, off: boolean): void;
   readAll(root: RepositoryRoot): StoredFindings[];
   readOverlays(root: RepositoryRoot): StoredOverlay[];
-  readStructure(root: RepositoryRoot): SensorFindings | null;
   builtInSensor(): PluginName;
   modifiedMs(root: RepositoryRoot, sensor: PluginName): number | null;
   save(root: RepositoryRoot, document: SensorFindings): void;
   remove(root: RepositoryRoot, sensor: PluginName): void;
   readUnitCache(root: RepositoryRoot): UnitCacheRead;
   writeUnitCache(root: RepositoryRoot, cache: UnitCache): UnitCacheWrite;
-  saveStructureOverlay(
-    root: RepositoryRoot,
-    input: StructureOverlayInput,
-  ): void;
   documentOfReport(report: ReportedFindings): SensorFindings;
   documentOfAccumulated(
     document: AccumulatedDocument,

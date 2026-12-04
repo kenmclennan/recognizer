@@ -1,3 +1,5 @@
+import type { DocumentCommit } from "../analysis/document-commit.value-object.js";
+
 export type MissedReason = "excluded" | "unowned" | "unknown";
 
 export interface MissedModules {
@@ -7,24 +9,24 @@ export interface MissedModules {
   readonly languages?: readonly string[];
 }
 
-export interface MissedStructure {
-  readonly document: {
-    commit: string;
-    modified: boolean;
-    unknownFiles?: {
-      languages: readonly string[];
-      files: readonly string[];
-    };
-  } | null;
-  readonly commit: string | null;
+export interface MissedScan {
+  readonly commit: DocumentCommit | null;
   readonly modified: boolean;
   readonly languageOf: ReadonlyMap<string, string>;
+}
+
+export interface MissedUnknownFiles {
+  readonly commit: DocumentCommit;
+  readonly modified: boolean;
+  readonly languages: readonly string[];
+  readonly files: readonly string[];
 }
 
 export interface MissedSensor {
   readonly name: string;
   readonly excluded?: readonly string[];
   readonly unowned?: readonly string[];
+  readonly unknown?: MissedUnknownFiles;
 }
 
 export interface MissedInput {
@@ -33,25 +35,25 @@ export interface MissedInput {
   readonly gaps: Readonly<Record<string, string[]>>;
   readonly never: readonly string[];
   readonly changed: readonly string[];
-  readonly structure: MissedStructure;
+  readonly scan: MissedScan;
   readonly sensors: readonly MissedSensor[];
 }
 
 export class MissedModulesSearch {
   constructor(private readonly input: MissedInput) {}
 
-  private unknownEntry(): MissedModules[] {
-    const { scope, scanned, changed, structure } = this.input;
-    const { document } = structure;
-    const unknown = document?.unknownFiles;
+  private unknownEntry(sensor: MissedSensor): MissedModules[] {
+    const { scope, scanned, changed, scan } = this.input;
+    const { unknown } = sensor;
 
-    if (document === null || unknown === undefined) {
+    if (unknown === undefined) {
       return [];
     }
 
     if (
-      document.commit !== structure.commit ||
-      document.modified !== structure.modified
+      scan.commit === null ||
+      !unknown.commit.equals(scan.commit) ||
+      unknown.modified !== scan.modified
     ) {
       return [];
     }
@@ -66,11 +68,11 @@ export class MissedModulesSearch {
       return [];
     }
 
-    const languages = new Set(named.map((id) => structure.languageOf.get(id)));
+    const languages = new Set(named.map((id) => scan.languageOf.get(id)));
 
     return [
       {
-        sensor: "structure",
+        sensor: sensor.name,
         reason: "unknown",
         modules: named,
         languages: unknown.languages.filter((language) =>
@@ -83,7 +85,7 @@ export class MissedModulesSearch {
   found(): MissedModules[] {
     const { input } = this;
     const { scope, scanned, gaps, never } = input;
-    const found = this.unknownEntry();
+    const found = input.sensors.flatMap((sensor) => this.unknownEntry(sensor));
     const skipped = new Set(never);
 
     for (const sensor of input.sensors) {

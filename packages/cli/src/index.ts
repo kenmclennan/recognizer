@@ -59,7 +59,6 @@ export {
   MarkedChanges,
   type MarkedFile,
   type Measured,
-  MeasuredMetrics,
   MeasureKey,
   type MemberFile,
   type MemberMarkKind,
@@ -229,5 +228,6 @@ export {
 export type ApplyEvent = CoreApplyEvent<DoctorReport>;
 export const buildChanges = (survey: Survey, choices: SetupChoices) =>
   SetupChanges.of(survey).build(choices);
+export { PublishedLimitRules } from "./published-limit-rules.js";
 export { SETUP_SKILL } from "./skills.js";
 export { resolveStructureSettings } from "./structure-sensor.js";

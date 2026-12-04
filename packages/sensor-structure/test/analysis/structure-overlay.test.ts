@@ -15,6 +15,7 @@ import { GrammarCatalogue } from "../../src/domain/measurement/duplication/gramm
 import type { GrammarRule } from "../../src/domain/measurement/duplication/grammar-rule.port.js";
 import { SourceFileName } from "../../src/domain/measurement/duplication/source-file-name.value-object.js";
 import type { Parsers } from "../../src/domain/measurement/duplication/syntax.port.js";
+import { FakeStructureFindings } from "../fakes/fake-structure-findings.js";
 import {
   allParsers,
   GRAMMAR_RULES,
@@ -69,8 +70,9 @@ function sense(
   members: Record<string, Member[]> = {},
 ) {
   const { fakes, scans, say } = measuredSources(files, members);
+  const structureFindings = new FakeStructureFindings(fakes.findings);
   const run = new RunStructureAnalysisUseCase(
-    fakes,
+    { ...fakes, findings: structureFindings },
     new StructureMeasuringService(
       fakes,
       new DuplicationMeasuringService(fakes),
@@ -89,7 +91,7 @@ function sense(
     rules: GRAMMAR_RULES,
     sensor: PluginName.of("structure"),
   });
-  const [written] = fakes.findings.overlays;
+  const [written] = structureFindings.overlays;
   const overlay =
     written === undefined
       ? null

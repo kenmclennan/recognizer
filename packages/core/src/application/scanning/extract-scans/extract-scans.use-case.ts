@@ -3,6 +3,7 @@ import { ScannerClaims } from "../../../domain/plugins/scanner-claims.value-obje
 import type { CachedScan } from "../../../domain/scanning/cached-scan.value-object.js";
 import { ExtractedScans } from "../../../domain/scanning/extracted-scans.value-object.js";
 import { ExtractionRule } from "../../../domain/scanning/extraction-rule.specification.js";
+import { ScanLanguage } from "../../../domain/scanning/scan-language.value-object.js";
 import { ScannerProtocol } from "../../../domain/scanning/scanner-protocol.value-object.js";
 import { ScannerRefusal } from "../../../domain/scanning/scanner-refusal.value-object.js";
 import type {
@@ -12,7 +13,7 @@ import type {
   ExtractScansInput,
   ScannerQueries,
 } from "../../../domain/scanning/scanners.port.js";
-import type { StructureRepository } from "../../../domain/structure-repository.js";
+import type { StructureRepository } from "../../../domain/scanning/structure.repository.js";
 import type { ExtractScans } from "./extract-scans.port.js";
 
 export interface ExtractionPorts {
@@ -89,7 +90,7 @@ export class ExtractScansUseCase implements ExtractScans {
 
       const file = scanners.scanFile(root, language);
 
-      if (structure.discard(root.value, language)) {
+      if (structure.discard(root, ScanLanguage.of(language))) {
         recorder.removed(file);
         sink.say(
           "stderr",
@@ -154,7 +155,7 @@ export class ExtractScansUseCase implements ExtractScans {
       }
 
       if (scanned.ok) {
-        structure.save(root.value, language, scanned.repository);
+        structure.save(root, ScanLanguage.of(language), scanned.repository);
         recorder.entry(
           extract,
           scanned.entry,

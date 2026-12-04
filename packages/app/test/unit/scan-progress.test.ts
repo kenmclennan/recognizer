@@ -288,9 +288,7 @@ describe("progressOfRun", () => {
 
   it("is not extract pending once anything began", () => {
     expect(of([]).extract).toBe("pending");
-    expect(
-      of([{ kind: "structure", state: "running", files: null }]).extract,
-    ).toBe("current");
+    expect(of([logged]).extract).toBe("current");
   });
 });
 

@@ -6,7 +6,7 @@ import { makeTempDir } from "../../../../tools/scripts/temp-dirs.mjs";
 import { parsePolicy } from "../../src/adapters/filesystem/policy-translator.js";
 import { readRepository } from "../../src/adapters/filesystem/scan-translator.js";
 import {
-  duplicatedLines,
+  DuplicatedLines,
   loadStructureInputs,
 } from "../../src/sensor-library.js";
 import { FIXTURE } from "../helpers.js";
@@ -53,8 +53,8 @@ describe("loadStructureInputs", () => {
   });
 });
 
-describe("duplicatedLines", () => {
-  it("exports duplicatedLines", () => {
+describe("DuplicatedLines", () => {
+  it("exports DuplicatedLines", () => {
     const findings = new StructureFindingFactory();
     const finding = (id: string, lines: [number, number][]) =>
       findings
@@ -70,13 +70,13 @@ describe("duplicatedLines", () => {
         .toFinding();
 
     expect(
-      duplicatedLines([
+      new DuplicatedLines([
         finding("one", [
           [1, 5],
           [10, 12],
         ]),
         finding("two", [[4, 8]]),
-      ]),
+      ]).byModule(),
     ).toEqual({ "a.ts": 11 });
   });
 });

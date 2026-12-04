@@ -1,13 +1,9 @@
-import type {
-  Digest,
-  FindingsRepository,
-  PublishedLanguages,
-  SourceFiles,
-} from "@recognizer/core";
+import type { Digest, PublishedLanguages, SourceFiles } from "@recognizer/core";
 import { LanguageBehaviour } from "@recognizer/core";
 import { FindingsCarry } from "../../../domain/measurement/duplication/findings-carry.value-object.js";
 import { ScannedCommit } from "../../../domain/measurement/scanned-commit.value-object.js";
 import { LongFunctionFindings } from "../../../domain/measurement/structure/long-function-findings.value-object.js";
+import type { StructureFindingsRepository } from "../../../domain/measurement/structure/structure-findings.repository.js";
 import {
   type StructureResult,
   StructureSensing,
@@ -23,7 +19,7 @@ import type {
 } from "./run-structure-analysis.port.js";
 
 export interface StructureAnalysisPorts {
-  readonly findings: FindingsRepository;
+  readonly findings: StructureFindingsRepository;
   readonly source: SourceFiles;
   readonly digest: Digest;
   readonly languages: PublishedLanguages;

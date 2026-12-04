@@ -139,8 +139,6 @@ describe("active run adapter", () => {
           outcome: "failed",
           reason: "no cargo",
         }),
-        line({ event: "structure", state: "run" }),
-        line({ event: "structure", state: "done", files: 3 }),
         line(ask),
         line({ event: "answered", phase: "describe", describe: true }),
         line({ event: "phase", phase: "describe", total: 3 }),
@@ -210,7 +208,6 @@ describe("active run adapter", () => {
       failed: 1,
       firstFailure: { item: "b.py", reason: "timed out" },
     });
-    expect(view.structure).toEqual({ state: "done", files: 3 });
     expect(view.logPath).toBe(".recognizer/cache/log/run-1.json");
     expect(view.confirmation).toEqual({
       ask: { modules: 3, model: "haiku", inputTokens: 1200, costUsd: 0.4 },

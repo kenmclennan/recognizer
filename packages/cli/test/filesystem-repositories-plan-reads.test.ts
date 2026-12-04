@@ -90,7 +90,7 @@ describe("the filesystem repositories plan reads", () => {
     const { io } = seeded();
     const structure = new StructureAdapter(io);
     const findings = new FindingsAdapter(io);
-    const cached = structure.read(ROOT);
+    const cached = structure.read(RepositoryRoot.of(ROOT));
 
     expect(
       cached.extractions.map((extraction) =>
@@ -99,7 +99,7 @@ describe("the filesystem repositories plan reads", () => {
           .map(({ path }) => path),
       ),
     ).toEqual([["B.kt"], ["m0.py", "m1.py"]]);
-    expect(structure.read("/nowhere").files).toEqual([]);
+    expect(structure.read(RepositoryRoot.of("/nowhere")).files).toEqual([]);
     expect(
       findings.measuredOf(RepositoryRoot.of(ROOT), PluginName.of("crap")),
     ).toEqual({

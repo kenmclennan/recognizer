@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   FindDescribeGapUseCase,
   ReadDescriptionLinesUseCase,
+  RepositoryRoot,
+  ScanLanguage,
 } from "../../src/index.js";
 import { createFakes } from "../fakes/container.js";
 import { AT, DescribingWorld, ROOT } from "./describing-world.js";
@@ -11,7 +13,11 @@ function setup() {
   const { structure, config } = createFakes();
   const ids = ["a.py", "b.py", "c.py"];
 
-  structure.save(ROOT, "python", world.repository(...ids));
+  structure.save(
+    RepositoryRoot.of(ROOT),
+    ScanLanguage.of("python"),
+    world.repository(...ids),
+  );
 
   const ports = {
     structure,

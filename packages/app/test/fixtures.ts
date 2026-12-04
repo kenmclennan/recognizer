@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import {
   DEFAULT_STRUCTURE_SETTINGS,
   type DescriptionLines,
+  DocumentCommit,
   Finding,
   FindSensorGapsUseCase,
   KindPattern,
@@ -12,7 +13,6 @@ import {
   MeasuredFiles,
   MissedModulesSearch,
   NoLiveRows,
-  PublishedLimitRules,
   type PublishedLimits,
   Repository,
   type SensorFindings,
@@ -29,6 +29,7 @@ import {
   type PlanRow,
   PlanScanUseCase,
   PluginOrder,
+  PublishedLimitRules,
   parseConfig,
   parseKeySchema,
   resolveStructureSettings,
@@ -235,6 +236,7 @@ export function planSync(
         : null,
     findMissedModules: (_root, rows, found) => {
       const { extractions } = scans;
+      const scanned = extractions[0]?.commit ?? null;
       const registered = new Set(
         rows.filter(({ registered }) => registered).map(({ name }) => name),
       );
@@ -245,20 +247,8 @@ export function planSync(
         gaps: found.gaps,
         never: found.never,
         changed: found.changed,
-        structure: {
-          document:
-            facts.structure === null
-              ? null
-              : {
-                  commit: (extractions[0]?.commit ?? null) as string,
-                  modified: extractions.some(
-                    (extraction) => extraction.modified !== false,
-                  ),
-                  ...(facts.structure.unknownFiles === undefined
-                    ? {}
-                    : { unknownFiles: facts.structure.unknownFiles }),
-                },
-          commit: extractions[0]?.commit ?? null,
+        scan: {
+          commit: scanned === null ? null : DocumentCommit.of(scanned),
           modified: extractions.some(
             (extraction) => extraction.modified !== false,
           ),
@@ -268,9 +258,33 @@ export function planSync(
         },
         sensors: rows
           .filter(({ name }) => registered.has(name))
-          .flatMap(({ name }) =>
-            name in facts.documents ? [{ name, ...facts.documents[name] }] : [],
-          ),
+          .flatMap(({ name }) => {
+            const stored = facts.documents[name];
+
+            if (stored === undefined) {
+              return [];
+            }
+
+            const { unknownFiles, ...lists } = stored;
+
+            return [
+              {
+                name,
+                ...lists,
+                ...(unknownFiles === undefined
+                  ? {}
+                  : {
+                      unknown: {
+                        commit: DocumentCommit.of(scanned as string),
+                        modified: extractions.some(
+                          (extraction) => extraction.modified !== false,
+                        ),
+                        ...unknownFiles,
+                      },
+                    }),
+              },
+            ];
+          }),
       }).found();
     },
     liveRowFacts: () => new NoLiveRows().facts(),

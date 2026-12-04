@@ -22,6 +22,7 @@ import type {
   ScannerDiscovery,
   ScannerSetup,
 } from "../../../domain/scanning/scanners.port.js";
+import type { StructureRepository } from "../../../domain/scanning/structure.repository.js";
 import type { CheckLanguages } from "../../../domain/sensing/check-languages.value-object.js";
 import type { Gap } from "../../../domain/sensing/gap.value-object.js";
 import type { SensorPlan } from "../../../domain/sensing/sensor-planner.domain-service.js";
@@ -39,7 +40,6 @@ import type { Git } from "../../../domain/shared/git.port.js";
 import type { ProcessControl } from "../../../domain/shared/process.port.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 import type { ScanLock } from "../../../domain/shared/scan-lock.port.js";
-import type { StructureRepository } from "../../../domain/structure-repository.js";
 import type { FlowContextService } from "../services/flow-context.service.js";
 import type { RunRecorderService } from "../services/run-recorder.service.js";
 

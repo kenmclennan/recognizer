@@ -2,10 +2,10 @@ import {
   ConfigDocument,
   ConfigFile,
   type ConfigRepository,
+  type PublishedLimits,
   type RegisteredScanners,
   type RepositoryRoot,
   type SetupDocument,
-  type StructureSettings,
 } from "@recognizer/core";
 import { parse } from "yaml";
 import type { Io } from "../../cli.js";
@@ -15,6 +15,7 @@ import {
   parseConfig,
 } from "../../config-parse.js";
 import { InputError } from "../../errors.js";
+import { PublishedLimitRules } from "../../published-limit-rules.js";
 import { resolveStructureSettings } from "../../structure-sensor.js";
 import { configFile, readConfig } from "./config-files.js";
 import { readRepositoryText, saveRepositoryText } from "./repository-text.js";
@@ -51,10 +52,10 @@ export class ConfigAdapter implements ConfigRepository {
     return ConfigReads.of(this.read).readsSensors();
   }
 
-  structureSettings(root: RepositoryRoot): StructureSettings | "off" {
-    return resolveStructureSettings(
-      readConfig(this.io, root.value, ["sensors"]),
-    );
+  publishedLimits(root: RepositoryRoot): PublishedLimits {
+    return PublishedLimitRules.of(
+      resolveStructureSettings(readConfig(this.io, root.value, ["sensors"])),
+    ).limits();
   }
 
   sensorConfig(root: RepositoryRoot): ConfigDocument | null {

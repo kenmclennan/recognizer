@@ -1,15 +1,8 @@
-import { LONG_FUNCTION } from "../function-length.js";
-import type { StructureSettings } from "../structure-settings.js";
-
-export interface PublishedLimits {
-  readonly longFunction: number;
-  readonly cells: readonly {
-    metric: string;
-    direction: "above" | "below";
-    value: number | null;
-    tone: "amber" | "red";
-  }[];
-}
+import {
+  LONG_FUNCTION,
+  type PublishedLimits,
+  type StructureSettings,
+} from "@recognizer/core";
 
 export class PublishedLimitRules {
   private constructor(private readonly structure: StructureSettings | "off") {}

@@ -30,7 +30,6 @@ packages/cli/src/adapters/filesystem/scan-translator.ts|module|kind value or cod
 packages/cli/src/adapters/plugins/scope-staging-adapter.ts|modules|key, count unit or socket target named by a contract, not wording
 packages/cli/src/serve/service.ts|modules|key, count unit or socket target named by a contract, not wording
 packages/cli/src/serve/start-request.ts|modules|key, count unit or socket target named by a contract, not wording
-packages/cli/src/structure-overlay.ts|module|kind value or code-level key of a scan, selection or record: a contract, not wording
 packages/cli/src/views-command.ts|module|kind value or code-level key of a scan, selection or record: a contract, not wording
 docs/glossary.md|| File | One box: a source file, identified by its repository-relative path. The JSON keys and schema names `modules` and `module`, and code identifiers, keep the word module. ||the glossary sentence that names the contract keeping the word module
 packages/cli/src/window-commands.ts|module|kind value of a window selection: a contract, not wording

@@ -3,8 +3,8 @@ import type { Describer } from "../../../domain/describing/describer.port.js";
 import type { ResponsibilitiesRepository } from "../../../domain/describing/responsibilities.repository.js";
 import { InvalidRequest } from "../../../domain/invalid-request.js";
 import type { DescriptionLines } from "../../../domain/run/description-lines.value-object.js";
+import type { StructureRepository } from "../../../domain/scanning/structure.repository.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
-import type { StructureRepository } from "../../../domain/structure-repository.js";
 import type { ReadDescriptionLines } from "./read-description-lines.port.js";
 
 export class ReadDescriptionLinesUseCase implements ReadDescriptionLines {
@@ -30,7 +30,7 @@ export class ReadDescriptionLinesUseCase implements ReadDescriptionLines {
       }
 
       const stamped = this.ports.responsibilities.readWithTime(root);
-      const structure = this.ports.structure.read(root.value);
+      const structure = this.ports.structure.read(root);
       const standing = stamped.responsibilities.standing(
         structure.files.map(({ path }) => path),
         structure.scannedHashes(),

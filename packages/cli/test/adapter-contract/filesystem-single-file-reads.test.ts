@@ -105,10 +105,14 @@ describe("Structure adapter on the scan cache folder", () => {
   it("answers an absent cache folder as an empty repository", () => {
     const root = makeTempDir("structure-absent-");
 
-    expect(new StructureAdapter(nodeIo()).read(root)).toBe(Repository.empty);
-    expect(new StructureAdapter(nodeIo()).exists(join(root, "gone"))).toBe(
-      false,
+    expect(new StructureAdapter(nodeIo()).read(RepositoryRoot.of(root))).toBe(
+      Repository.empty,
     );
+    expect(
+      new StructureAdapter(nodeIo()).exists(
+        RepositoryRoot.of(join(root, "gone")),
+      ),
+    ).toBe(false);
   });
 
   it.skipIf(asRoot)(
@@ -120,7 +124,9 @@ describe("Structure adapter on the scan cache folder", () => {
       );
 
       expect(() =>
-        folder.locked(() => new StructureAdapter(nodeIo()).read(folder.root)),
+        folder.locked(() =>
+          new StructureAdapter(nodeIo()).read(RepositoryRoot.of(folder.root)),
+        ),
       ).toThrow(/EACCES/);
     },
   );

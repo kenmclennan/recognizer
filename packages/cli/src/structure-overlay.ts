@@ -1,97 +1,29 @@
-import type { Finding, Repository } from "@recognizer/core";
-import type { MetricDeclaration, Overlay } from "./overlays.js";
+import type { Finding } from "@recognizer/core";
 
-export const STRUCTURE_OVERLAY_METRICS: MetricDeclaration[] = [
-  { name: "complexity", type: "count", granularity: "member", bad: "high" },
-  {
-    name: "function_length",
-    type: "count",
-    granularity: "member",
-    bad: "high",
-  },
-  { name: "duplication", type: "count", granularity: "module", bad: "high" },
-];
+export class DuplicatedLines {
+  constructor(private readonly findings: readonly Finding[]) {}
 
-export interface StructureMeasures {
-  commit: string;
-  modified: boolean;
-  version: string;
-  repository: Repository;
-  complexity: Record<string, number> | null;
-  functionLength: Record<string, number>;
-  duplication: Finding[] | null;
-}
+  byModule(): Record<string, number> {
+    const lines = new Map<string, Set<number>>();
 
-export function duplicatedLines(
-  findings: readonly Finding[],
-): Record<string, number> {
-  const lines = new Map<string, Set<number>>();
+    for (const finding of this.findings) {
+      for (const member of finding.members ?? []) {
+        if (member.lines === undefined) {
+          continue;
+        }
 
-  for (const finding of findings) {
-    for (const member of finding.members ?? []) {
-      if (member.lines === undefined) {
-        continue;
+        const held = lines.get(member.file) ?? new Set<number>();
+
+        for (let line = member.lines[0]; line <= member.lines[1]; line += 1) {
+          held.add(line);
+        }
+
+        lines.set(member.file, held);
       }
-
-      const held = lines.get(member.file) ?? new Set<number>();
-
-      for (let line = member.lines[0]; line <= member.lines[1]; line += 1) {
-        held.add(line);
-      }
-
-      lines.set(member.file, held);
     }
+
+    return Object.fromEntries(
+      [...lines].map(([module, held]) => [module, held.size]),
+    );
   }
-
-  return Object.fromEntries(
-    [...lines].map(([module, held]) => [module, held.size]),
-  );
-}
-
-function moduleOfKey(key: string): string {
-  const at = key.indexOf("::");
-
-  return at === -1 ? key : key.slice(0, at);
-}
-
-export function buildStructureOverlay(measures: StructureMeasures): Overlay {
-  const hashes = measures.repository.scannedHashes();
-  const duplication =
-    measures.duplication === null
-      ? null
-      : duplicatedLines(measures.duplication);
-  const values: Overlay["values"] = {};
-
-  if (measures.complexity !== null) {
-    values.complexity = measures.complexity;
-  }
-
-  values.function_length = measures.functionLength;
-
-  if (duplication !== null) {
-    values.duplication = duplication;
-  }
-
-  const measured = new Set(
-    Object.values(values).flatMap((byId) => Object.keys(byId).map(moduleOfKey)),
-  );
-  const inputs: Record<string, string> = {};
-
-  for (const module of [...measured].sort()) {
-    const hash = hashes.get(module);
-
-    if (hash !== undefined) {
-      inputs[module] = hash;
-    }
-  }
-
-  return {
-    overlay_version: 2,
-    commit: measures.commit,
-    modified: measures.modified,
-    producer: { name: "recognizer", version: measures.version },
-    inputs,
-    metrics: STRUCTURE_OVERLAY_METRICS.map((metric) => ({ ...metric })),
-    values,
-  };
 }

@@ -54,6 +54,7 @@ const SENSORS: RowSensor[] = [
 
 function scanOf(ids: string[]): DocScan {
   return {
+    commit: "abc1234",
     modules: ids.map((id) => ({
       id,
       kind: "module",
@@ -169,22 +170,23 @@ function plannedInput(
   }
 
   const listed = input.sensors as Listed[];
-  const structure = listed.find(({ name }) => name === "structure");
 
   return withPlan(input, sensors, {
     documents: Object.fromEntries(
-      listed.flatMap(({ name, stored }) =>
-        stored === undefined ? [] : [[name, stored]],
+      listed.flatMap(({ name, stored, unknownFiles }) =>
+        stored === undefined && unknownFiles === undefined
+          ? []
+          : [
+              [
+                name,
+                {
+                  ...stored,
+                  ...(unknownFiles === undefined ? {} : { unknownFiles }),
+                },
+              ],
+            ],
       ),
     ),
-    structure:
-      structure === undefined
-        ? null
-        : {
-            ...(structure.unknownFiles === undefined
-              ? {}
-              : { unknownFiles: structure.unknownFiles }),
-          },
   });
 }
 
@@ -1509,7 +1511,6 @@ describe("freshness around a run in the snapshot", () => {
     remaining: null,
     confirmation: null,
     describeHalt: null,
-    structure: null,
     logPath: null,
   });
   const view = (state: CoreRunState, crap: PluginRunState) => ({

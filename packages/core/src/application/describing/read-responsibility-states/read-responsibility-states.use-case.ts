@@ -3,8 +3,8 @@ import type { Describer } from "../../../domain/describing/describer.port.js";
 import type { ResponsibilityStateView } from "../../../domain/describing/responsibilities.entity.js";
 import type { ResponsibilitiesRepository } from "../../../domain/describing/responsibilities.repository.js";
 import { InvalidRequest } from "../../../domain/invalid-request.js";
+import type { StructureRepository } from "../../../domain/scanning/structure.repository.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
-import type { StructureRepository } from "../../../domain/structure-repository.js";
 import type {
   ReadResponsibilityStates,
   ResponsibilityStatesView,
@@ -37,7 +37,7 @@ export class ReadResponsibilityStatesUseCase
       this.requireValidConfig(root);
 
       const describer = this.ports.describer.locate(root).describer;
-      const hashes = this.ports.structure.read(root.value).scannedHashes();
+      const hashes = this.ports.structure.read(root).scannedHashes();
 
       for (const id of modules) {
         states[id] = stamped.responsibilities.stateOf(

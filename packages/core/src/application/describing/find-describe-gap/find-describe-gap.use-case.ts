@@ -3,8 +3,8 @@ import type { Describer } from "../../../domain/describing/describer.port.js";
 import type { ResponsibilitiesRepository } from "../../../domain/describing/responsibilities.repository.js";
 import { InvalidRequest } from "../../../domain/invalid-request.js";
 import type { LineKind } from "../../../domain/run/scan-plan.value-object.js";
+import type { StructureRepository } from "../../../domain/scanning/structure.repository.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
-import type { StructureRepository } from "../../../domain/structure-repository.js";
 import type { FindDescribeGap } from "./find-describe-gap.port.js";
 
 export class FindDescribeGapUseCase implements FindDescribeGap {
@@ -28,7 +28,7 @@ export class FindDescribeGapUseCase implements FindDescribeGap {
       }
 
       const lines = this.ports.responsibilities.read(root);
-      const hashes = this.ports.structure.read(root.value).scannedHashes();
+      const hashes = this.ports.structure.read(root).scannedHashes();
 
       return DescribeGap.of(
         (id): LineKind => describer.kindOf(lines.get(id), hashes.get(id)),

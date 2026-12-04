@@ -38,6 +38,7 @@ import type {
   Scanners,
   SyncScanners,
 } from "../domain/scanning/scanners.port.js";
+import type { StructureRepository } from "../domain/scanning/structure.repository.js";
 import type { ScanStaging } from "../domain/sensing/scan-staging.port.js";
 import type { SelectionFiles } from "../domain/sensing/selection-files.port.js";
 import type { SensorCatalog } from "../domain/sensing/sensor-catalog.port.js";
@@ -49,7 +50,6 @@ import type { ProcessControl, Say } from "../domain/shared/process.port.js";
 import type { RepositoryFiles } from "../domain/shared/repository-files.port.js";
 import { RepositoryRoot } from "../domain/shared/repository-root.value-object.js";
 import type { ScanLock } from "../domain/shared/scan-lock.port.js";
-import type { StructureRepository } from "../domain/structure-repository.js";
 import type { Changes } from "../domain/visualisation/changes.port.js";
 import type { HistoricalScanRepository } from "../domain/visualisation/historical-scan.repository.js";
 import type { ViewRepository } from "../domain/visualisation/view.repository.js";
@@ -298,10 +298,7 @@ export interface PlanningPorts {
   structure: Pick<StructureRepository, "read">;
   describer: Pick<Describer, "locate">;
   responsibilities: Pick<ResponsibilitiesRepository, "read">;
-  findings: Pick<
-    FindingsRepository,
-    "measuredOf" | "readAll" | "readStructure"
-  >;
+  findings: Pick<FindingsRepository, "measuredOf" | "readAll">;
   tests: { current(root: string): TestsDigest };
   sensors: { registered(root: RepositoryRoot): SensorRow[] };
   liveRows: LiveRows;
@@ -332,7 +329,7 @@ function planPhasesOver(ports: PlanningPorts): PlanPhases {
   return {
     readSensorRows: (root) => ports.sensors.registered(root),
     readModules: (root) =>
-      ports.structure.read(root.value).files.map(({ path }) => path),
+      ports.structure.read(root).files.map(({ path }) => path),
     findSensorGaps: (root, rows, modules, edited, added) =>
       new FindSensorGapsUseCase(ports).find(root, rows, modules, edited, added),
     findDescribeGap: (root, modules) =>
@@ -444,7 +441,7 @@ export interface FreshRequest {
 
 function freshSources(ports: FreshPorts, request: FreshRequest): FreshSources {
   return {
-    isDirectory: (root) => ports.structure.exists(root.value),
+    isDirectory: (root) => ports.structure.exists(root),
     validateConfig: (root) => {
       ports.config.run(root, false);
     },
