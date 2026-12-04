@@ -91,21 +91,20 @@ describe("the responsibilities adapter", () => {
   it("writes sorted ids, ordered keys, two-space indent and a trailing newline through a rename", () => {
     const root = rootWith(null);
     const adapter = new ResponsibilitiesAdapter(nodeIo());
-    const lines = new Responsibilities();
     const hash = "a".repeat(64);
-
-    lines.set("b.py", {
-      line: "Second.",
-      sourceHash: hash,
-      describer: ["d", "{request}"],
-      version: "v1",
-    });
-    lines.set("a.py", {
-      line: "First.",
-      sourceHash: hash,
-      describer: ["d", "{request}"],
-      version: "v1",
-    });
+    const lines = new Responsibilities()
+      .with("b.py", {
+        line: "Second.",
+        sourceHash: hash,
+        describer: ["d", "{request}"],
+        version: "v1",
+      })
+      .with("a.py", {
+        line: "First.",
+        sourceHash: hash,
+        describer: ["d", "{request}"],
+        version: "v1",
+      });
     adapter.write(RepositoryRoot.of(root), lines);
 
     const entry = (line: string) =>

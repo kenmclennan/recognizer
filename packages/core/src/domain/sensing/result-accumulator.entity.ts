@@ -67,53 +67,71 @@ const FACT_KEYS = [
   "work",
 ] as const;
 
+interface AccumulatorState {
+  readonly findings: ReadonlyMap<string, ReportedFinding>;
+  readonly overlay: ReadonlyMap<string, ReadonlyMap<string, number | boolean>>;
+  readonly accepted: readonly Accepted[];
+  readonly refusals: readonly string[];
+}
+
 export class ResultAccumulator {
-  private readonly findings = new Map<string, ReportedFinding>();
-  private readonly overlay = new Map<string, Map<string, number | boolean>>();
-  private readonly accepted: Accepted[] = [];
-  private readonly refusals: string[] = [];
+  private constructor(
+    private readonly input: ResultAccumulatorInput,
+    private readonly state: AccumulatorState,
+  ) {}
 
-  constructor(private readonly input: ResultAccumulatorInput) {}
+  static of(input: ResultAccumulatorInput): ResultAccumulator {
+    return new ResultAccumulator(input, {
+      findings: new Map(),
+      overlay: new Map(),
+      accepted: [],
+      refusals: [],
+    });
+  }
 
-  take(event: PluginEvent): void {
+  take(event: PluginEvent): ResultAccumulator {
     if (event.event === "start") {
-      this.accepted.push({ kind: "start", total: event.total });
-
-      return;
+      return this.accepting({ kind: "start", total: event.total });
     }
 
     if (event.event === "progress") {
-      this.accepted.push({
+      return this.accepting({
         kind: "progress",
         done: event.done,
         total: event.total,
       });
-
-      return;
     }
 
     if (event.event === "result") {
-      this.result(event);
-
-      return;
+      return this.result(event);
     }
 
     if (event.event === "settled") {
-      this.settle(event);
+      return this.settle(event);
     }
+
+    return this;
   }
 
-  private refuse(error: InvalidEntity): never {
-    this.refusals.push(error.message);
+  private with(state: Partial<AccumulatorState>): ResultAccumulator {
+    return new ResultAccumulator(this.input, { ...this.state, ...state });
+  }
 
-    throw error;
+  private accepting(one: Accepted): ResultAccumulator {
+    return this.with({ accepted: [...this.state.accepted, one] });
+  }
+
+  private refuse(error: InvalidEntity): ResultAccumulator {
+    return this.with({ refusals: [...this.state.refusals, error.message] });
   }
 
   private last<K extends Accepted["kind"]>(
     kind: K,
   ): Extract<Accepted, { kind: K }> | null {
-    for (let at = this.accepted.length - 1; at >= 0; at -= 1) {
-      const one = this.accepted[at] as Accepted;
+    const { accepted } = this.state;
+
+    for (let at = accepted.length - 1; at >= 0; at -= 1) {
+      const one = accepted[at] as Accepted;
 
       if (one.kind === kind) {
         return one as Extract<Accepted, { kind: K }>;
@@ -128,8 +146,10 @@ export class ResultAccumulator {
   }
 
   private tail(): boolean {
-    for (let at = this.accepted.length - 1; at >= 0; at -= 1) {
-      const kind = (this.accepted[at] as Accepted).kind;
+    const { accepted } = this.state;
+
+    for (let at = accepted.length - 1; at >= 0; at -= 1) {
+      const kind = (accepted[at] as Accepted).kind;
 
       if (kind === "result") {
         return true;
@@ -151,32 +171,27 @@ export class ResultAccumulator {
     return this.last("progress");
   }
 
-  private result(event: Extract<PluginEvent, { event: "result" }>): void {
-    const findings = event.findings ?? [];
-    const overlay = event.overlay ?? {};
-
-    for (const finding of findings) {
+  private problemOf(
+    event: Extract<PluginEvent, { event: "result" }>,
+  ): InvalidEntity | null {
+    for (const finding of event.findings ?? []) {
       if (typeof finding.id !== "string" || finding.id === "") {
-        this.refuse(
-          new InvalidEntity(
-            "ResultAccumulator",
-            "a finding has an empty id",
-            "",
-          ),
+        return new InvalidEntity(
+          "ResultAccumulator",
+          "a finding has an empty id",
+          "",
         );
       }
     }
 
-    for (const [metric, byId] of Object.entries(overlay)) {
+    for (const [metric, byId] of Object.entries(event.overlay ?? {})) {
       const declared = this.input.metrics.find((one) => one.name === metric);
 
       if (declared === undefined) {
-        this.refuse(
-          new InvalidEntity(
-            "ResultAccumulator",
-            "the overlay names an undeclared metric",
-            metric,
-          ),
+        return new InvalidEntity(
+          "ResultAccumulator",
+          "the overlay names an undeclared metric",
+          metric,
         );
       }
 
@@ -184,50 +199,63 @@ export class ResultAccumulator {
         const idProblem = new MetricRule(declared).idProblem(id);
 
         if (idProblem !== null) {
-          this.refuse(
-            new InvalidEntity(
-              "ResultAccumulator",
-              `overlay ${metric} ${idProblem}`,
-              value,
-            ),
+          return new InvalidEntity(
+            "ResultAccumulator",
+            `overlay ${metric} ${idProblem}`,
+            value,
           );
         }
 
         const problem = new MetricRule(declared).valueProblem(value);
 
         if (problem !== null) {
-          this.refuse(
-            new InvalidEntity(
-              "ResultAccumulator",
-              `overlay ${metric} ${id} ${problem}`,
-              value,
-            ),
+          return new InvalidEntity(
+            "ResultAccumulator",
+            `overlay ${metric} ${id} ${problem}`,
+            value,
           );
         }
       }
     }
 
-    for (const finding of findings) {
-      this.findings.set(finding.id as string, finding as ReportedFinding);
-    }
-
-    for (const [metric, byId] of Object.entries(overlay)) {
-      const held =
-        this.overlay.get(metric) ?? new Map<string, number | boolean>();
-
-      for (const [id, value] of Object.entries(byId)) {
-        held.set(id, value);
-      }
-
-      this.overlay.set(metric, held);
-    }
-
-    this.accepted.push({ kind: "result" });
+    return null;
   }
 
-  private settle(event: Extract<PluginEvent, { event: "settled" }>): void {
+  private result(
+    event: Extract<PluginEvent, { event: "result" }>,
+  ): ResultAccumulator {
+    const problem = this.problemOf(event);
+
+    if (problem !== null) {
+      return this.refuse(problem);
+    }
+
+    const findings = new Map(this.state.findings);
+    const overlay = new Map(this.state.overlay);
+
+    for (const finding of event.findings ?? []) {
+      findings.set(finding.id as string, finding as ReportedFinding);
+    }
+
+    for (const [metric, byId] of Object.entries(event.overlay ?? {})) {
+      overlay.set(
+        metric,
+        new Map([...(overlay.get(metric) ?? []), ...Object.entries(byId)]),
+      );
+    }
+
+    return this.with({
+      findings,
+      overlay,
+      accepted: [...this.state.accepted, { kind: "result" }],
+    });
+  }
+
+  private settle(
+    event: Extract<PluginEvent, { event: "settled" }>,
+  ): ResultAccumulator {
     if (this.input.scope.kind === "commit" && event.modified) {
-      this.refuse(
+      return this.refuse(
         new InvalidEntity(
           "ResultAccumulator",
           "a commit document cannot be modified",
@@ -238,15 +266,15 @@ export class ResultAccumulator {
 
     const { event: _kind, ...facts } = event;
 
-    this.accepted.push({ kind: "settled", facts: facts as Facts });
+    return this.accepting({ kind: "settled", facts: facts as Facts });
   }
 
   refused(): number {
-    return this.refusals.length;
+    return this.state.refusals.length;
   }
 
   firstReason(): string | null {
-    return this.refusals[0] ?? null;
+    return this.state.refusals[0] ?? null;
   }
 
   hasSettled(): boolean {
@@ -268,7 +296,7 @@ export class ResultAccumulator {
   }
 
   hasResults(): boolean {
-    return this.findings.size > 0 || this.overlay.size > 0;
+    return this.state.findings.size > 0 || this.state.overlay.size > 0;
   }
 
   reporting(): boolean {
@@ -318,7 +346,7 @@ export class ResultAccumulator {
       commit: this.input.commit,
       modified: facts.modified,
       settings: facts.settings,
-      findings: [...this.findings.values()].sort((a, b) =>
+      findings: [...this.state.findings.values()].sort((a, b) =>
         a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
       ),
       ...extra,
@@ -326,8 +354,8 @@ export class ResultAccumulator {
 
     const values: AccumulatedOverlay["values"] = {};
 
-    for (const [metric, byId] of [...this.overlay.entries()].sort(([a], [b]) =>
-      a < b ? -1 : a > b ? 1 : 0,
+    for (const [metric, byId] of [...this.state.overlay.entries()].sort(
+      ([a], [b]) => (a < b ? -1 : a > b ? 1 : 0),
     )) {
       values[metric] = Object.fromEntries(
         [...byId.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
@@ -337,7 +365,7 @@ export class ResultAccumulator {
     return {
       document,
       overlay:
-        this.overlay.size === 0
+        this.state.overlay.size === 0
           ? null
           : { metrics: [...this.input.metrics], values },
     };
