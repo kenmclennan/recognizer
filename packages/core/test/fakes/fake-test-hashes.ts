@@ -1,19 +1,19 @@
 import {
   LanguageBehaviour,
   type PublishedLanguages,
+  type ReadTestReports,
   type RepositoryFiles,
   type RepositoryRoot,
   SOURCE_LISTING,
   type SourceFiles,
   type TestHashes,
   type TestHashesRead,
-  type TestReports,
 } from "../../src/index.js";
 
 export interface FakeTestHashesPorts {
   readonly source: Pick<SourceFiles, "hashOf">;
   readonly repositoryFiles: RepositoryFiles;
-  readonly testReports: TestReports;
+  readonly testReports: ReadTestReports;
   readonly languages: PublishedLanguages;
 }
 

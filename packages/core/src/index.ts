@@ -4,6 +4,8 @@ export * from "./application/analysis/find-matches/find-matches.port.js";
 export * from "./application/analysis/find-matches/find-matches.use-case.js";
 export * from "./application/analysis/list-modules/list-modules.port.js";
 export * from "./application/analysis/list-modules/list-modules.use-case.js";
+export * from "./application/analysis/read-test-reports/read-test-reports.port.js";
+export * from "./application/analysis/read-test-reports/read-test-reports.use-case.js";
 export * from "./application/analysis/report-findings/report-findings.port.js";
 export * from "./application/analysis/report-findings/report-findings.use-case.js";
 export * from "./application/analysis/show-module/show-module.port.js";

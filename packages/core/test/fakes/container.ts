@@ -4,6 +4,7 @@ import {
   NoLiveRows,
   type PluginPorts,
   ReadDescriptionLinesUseCase,
+  ReadTestReportsUseCase,
   type RepositoryRoot,
   type RepositoryStateDependencies,
   type Scan,
@@ -164,7 +165,7 @@ export function createFakes(commit: string | null = "c0ffee"): Fakes {
   const testHashes = new FakeTestHashes({
     source,
     repositoryFiles,
-    testReports,
+    testReports: new ReadTestReportsUseCase(testReports),
     languages,
   });
 
