@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   Finding,
   FindingsFileReading,
-  Freshness,
   PluginName,
   type SensorFindings,
+  Staleness,
 } from "../../src/index.js";
 import { createFakes } from "../fakes/container.js";
 import { breaching } from "./analysis-world.js";
@@ -15,7 +15,7 @@ function world() {
   const gather = (scope: { skip: string[]; allowed: string[] }) => {
     const reading = new FindingsFileReading(
       PluginName.of("structure"),
-      () => new Freshness(breaching("abc")),
+      () => new Staleness(breaching("abc"), null),
       scope,
     );
     const outcomes = reading.outcomes(fakes.findings.readAll());

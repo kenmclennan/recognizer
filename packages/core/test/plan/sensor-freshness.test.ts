@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { Freshness, FreshnessScope } from "../../src/index.js";
+import { SensorCoverage, Staleness } from "../../src/index.js";
 import { repositoryFromFacts, repositoryOf } from "../fakes/repository-of.js";
 
 const scanOf = repositoryOf;
@@ -11,79 +11,59 @@ const SCAN = scanOf({ "a.py": "ha", "b.py": "hb", "c.py": "hc" }, [
   "c.py",
 ]);
 const MODULES = ["a.py", "b.py", "c.py"];
-const FRESH = new Freshness(SCAN, "t1");
-const SCOPE = FreshnessScope.of(MODULES, SCAN, FRESH);
+const FRESH = new Staleness(SCAN, "t1");
+const COVERAGE = new SensorCoverage(SCAN, MODULES);
 
-describe("FreshnessScope.freshnessOf", () => {
+describe("SensorCoverage.gap", () => {
   it("is never-run without a findings document on an unscanned repository", () => {
-    const unscanned = FreshnessScope.of([], scanOf({}, []), FRESH);
+    const unscanned = new SensorCoverage(scanOf({}, []), MODULES);
 
-    expect(unscanned.freshnessOf(null, false)).toEqual({
-      kind: "never-run",
-    });
-    expect(FreshnessScope.gapOf({ kind: "never-run" }, MODULES)).toEqual(
-      MODULES,
-    );
+    expect(unscanned.neverRun(null)).toBe(true);
+    expect(unscanned.gap(null, FRESH, false)).toEqual(MODULES);
   });
 
-  it("marks every file out of date when the document has no inputs", () => {
-    expect(SCOPE.freshnessOf({}, false)).toEqual({
-      kind: "known",
-      outOfDate: MODULES,
-      missing: [],
-    });
+  it("needs every file when the document has no inputs", () => {
+    expect(FRESH.stale({})).toBe(true);
+    expect(COVERAGE.gap({}, FRESH, false)).toEqual(MODULES);
   });
 
   it("marks every file out of date when the tests hash differs", () => {
     const measured = { inputs: { "a.py": "ha" }, tests: "other" };
 
-    expect(SCOPE.freshnessOf(measured, false)).toMatchObject({
+    expect(FRESH.view(measured)).toEqual({
+      state: "stale",
       outOfDate: MODULES,
     });
+    expect(COVERAGE.gap(measured, FRESH, false)).toEqual(MODULES);
   });
 
   it("counts a changed hash as out of date", () => {
     const measured = { inputs: { "a.py": "ha", "b.py": "old" }, tests: "t1" };
 
-    expect(SCOPE.freshnessOf(measured, false)).toEqual({
-      kind: "known",
-      outOfDate: ["b.py"],
-      missing: [],
-    });
+    expect(FRESH.outOfDate(measured)).toEqual(["b.py"]);
+    expect(COVERAGE.gap(measured, FRESH, false)).toEqual(["b.py"]);
   });
 
   it("does not count a file an unscoped sensor never listed", () => {
     const measured = { inputs: { "a.py": "ha" }, tests: "t1" };
 
-    expect(SCOPE.freshnessOf(measured, false)).toEqual({
-      kind: "known",
-      outOfDate: [],
-      missing: [],
-    });
+    expect(FRESH.stale(measured)).toBe(false);
+    expect(COVERAGE.gap(measured, FRESH, false)).toEqual([]);
   });
 
-  it("counts a file with functions that the scoped sensor never listed as missing", () => {
+  it("puts a file with functions the scoped sensor never listed in its gap without staling it", () => {
     const measured = { inputs: { "a.py": "ha" }, tests: "t1" };
 
-    expect(SCOPE.freshnessOf(measured, true)).toEqual({
-      kind: "known",
-      outOfDate: [],
-      missing: ["b.py", "c.py"],
-    });
+    expect(FRESH.stale(measured)).toBe(false);
+    expect(COVERAGE.gap(measured, FRESH, true)).toEqual(["b.py", "c.py"]);
   });
 
   it("does not count a missing file that has no function", () => {
     const scan = scanOf({ "a.py": "ha", "b.py": "hb" }, ["a.py"]);
-    const scope = FreshnessScope.of(
-      ["a.py", "b.py"],
-      scan,
-      new Freshness(scan, "t1"),
-    );
+    const coverage = new SensorCoverage(scan, ["a.py", "b.py"]);
     const measured = { inputs: { "a.py": "ha" }, tests: "t1" };
 
-    expect(scope.freshnessOf(measured, true)).toMatchObject({
-      missing: [],
-    });
+    expect(coverage.gap(measured, new Staleness(scan, "t1"), true)).toEqual([]);
   });
 
   it("splits the mixed case into out of date and missing", () => {
@@ -91,27 +71,20 @@ describe("FreshnessScope.freshnessOf", () => {
       inputs: { "a.py": "ha", "b.py": "changed" },
       tests: "t1",
     };
-    const result = SCOPE.freshnessOf(measured, true);
 
-    expect(result).toEqual({
-      kind: "known",
-      outOfDate: ["b.py"],
-      missing: ["c.py"],
-    });
-    expect(FreshnessScope.gapOf(result, MODULES)).toEqual(["b.py", "c.py"]);
+    expect(FRESH.outOfDate(measured)).toEqual(["b.py"]);
+    expect(COVERAGE.gap(measured, FRESH, true)).toEqual(["b.py", "c.py"]);
   });
 
   it("ignores a file no scan hashes", () => {
-    const scope = FreshnessScope.of([...MODULES, "ghost.py"], SCAN, FRESH);
+    const coverage = new SensorCoverage(SCAN, [...MODULES, "ghost.py"]);
     const measured = {
       inputs: { "a.py": "ha", "b.py": "hb", "c.py": "hc", "ghost.py": "x" },
       tests: "t1",
     };
 
-    expect(scope.freshnessOf(measured, true)).toMatchObject({
-      outOfDate: [],
-      missing: [],
-    });
+    expect(FRESH.stale(measured)).toBe(false);
+    expect(coverage.gap(measured, FRESH, true)).toEqual([]);
   });
 
   it("finds no missing file when a complete Mutation run lists every file with a function", () => {
@@ -120,52 +93,40 @@ describe("FreshnessScope.freshnessOf", () => {
       tests: "t1",
     };
 
-    expect(SCOPE.freshnessOf(measured, true)).toMatchObject({
-      outOfDate: [],
-      missing: [],
-    });
+    expect(COVERAGE.gap(measured, FRESH, true)).toEqual([]);
   });
 });
 
-describe("FreshnessScope.freshnessOf with an excluded file in inputs", () => {
-  const one = FreshnessScope.of(
-    ["a.py"],
-    scanOf({ "a.py": "ha" }, ["a.py"]),
-    FRESH,
-  );
+describe("SensorCoverage.gap with an excluded file in inputs", () => {
+  const scan = scanOf({ "a.py": "ha" }, ["a.py"]);
+  const one = new SensorCoverage(scan, ["a.py"]);
+  const staleness = new Staleness(scan, "t1");
 
   it("is neither missing nor out of date while its hash is current", () => {
     const measured = { inputs: { "a.py": "ha" }, tests: "t1" };
-    const result = one.freshnessOf(measured, true);
 
-    expect(result).toEqual({ kind: "known", outOfDate: [], missing: [] });
-    expect(FreshnessScope.gapOf(result, ["a.py"])).toEqual([]);
+    expect(staleness.stale(measured)).toBe(false);
+    expect(one.gap(measured, staleness, true)).toEqual([]);
   });
 
   it("is out of date once its hash changed", () => {
     const measured = { inputs: { "a.py": "old" }, tests: "t1" };
 
-    expect(one.freshnessOf(measured, true)).toEqual({
-      kind: "known",
-      outOfDate: ["a.py"],
-      missing: [],
-    });
+    expect(staleness.outOfDate(measured)).toEqual(["a.py"]);
+    expect(one.gap(measured, staleness, true)).toEqual(["a.py"]);
   });
 
   it("is missing when the document predates the change and lists no inputs", () => {
     const measured = { inputs: {}, tests: "t1" };
 
-    expect(one.freshnessOf(measured, true)).toEqual({
-      kind: "known",
-      outOfDate: [],
-      missing: ["a.py"],
-    });
+    expect(staleness.stale(measured)).toBe(false);
+    expect(one.gap(measured, staleness, true)).toEqual(["a.py"]);
   });
 });
 
 const srcUrl = new URL("../../src/index.ts", import.meta.url).href;
 
-describe("FreshnessScope.freshnessOf on committed content", () => {
+describe("SensorCoverage.gap on committed content", () => {
   it("leaves no file of the committed Mutation sample counted missing when its inputs list every file with a function", () => {
     const scan = repositoryFromFacts(
       JSON.parse(
@@ -176,18 +137,15 @@ describe("FreshnessScope.freshnessOf on committed content", () => {
       ),
       "python",
     );
-    const withFunctions = [...FreshnessScope.modulesWithFunctions(scan)];
+    const modules = scan.files.map(({ path }) => path);
+    const coverage = new SensorCoverage(scan, modules);
     const hashes = scan.scannedHashes();
     const inputs = Object.fromEntries(
-      withFunctions.map((id) => [id, hashes.get(id) as string]),
+      coverage.functionModules().map((id) => [id, hashes.get(id) as string]),
     );
-    const modules = scan.files.map(({ path }) => path);
-    const scope = FreshnessScope.of(modules, scan, new Freshness(scan, "t"));
 
-    expect(scope.freshnessOf({ inputs, tests: "t" }, true)).toEqual({
-      kind: "known",
-      outOfDate: [],
-      missing: [],
-    });
+    expect(
+      coverage.gap({ inputs, tests: "t" }, new Staleness(scan, "t"), true),
+    ).toEqual([]);
   });
 });

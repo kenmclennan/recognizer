@@ -1,9 +1,9 @@
 import type { SensorRowState } from "../sensing/sensor-row-state.value-object.js";
+import type { FreshnessView } from "../sensing/staleness.value-object.js";
 import type { DescriptionLines } from "./description-lines.value-object.js";
 import type { EarlierFailure } from "./earlier-failure.value-object.js";
 import type { PluginOutcome } from "./plugin-outcome.value-object.js";
 import type { PublishedLimits } from "./published-limits.value-object.js";
-import type { FreshnessView } from "./result-freshness.value-object.js";
 import type { ResultEntryView, ResultsView } from "./result-set.entity.js";
 import type { RunView } from "./run.entity.js";
 import type { RunningWork } from "./running-work.value-object.js";

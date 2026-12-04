@@ -1,4 +1,9 @@
-import { Freshness, type Overlay, validateOverlay } from "recognizer";
+import {
+  MeasureKey,
+  type Overlay,
+  Staleness,
+  validateOverlay,
+} from "recognizer";
 import { describe, expect, it } from "vitest";
 import { NO_CHANGES } from "../../src/footer-scan";
 import {
@@ -279,11 +284,11 @@ describe("a member-granularity overlay judged per file", () => {
     expect(model.groups[0]?.metrics[0]?.values).toEqual({});
   });
 
-  it("is out of date everywhere with no inputs", () => {
+  it("hides nothing when the document recorded no input, since no file it measured changed", () => {
     const model = shown({}, { inputs: {}, tests: TESTS });
 
     expect(model.groups[0]?.enabled).toBe(true);
-    expect(model.groups[0]?.metrics[0]?.values).toEqual({});
+    expect(model.groups[0]?.metrics[0]?.values).toEqual(values.coverage);
   });
 });
 
@@ -944,7 +949,7 @@ describe("freshnessNote against the Scan panel model", () => {
   });
 
   describe("applyFreshness", () => {
-    const FILE_FRESH = new Freshness(repositoryFrom([fileScan]), TESTS);
+    const FILE_FRESH = new Staleness(repositoryFrom([fileScan]), TESTS);
     const values = { coverage: { "a.py::f": 1, "b.py::f": 2 } };
     const file = (name: string, inputs: Record<string, string>) => ({
       name,
@@ -1145,7 +1150,7 @@ describe("freshnessNote against the Scan panel model", () => {
         const accepted = Object.keys(values.coverage).filter((key) =>
           FILE_FRESH.current(
             { inputs, tests: TESTS },
-            FILE_FRESH.moduleOf(key),
+            new MeasureKey(key).module(),
           ),
         );
 

@@ -38,7 +38,6 @@ export {
   FindingNotes,
   FindingSentence,
   type ForbidCard,
-  FreshnessScope,
   functionLength,
   type Identity,
   type IgnoreCard,
@@ -59,7 +58,9 @@ export {
   type Mark,
   MarkedChanges,
   type MarkedFile,
+  type Measured,
   MeasuredMetrics,
+  MeasureKey,
   type MemberFile,
   type MemberMarkKind,
   MemberMarks,
@@ -101,7 +102,6 @@ export {
   ScanPlans,
   type ScanPlanView,
   type ScanTicks,
-  type SensorFreshness,
   type SensorRow,
   type Sentence,
   type SentenceRecord,
@@ -113,6 +113,7 @@ export {
   type SetupMark,
   type SetupProblem,
   ShellCommand,
+  Staleness,
   type StructureSettings,
   type SuiteRef,
   type SuiteTickEntry,
@@ -200,11 +201,6 @@ export {
   toResponsibility,
   validateResponsibilities,
 } from "./responsibilities.js";
-export {
-  Freshness,
-  type Measured,
-  MeasureKey,
-} from "./result-freshness.js";
 export type { RunEntry, RunPhase, RunRecord } from "./run-log.js";
 export {
   judgeScanVersion,

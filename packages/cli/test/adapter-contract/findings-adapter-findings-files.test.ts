@@ -27,7 +27,7 @@ import {
 } from "../../src/adapters/filesystem/findings-files.js";
 import { readOverlayDocument } from "../../src/adapters/filesystem/findings-translator.js";
 import { type Io, nodeIo } from "../../src/cli.js";
-import { Freshness } from "../../src/result-freshness.js";
+import { Staleness } from "../../src/index.js";
 import { REPO } from "../helpers.js";
 import { repositoryFrom } from "../repository-from.js";
 
@@ -95,7 +95,7 @@ function read(
 ) {
   return new FindingsFileReading(
     PluginName.of("structure"),
-    () => new Freshness(SCAN, tests),
+    () => new Staleness(SCAN, tests),
     {
       skip: [],
       allowed,
@@ -253,7 +253,7 @@ describe("FindingsFileReading tolerates a stored thresholds.complexity record", 
 
     return new FindingsFileReading(
       PluginName.of("structure"),
-      () => new Freshness(SCAN, null),
+      () => new Staleness(SCAN, null),
       {
         skip: [],
         allowed,

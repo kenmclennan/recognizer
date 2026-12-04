@@ -785,7 +785,7 @@ describe("serve repository state", () => {
     await root.close();
   });
 
-  it("a_source_file_added_after_the_scan_turns_the_result_stale_within_the_poll", async () => {
+  it("a_source_file_added_after_the_scan_reaches_the_structure_within_the_poll_and_leaves_the_result_current", async () => {
     const digest = new Digest();
     let ops: HistoryOps | undefined;
     const { root, repository } = typescriptScenario({
@@ -824,7 +824,7 @@ describe("serve repository state", () => {
         root,
         watch,
         states(root, watch).length,
-        (state) => freshnessOf(state, "gauge") === "stale",
+        (state) => state.structure?.kind === "out-of-date",
         IDLE_MS,
       ),
     ).toBeLessThanOrEqual(IDLE_MS);
@@ -836,6 +836,9 @@ describe("serve repository state", () => {
         moved: null,
       },
     });
+    expect(freshnessOf(states(root, watch).at(-1) as State, "gauge")).toBe(
+      "current",
+    );
     await root.close();
   });
 
@@ -958,7 +961,7 @@ describe("serve repository state", () => {
 
     expect(typeof freshness.valid).toBe("boolean");
     expect(Array.isArray(freshness.current)).toBe(true);
-    expect(typeof freshness.outOfDate).toBe("number");
+    expect(Array.isArray(freshness.outOfDate)).toBe(true);
     expect(read.lastRun).toMatch(/^\d{8}T\d{9}Z-scan\.json$/);
     await root.close();
   });

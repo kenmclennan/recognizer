@@ -1,5 +1,4 @@
 import type { Finding } from "../../../domain/analysis/finding.entity.js";
-import type { DocumentFreshness } from "../../../domain/analysis/freshness.value-object.js";
 import type {
   HealthDisc,
   ModuleStanding,
@@ -12,6 +11,7 @@ import type { Repository } from "../../../domain/repository.js";
 import type { SensorRefusal } from "../../../domain/run/run-history.entity.js";
 import type { RepositoryState } from "../../../domain/run/working-result.value-object.js";
 import type { SensorFindingsHeader } from "../../../domain/sensing/recorded-run.value-object.js";
+import type { DocumentFreshness } from "../../../domain/sensing/staleness.value-object.js";
 import type { SuiteStanding } from "../../../domain/sensing/suite-standing.value-object.js";
 import type { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
 

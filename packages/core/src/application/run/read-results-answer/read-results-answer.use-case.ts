@@ -1,10 +1,6 @@
 import type { Finding } from "../../../domain/analysis/finding.entity.js";
 import type { FindingsRepository } from "../../../domain/analysis/findings.repository.js";
 import {
-  type DocumentFreshness,
-  Freshness,
-} from "../../../domain/analysis/freshness.value-object.js";
-import {
   FolderStandings,
   type HealthDisc,
   type ModuleStanding,
@@ -33,6 +29,7 @@ import { WorkingResult } from "../../../domain/run/working-result.value-object.j
 import { MeasuredFiles } from "../../../domain/sensing/measured-files.value-object.js";
 import type { SensorFindingsHeader } from "../../../domain/sensing/recorded-run.value-object.js";
 import type { SensorCatalog } from "../../../domain/sensing/sensor-catalog.port.js";
+import { Staleness } from "../../../domain/sensing/staleness.value-object.js";
 import {
   type SuiteStanding,
   SuiteStandings,
@@ -116,7 +113,7 @@ export class ReadResultsAnswerUseCase implements ReadResultsAnswer {
           narrowedByPolicy.includes(one.name),
         );
 
-        const judge = new Freshness(structure, tests);
+        const judge = new Staleness(structure, tests);
         const split = result.split(judge);
 
         held.shown = split.shown;
