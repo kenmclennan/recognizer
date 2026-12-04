@@ -1,4 +1,4 @@
-import type { Say } from "@recognizer/core";
+import { ReadTestReportsUseCase, type Say } from "@recognizer/core";
 import { TestHashesAdapter } from "../src/adapters/filesystem/filesystem-test-hashes-adapter.js";
 import { FindingsAdapter } from "../src/adapters/filesystem/findings-adapter.js";
 import { RepositoryFilesAdapter } from "../src/adapters/filesystem/repository-files-adapter.js";
@@ -22,7 +22,7 @@ export function testHashesOf(io: Io): TestHashesAdapter {
   return new TestHashesAdapter({
     source: new SourceFilesAdapter(io),
     repositoryFiles: new RepositoryFilesAdapter(io),
-    testReports: new TestReportsAdapter(io),
+    testReports: new ReadTestReportsUseCase(new TestReportsAdapter(io)),
     languages: { rules: () => FIXTURE_LANGUAGES },
   });
 }

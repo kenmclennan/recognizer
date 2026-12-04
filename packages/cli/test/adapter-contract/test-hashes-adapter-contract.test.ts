@@ -1,5 +1,6 @@
 import { RepositoryRoot, type TestHashes } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
+import { ReadTestReportsUseCase } from "../../../core/src/index.js";
 import { createFakes, type Fakes } from "../../../core/test/fakes/container.js";
 import { FakeTestHashes } from "../../../core/test/fakes/fake-test-hashes.js";
 import { FIXTURE_LANGUAGES } from "../../../core/test/fakes/fixture-languages.js";
@@ -9,8 +10,22 @@ const ROOT = "/r";
 const AT = RepositoryRoot.of(ROOT);
 
 const MAKERS: [string, (fakes: Fakes) => TestHashes][] = [
-  ["TestHashesAdapter", (fakes) => new TestHashesAdapter(fakes)],
-  ["FakeTestHashes", (fakes) => new FakeTestHashes(fakes)],
+  [
+    "TestHashesAdapter",
+    (fakes) =>
+      new TestHashesAdapter({
+        ...fakes,
+        testReports: new ReadTestReportsUseCase(fakes.testReports),
+      }),
+  ],
+  [
+    "FakeTestHashes",
+    (fakes) =>
+      new FakeTestHashes({
+        ...fakes,
+        testReports: new ReadTestReportsUseCase(fakes.testReports),
+      }),
+  ],
 ];
 
 describe.each(MAKERS)("%s", (_, make) => {

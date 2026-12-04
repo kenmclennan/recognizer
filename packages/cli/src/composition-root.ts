@@ -12,6 +12,7 @@ import {
   type PublishedLanguages,
   type ReadSensorResults,
   ReadSensorResultsUseCase,
+  ReadTestReportsUseCase,
   type RepositoryRoot,
   type RunLog,
   type RunPhases,
@@ -121,7 +122,7 @@ export class CompositionRoot implements ScanRoots, RunRecorders {
     return new TestHashesAdapter({
       source: new SourceFilesAdapter(io),
       repositoryFiles: new RepositoryFilesAdapter(io),
-      testReports: new TestReportsAdapter(io),
+      testReports: new ReadTestReportsUseCase(new TestReportsAdapter(io)),
       languages,
     });
   }
