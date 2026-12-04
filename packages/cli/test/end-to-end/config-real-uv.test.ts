@@ -215,7 +215,7 @@ describe.skipIf(!HAS_UV)(
           expect(got, name).toEqual(want);
 
           if (name === "python") {
-            expect(Object.keys(got.sensors ?? {})).toEqual([
+            expect(Object.keys(got.sensors() ?? {})).toEqual([
               "crap",
               "mutation",
             ]);

@@ -1,5 +1,5 @@
 import type { PublishedLimits } from "@recognizer/core";
-import { type Config, LONG_FUNCTION, SensorSettings } from "recognizer";
+import { type ConfigWire, LONG_FUNCTION, SensorSettings } from "recognizer";
 
 import type {
   InstalledMetric,
@@ -91,11 +91,11 @@ function isOff(
 
 function cellLimit(
   { name: metric, label }: InstalledMetric,
-  config: Config | null,
+  config: ConfigWire | null,
   sensors: readonly InstalledSensor[],
 ): CellLimit {
   for (const sensor of sensors) {
-    const settings = SensorSettings.of(config, sensor.name, JSON).values();
+    const settings = SensorSettings.of(config, sensor.name).values(JSON);
 
     for (const setting of sensor.settings) {
       if (setting.limit === undefined || !limitsMetric(setting, metric)) {
@@ -164,7 +164,7 @@ function publishedCell(
 }
 
 function cellsOf(
-  config: Config | null,
+  config: ConfigWire | null,
   installed: InstalledSensors | null,
   published: PublishedLimits | null,
 ): CellLimit[] {
@@ -184,7 +184,7 @@ function cellsOf(
 }
 
 export function functionLimits(
-  config: Config | null,
+  config: ConfigWire | null,
   installed: InstalledSensors | null,
   published: PublishedLimits | null,
 ): FunctionLimits {

@@ -29,7 +29,7 @@ export class ConfigAdapter implements ConfigRepository {
     const registered = readConfig(this.io, root.value, ["scanners"]);
 
     return {
-      scanners: registered?.scanners ?? {},
+      scanners: { ...(registered?.scanners() ?? {}) },
     };
   }
 

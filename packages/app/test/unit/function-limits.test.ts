@@ -5,7 +5,11 @@ import { COMPLEXITY_LIMIT, parseConfig } from "recognizer";
 import { describe, expect, it } from "vitest";
 import { functionLimits } from "../../src/function-limits";
 import type { InstalledSensors } from "../../src/sensor-run";
-import { installedSensors, publishedLimitsOf } from "../fixtures";
+import {
+  installedSensors,
+  publishedLimitsOf,
+  wiredConfigOf,
+} from "../fixtures";
 
 const srcUrl = new URL("../../src/index.ts", import.meta.url).href;
 
@@ -14,11 +18,7 @@ const REPO = resolve(dirname(fileURLToPath(srcUrl)), "../../..");
 const REAL: InstalledSensors = { status: "ok", sensors: installedSensors() };
 
 const limitsOf = (yaml: string, installed: InstalledSensors | null = REAL) =>
-  functionLimits(
-    parseConfig(yaml),
-    installed,
-    publishedLimitsOf(parseConfig(yaml)),
-  );
+  functionLimits(wiredConfigOf(yaml), installed, publishedLimitsOf(yaml));
 
 describe("the long-function limit", () => {
   it("follows the structure sensor's limit and falls back to 20", () => {

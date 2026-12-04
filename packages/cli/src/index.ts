@@ -221,6 +221,11 @@ export {
   IdlePhases,
   parseScanArgs,
 } from "./scan-phases.js";
+export {
+  type ConfigWire,
+  ConfigWireMapping,
+  type SuiteWire,
+} from "./serve/config-wire.js";
 export type ApplyEvent = CoreApplyEvent<DoctorReport>;
 export const buildChanges = (survey: Survey, choices: SetupChoices) =>
   SetupChanges.of(survey).build(choices);

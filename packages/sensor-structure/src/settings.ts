@@ -1,4 +1,4 @@
-import type { StructureSettings } from "@recognizer/core";
+import { Config, type StructureSettings } from "@recognizer/core";
 import { resolveStructureSettings } from "recognizer";
 import { HUGE_FUNCTION_LIMIT_DEFAULT, WARNINGS } from "./manifest.js";
 
@@ -160,9 +160,9 @@ export function parseSettings(text: string | null): SensorSettings {
     given.huge_function_limit === undefined
       ? HUGE_FUNCTION_LIMIT_DEFAULT
       : integer(given.huge_function_limit, "huge_function_limit");
-  const resolved = resolveStructureSettings({
-    sensors: { structure: given },
-  } as never);
+  const resolved = resolveStructureSettings(
+    Config.of({ sensors: { structure: given } }),
+  );
 
   if (resolved === "off") {
     throw new UsageError("--settings must be a JSON object");

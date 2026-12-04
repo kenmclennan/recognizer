@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { ConfigRead } from "@recognizer/core";
+import { Config, type ConfigRead } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { parseConfig } from "../src/config-parse.js";
 import { resolveStructureSettings } from "../src/structure-sensor.js";
@@ -47,14 +47,14 @@ describe("the long-function limit", () => {
 
 describe("parseConfig by section", () => {
   it("validates only the sections read", () => {
-    expect(parseConfig(RETIRED, RETIRED_SECTION)).toEqual({});
+    expect(parseConfig(RETIRED, RETIRED_SECTION)).toEqual(Config.empty());
     expect(() => parseConfig(RETIRED, ["sensors"])).toThrow(
       "distance_threshold was removed",
     );
     expect(() => parseConfig(RETIRED)).toThrow(
       "distance_threshold was removed",
     );
-    expect(parseConfig(BAD_DESCRIBER, ["sensors"])).toEqual({});
+    expect(parseConfig(BAD_DESCRIBER, ["sensors"])).toEqual(Config.empty());
   });
 
   it("refuses top-level keys that are no section only when reading all", () => {
@@ -68,17 +68,17 @@ describe("parseConfig by section", () => {
     expect(() => parseConfig("a: [\n", RETIRED_SECTION)).toThrow(
       "not valid YAML",
     );
-    expect(parseConfig("a: [\n", [])).toEqual({});
+    expect(parseConfig("a: [\n", [])).toEqual(Config.empty());
   });
 
   it("reads tests whenever sensors is read", () => {
     const text = `sensors:\n  crap: {}\n${SUITE}`;
     const read = parseConfig(text, ["sensors"]);
 
-    expect(read.sensors?.crap).toBeDefined();
-    expect(read.tests).toHaveLength(1);
-    expect(parseConfig(text, ["tests"]).sensors).toBeUndefined();
-    expect(parseConfig(text, ["tests"]).tests).toHaveLength(1);
+    expect(read.sensors()?.crap).toBeDefined();
+    expect(read.suites()).toHaveLength(1);
+    expect(parseConfig(text, ["tests"]).sensors()).toBeUndefined();
+    expect(parseConfig(text, ["tests"]).suites()).toHaveLength(1);
   });
 
   it("applies the duplicate suite reject only when tests is read", () => {
@@ -87,6 +87,6 @@ describe("parseConfig by section", () => {
     expect(() => parseConfig(twice, ["sensors"])).toThrow(
       "the test suite name api is used twice",
     );
-    expect(parseConfig(twice, RETIRED_SECTION)).toEqual({});
+    expect(parseConfig(twice, RETIRED_SECTION)).toEqual(Config.empty());
   });
 });

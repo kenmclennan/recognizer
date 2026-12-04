@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { Config } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { run } from "../src/cli.js";
 import { parseConfig } from "../src/config-parse.js";
@@ -17,9 +18,9 @@ async function config(files: Record<string, string>, ...args: string[]) {
 
 describe("config: scanners", () => {
   it("parses the scanners section", () => {
-    expect(parseConfig("scanners:\n  csharp: csharp-alt\n")).toEqual({
-      scanners: { csharp: "csharp-alt" },
-    });
+    expect(parseConfig("scanners:\n  csharp: csharp-alt\n")).toEqual(
+      Config.of({ scanners: { csharp: "csharp-alt" } }),
+    );
   });
 
   it.each([
@@ -35,10 +36,10 @@ describe("config: scanners", () => {
   it("keeps the sections only when they are read", () => {
     const text = "scanners:\n  python: x\n";
 
-    expect(parseConfig(text, ["scanners"])).toEqual({
-      scanners: { python: "x" },
-    });
-    expect(parseConfig(text, ["sensors"])).toEqual({});
+    expect(parseConfig(text, ["scanners"])).toEqual(
+      Config.of({ scanners: { python: "x" } }),
+    );
+    expect(parseConfig(text, ["sensors"])).toEqual(Config.empty());
   });
 
   it("sets and unsets scanners.<language> through recognizer config", async () => {

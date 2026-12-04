@@ -15,15 +15,15 @@ import { PolicyAdapter } from "../adapters/filesystem/policy-adapter.js";
 import { parsePolicy } from "../adapters/filesystem/policy-translator.js";
 import { RepositoryChecksAdapter } from "../adapters/plugins/repository-checks-adapter.js";
 import type { Io } from "../cli.js";
-import type { Config } from "../config.js";
 import { parseConfig } from "../config-parse.js";
 import { InputError } from "../errors.js";
+import { type ConfigWire, ConfigWireMapping } from "./config-wire.js";
 import { describerRegistered, registeredNames } from "./refusals.js";
 
 export interface InputsAnswer {
   configText: string | null;
   configHash: string;
-  config: Config | null;
+  config: ConfigWire | null;
   configProblem: string | null;
   configDisplayName: string;
   policyDisplayName: string;
@@ -150,7 +150,8 @@ export function readInputs(io: Io, root: string): InputsAnswer {
   return {
     configText,
     configHash: configRead.hash,
-    config: config.value,
+    config:
+      config.value === null ? null : new ConfigWireMapping(config.value).wire(),
     configProblem: config.problem,
     configDisplayName: checks.configDisplayName,
     policyDisplayName: checks.policyDisplayName,

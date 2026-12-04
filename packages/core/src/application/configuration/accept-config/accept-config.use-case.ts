@@ -1,7 +1,8 @@
 import {
-  type Config,
+  Config,
+  type ConfigSections,
   SensorSettings,
-} from "../../../domain/configuration/config.entity.js";
+} from "../../../domain/configuration/config.value-object.js";
 import { ConfigInspection } from "../../../domain/configuration/config-inspection.value-object.js";
 import {
   type ConfigRead,
@@ -93,10 +94,9 @@ export class AcceptConfigUseCase implements AcceptConfig {
     for (const name of Object.keys(document.sensors)) {
       try {
         SensorSettings.of(
-          document as { sensors: Record<string, unknown> },
+          document as { sensors: Readonly<Record<string, unknown>> },
           name,
-          this.ports.json,
-        ).values();
+        ).values(this.ports.json);
       } catch (error) {
         if (error instanceof InvalidEntity) {
           return [error.message];
@@ -117,7 +117,7 @@ export class AcceptConfigUseCase implements AcceptConfig {
     const scope = ConfigReads.of(read);
 
     if (!scope.readsAnyConfig()) {
-      return { status: "accepted", config: {} };
+      return { status: "accepted", config: Config.empty() };
     }
 
     let current = scope.projected(document);
@@ -173,7 +173,7 @@ export class AcceptConfigUseCase implements AcceptConfig {
 
     return {
       status: "accepted",
-      config: new ExpandedConfig(current).value() as Config,
+      config: Config.of(new ExpandedConfig(current).value() as ConfigSections),
     };
   }
 }

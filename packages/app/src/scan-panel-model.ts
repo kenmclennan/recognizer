@@ -12,7 +12,7 @@ import {
   TickSelection,
 } from "@recognizer/core";
 import type {
-  Config,
+  ConfigWire,
   PlanRequest,
   ScanIntent,
   ScanPlanView,
@@ -98,7 +98,7 @@ export type RowSensor = {
 
 export type PanelInput = {
   scan: ScanState;
-  config: Config | null;
+  config: ConfigWire | null;
   configProblem?: string | null;
   registeredSensors: string[];
   describerRegistered: boolean;
@@ -234,7 +234,7 @@ export type ScanPanelModel = {
 const DESCRIBE_TITLE =
   "Writes one line per file saying what it is responsible for.";
 
-export function registeredDespiteError(names: readonly string[]): Config {
+export function registeredDespiteError(names: readonly string[]): ConfigWire {
   return {
     sensors: Object.fromEntries(
       names.map((name) => [name, { command: [name] }]),
@@ -252,7 +252,7 @@ function titleFor(one: {
   return one.expansion === undefined ? text : `${one.expansion} ${text}`;
 }
 
-function suitesOf(config: Config | null): SuiteRef[] {
+function suitesOf(config: ConfigWire | null): SuiteRef[] {
   return (config?.tests ?? []).map(({ name, language }) => ({
     name,
     language,
@@ -267,7 +267,7 @@ export function keepLastGoodSensors(
 }
 
 export function rowSensors(
-  parsed: Config | null,
+  parsed: ConfigWire | null,
   installed: InstalledSensors | null,
   registered: string[],
 ): RowSensor[] {

@@ -1,0 +1,5 @@
+packages/core/src/domain/configuration/recent-folders.value-object.ts: RecentFolders.fromJson
+packages/core/src/domain/configuration/recent-views.value-object.ts: RecentViews.fromJson
+packages/core/src/domain/configuration/remembered-scan-ticks.value-object.ts: RememberedScanTicks.fromJson
+packages/core/src/domain/shared/commit-id.value-object.ts: CommitId.toJSON
+packages/core/src/domain/shared/git-ref.value-object.ts: GitRef.toJSON

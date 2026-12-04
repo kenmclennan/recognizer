@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import {
+  Config,
   ConfigDocument,
   ConfigFile,
   type ConfigRepository,
@@ -93,10 +94,10 @@ export class FakeConfigRepository implements ConfigRepository {
     }));
 
     return ConfigDocument.of(
-      {
+      Config.of({
         sensors: this.sensorSettingsByName,
         ...(suites.length === 0 ? {} : { tests: suites }),
-      },
+      }),
       JSON,
     );
   }

@@ -1,4 +1,4 @@
-import type { ConfigDocument } from "../configuration/config-document.entity.js";
+import type { ConfigDocument } from "../configuration/config-document.value-object.js";
 import type { InstalledRead } from "../plugins/installed-sensors.value-object.js";
 import { InstalledSensors } from "../plugins/installed-sensors.value-object.js";
 import { PluginProgram } from "../plugins/plugin-program.value-object.js";

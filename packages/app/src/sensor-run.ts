@@ -17,7 +17,7 @@ import {
   SensorStatusBoard,
   type SuiteStanding,
 } from "@recognizer/core";
-import type { Config, Overlay } from "recognizer";
+import type { ConfigWire, Overlay } from "recognizer";
 import type { PlannedWork } from "./estimate-text";
 import type { Loaded } from "./scan-loading";
 import { scansCommit } from "./scans-commit";
@@ -60,7 +60,7 @@ export type StoredResults = {
 export type SensorInputs = {
   configText: string | null;
   configHash: string;
-  config: Config | null;
+  config: ConfigWire | null;
   configProblem: string | null;
   configDisplayName: string;
   policyDisplayName: string;

@@ -20,7 +20,6 @@ import {
   type StructureSettings,
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
-import type { Config } from "../../config-parse.js";
 import { documentValidators, manifestPorts } from "../../manifest-ports.js";
 import { type createPluginLimits, runPlugin } from "../../plugin-run.js";
 import { warnPolicyProblems } from "../../policy-problems.js";
@@ -55,7 +54,7 @@ export class SensorsAdapter implements Sensors, Analysis {
   }
 
   analysisPlan(config: ConfigDocument | null): StructureSettings | "off" {
-    return resolveStructureSettings(config?.values ?? null);
+    return resolveStructureSettings(config?.config ?? null);
   }
 
   reportPolicyProblems(

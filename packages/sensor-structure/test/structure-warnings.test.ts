@@ -1866,7 +1866,7 @@ describe("the former unused-exports short form", () => {
       "sensors:\n  unused-exports:\n    command: [node, run.mjs]\n",
     );
 
-    expect(config.sensors?.["unused-exports"]).toEqual({
+    expect(config.sensors()?.["unused-exports"]).toEqual({
       command: ["node", "run.mjs"],
     });
   });

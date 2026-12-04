@@ -1,4 +1,4 @@
-import type { ConfigDocument } from "../configuration/config-document.entity.js";
+import type { ConfigDocument } from "../configuration/config-document.value-object.js";
 import type { Repository } from "../repository.js";
 import type { Say } from "../shared/process.port.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
