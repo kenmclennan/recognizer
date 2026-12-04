@@ -1,4 +1,3 @@
-import type { PublishedLimits } from "../run/working-result.value-object.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
 import type { ConfigDocument } from "./config-document.value-object.js";
 import type { ConfigFile } from "./config-file.entity.js";
@@ -22,7 +21,6 @@ export interface ConfigRepository {
   run(root: RepositoryRoot, skipRetired: boolean): ConfigDocument | null;
   analysis(root: RepositoryRoot, skipRetired: boolean): ConfigDocument | null;
   readsSensorConfig(): boolean;
-  publishedLimits(root: RepositoryRoot): PublishedLimits;
   sensorConfig(root: RepositoryRoot): ConfigDocument | null;
   load(root: RepositoryRoot): ConfigFile;
   save(file: ConfigFile): void;

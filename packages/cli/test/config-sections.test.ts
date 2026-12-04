@@ -11,7 +11,8 @@ import {
 
 const COMMIT = "abc123";
 const CONFIG = `${ROOT}/.recognizer/config.yaml`;
-const RETIRED = "sensors:\n  structure:\n    distance_threshold: 0.5\n";
+const RETIRED =
+  "sensors:\n  crap:\n    command: [recognizer-sense-crap, run]\n    manifest: [x]\n";
 const BAD_DESCRIBER = "describer:\n  command: []\n";
 
 function fresh(config: string, stdin?: string) {
@@ -38,7 +39,7 @@ describe("a retired sensors key in a fresh repository", () => {
     const fake = fresh(RETIRED);
     const code = run([...argv, "--repository", ROOT], fake.io);
 
-    expect(fake.err()).not.toContain("was removed");
+    expect(fake.err()).not.toContain("is retired");
     expect(code).toBe(0);
     expect(runs(fake)).toBe(1);
   });
@@ -48,7 +49,7 @@ describe("a retired sensors key in a fresh repository", () => {
 
     run(["callers", "m0.py", "run", "--repository", ROOT], fake.io);
 
-    expect(fake.err()).not.toContain("was removed");
+    expect(fake.err()).not.toContain("is retired");
     expect(runs(fake)).toBe(1);
   });
 
@@ -65,7 +66,7 @@ describe("a retired sensors key in a fresh repository", () => {
       fake.io,
     );
 
-    expect(fake.err()).not.toContain("was removed");
+    expect(fake.err()).not.toContain("is retired");
     expect(code).toBe(0);
   });
 
@@ -78,7 +79,7 @@ describe("a retired sensors key in a fresh repository", () => {
     const fake = fresh(RETIRED);
 
     expect(run([...argv, "--repository", ROOT], fake.io)).toBe(2);
-    expect(fake.err()).toContain("distance_threshold was removed");
+    expect(fake.err()).toContain("crap/manifest is retired");
     expect(runs(fake)).toBe(0);
   });
 
@@ -86,7 +87,7 @@ describe("a retired sensors key in a fresh repository", () => {
     const fake = fresh(RETIRED);
 
     expect(await run(["scan", ROOT], fake.io)).toBe(2);
-    expect(fake.err()).toContain("distance_threshold was removed");
+    expect(fake.err()).toContain("crap/manifest is retired");
     expect(runs(fake)).toBe(0);
   });
 
@@ -134,7 +135,7 @@ describe("each command refuses only the sections it reads", () => {
     expect(
       run(["describe", "--check", "--repository", ROOT], fake.io),
     ).not.toBe(2);
-    expect(fake.err()).not.toContain("distance_threshold");
+    expect(fake.err()).not.toContain("crap/manifest");
     expect(runs(fake)).toBe(1);
   });
 
@@ -143,7 +144,7 @@ describe("each command refuses only the sections it reads", () => {
     const ignored = fresh(BAD_DESCRIBER);
 
     expect(run(["sensors", "check", "--repository", ROOT], refused.io)).toBe(2);
-    expect(refused.err()).toContain("distance_threshold was removed");
+    expect(refused.err()).toContain("crap/manifest is retired");
     expect(run(["sensors", "check", "--repository", ROOT], ignored.io)).toBe(0);
     expect(ignored.err()).not.toContain("config/describer");
   });
@@ -154,11 +155,11 @@ describe("each command refuses only the sections it reads", () => {
     const report = fresh(both, "{}");
 
     expect(run(["sensors", "check", "--repository", ROOT], sensors.io)).toBe(2);
-    expect(sensors.err()).toContain("distance_threshold was removed");
+    expect(sensors.err()).toContain("crap/manifest is retired");
     expect(run(["report", "--as", "x", "--repository", ROOT], report.io)).toBe(
       2,
     );
-    expect(report.err()).toContain("distance_threshold was removed");
+    expect(report.err()).toContain("crap/manifest is retired");
   });
 
   it("lets report, check and modules ignore a describer error", () => {

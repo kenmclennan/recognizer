@@ -1,4 +1,0 @@
-sensors:
-  structure:
-    warnings:
-      complexity: "yes"

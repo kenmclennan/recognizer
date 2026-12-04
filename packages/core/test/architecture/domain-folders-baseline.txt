@@ -19,4 +19,3 @@ packages/core/src/domain/repository.ts: at the domain root
 packages/core/src/domain/request-refused.ts: at the domain root
 packages/core/src/domain/sealed-hierarchy.ts: at the domain root
 packages/core/src/domain/strong-components.ts: at the domain root
-packages/core/src/domain/structure-settings.ts: at the domain root

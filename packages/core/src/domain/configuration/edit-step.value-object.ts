@@ -1,14 +1,18 @@
+import { KeyLookup } from "./key-lookup.value-object.js";
+import type { PublishedKeys, Segment } from "./published-keys.value-object.js";
+
 export type Step =
   | { kind: "key"; name: string }
   | { kind: "entry"; identity: string; name: string };
 
-const WARNING_SECTION = "sensors.structure.warnings.";
-
 export class EditSteps {
-  private constructor(private readonly steps: readonly Step[]) {}
+  private constructor(
+    private readonly steps: readonly Step[],
+    private readonly published: PublishedKeys,
+  ) {}
 
-  static from(steps: readonly Step[]): EditSteps {
-    return new EditSteps(steps);
+  static from(steps: readonly Step[], published: PublishedKeys): EditSteps {
+    return new EditSteps(steps, published);
   }
 
   list(): Step[] {
@@ -19,18 +23,38 @@ export class EditSteps {
     return this.steps.length;
   }
 
-  inWarnings(at: number): boolean {
-    return this.steps
-      .slice(0, at)
-      .map((entry) => entry.name)
-      .join(".")
-      .startsWith(WARNING_SECTION);
+  holdsSettingsAt(at: number): boolean {
+    const names = this.steps.slice(0, at).map((entry) => entry.name);
+
+    if (names.length === 0) {
+      return false;
+    }
+
+    const found = KeyLookup.of(this.published).findKey(names);
+
+    return (
+      "found" in found &&
+      found.found.type === "boolean" &&
+      this.published.keys.some(
+        (key) =>
+          key.segments.length > names.length &&
+          names.every((name, index) =>
+            this.matches(key.segments[index] as Segment, name),
+          ),
+      )
+    );
   }
 
   dropsEmptyHolder(): boolean {
     return (
-      this.inWarnings(this.steps.length - 1) ||
+      this.holdsSettingsAt(this.steps.length - 1) ||
       this.steps[0]?.name === "describer"
     );
+  }
+
+  private matches(segment: Segment, name: string): boolean {
+    return "literal" in segment
+      ? segment.literal === name
+      : segment.pattern.test(name);
   }
 }

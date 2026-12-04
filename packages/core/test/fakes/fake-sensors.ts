@@ -24,6 +24,7 @@ export interface InventedSensor {
   manifestCommand?: string[];
   runCommand?: string[];
   findings?: FindingEntry[];
+  settings?: unknown[];
 }
 
 export interface ScriptedRun {

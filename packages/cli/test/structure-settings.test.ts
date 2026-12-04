@@ -1,11 +1,14 @@
-import {
-  Config,
-  type ConfigSections,
-  ExpandedConfig,
-  type StructureSettings,
-} from "@recognizer/core";
+import { Config, type ConfigSections, ExpandedConfig } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { resolveStructureSettings } from "../src/structure-sensor.js";
+import {
+  GivenStructureSettings,
+  type StructureSettings,
+} from "../../sensor-structure/src/domain/measurement/structure/structure-settings.value-object.js";
+
+const resolveStructureSettings = (config: Config): StructureSettings =>
+  new GivenStructureSettings(
+    config.sensorSettings("structure", JSON),
+  ).resolved();
 
 describe("the structure settings", () => {
   it("resolve the complexity switch and limit like long_function", () => {

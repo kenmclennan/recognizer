@@ -963,8 +963,8 @@ describe("show and modules read the findings files", () => {
     expect(fake.writes.length).toBe(before);
   });
 
-  it("reads nothing for structure when it is off", async () => {
-    const fake = setup("sensors:\n  structure: off\n", {
+  it("reads nothing for structure when the structure sensor is not registered", async () => {
+    const fake = setup(null, {
       files: { [STRUCTURE]: "{}" },
     });
     const { out } = await show(fake);

@@ -3,7 +3,9 @@ import { run } from "../src/cli.js";
 import { loadKeys } from "../src/config-keys.js";
 import { RETIRED_KEYS } from "../src/config-retired.js";
 import { unsetValue } from "../src/key-text.js";
+import { registeredPlugins } from "./registered-plugins.js";
 import { fakeIo, ROOT, scanJson } from "./scan-helpers.js";
+import { structureInstalled } from "./support/structure-installed.js";
 
 beforeEach(() => {
   vi.spyOn(process, "cwd").mockReturnValue(ROOT);
@@ -25,11 +27,16 @@ interface Setup {
   status?: string;
 }
 
+const STRUCTURE = registeredPlugins([{ kind: "sensor", name: "structure" }]);
+
 function setup(options: Setup = {}) {
   return fakeIo({
     commit: COMMIT,
     status: options.status,
+    env: STRUCTURE.env,
+    programs: structureInstalled().programs,
     files: {
+      ...STRUCTURE.files,
       [`${ROOT}/m0.py`]: "",
       ...(options.config === undefined ? {} : { [CONFIG]: options.config }),
       ...(options.policy === undefined
@@ -155,7 +162,13 @@ describe("a dirty tree is named, not rescanned", () => {
 });
 
 describe("a retired key's fix leaves no empty section", () => {
-  const published = loadKeys(fakeIo().io, ROOT);
+  const published = loadKeys(
+    fakeIo({
+      ...STRUCTURE,
+      programs: structureInstalled().programs,
+    }).io,
+    ROOT,
+  );
   const WHOLE_SECTIONS: Record<string, string> = {
     overlays: "overlays:\n  crap:\n    command: [x]\n",
     describer: 'describer:\n  command: [x]\n  version: "1"\n',

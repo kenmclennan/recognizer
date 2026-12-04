@@ -1136,7 +1136,6 @@ packages/cli/src/stop-scope.ts: exited
 packages/cli/src/stop-scope.ts: gone
 packages/cli/src/stop-scope.ts: signalPid
 packages/cli/src/stop-scope.ts: wasStopped
-packages/cli/src/structure-sensor.ts: resolveStructureSettings
 packages/cli/src/views-command.ts: checkLines
 packages/cli/src/views-command.ts: context
 packages/cli/src/views-command.ts: describeStep

@@ -1905,8 +1905,8 @@ describe("recognizer scan: phases", () => {
 
 describe("recognizer scan: --ignore-retired-config", () => {
   const CONFIG_FILE = `${ROOT}/.recognizer/config.yaml`;
-  const RETIRED_STRUCTURE =
-    "sensors:\n  structure:\n    composition_roots: [a]\n";
+  const RETIRED_KEY =
+    "sensors:\n  crap:\n    command: [x, run]\n    manifest: [x]\n";
 
   function held(config: string): FakeOptions {
     return {
@@ -1917,21 +1917,21 @@ describe("recognizer scan: --ignore-retired-config", () => {
   }
 
   it("refuses a retired key without the flag, exit 2", async () => {
-    const { code, err, fake } = await scan(held(RETIRED_STRUCTURE));
+    const { code, err, fake } = await scan(held(RETIRED_KEY));
 
     expect(code).toBe(2);
-    expect(err).toContain("config/sensors/structure/composition_roots");
+    expect(err).toContain("config/sensors/crap/manifest");
     expect(fake.calls.filter((call) => call.command === PYTHON)).toEqual([]);
   });
 
   it("scans past the same retired key with the flag, exit 0 and no mention of it", async () => {
     const { code, err, fake } = await scan(
-      held(RETIRED_STRUCTURE),
+      held(RETIRED_KEY),
       "--ignore-retired-config",
     );
 
     expect(code).toBe(0);
-    expect(err).not.toContain("composition_roots");
+    expect(err).not.toContain("manifest");
     expect(err).not.toContain("retired");
     expect(fake.calls.filter((call) => call.command === PYTHON)).toHaveLength(
       1,
@@ -1950,39 +1950,29 @@ describe("recognizer scan: --ignore-retired-config", () => {
 
   it("still refuses another config error with the flag, exit 2", async () => {
     const { code, err } = await scan(
-      held(`${RETIRED_STRUCTURE}  duplication:\n    bogus: 1\n`),
+      held(`unknown_key: 1\n${RETIRED_KEY}`),
       "--ignore-retired-config",
     );
 
     expect(code).toBe(2);
-    expect(err).toContain("sensors/duplication unknown setting: bogus");
-    expect(err).not.toContain("composition_roots");
+    expect(err).toContain("unknown_key");
+    expect(err).not.toContain("manifest");
   });
 
-  it("scans past a moved sensors.duplication with the flag, exit 0", async () => {
+  it("scans with a sensors.duplication section of its own and no flag, exit 0", async () => {
     const { code, err } = await scan(
       held("sensors:\n  duplication:\n    min_lines: 4\n"),
-      "--ignore-retired-config",
     );
 
     expect(code).toBe(0);
     expect(err).not.toContain("duplication");
   });
 
-  it("refuses sensors.duplication without the flag, exit 2", async () => {
-    const { code, err } = await scan(
-      held("sensors:\n  duplication:\n    min_lines: 4\n"),
-    );
-
-    expect(code).toBe(2);
-    expect(err).toContain("sensors/duplication was removed");
-  });
-
   it.each([["--describe"], ["--describe=all"], ["--sense", "all"]])(
     "refuses the flag with %s, exit 2, running nothing",
     async (...extra) => {
       const { code, err, fake } = await scan(
-        held(RETIRED_STRUCTURE),
+        held(RETIRED_KEY),
         "--ignore-retired-config",
         ...extra,
       );

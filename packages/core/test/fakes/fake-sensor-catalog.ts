@@ -98,7 +98,7 @@ export class FakeSensorCatalog implements SensorCatalog {
         placeholders: {},
         metrics: [],
         findings: sensor.findings ?? [],
-        settings: [],
+        settings: sensor.settings ?? [],
       }));
     const unreadable = chosen.flatMap((sensor) =>
       sensor.unreadable === undefined

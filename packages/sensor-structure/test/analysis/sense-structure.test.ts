@@ -1,5 +1,4 @@
 import {
-  DEFAULT_STRUCTURE_SETTINGS,
   Dependency,
   File,
   LanguageBehaviour,
@@ -21,6 +20,7 @@ import {
 } from "../../../core/test/fakes/fixture-languages.js";
 import { repositoryOf } from "../../../core/test/fakes/repository-of.js";
 import { StructureSensing } from "../../src/domain/measurement/structure/structure-sensing.value-object.js";
+import { DEFAULT_STRUCTURE_SETTINGS } from "../../src/domain/measurement/structure/structure-settings.value-object.js";
 
 function spied() {
   const violations = vi.spyOn(PolicyCheck.prototype, "violations");

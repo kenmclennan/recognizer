@@ -79,7 +79,8 @@ const findingsDoc = (ids: string[], findings: unknown[]) => (commit: string) =>
   });
 
 const made = (ids: string[], findings: unknown[] = []): LookScenario => ({
-  config: "sensors:\n  structure: off\n  alpha: {}\n",
+  config:
+    "sensors:\n  structure:\n    warnings:\n      complexity: false\n  alpha: {}\n",
   answers: { watch_responsibilities: null, watch_views: null },
   files: {
     ...Object.fromEntries(ids.map((id) => [id, TEXT])),

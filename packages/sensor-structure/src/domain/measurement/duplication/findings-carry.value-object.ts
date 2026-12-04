@@ -1,8 +1,5 @@
-import type {
-  DuplicationSettings,
-  SensorFindings,
-  StructureSettings,
-} from "@recognizer/core";
+import type { DuplicationSettings, SensorFindings } from "@recognizer/core";
+import type { StructureSettings } from "../structure/structure-settings.value-object.js";
 
 export class FindingsCarry {
   constructor(readonly settings: StructureSettings) {}

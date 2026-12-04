@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { DEFAULT_STRUCTURE_SETTINGS, RepositoryRoot } from "@recognizer/core";
+import { RepositoryRoot } from "@recognizer/core";
 import { beforeAll, describe, expect, it } from "vitest";
 import { analysisPortsOf, sayOf } from "../../../cli/test/analysis-ports.js";
 import { REPO } from "../../../cli/test/helpers.js";
@@ -11,6 +11,7 @@ import { ModuleSource } from "../../src/domain/measurement/complexity/module-sou
 import { GrammarCatalogue } from "../../src/domain/measurement/duplication/grammar-catalogue.value-object.js";
 import { SourceFileName } from "../../src/domain/measurement/duplication/source-file-name.value-object.js";
 import type { Parsers } from "../../src/domain/measurement/duplication/syntax.port.js";
+import { DEFAULT_STRUCTURE_SETTINGS } from "../../src/domain/measurement/structure/structure-settings.value-object.js";
 import {
   allParsers,
   GRAMMAR_RULES,

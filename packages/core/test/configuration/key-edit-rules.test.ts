@@ -11,7 +11,7 @@ import {
 import { STRUCTURE_KEYS } from "./structure-manifest.js";
 
 const published = KeySchemas.of([CORE_KEYS, STRUCTURE_KEYS]).publish("config");
-const RETIRED = "sensors.structure.hub_threshold";
+const RETIRED = "install";
 const rules = KeyEditRules.over(published);
 
 describe("key paths", () => {
@@ -85,13 +85,13 @@ describe("resolving a key or section", () => {
 describe("retired keys", () => {
   it("refuses a write to a retired key that resolves", () => {
     expect(EditedKey.of(RETIRED).retiredWriteRefusal(true)).toContain(
-      "was removed",
+      "is retired",
     );
   });
 
   it("refuses a write beneath a retired path", () => {
     expect(EditedKey.of(`${RETIRED}.x`).retiredWriteRefusal(false)).toContain(
-      "was removed",
+      "is retired",
     );
   });
 
@@ -107,7 +107,7 @@ describe("retired keys", () => {
   it("unsets the exact retired path with no value", () => {
     expect(EditedKey.of(RETIRED).retiredUnsetDecision(undefined)).toEqual({
       kind: "unset-retired",
-      path: ["sensors", "structure", "hub_threshold"],
+      path: ["install"],
     });
   });
 
@@ -172,8 +172,8 @@ describe("what already occupies a key", () => {
     expect(ExistingNode.of("section").occupantRefusal("k", true)).toBeNull();
   });
 
-  it("switches to a map only for a section holding a boolean under warnings", () => {
-    const typed = ["sensors", "structure", "warnings", "cycle"];
+  it("switches to a map only for a section at a boolean key that holds published keys below it", () => {
+    const typed = ["sensors", "structure", "warnings", "complexity"];
     const steps = rules.stepsFor(typed);
 
     expect(ExistingNode.of("section").switchesToMap("boolean", steps)).toBe(
@@ -189,6 +189,12 @@ describe("what already occupies a key", () => {
       ExistingNode.of("section").switchesToMap(
         "boolean",
         rules.stepsFor(["a", "b"]),
+      ),
+    ).toBe(false);
+    expect(
+      ExistingNode.of("section").switchesToMap(
+        "boolean",
+        rules.stepsFor(["sensors", "structure", "warnings", "cycle"]),
       ),
     ).toBe(false);
   });
@@ -273,7 +279,7 @@ describe("policy forbid rules and emptied holders", () => {
     expect(ForbidRuleValue.of("{}").rule()).toBe("{}");
   });
 
-  it("drops an emptied holder under warnings", () => {
+  it("drops an emptied holder at an on/off key that holds settings", () => {
     const steps = rules.stepsFor([
       "sensors",
       "structure",

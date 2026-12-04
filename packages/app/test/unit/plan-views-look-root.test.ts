@@ -44,7 +44,7 @@ const DRAWN = RepositoryWire.of(
 );
 
 const scenario = () => ({
-  config: "sensors:\n  structure: off\n",
+  config: "sensors:\n  structure:\n    warnings:\n      complexity: false\n",
   answers: {
     watch_views: null,
     "view.drawn": {

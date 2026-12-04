@@ -1,4 +1,4 @@
-import type { StructureSettings } from "@recognizer/core";
+import type { StructureSettings } from "./structure-settings.value-object.js";
 
 export class SettingsDescription {
   constructor(private readonly settings: StructureSettings) {}

@@ -300,7 +300,7 @@ describe.skipIf(!HAS_UV)(
     );
 
     it(
-      "refuses a threshold above 1 when the config is read",
+      "refuses a threshold above 1 when the sensor reads its settings",
       async () => {
         configure("{threshold: 1.01}");
         commit();
@@ -311,7 +311,7 @@ describe.skipIf(!HAS_UV)(
           await run(["scan", repository, "--sense", "structure"], captured.io),
         ).not.toBe(0);
         expect(captured.err()).toContain(
-          "config/sensors/structure/duplication/threshold must be <= 1",
+          "failed structure: duplication.threshold must be above 0 and at most 1",
         );
       },
       scaledTimeout(180_000),

@@ -10,7 +10,6 @@ import {
 } from "../../../domain/configuration/config-read.value-object.js";
 import type { ConfigSchema } from "../../../domain/configuration/config-schema.port.js";
 import type { JsonText } from "../../../domain/configuration/json-text.port.js";
-import { SensorsSection } from "../../../domain/configuration/sensors-section.value-object.js";
 import { InvalidEntity } from "../../../domain/invalid-entity.js";
 import {
   ExpandedConfig,
@@ -123,15 +122,8 @@ export class AcceptConfigUseCase implements AcceptConfig {
     let current = scope.projected(document);
 
     if (options.skipRetired === true) {
-      const moved = SensorsSection.of(
-        ConfigInspection.of(current).withoutRetiredKeysAndEmptiedSections(),
-      ).withMovedDuplication();
-
-      if (moved.messages.length > 0) {
-        return { status: "refused", messages: moved.messages };
-      }
-
-      current = moved.document;
+      current =
+        ConfigInspection.of(current).withoutRetiredKeysAndEmptiedSections();
     }
 
     current = ConfigInspection.of(current).withoutToleratedKeys();
@@ -183,7 +175,6 @@ const REFUSALS: ((document: unknown) => { message: string }[])[] = [
     AcceptConfigUseCase.unTolerated(document).filter(
       ({ path }) => path[0] === "overlays",
     ),
-  (document) => SensorsSection.of(document).retiredSensors(),
   (document) => ConfigInspection.of(document).emptySections(),
   (document) =>
     AcceptConfigUseCase.unTolerated(document).filter(

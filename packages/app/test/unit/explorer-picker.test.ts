@@ -295,7 +295,7 @@ type Facts = {
 
 async function collect(): Promise<Facts> {
   const { produced: _produced, ...recording } = await lookRoot({
-    config: "sensors:\n  structure: off\n",
+    config: "sensors:\n  structure:\n    warnings:\n      complexity: false\n",
     files: Object.fromEntries(MODULES.map((id) => [id, TEXT])),
     programs: {
       "recognizer-scan-typescript": scanProgram(SCAN, ["python"]),

@@ -38,10 +38,8 @@ function repository(extra: Record<string, string> = {}) {
 }
 
 describe("the scan driver and duplication", () => {
-  it("writes no structure document when the structure sensor is off", async () => {
-    const fake = repository({
-      [`${ROOT}/.recognizer/config.yaml`]: "sensors:\n  structure: off\n",
-    });
+  it("writes no structure document when the structure sensor is not registered", async () => {
+    const fake = repository();
 
     expect(await run(["scan", ROOT], fake.io)).toBe(0);
     expect(fake.files.has(STRUCTURE)).toBe(false);

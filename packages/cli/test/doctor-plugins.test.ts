@@ -1059,6 +1059,12 @@ describe("doctor: sensors under an explicit manifest command", () => {
     const fixture = setup(
       "sensors:\n  crap:\n    manifest: [x, manifest]\n  mutation:\n    max_minutes: 10\n",
     );
+
+    registerCommand(fixture, "sensor", "mutation", [
+      "recognizer-sense-mutation",
+      "run",
+    ]);
+
     const found = await configProblems(fixture);
 
     expect(found.map((one) => one.subject)).toEqual(["sensors.crap.manifest"]);

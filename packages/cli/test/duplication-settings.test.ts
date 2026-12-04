@@ -1,8 +1,12 @@
-import { DEFAULT_STRUCTURE_SETTINGS } from "@recognizer/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { parse } from "yaml";
+import {
+  DEFAULT_STRUCTURE_SETTINGS,
+  GivenStructureSettings,
+} from "../../sensor-structure/src/domain/measurement/structure/structure-settings.value-object.js";
+import { parseSettings } from "../../sensor-structure/src/settings.js";
 import { run } from "../src/cli.js";
 import { parseConfig } from "../src/config-parse.js";
-import { resolveStructureSettings } from "../src/structure-sensor.js";
 import { fakeIo, ROOT } from "./support/scan-fake-io.js";
 import {
   structureInstalled,
@@ -10,11 +14,11 @@ import {
 } from "./support/structure-installed.js";
 
 const CONFIG = `${ROOT}/.recognizer/config.yaml`;
-const MESSAGE =
-  "config/sensors/duplication was removed: the structure sensor checks duplication, set under sensors.structure.duplication; move its settings there (threshold, min_lines, pair_min_lines, min_nodes), or set sensors.structure.duplication to false to switch it off, and delete the sensors.duplication key";
 
 function resolved(text: string) {
-  return resolveStructureSettings(parseConfig(text));
+  return new GivenStructureSettings(
+    parseConfig(text).sensorSettings("structure", JSON),
+  ).resolved();
 }
 
 function refusal(text: string): string {
@@ -65,37 +69,38 @@ describe("the structure duplication settings", () => {
     });
   });
 
-  it("switch off with false, and read a legacy structure off as the defaults", () => {
+  it("switch off with false, and refuse a legacy structure off", () => {
     expect(
       resolved("sensors:\n  structure:\n    duplication: false\n"),
     ).toMatchObject({ duplication: false });
-
-    const off = resolved("sensors:\n  structure: off\n");
-
-    expect(off).not.toBe("off");
-    expect(off).toMatchObject({
-      long_function_limit: 20,
-      complexity_limit: 10,
-    });
-    expect(off).toEqual(DEFAULT_STRUCTURE_SETTINGS);
+    expect(refusal("sensors:\n  structure: off\n")).toContain(
+      "config/sensors/structure must be object",
+    );
   });
 
   it.each([
-    ["threshold: 0", "/threshold must be > 0"],
-    ["threshold: 1.5", "/threshold must be <= 1"],
-    ["threshold: true", "/threshold must be number"],
-    ["min_lines: 0", "/min_lines must be >= 1"],
-    ["min_lines: 1.5", "/min_lines must be integer"],
-    ["pair_min_lines: 0", "/pair_min_lines must be >= 1"],
-    ["min_nodes: 0", "/min_nodes must be >= 1"],
-    ["nonesuch: 1", " must NOT have additional properties"],
-  ])("refuse %s with the config schema's message", (line, message) => {
-    const text = refusal(
-      `sensors:\n  structure:\n    duplication:\n      ${line}\n`,
-    );
+    ["threshold: 0", "duplication.threshold must be above 0 and at most 1"],
+    ["threshold: 1.5", "duplication.threshold must be above 0 and at most 1"],
+    ["threshold: true", "duplication.threshold must be above 0 and at most 1"],
+    ["min_lines: 0", "duplication.min_lines must be an integer of at least 1"],
+    [
+      "min_lines: 1.5",
+      "duplication.min_lines must be an integer of at least 1",
+    ],
+    [
+      "pair_min_lines: 0",
+      "duplication.pair_min_lines must be an integer of at least 1",
+    ],
+    ["min_nodes: 0", "duplication.min_nodes must be an integer of at least 1"],
+    ["nonesuch: 1", "unknown setting duplication.nonesuch"],
+  ])("refuse %s with the sensor's own message", (line, message) => {
+    const text = `sensors:\n  structure:\n    duplication:\n      ${line}\n`;
+    const settings = parseConfig(text);
 
-    expect(text.startsWith("config/sensors/structure")).toBe(true);
-    expect(text).toContain(`config/sensors/structure/duplication${message}`);
+    expect(parse(text).sensors.structure.duplication).toBeDefined();
+    expect(() =>
+      parseSettings(JSON.stringify(settings.sensorSettings("structure", JSON))),
+    ).toThrow(message);
   });
 
   it("refuse writing sensors.structure off", () => {
@@ -111,17 +116,10 @@ describe("the structure duplication settings", () => {
     expect(fake.err()).toContain("sensors.structure");
   });
 
-  it("refuse the retired sensor in every form, before any schema message", () => {
-    expect(refusal("sensors:\n  duplication: {}\n")).toBe(MESSAGE);
-    expect(refusal("sensors:\n  duplication:\n    threshold: 0.9\n")).toBe(
-      MESSAGE,
-    );
-    expect(refusal("sensors:\n  duplication:\n    command: [mine]\n")).toBe(
-      MESSAGE,
-    );
-    expect(refusal("sensors:\n  duplication:\n    threshold: 7\n")).toBe(
-      MESSAGE,
-    );
+  it("read sensors.duplication as a sensor section of its own", () => {
+    expect(refusal("sensors:\n  duplication: {}\n")).toBe("");
+    expect(refusal("sensors:\n  duplication:\n    threshold: 0.9\n")).toBe("");
+    expect(refusal("sensors:\n  duplication:\n    command: [mine]\n")).toBe("");
   });
 
   it("write and unset through recognizer config", () => {
@@ -173,25 +171,22 @@ describe("the structure duplication settings", () => {
     );
   });
 
-  it("the doctor reports the same sentence parseConfig refuses with", () => {
-    const texts = [
-      "sensors:\n  duplication:\n    threshold: 0.9\n",
-      "sensors:\n  unused-exports: {}\n",
-      "sensors:\n  structure:\n    duplication:\n      threshold: 1.5\n",
-    ];
-
+  it("the doctor reports a sensors section that names no registered sensor", () => {
     vi.spyOn(process, "cwd").mockReturnValue(ROOT);
 
-    for (const text of texts) {
-      const fake = fakeIo({ commit: "abc123", files: { [CONFIG]: text } });
+    for (const name of ["duplication", "unused-exports"]) {
+      const fake = fakeIo({
+        commit: "abc123",
+        files: { [CONFIG]: `sensors:\n  ${name}:\n    threshold: 0.9\n` },
+      });
 
       run(["doctor", "--json"], fake.io);
 
       const problems = JSON.parse(fake.out()).areas[0].problems;
 
-      expect(problems.map((one: { line: string }) => one.line)).toEqual(
-        refusal(text).split("\n"),
-      );
+      expect(problems.map((one: { line: string }) => one.line)).toEqual([
+        `config/sensors/${name} names no registered sensor, so its settings are used by nothing`,
+      ]);
     }
   });
 });

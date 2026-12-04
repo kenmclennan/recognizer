@@ -59,8 +59,6 @@ packages/core/src/domain/configuration/retired-policy.value-object.ts: RetiredPo
 packages/core/src/domain/configuration/retired-policy.value-object.ts: RetiredPolicy.uses is a readonly field holding a mutable Map
 packages/core/src/domain/configuration/runner-names.value-object.ts: RunnerNames.names is a readonly field holding a mutable Set
 packages/core/src/domain/configuration/runner-placeholders.value-object.ts: RunnerPlaceholders.values is a readonly field holding a mutable Record
-packages/core/src/domain/configuration/sensors-section.value-object.ts: MovedDuplication.messages is a readonly field holding a mutable Array
-packages/core/src/domain/configuration/sensors-section.value-object.ts: SettingFault.path is a readonly field holding a mutable Array
 packages/core/src/domain/configuration/settings-panes.value-object.ts: PaneDescriber.settings is a readonly field holding a mutable Array
 packages/core/src/domain/configuration/settings-panes.value-object.ts: PaneSection.settings is a readonly field holding a mutable Array
 packages/core/src/domain/configuration/settings-panes.value-object.ts: PaneSensor.settings is a readonly field holding a mutable Array

@@ -35,7 +35,6 @@ describe("the long-function limit", () => {
         "sensors:\n  structure:\n    warnings:\n      long_function: false\n",
       ),
     ).toBe(20);
-    expect(longAt("sensors:\n  structure: 'off'\n")).toBe(20);
   });
 
   it("is 20 whatever the list says", () => {

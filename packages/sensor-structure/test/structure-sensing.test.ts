@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   COMPLEXITY_LIMIT,
-  DEFAULT_STRUCTURE_SETTINGS,
   FindingNotes,
   LONG_FUNCTION,
   PluginName,
@@ -18,6 +17,7 @@ import { BEHAVIOUR } from "../../cli/test/language-behaviour-fixture.js";
 import { repositoryFrom } from "../../cli/test/repository-from.js";
 import { OrphanFindings } from "../src/domain/measurement/structure/orphan-findings.value-object.js";
 import { StructureSensing } from "../src/domain/measurement/structure/structure-sensing.value-object.js";
+import { DEFAULT_STRUCTURE_SETTINGS } from "../src/domain/measurement/structure/structure-settings.value-object.js";
 import { ViolationPrinciple } from "../src/domain/measurement/structure/violation-principle.value-object.js";
 
 const CONTEXT = {

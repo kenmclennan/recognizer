@@ -14,7 +14,10 @@ import { setValue, unsetValue } from "../src/key-text.js";
 import { REPO } from "./helpers.js";
 import { registeredPlugins } from "./registered-plugins.js";
 import { fakeIo, PYTHON, ROOT, scanJson } from "./scan-helpers.js";
-import { structureInstalled } from "./support/structure-installed.js";
+import {
+  STRUCTURE_PROGRAM,
+  structureInstalled,
+} from "./support/structure-installed.js";
 
 beforeEach(() => {
   vi.spyOn(process, "cwd").mockReturnValue(ROOT);
@@ -59,9 +62,13 @@ function setup(options: Setup = {}) {
   };
   const installed =
     options.onPath ??
-    (options.config?.includes("recognizer-sense-crap")
-      ? ["recognizer-sense-crap"]
-      : []);
+    [
+      options.config?.includes("recognizer-sense-crap")
+        ? ["recognizer-sense-crap"]
+        : [],
+      options.config?.includes("\n  structure:") ? [STRUCTURE_PROGRAM] : [],
+    ].flat();
+  const structure = installed.includes(STRUCTURE_PROGRAM);
   const pathSubject = options.env?.PATH !== undefined;
   const registered =
     installed.length === 0 || pathSubject
@@ -80,6 +87,7 @@ function setup(options: Setup = {}) {
     env: { ...registered?.env, ...options.env },
     scanners: options.scanner === false ? {} : { [PYTHON]: {} },
     onPath: registered === undefined ? installed : [],
+    programs: structure ? structureInstalled().programs : undefined,
     sensorManifests: options.manifestsAnswer !== false,
     sensorsPreflight: options.gap
       ? {
@@ -181,7 +189,7 @@ describe("doctor: config", () => {
               subject: "sensors.structure.distance_threshold",
               title: expect.any(String),
               line: expect.stringContaining(
-                "config/sensors/structure/distance_threshold was removed",
+                "config/sensors/structure/distance_threshold is retired",
               ),
               fix: {
                 text: "recognizer config --unset sensors.structure.distance_threshold",
@@ -204,7 +212,7 @@ describe("doctor: config", () => {
 
     expect(result.status).toBe(1);
     expect(result.out).toMatch(
-      /^config\n {2}config\/sensors\/structure\/distance_threshold was removed[^\n]*\n {4}fix: recognizer config --unset sensors\.structure\.distance_threshold\n1 problem\n$/,
+      /^config\n {2}config\/sensors\/structure\/distance_threshold is retired[^\n]*\n {4}fix: recognizer config --unset sensors\.structure\.distance_threshold\n1 problem\n$/,
     );
   });
 
@@ -236,18 +244,29 @@ describe("doctor: config", () => {
     ].join("\n");
     const result = json(setup({ config: text }));
     const found = result.report.areas[0].problems;
-
-    expect(found.map((problem: { code: string }) => problem.code)).toEqual(
-      Array(RETIRED_KEYS.length).fill("config-retired"),
-    );
-    expect(
-      found.map((problem: { subject: string }) => problem.subject),
-    ).toEqual(
-      RETIRED_KEYS.map((retired) =>
+    const expected = [
+      ...RETIRED_KEYS.map((retired) =>
         retired.path.join(".").replace("*", "crap"),
       ),
+      ...[
+        "distance_threshold",
+        "hub_threshold",
+        "instability_gap",
+        "composition_roots",
+        "warnings.stable_abstractions",
+        "warnings.hub",
+        "warnings.stable_dependencies",
+        "warnings.folder_cycle",
+        "warnings.policy_drift",
+      ].map((key) => `sensors.structure.${key}`),
+    ];
+
+    expect(found.map((problem: { code: string }) => problem.code)).toEqual(
+      Array(expected.length).fill("config-retired"),
     );
-    expect(found).toHaveLength(RETIRED_KEYS.length);
+    expect(
+      found.map((problem: { subject: string }) => problem.subject).sort(),
+    ).toEqual([...expected].sort());
   });
 
   it("reports an empty sensor section with --remove-section", () => {
@@ -354,9 +373,9 @@ describe("doctor: config", () => {
     );
 
     expect([...new Set(codes(result.report))]).toEqual([
-      "config:config-retired",
       "config:config-empty",
-      "config:config-invalid",
+      "config:config-retired",
+      "sensors:plugin-settings",
     ]);
   });
 
@@ -403,7 +422,11 @@ describe("doctor: config", () => {
     options: { onPath?: string[]; manifestsAnswer?: boolean } = {},
   ) => {
     const result = json(
-      setup({ config, onPath: ["recognizer-sense-crap"], ...options }),
+      setup({
+        config,
+        onPath: ["recognizer-sense-crap", STRUCTURE_PROGRAM],
+        ...options,
+      }),
     );
     const problems = result.report.areas[0].problems;
 
@@ -542,7 +565,16 @@ describe("doctor: config", () => {
 
     expect(text).not.toContain("thresholds");
     expect(text).toContain("coverage_limit: 0.7");
-    expect(configCodes(json(setup({ config: text })).report)).toEqual([]);
+    expect(
+      configCodes(
+        json(
+          setup({
+            config: text,
+            onPath: ["recognizer-sense-crap", STRUCTURE_PROGRAM],
+          }),
+        ).report,
+      ),
+    ).toEqual([]);
   });
 
   it("gives no config-retired problem for this repository's own config", () => {
@@ -565,7 +597,13 @@ describe("doctor: config", () => {
 });
 
 describe("retired keys are unsettable", () => {
-  const published = loadKeys(fakeIo().io, ROOT);
+  const published = loadKeys(
+    fakeIo({
+      ...registeredPlugins([{ kind: "sensor", name: "structure" }]),
+      programs: structureInstalled().programs,
+    }).io,
+    ROOT,
+  );
   const WHOLE_SECTIONS: Record<string, string> = {
     overlays: "overlays:\n  crap:\n    command: [x]\n",
     describer: 'describer:\n  command: [x]\n  version: "1"\n',
@@ -908,15 +946,6 @@ describe("doctor: sensors", () => {
       "install recognizer-sense-crap, or remove its registration with recognizer plugin unregister crap",
     );
   });
-
-  it("gives no problem for a sensor set off", () => {
-    const fake = setup({ ...clean, config: "sensors:\n  structure: off\n" });
-
-    expect(json(fake).status).toBe(0);
-    expect(
-      fake.calls.some((call) => call.command.startsWith("recognizer-sense-")),
-    ).toBe(false);
-  });
 });
 
 describe("doctor: fix commands name the repository only when it was named", () => {
@@ -940,12 +969,18 @@ describe("doctor: fix commands name the repository only when it was named", () =
 
   it("quotes a path that holds a space", () => {
     const folder = "/my repo";
+    const registered = registeredPlugins([
+      { kind: "sensor", name: "structure" },
+    ]);
     const fake = fakeIo({
       commit: COMMIT,
+      env: registered.env,
       files: {
+        ...registered.files,
         [`${folder}/.recognizer/config.yaml`]:
           "sensors:\n  structure:\n    hub_threshold: 1\n",
       },
+      programs: structureInstalled().programs,
     });
     const result = json(fake, folder);
 
@@ -1089,20 +1124,6 @@ describe("real content", () => {
 
     expect(rest).toEqual([]);
     expect(first.code).toBe("config-retired");
-  });
-
-  it.each([
-    ["sensors-duplication-short.yaml", ["config-retired"]],
-    ["sensors-duplication-bad-threshold.yaml", ["config-retired"]],
-    ["sensors-structure-duplication-bad-threshold.yaml", ["config-invalid"]],
-  ])("gives %s the problem codes %j", (name, codes) => {
-    expect([
-      ...new Set(
-        empty(join(invalid, name)).areas[0].problems.map(
-          (problem: { code: string }) => problem.code,
-        ),
-      ),
-    ]).toEqual(codes);
   });
 
   it("gives bad-yaml.yaml one config-yaml problem", () => {

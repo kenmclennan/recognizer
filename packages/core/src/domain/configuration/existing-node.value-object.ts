@@ -25,7 +25,7 @@ export class ExistingNode {
     return (
       this.kind === "section" &&
       entryType === "boolean" &&
-      steps.inWarnings(steps.count())
+      steps.holdsSettingsAt(steps.count())
     );
   }
 

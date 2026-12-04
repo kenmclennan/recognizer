@@ -1,5 +1,5 @@
 import { ConfigKey } from "../shared/config-key.value-object.js";
-import { EditSteps, type Step } from "./edit-step.value-object.js";
+import type { EditSteps, Step } from "./edit-step.value-object.js";
 import { EditedKey } from "./edited-key.value-object.js";
 import { ExistingNode } from "./existing-node.value-object.js";
 import { ForbidList } from "./forbid-list.specification.js";
@@ -82,8 +82,9 @@ export class KeyDocument {
       return KeyDocument.refuse(value.reason);
     }
 
-    const steps = KeyEditRules.over(published).stepsFor(typed).list();
-    const descent = KeyDocument.descend(doc, steps, true, published.subject);
+    const edit = KeyEditRules.over(published).stepsFor(typed);
+    const steps = edit.list();
+    const descent = KeyDocument.descend(doc, edit, true, published.subject);
 
     if ("refused" in descent) {
       return KeyDocument.refuse(descent.refused);
@@ -100,7 +101,7 @@ export class KeyDocument {
     const occupant = ExistingNode.of(existing.kind);
     const occupied = occupant.occupantRefusal(
       key,
-      occupant.switchesToMap(entry.type, EditSteps.from(steps)),
+      occupant.switchesToMap(entry.type, edit),
     );
 
     if (occupied !== null) {
@@ -151,8 +152,9 @@ export class KeyDocument {
       return KeyDocument.refuse(value.reason);
     }
 
-    const steps = KeyEditRules.over(published).stepsFor(typed).list();
-    const descent = KeyDocument.descend(doc, steps, true, published.subject);
+    const edit = KeyEditRules.over(published).stepsFor(typed);
+    const steps = edit.list();
+    const descent = KeyDocument.descend(doc, edit, true, published.subject);
 
     if ("refused" in descent) {
       return KeyDocument.refuse(descent.refused);
@@ -230,6 +232,10 @@ export class KeyDocument {
       );
     }
 
+    if (raw === undefined && entry.found.retired !== undefined) {
+      return this.unsetRetired(typed);
+    }
+
     const opened = this.openAs(published.subject);
 
     if ("refused" in opened) {
@@ -237,8 +243,9 @@ export class KeyDocument {
     }
 
     const doc = opened.doc;
-    const steps = KeyEditRules.over(published).stepsFor(typed).list();
-    const descent = KeyDocument.descend(doc, steps, false, published.subject);
+    const edit = KeyEditRules.over(published).stepsFor(typed);
+    const steps = edit.list();
+    const descent = KeyDocument.descend(doc, edit, false, published.subject);
 
     if ("refused" in descent) {
       return KeyDocument.refuse(descent.refused);
@@ -266,7 +273,7 @@ export class KeyDocument {
       if (
         map.names().length === 0 &&
         descent.holder !== null &&
-        EditSteps.from(steps).dropsEmptyHolder()
+        edit.dropsEmptyHolder()
       ) {
         descent.holder.section.remove(descent.holder.name);
       }
@@ -338,8 +345,9 @@ export class KeyDocument {
     }
 
     const doc = opened.doc;
-    const steps = KeyEditRules.over(published).stepsFor(base.typed).list();
-    const descent = KeyDocument.descend(doc, steps, false, published.subject);
+    const edit = KeyEditRules.over(published).stepsFor(base.typed);
+    const steps = edit.list();
+    const descent = KeyDocument.descend(doc, edit, false, published.subject);
 
     if ("refused" in descent) {
       return KeyDocument.refuse(descent.refused);
@@ -394,9 +402,10 @@ export class KeyDocument {
     }
 
     const doc = opened.doc;
-    const steps = KeyEditRules.over(published).stepsFor(base.typed).list();
+    const edit = KeyEditRules.over(published).stepsFor(base.typed);
+    const steps = edit.list();
     const step = KeyDocument.lastStep(steps);
-    const probe = KeyDocument.descend(doc, steps, false, published.subject);
+    const probe = KeyDocument.descend(doc, edit, false, published.subject);
 
     if ("refused" in probe) {
       return KeyDocument.refuse(probe.refused);
@@ -425,7 +434,7 @@ export class KeyDocument {
       }
     }
 
-    const descent = KeyDocument.descend(doc, steps, true, published.subject);
+    const descent = KeyDocument.descend(doc, edit, true, published.subject);
 
     if ("refused" in descent) {
       return KeyDocument.refuse(descent.refused);
@@ -469,10 +478,11 @@ export class KeyDocument {
       return KeyDocument.refuse(opened.refused);
     }
 
-    const steps = KeyEditRules.over(published).stepsFor(typed).list();
+    const edit = KeyEditRules.over(published).stepsFor(typed);
+    const steps = edit.list();
     const descent = KeyDocument.descend(
       opened.doc,
-      steps,
+      edit,
       false,
       published.subject,
     );
@@ -652,6 +662,10 @@ export class KeyDocument {
       return KeyDocument.refuse(entry.reason);
     }
 
+    if (entry.found.retired !== undefined) {
+      return KeyDocument.refuse(`${key} is retired: ${entry.found.retired}`);
+    }
+
     const opened = this.openAs(published.subject);
 
     if ("refused" in opened) {
@@ -681,8 +695,8 @@ export class KeyDocument {
       : KeyDocument.refuse(found.reason);
   }
 
-  private unsetRetired(path: string[]): DocumentEdit {
-    const opened = this.openAs("config");
+  private unsetRetired(path: readonly string[]): DocumentEdit {
+    const opened = this.openAs(this.published.subject);
 
     if ("refused" in opened) {
       return KeyDocument.refuse(opened.refused);
@@ -783,10 +797,11 @@ export class KeyDocument {
 
   static descend(
     doc: KeyedDocument,
-    steps: Step[],
+    edit: EditSteps,
     create: boolean,
     subject: string,
   ): Descent {
+    const steps = edit.list();
     let node: KeyedNode = doc.root();
     let place = (kind: "section" | "list"): KeyedSection | KeyedList =>
       doc.createRoot(kind);
@@ -800,7 +815,7 @@ export class KeyDocument {
         !wantSeq &&
         node.kind === "scalar" &&
         typeof node.value === "boolean" &&
-        EditSteps.from(steps).inWarnings(at)
+        edit.holdsSettingsAt(at)
       ) {
         node = place("section");
       }

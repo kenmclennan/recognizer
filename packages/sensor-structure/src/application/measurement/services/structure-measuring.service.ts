@@ -9,7 +9,6 @@ import type {
   RepositoryRoot,
   Say,
   SourceFiles,
-  StructureSettings,
   Warning,
 } from "@recognizer/core";
 import { LanguageBehaviour } from "@recognizer/core";
@@ -22,6 +21,7 @@ import {
   type StructureResult,
   StructureSensing,
 } from "../../../domain/measurement/structure/structure-sensing.value-object.js";
+import type { StructureSettings } from "../../../domain/measurement/structure/structure-settings.value-object.js";
 import type { DuplicationMeasuringService } from "./duplication-measuring.service.js";
 
 export interface StructureMeasuringPorts {

@@ -56,7 +56,7 @@ export const OLD_DOCUMENT = {
 };
 
 export const scenario = () => ({
-  config: "sensors:\n  structure: off\n",
+  config: "sensors:\n  structure:\n    warnings:\n      complexity: false\n",
   answers: { watch_views: null },
   files: Object.fromEntries(IDS.map((id) => [id, TEXT])),
   programs: { "recognizer-scan-typescript": scanProgram(SCAN, ["python"]) },

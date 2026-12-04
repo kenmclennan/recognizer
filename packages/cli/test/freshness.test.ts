@@ -44,7 +44,7 @@ function setup(
   return fake;
 }
 
-const RETIRED = "sensors:\n  structure:\n    distance_threshold: 0.5\n";
+const RETIRED = "sensors:\n  crap:\n    manifest: [x]\n";
 
 const scannerRuns = (fake: ReturnType<typeof setup>) =>
   fake.calls.filter((call) => call.command === PYTHON).length;
@@ -242,14 +242,8 @@ describe("freshScans", () => {
   });
 
   it.each([
-    [
-      "composition_roots",
-      "sensors:\n  structure:\n    composition_roots: [a]\n",
-    ],
-    ["hub_threshold", "sensors:\n  structure:\n    hub_threshold: 3\n"],
-    ["hub", "sensors:\n  structure:\n    warnings:\n      hub: true\n"],
-    ["bogus", "sensors:\n  structure:\n    bogus: 1\n"],
     ["sensors.structure", "sensors:\n  structure:\n"],
+    ["crap/manifest", "sensors:\n  crap:\n    manifest: [x]\n"],
   ])("refuses %s in the config before any scanner runs", (name, config) => {
     const fake = setup({
       cache: cached("old"),
@@ -294,7 +288,7 @@ describe("freshScans", () => {
     });
 
     expect(() => freshScans(fake.io, ROOT, "all")).toThrow(
-      /distance_threshold was removed/,
+      /crap\/manifest is retired/,
     );
     expect(scannerRuns(fake)).toBe(0);
   });

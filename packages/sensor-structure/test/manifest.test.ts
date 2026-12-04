@@ -34,28 +34,6 @@ function pick(entry: Record<string, unknown>) {
   );
 }
 
-interface SchemaNode {
-  type?: string;
-  oneOf?: SchemaNode[];
-  properties?: Record<string, SchemaNode>;
-}
-
-function schemaPaths(node: SchemaNode, prefix: string): string[] {
-  const variants = node.oneOf ?? [node];
-  const object = variants.find(
-    (variant) => variant.type === "object" && variant.properties !== undefined,
-  );
-  const leaf = variants.some((variant) => variant.type !== "object");
-  const own = prefix !== "" && (leaf || object === undefined) ? [prefix] : [];
-
-  return [
-    ...own,
-    ...Object.entries(object?.properties ?? {}).flatMap(([name, child]) =>
-      schemaPaths(child, prefix === "" ? name : `${prefix}.${name}`),
-    ),
-  ];
-}
-
 function printed() {
   const result = spawnSync(process.execPath, [BIN, "manifest"], {
     cwd: makeTempDir("structural-manifest-"),
@@ -93,10 +71,12 @@ describe("the manifest verb", () => {
       runs_tests: false,
       scoped: false,
     });
-    expect(manifest.settings).toHaveLength(11);
-    expect(
-      manifest.settings.map((entry: Record<string, unknown>) => pick(entry)),
-    ).toEqual([
+    const live = manifest.settings.filter(
+      (entry: Record<string, unknown>) => entry.retired === undefined,
+    );
+
+    expect(live).toHaveLength(11);
+    expect(live.map((entry: Record<string, unknown>) => pick(entry))).toEqual([
       { key: "duplication", type: "boolean" },
       {
         key: "duplication.threshold",
@@ -147,7 +127,7 @@ describe("the manifest verb", () => {
       { key: "huge_function_limit", type: "integer", default: 50, minimum: 1 },
     ]);
     expect(
-      manifest.settings.map((entry: Record<string, unknown>) => [
+      live.map((entry: Record<string, unknown>) => [
         entry.key,
         entry.label ?? entry.labels,
         entry.unit,
@@ -245,16 +225,37 @@ describe("the manifest verb", () => {
       "complexity",
     ]);
     expect(
-      manifest.settings.find(
+      live.find(
         (entry: { key: string }) =>
           entry.key === "warnings.long_function.limit",
       ).limit,
     ).toEqual({ metric: "function_length", direction: "above" });
     expect(
-      manifest.settings.find(
+      live.find(
         (entry: { key: string }) => entry.key === "warnings.complexity.limit",
       ).limit,
     ).toEqual({ metric: "complexity", direction: "above" });
+  });
+
+  it("publishes each removed setting as retired, with its reason", () => {
+    const retired = printed().settings.filter(
+      (entry: Record<string, unknown>) => entry.retired !== undefined,
+    );
+
+    expect(retired.map((entry: { key: string }) => entry.key)).toEqual([
+      "distance_threshold",
+      "hub_threshold",
+      "instability_gap",
+      "composition_roots",
+      "warnings.stable_abstractions",
+      "warnings.hub",
+      "warnings.stable_dependencies",
+      "warnings.folder_cycle",
+      "warnings.policy_drift",
+    ]);
+    for (const entry of retired) {
+      expect(entry.description).toBe(`retired: ${entry.retired}`);
+    }
   });
 
   it("matches the committed manifest fixture apart from its version", () => {
@@ -266,24 +267,12 @@ describe("the manifest verb", () => {
     expect(fixtureRest).toEqual(printedRest);
   });
 
-  it("matches the config schema's structure section", () => {
-    const manifest = printed();
-    const declared = (manifest.settings as { key: string }[])
-      .flatMap(({ key }) =>
-        key.includes("<warning>")
-          ? (manifest.placeholders.warning.values as string[]).map((value) =>
-              key.replace("<warning>", value),
-            )
-          : [key],
-      )
-      .sort();
+  it("is the only description of its settings: the core config schema has no structure section", () => {
     const config = JSON.parse(
       readFileSync(join(REPO, "schema/config.schema.json"), "utf8"),
     );
 
-    expect(declared).toEqual(
-      schemaPaths(config.properties.sensors.properties.structure, "").sort(),
-    );
+    expect(config.properties.sensors.properties.structure).toBeUndefined();
   });
 
   it("declares the metrics of the structure overlay", () => {

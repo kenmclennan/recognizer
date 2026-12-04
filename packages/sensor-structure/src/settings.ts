@@ -1,6 +1,12 @@
-import { Config, type StructureSettings } from "@recognizer/core";
-import { resolveStructureSettings } from "recognizer";
-import { HUGE_FUNCTION_LIMIT_DEFAULT, WARNINGS } from "./manifest.js";
+import {
+  GivenStructureSettings,
+  type StructureSettings,
+} from "./domain/measurement/structure/structure-settings.value-object.js";
+import {
+  HUGE_FUNCTION_LIMIT_DEFAULT,
+  RETIRED_SETTINGS,
+  WARNINGS,
+} from "./manifest.js";
 
 export class UsageError extends Error {}
 
@@ -10,6 +16,30 @@ export interface SensorSettings {
 }
 
 const TOP = ["duplication", "warnings", "huge_function_limit"];
+
+class RetiredSettings {
+  constructor(private readonly keys: readonly string[]) {}
+
+  without(given: Record<string, unknown>): Record<string, unknown> {
+    const kept = structuredClone(given);
+
+    for (const key of this.keys) {
+      const path = key.split(".");
+      const leaf = path.pop() as string;
+      let node: unknown = kept;
+
+      for (const step of path) {
+        node = isObject(node) ? node[step] : undefined;
+      }
+
+      if (isObject(node)) {
+        delete node[leaf];
+      }
+    }
+
+    return kept;
+  }
+}
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -143,7 +173,9 @@ export function parseSettings(text: string | null): SensorSettings {
       throw new UsageError("--settings must be a JSON object");
     }
 
-    given = parsed;
+    given = new RetiredSettings(
+      RETIRED_SETTINGS.map((setting) => setting.key),
+    ).without(parsed);
   }
 
   unknownKeys(given, TOP, "");
@@ -160,13 +192,7 @@ export function parseSettings(text: string | null): SensorSettings {
     given.huge_function_limit === undefined
       ? HUGE_FUNCTION_LIMIT_DEFAULT
       : integer(given.huge_function_limit, "huge_function_limit");
-  const resolved = resolveStructureSettings(
-    Config.of({ sensors: { structure: given } }),
-  );
-
-  if (resolved === "off") {
-    throw new UsageError("--settings must be a JSON object");
-  }
+  const resolved = new GivenStructureSettings(given).resolved();
 
   if (huge < resolved.long_function_limit) {
     throw new UsageError(

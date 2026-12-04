@@ -3,7 +3,6 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  DEFAULT_STRUCTURE_SETTINGS,
   type DescriptionLines,
   DocumentCommit,
   Finding,
@@ -13,6 +12,7 @@ import {
   MeasuredFiles,
   MissedModulesSearch,
   NoLiveRows,
+  PublishedLimitRules,
   type PublishedLimits,
   Repository,
   type SensorFindings,
@@ -29,10 +29,8 @@ import {
   type PlanRow,
   PlanScanUseCase,
   PluginOrder,
-  PublishedLimitRules,
   parseConfig,
   parseKeySchema,
-  resolveStructureSettings,
   ScanPlans,
   type ScanPlanView,
 } from "recognizer";
@@ -581,9 +579,15 @@ export function descriptionsOf(
 }
 
 export function publishedLimitsOf(text: string | null): PublishedLimits {
-  return PublishedLimitRules.of(
-    resolveStructureSettings(text === null ? null : parseConfig(text)),
-  ).limits();
+  return PublishedLimitRules.of([
+    {
+      settings: structureManifest().settings,
+      values:
+        text === null
+          ? {}
+          : parseConfig(text).sensorSettings("structure", JSON),
+    },
+  ]).limits();
 }
 
 const STRUCTURAL_ANALYSIS_FACTS: ManifestFacts = {
@@ -647,7 +651,7 @@ export function publishedAnalysisSensor(): InstalledSensor {
     earlierFailure: null,
     inputsDigest: "d",
     planInputsDigest: "p",
-    limits: PublishedLimitRules.of(DEFAULT_STRUCTURE_SETTINGS).limits(),
+    limits: publishedLimitsOf(null),
     rows: {},
     unreadable: {},
     outcomes: {},

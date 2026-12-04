@@ -82,7 +82,7 @@ const withMembers = (members: unknown[], other: unknown[] = []) =>
   ]);
 
 const scenario = (document: ReturnType<typeof scanOf>) => ({
-  config: "sensors:\n  structure: off\n",
+  config: "sensors:\n  structure:\n    warnings:\n      complexity: false\n",
   answers: { watch_views: null },
   files: { [ID]: HEAD_TEXT, [OTHER]: OTHER_TEXT },
   programs: { "recognizer-scan-typescript": scanProgram(document, ["python"]) },

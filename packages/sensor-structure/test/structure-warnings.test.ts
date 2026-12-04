@@ -2,12 +2,11 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  DEFAULT_STRUCTURE_SETTINGS,
+  type Config,
   File,
   PluginName,
   principleOf,
   Repository,
-  type StructureSettings,
 } from "@recognizer/core";
 import {
   functionLength,
@@ -18,7 +17,6 @@ import { describe, expect, it } from "vitest";
 import { parseConfig } from "../../cli/src/config-parse.js";
 import { InputError } from "../../cli/src/errors.js";
 import { PolicyProblems } from "../../cli/src/policy-problems.js";
-import { resolveStructureSettings } from "../../cli/src/structure-sensor.js";
 import { REPO } from "../../cli/test/helpers.js";
 import { BEHAVIOUR } from "../../cli/test/language-behaviour-fixture.js";
 import { repositoryFrom } from "../../cli/test/repository-from.js";
@@ -28,12 +26,34 @@ import { OrphanFindings } from "../src/domain/measurement/structure/orphan-findi
 import { PrivateImportFindings } from "../src/domain/measurement/structure/private-import-findings.value-object.js";
 import { SettingsDescription } from "../src/domain/measurement/structure/settings-description.value-object.js";
 import { StructureSensing } from "../src/domain/measurement/structure/structure-sensing.value-object.js";
+import {
+  DEFAULT_STRUCTURE_SETTINGS,
+  GivenStructureSettings,
+  type StructureSettings,
+} from "../src/domain/measurement/structure/structure-settings.value-object.js";
 import { UnusedExportFindings } from "../src/domain/measurement/structure/unused-export-findings.value-object.js";
+import { manifest } from "../src/manifest.js";
+import { parseSettings, UsageError } from "../src/settings.js";
 import {
   scanOf as foldersOf,
   WORKED,
   WORKED_EDGES,
 } from "./folder-fixtures.js";
+
+const resolveStructureSettings = (config: Config | null): StructureSettings =>
+  new GivenStructureSettings(
+    config?.sensorSettings("structure", JSON) ?? {},
+  ).resolved();
+
+const structureSettings = (yaml: string) =>
+  parseSettings(
+    JSON.stringify(parseConfig(yaml).sensorSettings("structure", JSON)),
+  );
+
+const retiredReason = (key: string) =>
+  (manifest().settings as { key: string; retired?: string }[]).find(
+    (setting) => setting.key === key || setting.key === `warnings.${key}`,
+  )?.retired;
 
 const validateScan = (document: unknown) =>
   repositoryFrom(validateDocument(document));
@@ -439,9 +459,6 @@ describe("structure settings", () => {
   it("defaults every switch on with no entry points", () => {
     expect(resolveStructureSettings(null)).toEqual(DEFAULT_STRUCTURE_SETTINGS);
     expect(DEFAULT_STRUCTURE_SETTINGS.entry_points).toEqual([]);
-    expect(
-      resolveStructureSettings(config("sensors:\n  structure: off\n")),
-    ).toEqual(DEFAULT_STRUCTURE_SETTINGS);
   });
 
   it("reads warnings.orphan as a boolean or an object", () => {
@@ -481,12 +498,11 @@ describe("structure settings", () => {
   });
 
   it("rejects an empty entry annotation", () => {
-    const read = (path: string) =>
-      readFileSync(join(REPO, "schema/config-examples", path), "utf8");
-
     expect(() =>
-      parseConfig(read("invalid/sensors-orphan-bad-entry-annotations.yaml")),
-    ).toThrow(InputError);
+      structureSettings(
+        "sensors:\n  structure:\n    warnings:\n      orphan: { entry_annotations: [''] }\n",
+      ),
+    ).toThrow(UsageError);
   });
 
   it("records settings in key order", () => {
@@ -553,15 +569,17 @@ describe("the config examples", () => {
     const read = (path: string) =>
       readFileSync(join(REPO, "schema/config-examples", path), "utf8");
 
-    expect(() => parseConfig(read("valid/sensors.yaml"))).not.toThrow();
+    expect(() => structureSettings(read("valid/sensors.yaml"))).not.toThrow();
     expect(() =>
-      parseConfig(read("invalid/sensors-orphan-bad-entry-points.yaml")),
-    ).toThrow(InputError);
+      structureSettings(
+        "sensors:\n  structure:\n    warnings:\n      orphan: { entry_points: [''] }\n",
+      ),
+    ).toThrow(UsageError);
     expect(() =>
-      parseConfig(
+      structureSettings(
         "sensors:\n  structure:\n    warnings:\n      orphan: { extra: 1 }\n",
       ),
-    ).toThrow(InputError);
+    ).toThrow(UsageError);
   });
 });
 
@@ -579,16 +597,16 @@ describe("an empty config section", () => {
     );
   });
 
-  it("refuses an empty sensors.structure.warnings through the config schema", () => {
+  it("refuses an empty sensors.structure.warnings in the sensor's own settings", () => {
     expect(() =>
-      parseConfig("sensors:\n  structure:\n    warnings:\n"),
-    ).toThrow(/config\/sensors\/structure\/warnings must be object/);
+      structureSettings("sensors:\n  structure:\n    warnings:\n"),
+    ).toThrow(/warnings must be a mapping/);
   });
 
   it("names an unknown structure key", () => {
-    expect(() => parseConfig("sensors:\n  structure:\n    bogus: 1\n")).toThrow(
-      /bogus/,
-    );
+    expect(() =>
+      structureSettings("sensors:\n  structure:\n    bogus: 1\n"),
+    ).toThrow(/bogus/);
   });
 });
 
@@ -598,11 +616,9 @@ describe("the removed hub keys", () => {
     ["hub_threshold", "sensors:\n  structure:\n    hub_threshold: 0\n"],
     ["hub", "sensors:\n  structure:\n    warnings:\n      hub: true\n"],
     ["hub", "sensors:\n  structure:\n    warnings:\n      hub: false\n"],
-  ])("refuses %s in %j and says it was removed", (key, text) => {
-    expect(() => parseConfig(text)).toThrow(InputError);
-    expect(() => parseConfig(text)).toThrow(
-      new RegExp(`structure/(warnings/)?${key} was removed`),
-    );
+  ])("ignores %s in %j and publishes it as retired", (key, text) => {
+    expect(() => structureSettings(text)).not.toThrow();
+    expect(retiredReason(key)).toBeDefined();
   });
 
   it("carries neither key in the defaults, the description or the document", () => {
@@ -637,12 +653,12 @@ describe("the removed hub keys", () => {
 
 describe("the removed folder_cycle warning", () => {
   it.each(["true", "false"])(
-    "refuses a config that sets folder_cycle: %s and says it was removed",
+    "ignores a config that sets folder_cycle: %s and publishes it as retired",
     (value) => {
       const text = `sensors:\n  structure:\n    warnings:\n      folder_cycle: ${value}\n`;
 
-      expect(() => parseConfig(text)).toThrow(InputError);
-      expect(() => parseConfig(text)).toThrow(/folder_cycle was removed/);
+      expect(() => structureSettings(text)).not.toThrow();
+      expect(retiredReason("folder_cycle")).toContain("folder");
     },
   );
 
@@ -650,20 +666,20 @@ describe("the removed folder_cycle warning", () => {
     const text =
       "sensors:\n  structure:\n    warnings:\n      not_a_warning: true\n";
 
-    expect(() => parseConfig(text)).toThrow(InputError);
-    expect(() => parseConfig(text)).not.toThrow(/was removed/);
-    expect(() => parseConfig(text)).toThrow(/must NOT have additional/);
+    expect(() => structureSettings(text)).toThrow(UsageError);
+    expect(() => structureSettings(text)).not.toThrow(/retired/);
+    expect(() => structureSettings(text)).toThrow(/unknown setting/);
   });
 });
 
 describe("the removed policy_drift warning", () => {
   it.each(["true", "false"])(
-    "refuses a config that sets policy_drift: %s and says it was removed",
+    "ignores a config that sets policy_drift: %s and publishes it as retired",
     (value) => {
       const text = `sensors:\n  structure:\n    warnings:\n      policy_drift: ${value}\n`;
 
-      expect(() => parseConfig(text)).toThrow(InputError);
-      expect(() => parseConfig(text)).toThrow(/policy_drift was removed/);
+      expect(() => structureSettings(text)).not.toThrow();
+      expect(retiredReason("policy_drift")).toContain("policy");
     },
   );
 
@@ -671,7 +687,7 @@ describe("the removed policy_drift warning", () => {
     const text =
       "sensors:\n  structure:\n    warnings:\n      not_a_warning: true\n";
 
-    expect(() => parseConfig(text)).toThrow(/must NOT have additional/);
+    expect(() => structureSettings(text)).toThrow(/unknown setting/);
   });
 
   it("raises no policy_drift finding and records no such setting", () => {
@@ -706,20 +722,18 @@ describe("the removed structure keys", () => {
     "sensors:\n  structure:\n    distance_threshold: 0.4\n",
     "sensors:\n  structure:\n    distance_threshold: 1.5\n",
     "sensors:\n  structure:\n    distance_threshold: 0.9\n",
-  ])("refuses %j and says distance_threshold was removed", (text) => {
-    expect(() => parseConfig(text)).toThrow(InputError);
-    expect(() => parseConfig(text)).toThrow(/distance_threshold was removed/);
+  ])("ignores %j and publishes distance_threshold as retired", (text) => {
+    expect(() => structureSettings(text)).not.toThrow();
+    expect(retiredReason("distance_threshold")).toBeDefined();
   });
 
   it.each(["true", "false", "1"])(
-    "refuses warnings.stable_abstractions: %s and says it was removed",
+    "ignores warnings.stable_abstractions: %s and publishes it as retired",
     (value) => {
       const text = `sensors:\n  structure:\n    warnings:\n      stable_abstractions: ${value}\n`;
 
-      expect(() => parseConfig(text)).toThrow(InputError);
-      expect(() => parseConfig(text)).toThrow(
-        /stable_abstractions was removed/,
-      );
+      expect(() => structureSettings(text)).not.toThrow();
+      expect(retiredReason("stable_abstractions")).toBeDefined();
     },
   );
 });
@@ -844,26 +858,9 @@ describe("the removed stable dependencies keys", () => {
       "stable_dependencies",
       "sensors:\n  structure:\n    warnings:\n      stable_dependencies: false\n",
     ],
-  ])("refuses %s in %j and says it was removed", (key, text) => {
-    expect(() => parseConfig(text)).toThrow(InputError);
-    expect(() => parseConfig(text)).toThrow(
-      new RegExp(`structure/(warnings/)?${key} was removed`),
-    );
-  });
-
-  it.each([
-    "sensors-retired-instability-gap.yaml",
-    "sensors-retired-composition-roots.yaml",
-    "sensors-retired-stable-dependencies.yaml",
-    "sensors-retired-hub-threshold.yaml",
-    "sensors-retired-hub.yaml",
-  ])("refuses the example %s as removed", (name) => {
-    const text = readFileSync(
-      join(REPO, "schema/config-examples/invalid", name),
-      "utf8",
-    );
-
-    expect(() => parseConfig(text)).toThrow(/was removed/);
+  ])("ignores %s in %j and publishes it as retired", (key, text) => {
+    expect(() => structureSettings(text)).not.toThrow();
+    expect(retiredReason(key)).toBeDefined();
   });
 
   it("carries none of the three in the defaults, the description or the document", () => {
@@ -1771,10 +1768,10 @@ describe("unused_exports", () => {
     expect(switched("true")).toBe(true);
     expect(switched("false")).toBe(false);
     expect(() =>
-      parseConfig(
+      structureSettings(
         'sensors:\n  structure:\n    warnings: { unused_exports: "yes" }\n',
       ),
-    ).toThrow(InputError);
+    ).toThrow(UsageError);
   });
 
   it("prints the switch after orphan", () => {
@@ -1848,18 +1845,9 @@ describe("the former unused-exports short form", () => {
   it.each([
     "sensors:\n  unused-exports: {}\n",
     'sensors:\n  unused-exports: { entry_points: ["a"] }\n',
-  ])("is rejected naming its path: %j", (yaml) => {
-    let thrown: unknown;
-
-    try {
-      parseConfig(yaml);
-    } catch (error) {
-      thrown = error;
-    }
-
-    expect(thrown).toBeInstanceOf(InputError);
-    expect((thrown as InputError).messages.join("\n")).toContain(
-      "config/sensors/unused-exports",
+  ])("is read as a sensor section of its own: %j", (yaml) => {
+    expect(parseConfig(yaml).sensors()?.["unused-exports"]).toHaveProperty(
+      "command",
     );
   });
 
@@ -2196,22 +2184,16 @@ describe("private_imports", () => {
   });
 
   it("parses a boolean and rejects any other type", () => {
-    const read = (path: string) =>
-      readFileSync(join(REPO, "schema/config-examples", path), "utf8");
-
     expect(() =>
-      parseConfig(
+      structureSettings(
         "sensors:\n  structure:\n    warnings:\n      private_imports: false\n",
       ),
     ).not.toThrow();
     expect(() =>
-      parseConfig(
+      structureSettings(
         'sensors:\n  structure:\n    warnings:\n      private_imports: "yes"\n',
       ),
-    ).toThrow(InputError);
-    expect(() =>
-      parseConfig(read("invalid/sensors-private-imports-not-boolean.yaml")),
-    ).toThrow(InputError);
+    ).toThrow(UsageError);
   });
 
   it("measures the committed fixture scans", () => {
@@ -2630,22 +2612,16 @@ describe("long_function", () => {
   });
 
   it("parses a boolean and rejects any other type", () => {
-    const read = (path: string) =>
-      readFileSync(join(REPO, "schema/config-examples", path), "utf8");
-
     expect(() =>
-      parseConfig(
+      structureSettings(
         "sensors:\n  structure:\n    warnings:\n      long_function: false\n",
       ),
     ).not.toThrow();
     expect(() =>
-      parseConfig(
+      structureSettings(
         'sensors:\n  structure:\n    warnings:\n      long_function: "yes"\n',
       ),
-    ).toThrow(InputError);
-    expect(() =>
-      parseConfig(read("invalid/sensors-long-function-not-boolean.yaml")),
-    ).toThrow(InputError);
+    ).toThrow(UsageError);
   });
 
   it("finds nothing over the committed fixture scans", () => {

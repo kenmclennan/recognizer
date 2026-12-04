@@ -1,5 +1,5 @@
-import type { StructureSettings } from "@recognizer/core";
 import { COMPLEXITY_LIMIT, Warning } from "@recognizer/core";
+import type { StructureSettings } from "../structure/structure-settings.value-object.js";
 import type { MeasuredFunction } from "./measured-function.value-object.js";
 
 export class ComplexityLimit {

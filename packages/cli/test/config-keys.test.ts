@@ -84,7 +84,9 @@ describe("the core's own key table", () => {
     const sensors = CONFIG.properties.sensors;
     const seen: string[] = [];
 
-    expect(sensors.additionalProperties.properties.command.type).toBe("array");
+    expect(sensors.additionalProperties.then.properties.command.type).toBe(
+      "array",
+    );
     expect(core("sensors.<name>.command").multi).toBe(true);
     seen.push("sensors.<name>.command");
 

@@ -1,15 +1,13 @@
-import {
-  DEFAULT_STRUCTURE_SETTINGS,
-  IgnoreRule,
-  PluginName,
-  RepositoryRoot,
-  type StructureSettings,
-} from "@recognizer/core";
+import { IgnoreRule, PluginName, RepositoryRoot } from "@recognizer/core";
 import { beforeAll, describe, expect, it } from "vitest";
 import { RunStructureAnalysisUseCase } from "../../src/application/measurement/run-structure-analysis/run-structure-analysis.use-case.js";
 import { DuplicationMeasuringService } from "../../src/application/measurement/services/duplication-measuring.service.js";
 import { StructureMeasuringService } from "../../src/application/measurement/services/structure-measuring.service.js";
 import type { Parsers } from "../../src/domain/measurement/duplication/syntax.port.js";
+import {
+  DEFAULT_STRUCTURE_SETTINGS,
+  type StructureSettings,
+} from "../../src/domain/measurement/structure/structure-settings.value-object.js";
 import { FakeStructureFindings } from "../fakes/fake-structure-findings.js";
 import {
   allParsers,

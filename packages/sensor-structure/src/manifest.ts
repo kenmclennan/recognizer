@@ -24,6 +24,61 @@ export const WARNINGS = [
 
 export const HUGE_FUNCTION_LIMIT_DEFAULT = 50;
 
+export const RETIRED_SETTINGS = [
+  {
+    key: "distance_threshold",
+    type: "number",
+    retired:
+      "the stable abstractions warning it tuned is gone, so the setting did nothing",
+  },
+  {
+    key: "hub_threshold",
+    type: "integer",
+    retired: "the hub warning it tuned is gone, so the setting did nothing",
+  },
+  {
+    key: "instability_gap",
+    type: "number",
+    retired:
+      "the stable dependencies warning it tuned is gone, so the setting did nothing",
+  },
+  {
+    key: "composition_roots",
+    type: "string",
+    retired:
+      "it only exempted the depending side of the stable dependencies warning, which is gone",
+  },
+  {
+    key: "warnings.stable_abstractions",
+    type: "boolean",
+    retired: "the warning is gone, so the switch did nothing",
+  },
+  {
+    key: "warnings.hub",
+    type: "boolean",
+    retired:
+      "the hub warning rested on no published principle, so the switch did nothing",
+  },
+  {
+    key: "warnings.stable_dependencies",
+    type: "boolean",
+    retired:
+      "a folder is not a component, so the stable dependencies principle has nothing to apply to",
+  },
+  {
+    key: "warnings.folder_cycle",
+    type: "boolean",
+    retired:
+      "a folder declares no imports, so the warning had nothing of its own to report on a file (file-level cycles are still reported by the cycle warning)",
+  },
+  {
+    key: "warnings.policy_drift",
+    type: "boolean",
+    retired:
+      "a policy that is out of date is a problem with the policy file, not a finding about the code, so it is always reported and there is nothing to switch",
+  },
+] as const;
+
 const PACKAGE_FILE = new URL("../package.json", import.meta.url);
 
 export function packageVersion(): string {
@@ -333,6 +388,7 @@ export function manifest() {
         example: "warnings.complexity.limit 15",
         minimum: 1,
         default: 10,
+        replaces: "sensors.thresholds.complexity.above",
         limit: { metric: "complexity", direction: "above" },
       },
       {
@@ -367,6 +423,12 @@ export function manifest() {
           "the length in lines above which a long function counts as huge, never below the long function limit",
         example: "huge_function_limit 50",
       },
+      ...RETIRED_SETTINGS.map((setting) => ({
+        ...setting,
+        ...scope(),
+        description: `retired: ${setting.retired}`,
+        example: `--unset ${setting.key}`,
+      })),
     ],
     metrics: METRICS,
     findings: findingEntries(),

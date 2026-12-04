@@ -122,7 +122,8 @@ const scenario = (
   landed: { value: boolean },
   extra: Record<string, (commit: string) => string> = {},
 ) => ({
-  config: "sensors:\n  structure: off\n  crap: {}\n",
+  config:
+    "sensors:\n  structure:\n    warnings:\n      complexity: false\n  crap: {}\n",
   answers: { watch_views: null },
   files: { ...Object.fromEntries(ids.map((id) => [id, TEXT])), ...extra },
   programs: {

@@ -95,4 +95,3 @@ packages/core/src/domain/repository.ts: no domain role suffix
 packages/core/src/domain/request-refused.ts: no domain role suffix
 packages/core/src/domain/sealed-hierarchy.ts: no domain role suffix
 packages/core/src/domain/strong-components.ts: no domain role suffix
-packages/core/src/domain/structure-settings.ts: no domain role suffix
