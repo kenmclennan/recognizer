@@ -30,8 +30,8 @@ The words recognizer's code, docs and interface use. A term is added here before
 | Script folder | A directory that holds no `__init__.py`. Python puts a running script's own directory on the import path, so the Python scanner resolves an import of a file beside a file in a script folder when no source root matches; a file inside a package never gets this. |
 | Re-export | A file that makes another file's names importable from itself, such as a Python `__init__.py` or a TypeScript `index.ts`. |
 | Dependency | An edge from a file to the file that defines a name it uses, other than a name it uses only as a supertype; a supertype is an `inherits` or `implements` edge instead. |
-| Extraction | One language's scan run: the scanner, commit, dirty state, selection and scanned-files list. It holds what is true of a run and not of a file. |
-| Extraction rule | The order of checks that decide whether a scan re-extracts, one reason per outcome, taking only facts handed in and spawning nothing. |
+| Extraction | Being replaced: a scan records its code state's fingerprint instead (see [the scanning model](domain/scanning.md)). Until then, one language's run of its scanner: the scanner, commit, dirty state, selection and scanned-files list. |
+| Extraction rule | Being replaced by one comparison of fingerprints (see [the scanning model](domain/scanning.md)). Until then, the order of checks that decide whether a scan re-extracts. |
 | Declaration | A `mod x;` the Rust scanner records as a `declares` edge. It makes the child reached for the orphan check and is not a dependency. |
 | Dependent | A file on the other end of a dependency: the one that uses. |
 | Route | The re-exports a name passed through on its way from its defining file to the file that imports it. Stored as `via`. |
@@ -39,6 +39,14 @@ The words recognizer's code, docs and interface use. A term is added here before
 | Inferred dependency | A dependency found from the methods called on an untyped parameter, not from an import. Always shown as inferred. |
 | Composition root | The file that builds the object graph and wires adapters into what uses them; it reaches nearly everything. Each surface has one a behaviour test goes through. |
 | Behaviour test | A test that drives a surface through its composition root with fakes only at the outermost ports. |
+| CodeGraph | The model a scan builds of the code: layout nodes (folders, files and the language's logical units), content nodes (the classes, functions and other members the code declares), foreign libraries, and the containment, dependency, call and tests edge sets over them. Defined in [the scanning model](domain/scanning.md). |
+| Code state | The whole structure of the source at one moment: the folder tree, the files in it and their contents, limited to what the scanners select. |
+| Fingerprint | A value that identifies one code state: two code states with the same fingerprint have the same folders, files and contents. A scan is out of date when its fingerprint differs from the current code state's. |
+| Layout node | A `FolderNode`, `FileNode` or `ModuleNode`: a node of the CodeGraph that says where code is or how the language groups it. |
+| `ModuleNode` | The language's logical unit of code, such as a Java package, a C# namespace, a Python package or a Rust crate, identified by language and qualified name. Distinct from a file, which is the physical unit. |
+| Content node | A leaf of the CodeGraph: a class, interface, function, method, field, type, constant or enum, identified by its `ModuleNode` and qualified name. |
+| Edge set | One kind of relation over the CodeGraph's nodes: containment, dependencies, calls or tests. A view chooses the edge sets it shows. |
+| Roll-up | A dependency between two layout nodes that the CodeGraph derives from the dependencies of the content nodes they contain. |
 
 ## Architecture
 
@@ -170,14 +178,15 @@ The words recognizer's code, docs and interface use. A term is added here before
 | Key schema | The document an owner publishes listing the Config keys it owns, described by `schema/config-keys.schema.json` and merged by `recognizer config` and `recognizer help config`. |
 | Command table | `COMMANDS` in `packages/cli/src/commands.ts`: the one list `recognizer` dispatches from and generates its help from. |
 | Freshness | Whether the cached scans can be used: they were taken at the current commit from a clean working tree, and the scanned files still hash the same. Otherwise `recognizer scan` runs first. A cached scan under an older schema version is scanned again; one that does not parse or does not match the current schema is corrupt, and a scan refuses to run over it, naming the file to remove. |
-| Scanner | A language's standalone command that emits a scan. |
+| Scanner | A language's standalone command that reads the code state and emits that language's part of the CodeGraph as a scan document. |
 | Toolchain | The `recognizer` command and the app, versioned and installed together. Out of step: `recognizer --version` reports a version other than the app's own; the app refuses the scan and names both versions and the fix. Plugins are not part of it: each is judged by its protocol. |
 | Bundled toolchain | The folder inside the app, `Contents/Resources/toolchain/commands`, holding one entry, `recognizer`; a packaged app runs it by absolute path and never through `PATH`. |
 | Release unit | A folder built, versioned and released as one archive with its own tag `<unit>-v<version>`, listed in `tools/packaging/units.json`. One unit may carry several formulae when they share a package: the `sensors` unit carries the two sensor formulae. Each formula names the kind and name its Homebrew install registers. A unit may list `inputs`, other folders whose change also releases it, because its archive vendors them: `sense-structure` lists `packages/cli` and `packages/core`. |
 | Plain activation | An `activate` line made only of `source <path>/activate` (or `. <path>/activate`), `nvm use [version]`, `sdk env` and `conda activate <name>`, joined by `&&`. A Readiness check runs it; any other `activate` line is not run by a check. |
 | Plugin bundle | The formula `recognizer-plugins`, which depends on every official plugin formula and which the cask depends on, so one cask install gives a working set. Adding an official plugin changes the bundle, not the cask. |
 | Nothing ran | A scan that exited without error but ran none of a phase the user asked for (describe, measure or sense), reported with the reason instead of shown as finished. The reason is derived from the run record's `ran` and `commit`, whoever started the scan; a record whose `ran` is null (no summary was written) is a failure, never Nothing ran. |
-| Scan | The document a scanner emits: files, edges and foreign nodes for one language, the files it read and the selection it used. |
+| Scan | One run of the scanners over the code state. It records when it ran, the fingerprint of the code state it ran against, and the CodeGraph it produced. The latest scan is a cache, rebuilt whenever it is missing or out of date; past scans are not kept. |
+| Scan document | What a scanner emits for its language: the files, edges and foreign nodes it read and the selection it used. A CLI adapter maps it into the CodeGraph. |
 | Scanned file | A file a scanner read, recorded in the scan's `files` with the SHA-256 of its bytes. The files include the manifests, pages and configs read to decide boxes, edges or entry points, not only source, so they are a superset of the boxes. |
 | Selection | A scanner's rule for choosing files, recorded in the scan as data: extensions, skipped directories and skipped file globs, and the non-source files it reads by name or path. A consumer applies it to a path the scan has not seen. |
 | Baseline | What core holds of a scan's files, per repository, shared by every window on it (the app only asks for the changes): each file's recorded hash and the scan's selection, including its input file globs and absent paths, with the commit and branch taken just before the scan. Changed since compares the folder against it, and core publishes what changed as the Structure row's state. |
