@@ -235,7 +235,8 @@ const scenario = (
   const { ids = IDS, texts = TEXTS, ...more } = rest;
 
   return {
-    config: "sensors:\n  structure: off\n  crap: {}\n",
+    config:
+      "sensors:\n  structure:\n    warnings:\n      complexity: false\n  crap: {}\n",
     answers: { watch_responsibilities: null, watch_views: null },
     files: {
       ...FILES,

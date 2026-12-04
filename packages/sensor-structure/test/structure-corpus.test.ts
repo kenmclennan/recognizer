@@ -1,12 +1,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { COMPLEXITY_LIMIT, LONG_FUNCTION, PluginName } from "@recognizer/core";
-import { parsePolicy, type StructureSettings } from "recognizer";
+import { parsePolicy } from "recognizer";
 import { describe, expect, it } from "vitest";
 import { REPO } from "../../cli/test/helpers.js";
 import { BEHAVIOUR } from "../../cli/test/language-behaviour-fixture.js";
 import { repositoryFrom } from "../../cli/test/repository-from.js";
 import { StructureSensing } from "../src/domain/measurement/structure/structure-sensing.value-object.js";
+import type { StructureSettings } from "../src/domain/measurement/structure/structure-settings.value-object.js";
 
 const here = join(REPO, "fixtures/structure/corpus");
 

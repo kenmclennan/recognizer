@@ -1,4 +1,5 @@
-import type { StructureSettings, UnmeasuredPart } from "@recognizer/core";
+import type { UnmeasuredPart } from "@recognizer/core";
+import type { StructureSettings } from "./domain/measurement/structure/structure-settings.value-object.js";
 
 export function unmeasuredPartsOf(
   settings: StructureSettings,

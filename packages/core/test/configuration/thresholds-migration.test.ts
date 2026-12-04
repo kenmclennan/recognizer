@@ -15,6 +15,19 @@ const KEYS = [KEY];
 
 const NO_OFF = [{ ...KEY, off: undefined }];
 
+const LIMIT = {
+  key: "sensors.mine.warnings.complexity.limit",
+  type: "integer" as const,
+  minimum: 1,
+  default: 10,
+  replaces: "sensors.thresholds.complexity.above",
+};
+
+const SWITCH = {
+  key: "sensors.mine.warnings.<warning>",
+  type: "boolean" as const,
+};
+
 const migrate = (
   document: unknown,
   keys: Parameters<typeof ThresholdsMigrations.of>[1] = KEYS,
@@ -133,19 +146,33 @@ describe("thresholdsMigration over published keys", () => {
     expect(result.line).toContain("cov has no replacement and is dropped");
   });
 
-  it("keeps section order across published, core and dropped entries", () => {
-    const result = migrate({
-      sensors: {
-        thresholds: {
-          cov: { below: 0.7 },
-          churn: { above: 3 },
-          complexity: { above: 15 },
-        },
-      },
-    });
+  it("switches off the on/off key holding the replacement when the entry is off", () => {
+    const result = migrate({ sensors: { thresholds: { complexity: "off" } } }, [
+      LIMIT,
+      SWITCH,
+    ]);
 
     expect(result.command).toBe(
-      `recognizer config x.limit 0.7 && recognizer config sensors.structure.warnings.complexity.limit 15 && ${UNSET}`,
+      `recognizer config sensors.mine.warnings.complexity false && ${UNSET}`,
+    );
+  });
+
+  it("keeps section order across published and dropped entries", () => {
+    const result = migrate(
+      {
+        sensors: {
+          thresholds: {
+            cov: { below: 0.7 },
+            churn: { above: 3 },
+            complexity: { above: 15 },
+          },
+        },
+      },
+      [KEY, LIMIT, SWITCH],
+    );
+
+    expect(result.command).toBe(
+      `recognizer config x.limit 0.7 && recognizer config sensors.mine.warnings.complexity.limit 15 && ${UNSET}`,
     );
     expect(result.line).toContain("churn has no replacement and is dropped");
   });

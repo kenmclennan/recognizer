@@ -660,7 +660,6 @@ packages/cli/src/setup-command.ts: runTry
 packages/cli/src/stop-scope.ts: awakeClock
 packages/cli/src/stop-scope.ts: descendantsOf
 packages/cli/src/stop-scope.ts: wasStopped
-packages/cli/src/structure-sensor.ts: resolveStructureSettings
 packages/cli/src/views-command.ts: runViews
 packages/cli/src/visualisation-container.ts: visualisationFor
 packages/cli/src/window-commands.ts: askApp

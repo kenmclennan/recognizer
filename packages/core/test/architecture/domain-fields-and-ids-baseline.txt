@@ -49,9 +49,3 @@ packages/core/src/domain/repository.ts: file(path: string)
 packages/core/src/domain/repository.ts: filesAt(path: string)
 packages/core/src/domain/repository.ts: folder(path: string)
 packages/core/src/domain/repository.ts: hasFile(path: string)
-packages/core/src/domain/structure-settings.ts: StructureSettings.complexity_limit is not readonly
-packages/core/src/domain/structure-settings.ts: StructureSettings.duplication is not readonly
-packages/core/src/domain/structure-settings.ts: StructureSettings.entry_annotations is not readonly
-packages/core/src/domain/structure-settings.ts: StructureSettings.entry_points is not readonly
-packages/core/src/domain/structure-settings.ts: StructureSettings.long_function_limit is not readonly
-packages/core/src/domain/structure-settings.ts: StructureSettings.warnings is not readonly

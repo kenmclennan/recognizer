@@ -2,7 +2,6 @@ import {
   ConfigDocument,
   ConfigFile,
   type ConfigRepository,
-  type PublishedLimits,
   type RegisteredScanners,
   type RepositoryRoot,
   type SetupDocument,
@@ -15,8 +14,6 @@ import {
   parseConfig,
 } from "../../config-parse.js";
 import { InputError } from "../../errors.js";
-import { PublishedLimitRules } from "../../published-limit-rules.js";
-import { resolveStructureSettings } from "../../structure-sensor.js";
 import { configFile, readConfig } from "./config-files.js";
 import { readRepositoryText, saveRepositoryText } from "./repository-text.js";
 
@@ -50,12 +47,6 @@ export class ConfigAdapter implements ConfigRepository {
 
   readsSensorConfig(): boolean {
     return ConfigReads.of(this.read).readsSensors();
-  }
-
-  publishedLimits(root: RepositoryRoot): PublishedLimits {
-    return PublishedLimitRules.of(
-      resolveStructureSettings(readConfig(this.io, root.value, ["sensors"])),
-    ).limits();
   }
 
   sensorConfig(root: RepositoryRoot): ConfigDocument | null {

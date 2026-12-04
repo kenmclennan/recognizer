@@ -40,9 +40,29 @@ const CONFIG_FILE = ".recognizer/config.yaml";
 const SENSE = ["recognizer", "sense", ""].join("-");
 const DESCRIBE = ["recognizer", "describe", ""].join("-");
 
+function registered(...names: string[]): FakePluginRegistrations {
+  const registrations = new FakePluginRegistrations();
+
+  for (const name of names) {
+    registrations.place(
+      "user",
+      new RegistrationFileName("sensor", name).text(),
+      new Registration({
+        kind: "sensor",
+        name,
+        command: [`${SENSE}${name}`],
+        manifest: [`${SENSE}${name}`, "manifest"],
+      }).serialized(),
+      1,
+    );
+  }
+
+  return registrations;
+}
+
 function area(
   document: unknown,
-  options: { named?: boolean; messages?: string[] } = {},
+  options: { named?: boolean; messages?: string[]; sensors?: string[] } = {},
 ) {
   const repository = new FakeRepositoryChecks();
 
@@ -54,7 +74,7 @@ function area(
     read: () =>
       readConfigArea(
         repository,
-        new FakePluginRegistrations(),
+        registered(...(options.sensors ?? [])),
         ROOT,
         options.named ?? false,
       ),
@@ -483,51 +503,19 @@ describe("ConfigDiagnosis.reading", () => {
   });
 
   describe("sensor setting faults", () => {
-    const DUPLICATION_LINE =
-      "config/sensors/duplication was removed: the structure sensor checks duplication, set under sensors.structure.duplication; move its settings there (threshold, min_lines, pair_min_lines, min_nodes), or set sensors.structure.duplication to false to switch it off, and delete the sensors.duplication key";
     const PREFIX = "config/sensors/structure/duplication";
     const lines = (document: unknown, messages: string[] = []) =>
-      area(document, { messages })
+      area(document, { messages, sensors: ["structure"] })
         .read()
         .problems.map((one) => [one.code, one.line]);
-
-    it("reports a retired sensors.duplication as one config-retired problem", () => {
-      const { problems } = area({
-        sensors: { duplication: { min_lines: 5 } },
-      }).read();
-
-      expect(problems).toEqual([
-        {
-          code: "config-retired",
-          subject: "sensors.duplication",
-          line: DUPLICATION_LINE,
-          fix: {
-            text: `delete sensors.duplication in ${CONFIG_FILE} after moving its settings`,
-            command: null,
-          },
-        },
-      ]);
-    });
-
-    it("reports a command-less unused-exports and accepts one with a command", () => {
-      const bare = area({ sensors: { "unused-exports": {} } }).read();
-
-      expect(bare.problems.map((one) => [one.code, one.subject])).toEqual([
-        ["config-retired", "sensors.unused-exports"],
-      ]);
-      expect(bare.problems[0]?.fix.text).toBe(
-        `delete sensors.unused-exports in ${CONFIG_FILE} after moving its settings`,
-      );
-      expect(
-        area({ sensors: { "unused-exports": { command: ["x"] } } }).read()
-          .problems,
-      ).toEqual([]);
-    });
 
     it("reports a bad threshold once as config-invalid with the parseConfig wording", () => {
       const { problems } = area(
         { sensors: { structure: { duplication: { threshold: 1.5 } } } },
-        { messages: [`${PREFIX}/threshold must be <= 1`] },
+        {
+          messages: [`${PREFIX}/threshold must be <= 1`],
+          sensors: ["structure"],
+        },
       ).read();
 
       expect(problems).toEqual([
@@ -565,34 +553,36 @@ describe("ConfigDiagnosis.reading", () => {
       ]);
     });
 
-    it("lists the retired sensor before a bad duplication", () => {
-      expect(
-        lines(
-          {
-            sensors: {
-              "unused-exports": {},
-              structure: { duplication: { min_nodes: 0 } },
-            },
-          },
-          [`${PREFIX}/min_nodes must be >= 1`],
-        ).map(([code]) => code),
-      ).toEqual(["config-retired", "config-invalid"]);
-    });
-
     it("reports a valid structure.duplication as no problem", () => {
       expect(
-        area({
-          sensors: { structure: { duplication: { threshold: 0.5 } } },
-        }).read().problems,
+        area(
+          { sensors: { structure: { duplication: { threshold: 0.5 } } } },
+          { sensors: ["structure"] },
+        ).read().problems,
       ).toEqual([]);
     });
 
-    it("reports a null sensors.duplication as config-retired then config-empty", () => {
+    it("reports a settings section that names no registered sensor", () => {
       expect(
-        area({ sensors: { duplication: null } })
-          .read()
-          .problems.map((one) => one.code),
-      ).toEqual(["config-retired", "config-empty"]);
+        area({ sensors: { duplication: { min_lines: 5 } } }).read().problems,
+      ).toEqual([
+        {
+          code: "config-invalid",
+          subject: "sensors.duplication",
+          line: "config/sensors/duplication names no registered sensor, so its settings are used by nothing",
+          fix: {
+            text: `register the duplication sensor with recognizer plugin register, or delete sensors.duplication in ${CONFIG_FILE}`,
+            command: null,
+          },
+        },
+      ]);
+    });
+
+    it("leaves a section that registers its own command to the plugin checks", () => {
+      expect(
+        area({ sensors: { "unused-exports": { command: ["x"] } } }).read()
+          .problems,
+      ).toEqual([]);
     });
   });
 });

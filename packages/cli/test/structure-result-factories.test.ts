@@ -1,6 +1,6 @@
 import { Warning } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { STRUCTURE_SENSOR_VERSION } from "../../sensor-structure/src/domain/measurement/structure/structure-sensing.value-object.js";
+import { STRUCTURE_SENSOR_VERSION } from "../../sensor-structure/src/domain/measurement/structure/structure-settings.value-object.js";
 import { StructureFindingFactory } from "./support/structure-finding-factory.js";
 import { StructureMeasureFactory } from "./support/structure-measure-factory.js";
 import { StructureResultFactory } from "./support/structure-result-factory.js";

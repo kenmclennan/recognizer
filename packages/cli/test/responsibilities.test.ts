@@ -127,17 +127,6 @@ describe("parseConfig", () => {
     expect(() => parseConfig(text)).toThrow(InputError);
   });
 
-  it("refuses the duplication short form and names the structure keys", () => {
-    const text = readFileSync(
-      join(CONFIGS, "invalid/sensors-duplication-short.yaml"),
-      "utf8",
-    );
-
-    expect(() => parseConfig(text)).toThrow(
-      /config\/sensors\/duplication was removed.*sensors\.structure\.duplication; move its settings there \(threshold, min_lines, pair_min_lines, min_nodes\)/,
-    );
-  });
-
   it("expands a short form to its command", () => {
     const text = readFileSync(
       join(CONFIGS, "valid/sensors-crap-short.yaml"),

@@ -14,6 +14,7 @@ import {
   type RunReport,
   ScanLanguage,
 } from "../../src/index.js";
+import { STRUCTURE_SENSOR } from "../configuration/structure-manifest.js";
 import {
   createFakes,
   repositoryStateDependenciesOf,
@@ -27,6 +28,9 @@ import {
   structureOf,
 } from "./support.js";
 
+const complexityOf = (limits: PublishedLimits | null) =>
+  limits?.cells.find((cell) => cell.metric === "complexity")?.value;
+
 const emptyOverlay: Overlay = {
   overlay_version: 2,
   commit: "c",
@@ -37,20 +41,6 @@ const emptyOverlay: Overlay = {
 };
 const SENSORS = ["tally", "margin", "ledger"];
 const SORTED = [...SENSORS].sort();
-
-function limitsOf(longFunction: number, complexity: number): PublishedLimits {
-  return {
-    longFunction,
-    cells: [
-      {
-        metric: "complexity",
-        direction: "above",
-        value: complexity,
-        tone: "amber",
-      },
-    ],
-  };
-}
 
 function started(name: string): RunReport {
   return { kind: "plugin-started", name, progress: null };
@@ -937,6 +927,12 @@ describe("repository state holder", () => {
 
   it("publishes_the_function_limits_and_republishes_them_when_the_config_changes", () => {
     const fakes = fakesWith("tally");
+    fakes.sensors.installed.set("structure", {
+      name: "structure",
+      runsTests: false,
+      held: false,
+      settings: STRUCTURE_SENSOR.settings,
+    });
     const holder = holderOver(fakes);
 
     holder.refresh();
@@ -944,18 +940,22 @@ describe("repository state holder", () => {
     const first = holder.current();
 
     expect(first.limits?.longFunction).toBe(20);
-    expect(first.limits?.cells[0]?.value).toBe(10);
+    expect(complexityOf(first.limits)).toBe(10);
 
     holder.refresh();
     expect(holder.current().revision).toBe(first.revision);
 
     fakes.config.held = "sensors: {structure: {}}";
-    fakes.config.limits = limitsOf(30, 15);
+    fakes.config.sensorSettingsByName = {
+      structure: {
+        warnings: { complexity: { limit: 15 }, long_function: { limit: 30 } },
+      },
+    };
     holder.refresh();
 
     expect(holder.current().revision).toBe(first.revision + 1);
     expect(holder.current().limits?.longFunction).toBe(30);
-    expect(holder.current().limits?.cells[0]?.value).toBe(15);
+    expect(complexityOf(holder.current().limits)).toBe(15);
 
     holder.refresh();
     expect(holder.current().revision).toBe(first.revision + 1);
@@ -1014,27 +1014,64 @@ describe("repository state holder", () => {
 
   it("publishes_no_function_limits_while_the_config_cannot_be_parsed", () => {
     const fakes = fakesWith("tally");
+    fakes.sensors.installed.set("structure", {
+      name: "structure",
+      runsTests: false,
+      held: false,
+      settings: STRUCTURE_SENSOR.settings,
+    });
     const holder = holderOver(fakes);
 
     fakes.config.held =
       "sensors:\n  structure:\n    warnings:\n      complexity:\n        limit: 15\n";
-    fakes.config.limits = limitsOf(20, 15);
+    fakes.config.sensorSettingsByName = {
+      structure: { warnings: { complexity: { limit: 15 } } },
+    };
     holder.refresh();
 
-    expect(holder.current().limits?.cells[0]?.value).toBe(15);
+    expect(complexityOf(holder.current().limits)).toBe(15);
 
     fakes.config.held = "sensors: [";
-    fakes.config.failSettings = true;
+    fakes.config.failAnalysis = true;
     holder.refresh();
 
     expect(holder.current().limits).toBeNull();
 
-    fakes.config.failSettings = false;
+    fakes.config.failAnalysis = false;
     fakes.config.held =
       "sensors:\n  structure:\n    warnings:\n      complexity:\n        limit: 15\n# again\n";
     holder.refresh();
 
-    expect(holder.current().limits?.cells[0]?.value).toBe(15);
+    expect(complexityOf(holder.current().limits)).toBe(15);
+  });
+
+  it("publishes_the_default_function_limits_when_the_limits_are_switched_off", () => {
+    const fakes = fakesWith("tally");
+    fakes.sensors.installed.set("structure", {
+      name: "structure",
+      runsTests: false,
+      held: false,
+      settings: STRUCTURE_SENSOR.settings,
+    });
+    const holder = holderOver(fakes);
+
+    fakes.config.held = "sensors: {structure: {}}";
+    fakes.config.sensorSettingsByName = {
+      structure: { warnings: { long_function: { limit: 30 } } },
+    };
+    holder.refresh();
+
+    expect(holder.current().limits?.longFunction).toBe(30);
+
+    fakes.config.held =
+      "sensors:\n  structure:\n    warnings:\n      long_function: false\n      complexity: false\n";
+    fakes.config.sensorSettingsByName = {
+      structure: { warnings: { long_function: false, complexity: false } },
+    };
+    holder.refresh();
+
+    expect(holder.current().limits?.longFunction).toBe(20);
+    expect(complexityOf(holder.current().limits)).toBeNull();
   });
 
   it("a_stage_and_estimate_reach_the_snapshot", () => {

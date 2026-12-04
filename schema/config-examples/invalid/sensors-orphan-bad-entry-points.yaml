@@ -1,5 +1,0 @@
-sensors:
-  structure:
-    warnings:
-      orphan:
-        entry_points: [""]

@@ -140,6 +140,7 @@
       "example": "warnings.complexity.limit 15",
       "minimum": 1,
       "default": 10,
+      "replaces": "sensors.thresholds.complexity.above",
       "limit": {
         "metric": "complexity",
         "direction": "above"
@@ -173,6 +174,78 @@
       "minimum": 1,
       "description": "the length in lines above which a long function counts as huge, never below the long function limit",
       "example": "huge_function_limit 50"
+    },
+    {
+      "key": "distance_threshold",
+      "type": "number",
+      "retired": "the stable abstractions warning it tuned is gone, so the setting did nothing",
+      "scope": "repository",
+      "description": "retired: the stable abstractions warning it tuned is gone, so the setting did nothing",
+      "example": "--unset distance_threshold"
+    },
+    {
+      "key": "hub_threshold",
+      "type": "integer",
+      "retired": "the hub warning it tuned is gone, so the setting did nothing",
+      "scope": "repository",
+      "description": "retired: the hub warning it tuned is gone, so the setting did nothing",
+      "example": "--unset hub_threshold"
+    },
+    {
+      "key": "instability_gap",
+      "type": "number",
+      "retired": "the stable dependencies warning it tuned is gone, so the setting did nothing",
+      "scope": "repository",
+      "description": "retired: the stable dependencies warning it tuned is gone, so the setting did nothing",
+      "example": "--unset instability_gap"
+    },
+    {
+      "key": "composition_roots",
+      "type": "string",
+      "retired": "it only exempted the depending side of the stable dependencies warning, which is gone",
+      "scope": "repository",
+      "description": "retired: it only exempted the depending side of the stable dependencies warning, which is gone",
+      "example": "--unset composition_roots"
+    },
+    {
+      "key": "warnings.stable_abstractions",
+      "type": "boolean",
+      "retired": "the warning is gone, so the switch did nothing",
+      "scope": "repository",
+      "description": "retired: the warning is gone, so the switch did nothing",
+      "example": "--unset warnings.stable_abstractions"
+    },
+    {
+      "key": "warnings.hub",
+      "type": "boolean",
+      "retired": "the hub warning rested on no published principle, so the switch did nothing",
+      "scope": "repository",
+      "description": "retired: the hub warning rested on no published principle, so the switch did nothing",
+      "example": "--unset warnings.hub"
+    },
+    {
+      "key": "warnings.stable_dependencies",
+      "type": "boolean",
+      "retired": "a folder is not a component, so the stable dependencies principle has nothing to apply to",
+      "scope": "repository",
+      "description": "retired: a folder is not a component, so the stable dependencies principle has nothing to apply to",
+      "example": "--unset warnings.stable_dependencies"
+    },
+    {
+      "key": "warnings.folder_cycle",
+      "type": "boolean",
+      "retired": "a folder declares no imports, so the warning had nothing of its own to report on a file (file-level cycles are still reported by the cycle warning)",
+      "scope": "repository",
+      "description": "retired: a folder declares no imports, so the warning had nothing of its own to report on a file (file-level cycles are still reported by the cycle warning)",
+      "example": "--unset warnings.folder_cycle"
+    },
+    {
+      "key": "warnings.policy_drift",
+      "type": "boolean",
+      "retired": "a policy that is out of date is a problem with the policy file, not a finding about the code, so it is always reported and there is nothing to switch",
+      "scope": "repository",
+      "description": "retired: a policy that is out of date is a problem with the policy file, not a finding about the code, so it is always reported and there is nothing to switch",
+      "example": "--unset warnings.policy_drift"
     }
   ],
   "metrics": [

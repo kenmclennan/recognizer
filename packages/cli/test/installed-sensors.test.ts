@@ -523,10 +523,4 @@ describe("parseConfig short form for any sensor name", () => {
 
     expect(config.sensors()?.tally).toEqual({ command: ["mine", "run"] });
   });
-
-  it("refuses a command-less unused-exports naming its config path", () => {
-    expect(() => parseConfig("sensors:\n  unused-exports: {}\n")).toThrow(
-      /config\/sensors\/unused-exports/,
-    );
-  });
 });

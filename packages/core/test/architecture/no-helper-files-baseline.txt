@@ -82,7 +82,6 @@ packages/cli/src/serve/responsibilities-ops.ts: declares no class, interface or 
 packages/cli/src/serve/settings-panes.ts: declares no class, interface or type
 packages/cli/src/serve/ticks-ops.ts: declares no class, interface or type
 packages/cli/src/setup-command.ts: declares no class, interface or type
-packages/cli/src/structure-sensor.ts: declares no class, interface or type
 # Permanent exclusions
 # violation prefix|reason
 packages/app/src/layout.worker.ts:|the ELK layout web worker's entry point

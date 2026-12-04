@@ -4,5 +4,4 @@ export type {
   ConfigSection,
   SensorEntry,
   SensorRegistration,
-  StructureSettingsInput,
 } from "./config-parse.js";

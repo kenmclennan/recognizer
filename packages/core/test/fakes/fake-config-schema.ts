@@ -7,7 +7,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export class FakeConfigSchema implements ConfigSchema {
-  readonly sensorNames: readonly string[] = ["structure", "crap", "mutation"];
+  readonly sensorNames: readonly string[] = ["crap", "mutation"];
   readonly checked: unknown[] = [];
   refusal: string[] | null = null;
 

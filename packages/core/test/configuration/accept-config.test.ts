@@ -8,7 +8,6 @@ import {
   type ConfigRead,
   type ConfigSections,
   SensorShortForms,
-  SensorsSection,
 } from "../../src/index.js";
 import { FakeConfigSchema } from "../fakes/fake-config-schema.js";
 
@@ -79,7 +78,7 @@ describe("acceptConfig", () => {
       {
         overlays: { crap: ["x"] },
         sensors: {
-          structure: { warnings: { hub: true } },
+          mine: { manifest: ["mine", "manifest"] },
           crap: { coverage_limit: 0.7 },
         },
       },
@@ -90,7 +89,7 @@ describe("acceptConfig", () => {
     expect(seen).toEqual({ sensors: { crap: { coverage_limit: 0.7 } } });
   });
 
-  it("skip-retired moves sensors.duplication under structure", () => {
+  it("skip-retired leaves sensors.duplication as a sensor section of its own", () => {
     const seen = seenBySchema(
       { sensors: { duplication: { threshold: 0.5 } } },
       "all",
@@ -98,17 +97,10 @@ describe("acceptConfig", () => {
     );
 
     expect(seen).toEqual({
-      sensors: { structure: { duplication: { threshold: 0.5 } } },
+      sensors: new SensorShortForms({
+        duplication: { threshold: 0.5 },
+      }).expanded(),
     });
-  });
-
-  it("skip-retired refuses an unknown duplication setting", () => {
-    expect(
-      refusalOf(
-        { sensors: { duplication: { bogus: 1, other: 2 } } },
-        { skipRetired: true },
-      ),
-    ).toEqual(["config/sensors/duplication unknown setting: bogus, other"]);
   });
 
   it("drops tolerated keys without skip-retired", () => {
@@ -119,16 +111,11 @@ describe("acceptConfig", () => {
     expect(seen).toEqual({ sensors: { crap: { coverage_limit: 1 } } });
   });
 
-  it("refuses in order: retired overlays, retired sensors, empty sections, other retired keys", () => {
+  it("refuses in order: retired overlays, empty sections, other retired keys", () => {
     const overlays = { overlays: { crap: ["x"] }, sensors: { crap: null } };
-    const sensor = {
-      sensors: {
-        duplication: { threshold: 0.5 },
-        structure: { duplication: { bogus: 1 } },
-      },
-    };
     const empty = {
-      sensors: { crap: null, structure: { warnings: { hub: true } } },
+      describer: { command: ["describe"] },
+      sensors: { crap: null },
     };
 
     expect(ConfigInspection.of(overlays).emptySections()).toHaveLength(1);
@@ -136,39 +123,33 @@ describe("acceptConfig", () => {
       ConfigInspection.of(overlays).retiredKeys()[0]?.message,
     ]);
 
-    expect(ConfigInspection.of(sensor).emptySections()).toHaveLength(0);
-    expect(refusalOf(sensor)).toEqual([
-      SensorsSection.of(sensor).retiredSensors()[0]?.message,
-    ]);
-
     expect(ConfigInspection.of(empty).retiredKeys()).toHaveLength(1);
     expect(refusalOf(empty)).toEqual([
       ConfigInspection.of(empty).emptySections()[0]?.message,
     ]);
 
-    const retired = { sensors: { structure: { warnings: { hub: true } } } };
+    const retired = { describer: { command: ["describe"] } };
 
     expect(refusalOf(retired)).toEqual([
       ConfigInspection.of(retired).retiredKeys()[0]?.message,
     ]);
   });
 
-  it("accepts a legacy structure off", () => {
-    expect(accept({ sensors: { structure: "off" } })).toEqual({
-      status: "accepted",
-      config: Config.of({ sensors: { structure: "off" } }),
+  it("passes a sensor section that is not a mapping to the schema unchanged", () => {
+    expect(seenBySchema({ sensors: { mine: "off" } })).toEqual({
+      sensors: { mine: "off" },
     });
   });
 
-  it("accepts huge_function_limit under the structure section", () => {
+  it("accepts any setting under a sensor's section and hands it to the sensor", () => {
     const outcome = accept({
-      sensors: { structure: { huge_function_limit: 60 } },
+      sensors: { mine: { huge_function_limit: 60 } },
     });
 
     expect(outcome.status).toBe("accepted");
     expect(
       outcome.status === "accepted"
-        ? outcome.config.sensorSettings("structure", JSON)
+        ? outcome.config.sensorSettings("mine", JSON)
         : outcome,
     ).toEqual({ huge_function_limit: 60 });
   });

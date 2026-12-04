@@ -30,25 +30,35 @@ export {
   type TestSuite,
 };
 
-export interface DuplicationInput {
-  threshold?: number;
-  min_lines?: number;
-  pair_min_lines?: number;
-  min_nodes?: number;
-}
+export class ConfigText {
+  constructor(private readonly text: string) {}
 
-export interface StructureSettingsInput {
-  duplication?: false | DuplicationInput;
-  warnings?: {
-    cycle?: boolean;
-    unused_exports?: boolean;
-    private_imports?: boolean;
-    long_function?: boolean | { limit: number };
-    complexity?: boolean | { limit: number };
-    orphan?:
-      | boolean
-      | { entry_points?: string[]; entry_annotations?: string[] };
-  };
+  parsed(read: ConfigRead, options: ConfigOptions): Config {
+    if (!ConfigReads.of(read).readsAnyConfig()) {
+      return Config.empty();
+    }
+
+    let document: unknown;
+
+    try {
+      document = parse(this.text) ?? {};
+    } catch (error) {
+      throw new InputError([
+        `config is not valid YAML: ${(error as Error).message}`,
+      ]);
+    }
+
+    const acceptance = new AcceptConfigUseCase({
+      configSchema: new ConfigSchemaAdapter(),
+      json: JSON,
+    }).execute(document, read, options);
+
+    if (acceptance.status === "refused") {
+      throw new InputError(acceptance.messages);
+    }
+
+    return acceptance.config;
+  }
 }
 
 export function parseConfig(
@@ -56,28 +66,5 @@ export function parseConfig(
   read: ConfigRead = "all",
   options: ConfigOptions = {},
 ): Config {
-  if (!ConfigReads.of(read).readsAnyConfig()) {
-    return Config.empty();
-  }
-
-  let document: unknown;
-
-  try {
-    document = parse(text) ?? {};
-  } catch (error) {
-    throw new InputError([
-      `config is not valid YAML: ${(error as Error).message}`,
-    ]);
-  }
-
-  const acceptance = new AcceptConfigUseCase({
-    configSchema: new ConfigSchemaAdapter(),
-    json: JSON,
-  }).execute(document, read, options);
-
-  if (acceptance.status === "refused") {
-    throw new InputError(acceptance.messages);
-  }
-
-  return acceptance.config;
+  return new ConfigText(text).parsed(read, options);
 }

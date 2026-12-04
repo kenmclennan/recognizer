@@ -32,17 +32,10 @@ describe("the CLI is a thin adapter over core's analysis", () => {
       "structure-run.ts",
       "complexity",
       "duplication",
+      "structure-sensor.ts",
     ]) {
       expect(existsSync(join(source, gone)), gone).toBe(false);
     }
-
-    const exported = [
-      ...readFileSync(join(source, "structure-sensor.ts"), "utf8").matchAll(
-        /^export\s+(?:async\s+)?(?:function|const|class|interface|type)\s+(\w+)/gm,
-      ),
-    ].map((match) => match[1]);
-
-    expect(exported).toEqual(["resolveStructureSettings"]);
   });
 
   it("check and report import no analysis module", () => {

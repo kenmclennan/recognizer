@@ -1,10 +1,8 @@
 import {
-  DEFAULT_STRUCTURE_SETTINGS,
   type Finding,
   Member,
   PluginName,
   RepositoryRoot,
-  type StructureSettings,
 } from "@recognizer/core";
 import { beforeAll, describe, expect, it } from "vitest";
 import { RunStructureAnalysisUseCase } from "../../src/application/measurement/run-structure-analysis/run-structure-analysis.use-case.js";
@@ -15,6 +13,10 @@ import { GrammarCatalogue } from "../../src/domain/measurement/duplication/gramm
 import type { GrammarRule } from "../../src/domain/measurement/duplication/grammar-rule.port.js";
 import { SourceFileName } from "../../src/domain/measurement/duplication/source-file-name.value-object.js";
 import type { Parsers } from "../../src/domain/measurement/duplication/syntax.port.js";
+import {
+  DEFAULT_STRUCTURE_SETTINGS,
+  type StructureSettings,
+} from "../../src/domain/measurement/structure/structure-settings.value-object.js";
 import { FakeStructureFindings } from "../fakes/fake-structure-findings.js";
 import {
   allParsers,

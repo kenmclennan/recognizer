@@ -292,7 +292,7 @@ const SCENARIOS = (): Record<string, LookScenario> => {
     neverRun: made(
       {},
       {
-        config: `sensors:\n  structure: off\n${SENSORS.replace("sensors:\n", "")}`,
+        config: `sensors:\n  structure:\n    warnings:\n      complexity: false\n${SENSORS.replace("sensors:\n", "")}`,
       },
     ),
     running: made(crapFiles(RISK_VALUES, CURRENT), {

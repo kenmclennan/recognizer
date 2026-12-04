@@ -407,7 +407,7 @@ describe("refusals", () => {
     ["sensors.mutation", "x", "section"],
     ["sensors.crap.threshold", "-1", "must be above 0"],
     ["sensors.structure.warnings.cycle", "yes", "not true or false"],
-    ["sensors.structure.distance_threshold", "1", "no such key"],
+    ["sensors.structure.distance_threshold", "1", "is retired"],
   ])("refuses %s %s: %s", (name, value, reason) => {
     const outcome = setValue(base, KEYS, name, value);
 

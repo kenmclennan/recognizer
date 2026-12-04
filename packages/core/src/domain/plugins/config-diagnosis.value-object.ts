@@ -42,9 +42,7 @@ export class ConfigDiagnosis {
 
   cleaned(): unknown {
     const document = this.read.kind === "parsed" ? this.read.document : null;
-    const sensorsCleaned = SensorsSection.of(document).withoutRetiredSensors();
-    const keysCleaned =
-      ConfigInspection.of(sensorsCleaned).withoutRetiredKeys();
+    const keysCleaned = ConfigInspection.of(document).withoutRetiredKeys();
 
     return ConfigInspection.of(keysCleaned).withoutEmptySections();
   }
@@ -72,6 +70,9 @@ export class ConfigDiagnosis {
     const problems: Found[] = [
       ...this.retiredKeyProblems(document, published.keys),
       ...this.sectionProblems(document),
+      ...this.unknownSensorProblems(
+        ConfigInspection.of(document).withoutRetiredKeysAndEmptiedSections(),
+      ),
       ...this.retiredSettingProblems(document, published.keys),
     ];
     const cleaned = this.cleaned();
@@ -152,19 +153,6 @@ export class ConfigDiagnosis {
   private sectionProblems(document: unknown): Found[] {
     const problems: Found[] = [];
 
-    for (const retired of SensorsSection.of(document).retiredSensors()) {
-      const key = retired.path.join(".");
-
-      problems.push({
-        code: "config-retired",
-        subject: key,
-        line: retired.message,
-        fix: new ProblemFix(
-          `delete ${key} in ${this.file} after moving its settings`,
-        ),
-      });
-    }
-
     for (const empty of ConfigInspection.of(document).emptySections()) {
       const key = empty.path.join(".");
       const removable = empty.path.length === 2 && empty.path[0] === "sensors";
@@ -196,6 +184,30 @@ export class ConfigDiagnosis {
     }
 
     return problems;
+  }
+
+  private unknownSensorProblems(document: unknown): Found[] {
+    const section = SensorsSection.of(document);
+    const registered = new Set(
+      this.entries.plugins
+        .filter((entry) => entry.kind === "sensor")
+        .map((entry) => entry.name),
+    );
+
+    return section
+      .names()
+      .filter(
+        (name) =>
+          section.entry(name).isSettingsMapping() && !registered.has(name),
+      )
+      .map((name) => ({
+        code: "config-invalid" as const,
+        subject: `sensors.${name}`,
+        line: `config/sensors/${name} names no registered sensor, so its settings are used by nothing`,
+        fix: new ProblemFix(
+          `register the ${name} sensor with recognizer plugin register, or delete sensors.${name} in ${this.file}`,
+        ),
+      }));
   }
 
   private retiredSettingProblems(

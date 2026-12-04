@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   CheckedFindings,
-  DEFAULT_STRUCTURE_SETTINGS,
   type Finding,
   LanguageBehaviour,
   type LanguageRule,
@@ -17,6 +16,7 @@ import { parseBaseline, parsePolicy, readRepository } from "recognizer";
 import { sensorFindingsDocument } from "recognizer/sensor-library";
 import { describe, expect, it } from "vitest";
 import { StructureSensing } from "../src/domain/measurement/structure/structure-sensing.value-object.js";
+import { DEFAULT_STRUCTURE_SETTINGS } from "../src/domain/measurement/structure/structure-settings.value-object.js";
 import { declaredSentenceOf } from "../src/sentences.js";
 import { REPO } from "./helpers.js";
 

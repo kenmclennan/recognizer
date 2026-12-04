@@ -1,9 +1,10 @@
-import { DEFAULT_STRUCTURE_SETTINGS, PluginName } from "@recognizer/core";
+import { PluginName } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { BEHAVIOUR } from "../../cli/test/language-behaviour-fixture.js";
 import { validatedRepository as validateScan } from "../../cli/test/repository-from.js";
 import { OrphanFindings } from "../src/domain/measurement/structure/orphan-findings.value-object.js";
 import { StructureSensing } from "../src/domain/measurement/structure/structure-sensing.value-object.js";
+import { DEFAULT_STRUCTURE_SETTINGS } from "../src/domain/measurement/structure/structure-settings.value-object.js";
 import { UnusedExportFindings } from "../src/domain/measurement/structure/unused-export-findings.value-object.js";
 
 type Edge = [string, string, "depends" | "declares"];

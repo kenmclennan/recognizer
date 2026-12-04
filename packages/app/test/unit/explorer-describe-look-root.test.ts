@@ -71,7 +71,7 @@ const writing = (name: string, text: string) => ({
 });
 
 const scenario = (): LookScenario => ({
-  config: "sensors:\n  structure: off\n",
+  config: "sensors:\n  structure:\n    warnings:\n      complexity: false\n",
   answers: { watch_responsibilities: null, watch_views: null },
   files: {
     ...Object.fromEntries(IDS.map((id) => [id, TEXT])),

@@ -7,6 +7,7 @@ import type {
 } from "../../../domain/analysis/findings.repository.js";
 import { TestsDigest } from "../../../domain/analysis/tests-digest.value-object.js";
 import type { ConfigRepository } from "../../../domain/configuration/config.repository.js";
+import type { ConfigDocument } from "../../../domain/configuration/config-document.value-object.js";
 import type { PolicyRepository } from "../../../domain/configuration/policy.repository.js";
 import type { ResponsibilitiesRepository } from "../../../domain/describing/responsibilities.repository.js";
 import type { BaselineRepository } from "../../../domain/history/baseline.repository.js";
@@ -34,6 +35,11 @@ import {
   PluginOutcomes,
 } from "../../../domain/run/plugin-outcome.value-object.js";
 import {
+  type LimitSource,
+  PublishedLimitRules,
+  type PublishedLimits,
+} from "../../../domain/run/published-limits.value-object.js";
+import {
   type ResultAt,
   type ResultEntry,
   ResultSet,
@@ -56,10 +62,7 @@ import {
   StructureRowStates,
 } from "../../../domain/run/structure-row-state.value-object.js";
 import { UnreadableFindings } from "../../../domain/run/unreadable-findings.value-object.js";
-import type {
-  PublishedLimits,
-  RepositoryState,
-} from "../../../domain/run/working-result.value-object.js";
+import type { RepositoryState } from "../../../domain/run/working-result.value-object.js";
 import type { StructureRepository } from "../../../domain/scanning/structure.repository.js";
 import type { SensorCatalog } from "../../../domain/sensing/sensor-catalog.port.js";
 import {
@@ -138,6 +141,12 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
   private descriptionsKey: string | null = null;
   private installedReads = 0;
   private limits: PublishedLimits | null = null;
+  private sensorConfig:
+    | { readonly kind: "read"; readonly document: ConfigDocument | null }
+    | { readonly kind: "unread" }
+    | { readonly kind: "unreadable"; readonly reason: string } = {
+    kind: "unread",
+  };
   private testsDigest: TestsDigest | undefined = undefined;
   private lastGoodTestsDigest: TestsDigest | null = null;
   private unknownDigestReads = 0;
@@ -260,6 +269,10 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
     this.readInputs();
     this.readPlanInputs();
     this.readDescriptions();
+    this.limits =
+      this.sensorConfig.kind === "read"
+        ? PublishedLimitRules.of(this.limitSources()).limits()
+        : null;
     this.workOutFreshness();
     this.publish();
   }
@@ -657,14 +670,19 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
       return;
     }
 
-    this.configHash = configHash;
-    this.limits = null;
-
     try {
-      this.limits = this.deps.config.publishedLimits(root);
-    } catch {
-      return;
+      this.sensorConfig = {
+        kind: "read",
+        document: this.deps.config.analysis(root, true),
+      };
+    } catch (error) {
+      this.sensorConfig = {
+        kind: "unreadable",
+        reason: HoldRepositoryStateUseCase.reasonOf(error),
+      };
     }
+
+    this.configHash = configHash;
   }
 
   private readPlanInputs(): void {
@@ -971,6 +989,18 @@ export class HoldRepositoryStateUseCase implements HoldRepositoryState {
 
   private static reasonOf(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
+  }
+
+  private limitSources(): LimitSource[] {
+    const readable = this.installed?.readable ?? new Map();
+
+    return [...readable.entries()].map(([name, facts]) => ({
+      settings: facts.settings ?? [],
+      values:
+        this.sensorConfig.kind === "read"
+          ? (this.sensorConfig.document?.sensorSettings(name) ?? {})
+          : {},
+    }));
   }
 
   private static factsOf(read: InstalledRead): InstalledFacts {

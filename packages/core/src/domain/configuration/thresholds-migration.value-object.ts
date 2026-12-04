@@ -1,3 +1,4 @@
+import { KeyTemplate } from "./key-template.value-object.js";
 import { KeyValue } from "./key-value.value-object.js";
 import type {
   KeyEntry,
@@ -8,10 +9,6 @@ export interface ThresholdsMigration {
   readonly line: string;
   readonly command: string;
 }
-
-const COMPLEXITY_SWITCH = "sensors.structure.warnings.complexity";
-const COMPLEXITY_KEY = `${COMPLEXITY_SWITCH}.limit`;
-const DEFAULT_COMPLEXITY = 10;
 
 export class ThresholdsMigrations {
   private constructor(
@@ -65,6 +62,18 @@ export class ThresholdsMigrations {
     return null;
   }
 
+  private switchHolding(key: string): string | null {
+    const holder = key.split(".").slice(0, -1).join(".");
+
+    return this.keys.some(
+      (published) =>
+        published.type === "boolean" &&
+        KeyTemplate.of(published.key).covers(holder),
+    )
+      ? holder
+      : null;
+  }
+
   private isSingleValue(value: unknown): value is string | number | boolean {
     return (
       typeof value === "string" ||
@@ -92,8 +101,12 @@ export class ThresholdsMigrations {
     }
 
     if (entry === "off") {
+      const holder = this.switchHolding(published.key);
+
       if (published.off === true) {
         plan.steps.push(`recognizer config ${published.key} false`);
+      } else if (holder !== null) {
+        plan.steps.push(`recognizer config ${holder} false`);
       } else {
         plan.notes.push(
           `${name}: off has no equivalent for ${published.key} and is dropped`,
@@ -138,50 +151,6 @@ export class ThresholdsMigrations {
     return plan;
   }
 
-  private complexitySteps(entry: unknown): Plan {
-    const plan: Plan = { steps: [], notes: [] };
-
-    if (this.at(COMPLEXITY_KEY.split(".")) !== undefined) {
-      plan.notes.push(`${COMPLEXITY_KEY} is already set and is left alone`);
-
-      return plan;
-    }
-
-    if (entry === "off") {
-      plan.steps.push(`recognizer config ${COMPLEXITY_SWITCH} false`);
-
-      return plan;
-    }
-
-    if (!this.isPlainObject(entry)) {
-      plan.notes.push("complexity had no usable form and is dropped");
-
-      return plan;
-    }
-
-    if (this.isNumber(entry.above)) {
-      if (entry.above !== DEFAULT_COMPLEXITY) {
-        plan.steps.push(`recognizer config ${COMPLEXITY_KEY} ${entry.above}`);
-      }
-    } else if ("above" in entry) {
-      plan.notes.push(
-        `complexity.above ${JSON.stringify(entry.above)} is dropped: it is not a number`,
-      );
-    }
-
-    if ("below" in entry) {
-      plan.notes.push(
-        `complexity.below ${JSON.stringify(entry.below)} is dropped: only high complexity is reported`,
-      );
-    }
-
-    if ("severity" in entry) {
-      plan.notes.push("a complexity finding is always a warning now");
-    }
-
-    return plan;
-  }
-
   migration(prefix: (command: string) => string): ThresholdsMigration | null {
     const section = this.at(["sensors", "thresholds"]);
 
@@ -193,11 +162,7 @@ export class ThresholdsMigrations {
     const plans: Plan[] = [];
 
     for (const [name, entry] of Object.entries(entries)) {
-      plans.push(
-        name === "complexity"
-          ? this.complexitySteps(entry)
-          : this.publishedSteps(name, entry),
-      );
+      plans.push(this.publishedSteps(name, entry));
     }
 
     const steps = [
@@ -208,7 +173,7 @@ export class ThresholdsMigrations {
     const tail = notes.length === 0 ? "" : `; ${notes.join("; ")}`;
 
     return {
-      line: `config/sensors/thresholds was retired: the thresholds sensor is gone, a coverage sensor now reports low coverage and structural analysis reports complexity; the fix moves what has a replacement and removes the section${tail}`,
+      line: `config/sensors/thresholds was retired: the thresholds sensor is gone, a coverage sensor now reports low coverage and a sensor that measures complexity reports it; the fix moves what has a replacement and removes the section${tail}`,
       command: steps.map(prefix).join(" && "),
     };
   }

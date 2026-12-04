@@ -74,7 +74,7 @@ const made = (
   text: string,
   stages: LookScenario["stages"] = [],
 ): LookScenario => ({
-  config: "sensors:\n  structure: off\n",
+  config: "sensors:\n  structure:\n    warnings:\n      complexity: false\n",
   files: {
     ...Object.fromEntries(IDS.map((id) => [id, TEXT(id)])),
     [FILE]: text,

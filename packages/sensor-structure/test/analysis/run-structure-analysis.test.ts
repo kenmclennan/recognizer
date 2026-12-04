@@ -1,7 +1,6 @@
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  DEFAULT_STRUCTURE_SETTINGS,
   Finding,
   MeasuredFiles,
   PluginName,
@@ -19,7 +18,10 @@ import { DuplicationMeasuringService } from "../../src/application/measurement/s
 import { StructureMeasuringService } from "../../src/application/measurement/services/structure-measuring.service.js";
 import type { GrammarRule } from "../../src/domain/measurement/duplication/grammar-rule.port.js";
 import type { Parsers } from "../../src/domain/measurement/duplication/syntax.port.js";
-import { STRUCTURE_SENSOR_VERSION } from "../../src/domain/measurement/structure/structure-sensing.value-object.js";
+import {
+  DEFAULT_STRUCTURE_SETTINGS,
+  STRUCTURE_SENSOR_VERSION,
+} from "../../src/domain/measurement/structure/structure-settings.value-object.js";
 import { FakeStructureFindings } from "../fakes/fake-structure-findings.js";
 
 const GRAMMARS = join(

@@ -1,11 +1,6 @@
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  DEFAULT_STRUCTURE_SETTINGS,
-  PluginName,
-  RepositoryRoot,
-  UnitCache,
-} from "@recognizer/core";
+import { PluginName, RepositoryRoot, UnitCache } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { Language, Parser } from "web-tree-sitter";
 import { breaching, ROOT } from "../../../core/test/analysis/analysis-world.js";
@@ -16,6 +11,7 @@ import { DuplicationMeasuringService } from "../../src/application/measurement/s
 import { StructureMeasuringService } from "../../src/application/measurement/services/structure-measuring.service.js";
 import type { GrammarRule } from "../../src/domain/measurement/duplication/grammar-rule.port.js";
 import type { Parsers } from "../../src/domain/measurement/duplication/syntax.port.js";
+import { DEFAULT_STRUCTURE_SETTINGS } from "../../src/domain/measurement/structure/structure-settings.value-object.js";
 import { FakeStructureFindings } from "../fakes/fake-structure-findings.js";
 
 const GRAMMARS = join(

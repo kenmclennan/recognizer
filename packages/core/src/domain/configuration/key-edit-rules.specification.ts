@@ -80,6 +80,7 @@ export class KeyEditRules {
 
         return { kind: "key", name };
       }),
+      this.published,
     );
   }
 
