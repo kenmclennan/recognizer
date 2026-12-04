@@ -4,9 +4,10 @@ import {
   setupReadsOver,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
-import { installedScanners } from "../../src/adapters/plugins/installed-scanners.js";
 import { ScannersAdapter } from "../../src/adapters/plugins/scanners-adapter.js";
 import { SurveyPluginsAdapter } from "../../src/adapters/plugins/survey-plugins-adapter.js";
+import type { Io } from "../../src/cli.js";
+import { CompositionRoot } from "../../src/composition-root.js";
 import { pluginPorts } from "../../src/plugins-container.js";
 import {
   installedLanguages,
@@ -17,6 +18,10 @@ import { cliScenario } from "../support/cli-scenario.js";
 import { scannerManifestText } from "../support/manifest-text.js";
 
 const FOLDER = "/plugins/user";
+
+function discovered(io: Io) {
+  return new CompositionRoot().discoverScanners(io).discover();
+}
 
 function world() {
   const scenario = cliScenario();
@@ -64,11 +69,11 @@ describe("installed scanners cache", () => {
 
     register("alpha");
 
-    expect(installedScanners(io).plugins.map((p) => p.name)).toEqual(["alpha"]);
+    expect(discovered(io).scanners.map((p) => p.name)).toEqual(["alpha"]);
 
     const after = manifestRuns();
 
-    expect(installedScanners(io).plugins.map((p) => p.name)).toEqual(["alpha"]);
+    expect(discovered(io).scanners.map((p) => p.name)).toEqual(["alpha"]);
     expect(after).toBeGreaterThan(0);
     expect(manifestRuns()).toBe(after);
   });
@@ -77,15 +82,15 @@ describe("installed scanners cache", () => {
     const { io, manifestRuns, register } = world();
 
     register("alpha");
-    installedScanners(io);
+    discovered(io);
 
     const after = manifestRuns();
 
     register("beta");
 
     expect(
-      installedScanners(io)
-        .plugins.map((p) => p.name)
+      discovered(io)
+        .scanners.map((p) => p.name)
         .sort(),
     ).toEqual(["alpha", "beta"]);
     expect(manifestRuns()).toBeGreaterThan(after);
@@ -96,25 +101,25 @@ describe("installed scanners cache", () => {
 
     register("alpha");
     register("beta");
-    expect(installedScanners(io).plugins).toHaveLength(2);
+    expect(discovered(io).scanners).toHaveLength(2);
 
     io.files.remove(
       `${FOLDER}/${new RegistrationFileName("scanner", "beta").text()}`,
     );
 
-    expect(installedScanners(io).plugins.map((p) => p.name)).toEqual(["alpha"]);
+    expect(discovered(io).scanners.map((p) => p.name)).toEqual(["alpha"]);
   });
 
   it("replacing_the_registered_launcher_in_place_re_reads_its_manifest", () => {
     const { io, manifestRuns, register } = world();
     const launcher = register("alpha");
 
-    installedScanners(io);
+    discovered(io);
 
     const after = manifestRuns();
 
     io.files.writeFile(launcher, "#!/bin/sh\nexit 0\n", 0o755);
-    installedScanners(io);
+    discovered(io);
 
     expect(manifestRuns()).toBeGreaterThan(after);
   });
@@ -124,25 +129,25 @@ describe("installed scanners cache", () => {
 
     register("alpha", false);
 
-    expect(installedScanners(io).unreadable).toHaveLength(1);
+    expect(discovered(io).unreadable).toHaveLength(1);
 
     const after = manifestRuns();
 
     register("alpha");
     io.files.writeFile(`${FOLDER}/other.txt`, "x");
 
-    expect(installedScanners(io).unreadable).toHaveLength(0);
+    expect(discovered(io).unreadable).toHaveLength(0);
     expect(manifestRuns()).toBeGreaterThan(after);
   });
 
   it("with_no_scanner_registered_nothing_is_held", () => {
     const { io, register } = world();
 
-    expect(installedScanners(io).plugins).toEqual([]);
+    expect(discovered(io).scanners).toEqual([]);
 
     register("alpha");
 
-    expect(installedScanners(io).plugins.map((p) => p.name)).toEqual(["alpha"]);
+    expect(discovered(io).scanners.map((p) => p.name)).toEqual(["alpha"]);
   });
 
   it("a_registry_with_one_good_and_one_unreadable_scanner_returns_the_good_one_and_reports_the_other", () => {
@@ -151,16 +156,16 @@ describe("installed scanners cache", () => {
     register("good");
     register("bad", false);
 
-    const found = installedScanners(io);
+    const found = discovered(io);
 
-    expect(found.plugins.map((p) => p.name)).toEqual(["good"]);
+    expect(found.scanners.map((p) => p.name)).toEqual(["good"]);
     expect(found.unreadable.map((u) => u.command)).toEqual([
       expect.stringContaining("recognizer-scan-bad"),
     ]);
 
     const after = manifestRuns();
 
-    installedScanners(io);
+    discovered(io);
 
     expect(manifestRuns()).toBeGreaterThan(after);
   });
@@ -169,7 +174,7 @@ describe("installed scanners cache", () => {
     const { io, manifestRuns, register } = world();
 
     register("alpha");
-    installedScanners(io);
+    discovered(io);
 
     const after = manifestRuns();
 
@@ -183,7 +188,7 @@ describe("installed scanners cache", () => {
     const { io, manifestRuns, register } = world();
 
     register("alpha");
-    installedScanners(io);
+    discovered(io);
 
     const after = manifestRuns();
 
@@ -195,7 +200,7 @@ describe("installed scanners cache", () => {
     const { io, manifestRuns, register } = world();
 
     register("alpha");
-    installedScanners(io);
+    discovered(io);
 
     const after = manifestRuns();
 
@@ -211,7 +216,7 @@ describe("installed scanners cache", () => {
     const { io, manifestRuns, register } = world();
 
     register("alpha");
-    installedScanners(io);
+    discovered(io);
 
     const after = manifestRuns();
 
@@ -225,7 +230,7 @@ describe("installed scanners cache", () => {
     const { io, manifestRuns, register } = world();
 
     register("alpha");
-    installedScanners(io);
+    discovered(io);
 
     const after = manifestRuns();
     const reads = setupReadsOver({

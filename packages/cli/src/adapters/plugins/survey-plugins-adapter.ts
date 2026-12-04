@@ -54,7 +54,7 @@ export class SurveyPluginsAdapter implements SurveyPlugins {
   ) {}
 
   installedReads(): InstalledScannerReads {
-    return new InstalledScannerManifests(this.io).reads();
+    return new InstalledScannerManifests(this.io).installedReads();
   }
 
   pluginFacts(): PluginFacts {

@@ -2,6 +2,8 @@ import {
   type ChooseCheckLanguages,
   type ChooseCheckLanguagesPorts,
   ChooseCheckLanguagesUseCase,
+  type DiscoverScanners,
+  DiscoverScannersUseCase,
   type Git,
   type HistoricalScan,
   type HistoricalScanRepository,
@@ -51,6 +53,7 @@ import { GitAdapter } from "./adapters/git/git-adapter.js";
 import { GitHistoricalScanAdapter } from "./adapters/git/git-historical-scan-adapter.js";
 import { MemoryScanWindowsAdapter } from "./adapters/memory/memory-scan-windows-adapter.js";
 import { MemorySetupSurveysAdapter } from "./adapters/memory/memory-setup-surveys-adapter.js";
+import { InstalledScannerManifests } from "./adapters/plugins/installed-scanners.js";
 import { SyncScannersAdapter } from "./adapters/plugins/scanners-adapter.js";
 import { ScopeStagingAdapter } from "./adapters/plugins/scope-staging-adapter.js";
 import { TestReportsAdapter } from "./adapters/plugins/test-reports-adapter.js";
@@ -139,6 +142,10 @@ export class CompositionRoot implements ScanRoots, RunRecorders {
       catalog,
       files: this.sensorFindings(ports),
     });
+  }
+
+  discoverScanners(io: Io): DiscoverScanners {
+    return new DiscoverScannersUseCase(new InstalledScannerManifests(io));
   }
 
   policyDocuments(io: Io): PolicyDocuments {

@@ -5,8 +5,8 @@ import {
 } from "@recognizer/core";
 import { PolicyAdapter } from "./adapters/filesystem/policy-adapter.js";
 import { StructureAdapter } from "./adapters/filesystem/structure-adapter.js";
-import { installedScanners } from "./adapters/plugins/installed-scanners.js";
 import { nodeIo } from "./cli.js";
+import { CompositionRoot } from "./composition-root.js";
 
 export { sensorFindingsDocument } from "./adapters/filesystem/findings-translator.js";
 export { SourceFilesAdapter } from "./adapters/filesystem/source-files-adapter.js";
@@ -29,5 +29,5 @@ export function loadStructureInputs(root: string): {
 }
 
 export function installedScannerPlugins() {
-  return installedScanners(nodeIo()).plugins;
+  return new CompositionRoot().discoverScanners(nodeIo()).discover().scanners;
 }

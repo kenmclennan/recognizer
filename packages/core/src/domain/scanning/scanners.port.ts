@@ -1,4 +1,7 @@
-import type { InstalledPlugin } from "../plugins/installed-plugin.entity.js";
+import type {
+  InstalledPlugin,
+  UnreadablePlugin,
+} from "../plugins/installed-plugin.entity.js";
 import type { InstalledScannerReads } from "../plugins/installed-scanner-reads.value-object.js";
 import type { PluginFacts } from "../plugins/plugin-manifest.value-object.js";
 import type { Repository } from "../repository.js";
@@ -67,6 +70,7 @@ export interface InstalledScanner {
 export interface ScannerDiscovery {
   readonly installed: number;
   readonly scanners: readonly InstalledPlugin[];
+  readonly unreadable: readonly UnreadablePlugin[];
 }
 
 export interface ScannerSetup {

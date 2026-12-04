@@ -799,7 +799,6 @@ packages/cli/src/adapters/git/git-adapter.ts: refStamps
 packages/cli/src/adapters/git/git-adapter.ts: stampOf
 packages/cli/src/adapters/plugins/config-schema-adapter.ts: schemaMessages
 packages/cli/src/adapters/plugins/document-validators-adapter.ts: first
-packages/cli/src/adapters/plugins/installed-scanners.ts: installedScanners
 packages/cli/src/adapters/plugins/key-owners-adapter.ts: keyEntryOf
 packages/cli/src/adapters/plugins/key-owners-adapter.ts: keysOf
 packages/cli/src/adapters/plugins/key-owners-adapter.ts: only

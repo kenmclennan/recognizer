@@ -1,8 +1,8 @@
 import { isAbsolute } from "node:path";
 import {
-  type Discovery,
   InstalledScannerReads,
-  RegisteredPluginSet,
+  type PluginFacts,
+  type ScannerQueries,
 } from "@recognizer/core";
 import type { Io } from "../../cli.js";
 import { manifestPorts } from "../../manifest-ports.js";
@@ -11,10 +11,16 @@ const held = new WeakMap<Io, { key: string; reads: InstalledScannerReads }>();
 
 const MISSING_STAMP = "0:0";
 
-export class InstalledScannerManifests {
+export class InstalledScannerManifests
+  implements Pick<ScannerQueries, "installedReads" | "pluginFacts">
+{
   constructor(private readonly io: Io) {}
 
-  reads(): InstalledScannerReads {
+  pluginFacts(): PluginFacts {
+    return manifestPorts(this.io).validators.facts;
+  }
+
+  installedReads(): InstalledScannerReads {
     const ports = manifestPorts(this.io);
     const registered = ports.registrations
       .entries()
@@ -55,14 +61,4 @@ export class InstalledScannerManifests {
 
     return reads;
   }
-}
-
-export function installedScanners(io: Io): Discovery {
-  const reads = new InstalledScannerManifests(io).reads();
-
-  return new RegisteredPluginSet(reads.registered).discover(
-    reads.reader(),
-    manifestPorts(io).validators.facts,
-    ["scanner"],
-  );
 }

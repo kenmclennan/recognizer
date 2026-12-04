@@ -15,12 +15,10 @@ export class DiscoverScannersUseCase implements DiscoverScanners {
 
   discover(): ScannerDiscovery {
     const reads = this.scanners.installedReads();
-    const { plugins } = new RegisteredPluginSet(reads.registered).discover(
-      reads.reader(),
-      this.scanners.pluginFacts(),
-      ["scanner"],
-    );
+    const { plugins, unreadable } = new RegisteredPluginSet(
+      reads.registered,
+    ).discover(reads.reader(), this.scanners.pluginFacts(), ["scanner"]);
 
-    return { installed: plugins.length, scanners: plugins };
+    return { installed: plugins.length, scanners: plugins, unreadable };
   }
 }

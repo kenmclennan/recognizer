@@ -254,7 +254,7 @@ class ScannerQueriesAdapter implements ScannerQueries {
   constructor(protected readonly io: Io) {}
 
   installedReads(): InstalledScannerReads {
-    this.lastReads = new InstalledScannerManifests(this.io).reads();
+    this.lastReads = new InstalledScannerManifests(this.io).installedReads();
 
     return this.lastReads;
   }
