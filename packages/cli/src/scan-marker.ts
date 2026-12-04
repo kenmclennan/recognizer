@@ -28,6 +28,7 @@ export interface HeldMarker {
   readonly startedAt: string;
   readonly origin: MarkerOrigin;
   append(line: string): void;
+  detected(languages: readonly string[]): void;
   running(): void;
   refused(gaps: RunGap[], summary: RunSummary): void;
   end(exit: number, failure: RunFailure | null, summary: RunSummary): void;

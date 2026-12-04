@@ -8,6 +8,7 @@ import {
   SelectSensorsToCheckUseCase,
 } from "@recognizer/core";
 import type { Io } from "./cli.js";
+import { CompositionRoot } from "./composition-root.js";
 import { asInputError, InputError } from "./errors.js";
 import { manifestPorts } from "./manifest-ports.js";
 import { pluginPorts } from "./plugins-container.js";
@@ -88,6 +89,9 @@ export function runSensors(argv: string[], io: Io): number {
       {
         run: values.run === true,
         work: values.work === true,
+        languages: new CompositionRoot()
+          .repositoryCheckLanguages(io)
+          .choose(root),
         ...(values.modules === undefined
           ? {}
           : { modules: resolve(values.modules) }),

@@ -151,7 +151,7 @@ describe("recognizer scan --suites", () => {
       fake.files.get(`${ROOT}/.recognizer/cache/scan-running.json`) ?? "{}",
     );
 
-    expect(record.version).toBe(5);
+    expect(record.version).toBe(6);
     expect(record.suites).toEqual({
       crap: ["unit", "web"],
       mutation: ["unit", "web"],

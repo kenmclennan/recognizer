@@ -17,6 +17,7 @@ import type { ScanSink } from "../run/scan-sink.port.js";
 import type { PluginLimits } from "../shared/process.port.js";
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
 import type { RunScope } from "../shared/run-scope.value-object.js";
+import type { CheckLanguages } from "./check-languages.value-object.js";
 import type { PlannedSensor } from "./sensor-planner.domain-service.js";
 import type {
   SensorRequest,
@@ -38,7 +39,7 @@ export interface ReadinessInput {
   readonly commit: string | null;
   readonly sensors: readonly SensorProgram[];
   readonly limits: PluginLimits;
-  readonly languages: readonly string[];
+  readonly languages: CheckLanguages;
 }
 
 export interface SensorSelectionInput {

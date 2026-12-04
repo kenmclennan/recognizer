@@ -1299,7 +1299,7 @@ describe("createRescanner", () => {
     const at = root.io.timers.now() + 1000;
     const stoppedRecord = (endedAfterMs: number) =>
       JSON.stringify({
-        version: 5,
+        version: 6,
         run_id: "run-stopped-later",
         pid: 4242,
         pgid: 4242,
@@ -1316,6 +1316,7 @@ describe("createRescanner", () => {
         failure: null,
         commit: "abc1234",
         ran: null,
+        languages: null,
       });
     const marker = `${root.repository}/.recognizer/cache/scan-running.json`;
 
@@ -3974,7 +3975,7 @@ describe("replaying a previous finished run at open", () => {
 
   it("does not announce a refused record that was already on disk at open", async () => {
     const earlier = JSON.stringify({
-      version: 5,
+      version: 6,
       run_id: "3b1f8c52-6d0e-4a57-9a3e-0c5d7e1f2a40",
       pid: 4242,
       pgid: 4242,
@@ -3997,6 +3998,7 @@ describe("replaying a previous finished run at open", () => {
       failure: null,
       commit: "abc1234",
       ran: [],
+      languages: null,
     });
     const { root } = await replayRoot({
       alignedWallClock: false,
@@ -4555,7 +4557,7 @@ describe("createRescanner", () => {
         const failed = phase === "failed";
 
         return JSON.stringify({
-          version: 5,
+          version: 6,
           run_id: runId,
           pid: 4242,
           pgid: 4242,
@@ -4579,6 +4581,7 @@ describe("createRescanner", () => {
             : null,
           commit: "abc1234",
           ran: failed ? null : ["sense"],
+          languages: null,
         });
       };
 
@@ -5634,7 +5637,7 @@ describe("external while a start awaits its attach reply", () => {
     root.io.files.writeFile(
       `${root.repository}/.recognizer/cache/scan-running.json`,
       JSON.stringify({
-        version: 5,
+        version: 6,
         run_id: "run-from-the-command-line",
         pid: 4242,
         pgid: 4242,
@@ -5651,6 +5654,7 @@ describe("external while a start awaits its attach reply", () => {
         failure: null,
         commit: null,
         ran: null,
+        languages: null,
       }),
     );
     await root.service.signal(3000);

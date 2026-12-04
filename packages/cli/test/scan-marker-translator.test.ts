@@ -34,7 +34,7 @@ function markerFor(
   changes: Partial<Record<keyof ScanRunRecord, unknown>> = {},
 ): string {
   return JSON.stringify({
-    version: 5,
+    version: 6,
     run_id: "11111111-2222-3333-4444-555555555555",
     pid: OTHER_PID,
     pgid: OTHER_PID,
@@ -51,6 +51,7 @@ function markerFor(
     failure: null,
     commit: null,
     ran: null,
+    languages: null,
     ...changes,
   });
 }
@@ -177,7 +178,7 @@ describe("scan marker: refusal", () => {
   });
 
   it("fails on a marker that claims a newer version", async () => {
-    const marker = markerFor({ version: 6 });
+    const marker = markerFor({ version: 7 });
     const { code, fake } = await scan({ files: { [MARKER]: marker } });
 
     expect(code).toBe(2);
@@ -196,7 +197,7 @@ describe("scan marker: refusal", () => {
     });
 
     expect(code).toBe(0);
-    expect(during).toMatchObject({ version: 5, pid: FAKE_PID });
+    expect(during).toMatchObject({ version: 6, pid: FAKE_PID });
   });
 
   it("serialises scans started in sequence", async () => {
@@ -486,7 +487,7 @@ describe("scan marker: release", () => {
 });
 
 describe("scan marker: record phases", () => {
-  it("writes running after the preflight and finished at the end, with the process group of the scan", async () => {
+  it("writes the detected languages while checking, running after the preflight and finished at the end, with the process group of the scan", async () => {
     const fake = fakeIo(options({ pgids: { [FAKE_PID]: 4242 } }));
     const phases: string[] = [];
     const io = {
@@ -502,7 +503,7 @@ describe("scan marker: record phases", () => {
 
     await run(["scan", ROOT], io);
 
-    expect(phases).toEqual(["running", "finished"]);
+    expect(phases).toEqual(["checking", "running", "finished"]);
     expect(recordOf(fake.files).pgid).toBe(4242);
   });
 
@@ -703,7 +704,7 @@ describe("scan marker: the reason bound", () => {
 describe("scan marker: examples", () => {
   it("holds the expected count of examples", () => {
     expect(readdirSync(join(EXAMPLES, "valid"))).toHaveLength(9);
-    expect(readdirSync(join(EXAMPLES, "invalid"))).toHaveLength(15);
+    expect(readdirSync(join(EXAMPLES, "invalid"))).toHaveLength(17);
   });
 
   it.each(readdirSync(join(EXAMPLES, "valid")))("accepts %s", (file) => {
@@ -758,7 +759,7 @@ describe("the guarded readRun", () => {
     const invalid = readdirSync(join(EXAMPLES, "invalid"));
 
     expect(valid).toHaveLength(9);
-    expect(invalid).toHaveLength(15);
+    expect(invalid).toHaveLength(17);
 
     const phases = valid
       .map(
@@ -857,5 +858,17 @@ describe("the guarded readRun", () => {
 
     expect(run.phase).toBe("stopped");
     expect(run.ended_at).not.toBeNull();
+  });
+});
+
+describe("scan marker: detected languages", () => {
+  it("records the languages the scan detected on its finished marker", async () => {
+    const { code, fake } = await scan();
+
+    expect(code).toBe(0);
+    expect(recordOf(fake.files)).toMatchObject({
+      phase: "finished",
+      languages: ["python"],
+    });
   });
 });

@@ -4,6 +4,7 @@ import { FindCommitGapsUseCase } from "../src/application/sensing/find-commit-ga
 import { FindProgramGapsUseCase } from "../src/application/sensing/find-program-gaps/find-program-gaps.use-case.js";
 import { FindReadinessGapsUseCase } from "../src/application/sensing/find-readiness-gaps/find-readiness-gaps.use-case.js";
 import {
+  CheckLanguages,
   type CommitGapsInput,
   DetectedLanguages,
   NONE_REGISTERED,
@@ -247,7 +248,7 @@ describe("readiness gaps", () => {
         commit: "c0ffee",
         sensors: [sensor("ruler")],
         limits,
-        languages: [],
+        languages: CheckLanguages.of([], {}),
       }),
     ).toEqual([
       {
@@ -271,7 +272,7 @@ describe("readiness gaps", () => {
       root: "/work",
       sensors: [sensor("ruler")],
       limits,
-      languages: [],
+      languages: CheckLanguages.of([], {}),
     };
 
     fakes.sensors.answers.push(answer([]));

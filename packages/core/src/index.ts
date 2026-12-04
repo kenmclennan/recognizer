@@ -148,6 +148,8 @@ export * from "./application/scanning/discover-scanners/discover-scanners.port.j
 export * from "./application/scanning/discover-scanners/discover-scanners.use-case.js";
 export * from "./application/scanning/read-cached-scans/read-cached-scans.port.js";
 export * from "./application/scanning/read-cached-scans/read-cached-scans.use-case.js";
+export * from "./application/sensing/choose-check-languages/choose-check-languages.port.js";
+export * from "./application/sensing/choose-check-languages/choose-check-languages.use-case.js";
 export * from "./application/sensing/find-missed-modules/find-missed-modules.port.js";
 export * from "./application/sensing/find-missed-modules/find-missed-modules.use-case.js";
 export * from "./application/sensing/find-sensor-gaps/find-sensor-gaps.port.js";
@@ -543,6 +545,7 @@ export * from "./domain/scanning/scanner-refusal.value-object.js";
 export * from "./domain/scanning/scanners.port.js";
 export * from "./domain/sealed-hierarchy.js";
 export * from "./domain/sensing/broken-sensor.value-object.js";
+export * from "./domain/sensing/check-languages.value-object.js";
 export * from "./domain/sensing/declared-metrics.value-object.js";
 export * from "./domain/sensing/gap.value-object.js";
 export * from "./domain/sensing/install-lines.value-object.js";
