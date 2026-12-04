@@ -1,5 +1,5 @@
 import type { EditSteps } from "./edit-step.value-object.js";
-import type { NodeKind } from "./node-kind.value-object.js";
+import type { NodeKind } from "./keyed-text.port.js";
 import type { PublishedKey } from "./published-keys.value-object.js";
 
 export class ExistingNode {

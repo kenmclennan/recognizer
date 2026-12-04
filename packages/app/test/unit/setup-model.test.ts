@@ -11,7 +11,8 @@ import {
   type DoctorReport,
   ProposedCard,
   type SetupProblem,
-  type Survey,
+  type SurveyWire,
+  SurveyWireMapping,
 } from "recognizer";
 import { describe, expect, it } from "vitest";
 import {
@@ -136,7 +137,7 @@ describe("the setup wizard model", () => {
   });
 
   it("starts a runner's env from the survey and sends an emptied one as nothing", async () => {
-    const withEnv: Survey = {
+    const withEnv: SurveyWire = {
       ...LOOM_SURVEY,
       runners: LOOM_SURVEY.runners.map((runner, at) =>
         at === 0 ? { ...runner, env: { NODE_CONFIG_DIR: "./config" } } : runner,
@@ -173,7 +174,7 @@ describe("the setup wizard model", () => {
 
     expect(currentKey(wizard(controller))).toBe("tests");
 
-    const plain: Survey = {
+    const plain: SurveyWire = {
       ...LOOM_SURVEY,
       checks: LOOM_SURVEY.checks.map((check) => ({
         ...check,
@@ -268,7 +269,7 @@ describe("the setup wizard model", () => {
         command: `recognizer config --unset k${at}`,
       }),
     );
-    const survey: Survey = { ...LOOM_SURVEY, configured: true, fixes };
+    const survey: SurveyWire = { ...LOOM_SURVEY, configured: true, fixes };
     const { controller, fake } = await opened(
       fakeSetup({ surveyRead: runs.read(survey, CLEAN_DOCTOR) }),
     );
@@ -289,7 +290,7 @@ describe("the setup wizard model", () => {
   });
 
   it("a text-only fix is never applied", async () => {
-    const survey: Survey = {
+    const survey: SurveyWire = {
       ...LOOM_SURVEY,
       configured: true,
       fixes: [
@@ -312,7 +313,7 @@ describe("the setup wizard model", () => {
   });
 
   it("starts gone suites ticked and lists every installed check without a tick", async () => {
-    const survey: Survey = {
+    const survey: SurveyWire = {
       ...LOOM_SURVEY,
       configured: true,
       checks: LOOM_SURVEY.checks.map((check) =>
@@ -794,7 +795,7 @@ describe("the setup wizard model", () => {
     advanceTo(controller, "tests");
 
     const choices = choicesOf(wizard(controller));
-    const expected = Rehearsal.of(LOOM_SURVEY)
+    const expected = Rehearsal.of(SurveyWireMapping.read(LOOM_SURVEY).survey())
       .changes(buildChanges(LOOM_SURVEY, choices).changes)
       .map((change) => change.title);
 
@@ -838,7 +839,7 @@ describe("the setup wizard model", () => {
       "k1",
       "recognizer config --unset k1",
     );
-    const survey: Survey = {
+    const survey: SurveyWire = {
       ...LOOM_SURVEY,
       fixes: [
         {
@@ -952,7 +953,7 @@ describe("the setup wizard model", () => {
         kind: "describer" as const,
         mark: null,
       };
-      const withClaude: Survey = {
+      const withClaude: SurveyWire = {
         ...survey,
         checks: [...survey.checks, claude],
       };
@@ -1000,7 +1001,7 @@ describe("testRunnerNames", () => {
       ...LOOM_SURVEY,
       checks: [
         {
-          ...(LOOM_SURVEY.checks[0] as Survey["checks"][number]),
+          ...(LOOM_SURVEY.checks[0] as SurveyWire["checks"][number]),
           id: "foo",
           display: "Foo",
           always_on: false,
@@ -1088,7 +1089,7 @@ describe("a rerun of Setup on a configured repository", () => {
       throw new Error(read.failure.reason());
     }
 
-    const survey = read.survey;
+    const survey = new SurveyWireMapping(read.survey).wire();
     const offered = survey.checks.find((check) => check.id === "claude");
 
     expect(offered?.mark).toBeNull();
@@ -1200,7 +1201,11 @@ describe("Setup's opening screen on the survey events the service emits", () => 
           onLine: (text) => onLine(JSON.parse(text) as SetupLine),
         });
 
-        return read as typeof fake.surveyRead;
+        return (
+          read.status === "ok"
+            ? { ...read, survey: new SurveyWireMapping(read.survey).wire() }
+            : read
+        ) as typeof fake.surveyRead;
       },
     };
     const seen: Array<{ scan: string; reading: string }> = [];

@@ -2,7 +2,7 @@ import { CommandWords } from "./command-words.value-object.js";
 import type { PolicyCard } from "./policy-card.value-object.js";
 import { ProposedCard } from "./proposed-card.value-object.js";
 import { SetupCommandGrammar } from "./setup-command-grammar.specification.js";
-import type { Survey, SurveyRunner } from "./setup-survey.value-object.js";
+import type { SetupSurvey, SurveyRunner } from "./setup-survey.value-object.js";
 
 export interface ChangeStep {
   readonly argv: string[];
@@ -48,14 +48,14 @@ export interface BuiltChanges {
 }
 
 export class SetupChanges {
-  private constructor(private readonly survey: Survey) {}
+  private constructor(private readonly survey: SetupSurvey) {}
 
-  static of(survey: Survey): SetupChanges {
+  static of(survey: SetupSurvey): SetupChanges {
     return new SetupChanges(survey);
   }
 
   private step(argv: string[], cwd?: string): ChangeStep {
-    return { argv, cwd: cwd ?? this.survey.repository };
+    return { argv, cwd: cwd ?? this.survey.repository().value };
   }
 
   private configStep(key: string, value: string): ChangeStep {
@@ -86,7 +86,7 @@ export class SetupChanges {
   }
 
   private testsWanted(): boolean {
-    return this.survey.checks.some((check) => check.runs_tests);
+    return this.survey.runsTests();
   }
 
   private toolChanges(choices: SetupChoices): PlannedChange[] {
@@ -97,14 +97,12 @@ export class SetupChanges {
     const kept = new Set(choices.tools ?? []);
     const wanted = new Set((choices.runners ?? []).map((one) => one.name));
 
-    return this.survey.tools
+    return this.survey
+      .tools()
       .filter((tool) => !tool.installed && kept.has(tool.name))
       .filter((tool) => tool.needed_by.some((name) => wanted.has(name)))
       .map((tool) => {
-        const cwd =
-          tool.cwd === "."
-            ? this.survey.repository
-            : `${this.survey.repository}/${tool.cwd}`;
+        const cwd = this.survey.inRepository(tool.cwd);
 
         return {
           id: `tool-${tool.name}${tool.cwd === "." ? "" : `-${tool.cwd}`}`,
@@ -116,8 +114,8 @@ export class SetupChanges {
           ...(tool.files === undefined
             ? {}
             : {
-                restores: tool.files.map(
-                  (file) => `${this.survey.repository}/${file}`,
+                restores: tool.files.map((file) =>
+                  this.survey.inRepository(file),
                 ),
               }),
           ...(tool.undo === undefined ? {} : { undo: tool.undo }),
@@ -137,12 +135,12 @@ export class SetupChanges {
     const dropped: DroppedRunner[] = [];
 
     for (const choice of choices.runners ?? []) {
-      const runner = this.survey.runners.find(
-        (one) => one.name === choice.name,
-      );
-      const tool = this.survey.tools.find((one) =>
-        one.needed_by.includes(choice.name),
-      );
+      const runner = this.survey
+        .runners()
+        .find((one) => one.name === choice.name);
+      const tool = this.survey
+        .tools()
+        .find((one) => one.needed_by.includes(choice.name));
 
       if (
         runner !== undefined &&
@@ -169,9 +167,9 @@ export class SetupChanges {
     const changes: PlannedChange[] = [];
 
     for (const choice of choices.runners ?? []) {
-      const runner = this.survey.runners.find(
-        (one) => one.name === choice.name,
-      );
+      const runner = this.survey
+        .runners()
+        .find((one) => one.name === choice.name);
 
       if (runner !== undefined && !out.has(runner.name)) {
         changes.push({
@@ -188,7 +186,7 @@ export class SetupChanges {
 
   private suiteRemoveChanges(choices: SetupChoices): PlannedChange[] {
     return [...new Set(choices.remove_suites ?? [])].flatMap((name) => {
-      const suite = this.survey.suites.find((one) => one.name === name);
+      const suite = this.survey.suites().find((one) => one.name === name);
 
       if (suite === undefined || suite.mark !== "gone") {
         return [];
@@ -246,7 +244,7 @@ export class SetupChanges {
     const needing: BuiltChanges["needing_user"] = [];
 
     for (const command of choices.fixes ?? []) {
-      const known = this.survey.fixes.find((one) => one.command === command);
+      const known = this.survey.fixes().find((one) => one.command === command);
       const argv = CommandWords.parse(command).withoutRepository().argv;
       const refusal =
         known === undefined

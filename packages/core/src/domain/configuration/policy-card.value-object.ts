@@ -36,58 +36,73 @@ export interface Recommendation {
   readonly dropped: DroppedCard[];
 }
 
-const STRING_LIST = {
-  type: "array",
-  minItems: 1,
-  items: { type: "string", minLength: 1 },
-};
+export class PolicyRecommendationSchema {
+  private readonly stringList = {
+    type: "array",
+    minItems: 1,
+    items: { type: "string", minLength: 1 },
+  };
 
-export const POLICY_RECOMMENDATION_SCHEMA = {
-  type: "object",
-  properties: {
-    entries: {
-      type: "array",
-      items: {
-        oneOf: [
-          {
-            type: "object",
-            properties: {
-              kind: { const: "ignore" },
-              globs: STRING_LIST,
-              why: { type: "string" },
-              based_on: { type: "string" },
-            },
-            required: ["kind", "globs", "why", "based_on"],
-            additionalProperties: false,
+  document(): Record<string, unknown> {
+    return {
+      type: "object",
+      properties: {
+        entries: {
+          type: "array",
+          items: {
+            oneOf: [
+              {
+                type: "object",
+                properties: {
+                  kind: { const: "ignore" },
+                  globs: this.stringList,
+                  why: { type: "string" },
+                  based_on: { type: "string" },
+                },
+                required: ["kind", "globs", "why", "based_on"],
+                additionalProperties: false,
+              },
+              {
+                type: "object",
+                properties: {
+                  kind: { const: "entry" },
+                  paths: this.stringList,
+                  why: { type: "string" },
+                  based_on: { type: "string" },
+                },
+                required: ["kind", "paths", "why", "based_on"],
+                additionalProperties: false,
+              },
+              {
+                type: "object",
+                properties: {
+                  kind: { const: "forbid" },
+                  from: this.stringList,
+                  to: this.stringList,
+                  both: { type: "boolean" },
+                  why: { type: "string" },
+                  based_on: { type: "string" },
+                },
+                required: [
+                  "kind",
+                  "\u0066rom",
+                  "to",
+                  "both",
+                  "why",
+                  "based_on",
+                ],
+                additionalProperties: false,
+              },
+            ],
           },
-          {
-            type: "object",
-            properties: {
-              kind: { const: "entry" },
-              paths: STRING_LIST,
-              why: { type: "string" },
-              based_on: { type: "string" },
-            },
-            required: ["kind", "paths", "why", "based_on"],
-            additionalProperties: false,
-          },
-          {
-            type: "object",
-            properties: {
-              kind: { const: "forbid" },
-              from: STRING_LIST,
-              to: STRING_LIST,
-              both: { type: "boolean" },
-              why: { type: "string" },
-              based_on: { type: "string" },
-            },
-            required: ["kind", "\u0066rom", "to", "both", "why", "based_on"],
-            additionalProperties: false,
-          },
-        ],
+        },
       },
-    },
-  },
-  required: ["entries"],
-  additionalProperties: false,
-};
+      required: ["entries"],
+      additionalProperties: false,
+    };
+  }
+
+  text(): string {
+    return JSON.stringify(this.document());
+  }
+}

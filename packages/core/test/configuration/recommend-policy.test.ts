@@ -3,10 +3,10 @@ import {
   AssistantOutcome,
   type AssistantResult,
   NoStop,
-  POLICY_RECOMMENDATION_SCHEMA,
+  PolicyRecommendationSchema,
   RecommendPolicyUseCase,
   RepositoryRoot,
-  SETUP_ASSISTANT_TEXT,
+  SetupAssistantText,
   SetupRunId,
 } from "../../src/index.js";
 import { PROPOSAL } from "../fakes/fake-assistant.js";
@@ -105,7 +105,7 @@ describe("recommendPolicy", () => {
 
     expect(signedOut).toMatchObject({
       status: "failed",
-      reason: SETUP_ASSISTANT_TEXT.signed_out_reason,
+      reason: new SetupAssistantText().signedOutReason,
     });
 
     const limited = outcomeOf(
@@ -204,13 +204,17 @@ describe("recommendPolicy", () => {
     await new RecommendPolicyUseCase(world.ports).execute(ask);
 
     const asked = world.fakes.assistant.asked[0];
+    const prompt = asked?.prompt ?? "";
+    const header = "The setup survey of this repository:\n\n";
+    const document = new SurveyFactory().documentOf(ROOT);
 
-    expect(asked?.prompt).toContain(
-      `The setup survey of this repository:\n\n${JSON.stringify(SURVEY, null, 2)}\n`,
-    );
+    expect(prompt).toContain(header);
+    expect(
+      JSON.parse(prompt.slice(prompt.indexOf(header) + header.length)),
+    ).toEqual({ ...document, notes: document.notes ?? [] });
     expect(asked?.prompt).toContain("You recommend policy entries");
     expect(JSON.parse(asked?.schema ?? "")).toEqual(
-      POLICY_RECOMMENDATION_SCHEMA,
+      new PolicyRecommendationSchema().document(),
     );
   });
 

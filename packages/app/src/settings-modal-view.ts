@@ -1,5 +1,5 @@
 import {
-  CORE_KEYS,
+  CoreKeys,
   type KeySchema,
   KeySchemas,
   type PublishedKeys,
@@ -86,7 +86,9 @@ export function openSettingsModal(deps: SettingsModalDeps): SettingsModal {
   const message = el("span", "sm-message");
   const cancel = button("Cancel", "", () => close());
   const save = button("Save", "primary", () => void doSave());
-  let published: PublishedKeys = KeySchemas.of([CORE_KEYS]).publish("config");
+  let published: PublishedKeys = KeySchemas.of([
+    new CoreKeys().schema(),
+  ]).publish("config");
   let model: SettingsModel = createSettingsModel({
     panes: [],
     published,
@@ -561,7 +563,7 @@ export function openSettingsModal(deps: SettingsModalDeps): SettingsModal {
           deps.port.readConfigKeys(),
           deps.sensors.inputs(),
         ]);
-        const schemas: KeySchema[] = [CORE_KEYS];
+        const schemas: KeySchema[] = [new CoreKeys().schema()];
 
         if (keys.status === "ok") {
           const parsed = parseKeySchema(JSON.stringify(keys.schema));

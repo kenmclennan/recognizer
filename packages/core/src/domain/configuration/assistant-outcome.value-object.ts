@@ -1,5 +1,5 @@
 import type { AssistantResult } from "./assistant.port.js";
-import { SETUP_ASSISTANT_TEXT } from "./setup-assistant-text.value-object.js";
+import { SetupAssistantText } from "./setup-assistant-text.value-object.js";
 
 export type RecommendOutcome =
   | {
@@ -30,7 +30,7 @@ export class AssistantOutcome {
   }
 
   outcome(): RecommendOutcome {
-    const words = SETUP_ASSISTANT_TEXT;
+    const words = new SetupAssistantText();
     const facts = this.result.answer;
 
     if (facts !== null) {
@@ -49,14 +49,7 @@ export class AssistantOutcome {
 
       return {
         status: "failed",
-        reason:
-          text === null
-            ? `${words.program} answered without a proposal`
-            : words.signed_out_markers.some((marker) =>
-                  text.toLowerCase().includes(marker),
-                )
-              ? words.signed_out_reason
-              : text,
+        reason: text === null ? words.noProposal() : words.answerFailure(text),
         subtype: facts.subtype,
         costUsd: facts.costUsd,
         durationMs: facts.durationMs,
@@ -64,16 +57,10 @@ export class AssistantOutcome {
     }
 
     const detail = this.result.stderr;
-    const lower = detail.toLowerCase();
-    const limited = words.limit_markers.some((marker) =>
-      lower.includes(marker),
-    );
 
     return {
       status: "failed",
-      reason: limited
-        ? `${words.program} hit a usage or rate limit: ${this.tail(detail)}`
-        : `${words.program} exited ${this.result.exit === null ? "by signal" : this.result.exit} without an answer: ${this.tail(detail)}`,
+      reason: words.exitFailure(this.result.exit, detail, this.tail(detail)),
       subtype: null,
       costUsd: null,
       durationMs: null,

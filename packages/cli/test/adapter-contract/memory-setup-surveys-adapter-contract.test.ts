@@ -11,9 +11,9 @@ interface Model {
 interface Surveys {
   find(run: { readonly value: string }): {
     held: boolean;
-    survey?: Core.Survey;
+    survey?: unknown;
   };
-  put(run: { readonly value: string }, survey: Core.Survey): void;
+  put(run: { readonly value: string }, survey: CoreSource.SetupSurvey): void;
 }
 
 function suite(title: string, make: () => Surveys, model: Model): void {
@@ -65,6 +65,6 @@ suite(
 
 suite(
   "SetupSurveyRepository contract (real adapter)",
-  () => new MemorySetupSurveysAdapter(),
+  () => new MemorySetupSurveysAdapter() as unknown as Surveys,
   Core,
 );

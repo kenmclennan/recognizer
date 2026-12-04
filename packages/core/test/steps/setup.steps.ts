@@ -8,7 +8,7 @@ import {
   Rehearsal,
   SetupChanges,
   type SetupRunOutcome,
-  type Survey,
+  type SetupSurvey,
   TrySetupUseCase,
 } from "../../src/index.js";
 import {
@@ -22,7 +22,7 @@ import type { ScanWorld } from "../fakes/world.js";
 
 interface SetupState {
   world: SetupRunWorld | null;
-  survey: Survey | null;
+  survey: SetupSurvey | null;
   before: string;
   outcome: SetupRunOutcome<unknown> | null;
   failSecond: boolean;
@@ -116,14 +116,16 @@ When("the repository is surveyed", async function (this: ScanWorld) {
 Then(
   "the survey lists the runner {string} from {string}",
   function (this: ScanWorld, name: string, from: string) {
-    const runner = state(this).survey?.runners.find((one) => one.name === name);
+    const runner = state(this)
+      .survey?.runners()
+      .find((one) => one.name === name);
 
     assert.equal(runner?.from, from);
   },
 );
 
 Then("the survey has no note", function (this: ScanWorld) {
-  assert.deepEqual(state(this).survey?.notes, []);
+  assert.deepEqual(state(this).survey?.notes(), []);
 });
 
 Given("a repository set up for a change run", function (this: ScanWorld) {

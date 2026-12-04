@@ -9,11 +9,12 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { InvalidRequest, type Survey } from "@recognizer/core";
+import { InvalidRequest } from "@recognizer/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { run } from "../src/cli.js";
 import validate from "../src/generated/setup-survey-validator.js";
+import type { SurveyWire } from "../src/index.js";
 import { runSetup } from "../src/setup-command.js";
 import { capture, REPO } from "./helpers.js";
 import {
@@ -56,11 +57,11 @@ function spawnSurvey(args: string[], seed: string): string {
 
 async function surveyOf(
   args: string[],
-): Promise<{ survey: Survey; status: number }> {
+): Promise<{ survey: SurveyWire; status: number }> {
   const out = capture();
   const status = await runSetup(["survey", ...args], out.io);
 
-  return { survey: JSON.parse(out.out()) as Survey, status };
+  return { survey: JSON.parse(out.out()) as SurveyWire, status };
 }
 
 describe("recognizer setup survey", () => {
@@ -71,7 +72,7 @@ describe("recognizer setup survey", () => {
 
     expect(first).toBe(second);
 
-    const survey = JSON.parse(first) as Survey;
+    const survey = JSON.parse(first) as SurveyWire;
 
     expect(validate(survey), JSON.stringify(validate.errors)).toBe(true);
     expect(survey.runners.map((runner) => runner.name)).toEqual([
@@ -542,7 +543,7 @@ describe("setup survey gap notes", () => {
   async function surveyWith(
     directory: string,
     answers: { name: string; answer: Record<string, unknown> }[],
-  ): Promise<Survey> {
+  ): Promise<SurveyWire> {
     const shims = makeTempDir("recognizer-setup-gap-shims-");
     const extensions: Record<string, string[]> = {
       python: [".py"],

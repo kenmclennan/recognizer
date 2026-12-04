@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { KeySchemas, POLICY_KEYS, RepositoryRoot } from "@recognizer/core";
+import { KeySchemas, PolicyKeys, RepositoryRoot } from "@recognizer/core";
 import type { Io } from "./cli.js";
 import { CompositionRoot } from "./composition-root.js";
 import {
@@ -15,7 +15,7 @@ import {
   usageFor,
 } from "./key-command.js";
 
-const PUBLISHED = KeySchemas.of([POLICY_KEYS]).publish("policy");
+const PUBLISHED = KeySchemas.of([new PolicyKeys().schema()]).publish("policy");
 
 const POLICY: KeyedCommand = {
   noun: "policy",

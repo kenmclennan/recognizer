@@ -1,7 +1,7 @@
 import { KeySchemas } from "./key-schemas.value-object.js";
-import { POLICY_KEYS } from "./policy-keys.value-object.js";
+import { PolicyKeys } from "./policy-keys.value-object.js";
 import {
-  CORE_KEYS,
+  CoreKeys,
   type KeySchema,
   type PublishedKeys,
 } from "./published-keys.value-object.js";
@@ -14,7 +14,7 @@ export class KeyPublication {
   ) {}
 
   static ofPolicy(): KeyPublication {
-    return new KeyPublication("policy", [POLICY_KEYS], []);
+    return new KeyPublication("policy", [new PolicyKeys().schema()], []);
   }
 
   static ofConfig(owned: {
@@ -23,7 +23,7 @@ export class KeyPublication {
   }): KeyPublication {
     return new KeyPublication(
       "config",
-      [CORE_KEYS, owned.schema],
+      [new CoreKeys().schema(), owned.schema],
       owned.notAnswering,
     );
   }

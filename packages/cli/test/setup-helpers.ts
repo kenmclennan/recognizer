@@ -1,7 +1,7 @@
 import { chmodSync, cpSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Survey } from "@recognizer/core";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
+import type { SurveyWire } from "../src/index.js";
 import { REPO } from "./helpers.js";
 import { registerShim, useRegisteredShims } from "./plugin-registry-shim.js";
 import { writeStubSurveyPlugin } from "./stub-survey-plugin.js";
@@ -117,7 +117,7 @@ const NPM_FILES = [
   "app/package.json",
 ];
 
-export function withToolUndo(survey: Survey): Survey {
+export function withToolUndo(survey: SurveyWire): SurveyWire {
   return {
     ...survey,
     tools: survey.tools.map((tool) =>

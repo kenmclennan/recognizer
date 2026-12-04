@@ -1,10 +1,10 @@
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Survey } from "@recognizer/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../tools/scripts/pool-scale.mjs";
 import { makeTempDir } from "../../../tools/scripts/temp-dirs.mjs";
 import { COMMANDS } from "../src/commands.js";
+import type { SurveyWire } from "../src/index.js";
 import { buildChanges } from "../src/index.js";
 import { capture, REPO } from "./helpers.js";
 import { exampleManifest } from "./installed-read.js";
@@ -16,7 +16,7 @@ const survey = JSON.parse(
     join(REPO, "schema/setup-survey-examples/valid/loom.json"),
     "utf8",
   ),
-) as Survey;
+) as SurveyWire;
 
 describe("the removal commands against a real config", () => {
   let directory: string;
@@ -71,7 +71,7 @@ describe("the removal commands against a real config", () => {
         `tests:\n${suite("one")}${suite("two")}`,
       );
 
-      const from: Survey = {
+      const from: SurveyWire = {
         ...survey,
         repository: directory,
         suites: ["one", "two"].map((name) => ({

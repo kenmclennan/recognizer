@@ -24,7 +24,7 @@ import {
   buildChanges,
   type PlannedChange,
   type SetupChoices,
-  type Survey,
+  type SurveyWire,
 } from "../src/index.js";
 import { validateRunRecord } from "../src/log-document.js";
 import { capture, REPO } from "./helpers.js";
@@ -220,12 +220,12 @@ async function applyThrough(
   return { ok: status === 0, events };
 }
 
-async function surveyThrough(directory: string): Promise<Survey> {
+async function surveyThrough(directory: string): Promise<SurveyWire> {
   const harness = cliRoot();
 
   await harness.run(["setup", "survey", directory, "--json"]);
 
-  return JSON.parse(harness.out()) as Survey;
+  return JSON.parse(harness.out()) as SurveyWire;
 }
 
 let root: string;

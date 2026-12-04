@@ -2,10 +2,10 @@ import type {
   BuiltChanges,
   SetupChoices,
 } from "../../../domain/configuration/setup-changes.value-object.js";
-import type { Survey } from "../../../domain/configuration/setup-survey.value-object.js";
+import type { SetupSurvey } from "../../../domain/configuration/setup-survey.value-object.js";
 
 export interface BuildSetupChangesInput {
-  survey: Survey;
+  survey: SetupSurvey;
   choices: SetupChoices;
 }
 

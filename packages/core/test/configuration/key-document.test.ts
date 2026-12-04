@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  CORE_KEYS,
+  CoreKeys,
   KeyDocument,
   type KeyedDocument,
   type KeySchema,
@@ -40,9 +40,11 @@ const OTHER = {
   ],
 } as unknown as KeySchema;
 
-const KEYS = KeySchemas.of([CORE_KEYS, OTHER, STRUCTURE_KEYS]).publish(
-  "config",
-);
+const KEYS = KeySchemas.of([
+  new CoreKeys().schema(),
+  OTHER,
+  STRUCTURE_KEYS,
+]).publish("config");
 
 const json = (value: unknown) => JSON.stringify(value, null, 2);
 

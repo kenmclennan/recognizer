@@ -6,7 +6,7 @@ import type { ConfigurationPorts } from "../../../domain/configuration/configura
 import { HeldSetupSurvey } from "../../../domain/configuration/held-setup-survey.value-object.js";
 import { PolicyRecommendationRequest } from "../../../domain/configuration/policy-recommendation-request.value-object.js";
 import { PolicyRecommendations } from "../../../domain/configuration/policy-recommendations.value-object.js";
-import { SETUP_ASSISTANT_TEXT } from "../../../domain/configuration/setup-assistant-text.value-object.js";
+import { SetupAssistantText } from "../../../domain/configuration/setup-assistant-text.value-object.js";
 import { Repository } from "../../../domain/repository.js";
 import { ScanInProgress } from "../../../domain/run/scan-status.value-object.js";
 import { RepositoryRoot } from "../../../domain/shared/repository-root.value-object.js";
@@ -72,7 +72,7 @@ export class RecommendPolicyUseCase implements RecommendPolicy {
         status: "unavailable",
         reason:
           result.stderr.trim() === ""
-            ? `${SETUP_ASSISTANT_TEXT.program} could not start`
+            ? new SetupAssistantText().couldNotStart()
             : result.stderr.trim(),
       };
     }

@@ -3,9 +3,9 @@ import type {
   DoctorReport,
   DroppedRunner,
   PlannedChange,
-  Recommendation,
+  RecommendationWire,
   SetupChoices,
-  Survey,
+  SurveyWire,
   TryEvent,
 } from "recognizer";
 import type { SetupLine } from "./setup-progress";
@@ -15,13 +15,13 @@ export type DoctorRead =
   | { status: "unavailable"; reason: string };
 
 export type SetupSurveyRead =
-  | { status: "ok"; run: string; survey: Survey; doctor: DoctorRead }
+  | { status: "ok"; run: string; survey: SurveyWire; doctor: DoctorRead }
   | { status: "unavailable"; reason: string };
 
 export type RecommendRead =
   | {
       status: "proposal";
-      output: Recommendation;
+      output: RecommendationWire;
       costUsd: number | null;
       durationMs: number | null;
       denials: number;

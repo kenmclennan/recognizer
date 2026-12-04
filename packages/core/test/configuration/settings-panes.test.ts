@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  CORE_KEYS,
+  CoreKeys,
   type KeyEntry,
   KeySchemas,
   type PaneDescriber,
@@ -41,7 +41,9 @@ const sensorKeys = (...keys: string[]) => ({
 });
 
 const published = (...keys: string[]) =>
-  KeySchemas.of([CORE_KEYS, sensorKeys(...keys)]).publish("config");
+  KeySchemas.of([new CoreKeys().schema(), sensorKeys(...keys)]).publish(
+    "config",
+  );
 
 const setting = (key: string, over: Partial<Setting> = {}): Setting => ({
   key,
@@ -311,7 +313,7 @@ describe("settingsPanes", () => {
     const panes = SettingsPanes.of({
       sensors: [],
       describers: [],
-      published: KeySchemas.of([CORE_KEYS]).publish("config"),
+      published: KeySchemas.of([new CoreKeys().schema()]).publish("config"),
     }).panes();
 
     expect(names(panes)).toEqual(["Editor", "Describing", "Setup"]);
@@ -319,7 +321,10 @@ describe("settingsPanes", () => {
   });
 
   it("builds the Structural analysis pane from the structure manifest", () => {
-    const keys = KeySchemas.of([CORE_KEYS, STRUCTURE_KEYS]).publish("config");
+    const keys = KeySchemas.of([
+      new CoreKeys().schema(),
+      STRUCTURE_KEYS,
+    ]).publish("config");
 
     expect(
       SettingsPanes.of({

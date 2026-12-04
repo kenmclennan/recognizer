@@ -21,7 +21,8 @@ import { COMMANDS } from "../src/commands.js";
 import {
   buildChanges,
   type SetupChoices,
-  type Survey,
+  type SurveyWire,
+  SurveyWireMapping,
   type TryEvent,
 } from "../src/index.js";
 import { runTry as tryChanges } from "../src/setup-command.js";
@@ -38,7 +39,7 @@ const example = JSON.parse(
     join(REPO, "schema/setup-survey-examples/valid/loom.json"),
     "utf8",
   ),
-) as Survey;
+) as SurveyWire;
 
 const CONFIG =
   "tests:\n  - name: old\n    language: python\n    directory: .\n    command: pytest\n    coverage:\n      path: coverage/lcov.info\n      format: lcov\n";
@@ -192,12 +193,12 @@ function fakeIo(
 let root: string;
 let restoreEnvironment: () => void;
 
-function survey(): Survey {
+function survey(): SurveyWire {
   return withToolUndo({ ...example, repository: root });
 }
 
 function kept() {
-  return Rehearsal.of(survey()).changes(
+  return Rehearsal.of(SurveyWireMapping.read(survey()).survey()).changes(
     buildChanges(survey(), choices).changes,
   );
 }

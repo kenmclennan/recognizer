@@ -4,9 +4,10 @@ import {
   buildChanges,
   type DoctorReport,
   type PlannedChange,
-  type Recommendation,
+  type RecommendationWire,
   type SetupChoices,
-  type Survey,
+  type SurveyWire,
+  SurveyWireMapping,
   type TryEvent,
 } from "recognizer";
 import loom from "../../../schema/setup-survey-examples/valid/loom.json";
@@ -58,9 +59,9 @@ export const CLEAN_REPORT: DoctorReport = {
 
 export const CLEAN_DOCTOR: DoctorRead = { status: "ok", report: CLEAN_REPORT };
 
-export const LOOM_SURVEY = loom as unknown as Survey;
+export const LOOM_SURVEY = loom as unknown as SurveyWire;
 
-export const RECOMMENDATION: Recommendation = {
+export const RECOMMENDATION: RecommendationWire = {
   entries: [
     {
       kind: "ignore",
@@ -255,7 +256,9 @@ export function fakeSetup(options: Partial<FakeSetup> = {}): FakeSetup {
       return {
         changes,
         dropped,
-        rehearsal: Rehearsal.of(survey).changes(changes),
+        rehearsal: Rehearsal.of(
+          SurveyWireMapping.read(survey).survey(),
+        ).changes(changes),
       };
     },
     async stop() {
@@ -268,7 +271,7 @@ export function fakeSetup(options: Partial<FakeSetup> = {}): FakeSetup {
   return fake;
 }
 
-function surveyOf(fake: FakeSetup): Survey {
+function surveyOf(fake: FakeSetup): SurveyWire {
   return fake.surveyRead.status === "ok" ? fake.surveyRead.survey : LOOM_SURVEY;
 }
 

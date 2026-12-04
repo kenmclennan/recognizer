@@ -6,10 +6,7 @@ import { SetupPath } from "../../../domain/configuration/setup-path.value-object
 import { SetupProgress } from "../../../domain/configuration/setup-progress.value-object.js";
 import { SetupReadFailure } from "../../../domain/configuration/setup-read-failure.value-object.js";
 import { SetupStep } from "../../../domain/configuration/setup-step.value-object.js";
-import {
-  SURVEY_VERSION,
-  type Survey,
-} from "../../../domain/configuration/setup-survey.value-object.js";
+import { SetupSurvey } from "../../../domain/configuration/setup-survey.value-object.js";
 import {
   type PluginAnswer,
   type PublishedValues,
@@ -83,7 +80,7 @@ export class ReadSetupUseCase implements ReadSetup {
   private async survey(
     root: RepositoryRoot,
     scan: Repository | undefined,
-  ): Promise<Survey> {
+  ): Promise<SetupSurvey> {
     const ports = this.ports;
 
     if (ports.files.children(SetupPath.of(root.value)) === null) {
@@ -121,11 +118,9 @@ export class ReadSetupUseCase implements ReadSetup {
     });
     const policyPresent = ports.policy.present(root);
 
-    return {
-      survey_version: SURVEY_VERSION,
+    return SetupSurvey.of(root, {
       version: ports.version,
       language_display: this.languageDisplay(ports.reads.languageRules()),
-      repository: root.value,
       configured,
       files:
         scans === null
@@ -147,7 +142,7 @@ export class ReadSetupUseCase implements ReadSetup {
       policy: PolicyCoverage.of(ports.policy.rules(root), scans).survey(
         policyPresent,
       ),
-    };
+    });
   }
 
   private doctor(root: RepositoryRoot): DoctorRead {
@@ -173,7 +168,7 @@ export class ReadSetupUseCase implements ReadSetup {
 
     onLine(SetupStep.of("survey", "run").line());
 
-    let read: Survey;
+    let read: SetupSurvey;
 
     try {
       read = await this.survey(root, scan);
@@ -185,11 +180,11 @@ export class ReadSetupUseCase implements ReadSetup {
     onLine(
       JSON.stringify({
         event: "language-display",
-        names: read.language_display,
+        names: read.languageDisplay(),
       }),
     );
 
-    const scanned = extract && read.files === null;
+    const scanned = extract && !read.scanned();
 
     if (scanned) {
       onLine(SetupStep.of("scan", "run").line());

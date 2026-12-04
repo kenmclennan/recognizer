@@ -76,41 +76,45 @@ const SENSOR_NAME = PluginName.BOUNDED_PATTERN;
 
 const PROGRAM_NAME = `^recognizer-(scan|sense|describe)-${PluginName.BODY}$`;
 
-export const CORE_KEYS: KeySchema = {
-  keys_version: 1,
-  owner: "recognizer",
-  placeholders: {
-    name: SENSOR_NAME,
-    language: SENSOR_NAME,
-    program: PROGRAM_NAME,
-  },
-  sections: [
-    {
-      key: "sensors.<name>",
-      shape: "map-entry",
-      description:
-        "a sensor's settings; an empty one takes the sensor's defaults",
-      example: "--add-section sensors.mine",
-    },
-  ],
-  keys: [
-    {
-      key: "scanners.<language>",
-      type: "string",
-      description:
-        "the scanner that reads a language when two installed scanners claim it, by its manifest name",
-      example: "scanners.mylang mylang-alt",
-    },
-    {
-      key: REGISTRATION_KEY,
-      type: "string",
-      multi: true,
-      description:
-        "the words of the command a registered sensor runs; {repository}, {commit} and {output} are filled in",
-      example: "--add sensors.mine.command mine",
-    },
-  ],
-};
+export class CoreKeys {
+  schema(): KeySchema {
+    return {
+      keys_version: 1,
+      owner: "recognizer",
+      placeholders: {
+        name: SENSOR_NAME,
+        language: SENSOR_NAME,
+        program: PROGRAM_NAME,
+      },
+      sections: [
+        {
+          key: "sensors.<name>",
+          shape: "map-entry",
+          description:
+            "a sensor's settings; an empty one takes the sensor's defaults",
+          example: "--add-section sensors.mine",
+        },
+      ],
+      keys: [
+        {
+          key: "scanners.<language>",
+          type: "string",
+          description:
+            "the scanner that reads a language when two installed scanners claim it, by its manifest name",
+          example: "scanners.mylang mylang-alt",
+        },
+        {
+          key: REGISTRATION_KEY,
+          type: "string",
+          multi: true,
+          description:
+            "the words of the command a registered sensor runs; {repository}, {commit} and {output} are filled in",
+          example: "--add sensors.mine.command mine",
+        },
+      ],
+    };
+  }
+}
 
 export interface Resolved {
   readonly key: PublishedKey;

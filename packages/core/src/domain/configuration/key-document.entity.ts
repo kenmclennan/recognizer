@@ -12,7 +12,7 @@ import type {
   KeyedList,
   KeyedNode,
   KeyedSection,
-} from "./keyed-nodes.value-object.js";
+} from "./keyed-text.port.js";
 import { ListedValue } from "./listed-value.value-object.js";
 import type {
   PublishedKey,

@@ -1,4 +1,4 @@
-export const SURVEY_VERSION = 1;
+import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
 
 export type SetupMark = "set-up" | "new" | "gone";
 
@@ -82,18 +82,99 @@ export interface SurveyPolicy {
   readonly uncovered: string[];
 }
 
-export interface Survey {
-  readonly survey_version: 1;
+export interface SurveySections {
   readonly version: string;
-  readonly language_display: Record<string, string>;
-  readonly repository: string;
+  readonly language_display: Readonly<Record<string, string>>;
   readonly configured: boolean;
-  readonly files: SurveyLanguage[] | null;
-  readonly checks: SurveyCheck[];
-  readonly runners: SurveyRunner[];
-  readonly notes?: SurveyNote[];
-  readonly tools: SurveyTool[];
-  readonly fixes: SurveyFix[];
-  readonly suites: SurveySuite[];
+  readonly files: readonly SurveyLanguage[] | null;
+  readonly checks: readonly SurveyCheck[];
+  readonly runners: readonly SurveyRunner[];
+  readonly notes: readonly SurveyNote[];
+  readonly tools: readonly SurveyTool[];
+  readonly fixes: readonly SurveyFix[];
+  readonly suites: readonly SurveySuite[];
   readonly policy: SurveyPolicy;
+}
+
+export class SetupSurvey {
+  static readonly VERSION = 1;
+
+  private constructor(
+    private readonly root: RepositoryRoot,
+    private readonly sections: SurveySections,
+  ) {}
+
+  static of(root: RepositoryRoot, sections: SurveySections): SetupSurvey {
+    return new SetupSurvey(root, sections);
+  }
+
+  repository(): RepositoryRoot {
+    return this.root;
+  }
+
+  isOf(root: RepositoryRoot): boolean {
+    return this.root.value === root.value;
+  }
+
+  sameRepositoryAs(other: SetupSurvey): boolean {
+    return other.isOf(this.root);
+  }
+
+  inRepository(relative: string): string {
+    return relative === "."
+      ? this.root.value
+      : `${this.root.value}/${relative}`;
+  }
+
+  version(): string {
+    return this.sections.version;
+  }
+
+  languageDisplay(): Readonly<Record<string, string>> {
+    return this.sections.language_display;
+  }
+
+  configured(): boolean {
+    return this.sections.configured;
+  }
+
+  files(): readonly SurveyLanguage[] | null {
+    return this.sections.files;
+  }
+
+  scanned(): boolean {
+    return this.sections.files !== null;
+  }
+
+  checks(): readonly SurveyCheck[] {
+    return this.sections.checks;
+  }
+
+  runsTests(): boolean {
+    return this.sections.checks.some((check) => check.runs_tests);
+  }
+
+  runners(): readonly SurveyRunner[] {
+    return this.sections.runners;
+  }
+
+  notes(): readonly SurveyNote[] {
+    return this.sections.notes;
+  }
+
+  tools(): readonly SurveyTool[] {
+    return this.sections.tools;
+  }
+
+  fixes(): readonly SurveyFix[] {
+    return this.sections.fixes;
+  }
+
+  suites(): readonly SurveySuite[] {
+    return this.sections.suites;
+  }
+
+  policy(): SurveyPolicy {
+    return this.sections.policy;
+  }
 }

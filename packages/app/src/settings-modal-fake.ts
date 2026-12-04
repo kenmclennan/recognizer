@@ -1,6 +1,6 @@
 import {
   addSection,
-  CORE_KEYS,
+  CoreKeys,
   type EditOutcome,
   type KeySchema,
   KeySchemas,
@@ -50,7 +50,7 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 function panesOf(schema: unknown, plugins: PaneSources): PanesResult {
-  const schemas: KeySchema[] = [CORE_KEYS];
+  const schemas: KeySchema[] = [new CoreKeys().schema()];
 
   if (schema !== undefined) {
     const parsed = parseKeySchema(JSON.stringify(schema));
@@ -137,7 +137,7 @@ export function fakeSettingsModal(
         };
       }
 
-      const schemas: KeySchema[] = [CORE_KEYS];
+      const schemas: KeySchema[] = [new CoreKeys().schema()];
 
       if (fake.keys.status === "ok") {
         const parsed = parseKeySchema(JSON.stringify(fake.keys.schema));

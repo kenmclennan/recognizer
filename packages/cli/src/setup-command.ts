@@ -31,6 +31,7 @@ import { InputError } from "./errors.js";
 import { askedBy } from "./run-log.js";
 import { CachedScanFile } from "./scan-command.js";
 import { languageRulesOf } from "./scanners.js";
+import { SurveyWireMapping } from "./serve/setup-survey-wire.js";
 
 const USAGE = [
   "usage: recognizer setup survey [REPOSITORY] [--scan <file>] [--json]",
@@ -295,7 +296,9 @@ export async function runSetup(argv: string[], io: Io): Promise<number> {
 
     const survey = await surveyed(values.scan);
 
-    io.stdout(`${JSON.stringify(survey, null, 2)}\n`);
+    io.stdout(
+      `${JSON.stringify(new SurveyWireMapping(survey).wire(), null, 2)}\n`,
+    );
 
     return 0;
   }

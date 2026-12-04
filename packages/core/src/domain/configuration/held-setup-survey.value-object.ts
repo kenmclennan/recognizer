@@ -1,7 +1,7 @@
 import type { RepositoryRoot } from "../shared/repository-root.value-object.js";
 import type { SetupRunId } from "./setup-run-id.value-object.js";
 import type { HeldSurvey } from "./setup-survey.repository.js";
-import type { Survey } from "./setup-survey.value-object.js";
+import type { SetupSurvey } from "./setup-survey.value-object.js";
 
 export class HeldSetupSurvey {
   private constructor(
@@ -18,8 +18,8 @@ export class HeldSetupSurvey {
     return new HeldSetupSurvey(held, run, root);
   }
 
-  survey(): Survey | null {
-    return this.held.held && this.held.survey.repository === this.root.value
+  survey(): SetupSurvey | null {
+    return this.held.held && this.held.survey.isOf(this.root)
       ? this.held.survey
       : null;
   }

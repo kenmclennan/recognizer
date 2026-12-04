@@ -51,7 +51,7 @@ describe("readSetup", () => {
     expect(read.status).toBe("ok");
     expect(named).toHaveLength(1);
     expect(JSON.parse(named[0] ?? "").names).toEqual(
-      read.status === "ok" ? read.survey.language_display : null,
+      read.status === "ok" ? read.survey.languageDisplay() : null,
     );
     expect(JSON.parse(named[0] ?? "").names).toEqual({
       typescript: "TypeScript",

@@ -1,6 +1,6 @@
 import type { AssistantAllow } from "./assistant.port.js";
-import { POLICY_RECOMMENDATION_SCHEMA } from "./policy-card.value-object.js";
-import type { Survey } from "./setup-survey.value-object.js";
+import { PolicyRecommendationSchema } from "./policy-card.value-object.js";
+import { SetupSurvey } from "./setup-survey.value-object.js";
 
 export class PolicyRecommendationRequest {
   private static readonly INSTRUCTIONS = [
@@ -31,21 +31,41 @@ export class PolicyRecommendationRequest {
     ],
   };
 
-  private constructor(private readonly survey: Survey) {}
+  private constructor(private readonly survey: SetupSurvey) {}
 
-  static about(survey: Survey): PolicyRecommendationRequest {
+  static about(survey: SetupSurvey): PolicyRecommendationRequest {
     return new PolicyRecommendationRequest(survey);
   }
 
   prompt(): string {
-    return `${PolicyRecommendationRequest.INSTRUCTIONS}\n\nThe setup survey of this repository:\n\n${JSON.stringify(this.survey, null, 2)}\n`;
+    return `${PolicyRecommendationRequest.INSTRUCTIONS}\n\nThe setup survey of this repository:\n\n${JSON.stringify(this.facts(), null, 2)}\n`;
   }
 
   schema(): string {
-    return JSON.stringify(POLICY_RECOMMENDATION_SCHEMA);
+    return new PolicyRecommendationSchema().text();
   }
 
   allow(): AssistantAllow {
     return PolicyRecommendationRequest.ALLOW;
+  }
+
+  private facts(): Record<string, unknown> {
+    const survey = this.survey;
+
+    return {
+      survey_version: SetupSurvey.VERSION,
+      version: survey.version(),
+      language_display: survey.languageDisplay(),
+      repository: survey.repository().value,
+      configured: survey.configured(),
+      files: survey.files(),
+      checks: survey.checks(),
+      runners: survey.runners(),
+      notes: survey.notes(),
+      tools: survey.tools(),
+      fixes: survey.fixes(),
+      suites: survey.suites(),
+      policy: survey.policy(),
+    };
   }
 }

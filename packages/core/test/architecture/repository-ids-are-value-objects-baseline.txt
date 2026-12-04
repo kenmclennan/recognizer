@@ -20,7 +20,6 @@ packages/core/src/domain/analysis/findings.repository.ts: ReportedFindings commi
 packages/core/src/domain/analysis/overlay-rules.specification.ts: ExpectedOverlay commit: string
 packages/core/src/domain/analysis/reported-overlay.value-object.ts: Overlay commit: string
 packages/core/src/domain/configuration/assistant.port.ts: AssistantRequest root: string
-packages/core/src/domain/configuration/setup-survey.value-object.ts: Survey repository: string
 packages/core/src/domain/configuration/survey-answer.value-object.ts: SurveyRequest root: string
 packages/core/src/domain/extraction.ts: Extraction commit: string | null
 packages/core/src/domain/history/history-log.value-object.ts: HistoryRow sha: string

@@ -3,8 +3,11 @@ import {
   type DoctorReport,
   SetupChanges,
   type SetupChoices,
-  type Survey,
 } from "@recognizer/core";
+import {
+  type SurveyWire,
+  SurveyWireMapping,
+} from "./serve/setup-survey-wire.js";
 
 export {
   Baseline,
@@ -16,18 +19,16 @@ export {
   type ChangeStep,
   type Citation,
   COMPLEXITY_LIMIT,
-  CORE_KEYS,
   type Condition,
+  CoreKeys,
   createPlanner,
   DescribeGap,
   DescriberRef,
   type DoctorReport,
-  type DroppedCard,
   type DroppedRunner,
   DuplicatedLines,
   DuplicationRanking,
   type EditOutcome,
-  type EntryCard,
   Estimate,
   type EstimateAnswer,
   type EstimatePart,
@@ -37,10 +38,8 @@ export {
   type FindingNote,
   FindingNotes,
   FindingSentence,
-  type ForbidCard,
   functionLength,
   type Identity,
-  type IgnoreCard,
   ImportText,
   type InstalledSensorEntry,
   type KeyEntry,
@@ -85,7 +84,6 @@ export {
   type PluginKind,
   PluginOrder,
   PluginProtocol,
-  type PolicyCard,
   PRINCIPLES,
   type Principle,
   ProposedCard,
@@ -94,7 +92,6 @@ export {
   type PublishedKeys,
   principleName,
   principleOf,
-  type Recommendation,
   type RunnerChoice,
   type ScanHistory,
   type ScanIntent,
@@ -109,22 +106,12 @@ export {
   SettingsPanes,
   SetupChanges,
   type SetupChoices,
-  type SetupMark,
   type SetupProblem,
   ShellCommand,
   Staleness,
   type StructureSettings,
   type SuiteRef,
   type SuiteTickEntry,
-  type Survey,
-  type SurveyCheck,
-  type SurveyFix,
-  type SurveyLanguage,
-  type SurveyNote,
-  type SurveyPolicy,
-  type SurveyRunner,
-  type SurveySuite,
-  type SurveyTool,
   type TickState,
   type Token,
   type TokenRole,
@@ -225,9 +212,31 @@ export {
   ConfigWireMapping,
   type SuiteWire,
 } from "./serve/config-wire.js";
+export type {
+  DroppedCardWire,
+  EntryCardWire,
+  ForbidCardWire,
+  IgnoreCardWire,
+  PolicyCardWire,
+  RecommendationWire,
+} from "./serve/policy-recommendation-wire.js";
+export {
+  type SetupMarkWire,
+  type SurveyCheckWire,
+  type SurveyFixWire,
+  type SurveyFolderWire,
+  type SurveyLanguageWire,
+  type SurveyNoteWire,
+  type SurveyPolicyWire,
+  type SurveyRunnerWire,
+  type SurveySuiteWire,
+  type SurveyToolWire,
+  type SurveyWire,
+  SurveyWireMapping,
+} from "./serve/setup-survey-wire.js";
 export type ApplyEvent = CoreApplyEvent<DoctorReport>;
-export const buildChanges = (survey: Survey, choices: SetupChoices) =>
-  SetupChanges.of(survey).build(choices);
+export const buildChanges = (survey: SurveyWire, choices: SetupChoices) =>
+  SetupChanges.of(SurveyWireMapping.read(survey).survey()).build(choices);
 export { PublishedLimitRules } from "./published-limit-rules.js";
 export { SETUP_SKILL } from "./skills.js";
 export { resolveStructureSettings } from "./structure-sensor.js";

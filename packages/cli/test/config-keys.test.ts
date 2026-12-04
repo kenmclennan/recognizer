@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { CORE_KEYS, type KeySchema, KeySchemas } from "@recognizer/core";
+import { CoreKeys, type KeySchema, KeySchemas } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { parseKeySchema } from "../src/config-keys.js";
 import { keysHelp } from "../src/key-command.js";
@@ -19,7 +19,7 @@ function examples(kind: string): [string, string][] {
 }
 
 function core(key: string) {
-  const found = CORE_KEYS.keys.find((entry) => entry.key === key);
+  const found = new CoreKeys().schema().keys.find((entry) => entry.key === key);
 
   expect(found, key).toBeDefined();
 
@@ -77,7 +77,9 @@ describe("the key schema examples", () => {
 
 describe("the core's own key table", () => {
   it("validates against the key schema", () => {
-    expect("schema" in parseKeySchema(JSON.stringify(CORE_KEYS))).toBe(true);
+    expect(
+      "schema" in parseKeySchema(JSON.stringify(new CoreKeys().schema())),
+    ).toBe(true);
   });
 
   it("publishes a key for every property the config schema defines for the core's half", () => {
@@ -93,7 +95,7 @@ describe("the core's own key table", () => {
     seen.push("scanners.<language>");
 
     expect(
-      CORE_KEYS.keys.filter((entry) => {
+      new CoreKeys().schema().keys.filter((entry) => {
         const [first, second] = entry.key.split(".");
 
         return (
@@ -101,14 +103,17 @@ describe("the core's own key table", () => {
         );
       }),
     ).toEqual([]);
-    expect(CORE_KEYS.placeholders.warning).toBeUndefined();
-    expect(CORE_KEYS.keys.map((entry) => entry.key).sort()).toEqual(
-      [...seen].sort(),
-    );
+    expect(new CoreKeys().schema().placeholders.warning).toBeUndefined();
+    expect(
+      new CoreKeys()
+        .schema()
+        .keys.map((entry) => entry.key)
+        .sort(),
+    ).toEqual([...seen].sort());
   });
 
   it("does not publish the retired keys", () => {
-    const keys = CORE_KEYS.keys.map((entry) => entry.key);
+    const keys = new CoreKeys().schema().keys.map((entry) => entry.key);
 
     expect(keys.some((key) => key.includes("distance_threshold"))).toBe(false);
     expect(keys.some((key) => key.includes("stable_abstractions"))).toBe(false);
@@ -150,8 +155,9 @@ describe("key defaults", () => {
   });
 
   it("publishes the defaults of the core table", () => {
-    const defaulted = CORE_KEYS.keys
-      .filter(
+    const defaulted = new CoreKeys()
+      .schema()
+      .keys.filter(
         (entry) => entry.default !== undefined || entry.defaults !== undefined,
       )
       .map((entry) => entry.key);
@@ -217,7 +223,7 @@ describe("merging key schemas", () => {
   it("lets a literal segment sit beside a placeholder one", () => {
     expect(() =>
       KeySchemas.of([
-        CORE_KEYS,
+        new CoreKeys().schema(),
         other("sensors.structure.extra", "third"),
       ]).publish("config"),
     ).not.toThrow();

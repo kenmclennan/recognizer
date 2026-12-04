@@ -1,11 +1,11 @@
 import {
   type PlannedChange,
-  type PolicyCard,
-  type SetupMark,
+  type PolicyCardWire,
+  type SetupMarkWire,
   ShellCommand,
-  type Survey,
-  type SurveyRunner,
-  type SurveySuite,
+  type SurveyRunnerWire,
+  type SurveySuiteWire,
+  type SurveyWire,
 } from "recognizer";
 import { button, el } from "./dom";
 import {
@@ -108,7 +108,7 @@ function folderText(folders: { path: string; files: number }[]): string {
   return folders.map((one) => `${one.path} (${one.files})`).join(", ");
 }
 
-const MARK_TEXT: Record<SetupMark, string> = {
+const MARK_TEXT: Record<SetupMarkWire, string> = {
   "set-up": "Set up",
   new: "New",
   gone: "Gone",
@@ -116,13 +116,13 @@ const MARK_TEXT: Record<SetupMark, string> = {
 
 const UPGRADE_CODES = ["config-retired", "config-empty", "policy-retired"];
 
-function markTag(mark: SetupMark | null): HTMLElement[] {
+function markTag(mark: SetupMarkWire | null): HTMLElement[] {
   return mark === null
     ? []
     : [el("span", `sw-mark sw-mark-${mark}`, MARK_TEXT[mark])];
 }
 
-function changedSince(survey: Survey): string[] {
+function changedSince(survey: SurveyWire): string[] {
   const named = (items: string[]) => items.join(", ");
   const languages = survey.files ?? [];
   const lines: string[] = [];
@@ -169,7 +169,7 @@ function commandText(change: PlannedChange): string {
     .join("\n");
 }
 
-function cardHead(card: PolicyCard): string {
+function cardHead(card: PolicyCardWire): string {
   if (card.kind === "ignore") {
     return "Leave these files out of the dependency checks";
   }
@@ -524,7 +524,10 @@ export function openSetupModal(deps: SetupModalDeps): SetupModal {
     return out;
   }
 
-  function runnerCard(state: WizardState, runner: SurveyRunner): HTMLElement {
+  function runnerCard(
+    state: WizardState,
+    runner: SurveyRunnerWire,
+  ): HTMLElement {
     const own = state.runners[runner.name];
     const tool = state.survey.tools.find((one) =>
       one.needed_by.includes(runner.name),
@@ -724,7 +727,7 @@ export function openSetupModal(deps: SetupModalDeps): SetupModal {
     );
   }
 
-  function suiteRow(state: WizardState, suite: SurveySuite): HTMLElement {
+  function suiteRow(state: WizardState, suite: SurveySuiteWire): HTMLElement {
     const where = `${suite.directory}/`;
 
     if (suite.mark === "gone") {
@@ -861,7 +864,7 @@ export function openSetupModal(deps: SetupModalDeps): SetupModal {
     body.append(holder);
   }
 
-  function card(state: WizardState, index: number, entry: PolicyCard) {
+  function card(state: WizardState, index: number, entry: PolicyCardWire) {
     const decision = state.decisions[index];
     const one = el(
       "div",
@@ -984,7 +987,7 @@ export function openSetupModal(deps: SetupModalDeps): SetupModal {
         bar,
       );
 
-      const groups: [string, string, (entry: PolicyCard) => boolean][] = [
+      const groups: [string, string, (entry: PolicyCardWire) => boolean][] = [
         ["Left out", "", (entry) => entry.kind !== "forbid"],
         [
           "Rules",

@@ -1,26 +1,12 @@
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   type PlannedChange,
   SetupChanges,
   type SetupChoices,
   type SetupStop,
-  type Survey,
+  type SetupSurvey,
 } from "../../src/index.js";
+import { SurveyFactory } from "./survey-factory.js";
 import { type ConfigurationWorld, ROOT, worldOf } from "./world.js";
-
-function repositoryRoot(): string {
-  let at = dirname(fileURLToPath(import.meta.url));
-
-  while (!existsSync(join(at, "schema/setup-survey-examples"))) {
-    at = dirname(at);
-  }
-
-  return at;
-}
-
-const REPO = repositoryRoot();
 
 export const CONFIG =
   "tests:\n  - name: old\n    language: python\n    directory: .\n    command: pytest\n    coverage:\n      path: coverage/lcov.info\n      format: lcov\n";
@@ -31,15 +17,11 @@ export const choices: SetupChoices = {
   policy: [{ kind: "ignore", globs: ["scripts/*"], why: "w", based_on: "b" }],
 };
 
-const example = JSON.parse(
-  readFileSync(
-    join(REPO, "schema/setup-survey-examples/valid/loom.json"),
-    "utf8",
-  ),
-) as Survey;
+export function surveyOf(): SetupSurvey {
+  const factory = new SurveyFactory();
+  const example = factory.loomDocument();
 
-export function surveyOf(): Survey {
-  return {
+  return factory.from({
     ...example,
     repository: ROOT,
     tools: example.tools.map((tool) =>
@@ -61,12 +43,12 @@ export function surveyOf(): Survey {
             undo_note: "cargo-llvm-cov was uninstalled",
           },
     ),
-  };
+  });
 }
 
 export function changesFor(
   selected: SetupChoices = choices,
-  survey: Survey = surveyOf(),
+  survey: SetupSurvey = surveyOf(),
 ): PlannedChange[] {
   return SetupChanges.of(survey).build(selected).changes;
 }

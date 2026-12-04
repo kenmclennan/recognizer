@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  CORE_KEYS,
+  CoreKeys,
   KeySchemas,
   parseKeySchema,
   type Setting,
@@ -29,7 +29,7 @@ if (!("schema" in SENSOR_KEYS)) {
 }
 
 const PUBLISHED = KeySchemas.of([
-  CORE_KEYS,
+  new CoreKeys().schema(),
   SENSOR_KEYS.schema,
   structureKeySchema(),
 ]).publish("config");
@@ -44,7 +44,9 @@ const MACHINE = {
 describe("the pinned sensors key schema", () => {
   it("publishes beside the recognizer keys without a collision", () => {
     expect(() =>
-      KeySchemas.of([CORE_KEYS, SENSOR_KEYS.schema]).publish("config"),
+      KeySchemas.of([new CoreKeys().schema(), SENSOR_KEYS.schema]).publish(
+        "config",
+      ),
     ).not.toThrow();
     expect(PUBLISHED.keys.some((key) => key.owner === "sensors")).toBe(true);
   });
@@ -194,7 +196,7 @@ describe("the panes the model lists", () => {
   });
 
   it("drops the pane of a sensor the key schema stops publishing", () => {
-    const core = KeySchemas.of([CORE_KEYS]).publish("config");
+    const core = KeySchemas.of([new CoreKeys().schema()]).publish("config");
 
     expect(names(panesFor(["crap", "mutation", "structure"]))).toHaveLength(4);
     expect(names(panesFor(["crap", "mutation", "structure"], core))).toEqual(

@@ -1,8 +1,10 @@
-import { SetupChanges, SetupRunId, type Survey } from "@recognizer/core";
+import { SetupRunId, type SetupSurveyRepository } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
+import { SetupChanges, type SetupSurvey } from "../../core/src/index.js";
 import {
   FakeSetupSurveys,
   type ServeRoot,
+  type SurveyDocument,
   SurveyFactory,
   typescriptScenario,
 } from "./support/index.js";
@@ -18,9 +20,11 @@ type Preview = {
   rehearsal: { id: string }[];
 };
 
-function holding(run: string, survey: (repository: string) => Survey) {
+function holding(run: string, survey: (repository: string) => SetupSurvey) {
   const surveys = new FakeSetupSurveys();
-  const scenario = typescriptScenario({ adapters: { surveys } });
+  const scenario = typescriptScenario({
+    adapters: { surveys: surveys as unknown as SetupSurveyRepository },
+  });
 
   surveys.put(SetupRunId.of(run), survey(scenario.repository));
 
@@ -75,8 +79,9 @@ describe("recognizer serve: setup preview", () => {
     const { root, repository, surveys } = holding("u7", (at) =>
       new SurveyFactory().of(at),
     );
-    const loom = new SurveyFactory().of(repository);
-    const legacy = {
+    const factory = new SurveyFactory();
+    const loom = factory.documentOf(repository);
+    const legacy = factory.from({
       ...loom,
       checks: loom.checks.map((check, index) => ({
         ...check,
@@ -92,7 +97,7 @@ describe("recognizer serve: setup preview", () => {
               ]
             : [],
       })),
-    };
+    });
 
     const current = await root.call("setup.preview", {
       repository,
@@ -117,7 +122,7 @@ describe("recognizer serve: setup preview", () => {
   it("previews the survey the service's own survey run held, and ignores a survey the request sends", async () => {
     const { root, repository } = typescriptScenario();
     const outcome = await surveyed(root, repository);
-    const held = outcome.survey as Survey;
+    const held = new SurveyFactory().from(outcome.survey as SurveyDocument);
     const sent = new SurveyFactory().of(repository);
 
     const reply = await root.call("setup.preview", {

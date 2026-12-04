@@ -1,4 +1,4 @@
-import type { NodeKind } from "./node-kind.value-object.js";
+import type { NodeKind } from "./keyed-text.port.js";
 
 export class ListedValue {
   private constructor(private readonly rendered: string) {}

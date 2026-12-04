@@ -22,6 +22,7 @@ import { toolchainFolderFrom } from "../plugin-bootstrap.js";
 import { askedBy } from "../run-log.js";
 import { scanPorts } from "../scan-container.js";
 import { requestFrom } from "../scan-main.js";
+import { SurveyWireMapping } from "./setup-survey-wire.js";
 import { ArgsError, text } from "./wire.js";
 
 export const SETUP_ACTIONS = ["survey", "recommend", "apply", "try"] as const;
@@ -223,7 +224,11 @@ export async function runSetupAction(
       });
 
       return read.status === "ok"
-        ? { ...read, run: held.run.value }
+        ? {
+            ...read,
+            survey: new SurveyWireMapping(read.survey).wire(),
+            run: held.run.value,
+          }
         : failure(action, read.failure.reason());
     }
 

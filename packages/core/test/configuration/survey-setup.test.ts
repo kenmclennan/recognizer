@@ -8,7 +8,7 @@ import {
   type LanguageRule,
   ReadSetupUseCase,
   type Repository,
-  type Survey,
+  type SetupSurvey,
 } from "../../src/index.js";
 import {
   type ConfigurationWorld,
@@ -53,7 +53,7 @@ function committedRules(): LanguageRule[] {
 async function surveyed(
   ports: ConfigurationPorts,
   input: { root: RepositoryRoot; scan?: Repository },
-): Promise<Survey> {
+): Promise<SetupSurvey> {
   const read = await new ReadSetupUseCase(ports).execute({
     ...input,
     parts: "survey",
@@ -93,7 +93,7 @@ describe("surveySetup", () => {
       root: RepositoryRoot.of(ROOT),
     });
 
-    expect(survey.language_display).toEqual({
+    expect(survey.languageDisplay()).toEqual({
       typescript: "TypeScript",
       python: "Python",
     });
@@ -109,8 +109,8 @@ describe("surveySetup", () => {
       scan: scanOfFiles(["a.ts"], "python"),
     });
 
-    expect(survey.language_display).toEqual({ typescript: "TypeScript" });
-    expect(survey.files?.map((one) => one.language)).toEqual(["python"]);
+    expect(survey.languageDisplay()).toEqual({ typescript: "TypeScript" });
+    expect(survey.files()?.map((one) => one.language)).toEqual(["python"]);
   });
 
   it("the first rule for a name wins", async () => {
@@ -125,7 +125,7 @@ describe("surveySetup", () => {
       root: RepositoryRoot.of(ROOT),
     });
 
-    expect(survey.language_display).toEqual({ python: "Python" });
+    expect(survey.languageDisplay()).toEqual({ python: "Python" });
   });
 
   it("the survey has no assistant key whether or not a describer is registered", async () => {
@@ -140,7 +140,7 @@ describe("surveySetup", () => {
       root: RepositoryRoot.of(ROOT),
     });
 
-    expect(surveyWith.checks.map((check) => check.id)).toContain("mira");
+    expect(surveyWith.checks().map((check) => check.id)).toContain("mira");
     expect("assistant" in surveyWith).toBe(false);
 
     const without = worldOf();
@@ -191,12 +191,11 @@ describe("surveySetup", () => {
     });
 
     expect(second).toEqual(first);
-    expect(first.runners.map((runner) => runner.name)).toEqual(["engine"]);
-    expect(first.repository).toBe(ROOT);
-    expect(first.survey_version).toBe(1);
-    expect(first.version).toBe("0.0.0-test");
-    expect(first.checks.map((check) => check.id)).toEqual(["core.structure"]);
-    expect(first.checks[0]).not.toHaveProperty("limits");
+    expect(first.runners().map((runner) => runner.name)).toEqual(["engine"]);
+    expect(first.repository().value).toBe(ROOT);
+    expect(first.version()).toBe("0.0.0-test");
+    expect(first.checks().map((check) => check.id)).toEqual(["core.structure"]);
+    expect(first.checks()[0]).not.toHaveProperty("limits");
   });
 
   it("filterListing keeps target and node_modules folders and drops dist and .git parts", async () => {
@@ -307,17 +306,17 @@ describe("surveySetup", () => {
       scan,
     });
 
-    expect(survey.configured).toBe(true);
-    expect(survey.files?.map((one) => [one.language, one.mark])).toEqual([
+    expect(survey.configured()).toBe(true);
+    expect(survey.files()?.map((one) => [one.language, one.mark])).toEqual([
       ["gone", "gone"],
       ["python", "gone"],
       ["typescript", "set-up"],
     ]);
-    expect(survey.suites.map((one) => [one.name, one.mark])).toEqual([
+    expect(survey.suites().map((one) => [one.name, one.mark])).toEqual([
       ["a", "set-up"],
       ["old", "gone"],
     ]);
-    expect(survey.checks.map((one) => one.mark)).toEqual(["set-up"]);
+    expect(survey.checks().map((one) => one.mark)).toEqual(["set-up"]);
   });
 
   it("gives no files when the repository has no scan", async () => {
@@ -326,8 +325,8 @@ describe("surveySetup", () => {
       root: RepositoryRoot.of(ROOT),
     });
 
-    expect(survey.files).toBeNull();
-    expect(survey.configured).toBe(true);
+    expect(survey.files()).toBeNull();
+    expect(survey.configured()).toBe(true);
   });
 
   it("covers the policy by folder", async () => {
@@ -342,7 +341,7 @@ describe("surveySetup", () => {
       scan,
     });
 
-    expect(survey.policy).toEqual({ present: true, uncovered: [".", "src"] });
+    expect(survey.policy()).toEqual({ present: true, uncovered: [".", "src"] });
 
     const without = worldOf();
 
@@ -352,7 +351,7 @@ describe("surveySetup", () => {
           root: RepositoryRoot.of(ROOT),
           scan,
         })
-      ).policy,
+      ).policy(),
     ).toEqual({ present: false, uncovered: [".", "scripts", "src"] });
   });
 
@@ -396,7 +395,8 @@ describe("surveySetup", () => {
     });
 
     expect(
-      survey.fixes
+      survey
+        .fixes()
         .filter((fix) => fix.code.startsWith("config-"))
         .map((fix) => [fix.code, fix.command]),
     ).toEqual([
@@ -417,7 +417,7 @@ describe("setup survey gap notes", () => {
       root: RepositoryRoot.of(ROOT),
     });
 
-    expect(survey.notes).toEqual([NO_RUNNER_NOTE("typescript", 1)]);
+    expect(survey.notes()).toEqual([NO_RUNNER_NOTE("typescript", 1)]);
   });
 
   it("a tie breaks by name and a file claimed by base name counts", async () => {
@@ -431,7 +431,7 @@ describe("setup survey gap notes", () => {
         await surveyed(world.ports, {
           root: RepositoryRoot.of(ROOT),
         })
-      ).notes,
+      ).notes(),
     ).toEqual([NO_RUNNER_NOTE("python", 2)]);
   });
 
@@ -446,7 +446,7 @@ describe("setup survey gap notes", () => {
         await surveyed(world.ports, {
           root: RepositoryRoot.of(ROOT),
         })
-      ).notes,
+      ).notes(),
     ).toEqual([]);
   });
 
@@ -470,7 +470,7 @@ describe("setup survey gap notes", () => {
       root: RepositoryRoot.of(ROOT),
     });
 
-    expect(survey.notes).toEqual([NO_RUNNER_NOTE("python", 3)]);
+    expect(survey.notes()).toEqual([NO_RUNNER_NOTE("python", 3)]);
     expect(JSON.stringify(survey)).not.toMatch(/java|\.md/);
   });
 
@@ -508,7 +508,7 @@ describe("setup survey gap notes", () => {
         await surveyed(world.ports, {
           root: RepositoryRoot.of(ROOT),
         })
-      ).notes,
+      ).notes(),
     ).toEqual([NO_RUNNER_NOTE("python", 3)]);
 
     seedFiles(world, [...files, "d.ts"]);
@@ -518,7 +518,7 @@ describe("setup survey gap notes", () => {
         await surveyed(world.ports, {
           root: RepositoryRoot.of(ROOT),
         })
-      ).notes,
+      ).notes(),
     ).toEqual([NO_RUNNER_NOTE("typescript", 4)]);
   });
 
@@ -533,7 +533,7 @@ describe("setup survey gap notes", () => {
         await surveyed(world.ports, {
           root: RepositoryRoot.of(ROOT),
         })
-      ).notes,
+      ).notes(),
     ).toEqual([]);
   });
 
@@ -565,7 +565,7 @@ describe("setup survey gap notes", () => {
         await surveyed(world.ports, {
           root: RepositoryRoot.of(ROOT),
         })
-      ).notes,
+      ).notes(),
     ).toEqual([NO_RUNNER_NOTE("python", 3)]);
   });
 
@@ -602,7 +602,7 @@ describe("setup survey gap notes", () => {
         await surveyed(world.ports, {
           root: RepositoryRoot.of(ROOT),
         })
-      ).notes,
+      ).notes(),
     ).toEqual([]);
   });
 
@@ -629,7 +629,7 @@ describe("setup survey gap notes", () => {
         await surveyed(world.ports, {
           root: RepositoryRoot.of(ROOT),
         })
-      ).notes,
+      ).notes(),
     ).toEqual([{ language: "python", directory: ".", text: "no env" }]);
   });
 
@@ -690,8 +690,8 @@ describe("setup survey gap notes", () => {
         root: RepositoryRoot.of(ROOT),
       });
 
-      expect(survey.runners).toEqual([]);
-      expect(survey.notes?.[0]?.text).toContain(
+      expect(survey.runners()).toEqual([]);
+      expect(survey.notes()?.[0]?.text).toContain(
         "which no installed sensor reads (they read: lcov, jacoco)",
       );
     });
@@ -706,7 +706,7 @@ describe("setup survey gap notes", () => {
         root: RepositoryRoot.of(ROOT),
       });
 
-      expect(survey.runners.map((runner) => runner.name)).toEqual(["engine"]);
+      expect(survey.runners().map((runner) => runner.name)).toEqual(["engine"]);
     });
 
     it("reads no key schema when no runner was answered", async () => {
@@ -773,7 +773,7 @@ describe("setup survey gap notes", () => {
 
     async function surveyOf(
       ...answers: ReturnType<typeof plugin>[]
-    ): Promise<Survey> {
+    ): Promise<SetupSurvey> {
       const world = worldOf();
 
       publishingSuiteKeys(world);
@@ -797,8 +797,8 @@ describe("setup survey gap notes", () => {
         }),
       );
 
-      expect(survey.runners.map((one) => one.name)).toEqual(["good"]);
-      expect(survey.notes).toEqual([]);
+      expect(survey.runners().map((one) => one.name)).toEqual(["good"]);
+      expect(survey.notes()).toEqual([]);
     });
 
     it("drops a runner whose language no sensor publishes", async () => {
@@ -806,8 +806,8 @@ describe("setup survey gap notes", () => {
         plugin("odd", 1, { language: "zig", format: "lcov" }),
       );
 
-      expect(survey.runners).toEqual([]);
-      expect(survey.notes?.[0]?.text).toContain(
+      expect(survey.runners()).toEqual([]);
+      expect(survey.notes()?.[0]?.text).toContain(
         "answers language zig, which no installed sensor reads (they read: python, typescript, kotlin)",
       );
     });
@@ -821,8 +821,8 @@ describe("setup survey gap notes", () => {
         }),
       );
 
-      expect(survey.runners).toEqual([]);
-      expect(survey.notes?.[0]?.text).toContain(
+      expect(survey.runners()).toEqual([]);
+      expect(survey.notes()?.[0]?.text).toContain(
         "answers runner mocha, which no installed sensor reads (they read: vitest, jest)",
       );
     });
@@ -833,9 +833,9 @@ describe("setup survey gap notes", () => {
         plugin("bad", 2, { language: "python", format: "tap" }),
       );
 
-      expect(survey.runners.map((one) => one.name)).toEqual(["good"]);
-      expect(survey.notes).toHaveLength(1);
-      expect(survey.notes?.[0]?.text).toContain("bad did not answer");
+      expect(survey.runners().map((one) => one.name)).toEqual(["good"]);
+      expect(survey.notes()).toHaveLength(1);
+      expect(survey.notes()?.[0]?.text).toContain("bad did not answer");
     });
   });
 });

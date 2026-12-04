@@ -1,31 +1,17 @@
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   SetupChanges,
   type SetupChoices,
   SetupCommandGrammar,
-  type Survey,
 } from "../../src/index.js";
+import { type SurveyDocument, SurveyFactory } from "./survey-factory.js";
 
-const REPO = join(
-  dirname(fileURLToPath(import.meta.url)),
-  "..",
-  "..",
-  "..",
-  "..",
-);
+const factory = new SurveyFactory();
 
-const survey = JSON.parse(
-  readFileSync(
-    join(REPO, "schema/setup-survey-examples/valid/loom.json"),
-    "utf8",
-  ),
-) as Survey;
+const survey = factory.loomDocument();
 
-function buildChanges(from: Survey, choices: SetupChoices) {
-  return SetupChanges.of(from).build(choices);
+function buildChanges(from: SurveyDocument, choices: SetupChoices) {
+  return SetupChanges.of(factory.from(from)).build(choices);
 }
 
 const all: SetupChoices = {
@@ -55,11 +41,14 @@ const all: SetupChoices = {
   ],
 };
 
-function titles(choices: SetupChoices, from: Survey = survey): string[] {
+function titles(
+  choices: SetupChoices,
+  from: SurveyDocument = survey,
+): string[] {
   return buildChanges(from, choices).changes.map((change) => change.id);
 }
 
-function toolInstalled(name: string): Survey {
+function toolInstalled(name: string): SurveyDocument {
   return {
     ...survey,
     tools: survey.tools.map((tool) =>
@@ -133,7 +122,7 @@ describe("buildChanges", () => {
   it("no tests changes when no installed check runs tests", () => {
     expect(survey.runners.length).toBeGreaterThan(0);
 
-    const quiet: Survey = {
+    const quiet: SurveyDocument = {
       ...survey,
       checks: survey.checks.map((check) => ({ ...check, runs_tests: false })),
     };
@@ -152,7 +141,7 @@ describe("buildChanges", () => {
   });
 
   it("a gradle runner's changes set the jacoco format and no runner key", () => {
-    const gradle: Survey = {
+    const gradle: SurveyDocument = {
       ...survey,
       runners: [
         {
@@ -190,7 +179,7 @@ describe("buildChanges", () => {
   });
 
   it("a tool's prepare commands run before its install and a runner's activate is written", () => {
-    const python: Survey = {
+    const python: SurveyDocument = {
       ...survey,
       runners: [
         {
@@ -269,7 +258,7 @@ describe("buildChanges", () => {
 
   it("writes the settings a runner carries, whatever its language", () => {
     const stepsOf = (language: string, settings?: Record<string, string>) => {
-      const from: Survey = {
+      const from: SurveyDocument = {
         ...survey,
         runners: survey.runners.map((one) => {
           const { settings: _dropped, ...rest } = one;
@@ -304,7 +293,7 @@ describe("buildChanges", () => {
   });
 
   it("writes a detected env when the choice names none", () => {
-    const detected: Survey = {
+    const detected: SurveyDocument = {
       ...survey,
       runners: survey.runners.map((runner) =>
         runner.name === "engine"
@@ -342,7 +331,7 @@ describe("buildChanges", () => {
   });
 
   it("applies a fix and lists one that needs the user", () => {
-    const withFixes: Survey = {
+    const withFixes: SurveyDocument = {
       ...survey,
       fixes: [
         {
@@ -382,7 +371,7 @@ describe("buildChanges", () => {
 
   it("returns the groups in the order fixes, tests, policy", () => {
     const command = "recognizer config --unset sensors.x";
-    const withFix: Survey = {
+    const withFix: SurveyDocument = {
       ...survey,
       fixes: [
         {
@@ -403,7 +392,7 @@ describe("buildChanges", () => {
   });
 });
 
-function configured(): Survey {
+function configured(): SurveyDocument {
   return {
     ...survey,
     configured: true,
@@ -457,7 +446,7 @@ describe("rerun changes", () => {
   });
 
   it("builds no change to turn a check on or off", () => {
-    const from: Survey = {
+    const from: SurveyDocument = {
       ...configured(),
       checks: [
         ...configured().checks,

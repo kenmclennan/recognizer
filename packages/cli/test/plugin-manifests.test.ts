@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  CORE_KEYS,
+  CoreKeys,
   type KeyEntry,
   type KeySchema,
   KeySchemas,
@@ -219,7 +219,9 @@ function realPanes(): SettingsPane[] {
         settings,
       }))(manifest("recognizer-describe-claude")),
     ],
-    published: KeySchemas.of([CORE_KEYS, schema]).publish("config"),
+    published: KeySchemas.of([new CoreKeys().schema(), schema]).publish(
+      "config",
+    ),
   }).panes();
 }
 

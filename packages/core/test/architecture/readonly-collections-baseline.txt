@@ -65,8 +65,6 @@ packages/core/src/domain/configuration/settings-panes.value-object.ts: PaneDescr
 packages/core/src/domain/configuration/settings-panes.value-object.ts: PaneSection.settings is a readonly field holding a mutable Array
 packages/core/src/domain/configuration/settings-panes.value-object.ts: PaneSensor.settings is a readonly field holding a mutable Array
 packages/core/src/domain/configuration/settings-panes.value-object.ts: SettingsPane.sections is a readonly field holding a mutable Array
-packages/core/src/domain/configuration/setup-assistant-text.value-object.ts: SetupAssistantText.limit_markers is a readonly field holding a mutable Array
-packages/core/src/domain/configuration/setup-assistant-text.value-object.ts: SetupAssistantText.signed_out_markers is a readonly field holding a mutable Array
 packages/core/src/domain/configuration/setup-changes.value-object.ts: BuiltChanges.changes is a readonly field holding a mutable Array
 packages/core/src/domain/configuration/setup-changes.value-object.ts: BuiltChanges.dropped is a readonly field holding a mutable Array
 packages/core/src/domain/configuration/setup-changes.value-object.ts: BuiltChanges.needing_user is a readonly field holding a mutable Array
@@ -81,14 +79,6 @@ packages/core/src/domain/configuration/setup-changes.value-object.ts: SetupChoic
 packages/core/src/domain/configuration/setup-changes.value-object.ts: SetupChoices.runners is a readonly field holding a mutable Array
 packages/core/src/domain/configuration/setup-changes.value-object.ts: SetupChoices.tools is a readonly field holding a mutable Array
 packages/core/src/domain/configuration/setup-event.event.ts: SetupEntry.command is a readonly field holding a mutable Array
-packages/core/src/domain/configuration/setup-survey.value-object.ts: Survey.checks is a readonly field holding a mutable Array
-packages/core/src/domain/configuration/setup-survey.value-object.ts: Survey.files is a readonly field holding a mutable Array
-packages/core/src/domain/configuration/setup-survey.value-object.ts: Survey.fixes is a readonly field holding a mutable Array
-packages/core/src/domain/configuration/setup-survey.value-object.ts: Survey.language_display is a readonly field holding a mutable Record
-packages/core/src/domain/configuration/setup-survey.value-object.ts: Survey.notes is a readonly field holding a mutable Array
-packages/core/src/domain/configuration/setup-survey.value-object.ts: Survey.runners is a readonly field holding a mutable Array
-packages/core/src/domain/configuration/setup-survey.value-object.ts: Survey.suites is a readonly field holding a mutable Array
-packages/core/src/domain/configuration/setup-survey.value-object.ts: Survey.tools is a readonly field holding a mutable Array
 packages/core/src/domain/configuration/setup-survey.value-object.ts: SurveyLanguage.folders is a readonly field holding a mutable Array
 packages/core/src/domain/configuration/setup-survey.value-object.ts: SurveyPolicy.uncovered is a readonly field holding a mutable Array
 packages/core/src/domain/configuration/setup-survey.value-object.ts: SurveyRunner.env is a readonly field holding a mutable Record

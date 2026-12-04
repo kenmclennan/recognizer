@@ -1,23 +1,24 @@
 import type { PlannedChange } from "./setup-changes.value-object.js";
-import type { Survey } from "./setup-survey.value-object.js";
+import type { SetupSurvey } from "./setup-survey.value-object.js";
 
 export class Rehearsal {
-  private constructor(private readonly survey: Survey) {}
+  private constructor(private readonly survey: SetupSurvey) {}
 
-  static of(survey: Survey): Rehearsal {
+  static of(survey: SetupSurvey): Rehearsal {
     return new Rehearsal(survey);
   }
 
   changes(planned: PlannedChange[]): PlannedChange[] {
     const testing = new Set(
-      this.survey.checks
+      this.survey
+        .checks()
         .filter((check) => check.runs_tests)
         .map((check) => check.id),
     );
     const rank = (change: PlannedChange) =>
-      this.survey.runners.findIndex(
-        (runner) => `tests-${runner.name}` === change.id,
-      );
+      this.survey
+        .runners()
+        .findIndex((runner) => `tests-${runner.name}` === change.id);
 
     const kept = planned.filter(
       (change) =>

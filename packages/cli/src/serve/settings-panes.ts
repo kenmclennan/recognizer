@@ -1,5 +1,5 @@
 import {
-  CORE_KEYS,
+  CoreKeys,
   DiscoverPluginsUseCase,
   KeySchemas,
   type PaneDescriber,
@@ -27,9 +27,10 @@ export function settingsPanesReply(io: Io): unknown {
         settings: plugin.manifest.settings,
       }));
     const owners = new KeyOwnersAdapter(io).schemas();
-    const published = KeySchemas.of([CORE_KEYS, owners.schema]).publish(
-      "config",
-    );
+    const published = KeySchemas.of([
+      new CoreKeys().schema(),
+      owners.schema,
+    ]).publish("config");
 
     return {
       status: "ok",

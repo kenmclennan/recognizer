@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  CORE_KEYS,
   ConfigKey,
+  CoreKeys,
   EditedKey,
   ExistingNode,
   ForbidRuleValue,
@@ -10,7 +10,10 @@ import {
 } from "../../src/index.js";
 import { STRUCTURE_KEYS } from "./structure-manifest.js";
 
-const published = KeySchemas.of([CORE_KEYS, STRUCTURE_KEYS]).publish("config");
+const published = KeySchemas.of([
+  new CoreKeys().schema(),
+  STRUCTURE_KEYS,
+]).publish("config");
 const RETIRED = "sensors.structure.hub_threshold";
 const rules = KeyEditRules.over(published);
 

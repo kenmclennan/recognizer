@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  POLICY_KEYS,
   PolicyDocument,
+  PolicyKeys,
   type PolicyRule,
 } from "../../src/index.js";
 
@@ -104,7 +104,7 @@ describe("readPolicyDocument", () => {
   });
 
   it("allows exactly the published policy keys", () => {
-    const published = POLICY_KEYS.keys.map((key) => key.key);
+    const published = new PolicyKeys().schema().keys.map((key) => key.key);
 
     for (const key of published) {
       expect(PolicyDocument.of({ [key]: undefined }).read().ok).toBe(true);

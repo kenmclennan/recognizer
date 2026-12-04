@@ -2,12 +2,12 @@ import type {
   ApplyEvent,
   DroppedRunner,
   PlannedChange,
-  PolicyCard,
-  Recommendation,
+  PolicyCardWire,
+  RecommendationWire,
   SetupChoices,
   SetupProblem,
-  Survey,
-  SurveyRunner,
+  SurveyRunnerWire,
+  SurveyWire,
   TryEvent,
 } from "recognizer";
 import type { DoctorRead, SetupPort, SetupPreview } from "./setup-port";
@@ -71,7 +71,7 @@ export type TryState =
 export type PolicyRun =
   | { kind: "idle" }
   | { kind: "running"; lines: string[] }
-  | { kind: "done"; recommendation: Recommendation }
+  | { kind: "done"; recommendation: RecommendationWire }
   | { kind: "failed"; message: string };
 
 export type ApplyRun = {
@@ -92,7 +92,7 @@ export type ApplyRun = {
 export type WizardState = {
   kind: "wizard";
   run: string;
-  survey: Survey;
+  survey: SurveyWire;
   doctor: DoctorRead;
   at: number;
   runners: Record<string, RunnerState>;
@@ -131,7 +131,7 @@ export function problemsOf(read: DoctorRead | null): SetupProblem[] {
 }
 
 export function fixChoicesOf(
-  survey: Survey,
+  survey: SurveyWire,
   problem: SetupProblem,
 ): SetupChoices | null {
   const command = problem.fix.command;
@@ -171,11 +171,11 @@ export function doctorProblems(read: DoctorRead | null): number | null {
   return read !== null && read.status === "ok" ? read.report.problems : null;
 }
 
-export function pluginChecks(survey: Survey) {
+export function pluginChecks(survey: SurveyWire) {
   return survey.checks.filter((check) => !check.always_on);
 }
 
-export function testRunnerNames(survey: Survey): string {
+export function testRunnerNames(survey: SurveyWire): string {
   const names = pluginChecks(survey)
     .filter((check) => check.runs_tests)
     .map((check) => check.display);
@@ -197,7 +197,7 @@ export function currentKey(state: WizardState): StepKey {
   return SETUP_STEPS[state.at]?.key ?? "files";
 }
 
-export function acceptedCards(state: WizardState): PolicyCard[] {
+export function acceptedCards(state: WizardState): PolicyCardWire[] {
   if (state.policyMode !== "ask" || state.policy.kind !== "done") {
     return [];
   }
@@ -290,7 +290,10 @@ export function reviewFoot(state: WizardState): ReviewFoot {
     : { kind: "apply", count: current.changes.length };
 }
 
-export function sharedBy(state: WizardState, runner: SurveyRunner): string[] {
+export function sharedBy(
+  state: WizardState,
+  runner: SurveyRunnerWire,
+): string[] {
   return state.survey.runners
     .filter(
       (one) =>
@@ -352,7 +355,11 @@ export type SetupDeps = {
 
 const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
-function initial(run: string, survey: Survey, doctor: DoctorRead): WizardState {
+function initial(
+  run: string,
+  survey: SurveyWire,
+  doctor: DoctorRead,
+): WizardState {
   return {
     kind: "wizard",
     run,

@@ -1,12 +1,12 @@
 import type {
   HeldSurvey,
   SetupRunId,
+  SetupSurvey,
   SetupSurveyRepository,
-  Survey,
 } from "../../src/index.js";
 
 export class FakeSetupSurveys implements SetupSurveyRepository {
-  readonly surveys = new Map<string, Survey>();
+  readonly surveys = new Map<string, SetupSurvey>();
 
   find(run: SetupRunId): HeldSurvey {
     const survey = this.surveys.get(run.value);
@@ -14,9 +14,9 @@ export class FakeSetupSurveys implements SetupSurveyRepository {
     return survey === undefined ? { held: false } : { held: true, survey };
   }
 
-  put(run: SetupRunId, survey: Survey): void {
+  put(run: SetupRunId, survey: SetupSurvey): void {
     for (const [held, other] of this.surveys) {
-      if (other.repository === survey.repository) {
+      if (other.sameRepositoryAs(survey)) {
         this.surveys.delete(held);
       }
     }

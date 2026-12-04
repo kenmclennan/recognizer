@@ -1,4 +1,4 @@
-import type { NodeKind } from "./node-kind.value-object.js";
+import type { NodeKind } from "./keyed-text.port.js";
 import type { PublishedKeys } from "./published-keys.value-object.js";
 
 export class ForbidRuleValue {
