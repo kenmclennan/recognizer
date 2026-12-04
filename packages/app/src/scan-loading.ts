@@ -9,6 +9,7 @@ import {
   type SelectionStandings,
   SelectionTally,
   type SensorFindingsHeader,
+  type TestsDigest,
 } from "@recognizer/core";
 import type { OverlayFileInput } from "./overlay-model";
 import type { ScanReport } from "./scan-report";
@@ -27,7 +28,7 @@ export type Loaded = {
   sensors: SensorStatus[];
   overlays?: OverlayFileInput[];
   overlaysUnreadable?: { name: string; reason: string }[];
-  tests?: string | null;
+  tests?: TestsDigest;
   freshness?: Record<string, DocumentFreshness>;
   split: Record<
     string,

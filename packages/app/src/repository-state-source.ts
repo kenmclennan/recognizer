@@ -1,3 +1,4 @@
+import { TestsDigest } from "@recognizer/core";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import type {
@@ -65,8 +66,19 @@ export function createRepositoryStateSource(
         }
       };
     },
-    readResults: (tests = null) =>
-      call<ResultDocuments>("results.read", tests === null ? {} : { tests }),
+    readResults: (tests = TestsDigest.NONE) => {
+      const unreadable = tests.unreadableReason();
+      const value = tests.value();
+
+      return call<ResultDocuments>(
+        "results.read",
+        unreadable !== null
+          ? { testsUnreadable: unreadable }
+          : value === null
+            ? {}
+            : { tests: value },
+      );
+    },
     clearResults: async (plugin) => {
       await call("results.clear", { plugin });
     },

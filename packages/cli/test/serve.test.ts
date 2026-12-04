@@ -1130,7 +1130,7 @@ describe("recognizer serve: tests hash", () => {
 
     expect(typeof notGit.ok).toBe("string");
     expect(failed).not.toHaveProperty("ok");
-    expect(failed.error).toMatch(/^test reports could not be read: /);
+    expect(failed.error).toMatch(/did not answer its tests report$/);
 
     await plain.close();
     await failing.close();

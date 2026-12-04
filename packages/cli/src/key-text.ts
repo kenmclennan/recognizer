@@ -17,7 +17,7 @@ export function setValue(
   key: string,
   raw: string,
 ): EditOutcome {
-  return KeyEdits.of(KEYED, text, published).set(key, raw);
+  return KeyEdits.of(text, published).set(KEYED, key, raw);
 }
 
 export function addValue(
@@ -26,7 +26,7 @@ export function addValue(
   key: string,
   raw: string,
 ): EditOutcome {
-  return KeyEdits.of(KEYED, text, published).add(key, raw);
+  return KeyEdits.of(text, published).add(KEYED, key, raw);
 }
 
 export function unsetValue(
@@ -35,7 +35,7 @@ export function unsetValue(
   key: string,
   raw?: string,
 ): EditOutcome {
-  return KeyEdits.of(KEYED, text, published).unset(key, raw);
+  return KeyEdits.of(text, published).unset(KEYED, key, raw);
 }
 
 export function removeSection(
@@ -43,7 +43,7 @@ export function removeSection(
   published: PublishedKeys,
   section: string,
 ): EditOutcome {
-  return KeyEdits.of(KEYED, text, published).removeSection(section);
+  return KeyEdits.of(text, published).removeSection(KEYED, section);
 }
 
 export function addSection(
@@ -51,11 +51,11 @@ export function addSection(
   published: PublishedKeys,
   section: string,
 ): EditOutcome {
-  return KeyEdits.of(KEYED, text, published).addSection(section);
+  return KeyEdits.of(text, published).addSection(KEYED, section);
 }
 
 export function listKeys(text: string, published: PublishedKeys): Listing {
-  return KeyEdits.of(KEYED, text, published).list();
+  return KeyEdits.of(text, published).list(KEYED);
 }
 
 export function readKey(
@@ -63,5 +63,5 @@ export function readKey(
   published: PublishedKeys,
   key: string,
 ): KeyReadOutcome {
-  return KeyEdits.of(KEYED, text, published).read(key);
+  return KeyEdits.of(text, published).read(KEYED, key);
 }

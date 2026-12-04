@@ -428,7 +428,7 @@ export class Service {
             root: RepositoryRoot.of(repository),
             state: this.repositories.state(repository),
             structure: this.structureOf(repository),
-            tests: optionalText(args, "tests"),
+            tests: this.requestedTests(args),
             policy: readPolicy(this.shared, repository),
             narrowedByPolicy: sensors
               .filter((sensor) => sensor.narrowsByPolicy())
@@ -776,13 +776,25 @@ export class Service {
         .read(RepositoryRoot.of(repository), knownHashes(args, "known")),
       this.digest,
     );
-    const unknown = digest.notMeasuredReason();
+    const unreadable = digest.unreadableReason();
 
-    if (unknown !== null) {
-      throw new Error(unknown);
+    if (unreadable !== null) {
+      throw new Error(unreadable);
     }
 
     return digest.value();
+  }
+
+  private requestedTests(args: Record<string, unknown>): TestsDigest {
+    const unreadable = optionalText(args, "testsUnreadable");
+
+    if (unreadable !== null) {
+      return TestsDigest.unreadable(unreadable);
+    }
+
+    const tests = optionalText(args, "tests");
+
+    return tests === null ? TestsDigest.NONE : TestsDigest.of(tests);
   }
 
   private answer(args: Record<string, unknown>): void {

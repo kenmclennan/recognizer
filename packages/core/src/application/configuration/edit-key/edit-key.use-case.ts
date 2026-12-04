@@ -21,7 +21,7 @@ export class EditKeyUseCase implements EditKey {
     ).published();
     const current =
       subject === "config" ? ports.config.load(root) : ports.policy.load(root);
-    const edits = current.edits(ports.keyedText, published);
+    const edits = current.edits(published);
     const refused = (reason: string): EditKeyOutcome => ({
       status: "refused",
       key,
@@ -40,7 +40,7 @@ export class EditKeyUseCase implements EditKey {
     }
 
     if (verb === "list") {
-      const listing = edits.list();
+      const listing = edits.list(ports.keyedText);
 
       return listing.skipped.length === 0
         ? { status: "ok", lines: listing.lines }
@@ -56,7 +56,7 @@ export class EditKeyUseCase implements EditKey {
     }
 
     if (verb === "get") {
-      const outcome = edits.read(key);
+      const outcome = edits.read(ports.keyedText, key);
 
       if (outcome.status === "refused") {
         return refused(outcome.reason);
@@ -67,7 +67,7 @@ export class EditKeyUseCase implements EditKey {
         : { status: "ok", lines: outcome.lines };
     }
 
-    const outcome = edits.edit(verb, key, value);
+    const outcome = edits.edit(ports.keyedText, verb, key, value);
 
     if (outcome.status === "refused") {
       return refused(outcome.reason);

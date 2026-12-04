@@ -6,6 +6,7 @@ import type {
 } from "../../../domain/analysis/module-standing.value-object.js";
 import type { PolicyRule } from "../../../domain/analysis/policy-rule.value-object.js";
 import type { Overlay } from "../../../domain/analysis/reported-overlay.value-object.js";
+import type { TestsDigest } from "../../../domain/analysis/tests-digest.value-object.js";
 import type { Principle } from "../../../domain/principles.js";
 import type { Repository } from "../../../domain/repository.js";
 import type { SensorRefusal } from "../../../domain/run/run-history.entity.js";
@@ -45,7 +46,7 @@ export interface ResultsRequest {
   root: RepositoryRoot;
   state: RepositoryState;
   structure: Repository;
-  tests: string | null;
+  tests: TestsDigest;
   policy: readonly PolicyRule[] | null;
   narrowedByPolicy: readonly string[];
   published: readonly Principle[];

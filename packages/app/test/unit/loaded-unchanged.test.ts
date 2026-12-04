@@ -1,4 +1,4 @@
-import { Repository, SelectionTally } from "@recognizer/core";
+import { Repository, SelectionTally, TestsDigest } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { loadedUnchanged, sameStructure } from "../../src/loaded-unchanged";
 import type { Loaded } from "../../src/scan-loading";
@@ -62,7 +62,7 @@ describe("loadedUnchanged", () => {
       "overlaysUnreadable",
       { overlaysUnreadable: [{ name: "x", reason: "r" }] },
     ],
-    ["tests", { tests: "x" }],
+    ["tests", { tests: TestsDigest.of("x") }],
   ])("is false when %s differs", (_name, change) => {
     expect(loadedUnchanged(BASE, { ...BASE, ...change })).toBe(false);
   });
@@ -92,13 +92,19 @@ describe("loadedUnchanged overlay reasons", () => {
 describe("loadedUnchanged tests digest", () => {
   it("is false when only the tests digest differs", () => {
     expect(
-      loadedUnchanged({ ...BASE, tests: "t1" }, { ...BASE, tests: "t2" }),
+      loadedUnchanged(
+        { ...BASE, tests: TestsDigest.of("t1") },
+        { ...BASE, tests: TestsDigest.of("t2") },
+      ),
     ).toBe(false);
   });
 
   it("is true when the digests are equal or both absent", () => {
     expect(
-      loadedUnchanged({ ...BASE, tests: "t1" }, { ...BASE, tests: "t1" }),
+      loadedUnchanged(
+        { ...BASE, tests: TestsDigest.of("t1") },
+        { ...BASE, tests: TestsDigest.of("t1") },
+      ),
     ).toBe(true);
     expect(loadedUnchanged({ ...BASE }, { ...BASE })).toBe(true);
   });

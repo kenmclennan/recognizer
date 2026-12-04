@@ -3,6 +3,7 @@ import { parseArgs } from "node:util";
 import {
   CheckPluginUseCase,
   type PluginKind,
+  PluginVerbAnswers,
   RegisterPluginUseCase,
   ScaffoldPluginUseCase,
   UnregisterPluginUseCase,
@@ -60,18 +61,18 @@ async function runCheck(argv: string[], io: Io): Promise<number> {
     throw new InputError([`${command} was not found on PATH`]);
   }
 
-  const report = await new CheckPluginUseCase(pluginPorts(io)).check(
-    path,
-    undefined,
-    {
-      ...(values.repository === undefined
-        ? {}
-        : { repository: resolve(values.repository) }),
-      ...(values.request === undefined
-        ? {}
-        : { request: resolve(values.request) }),
-    },
-  );
+  const ports = pluginPorts(io);
+  const report = await new CheckPluginUseCase(
+    ports,
+    new PluginVerbAnswers(ports.validators),
+  ).check(path, undefined, {
+    ...(values.repository === undefined
+      ? {}
+      : { repository: resolve(values.repository) }),
+    ...(values.request === undefined
+      ? {}
+      : { request: resolve(values.request) }),
+  });
 
   if (values.json === true) {
     io.stdout(

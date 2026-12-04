@@ -49,8 +49,8 @@ export class FakeSensorFindingsFiles implements SensorFindingsFiles {
       builtIn,
       (measured) =>
         measured.tests === undefined
-          ? new Staleness(repository, null)
-          : new Staleness(repository, testsDigest().value()),
+          ? new Staleness(repository, TestsDigest.NONE)
+          : new Staleness(repository, testsDigest()),
       { skip: [], allowed },
     );
     const gathered: GatheredFindings[] = reading.outcomes(

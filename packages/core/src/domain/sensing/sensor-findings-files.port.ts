@@ -16,6 +16,7 @@ export type GatheredFindings =
       reported?: true;
     }
   | { name: string; status: "invalid"; reason: string }
+  | { name: string; status: "not-measured"; reason: string }
   | { name: string; status: "unregistered" };
 
 export interface StoredSensorResults {

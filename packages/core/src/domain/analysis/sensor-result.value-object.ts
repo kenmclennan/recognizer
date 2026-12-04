@@ -5,6 +5,7 @@ import {
   Staleness,
 } from "../sensing/staleness.value-object.js";
 import type { Finding } from "./finding.entity.js";
+import type { TestsDigest } from "./tests-digest.value-object.js";
 
 export interface FindingAcceptance {
   narrow(finding: Finding): Finding | null;
@@ -23,7 +24,7 @@ export class SensorResult {
     return new SensorResult(document);
   }
 
-  freshness(repository: Repository, tests: string | null): DocumentFreshness {
+  freshness(repository: Repository, tests: TestsDigest): DocumentFreshness {
     return new Staleness(repository, tests).of(this.document);
   }
 

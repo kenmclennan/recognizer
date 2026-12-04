@@ -1,4 +1,4 @@
-import { createPlanner } from "@recognizer/core";
+import { createPlanner, TestsDigest } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import type { PlanRequest } from "../../src/scan-freshness";
 import type { PanelInput } from "../../src/scan-panel-model";
@@ -93,7 +93,7 @@ describe("plan service fake", () => {
       ({
         scans: SCAN,
         sensors: [{ name: "crap", status }],
-        tests: "t1",
+        tests: TestsDigest.of("t1"),
         describerRegistered: true,
         lines: { modules: [] },
         descriptions: descriptionsOf([], () => "current"),

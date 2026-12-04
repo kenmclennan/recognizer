@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { type Measured, SensorRowFacts, Staleness } from "../../src/index.js";
+import {
+  type Measured,
+  SensorRowFacts,
+  Staleness,
+  TestsDigest,
+} from "../../src/index.js";
 import { repositoryOf } from "../fakes/repository-of.js";
 
-const STALENESS = new Staleness(repositoryOf({ a: "ha" }, []), null);
+const STALENESS = new Staleness(
+  repositoryOf({ a: "ha" }, []),
+  TestsDigest.NONE,
+);
 const CURRENT: Measured = { inputs: { a: "ha" } };
 const OUTDATED: Measured = { inputs: { a: "old" } };
 

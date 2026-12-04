@@ -32,8 +32,6 @@ packages/core/src/domain/history/scan-baseline.entity.ts: ScanOrigin commit: str
 packages/core/src/domain/plugins/doctor-report.value-object.ts: DoctorFacts repository: string
 packages/core/src/domain/plugins/doctor-report.value-object.ts: DoctorReport repository: string
 packages/core/src/domain/plugins/plugin-check.value-object.ts: PluginCheckOptions repository: string
-packages/core/src/domain/plugins/plugin-verb-answers.value-object.ts: PluginVerbAnswers.runArguments.target commit: string
-packages/core/src/domain/plugins/plugin-verb-answers.value-object.ts: PluginVerbAnswers.runArguments.target repository: string
 packages/core/src/domain/plugins/plugin.entity.ts: Plugin.checkArguments repository: string
 packages/core/src/domain/plugins/plugin.entity.ts: Plugin.runArguments.target commit: string
 packages/core/src/domain/plugins/plugin.entity.ts: Plugin.runArguments.target repository: string

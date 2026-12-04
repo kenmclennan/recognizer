@@ -9,6 +9,7 @@ import {
   type Repository,
   SuiteFold,
   type SuiteRunning,
+  type TestsDigest,
   TickSelection,
 } from "@recognizer/core";
 import type {
@@ -128,8 +129,9 @@ export type PanelInput = {
   estimate?: EstimateAnswer | null;
   estimateFailed?: boolean;
   work?: Record<string, PlannedWork>;
+  workUnavailable?: Record<string, string>;
   plan?: PlanAnswer | null;
-  tests?: string | null;
+  tests?: TestsDigest | null;
 };
 
 export type PlanAnswer = { view: ScanPlanView; settled: boolean };
@@ -505,7 +507,21 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
     })),
     work: input.work ?? {},
   };
-  const answered = input.estimate ?? null;
+  const unavailable = input.workUnavailable ?? {};
+  const estimated = input.estimate ?? null;
+  const answered =
+    estimated === null
+      ? null
+      : {
+          ...estimated,
+          parts: estimated.parts.map((part) => {
+            const reason = unavailable[part.key];
+
+            return reason === undefined
+              ? part
+              : { ...part, ms: null, basis: `estimate unavailable: ${reason}` };
+          }),
+        };
   const planned: PlannedRun = {
     ...unplanned,
     plannedMs: plannedMsOf(answered?.parts ?? []),
@@ -557,8 +573,11 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
           : stoppedNote(row.key, input);
       const why = row.key === DESCRIBE_KEY ? null : whyFor(row.key, input);
       const failedReason = input.sensors.find((one) => one.name === row.key);
+      const notMeasured =
+        row.state.kind === "not-measured" ? row.state.reason : null;
       const titled = [
         full.text,
+        ...(notMeasured === null ? [] : [notMeasured]),
         ...(failedReason?.status === "failed" &&
         failedReason.reason !== undefined
           ? [failedReason.reason]
@@ -584,6 +603,7 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
         sensor !== undefined &&
         row.state.kind !== "checking" &&
         row.state.kind !== "failed" &&
+        row.state.kind !== "not-measured" &&
         sensorSettingsError === null
       ) {
         const ticked = TickSelection.of(input.ticks).tickedSuites(
@@ -679,6 +699,7 @@ export function scanPanel(given: PanelInput): ScanPanelModel {
             ? { icon: "circle-dashed", text: run.partial.text }
             : current,
         stateTitle: titled,
+        ...(notMeasured === null ? {} : { reason: notMeasured }),
         fold: null,
       };
     });

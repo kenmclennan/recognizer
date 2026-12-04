@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { SensorCoverage, Staleness } from "../../src/index.js";
+import { SensorCoverage, Staleness, TestsDigest } from "../../src/index.js";
 import { repositoryFromFacts, repositoryOf } from "../fakes/repository-of.js";
 
 const scanOf = repositoryOf;
@@ -11,7 +11,7 @@ const SCAN = scanOf({ "a.py": "ha", "b.py": "hb", "c.py": "hc" }, [
   "c.py",
 ]);
 const MODULES = ["a.py", "b.py", "c.py"];
-const FRESH = new Staleness(SCAN, "t1");
+const FRESH = new Staleness(SCAN, TestsDigest.of("t1"));
 const COVERAGE = new SensorCoverage(SCAN, MODULES);
 
 describe("SensorCoverage.gap", () => {
@@ -63,7 +63,9 @@ describe("SensorCoverage.gap", () => {
     const coverage = new SensorCoverage(scan, ["a.py", "b.py"]);
     const measured = { inputs: { "a.py": "ha" }, tests: "t1" };
 
-    expect(coverage.gap(measured, new Staleness(scan, "t1"), true)).toEqual([]);
+    expect(
+      coverage.gap(measured, new Staleness(scan, TestsDigest.of("t1")), true),
+    ).toEqual([]);
   });
 
   it("splits the mixed case into out of date and missing", () => {
@@ -100,7 +102,7 @@ describe("SensorCoverage.gap", () => {
 describe("SensorCoverage.gap with an excluded file in inputs", () => {
   const scan = scanOf({ "a.py": "ha" }, ["a.py"]);
   const one = new SensorCoverage(scan, ["a.py"]);
-  const staleness = new Staleness(scan, "t1");
+  const staleness = new Staleness(scan, TestsDigest.of("t1"));
 
   it("is neither missing nor out of date while its hash is current", () => {
     const measured = { inputs: { "a.py": "ha" }, tests: "t1" };
@@ -145,7 +147,11 @@ describe("SensorCoverage.gap on committed content", () => {
     );
 
     expect(
-      coverage.gap({ inputs, tests: "t" }, new Staleness(scan, "t"), true),
+      coverage.gap(
+        { inputs, tests: "t" },
+        new Staleness(scan, TestsDigest.of("t")),
+        true,
+      ),
     ).toEqual([]);
   });
 });

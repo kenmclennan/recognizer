@@ -533,7 +533,7 @@ describe("withSensors tests hash", () => {
       const sha = (text: string) =>
         createHash("sha256").update(text).digest("hex");
 
-      expect((await awaitLoaded(root)).tests).toBe(
+      expect((await awaitLoaded(root)).tests?.value()).toBe(
         sha(`api/tests/a.test.ts\t${sha(bytes)}\n`),
       );
     },

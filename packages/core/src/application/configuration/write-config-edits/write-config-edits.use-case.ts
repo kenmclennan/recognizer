@@ -72,8 +72,9 @@ export class WriteConfigEditsUseCase implements WriteConfigEdits {
       let file = current;
 
       for (const edit of edits) {
-        const keyEdits = file.edits(ports.keyedText, published);
+        const keyEdits = file.edits(published);
         const outcome = keyEdits.edit(
+          ports.keyedText,
           edit.op === "add-section" ? "add-section" : edit.op,
           edit.key,
           edit.value ?? undefined,

@@ -11,8 +11,8 @@ export class KeyedFile {
     readonly hash: string | null,
   ) {}
 
-  edits(keyed: KeyedText, published: PublishedKeys): KeyEdits {
-    return KeyEdits.of(keyed, this.text, published);
+  edits(published: PublishedKeys): KeyEdits {
+    return KeyEdits.of(this.text, published);
   }
 
   plain(keyed: KeyedText): { value: unknown } | { invalid: string } {

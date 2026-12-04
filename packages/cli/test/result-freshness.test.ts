@@ -5,6 +5,7 @@ import {
   Repository,
   type SensorFindings,
   SensorResult,
+  TestsDigest,
 } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { MeasureKey, Staleness } from "../src/index.js";
@@ -29,7 +30,7 @@ const SCAN = scanOf({ "a.py": H1, "b.py": H2 });
 
 describe("the worked example", () => {
   it("counts 1 of 2 when b.py was edited", () => {
-    const freshness = new Staleness(SCAN, T);
+    const freshness = new Staleness(SCAN, TestsDigest.of(T));
     const measured = { inputs: { "a.py": H1, "b.py": H0 }, tests: T };
 
     expect(freshness.current(measured, "a.py")).toBe(true);
@@ -41,13 +42,15 @@ describe("the worked example", () => {
   it("counts 0 of 2 when every hash matches", () => {
     const measured = { inputs: { "a.py": H1, "b.py": H2 }, tests: T };
 
-    expect(new Staleness(SCAN, T).outOfDate(measured)).toEqual([]);
+    expect(new Staleness(SCAN, TestsDigest.of(T)).outOfDate(measured)).toEqual(
+      [],
+    );
   });
 
   it("counts 2 of 2 when both files were edited", () => {
     const measured = { inputs: { "a.py": H0, "b.py": H0 }, tests: T };
 
-    expect(new Staleness(SCAN, T).outOfDate(measured)).toEqual([
+    expect(new Staleness(SCAN, TestsDigest.of(T)).outOfDate(measured)).toEqual([
       "a.py",
       "b.py",
     ]);
@@ -56,16 +59,15 @@ describe("the worked example", () => {
   it("counts 2 of 2 after a test edit though both file hashes match", () => {
     const measured = { inputs: { "a.py": H1, "b.py": H2 }, tests: T };
 
-    expect(new Staleness(SCAN, T2).outOfDate(measured)).toEqual([
-      "a.py",
-      "b.py",
-    ]);
+    expect(new Staleness(SCAN, TestsDigest.of(T2)).outOfDate(measured)).toEqual(
+      ["a.py", "b.py"],
+    );
   });
 });
 
 describe("Staleness", () => {
   it("treats a file with no inputs as out of date everywhere", () => {
-    const freshness = new Staleness(SCAN, T);
+    const freshness = new Staleness(SCAN, TestsDigest.of(T));
 
     expect(freshness.current({}, "a.py")).toBe(false);
     expect(freshness.valid({})).toBe(false);
@@ -75,31 +77,42 @@ describe("Staleness", () => {
   it("is out of date when tests are recorded and the current hash is unknown", () => {
     const measured = { inputs: { "a.py": H1 }, tests: T };
 
-    expect(new Staleness(SCAN, null).current(measured, "a.py")).toBe(false);
+    expect(
+      new Staleness(SCAN, TestsDigest.NONE).current(measured, "a.py"),
+    ).toBe(false);
   });
 
   it("is current when no tests are recorded whatever the current hash", () => {
     expect(
-      new Staleness(SCAN, null).current({ inputs: { "a.py": H1 } }, "a.py"),
+      new Staleness(SCAN, TestsDigest.NONE).current(
+        { inputs: { "a.py": H1 } },
+        "a.py",
+      ),
     ).toBe(true);
   });
 
   it("counts a module no scan lists in neither side", () => {
     const measured = { inputs: { "a.py": H1, "gone.py": H1 } };
 
-    expect(new Staleness(SCAN, null).outOfDate(measured)).toEqual([]);
-    expect(new Staleness(SCAN, null).recorded(measured)).toEqual(["a.py"]);
+    expect(new Staleness(SCAN, TestsDigest.NONE).outOfDate(measured)).toEqual(
+      [],
+    );
+    expect(new Staleness(SCAN, TestsDigest.NONE).recorded(measured)).toEqual([
+      "a.py",
+    ]);
   });
 
   it("has no current hash for a module without a file hash", () => {
     const scan = scanOf({ "a.py": H1 });
     const measured = { inputs: { "x.py": H1 } };
 
-    expect(new Staleness(scan, null).current(measured, "x.py")).toBe(false);
+    expect(
+      new Staleness(scan, TestsDigest.NONE).current(measured, "x.py"),
+    ).toBe(false);
   });
 
   it("enables a group one short of all out of date and not at all", () => {
-    const freshness = new Staleness(SCAN, null);
+    const freshness = new Staleness(SCAN, TestsDigest.NONE);
     const some = { inputs: { "a.py": H1, "b.py": H0 } };
     const all = { inputs: { "a.py": H0, "b.py": H0 } };
 
@@ -112,7 +125,7 @@ describe("Staleness", () => {
   it("finds a module's hash in any loaded scan", () => {
     const freshness = new Staleness(
       Repository.join([scanOf({ "a.py": H1 }), scanOf({ "c.ts": H2 })]),
-      null,
+      TestsDigest.NONE,
     );
 
     expect(freshness.current({ inputs: { "c.ts": H2 } }, "c.ts")).toBe(true);
@@ -132,7 +145,7 @@ describe("the committed sample scan", () => {
       "fixtures/mutation/sample/scan.python.json",
     );
     const scan = repositoryFrom(JSON.parse(readFileSync(path, "utf8")));
-    const freshness = new Staleness(scan, null);
+    const freshness = new Staleness(scan, TestsDigest.NONE);
 
     expect(
       freshness.current({ inputs: { "app/rules.py": H0 } }, "app/rules.py"),
@@ -178,7 +191,7 @@ describe("SensorResult.split", () => {
   it("splits current from hidden by the modules each finding names", () => {
     const split = SensorResult.of(
       documentOf({ inputs: { "a.py": H1, "b.py": H0 }, tests: T }),
-    ).split(new Staleness(SCAN, T));
+    ).split(new Staleness(SCAN, TestsDigest.of(T)));
 
     expect(ids(split.shown)).toEqual(["a", "none"]);
     expect(ids(split.hidden)).toEqual(["b", "ab"]);
@@ -187,14 +200,16 @@ describe("SensorResult.split", () => {
   it("hides every finding when the tests hash differs", () => {
     const split = SensorResult.of(
       documentOf({ inputs: { "a.py": H1, "b.py": H0 }, tests: T }),
-    ).split(new Staleness(SCAN, T2));
+    ).split(new Staleness(SCAN, TestsDigest.of(T2)));
 
     expect(split.shown).toEqual([]);
     expect(split.hidden).toHaveLength(4);
   });
 
   it("hides every finding when the document has no inputs", () => {
-    const split = SensorResult.of(documentOf({})).split(new Staleness(SCAN, T));
+    const split = SensorResult.of(documentOf({})).split(
+      new Staleness(SCAN, TestsDigest.of(T)),
+    );
 
     expect(split.shown).toEqual([]);
     expect(split.hidden).toHaveLength(4);
@@ -203,7 +218,7 @@ describe("SensorResult.split", () => {
   it("hides nothing when every input matches", () => {
     const split = SensorResult.of(
       documentOf({ inputs: { "a.py": H1, "b.py": H2 }, tests: T }),
-    ).split(new Staleness(SCAN, T));
+    ).split(new Staleness(SCAN, TestsDigest.of(T)));
 
     expect(split.hidden).toEqual([]);
     expect(split.shown).toHaveLength(4);

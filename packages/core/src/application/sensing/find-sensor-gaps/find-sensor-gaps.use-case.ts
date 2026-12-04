@@ -1,5 +1,5 @@
 import type { FindingsRepository } from "../../../domain/analysis/findings.repository.js";
-import type { TestsDigest } from "../../../domain/analysis/tests-digest.value-object.js";
+import { TestsDigest } from "../../../domain/analysis/tests-digest.value-object.js";
 import type { SensorRow } from "../../../domain/run/scan-plan.value-object.js";
 import type { StructureRepository } from "../../../domain/scanning/structure.repository.js";
 import { SensorCoverage } from "../../../domain/sensing/sensor-coverage.value-object.js";
@@ -32,8 +32,8 @@ export class FindSensorGapsUseCase implements FindSensorGaps {
         found: this.ports.findings.measuredOf(root, PluginName.of(row.name)),
       }));
     const digest = measured.some(({ found }) => found?.tests !== undefined)
-      ? this.ports.tests.current(root.value).value()
-      : null;
+      ? this.ports.tests.current(root.value)
+      : TestsDigest.NONE;
     const staleness = new Staleness(repository, digest, edited);
     const coverage = new SensorCoverage(repository, modules, added);
     const gaps: Record<string, string[]> = {};

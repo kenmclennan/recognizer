@@ -12,7 +12,7 @@ export type ResultState =
   | { kind: "out-of-date"; modules: readonly string[] }
   | { kind: "never-run" }
   | { kind: "checking" }
-  | { kind: "not-measured" }
+  | { kind: "not-measured"; reason: string }
   | { kind: "failed"; at: number | null }
   | { kind: "running"; done: number | null; total: number | null };
 
@@ -47,7 +47,9 @@ export type ResultInput = {
     progress?: { done: number; total: number };
   } | null;
   readonly extracting?: boolean;
-  readonly freshness?: unknown;
+  readonly freshness?: Readonly<
+    Record<string, { readonly notMeasured?: string | null }>
+  >;
   readonly plan?: {
     view: {
       gaps: Readonly<Record<string, readonly string[]>>;
@@ -177,6 +179,12 @@ export class ResultStates {
 
     if (input.finishedInRun?.includes(name) === true) {
       return { kind: "current", at: this.currentAt(name) };
+    }
+
+    const unknown = input.freshness?.[name]?.notMeasured ?? null;
+
+    if (unknown !== null) {
+      return { kind: "not-measured", reason: unknown };
     }
 
     const status = input.sensors.find((entry) => entry.name === name);

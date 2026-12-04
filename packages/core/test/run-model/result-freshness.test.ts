@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { HeldResults, ResultSet, Staleness } from "../../src/index.js";
+import {
+  HeldResults,
+  ResultSet,
+  Staleness,
+  TestsDigest,
+} from "../../src/index.js";
 import { reportedResult, structureOf } from "./support.js";
 
 const AT = { commit: "c0ffee", modified: false };
@@ -17,16 +22,16 @@ describe("result freshness", () => {
     expect(
       new HeldResults(entriesFor({ "a.py": "h1", "b.py": "h2" })).freshness(
         structure,
-        null,
+        TestsDigest.NONE,
       ),
     ).toEqual({ state: "current", outOfDate: [] });
     expect(
       new HeldResults(entriesFor({ "a.py": "h1", "b.py": "old" })).freshness(
         structure,
-        null,
+        TestsDigest.NONE,
       ),
     ).toEqual({ state: "stale", outOfDate: ["b.py"] });
-    expect(new HeldResults([]).freshness(structure, null)).toEqual({
+    expect(new HeldResults([]).freshness(structure, TestsDigest.NONE)).toEqual({
       state: "never-run",
       outOfDate: [],
     });
@@ -37,10 +42,10 @@ describe("result freshness", () => {
     expect(
       new HeldResults(entriesFor({ "a.py": "h1", "b.py": "h2" })).freshness(
         null,
-        null,
+        TestsDigest.NONE,
       ),
     ).toEqual({ state: "stale", outOfDate: ["a.py", "b.py"] });
-    expect(new HeldResults([]).freshness(null, null)).toEqual({
+    expect(new HeldResults([]).freshness(null, TestsDigest.NONE)).toEqual({
       state: "never-run",
       outOfDate: [],
     });
@@ -56,7 +61,9 @@ describe("result freshness", () => {
       )
       .of("tally");
 
-    expect(new HeldResults(entries).freshness(structure, "t1")).toEqual({
+    expect(
+      new HeldResults(entries).freshness(structure, TestsDigest.of("t1")),
+    ).toEqual({
       state: "current",
       outOfDate: [],
     });
@@ -75,9 +82,33 @@ describe("result freshness", () => {
       )
       .of("tally");
 
-    expect(new HeldResults(entries).freshness(structure, "t2")).toEqual({
+    expect(
+      new HeldResults(entries).freshness(structure, TestsDigest.of("t2")),
+    ).toEqual({
       state: "stale",
       outOfDate: ["a.py", "b.py"],
+    });
+  });
+
+  it("a_result_recording_a_tests_digest_is_not_measured_with_the_reason_when_test_reports_cannot_be_read", () => {
+    const structure = structureOf({ "a.py": "h1" });
+    const entries = ResultSet.empty()
+      .reported(
+        "tally",
+        AT,
+        reportedResult({ inputs: { "a.py": "h1" }, testsDigest: "t1" }),
+      )
+      .of("tally");
+
+    expect(
+      new HeldResults(entries).freshness(
+        structure,
+        TestsDigest.unreadable("no report"),
+      ),
+    ).toEqual({
+      state: "not-measured",
+      outOfDate: [],
+      reason: "test reports could not be read: no report",
     });
   });
 
@@ -85,7 +116,9 @@ describe("result freshness", () => {
     const structure = structureOf({ "a.py": "h1", "c.py": "h3" });
     const entries = entriesFor({ "a.py": "h1" });
 
-    expect(new HeldResults(entries).freshness(structure, "t1")).toEqual({
+    expect(
+      new HeldResults(entries).freshness(structure, TestsDigest.of("t1")),
+    ).toEqual({
       state: "current",
       outOfDate: [],
     });
@@ -96,10 +129,14 @@ describe("result freshness", () => {
     const entries = entriesFor({ "a.py": "h1" });
 
     expect(
-      new HeldResults(entries).freshness(structure, "t1", ["a.py"]),
+      new HeldResults(entries).freshness(structure, TestsDigest.of("t1"), [
+        "a.py",
+      ]),
     ).toEqual({ state: "stale", outOfDate: ["a.py"] });
     expect(
-      new HeldResults(entries).freshness(structure, "t1", ["c.py"]),
+      new HeldResults(entries).freshness(structure, TestsDigest.of("t1"), [
+        "c.py",
+      ]),
     ).toEqual({ state: "current", outOfDate: [] });
   });
 });

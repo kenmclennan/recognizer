@@ -16,6 +16,7 @@ import {
   PlanWorkUseCase,
   type PluginCheckReport,
   type PluginKind,
+  PluginVerbAnswers,
   type ProgramRun,
   Registration,
   RegistrationFileName,
@@ -211,11 +212,12 @@ When("the doctor runs", function (this: ScanWorld) {
 When(
   "the plugin check runs on {string}",
   async function (this: ScanWorld, program: string) {
-    state(this).check = await new CheckPluginUseCase(ports(this)).check(
-      `/bin/${program}`,
-      undefined,
-      {},
-    );
+    const plugins = ports(this);
+
+    state(this).check = await new CheckPluginUseCase(
+      plugins,
+      new PluginVerbAnswers(plugins.validators),
+    ).check(`/bin/${program}`, undefined, {});
   },
 );
 

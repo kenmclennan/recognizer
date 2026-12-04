@@ -99,7 +99,7 @@ describe("the planned work cache", () => {
     expect(cache.answers([SCOPE])).toEqual({});
   });
 
-  it("treats a port failure as no answer", async () => {
+  it("answers a port failure as an unavailable estimate with its reason, never as no work", async () => {
     const fake = recordingPort();
     const cache = createPlannedWork(
       {
@@ -114,6 +114,7 @@ describe("the planned work cache", () => {
     await tick();
 
     expect(cache.answers([SCOPE])).toEqual({});
+    expect(cache.unavailable([SCOPE])).toEqual({ [SCOPE.sensor]: "down" });
     expect(fake.workRequests).toEqual([]);
   });
 });

@@ -458,7 +458,7 @@ export * from "./domain/plugins/plugin-programs.port.js";
 export * from "./domain/plugins/plugin-protocol.value-object.js";
 export * from "./domain/plugins/plugin-registrations.port.js";
 export * from "./domain/plugins/plugin-templates.port.js";
-export * from "./domain/plugins/plugin-verb-answers.value-object.js";
+export * from "./domain/plugins/plugin-verb-answers.domain-service.js";
 export * from "./domain/plugins/policy-diagnosis.value-object.js";
 export * from "./domain/plugins/policy-problems.value-object.js";
 export * from "./domain/plugins/problem-title.value-object.js";

@@ -206,7 +206,6 @@ packages/core/src/domain/plugins/plugin-manifest.value-object.ts: Manifest.princ
 packages/core/src/domain/plugins/plugin-manifest.value-object.ts: Manifest.settings is a readonly field holding a mutable Array
 packages/core/src/domain/plugins/plugin-manifest.value-object.ts: Manifest.units is a readonly field holding a mutable Array
 packages/core/src/domain/plugins/plugin-registrations.port.ts: UnregisterOutcome.kinds is a readonly field holding a mutable Array
-packages/core/src/domain/plugins/plugin-verb-answers.value-object.ts: VerbArguments.args is a readonly field holding a mutable Array
 packages/core/src/domain/plugins/plugin.entity.ts: ChoicesBy.choices is a readonly field holding a mutable Record
 packages/core/src/domain/plugins/registration.value-object.ts: RegisteredPlugin.command is a readonly field holding a mutable Array
 packages/core/src/domain/plugins/registration.value-object.ts: RegisteredPlugin.manifest is a readonly field holding a mutable Array

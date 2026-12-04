@@ -15,6 +15,7 @@ import {
   SensorResult,
   Staleness,
   SuiteStandings,
+  TestsDigest,
 } from "../../src/index.js";
 import { breaching } from "../analysis/analysis-world.js";
 import { FakeBaselineRepository } from "../fakes/fake-baseline-repository.js";
@@ -78,7 +79,7 @@ function request(over: Partial<ResultsRequest> = {}): ResultsRequest {
     root: RepositoryRoot.of(ROOT),
     state: stateOf(),
     structure: STRUCTURE,
-    tests: null,
+    tests: TestsDigest.NONE,
     policy: null,
     narrowedByPolicy: [],
     published: [],
@@ -151,7 +152,7 @@ describe("readResultsAnswer", () => {
     const held = new ReadResultsAnswerUseCase(ports).answer(request()).plugins
       .lint;
     const split = SensorResult.of(document).split(
-      new Staleness(STRUCTURE, null),
+      new Staleness(STRUCTURE, TestsDigest.NONE),
     );
 
     expect(split.shown.length).toBeGreaterThan(0);
@@ -159,7 +160,7 @@ describe("readResultsAnswer", () => {
     expect(Object.hasOwn(held?.findings ?? {}, "findings")).toBe(false);
     expect(Object.hasOwn(held?.findings ?? {}, "suites")).toBe(false);
     expect(held?.freshness).toEqual(
-      new Staleness(STRUCTURE, null).of({
+      new Staleness(STRUCTURE, TestsDigest.NONE).of({
         inputs: new MeasuredFiles(STRUCTURE, null).inputs(),
       }),
     );
@@ -167,7 +168,7 @@ describe("readResultsAnswer", () => {
     expect(held?.hidden).toEqual(split.hidden);
     expect(held?.visible).toEqual(
       SensorResult.of(document).visible(
-        new Staleness(STRUCTURE, null),
+        new Staleness(STRUCTURE, TestsDigest.NONE),
         Baseline.absent(BASELINE).acceptance(),
       ),
     );

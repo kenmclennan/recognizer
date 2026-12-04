@@ -1,3 +1,4 @@
+import { TestsDigest } from "@recognizer/core";
 import {
   MeasureKey,
   type Overlay,
@@ -129,7 +130,7 @@ const panel = (sensors: PanelInput["sensors"]) =>
     installed: installedList,
     scans: repositoryFrom([fileScan]),
     freshness: factsFor(repositoryFrom([fileScan]), sensors, TESTS),
-    tests: TESTS,
+    tests: TestsDigest.of(TESTS),
   });
 
 type Declared = {
@@ -949,7 +950,10 @@ describe("freshnessNote against the Scan panel model", () => {
   });
 
   describe("applyFreshness", () => {
-    const FILE_FRESH = new Staleness(repositoryFrom([fileScan]), TESTS);
+    const FILE_FRESH = new Staleness(
+      repositoryFrom([fileScan]),
+      TestsDigest.of(TESTS),
+    );
     const values = { coverage: { "a.py::f": 1, "b.py::f": 2 } };
     const file = (name: string, inputs: Record<string, string>) => ({
       name,

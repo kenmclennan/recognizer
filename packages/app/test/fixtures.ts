@@ -300,10 +300,11 @@ export function withPlan(
   ),
   stored: Parameters<typeof planFactsOf>[2] = {},
 ): PanelInput {
+  const recorded = input.sensors.find(
+    ({ measured }) => measured?.tests !== undefined,
+  )?.measured?.tests;
   const tests =
-    input.tests ??
-    input.sensors.find(({ measured }) => measured?.tests !== undefined)
-      ?.measured?.tests;
+    input.tests ?? (recorded === undefined ? null : TestsDigest.of(recorded));
   const known = new Set(
     (input.scans ?? Repository.empty).files.map(({ path }) => path),
   );
