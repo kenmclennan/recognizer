@@ -20,7 +20,7 @@ export class TestReportsAdapter implements TestReports {
   ) {}
 
   installedReads(): InstalledScannerReads {
-    return new InstalledScannerManifests(this.io).reads();
+    return new InstalledScannerManifests(this.io).installedReads();
   }
 
   pluginFacts(): PluginFacts {

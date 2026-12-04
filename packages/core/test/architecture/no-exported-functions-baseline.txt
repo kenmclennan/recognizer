@@ -473,7 +473,6 @@ packages/cli/src/adapters/filesystem/view-translator.ts: readViewText
 packages/cli/src/adapters/filesystem/view-translator.ts: serialiseView
 packages/cli/src/adapters/filesystem/view-translator.ts: validateView
 packages/cli/src/adapters/plugins/config-schema-adapter.ts: schemaMessages
-packages/cli/src/adapters/plugins/installed-scanners.ts: installedScanners
 packages/cli/src/adapters/plugins/process-starts-adapter.ts: epochOfLstart
 packages/cli/src/adapters/plugins/sink-io.ts: sinkIo
 packages/cli/src/adapters/system/assistant-adapter.ts: allowRules

@@ -20,7 +20,6 @@ import {
 } from "@recognizer/core";
 import { RunLogAdapter } from "./adapters/filesystem/run-log-adapter.js";
 import { ScanDocumentsAdapter } from "./adapters/filesystem/scan-documents-adapter.js";
-import { installedScanners } from "./adapters/plugins/installed-scanners.js";
 import { type Io, onStop } from "./cli.js";
 import { CompositionRoot } from "./composition-root.js";
 import {
@@ -99,7 +98,9 @@ function scansFor(io: Io, root: string, file: string | undefined): Repository {
     return readScan(io, file);
   }
 
-  const rules = languageRulesOf(installedScanners(io).plugins);
+  const rules = languageRulesOf(
+    new CompositionRoot().discoverScanners(io).discover().scanners,
+  );
 
   const parts: Repository[] = [];
 
