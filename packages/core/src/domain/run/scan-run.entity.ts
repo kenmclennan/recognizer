@@ -19,7 +19,7 @@ export type ScanRunPhase =
   | "stopped";
 
 export interface ScanRunRecord {
-  readonly version: 5;
+  readonly version: 6;
   readonly run_id: string;
   readonly pid: number;
   readonly pgid: number | null;
@@ -36,6 +36,7 @@ export interface ScanRunRecord {
   readonly failure: RunFailure | null;
   readonly commit: string | null;
   readonly ran: readonly PhaseName[] | null;
+  readonly languages: readonly string[] | null;
 }
 
 export const GENERIC_REASON = "the scan ended on an error";
@@ -56,7 +57,7 @@ export interface ScanRunFacts {
 }
 
 export class ScanRun {
-  static readonly VERSION = 5;
+  static readonly VERSION = 6;
   static readonly ACTIVE_POLL_MS = 250;
   static readonly IDLE_POLL_MS = 1000;
 
@@ -85,6 +86,7 @@ export class ScanRun {
       failure: null,
       commit: null,
       ran: null,
+      languages: null,
     });
   }
 
@@ -127,6 +129,14 @@ export class ScanRun {
 
   running(): ScanRun {
     return this.changed({ phase: "running" });
+  }
+
+  detected(languages: readonly string[]): ScanRun {
+    return this.changed({ languages: [...languages] });
+  }
+
+  detectedLanguages(): readonly string[] | null {
+    return this.record.languages;
   }
 
   refused(

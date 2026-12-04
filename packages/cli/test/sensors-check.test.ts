@@ -1,13 +1,22 @@
 import {
   CHECK_TIMEOUT_MS,
   RepositoryRoot,
+  ScanRun,
   SensorCommand,
 } from "@recognizer/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { run } from "../src/cli.js";
 import { exampleManifest } from "./installed-read.js";
 import { registeredPlugins } from "./registered-plugins.js";
-import { BIN, fakeIo, OFFICIAL_ON_PATH, ROOT } from "./scan-helpers.js";
+import {
+  BIN,
+  fakeIo,
+  OFFICIAL_ON_PATH,
+  PYTHON,
+  ROOT,
+  scanJson,
+} from "./scan-helpers.js";
+import { markerPath } from "./support/scan-run-files.js";
 
 const CONFIG = `${ROOT}/.recognizer/config.yaml`;
 
@@ -545,5 +554,65 @@ describe("a custom-command sensor", () => {
     expect(run(["help", "sensors", "mine"], fake.io)).toBe(0);
     expect(fake.out()).toBe("custom guide\n");
     expect(fake.calls.at(-1)?.args).toEqual(["tools/sense.py", "guide"]);
+  });
+});
+
+describe("recognizer sensors check: the languages a check is told", () => {
+  const finishedScan = (languages: string[]) =>
+    JSON.stringify(
+      ScanRun.open({
+        runId: "11111111-2222-3333-4444-555555555555",
+        pid: 4242,
+        pgid: 4242,
+        startedAt: "2026-12-03T09:00:00.000Z",
+        startedBy: "cli",
+        repository: ROOT,
+        sensors: [],
+        describe: false,
+        suites: {},
+      })
+        .detected(languages)
+        .ended(
+          0,
+          null,
+          { commit: "abc1234", ran: ["extract"] },
+          "2026-12-03T09:01:00.000Z",
+        ).record,
+    );
+
+  const repository = (files: Record<string, string>) =>
+    fakeIo({
+      files: { [CONFIG]: REGISTERED, [`${ROOT}/a.py`]: "", ...files },
+      scanners: { [PYTHON]: { output: scanJson(1, 0) } },
+      sensorManifests: true,
+      onPath: OFFICIAL_ON_PATH,
+      sensorsPreflight: { run: gapsBy({}) },
+    });
+
+  const scannerCalls = (fake: ReturnType<typeof fakeIo>) =>
+    fake.calls.filter((call) => call.command.startsWith("recognizer-scan-"));
+
+  it("tells each check the languages the last scan recorded, without asking any scanner", () => {
+    const fake = repository({
+      [markerPath(ROOT)]: finishedScan(["rust", "python"]),
+    });
+
+    expect(check(fake)).toBe(0);
+    expect(checks(fake).map((call) => call.env)).toEqual([
+      { RECOGNIZER_LANGUAGES: "python,rust", RECOGNIZER_SCANNERS: "" },
+      { RECOGNIZER_LANGUAGES: "python,rust", RECOGNIZER_SCANNERS: "" },
+    ]);
+    expect(scannerCalls(fake)).toEqual([]);
+  });
+
+  it("detects the languages when no scan has recorded any, and names the scanner the config chooses", () => {
+    const fake = repository({
+      [CONFIG]: `scanners:\n  python: python\n${REGISTERED}`,
+    });
+
+    expect(check(fake, "crap")).toBe(0);
+    expect(checks(fake).map((call) => call.env)).toEqual([
+      { RECOGNIZER_LANGUAGES: "python", RECOGNIZER_SCANNERS: "python=python" },
+    ]);
   });
 });

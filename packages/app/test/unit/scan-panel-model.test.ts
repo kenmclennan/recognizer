@@ -2037,7 +2037,7 @@ const GAP_RUST: PreflightGap = {
 
 function record(over: Partial<ScanRunRecord> = {}): ScanRunRecord {
   return {
-    version: 5,
+    version: 6,
     suites: {},
     run_id: "run-1",
     pid: 4242,
@@ -2054,6 +2054,7 @@ function record(over: Partial<ScanRunRecord> = {}): ScanRunRecord {
     failure: null,
     commit: null,
     ran: null,
+    languages: null,
     ...over,
   };
 }

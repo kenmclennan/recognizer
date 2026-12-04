@@ -3,7 +3,6 @@ import {
   type DocumentFreshness,
   type Finding,
   FolderStandings,
-  Freshness,
   type HealthDisc,
   MeasuredFiles,
   type ModuleStanding,
@@ -13,6 +12,7 @@ import {
   type Repository,
   type SensorFindings,
   SensorResult,
+  Staleness,
 } from "@recognizer/core";
 
 type Measuring = {
@@ -29,7 +29,7 @@ export function factsFor(
 
   for (const { name, measured } of entries) {
     if (measured !== undefined) {
-      facts[name] = new Freshness(repository, tests).of(measured);
+      facts[name] = new Staleness(repository, tests).of(measured);
     }
   }
 
@@ -46,7 +46,7 @@ export function visibleFor(
 
   for (const document of documents) {
     visible[document.sensor.name] = SensorResult.of(document).visible(
-      new Freshness(repository, tests),
+      new Staleness(repository, tests),
       Baseline.accepting(accepted),
     );
   }
@@ -70,7 +70,7 @@ export function splitFor(
     const name = document.sensor.name;
 
     split[name] = {
-      ...SensorResult.of(document).split(new Freshness(repository, tests)),
+      ...SensorResult.of(document).split(new Staleness(repository, tests)),
       visible: visible[name] ?? [],
     };
   }
@@ -135,7 +135,7 @@ export function measuredFor(
     const name = document.sensor.name;
 
     measured[name] = new MeasuredFiles(repository, policy).of(
-      new Freshness(repository, tests).of(
+      new Staleness(repository, tests).of(
         measuredOfDocument(document).measured ?? {},
       ),
       name === "structure",

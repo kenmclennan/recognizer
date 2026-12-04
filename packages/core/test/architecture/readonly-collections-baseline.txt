@@ -7,8 +7,6 @@ packages/core/src/domain/analysis/findings.repository.ts: ReportedFindings.input
 packages/core/src/domain/analysis/findings.repository.ts: StructureOverlayInput.complexity is a readonly field holding a mutable Record
 packages/core/src/domain/analysis/findings.repository.ts: StructureOverlayInput.duplication is a readonly field holding a mutable Array
 packages/core/src/domain/analysis/findings.repository.ts: StructureOverlayInput.functionLength is a readonly field holding a mutable Record
-packages/core/src/domain/analysis/freshness.value-object.ts: DocumentFreshness.current is a readonly field holding a mutable Array
-packages/core/src/domain/analysis/freshness.value-object.ts: DocumentFreshness.recorded is a readonly field holding a mutable Array
 packages/core/src/domain/analysis/module-standing.value-object.ts: HealthDiscs.RANK is a readonly field holding a mutable Record
 packages/core/src/domain/analysis/policy-check.value-object.ts: KeptGraph.declarations is a readonly field holding a mutable Array
 packages/core/src/domain/analysis/policy-check.value-object.ts: KeptGraph.edges is a readonly field holding a mutable Array

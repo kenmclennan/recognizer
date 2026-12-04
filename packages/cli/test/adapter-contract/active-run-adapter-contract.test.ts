@@ -46,7 +46,7 @@ function marker(
   writeFileSync(
     path,
     JSON.stringify({
-      version: 5,
+      version: 6,
       run_id: RUN_ID,
       pid: process.pid,
       pgid: process.pid,
@@ -63,6 +63,7 @@ function marker(
       failure: null,
       commit: null,
       ran: null,
+      languages: null,
       ...changes,
     }),
   );

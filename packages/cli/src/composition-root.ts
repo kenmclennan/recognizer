@@ -1,4 +1,7 @@
 import {
+  type ChooseCheckLanguages,
+  type ChooseCheckLanguagesPorts,
+  ChooseCheckLanguagesUseCase,
   type Git,
   type HistoricalScan,
   type HistoricalScanRepository,
@@ -16,10 +19,10 @@ import {
   RunRecorderService,
   type RunRecorders,
   type RunScan,
-  type RunScans,
   RunScanUseCase,
   type Scan,
   type ScanCacheRepository,
+  type ScanRoots,
   type ScanSink,
   type ScanWindowRepository,
   type Scratch,
@@ -30,6 +33,7 @@ import {
   type WindowId,
   type WorkTree,
 } from "@recognizer/core";
+import { ConfigAdapter } from "./adapters/filesystem/config-adapter.js";
 import { PolicyDocumentsAdapter } from "./adapters/filesystem/filesystem-policy-documents-adapter.js";
 import {
   SensorFindingsFilesAdapter,
@@ -39,12 +43,14 @@ import { TestHashesAdapter } from "./adapters/filesystem/filesystem-test-hashes-
 import { RepositoryFilesAdapter } from "./adapters/filesystem/repository-files-adapter.js";
 import { ScanCacheAdapter } from "./adapters/filesystem/scan-cache-adapter.js";
 import { ScanDocumentsAdapter } from "./adapters/filesystem/scan-documents-adapter.js";
+import { ScanLockAdapter } from "./adapters/filesystem/scan-lock-adapter.js";
 import { SourceFilesAdapter } from "./adapters/filesystem/source-files-adapter.js";
 import { WorkTreeAdapter } from "./adapters/filesystem/work-tree-adapter.js";
 import { GitAdapter } from "./adapters/git/git-adapter.js";
 import { GitHistoricalScanAdapter } from "./adapters/git/git-historical-scan-adapter.js";
 import { MemoryScanWindowsAdapter } from "./adapters/memory/memory-scan-windows-adapter.js";
 import { MemorySetupSurveysAdapter } from "./adapters/memory/memory-setup-surveys-adapter.js";
+import { SyncScannersAdapter } from "./adapters/plugins/scanners-adapter.js";
 import { ScopeStagingAdapter } from "./adapters/plugins/scope-staging-adapter.js";
 import { TestReportsAdapter } from "./adapters/plugins/test-reports-adapter.js";
 import { ScratchAdapter } from "./adapters/system/scratch-adapter.js";
@@ -61,7 +67,7 @@ export interface HistoryAdapters extends ScanWindowAdapters {
   readonly workTree: WorkTree;
 }
 
-export class CompositionRoot implements RunScans, RunRecorders {
+export class CompositionRoot implements ScanRoots, RunRecorders {
   historicalScans(ports: {
     readonly git: Pick<Git, "archive">;
     readonly scratch: Scratch;
@@ -148,6 +154,18 @@ export class CompositionRoot implements RunScans, RunRecorders {
 
   runScan(ports: RunPorts, phases: RunPhases): RunScan {
     return new RunScanUseCase(ports, phases, this);
+  }
+
+  checkLanguages(ports: ChooseCheckLanguagesPorts): ChooseCheckLanguages {
+    return new ChooseCheckLanguagesUseCase(ports);
+  }
+
+  repositoryCheckLanguages(io: Io): ChooseCheckLanguages {
+    return this.checkLanguages({
+      lock: new ScanLockAdapter(io),
+      config: new ConfigAdapter(io, ["scanners"]),
+      scanners: new SyncScannersAdapter(io),
+    });
   }
 
   recorder(sink: ScanSink, runLog: RunLog | null): RunRecorderService {

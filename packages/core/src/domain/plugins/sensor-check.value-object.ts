@@ -1,3 +1,4 @@
+import type { CheckLanguages } from "../sensing/check-languages.value-object.js";
 import type { DocumentParser } from "./document-validators.port.js";
 import type { ProgramRun, ProgramRunOptions } from "./programs.port.js";
 
@@ -30,7 +31,7 @@ export interface CheckOptions {
   readonly work?: boolean;
   readonly modules?: string;
   readonly suites?: string;
-  readonly languages?: readonly string[];
+  readonly languages?: CheckLanguages;
 }
 
 export interface CheckableSensor {

@@ -27,6 +27,10 @@ export class ScanRunHoldService {
     this.change(this.run.running());
   }
 
+  detected(languages: readonly string[]): void {
+    this.change(this.run.detected(languages));
+  }
+
   refused(gaps: RunGap[], summary: RunSummary): void {
     this.change(this.run.refused(gaps, summary, this.endedAt()));
   }

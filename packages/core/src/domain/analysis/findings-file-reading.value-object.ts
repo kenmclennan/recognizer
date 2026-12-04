@@ -1,9 +1,10 @@
+import type { Measured } from "../run/scan-plan.value-object.js";
 import type { SensorFindings } from "../sensing/recorded-run.value-object.js";
+import type { Staleness } from "../sensing/staleness.value-object.js";
 import { CommitId } from "../shared/commit-id.value-object.js";
 import { PluginName } from "../shared/plugin-name.value-object.js";
 import type { Finding } from "./finding.entity.js";
 import type { StoredFindings } from "./findings.repository.js";
-import type { Freshness, Measured } from "./freshness.value-object.js";
 import { SensorResult } from "./sensor-result.value-object.js";
 
 export type ReadOutcome =
@@ -26,7 +27,7 @@ export interface FindingsScope {
 export class FindingsFileReading {
   constructor(
     private readonly builtInSensor: PluginName,
-    private readonly freshnessOf: (measured: Measured) => Freshness,
+    private readonly freshnessOf: (measured: Measured) => Staleness,
     private readonly scope: FindingsScope = { skip: [], allowed: null },
   ) {}
 

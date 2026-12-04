@@ -73,6 +73,7 @@ export class ScanLockAdapter implements ScanLock {
       startedAt: run.record.started_at,
       origin: run.record.started_by,
       append: (line) => this.io.append(progressPath(root), line),
+      detected: (languages) => hold.detected(languages),
       running: () => hold.running(),
       refused: (gaps, summary) => hold.refused(gaps, summary),
       end: (exit, failure, summary) => hold.end(exit, failure, summary),
@@ -95,6 +96,7 @@ export class ScanLockAdapter implements ScanLock {
           held.append(line);
         }
       },
+      detected: (languages) => held.detected(languages),
       running: () => held.running(),
       refused: (gaps, summary) => held.refused(gaps, summary),
       end: (exit, failure, summary) => held.end(exit, failure, summary),
@@ -125,6 +127,12 @@ export class ScanLockAdapter implements ScanLock {
           describe: marker.describe,
           startedBy: marker.started_by,
         };
+  }
+
+  detectedLanguages(repository: RepositoryRoot): readonly string[] | null {
+    return (
+      new ScanRunMarker(this.io).find(repository)?.detectedLanguages() ?? null
+    );
   }
 
   refusal(root: string, run: ScanRunRecord): string {

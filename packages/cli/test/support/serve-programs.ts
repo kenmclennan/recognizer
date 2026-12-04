@@ -131,7 +131,7 @@ export function plantMarkerIn(
   files.writeFile(
     `${cache}/scan-running.json`,
     JSON.stringify({
-      version: 5,
+      version: 6,
       run_id: "11111111-2222-3333-4444-555555555555",
       pid: 1,
       pgid: 1,
@@ -148,6 +148,7 @@ export function plantMarkerIn(
       failure: null,
       commit: null,
       ran: null,
+      languages: null,
       ...changes,
     }),
   );

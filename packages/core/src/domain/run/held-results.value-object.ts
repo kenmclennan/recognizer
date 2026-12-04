@@ -1,8 +1,10 @@
-import { Freshness } from "../analysis/freshness.value-object.js";
 import type { Repository } from "../repository.js";
-import { FreshnessScope } from "../sensing/sensor-freshness.value-object.js";
-import { ResultFreshness } from "./result-freshness.value-object.js";
+import {
+  type FreshnessView,
+  Staleness,
+} from "../sensing/staleness.value-object.js";
 import type { ResultEntry } from "./result-set.entity.js";
+import type { Measured } from "./scan-plan.value-object.js";
 
 export class HeldResults {
   constructor(private readonly entries: readonly ResultEntry[]) {}
@@ -22,46 +24,36 @@ export class HeldResults {
     return chosen;
   }
 
-  freshness(
-    structure: Repository | null,
-    scoped: boolean,
-    currentTests: string | null = null,
-    edited: readonly string[] = [],
-    added: readonly string[] = [],
-  ): ResultFreshness {
+  private measured(): Measured | null {
     const held = this.latest();
 
-    if (structure === null) {
-      return held === null
-        ? ResultFreshness.neverRun()
-        : ResultFreshness.stale(Object.keys(held.result.inputs ?? {}));
+    if (held === null) {
+      return null;
     }
 
-    const measured =
-      held === null
-        ? null
-        : {
-            ...(held.result.inputs === null
-              ? {}
-              : { inputs: held.result.inputs }),
-            ...(held.result.testsDigest === null
-              ? {}
-              : { tests: held.result.testsDigest }),
-          };
-    const hashes = structure.scannedHashes();
-    const known = FreshnessScope.of(
-      [...hashes.keys()],
-      structure,
-      new Freshness(
-        structure,
-        currentTests ?? held?.result.testsDigest ?? null,
-      ),
-      edited,
-      added,
-    ).freshnessOf(measured, scoped);
+    return {
+      ...(held.result.inputs === null ? {} : { inputs: held.result.inputs }),
+      ...(held.result.testsDigest === null
+        ? {}
+        : { tests: held.result.testsDigest }),
+    };
+  }
 
-    return known.kind === "never-run"
-      ? ResultFreshness.neverRun()
-      : ResultFreshness.known([...known.outOfDate, ...known.missing]);
+  freshness(
+    structure: Repository | null,
+    currentTests: string | null,
+    edited: readonly string[] = [],
+  ): FreshnessView {
+    const measured = this.measured();
+
+    if (structure === null) {
+      return Staleness.unscanned(measured);
+    }
+
+    return new Staleness(
+      structure,
+      currentTests ?? this.latest()?.result.testsDigest ?? null,
+      edited,
+    ).view(measured);
   }
 }

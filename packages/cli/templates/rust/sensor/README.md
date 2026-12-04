@@ -16,7 +16,7 @@ Change the manifest's `metrics` and `findings`, and the place that measures the 
 
 Run `recognizer plugin check {{program}}`. Run it again after every change; a plugin that passes it conforms to the contract.
 
-Before a scan, Recognizer runs the `check` verb with `RECOGNIZER_LANGUAGES` in its environment: the languages detected in the repository, comma-separated. The readiness check may use it to report only what those languages need, or ignore it; when it is missing or empty, judge everything.
+Before a scan and in `recognizer sensors check`, Recognizer runs the `check` verb with `RECOGNIZER_LANGUAGES` in its environment: the languages detected in the repository, comma-separated. `RECOGNIZER_SCANNERS` holds a `language=scanner` pair, comma-separated, for each of those languages whose scanner the config names in `scanners.<language>`. The readiness check may use them to report only what those languages and scanners need, or ignore them; when one is missing or empty, judge everything it would otherwise cover.
 
 ## Install
 

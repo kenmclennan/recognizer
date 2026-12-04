@@ -100,7 +100,7 @@ describe("ScannerGrammars", () => {
   });
 });
 
-const checkAgainstAcme = (languages?: string) => {
+const checkAgainstAcme = (languages?: string, scanners?: string) => {
   const directory = makeTempDir("structure-check-");
   const registry = join(directory, "registry");
   const scanner = join(directory, "recognizer-scan-acme");
@@ -117,7 +117,11 @@ const checkAgainstAcme = (languages?: string) => {
       },
     ]),
   );
-  const { RECOGNIZER_LANGUAGES: _inherited, ...inherited } = process.env;
+  const {
+    RECOGNIZER_LANGUAGES: _inherited,
+    RECOGNIZER_SCANNERS: _inheritedScanners,
+    ...inherited
+  } = process.env;
 
   mkdirSync(registry);
   writeFileSync(
@@ -146,6 +150,7 @@ const checkAgainstAcme = (languages?: string) => {
         ...inherited,
         RECOGNIZER_PLUGIN_DIRS: `:${registry}`,
         ...(languages === undefined ? {} : { RECOGNIZER_LANGUAGES: languages }),
+        ...(scanners === undefined ? {} : { RECOGNIZER_SCANNERS: scanners }),
       },
     },
   );
@@ -187,6 +192,19 @@ describe("the check verb", () => {
 
   it("ignores a scanner that claims none of the languages in RECOGNIZER_LANGUAGES", () => {
     const answer = checkAgainstAcme("rust");
+
+    expect(answer.status).toBe(0);
+    expect(answer.gaps).toEqual([]);
+  });
+
+  it("judges the scanner RECOGNIZER_SCANNERS names for a language it claims", () => {
+    expect(
+      checkAgainstAcme("python", "python=acme").gaps.map((gap) => gap.code),
+    ).toContain("grammar-vocabulary");
+  });
+
+  it("ignores a claiming scanner when RECOGNIZER_SCANNERS names another for that language", () => {
+    const answer = checkAgainstAcme("python", "python=other");
 
     expect(answer.status).toBe(0);
     expect(answer.gaps).toEqual([]);
