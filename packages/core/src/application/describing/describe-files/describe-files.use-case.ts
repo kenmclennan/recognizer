@@ -4,6 +4,7 @@ import { DescribePlan } from "../../../domain/describing/describe-plan.value-obj
 import { DescribePrices } from "../../../domain/describing/describe-prices.value-object.js";
 import type { DescribeSubject } from "../../../domain/describing/describe-subject.value-object.js";
 import type {
+  CallResult,
   DescribeFilesInput,
   Describer,
   DescribeSession,
@@ -33,6 +34,18 @@ export interface DescribeFilesPorts {
   readonly runLog: RunLogRepository;
 }
 
+interface DescribeHeld {
+  batch: DescribeBatch;
+  lines: Responsibilities;
+}
+
+interface DescribeCall {
+  readonly subject: DescribeSubject;
+  readonly command: string[];
+  readonly durationMs: number;
+  readonly result: CallResult;
+}
+
 export class DescribeFilesUseCase implements DescribeFiles {
   constructor(private readonly ports: DescribeFilesPorts) {}
 
@@ -57,7 +70,7 @@ export class DescribeFilesUseCase implements DescribeFiles {
       watcher.say(stream, text),
     );
     const logs: DescribeLog[] = [];
-    let batch: DescribeBatch | null = null;
+    let held: DescribeHeld | null = null;
 
     try {
       const subjects = plan.subjects(
@@ -76,13 +89,14 @@ export class DescribeFilesUseCase implements DescribeFiles {
       watcher.projected(projection);
 
       const approved = await this.approved(input, projection);
-      const opened = new DescribeBatch(
+      const opened = DescribeBatch.of(
         approved ? candidates : [],
         input.concurrentRuns,
         input.describer,
       );
+      const current: DescribeHeld = { batch: opened, lines };
 
-      batch = opened;
+      held = current;
 
       if (input.record !== null && opened.total > 0) {
         logs.push(
@@ -97,25 +111,27 @@ export class DescribeFilesUseCase implements DescribeFiles {
 
       watcher.started(opened.total);
 
-      await this.run(input, plan, opened, session, lines, logs);
+      await this.run(input, plan, current, session, logs);
 
-      const pruned = plan.pruned(lines);
+      const pruned = plan.pruned(current.lines);
 
-      for (const id of pruned) {
-        lines.remove(id);
-      }
+      current.lines = pruned.reduce(
+        (kept, id) => kept.without(id),
+        current.lines,
+      );
 
       if (pruned.length > 0) {
-        responsibilities.write(root, lines);
+        responsibilities.write(root, current.lines);
       }
 
-      const result = opened.result(opened.current(subjects), pruned);
+      const { batch } = current;
+      const result = batch.result(batch.current(subjects), pruned);
 
       for (const log of logs) {
         if (result.stopped?.cause === "limit") {
-          log.stop(opened.entries());
+          log.stop(batch.entries());
         } else {
-          log.finish(opened.entries());
+          log.finish(batch.entries());
         }
       }
 
@@ -123,7 +139,7 @@ export class DescribeFilesUseCase implements DescribeFiles {
     } catch (error) {
       try {
         for (const log of logs) {
-          log.finish(batch?.entries() ?? [], true);
+          log.finish(held?.batch.entries() ?? [], true);
         }
       } catch {
         throw error;
@@ -155,55 +171,60 @@ export class DescribeFilesUseCase implements DescribeFiles {
   private async run(
     input: DescribeFilesInput,
     plan: DescribePlan,
-    batch: DescribeBatch,
+    held: DescribeHeld,
     session: DescribeSession,
-    lines: Responsibilities,
     logs: DescribeLog[],
   ): Promise<void> {
     const running = new Set<RunningCall>();
     const report = (entry: RunEntry) => {
       for (const log of logs) {
-        log.update(batch.entries());
+        log.update(held.batch.entries());
       }
 
       input.watcher.entry(entry);
     };
 
     const lane = async () => {
-      for (let next = batch.next(); next !== null; next = batch.next()) {
-        const [index, subject] = next;
+      for (
+        let turn = held.batch.next();
+        turn !== null;
+        turn = held.batch.next()
+      ) {
+        const { index, subject } = turn;
+
+        held.batch = turn.batch;
 
         if (subject.hash === null) {
           input.watcher.say(
             "stderr",
             `failed ${subject.id}: ${DescribeBatch.UNREADABLE}\n`,
           );
-          report(batch.unreadable(subject));
+
+          const unreadable = held.batch.unreadable(subject);
+
+          held.batch = unreadable.batch;
+          report(unreadable.entry);
 
           continue;
         }
 
-        await this.launch(input, plan, batch, session, lines, running, report, [
-          index,
-          subject,
-        ]);
+        await this.launch(input, plan, session, running, [index, subject]).then(
+          (call) => this.fold(input, held, running, report, call),
+        );
       }
     };
 
-    await Promise.all(Array.from({ length: batch.lanes() }, lane));
+    await Promise.all(Array.from({ length: held.batch.lanes() }, lane));
   }
 
   private async launch(
     input: DescribeFilesInput,
     plan: DescribePlan,
-    batch: DescribeBatch,
     session: DescribeSession,
-    lines: Responsibilities,
     running: Set<RunningCall>,
-    report: (entry: RunEntry) => void,
     [index, subject]: [number, DescribeSubject],
-  ): Promise<void> {
-    const { describer, responsibilities, clock } = this.ports;
+  ): Promise<DescribeCall> {
+    const { describer, clock } = this.ports;
     const requestFile = session.writeRequest(
       index,
       describer.requestDocument(plan.requestOf(subject)),
@@ -225,30 +246,45 @@ export class DescribeFilesUseCase implements DescribeFiles {
 
     running.delete(call);
 
-    const settled = batch.settle(
+    return { subject, command, durationMs: clock.awake() - began, result };
+  }
+
+  private fold(
+    input: DescribeFilesInput,
+    held: DescribeHeld,
+    running: Set<RunningCall>,
+    report: (entry: RunEntry) => void,
+    { subject, command, durationMs, result }: DescribeCall,
+  ): void {
+    const { batch, settlement } = held.batch.settle(
       subject,
       command,
-      clock.awake() - began,
+      durationMs,
       result,
     );
 
-    if (settled.kind === "ignored") {
+    held.batch = batch;
+
+    if (settlement.kind === "ignored") {
       return;
     }
 
-    if (settled.kind === "described") {
-      lines.set(subject.id, settled.responsibility);
-      responsibilities.write(input.root, lines);
+    if (settlement.kind === "described") {
+      held.lines = held.lines.with(subject.id, settlement.responsibility);
+      this.ports.responsibilities.write(input.root, held.lines);
     } else {
-      input.watcher.say("stderr", `failed ${subject.id}: ${settled.reason}\n`);
+      input.watcher.say(
+        "stderr",
+        `failed ${subject.id}: ${settlement.reason}\n`,
+      );
 
-      if (settled.stopsRun) {
+      if (settlement.stopsRun) {
         for (const other of running) {
           other.kill();
         }
       }
     }
 
-    report(settled.entry);
+    report(settlement.entry);
   }
 }

@@ -136,7 +136,7 @@ export class SensorRunService {
         ? null
         : sensors.readManifest(input.limits, manifestCommand);
     const manifest = read?.ok === true ? read.manifest : null;
-    const accumulator = new ResultAccumulator({
+    let accumulator = ResultAccumulator.of({
       name,
       version: manifest?.version ?? "0",
       metrics: new DeclaredMetrics(manifest?.metrics).list(),
@@ -161,19 +161,23 @@ export class SensorRunService {
     };
     let staging: string | null = null;
     const take = (given: string, event: PluginEvent): void => {
+      const taken = accumulator.take(event);
+      const refused = taken.refused() > accumulator.refused();
+
+      accumulator = taken;
+
       if (event.event !== "result" && event.event !== "settled") {
-        accumulator.take(event);
         sink.emit({ type: "plugin", phase: "sense", name: given, data: event });
 
         return;
       }
 
-      try {
-        accumulator.take(event);
+      if (refused || event.event !== "settled") {
+        return;
+      }
 
-        if (event.event === "settled") {
-          stage(accumulator.render(fallback));
-        }
+      try {
+        stage(accumulator.render(fallback));
       } catch (error) {
         staging ??= (error as Error).message;
       }

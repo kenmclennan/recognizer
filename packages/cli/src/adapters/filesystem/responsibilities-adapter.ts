@@ -31,10 +31,8 @@ export class ResponsibilitiesAdapter implements ResponsibilitiesRepository {
 
   readWithTime(root: RepositoryRoot): StampedResponsibilities {
     const file = this.responsibilitiesFile(root);
-    const held = new Responsibilities();
-
     if (!this.io.exists(file)) {
-      return { responsibilities: held, modifiedAtMs: null };
+      return { responsibilities: new Responsibilities(), modifiedAtMs: null };
     }
 
     const modified = this.io.modified(file);
@@ -44,12 +42,13 @@ export class ResponsibilitiesAdapter implements ResponsibilitiesRepository {
         JSON.parse(this.io.readFile(file)),
       );
 
-      for (const [id, entry] of Object.entries(modules)) {
-        held.set(id, toResponsibility(entry));
-      }
-
       return {
-        responsibilities: held,
+        responsibilities: new Responsibilities(
+          Object.entries(modules).map(([id, entry]) => [
+            id,
+            toResponsibility(entry),
+          ]),
+        ),
         modifiedAtMs: modified === null ? null : Math.floor(modified),
       };
     } catch (error) {

@@ -21,22 +21,55 @@ export type DescribeSettlement =
       readonly stopsRun: boolean;
     };
 
+export interface DescribeTurn {
+  readonly batch: DescribeBatch;
+  readonly index: number;
+  readonly subject: DescribeSubject;
+}
+
+export interface Settled {
+  readonly batch: DescribeBatch;
+  readonly settlement: DescribeSettlement;
+}
+
+export interface Unreadable {
+  readonly batch: DescribeBatch;
+  readonly entry: RunEntry;
+}
+
+interface DescribeBatchState {
+  readonly run: DescribeRun;
+  readonly cursor: number;
+  readonly described: readonly string[];
+  readonly failed: readonly {
+    readonly module: string;
+    readonly reason: string;
+  }[];
+  readonly recorded: readonly RunEntry[];
+}
+
 export class DescribeBatch {
   static readonly UNREADABLE = "source could not be read";
 
-  private readonly runs: DescribeRun[];
-  private readonly queue: IterableIterator<[number, DescribeSubject]>;
-  private readonly described: string[] = [];
-  private readonly failed: { module: string; reason: string }[] = [];
-  private readonly recorded: RunEntry[] = [];
-
-  constructor(
+  private constructor(
     private readonly selected: readonly DescribeSubject[],
     private readonly concurrentRuns: number,
     private readonly describer: DescriberRef,
-  ) {
-    this.runs = [new DescribeRun(concurrentRuns)];
-    this.queue = selected.entries();
+    private readonly state: DescribeBatchState,
+  ) {}
+
+  static of(
+    selected: readonly DescribeSubject[],
+    concurrentRuns: number,
+    describer: DescriberRef,
+  ): DescribeBatch {
+    return new DescribeBatch(selected, concurrentRuns, describer, {
+      run: new DescribeRun(concurrentRuns),
+      cursor: 0,
+      described: [],
+      failed: [],
+      recorded: [],
+    });
   }
 
   get total(): number {
@@ -47,32 +80,44 @@ export class DescribeBatch {
     return Math.max(1, Math.min(this.concurrentRuns, this.selected.length));
   }
 
-  next(): [number, DescribeSubject] | null {
-    if (this.run().stopped !== null) {
+  next(): DescribeTurn | null {
+    const { run, cursor } = this.state;
+    const subject = this.selected[cursor];
+
+    if (run.stopped !== null || subject === undefined) {
       return null;
     }
 
-    const next = this.queue.next();
-
-    return next.done ? null : next.value;
+    return {
+      batch: this.with({ cursor: cursor + 1 }),
+      index: cursor,
+      subject,
+    };
   }
 
   entries(): RunEntry[] {
-    return [...this.recorded];
+    return [...this.state.recorded];
   }
 
-  unreadable(subject: DescribeSubject): RunEntry {
-    this.failed.push({ module: subject.id, reason: DescribeBatch.UNREADABLE });
+  unreadable(subject: DescribeSubject): Unreadable {
+    const entry = TimedEntry.of(subject.id, {
+      command: [],
+      status: null,
+      stderr: "",
+      duration_ms: 0,
+      reason: DescribeBatch.UNREADABLE,
+    }).entry();
 
-    return this.record(
-      TimedEntry.of(subject.id, {
-        command: [],
-        status: null,
-        stderr: "",
-        duration_ms: 0,
-        reason: DescribeBatch.UNREADABLE,
-      }).entry(),
-    );
+    return {
+      batch: this.with({
+        failed: [
+          ...this.state.failed,
+          { module: subject.id, reason: DescribeBatch.UNREADABLE },
+        ],
+        recorded: [...this.state.recorded, entry],
+      }),
+      entry,
+    };
   }
 
   settle(
@@ -80,50 +125,58 @@ export class DescribeBatch {
     command: string[],
     durationMs: number,
     result: CallResult,
-  ): DescribeSettlement {
+  ): Settled {
+    const { run } = this.state;
     const reason = this.reasonOf(result, command[0] as string);
 
-    if (this.run().stopped !== null && reason !== null) {
-      return { kind: "ignored" };
+    if (run.stopped !== null && reason !== null) {
+      return { batch: this, settlement: { kind: "ignored" } };
     }
 
-    const entry = this.record(
-      TimedEntry.of(subject.id, {
-        command,
-        status: result.started ? result.status : null,
-        stderr: result.stderr,
-        duration_ms: durationMs,
-        ...(reason === null ? {} : { reason }),
-      }).entry(),
-    );
+    const entry = TimedEntry.of(subject.id, {
+      command,
+      status: result.started ? result.status : null,
+      stderr: result.stderr,
+      duration_ms: durationMs,
+      ...(reason === null ? {} : { reason }),
+    }).entry();
+    const recorded = [...this.state.recorded, entry];
 
     if (reason === null) {
-      this.runs.push(this.run().succeeded());
-      this.described.push(subject.id);
-
       return {
-        kind: "described",
-        entry,
-        responsibility: {
-          line: result.stdout.trim(),
-          sourceHash: subject.hash as string,
-          describer: this.describer.command,
-          version: this.describer.version,
+        batch: this.with({
+          run: run.succeeded(),
+          described: [...this.state.described, subject.id],
+          recorded,
+        }),
+        settlement: {
+          kind: "described",
+          entry,
+          responsibility: {
+            line: result.stdout.trim(),
+            sourceHash: subject.hash as string,
+            describer: this.describer.command,
+            version: this.describer.version,
+          },
         },
       };
     }
 
-    this.failed.push({ module: subject.id, reason });
-
     const limit = result.started && result.status === LIMIT_STATUS;
-
-    this.runs.push(this.run().failed(subject.id, reason, limit));
+    const failedRun = run.failed(subject.id, reason, limit);
 
     return {
-      kind: "failed",
-      reason,
-      entry,
-      stopsRun: this.run().stopped !== null,
+      batch: this.with({
+        run: failedRun,
+        failed: [...this.state.failed, { module: subject.id, reason }],
+        recorded,
+      }),
+      settlement: {
+        kind: "failed",
+        reason,
+        entry,
+        stopsRun: failedRun.stopped !== null,
+      },
     };
   }
 
@@ -137,8 +190,8 @@ export class DescribeBatch {
   }
 
   result(current: number, pruned: string[]): DescribeResult {
-    const described = [...this.described].sort();
-    const failed = [...this.failed].sort((left, right) =>
+    const described = [...this.state.described].sort();
+    const failed = [...this.state.failed].sort((left, right) =>
       left.module < right.module ? -1 : left.module > right.module ? 1 : 0,
     );
 
@@ -147,7 +200,7 @@ export class DescribeBatch {
       failed,
       current,
       pruned,
-      stopped: this.run().close(
+      stopped: this.state.run.close(
         described,
         this.selected.map((subject) => subject.id),
         failed.map((one) => one.module),
@@ -155,14 +208,13 @@ export class DescribeBatch {
     };
   }
 
-  private run(): DescribeRun {
-    return this.runs[this.runs.length - 1] as DescribeRun;
-  }
-
-  private record(entry: RunEntry): RunEntry {
-    this.recorded.push(entry);
-
-    return entry;
+  private with(state: Partial<DescribeBatchState>): DescribeBatch {
+    return new DescribeBatch(
+      this.selected,
+      this.concurrentRuns,
+      this.describer,
+      { ...this.state, ...state },
+    );
   }
 
   private reasonOf(result: CallResult, program: string): string | null {

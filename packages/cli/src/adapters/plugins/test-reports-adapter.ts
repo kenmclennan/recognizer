@@ -1,5 +1,7 @@
 import type {
   InstalledPlugin,
+  InstalledScannerReads,
+  PluginFacts,
   RepositoryRoot,
   TestReports,
   TestReportsRead,
@@ -7,7 +9,7 @@ import type {
 import type { Io } from "../../cli.js";
 import validate from "../../generated/tests-answer-validator.js";
 import { manifestPorts } from "../../manifest-ports.js";
-import { installedScanners } from "./installed-scanners.js";
+import { InstalledScannerManifests } from "./installed-scanners.js";
 
 export const TESTS_REPORT_TIMEOUT_MS = 120_000;
 
@@ -17,14 +19,22 @@ export class TestReportsAdapter implements TestReports {
     private readonly timeoutMs: number = TESTS_REPORT_TIMEOUT_MS,
   ) {}
 
-  entries(root: RepositoryRoot): TestReportsRead {
+  installedReads(): InstalledScannerReads {
+    return new InstalledScannerManifests(this.io).reads();
+  }
+
+  pluginFacts(): PluginFacts {
+    return manifestPorts(this.io).validators.facts;
+  }
+
+  entries(
+    root: RepositoryRoot,
+    scanners: readonly InstalledPlugin[],
+  ): TestReportsRead {
     const ports = manifestPorts(this.io);
-    const asked = installedScanners(this.io).plugins.filter(
-      (plugin) => plugin.manifest.reports_tests === true,
-    );
     const merged = new Map<string, string>();
 
-    for (const plugin of asked) {
+    for (const plugin of scanners) {
       const run = ports.programs.run(plugin.command, ["tests", root.value], {
         timeoutMs: this.timeoutMs,
       });

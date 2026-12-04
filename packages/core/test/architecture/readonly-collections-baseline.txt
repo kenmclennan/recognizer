@@ -121,11 +121,6 @@ packages/core/src/domain/configuration/survey-answer.value-object.ts: SurveyRequ
 packages/core/src/domain/configuration/survey-answer.value-object.ts: SurveyRequest.suites is a readonly field holding a mutable Array
 packages/core/src/domain/configuration/thresholds-migration.value-object.ts: Plan.notes is a readonly field holding a mutable Array
 packages/core/src/domain/configuration/thresholds-migration.value-object.ts: Plan.steps is a readonly field holding a mutable Array
-packages/core/src/domain/describing/describe-batch.entity.ts: DescribeBatch.described is a readonly field holding a mutable Array
-packages/core/src/domain/describing/describe-batch.entity.ts: DescribeBatch.failed is a readonly field holding a mutable Array
-packages/core/src/domain/describing/describe-batch.entity.ts: DescribeBatch.recorded is a readonly field holding a mutable Array
-packages/core/src/domain/describing/describe-batch.entity.ts: DescribeBatch.runs is a readonly field holding a mutable Array
-packages/core/src/domain/describing/responsibilities.entity.ts: Responsibilities.#lines is a readonly field holding a mutable Map
 packages/core/src/domain/history/candidate.value-object.ts: Candidate.entries is a readonly field holding a mutable Array
 packages/core/src/domain/history/candidate.value-object.ts: Candidate.entries is a readonly field holding a mutable Array
 packages/core/src/domain/history/candidate.value-object.ts: Candidate.keys is a readonly field holding a mutable Array
@@ -236,8 +231,6 @@ packages/core/src/domain/plugins/setup-problem.value-object.ts: Area.problems is
 packages/core/src/domain/repository.ts: Repository.#folderIndex is a readonly field holding a mutable Map
 packages/core/src/domain/repository.ts: Repository.#index is a readonly field holding a mutable Map
 packages/core/src/domain/request-refused.ts: RequestRefused.messages is a readonly field holding a mutable Array
-packages/core/src/domain/sensing/result-accumulator.entity.ts: ResultAccumulator.accepted is a readonly field holding a mutable Array
-packages/core/src/domain/sensing/result-accumulator.entity.ts: ResultAccumulator.refusals is a readonly field holding a mutable Array
 packages/core/src/domain/shared/repository-files.port.ts: RepositoryListing.paths is a readonly field holding a mutable Array
 packages/core/src/domain/shared/run-entry.value-object.ts: RunEntry.command is a readonly field holding a mutable Array
 packages/core/src/domain/shared/run-entry.value-object.ts: RunEntry.suites is a readonly field holding a mutable Array

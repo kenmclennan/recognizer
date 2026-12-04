@@ -54,9 +54,7 @@ export class DescribingWorld {
   }
 
   line(id: string, over: { sourceHash?: string; version?: string } = {}): void {
-    const held = this.responsibilities.read(AT);
-
-    held.set(id, {
+    const held = this.responsibilities.read(AT).with(id, {
       line: `line of ${id}`,
       sourceHash: over.sourceHash ?? `hash-${id}`,
       describer: this.describer.command,

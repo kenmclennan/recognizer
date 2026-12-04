@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { RepositoryRoot } from "@recognizer/core";
+import { ReadTestReportsUseCase, RepositoryRoot } from "@recognizer/core";
 import { describe, expect, it } from "vitest";
 import { scaledTimeout } from "../../../tools/scripts/pool-scale.mjs";
 import { TestReportsAdapter } from "../src/adapters/plugins/test-reports-adapter.js";
@@ -24,13 +24,12 @@ function setup(stubs: StubScanner[], timeoutMs = scaledTimeout(60_000)) {
     writeStubScanner(directory, log, stub);
   }
 
-  const adapter = new TestReportsAdapter(
-    ioWithRegistry([directory]),
-    timeoutMs,
+  const reports = new ReadTestReportsUseCase(
+    new TestReportsAdapter(ioWithRegistry([directory]), timeoutMs),
   );
 
   return {
-    entries: () => adapter.entries(RepositoryRoot.of("/repository")),
+    entries: () => reports.entries(RepositoryRoot.of("/repository")),
     runs: () => readFileSync(log, "utf8").split("\n").filter(Boolean),
   };
 }

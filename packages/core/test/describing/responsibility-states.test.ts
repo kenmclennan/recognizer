@@ -33,9 +33,7 @@ function entryOf(
     command?: readonly string[];
   } = {},
 ) {
-  const held = world.responsibilities.read(AT);
-
-  held.set(id, {
+  const held = world.responsibilities.read(AT).with(id, {
     line: "Places orders.",
     sourceHash: over.sourceHash ?? `scan-${id}`,
     describer: over.command ?? COMMAND,
