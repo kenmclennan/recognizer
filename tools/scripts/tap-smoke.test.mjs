@@ -8,6 +8,7 @@ import {
   INSTALL_COMMANDS,
   missingPluginCommands,
   registrationFiles,
+  servedInputs,
   UNINSTALL_COMMANDS,
 } from "./tap-smoke.mjs";
 import { makeTempDir } from "./temp-dirs.mjs";
@@ -142,5 +143,128 @@ describe("the registration files the smoke checks", () => {
 
     expect(registrationFiles(folder)).toHaveLength(8);
     expect(registrationFiles(folder)).not.toEqual(nine);
+  });
+});
+
+describe("servedInputs", () => {
+  const ROOT = fileURLToPath(new URL("../..", import.meta.url));
+
+  function layout(unitsPath, folder, formulae, { sample = true } = {}) {
+    const root = makeTempDir("tap-smoke-served-");
+
+    mkdirSync(join(root, folder), { recursive: true });
+    mkdirSync(join(root, unitsPath, ".."), { recursive: true });
+    writeFileSync(join(root, "README.md"), "# served\n");
+
+    if (sample) {
+      mkdirSync(join(root, "fixtures/python/sample"), { recursive: true });
+      writeFileSync(join(root, "fixtures/python/sample/a.py"), "x = 1\n");
+    }
+
+    writeFileSync(
+      join(root, unitsPath),
+      JSON.stringify({
+        units: [
+          {
+            unit: "scan-python",
+            folder,
+            runtime: null,
+            formulae,
+          },
+        ],
+      }),
+    );
+
+    return root;
+  }
+
+  const bare = [
+    { formula: "recognizer-scan-python", command: "a", desc: "d" },
+    { formula: "recognizer-scan-rust", command: "b", desc: "d" },
+  ];
+  const named = [
+    {
+      formula: "recognizer-scan-python",
+      kind: "scanner",
+      name: "python",
+      command: "a",
+      desc: "d",
+    },
+    {
+      formula: "recognizer-scan-rust",
+      kind: "scanner",
+      name: "rust",
+      command: "b",
+      desc: "d",
+    },
+  ];
+
+  it("servedInputs reads a root laid out as v0.1.253 is", () => {
+    const root = layout("packaging/units.json", "scanners/python", bare);
+    const inputs = servedInputs(root);
+
+    expect(inputs.registers).toBe(false);
+    expect(allFormulae(inputs.units)).toHaveLength(2);
+    expect(inputs.readme).toBe("# served\n");
+    expect(inputs.sample).toBe(join(root, "fixtures/python/sample"));
+  });
+
+  it("servedInputs reads a root laid out as main is", () => {
+    const root = layout(
+      "tools/packaging/units.json",
+      "packages/scanners/python",
+      named,
+    );
+    const inputs = servedInputs(root);
+
+    expect(inputs.registers).toBe(true);
+    expect(allFormulae(inputs.units)).toHaveLength(2);
+  });
+
+  it("servedInputs reads this checkout", () => {
+    const inputs = servedInputs(ROOT);
+
+    expect(inputs.registers).toBe(true);
+    expect(allFormulae(inputs.units)).toHaveLength(9);
+  });
+
+  it("servedInputs prefers tools/packaging/units.json when both exist", () => {
+    const root = layout(
+      "tools/packaging/units.json",
+      "packages/scanners/python",
+      named,
+    );
+
+    mkdirSync(join(root, "packaging"), { recursive: true });
+    writeFileSync(join(root, "packaging/units.json"), "not json");
+
+    expect(servedInputs(root).registers).toBe(true);
+  });
+
+  it("servedInputs refuses a root with no units file", () => {
+    const root = makeTempDir("tap-smoke-empty-");
+
+    expect(() => servedInputs(root)).toThrow(
+      /tools\/packaging\/units\.json or packaging\/units\.json/,
+    );
+  });
+
+  it("servedInputs refuses a mixed units file", () => {
+    const root = layout("tools/packaging/units.json", "packages/x", [
+      named[0],
+      bare[1],
+    ]);
+
+    expect(() => servedInputs(root)).toThrow(
+      /formula recognizer-scan-rust has a kind outside/,
+    );
+  });
+
+  it("servedInputs refuses a root with no sample", () => {
+    const root = layout("packaging/units.json", "scanners/python", bare, {
+      sample: false,
+    });
+
+    expect(() => servedInputs(root)).toThrow(/fixtures\/python\/sample/);
   });
 });

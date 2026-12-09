@@ -270,6 +270,38 @@ describe("parseUnits", () => {
     return JSON.stringify({ units });
   }
 
+  it("parseUnits registers false skips only the kind and name checks", () => {
+    const bare = {
+      ...unit,
+      formulae: [{ formula: "f", command: "f", desc: "d" }],
+    };
+    const options = { registers: false };
+
+    expect(() => parseUnits(text(bare), ROOT)).toThrow(/kind outside/);
+    expect(parseUnits(text(bare), ROOT, options)).toHaveLength(1);
+
+    const twice = {
+      ...bare,
+      unit: "y",
+      formulae: [{ formula: "f", command: "g", desc: "d" }],
+    };
+    const sameCommand = {
+      ...bare,
+      unit: "y",
+      formulae: [{ formula: "g", command: "f", desc: "d" }],
+    };
+
+    expect(() => parseUnits(text(bare, twice), ROOT, options)).toThrow(
+      /formula f is listed twice/,
+    );
+    expect(() => parseUnits(text(bare, sameCommand), ROOT, options)).toThrow(
+      /command f is listed twice/,
+    );
+    expect(() =>
+      parseUnits(text({ ...bare, folder: "no/such/folder" }), ROOT, options),
+    ).toThrow(/names a folder that does not exist/);
+  });
+
   it("accepts a well-formed file", () => {
     expect(parseUnits(text(unit), ROOT)).toHaveLength(1);
   });

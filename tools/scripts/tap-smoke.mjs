@@ -10,7 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { allFormulae, loadUnits } from "./units.mjs";
+import { allFormulae, parseUnits } from "./units.mjs";
 
 export const INSTALL_COMMANDS = [
   "brew tap kenmclennan/tap",
@@ -93,9 +93,38 @@ function fail(message) {
   throw new Error(message);
 }
 
+export const UNITS_PATHS = [
+  "tools/packaging/units.json",
+  "packaging/units.json",
+];
+
+export function servedInputs(root) {
+  const path = UNITS_PATHS.find((one) => existsSync(join(root, one)));
+
+  if (path === undefined) {
+    throw new Error(`${root} has no units file at ${UNITS_PATHS.join(" or ")}`);
+  }
+
+  const text = readFileSync(join(root, path), "utf8");
+  const formulae = JSON.parse(text).units.flatMap((entry) => entry.formulae);
+  const registers = formulae.some((one) => "kind" in one || "name" in one);
+  const sample = join(root, "fixtures/python/sample");
+
+  if (!existsSync(sample)) {
+    throw new Error(`${root} has no fixtures/python/sample`);
+  }
+
+  return {
+    readme: readFileSync(join(root, "README.md"), "utf8"),
+    units: parseUnits(text, root, registers ? {} : { registers: false }),
+    registers,
+    sample,
+  };
+}
+
 export function smoke(root) {
-  const readme = readFileSync(join(root, "README.md"), "utf8");
-  const formulae = allFormulae(loadUnits(root));
+  const { readme, units, registers, sample: sampleSource } = servedInputs(root);
+  const formulae = allFormulae(units);
   const commands = formulae.map((one) => one.command);
 
   for (const command of fencedBlock(readme, "Install")) {
@@ -121,7 +150,13 @@ export function smoke(root) {
   const folder = join(must("brew --prefix"), "share/recognizer/plugins");
   const expected = expectedRegistrationFiles(formulae);
 
-  if (registrationFiles(folder).join(" ") !== expected.join(" ")) {
+  if (!registers) {
+    process.stdout.write(
+      "the served release predates plugin registration; skipping the registration file checks\n",
+    );
+  }
+
+  if (registers && registrationFiles(folder).join(" ") !== expected.join(" ")) {
     fail(
       `registration files after install are ${registrationFiles(folder).join(", ")}, expected ${expected.join(", ")}`,
     );
@@ -143,7 +178,7 @@ export function smoke(root) {
   const sample = mkdtempSync(join(tmpdir(), "tap-smoke-"));
 
   try {
-    cpSync(join(root, "fixtures/python/sample"), sample, { recursive: true });
+    cpSync(sampleSource, sample, { recursive: true });
     must(`recognizer scan ${sample}`);
   } finally {
     rmSync(sample, { recursive: true, force: true });
@@ -163,8 +198,9 @@ export function smoke(root) {
   const remaining = registrationFiles(folder);
 
   if (
-    remaining.includes("sensor-crap.json") ||
-    remaining.length !== expected.length - 1
+    registers &&
+    (remaining.includes("sensor-crap.json") ||
+      remaining.length !== expected.length - 1)
   ) {
     fail(
       `registration files after removing recognizer-sense-crap are ${remaining.join(", ")}`,
@@ -176,7 +212,7 @@ export function smoke(root) {
     must("recognizer-sense-crap --version");
   }
 
-  if (!registrationFiles(folder).includes("sensor-crap.json")) {
+  if (registers && !registrationFiles(folder).includes("sensor-crap.json")) {
     fail("sensor-crap.json is missing after the restore");
   }
 
@@ -186,7 +222,7 @@ export function smoke(root) {
 
   const leftover = registrationFiles(folder);
 
-  if (leftover.length > 0) {
+  if (registers && leftover.length > 0) {
     fail(
       `registration files left after the uninstall block: ${leftover.join(", ")}`,
     );
