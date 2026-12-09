@@ -1,0 +1,27 @@
+name: ci-gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref == 'refs/heads/main' }}
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  ci-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/scripts/ci-gate.mjs "${{ github.repository }}" "${{ github.event.pull_request.head.sha || github.sha }}"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
