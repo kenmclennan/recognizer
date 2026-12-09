@@ -22,6 +22,18 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
+      - name: Resolve the release the tap serves
+        id: served
+        if: github.event_name != 'workflow_run'
+        run: node tools/scripts/tap-release-tag.mjs
+
+      - name: Check out the release the tap serves
+        if: github.event_name != 'workflow_run'
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ steps.served.outputs.tag }}
+          fetch-depth: 1
+
       - uses: actions/setup-node@v5
         with:
           node-version: "22"
