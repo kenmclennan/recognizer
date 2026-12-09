@@ -538,7 +538,7 @@ class Baselines:
                 entry.seconds = run_baseline(
                     self.repository, self.copies, command, subject, suite, limit
                 )
-            except Exception as error:
+            except Exception as error:  # noqa: BLE001 - any failure is stored and re-raised to every waiter
                 entry.error = error
 
                 if fallback and not isinstance(error, Stopped):

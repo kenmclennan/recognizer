@@ -36,7 +36,7 @@ packages = ["src/recognizer_sensors"]
 line-length = 100
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP"]
+select = ["E", "F", "I", "B", "UP", "BLE001", "RUF013", "DTZ", "SIM115"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
