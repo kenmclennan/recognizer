@@ -3,7 +3,8 @@ import { join } from "node:path";
 
 const KINDS = ["scanner", "sensor", "describer"];
 
-export function parseUnits(text, root) {
+export function parseUnits(text, root, options = {}) {
+  const registers = options.registers !== false;
   const units = JSON.parse(text).units;
 
   if (!Array.isArray(units)) {
@@ -65,29 +66,31 @@ export function parseUnits(text, root) {
     }
 
     for (const one of entry.formulae) {
-      if (!KINDS.includes(one.kind)) {
-        throw new Error(
-          `formula ${one.formula} has a kind outside ${KINDS.join(", ")}`,
-        );
+      if (registers) {
+        if (!KINDS.includes(one.kind)) {
+          throw new Error(
+            `formula ${one.formula} has a kind outside ${KINDS.join(", ")}`,
+          );
+        }
+
+        if (
+          typeof one.name !== "string" ||
+          one.name.length > 64 ||
+          !/^[a-z0-9][a-z0-9_-]*$/.test(one.name)
+        ) {
+          throw new Error(`formula ${one.formula} has an invalid name`);
+        }
+
+        const pair = `${one.kind}-${one.name}`;
+
+        if (pairs.has(pair)) {
+          throw new Error(
+            `formula ${one.formula} repeats the kind and name ${pair}`,
+          );
+        }
+
+        pairs.add(pair);
       }
-
-      if (
-        typeof one.name !== "string" ||
-        one.name.length > 64 ||
-        !/^[a-z0-9][a-z0-9_-]*$/.test(one.name)
-      ) {
-        throw new Error(`formula ${one.formula} has an invalid name`);
-      }
-
-      const pair = `${one.kind}-${one.name}`;
-
-      if (pairs.has(pair)) {
-        throw new Error(
-          `formula ${one.formula} repeats the kind and name ${pair}`,
-        );
-      }
-
-      pairs.add(pair);
 
       if (formulae.has(one.formula)) {
         throw new Error(`formula ${one.formula} is listed twice`);
