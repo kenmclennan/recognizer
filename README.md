@@ -67,16 +67,16 @@ brew update && brew uninstall --cask recognizer && brew install --cask recognize
 
 ## Uninstall
 
-Remove the agent skills first, while the command is still installed, then the cask, then the bundle and plugin formulae by name, then the dependencies Homebrew no longer needs:
+Remove the agent skills first, while the command is still installed, then the cask, then any `recognizer` formula still installed, then the dependencies Homebrew no longer needs:
 
 ```sh
 recognizer agents uninstall
 brew uninstall --cask kenmclennan/tap/recognizer
-brew uninstall recognizer-plugins recognizer-scan-python recognizer-scan-typescript recognizer-scan-kotlin recognizer-scan-csharp recognizer-scan-rust recognizer-sense-crap recognizer-sense-mutation recognizer-sense-structure recognizer-describe-claude
+brew list --formula | grep '^recognizer-' | xargs brew uninstall --ignore-dependencies
 brew autoremove
 ```
 
-Removing the cask leaves the `recognizer-plugins` bundle and the plugin formulae installed, so the block removes them by name; `brew autoremove` then removes `node` and `python@3.13` when nothing else needs them. Removing a plugin formula also removes its registration.
+Removing the cask makes current Homebrew autoremove the `recognizer-plugins` bundle and the plugin formulae it alone required, but a plugin you installed yourself stays; the block removes whichever `recognizer` formulae are left, so it succeeds either way, and `brew autoremove` then removes `node` and `python@3.13` when nothing else needs them. Removing a plugin formula also removes its registration.
 
 The cask has no zap stanza, so these are left behind. Remove them only if you want them gone:
 

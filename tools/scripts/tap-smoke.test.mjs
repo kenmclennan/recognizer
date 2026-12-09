@@ -36,19 +36,17 @@ describe("the commands tap-smoke runs", () => {
     expect(UNINSTALL_COMMANDS).toEqual([
       "recognizer agents uninstall",
       "brew uninstall --cask kenmclennan/tap/recognizer",
-      `brew uninstall ${names}`,
+      "brew list --formula | grep '^recognizer-' | xargs brew uninstall --ignore-dependencies",
       "brew autoremove",
     ]);
   });
 
-  it("names every formula and the bundle in the README's Uninstall line", () => {
-    const line = fencedBlock(README, "Uninstall").find((command) =>
-      command.startsWith("brew uninstall recognizer-"),
+  it("names no formula, so a formula the cask removal already autoremoved cannot fail it", () => {
+    const named = fencedBlock(README, "Uninstall").filter((command) =>
+      names.split(" ").some((formula) => command.includes(formula)),
     );
 
-    expect(line.split(" ").slice(2).sort()).toEqual(
-      [...names.split(" ")].sort(),
-    );
+    expect(named).toEqual([]);
   });
 
   it("fails when a section or its block is absent", () => {
