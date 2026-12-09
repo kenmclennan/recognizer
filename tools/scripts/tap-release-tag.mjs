@@ -38,14 +38,15 @@ function run(command, args) {
   return result.stdout;
 }
 
-export function main() {
-  run("brew", ["tap", "kenmclennan/tap"]);
+export function main(exec = run) {
+  exec("brew", ["tap", "kenmclennan/tap"]);
+  exec("brew", ["trust", "kenmclennan/tap"]);
 
   const version = servedVersion(
-    run("brew", ["info", "--json=v2", "--cask", "kenmclennan/tap/recognizer"]),
+    exec("brew", ["info", "--json=v2", "--cask", "kenmclennan/tap/recognizer"]),
   );
 
-  const tags = run("git", ["ls-remote", "--tags", "--refs", "origin"])
+  const tags = exec("git", ["ls-remote", "--tags", "--refs", "origin"])
     .split("\n")
     .map((line) => line.split("\t")[1]?.replace("refs/tags/", ""))
     .filter(Boolean);
