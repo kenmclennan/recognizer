@@ -958,7 +958,6 @@ fn read_scan_ticks(app: AppHandle, window: WebviewWindow) -> Result<serde_json::
 }
 
 #[tauri::command]
-#[allow(clippy::too_many_arguments)]
 fn write_scan_ticks(
     app: AppHandle,
     window: WebviewWindow,
