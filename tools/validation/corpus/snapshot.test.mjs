@@ -210,6 +210,17 @@ describe("runCorpus", () => {
     expect(existsSync(join(out, "repos/sample/.git"))).toBe(true);
   });
 
+  it("refuses a run with no output folder", () => {
+    const { directory, first } = fixtureRepository();
+
+    expect(() =>
+      runCorpus({
+        manifestPath: manifestFor(directory, first),
+        tools: stubTools(),
+      }),
+    ).toThrow("--out <folder> is required");
+  });
+
   it("refuses an output folder inside the Recognizer repository", () => {
     const { directory, first } = fixtureRepository();
 
