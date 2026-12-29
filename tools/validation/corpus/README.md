@@ -11,10 +11,10 @@ Every source must be a reputable, well-maintained project, small to medium sized
 ## Running
 
 ```sh
-node tools/validation/corpus/snapshot.mjs [--out <folder>] [--only <name>[,<name>...]] [--date <YYYY-MM-DD>] [--keep-clones]
+node tools/validation/corpus/snapshot.mjs --out <folder> [--only <name>[,<name>...]] [--date <YYYY-MM-DD>] [--keep-clones]
 ```
 
-The output folder defaults to `~/recognizer-corpus`, and must be outside the Recognizer repository. The script prints the snapshot folder. It runs the `recognizer` on `PATH`.
+`--out` is required and must be outside the Recognizer repository. The script prints the snapshot folder. It runs the `recognizer` on `PATH`.
 
 A snapshot is `<out>/<date>/` holding `commits.txt`, `recognizer-version.txt` and one folder per repository with `scan.<language>.json`, `check.<language>.json` and `.err` (from `recognizer check --scan`) and `structure.json` (the structure findings `recognizer scan` wrote, duplication check included, at default settings). A repository whose fetch or scan fails gets an `error.txt` and the run continues; the script's last line names them.
 
@@ -24,7 +24,7 @@ Only `recognizer scan` (structure only, no `--describe`, no `--sense`), and `rec
 
 ## Adding a repository
 
-Append an entry to `manifest.json` with its pinned commit, run `node tools/validation/corpus/snapshot.mjs --only <name>`, and read its snapshot folder before relying on it. The tests in `snapshot.test.mjs` run without network access.
+Append an entry to `manifest.json` with its pinned commit, run `node tools/validation/corpus/snapshot.mjs --out <folder> --only <name>`, and read its snapshot folder before relying on it. The tests in `snapshot.test.mjs` run without network access.
 
 ## Comparing Python source roots
 

@@ -7,7 +7,6 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { homedir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readManifest } from "./manifest.mjs";
@@ -146,13 +145,17 @@ function snapshotRepository(entry, clone, folder, tools) {
 
 export function runCorpus({
   manifestPath = join(HERE, "manifest.json"),
-  out = join(homedir(), "recognizer-corpus"),
+  out,
   date = new Date().toISOString().slice(0, 10),
   keepClones = false,
   only = null,
   tools = {},
   log = () => {},
 } = {}) {
+  if (!out) {
+    throw new Error("--out <folder> is required");
+  }
+
   const settled = {
     recognizer: tools.recognizer ?? "recognizer",
   };
